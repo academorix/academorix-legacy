@@ -316,6 +316,47 @@ passkey from `academorix.com` is never offered there. Enrol a passkey (and save 
 environment you use. The `dev` host set on workers.dev (a public suffix) cannot run passkeys in Ops at all (its rp
 id is the console's own host); use the authenticator or the backup codes there.
 
+## Staging and production stop trusting each other (ACA-2766)
+
+**The rule: an environment trusts only its own hosts.** Nothing an environment accepts as an Origin, a return
+address, a passkey relying party, a cookie or an Ops claim belongs to another environment.
+
+| What | Production | staging (Encore Cloud) | staging-aws | dev / preview | local, `encore test` |
+| --- | --- | --- | --- | --- | --- |
+| Trusted origins (`envConfig().trustedOrigins`) | `*.academorix.com` (academy hosts only), `app.`, `auth.`, `console.`, `*.console.`, `ops.`, `*.academorix.app` | `staging.console.academorix.com`, `staging.ops.academorix.com` | `*.academorix.online`, `ace.academorix.online` | its own workers.dev Workers, exactly | the local dev servers |
+| Passkey rp id | `academorix.com` | `academorix.com` (until the host move below) | `academorix.online` | the console's own host | `localhost` |
+| Session cookie | `__Secure-`, `Secure`, `Domain=academorix.com` | `__Secure-`, `Secure`, host-only | `__Secure-`, `Secure`, `Domain=academorix.online` | `__Secure-`, `Secure`, host-only | plain, host-only |
+| Ops claim host (`opsClaimHostsFor`) | `ops.academorix.com` | `staging.ops.academorix.com` | `ops.academorix.online` | none (no claim needed) | any (tests mint each) |
+| iOS `webcredentials:` (`apps/mobile/app.config.ts`) | `academorix.com` | `academorix.com` | `academorix.online` | app.json's | app.json's |
+
+- There is no shared static list: `@academorix/identity`'s sketch has no `trustedOrigins` any more, and
+  `trustedOriginsFor` adds only the app scheme and, on a local run, the dev servers to the environment's list.
+- Production's `https://*.academorix.com` is matched by Better Auth across dots, so it would let
+  `staging.console.academorix.com` through on its own. The origin guard (`site-origin-guard.ts`, on every `/auth/*`
+  route and in the authHandler) refuses every host the wildcard covers that is not one academy label, so every staging
+  host is refused by production with a 403. `env-trust.test.ts` runs a real Better Auth instance with each
+  environment's lists to prove it, both ways.
+- Cookies are `Secure` and `__Secure-` named explicitly (`auth-cookies.ts`), not left to Better Auth's guess from the
+  base URL's scheme. A domain-wide cookie is always `Secure`.
+- The mobile build lists the relying party of the API it is built for (`EXPO_PUBLIC_API_URL`); the table is pinned to
+  `passkeyRpId` by `services/lib/passkey-rp-id.test.ts`.
+- Still shared and out of this rule's reach today: the API's CORS list (`services/encore.app` is one file for every
+  environment; Better Auth's origin check and the origin guard above are what decide sign-in), and the staging rp id.
+
+### The staging host move (owner step 3, ACA-2790)
+
+A WebAuthn rp id must be a suffix of every host that uses it. `staging.console.academorix.com` and
+`staging.ops.academorix.com` share only `academorix.com`, which is production's rp id, so the browser offers staging
+and production passkeys side by side. The fix moves staging's hosts under one suffix of its own (`*.staging.academorix.com`
+with rp id `staging.academorix.com`, or all of staging on `academorix.online`). The owner picks one; production stays
+`academorix.com`. When the move lands:
+
+- every staging passkey stops working (the browser refuses a credential made for another rp id). Staging people sign in
+  with their backup codes, an authenticator, the emailed code or the recovery request, then enrol a passkey again;
+- staging's passkey rows are cleared, with a notice to staging operators first. No production passkey is touched;
+- the trusted origins, the cookie row, the Ops claim host and the mobile `webcredentials:` row above change to the new
+  hosts in the same change, and the tests above pin them.
+
 ## Desktop sign-in through the browser (ACA-2854, server half; the Electron app is ACA-1201)
 
 The Electron staging build showed the owner "wrong password": desktop sign-in was not built in it, and its

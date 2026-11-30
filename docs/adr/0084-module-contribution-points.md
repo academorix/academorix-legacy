@@ -1,7 +1,7 @@
 # 0084 — Module contribution points: every module declares what it adds; gen writes the registries; shells and the assistant only register them
 
-- Status: Proposed (ACA-2961, ACA-2959). The CTO reviews it. Nothing is built or moved by this ADR. The build is
-  after the Window B merge, one product per wave (section 9)
+- Status: Proposed (ACA-2961, ACA-2959, ACA-2962). The CTO reviews it. Nothing is built or moved by this ADR. The
+  build is after the Window B merge, one product per wave, with the edge wave ideally before ACA-2928 w3 (section 10)
 - Date: 2026-12-01
 - Deciders: the owner (1 Dec 2026: "split each AI tools, actions, capabilities per module so each module defines
   its stuff and the app registers them. One rule: no one module has multiple modules' logic. Total isolation and
@@ -11,7 +11,10 @@
   cards, generated tools off by default, never special-category), ADR 0037 (client UI tools and the typed route
   registry), ADR 0050 (the API catalogue from code, `defineAction`), ADR 0053 (apps catalogue row and `assertApp`),
   spec 049 (settings Definitions Files), ACA-2856 (one command registry for menus), ADR 0083 (the shared assistant
-  widget, on `design/aca-2942-ai-widget-2026-11-30`, not yet on development)
+  widget, on `design/aca-2942-ai-widget-2026-11-30`, not yet on development); for edge needs (section 9): ACA-2088
+  (the edge Worker), ACA-2177 (one host, one owner), ACA-2171 (single-level staging hosts), ACA-2928 (maintenance
+  mode and the host moves), the runway v2 schema (`ci/schemas/runway.v2.schema.json`) and the runbook
+  `docs/runbooks/edge.md`
 - Follows Stackra: ADR 0111 ("the module is the unit of contribution; services and apps only host modules"),
   ADR 0350 (slots, inert contributions), ADR 0360 (one AI spine, approval modes, the never-bypass floor), ADR 0436
   (products ship packages, shells register them), ADR 0099 (risk L0 to L4). Read from the local `stackra/core`
@@ -23,11 +26,15 @@
 A module adds things to the product in many places: settings, settings pages, navigation entries, routes,
 commands and menus, help pages, reports, dashboard widgets, search results, notification kinds, email and PDF
 templates, set-up steps and go-live requirements, AI tools, and the items ACA-2850 rule 5 already scans
-(permissions, flags, crons, topics, events, locale namespaces, analytics events, meters, monitors). Today most of
+(permissions, flags, crons, topics, events, locale namespaces, analytics events, meters, monitors). An app or a
+service also needs things from the edge: its hosts per environment, its routes, Cloudflare Access, whether it joins
+maintenance mode, headers and cache. Today most of
 these are listed in a central file owned by a shell or a platform service, and that file names other modules'
 items. The assistant is the extreme case: `services/insights/assistant/agent/tools` holds the hand-written AI
 tools and the rules for development, scheduling, attendance, commerce, finance, front desk, people, reports,
-facilities, Studio and video analysis.
+facilities, Studio and video analysis. The edge is the infra case: `apps/edge/src/table.ts`, `owned.ts` and
+`detach.ts` name every app's hosts by hand, and the same hosts are written again in each app's `wrangler.jsonc` and
+`runway.yaml`.
 
 That breaks three things:
 
@@ -89,9 +96,18 @@ and modules whose items the file lists.
 | 24 | `packages/figentra/analytics/src/core/catalog.ts`, `events.ts` | the typed analytics events (rule 5 item) | analytics package | 59 events | every product |
 | 25 | `apps/operator/src/lib/nav.ts`, `command-menu.ts`, `module-flags.ts`, `templates-data.ts` | the Ops console's navigation, commands, module switches and templates | Ops | nav 416 lines, commands 72 lines | platform, sites, tenancy, every product's module switch |
 | 26 | `tools/scripts/data/product-units.json`, `product-map.json` | the placement table and the generated product map | tools | 407 units in 17 products | the source of truth for "who owns which unit" |
+| 27 | `apps/edge/src/table.ts`: `TABLES`, `ROUTES`, `BINDINGS`, `PENDING_WORKERS`, `EXCLUDED_HOSTS`, `EDGE_WORKER` | the edge's host → app table per environment, and every zone route it may own with its fallback, probe and expected answer (ACA-2088) | edge (build-lane) | `TABLES` production: 9 exact hosts, 1 redirect, 2 families, 8 reserved, slug and custom domains → console; staging: 6 exact hosts, 2 families. `ROUTES`: 22 production, 14 staging. 7 bindings, 5 excluded hosts, 1 pending Worker (staging Oversight) | web (apex, www, apps., apps-staging), console (auth., console., go., the `<slug>` catch-all, academies' own domains), docs (help., the docs. redirect), operator (ops.), pitch, sites (the two families), oversight (staging; reserved in production); excluded hosts of the Encore gateway (api.), downloads, assets and investors; reserved support, crm, errors |
+| 28 | `apps/edge/src/owned.ts`: `OWNED` | the routes the edge actually attaches, per environment | edge | staging 6, production 2 | docs, sites, operator, console, web (staging); console and operator (production, the ACA-2928 maintenance move) |
+| 29 | `apps/edge/src/detach.ts`: `DETACH_PENDING` | hosts the edge owns that an app Worker still also serves as a Custom Domain (ACA-2177) | edge | staging 4, production 2 | web, console, docs, operator |
+| 30 | `apps/edge/wrangler.jsonc`: `env.declared-production`, `env.declared-staging`, `EDGE_EXCLUDED_HOSTS` | the declared (never deployed) route blocks and a second copy of the excluded hosts | edge | 30 pattern lines, 5 excluded hosts per block | as row 27 |
+| 31 | `apps/edge/src/maintenance.ts`: `SWITCHED_APPS`, `NEVER_SWITCHED` | which apps switch to the outage page in maintenance mode, and hosts that never switch (ACA-2928) | edge | 3 apps, 2 hosts | console, operator, oversight; the status page (Better Stack) |
+| 32 | `apps/*/wrangler.jsonc` `custom_domain` entries; `apps/*/runway.yaml` `environments.<env>.hosts` | each app's own hosts, written a second and third time beside rows 27 to 29 | each app | 20 Custom Domain lines in 7 apps (console 5, docs 5, web 4, operator 3, oversight, pitch and sites 1 each); `hosts` in 20 runway files | the app that serves the host |
+| 33 | `apps/console/worker/custom-host.ts`: `PLATFORM_SUFFIXES` | our own domains, never an academy's own domain; a copy of the edge's list | console | 6 suffixes | platform |
 
 Rows 1, 18 and 26 are already partly module-owned or generated. Every other row is a hand list in a shell or a
-shared package that names other modules' items.
+shared package that names other modules' items. Rows 27 to 33 are the edge's hand lists (section 9). After Window
+B the edge files move to `workers/platform/edge/src/functions/` (`table.function.ts`, `owned.function.ts`,
+`detach.function.ts`); the rows follow them.
 
 ## Decision
 
@@ -133,6 +149,7 @@ Academorix kit's `define*` form; Window C converts each one mechanically to Stac
 | AI tool, action, capability | the `ai` block on the module's own `defineAction` / `defineQuery` (section 4) | the assistant registry (chat, MCP, widget) | replaces rows 16 to 20 |
 | UI tool for the assistant (ADR 0037) | on the `Route` or the sheet: `uiTool` id and its record kind | the assistant's UI tools on every client | replaces row 20's lists |
 | Permission, flag, module flag, cron, topic, event, analytics event, locale namespace, meter, monitor | as rule 5 scans them today, declared in the module (`<name>.permission.ts`, `<name>.flag.ts` …) in the wave that moves the product | the platform | the central catalogues (rows 22 to 24) become generated roll-ups |
+| Edge needs: hosts, routes, Access, maintenance, headers, cache | the `edge:` block of the unit's own `runway.yaml` (section 9); declared per runway unit (an app or a service), not per module | the edge Worker (the bundled generated table) and the deploy scripts | replaces rows 27 to 33 |
 
 A contribution that needs data uses a query or action **of its own module**. When an item must combine several
 modules' data (a dashboard tile, the owner's "today" overview), it belongs to the module that owns that read model
@@ -326,6 +343,8 @@ from the first wave, against a baseline that may only shrink (the ACA-2850 rule 
 | `contribution-foreign-data` | a contribution's action or query is not in the declaring module's own unit, or its data classes are not owned by that product (from the product manifest) |
 | `contribution-unowned` | gen cannot determine a contribution's owning module (Stackra ADR 0111 enforcement) |
 | `ai-never-line` | an `ai` block on a sensitive action, a never-tool service, a special field, or with L3 / L4 risk |
+| `edge-host-two-owners` | two units' `edge:` blocks claim one host, family, route pattern, or the slug or custom-domain catch-all in one environment (section 9.2) |
+| `edge-hand-host-list` | a host list is written by hand outside `.generated/edge/` (section 9.5) |
 
 `turbo boundaries` tags back the import rules at package level. CI runs the check on every pull request; the hourly
 gates do not change.
@@ -339,9 +358,108 @@ gates do not change.
 - A product's contributions live in its own units and travel with them in a carve (ACA-2850's carve test builds each
   product alone, its registries included).
 
-### 9. Migration plan
+### 9. Edge needs: each unit declares what it needs from the edge (ACA-2962)
 
-**Before:** Window B merged (files move), the gen registry of Window C available. Nothing moves before that.
+The same rule, applied to infra. The edge Worker is a shell: it keeps its engine (host resolution, dispatch by
+service binding, the maintenance switch and the outage page, the branded 404) and keeps **no host list**. Each
+runway unit (an app or a service with a `runway.yaml`) declares what it needs from the edge; runway generates the
+edge table; the edge bundles it.
+
+#### 9.1 The `edge:` block in `runway.yaml`
+
+A new optional block in the runway v2 schema (`ci/schemas/runway.v2.schema.json`, which sets
+`additionalProperties: false`, so the schema gains the block before any unit uses it). Literals only, per
+environment (`staging`, `production`), declared by the unit that serves the host:
+
+| Field | Meaning | Replaces |
+| --- | --- | --- |
+| `hosts` | exact hosts; families (`suffix`, `join` `.` or `-`); `slug: true` for the `<slug>.academorix.com` catch-all; `customDomains: true` for academies' own domains. Only one unit may claim `slug` or `customDomains` in an environment | `TABLES.exact`, `families`, `slugApp`, `customDomains` (row 27); the unit's `environments.<env>.hosts` (row 32), which becomes derived |
+| `routes` | the zone route patterns, each with `probe`, `expect` (`2xx-3xx`, `404`, `below-500`), `zone` when not the main zone, and a state: `owned` (attached to the edge), `declared` (catalogued, not attached), `retired` | `ROUTES` (row 27), `OWNED` (row 28), the `declared-*` blocks (row 30) |
+| `fallback` | where a route goes when it is taken off the edge: `custom_domain` (no Worker, the unit's own Custom Domain answers) or a Worker name | `EdgeRoute.fallback` |
+| `binding` | the service binding name; derived from the unit when omitted | `BINDINGS` |
+| `access` | `none`, or the Cloudflare Access need: the Access application and policy by name (never an id, token or secret), and the break-glass path | today's knowledge in `apps/operator/worker/access.ts` and the runbook |
+| `maintenance` | `switch` (answers the outage page while maintenance is on), `never`, or `own_page` (the academy websites) | `SWITCHED_APPS`, `NEVER_SWITCHED` (row 31) |
+| `headers` | response headers the edge adds or strips, by name (for example `X-Robots-Tag` on staging) | nothing yet: only the edge's own pages set headers (`src/index.ts`); a unit cannot ask for any |
+| `cache` | cache rules per path prefix (`bypass` or a TTL); never on an authenticated path, and the generator refuses one | nothing yet: only the edge's own pages set a cache rule (`src/index.ts`) |
+| `redirects` | permanent host → host redirects (`docs.` → `help.`) | `TABLES.redirects` |
+| `reserved` | hosts the unit reserves that nobody serves yet (branded 404 from the edge) | `TABLES.reserved` |
+| `excluded` | hosts that stay out of the edge (the Encore gateway's `api.`, downloads, assets, investors), declared by the unit that serves them | `EXCLUDED_HOSTS`, `EDGE_EXCLUDED_HOSTS` (rows 27, 30) |
+
+Not declared, because Cloudflare already knows it: whether a unit's Worker exists in an environment
+(`PENDING_WORKERS`, read at deploy time as `tools/scripts/cf-edge-bindings.mjs` does today) and what is still
+attached (section 9.3). `PLATFORM_SUFFIXES` (rows 27 and 33) becomes one generated constant that the edge and the
+console both import.
+
+#### 9.2 Runway generates `.generated/edge/`, with one host, one owner
+
+- One runway step, `runway gen edge [--check]` (on today's `tools/scripts/runway-lib.mjs` and `check-runway.mjs`;
+  after Window B, the CLI's runway commands), reads every unit's `edge:` block and writes `.generated/edge/`:
+  `table.<env>.json` (the host table and routes in the shape `table.ts` exports today), `bindings.<env>.json`, the
+  `declared-*` route blocks the edge's `wrangler.jsonc` reads, and `manifest.json` (a version, a content hash, and
+  the owning unit of every host and pattern).
+- **One host, one owner** runs at gen time and fails the build when two units claim the same host, family, route
+  pattern, or the slug or custom-domain catch-all in one environment (`edge-host-two-owners`, section 7). It is
+  today's `tools/scripts/edge-domain-check.mjs` static mode moved onto the declarations. The same step also fails
+  when a unit's `wrangler.jsonc` `custom_domain` entry names a host its own `edge:` block does not declare.
+- `--check` fails CI when the committed `.generated/edge/` is stale, like every other registry in section 3. Gen
+  never calls Cloudflare and needs no credential.
+
+#### 9.3 Detach-pending comes from Cloudflare's live state
+
+- `DETACH_PENDING` (row 29) is deleted, not generated. At deploy time the edge job reads the zone's Worker routes
+  and every Worker's Custom Domains with the deploy's own token, **read-only** (GET only), and computes the hosts the
+  edge owns that an app Worker still also serves. The answer goes into the deploy log and the job summary and is
+  never committed.
+- The rule stays the runbook's: in production a host may be attached twice only during the 24-hour watch after its
+  move, timed from the move's deploy record. After the watch the next edge deploy fails and names the host, until
+  the detach change (the app's `custom_domain` entry out of its `wrangler.jsonc`) lands. In staging the pending
+  hosts are reported until the owner's runbook steps are done. The tool never detaches anything itself.
+- Gen, unit tests and the static check never read Cloudflare. The live read happens only in the deploy job.
+
+#### 9.4 The edge bundles the generated table; a signed KV copy only for fast switches
+
+- The edge **bundles** `.generated/edge/table.<env>.json` at build time. That copy is the one reviewed in the pull
+  request, tested (`host-matrix.json`, `edge.test.ts`, the browser specs) and approved for production through
+  `approve-production`. It is the source of truth and always the fallback.
+- A **signed, versioned copy in KV** serves only fast switches (a host back off the edge, a unit out of maintenance
+  mode), so a switch does not wait for a rebuild, as the maintenance switch works today. It sits under its own key
+  beside the maintenance keys (which do not change). It holds only a table that gen produced from a reviewed commit,
+  with its version, its content hash and a signature. It is **written only by the deploy job with the deploy token**:
+  no person, no Ops screen and no other Worker writes it, and in production the same `approve-production` approval
+  applies.
+- The edge accepts the KV copy only when the signature verifies against the public key bundled with it, the version
+  is newer than the bundled one, and the table passes the same one-host-one-owner validation. It reads KV at most
+  once per 15 seconds per isolate (as `maintenance.ts` does) and keeps the last good copy; a missing, unreadable,
+  older or badly signed copy means the bundled table answers. The signing key is a CI secret whose name is chosen in
+  the build and whose value a human sets.
+- R2 is not used: it is for files. KV is for small config read at the edge.
+
+#### 9.5 Hand-written host lists cannot come back
+
+`edge-hand-host-list` (section 7) fails when, outside `.generated/edge/` and test fixtures:
+
+- a hostname under our zones (`academorix.com`, `academorix.site`, `academorix.online`, `academorix.app`,
+  `academorix.dev`) appears as a literal in the edge's source or in the edge deploy and check scripts
+  (`tools/scripts/cf-edge-routes.mjs`, `cf-edge-bindings.mjs`, `edge-host-check.mjs`, `edge-domain-check.mjs`);
+- a constant named like today's lists (`OWNED`, `DETACH_PENDING`, `TABLES`, `ROUTES`, `EXCLUDED_HOSTS`,
+  `PENDING_WORKERS`, `SWITCHED_APPS`, `NEVER_SWITCHED`) is declared again;
+- the edge's `wrangler.jsonc` carries a route pattern that is not generated.
+
+Its baseline is rows 27 to 33 and reaches zero in the edge wave (section 10).
+
+#### 9.6 What does not change
+
+- A production change is still a pull request plus the owner's approval (`approve-production`); a declaration is
+  the change, never a KV write by hand.
+- An unknown host gets the safe default, the branded 404. `api.` stays DNS-only, never through a Worker.
+- The maintenance switch (its KV namespace, its two keys and their writers) and the Ops Worker's own Access check
+  on every request stay as they are. The `access` field declares the need and the deploy job reports a host whose
+  Access application is missing (read-only); creating an Access application stays a separate step.
+
+### 10. Migration plan
+
+**Before:** Window B merged (files move), the gen registry of Window C available. Nothing moves before that. The
+edge wave (below) needs only Window B, because runway's generator exists today.
 
 **Wave 0, the mechanism (no product moves):**
 
@@ -370,6 +488,35 @@ registers):
 | 10 | sites | sites contributions (website settings pages, widgets, the academy site's assistant entries) | no |
 | 11 | desk, showcase, community, workforce | each one's contributions; front-desk tools | yes (desk, community): adversarial verify |
 | 12 | oversight | Oversight's own shell and contract package (ADR 0060) register the same way | no child's name by design (ADR 0061); verify the suppression stays |
+
+**The edge wave (E), beside the product waves.** It needs only the Window B merge (runway's generator exists
+today, so it does not wait for wave 0) and should land **before ACA-2928 w3**, so that w3's host moves (auth., go.
+and the academy hosts) are declarations in the console's `runway.yaml` instead of edits to `owned.ts`. If w3 has
+to go first, its moves are hand edits and wave E's parity snapshot takes them in. Risk HIGH (production routing).
+Steps:
+
+1. the `edge:` block in the runway v2 schema; `runway gen edge` and `--check`; `edge-host-two-owners` blocking;
+2. each unit's `edge:` block written from rows 27 to 33, and a **parity test**: the generated table resolves every
+   host of `apps/edge/test/host-matrix.json` (plus the reserved, excluded, slug and custom cases) exactly as the hand
+   table does, in both environments, on every pull request until the switch;
+3. the deploy job computes detach-pending from the live read (section 9.3), first in report mode beside
+   `DETACH_PENDING`, until the two agree;
+4. **the switch, one commit per environment, staging first:** the edge imports the generated table, and `table.ts`
+   loses its lists, `owned.ts` and `detach.ts` are deleted, the `declared-*` blocks are generated, and
+   `edge-hand-host-list` goes from report to blocking. No commit has the hand table and the generated table both
+   live. Production follows with the owner's approval, after the staging watch;
+5. the signed KV copy (section 9.4) last, once the bundled table is live in production; until then a fast switch is
+   a normal edge deploy.
+
+Its verify (on Lukas's test track, as for every HIGH item): the parity test in both environments; two units
+claiming one host fail gen; a stale `.generated/edge/` fails `--check`; a KV copy with a bad signature, an older
+version, a duplicate host or no key falls back to the bundled table; KV unreadable keeps the last good copy;
+maintenance mode switches exactly the hosts it switches today; Ops still needs Access on every path; an unknown host
+still answers the branded 404.
+
+**Done for wave E:** rows 27 to 33 are generated or gone; `edge-hand-host-list` is blocking at a zero baseline;
+detach-pending is computed only from the live read; the edge serves the bundled generated table in staging and in
+production; a host moves by changing one `runway.yaml`.
 
 **Side by side, never registered twice:**
 
@@ -414,6 +561,15 @@ contributions.
    `docs/api/actions.json`). Rejected: no curation, no model view, no place for the minors rules.
 7. **One shared "contributions" package that every module edits.** Rejected: it is today's central list under a new
    name.
+8. **Keep the edge's hand tables and check them harder** (today's `edge.test.ts` and `edge-domain-check.mjs`).
+   Rejected: every host is still written three times (the edge, the app's `wrangler.jsonc`, its `runway.yaml`), and a
+   host move stays an edge change instead of the owning unit's.
+9. **KV (or a registry service) as the edge table's source of truth.** Rejected: a KV write is not reviewed, tested
+   or approved like a pull request, and production routing would change without the owner's approval. KV holds only
+   a signed copy of a reviewed table, for fast switches, with the bundled table as the fallback.
+10. **R2 for the edge table.** Rejected: R2 is for files; a small config read on every isolate belongs in KV.
+11. **Keep `DETACH_PENDING` by hand, with the check that fails when it goes stale.** Rejected: Cloudflare already
+    holds the fact; a hand copy is one more list to keep and the owner's question was why it is kept by hand.
 
 ## Consequences
 
@@ -430,9 +586,16 @@ contributions.
   unchanged denylist and evals.
 - Window C must keep the fields when it converts `define*` to Stackra classes; this ADR's tables are the field list.
 - The widget ADR 0083 and ACA-2856 read their lists from this mechanism instead of building their own.
+- The edge: a host move is a one-line change in the owning unit's `runway.yaml`, reviewed with that unit; two
+  owners for one host are caught at gen time instead of in production; the detach watch can't go stale. Cost: the
+  runway schema grows a block, the deploy job gains a read-only Cloudflare read, and the signed KV copy adds a
+  signing key and a verification path to the edge's request path (read at most once per 15 seconds per isolate).
+- Risk: production routing. Mitigated by the parity test, staging first, one environment per switch commit, the
+  owner's approval for production, and the bundled table as the fallback for every KV failure.
 
 ## Revival trigger
 
 Revisit if Stackra's gen changes how it records contributions (ADR 0111 or 0350 amended), if the owner moves to
 "every action is a tool by default", or if a product is carved out and a shell must read a published registry from
-another repository at run time (Figentra OS registry, Stackra ADR 0436).
+another repository at run time (Figentra OS registry, Stackra ADR 0436). For the edge: revisit if Cloudflare's
+precedence between a zone route and a Custom Domain changes (ACA-2032), or if the edge moves off Workers routes.

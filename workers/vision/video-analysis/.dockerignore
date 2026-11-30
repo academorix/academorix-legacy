@@ -1,6 +1,6 @@
 # The build context of every worker image (Dockerfile, Dockerfile.cpu, Dockerfile.gpu): code only.
 # CTO ruling 27 Nov 2026: no footage, no model weights, no data and no environment files may reach an
-# image (the EU Artifact Registry repository holds code only). The guard is tests/test_build_context.py,
+# image (the EU Artifact Registry repository holds code only). The guard is src/worker/__tests__/build_context_test.py,
 # which fails if any of these could be sent to `docker build`.
 #
 # Weights are downloaded at job start from the Doha models bucket (SHA-256 checked), never baked.
@@ -53,7 +53,7 @@ samples/
 **/samples/
 footage/
 **/footage/
-tests/fixtures/**/*.mp4
-tests/fixtures/**/*.mov
-tests/fixtures/**/*.mkv
-tests/fixtures/**/*.webm
+**/__tests__/fixtures/**/*.mp4
+**/__tests__/fixtures/**/*.mov
+**/__tests__/fixtures/**/*.mkv
+**/__tests__/fixtures/**/*.webm

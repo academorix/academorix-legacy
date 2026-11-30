@@ -319,12 +319,14 @@ test("images-staging: both images from the guarded context into staging's own re
     "Dockerfile.cpu",
     "Dockerfile.gpu",
     ".dockerignore",
-    "tests/test_build_context.py",
+    "src/worker/__tests__/build_context_test.py",
   ])
     assert.ok(ready.includes(f), f);
   assert.match(ready, /for s in enable_registry enable_gpu_registry; do/);
   const guardAt = stepIndex(job, (s) =>
-    /-m pytest -p no:cacheprovider tests\/test_build_context\.py$/m.test(s.run ?? ""),
+    /-m pytest -p no:cacheprovider src\/worker\/__tests__\/build_context_test\.py$/m.test(
+      s.run ?? "",
+    ),
   );
   assert.ok(guardAt > 1);
   for (const f of ["Dockerfile.cpu", "Dockerfile.gpu"]) {

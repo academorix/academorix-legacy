@@ -360,7 +360,7 @@ nothing is applied, no job exists, and every flag stays `"fake"`.
 | CPU image | `workers/vision/video-analysis/Dockerfile.cpu`, `requirements-cpu.txt` | No CUDA, no NVIDIA library (PyTorch CPU wheels); ffmpeg is Debian's **GPL** build (a hosted subprocess, never distributed); tini; weights from the Doha models bucket with the job's own service account (`WEIGHTS_STORE=gcs`), SHA-256 checked. |
 | Detector backends | `worker/detectors/backends.py` (`ACADEMORIX_DETECTOR_BACKEND`: `torch`, `onnx`, `onnx-int8`, `openvino`; `ACADEMORIX_CPU_THREADS`) | The artifact is exported at job start from the verified checkpoint into the job's temporary directory. INT8 = ONNX Runtime dynamic quantisation on MatMul / Gemm (no calibration frames; static INT8 was refused, see below). The image defaults to `torch` until the benchmark picks. |
 
-**Parity (measured on build box 1, 27 Nov 2026; `tests/test_export_parity.py`, synthetic frames, no
+**Parity (measured on build box 1, 27 Nov 2026; `src/worker/detectors/__tests__/export_parity_test.py`, synthetic frames, no
 footage):** Xeon Platinum 8488C, 8 threads, rfdetr 1.12.1, the generic COCO Small weights, 8
 synthetic scenes, 169 reference detections from PyTorch.
 
@@ -435,7 +435,7 @@ no job exists, every runner flag stays `"fake"` and both new switches stay off.
 | Signed URL | `batch-runner.ts` `start` / `input` (`attemptInput`), `services/platform/files/src/modules/files/functions/video-job-ttl.function.ts` | Every worker link lives 15 minutes, the CPU job's included (V4; a read that outlasts it asks `input` again). The GPU job's one GET is of the head-blurred copy in `derived/` (the Doha blur pass, below), never the original; only the Doha CPU job is given links of `raw/`. Signed keylessly by the API's service account (IAM `signBlob`) |
 | Worker | `worker/batch.py` signed-url mode, `Dockerfile.gpu` | One https Cloud Storage URL only, read into `/scratch` (RAM), TMPDIR there too, only `result.json` and a clip job's MP4s uploaded (never to `raw/`), every entry under `/scratch` deleted in a `finally` (also on SIGTERM). `/scratch` must be a mounted volume (`os.path.ismount`): a plain directory of the image's disk stops the job before `start`, so nothing is read |
 | Disclosure | `processing-place.ts` (`processedIn`), `processed-in-reads.ts`, `ProcessedInNotice` (console, mobile) | "Analysed on secure servers in the EU" (or "in the US") beside every video analysis output: match review (only with results), the phone's results, who is who and family summary, highlight reels, skills scores and boards, trial-day sessions, trialists and clips; only from the succeeded run whose result is shown; nothing for Doha, the demo engine or a run that has not succeeded. The second line says the video stays stored in Qatar (Doha) |
-| Build-context guard | `workers/vision/video-analysis/.dockerignore`, `tests/test_build_context.py` | No footage, weights, data or `.env*` file can reach any worker image; Dockerfiles copy code only |
+| Build-context guard | `workers/vision/video-analysis/.dockerignore`, `src/worker/__tests__/build_context_test.py` | No footage, weights, data or `.env*` file can reach any worker image; Dockerfiles copy code only |
 
 **An unused grant to remove later.** `infra/gcp-vision/storage.tf` (branch `feat/vision-gcp-infra-2026-11-27`)
 gives the GPU job's account `roles/storage.objectCreator` on the Doha video bucket's `derived/` prefix ("gpu job
@@ -556,7 +556,7 @@ signs the assessment.
   retention.
 - **Model weights:** the generic RF-DETR Small COCO checkpoint (Apache-2.0, ADR 0042 and 0073), stored
   in the Doha models bucket and downloaded by the job at start (SHA-256 checked); never baked into an
-  image (the build-context guard `workers/vision/video-analysis/tests/test_build_context.py` fails if weights,
+  image (the build-context guard `workers/vision/video-analysis/src/worker/__tests__/build_context_test.py` fails if weights,
   footage or an `.env` file could reach an image). Not personal data.
 - **Training and evaluation:** none on academy footage until that use has its own consent purpose and
   its own DPIA row (ADR 0073).

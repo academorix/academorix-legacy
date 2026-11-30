@@ -9,8 +9,8 @@
 # laptop (the CUDA layers are several GB). Rules:
 # - No weights in the image. They are fetched from the Doha models bucket at job start with the job's
 #   own service account (metadata server, no key) and checked against WEIGHTS_SHA256 (ADR 0042 rule 3,
-#   worker/batch.py). The build context excludes weights, footage and env files (.dockerignore; the
-#   guard is tests/test_build_context.py).
+#   src/worker/batch.py). The build context excludes weights, footage and env files (.dockerignore; the
+#   guard is src/worker/__tests__/build_context_test.py).
 # - No secret and no credential in the image or its environment. The job's identity can read no video:
 #   the video comes as ONE short-lived signed URL the API mints per attempt (VIDEO_SOURCE=signed-url),
 #   into /scratch, an in-memory emptyDir; the worker deletes everything there when the job ends.
@@ -37,7 +37,7 @@ WORKDIR /src
 COPY requirements-gpu.txt ./
 RUN pip install --no-compile -r requirements-gpu.txt
 COPY pyproject.toml ./
-COPY worker ./worker
+COPY src ./src
 RUN pip install --no-compile --no-deps .
 
 # ---- runtime: the image the GPU Cloud Run jobs run ------------------------------------------------
@@ -61,7 +61,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 # ffmpeg decodes the video into temporary frames (Ubuntu's build; a separate process on our own job,
 # never distributed). tini is PID 1: it hands Cloud Run's SIGTERM to the worker, whose handler deletes
-# the scratch copy before the SIGKILL (worker/batch.py). /scratch is the mount point of the in-memory
+# the scratch copy before the SIGKILL (src/worker/batch.py). /scratch is the mount point of the in-memory
 # volume; created here only so a missing mount fails closed (the worker refuses a missing volume).
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3.12 ffmpeg ca-certificates tini \

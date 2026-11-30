@@ -27,7 +27,7 @@ import {
   type BlurFacts,
 } from "../functions/blur-rules.function";
 
-/** The hash worker/face_blur.py computes for face-blur-1 (tests/test_face_blur.py pins the same). */
+/** The hash worker/face_blur.py computes for face-blur-1 (src/worker/__tests__/face_blur_test.py pins the same). */
 const FACE_BLUR_1_SHA256 = "58e0e9ed39c94a3530807d2d2d4e6e7ca9cbe801f67ecb9dbfffa2853c92afd4";
 
 const now = new Date("2026-11-28T12:00:00Z");

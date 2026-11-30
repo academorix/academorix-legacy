@@ -23,9 +23,15 @@ requires = ["setuptools>=75"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
+# Stackra layout (ACA-2958): the package lives in src/worker; the import name stays `worker`.
+# Tests sit in __tests__/ beside their subject and never ship in the wheel.
+where = ["src"]
 include = ["worker*"]
+exclude = ["*.__tests__", "*.__tests__.*"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["."]
-addopts = "-q"
+# Tests are src/worker/**/__tests__/<name>_test.py (fixtures in __tests__/fixtures), imported by path.
+testpaths = ["src"]
+pythonpath = ["src"]
+python_files = ["*_test.py"]
+addopts = "-q --import-mode=importlib"

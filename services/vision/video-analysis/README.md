@@ -114,7 +114,7 @@ The durable workflow library (ADR 0016) replaces the inline run when the batch r
 A coach sets a challenge for a team from the sport's catalogue (`skillChallengesFor(sport)` in
 @academorix/domain: keep-ups / juggling, wall passes in 30 s, cone dribble, bounces in 30 s); a
 guardian (their child) or an adult athlete (themself) films an attempt of up to 60 s on the phone;
-the worker (`workers/vision/video-analysis/worker/skills/`) counts or times it from RTMPose body keypoints
+the worker (`workers/vision/video-analysis/src/worker/skills/`) counts or times it from RTMPose body keypoints
 and the ball; confident results count at once and go on progress (`skills.<kind>` readings) and the
 team leaderboard, uncertain ones wait for the coach. Behind `video.skillsChallenges` (off
 everywhere); only the local fake runner runs. DPIA: `apps/academorix/docs/src/internal/policies/dpia-video-analysis.md` section 16.

@@ -35,7 +35,7 @@ WORKDIR /src
 COPY requirements-gpu.txt ./
 RUN pip install --no-compile -r requirements-gpu.txt
 COPY pyproject.toml ./
-COPY worker ./worker
+COPY src ./src
 RUN pip install --no-compile --no-deps .
 
 # ---- runtime: the image AWS Batch runs ----------------------------------------------------------
@@ -54,7 +54,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # ffmpeg decodes the video into temporary frames (Ubuntu's build; the binary runs as a separate
 # process on our own servers and is never distributed). Check its licence flags before a release.
 # tini is PID 1: it hands Batch's SIGTERM to the worker, whose handler deletes the temporary video
-# and frames before the SIGKILL (worker/batch.py). Without an init, PID 1 ignores SIGTERM.
+# and frames before the SIGKILL (src/worker/batch.py). Without an init, PID 1 ignores SIGTERM.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3.12 ffmpeg ca-certificates tini \
  && rm -rf /var/lib/apt/lists/* \
@@ -81,7 +81,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /src
 RUN pip install numpy==2.3.5 pydantic==2.14.3 pytest==8.4.2
 COPY pyproject.toml ./
-COPY worker ./worker
-COPY tests ./tests
+COPY src ./src
 # The schema test reads the shared fixture from the domain package; CI runs pytest from the repo.
-RUN python -I -m pytest -p no:cacheprovider tests/test_batch.py
+RUN python -I -m pytest -p no:cacheprovider src/worker/__tests__/batch_test.py

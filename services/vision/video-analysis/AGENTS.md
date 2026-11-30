@@ -259,7 +259,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 - A blur's copy goes with its owner: a match or trial session deleted, and a skills attempt deleted,
   its clip purged, or its athlete's `skills_challenges` / `video` consent withdrawn (`purgeBlursOf`;
   `skills-blur-purge.test.ts`).
-- The blur parameters are versioned (`BLUR_VERSIONS`, mirrored in `workers/vision/video-analysis/worker/face_blur.py`
+- The blur parameters are versioned (`BLUR_VERSIONS`, mirrored in `workers/vision/video-analysis/src/worker/face_blur.py`
   with the same SHA-256): change a parameter only by adding a version, in both places.
 - The match pipeline and the kind jobs reach the blur pass through `blur-hold.ts` (no import cycle);
   `blur.ts` registers itself when `kind-loaders.ts` loads.
@@ -273,7 +273,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   path that hands out a longer-lived link.
 - The worker refreshes before a transfer when its links expire within a minute and retries a refused
   transfer once (`worker/batch.py`); after SIGTERM it is gone within 10 seconds (bounded child stop,
-  cleanup, a hard-exit timer). Tests: `cloudrun.test.ts` (input), `tests/test_batch.py` (the worker).
+  cleanup, a hard-exit timer). Tests: `cloudrun.test.ts` (input), `src/worker/__tests__/batch_test.py` (the worker).
 
 ## PII
 

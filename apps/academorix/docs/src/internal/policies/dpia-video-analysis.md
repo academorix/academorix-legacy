@@ -396,7 +396,7 @@ owner and counsel, 27 Nov 2026).
 
 Status: **draft section for the owner and the privacy contact.** Built behind `video.highlights`
 (off in development, staging and production) on the local fake clip runner only; the batch clip step
-(`workers/vision/video-analysis/worker/clips.py`, ffmpeg via subprocess) refuses to run until this DPIA is
+(`workers/vision/video-analysis/src/worker/clips.py`, ffmpeg via subprocess) refuses to run until this DPIA is
 signed. As built: `services/coaching/video-analysis/highlights*.ts`, migration `4_highlights`.
 
 | Item | Answer |
@@ -463,7 +463,7 @@ the DPIA are signed; the real worker path (RTMPose + the Apache-2.0 ball detecto
 in Google Cloud me-central1, Doha) refuses until then. (Region wording: DRAFT — for owner and counsel,
 27 Nov 2026.) Code: `services/coaching/video-analysis/skills-*.ts`,
 `services/platform/files/skill-clip.ts`, `services/coaching/development/skills.ts`,
-`workers/vision/video-analysis/worker/skills/`.
+`workers/vision/video-analysis/src/worker/skills/`.
 
 **What it does.** A coach sets a challenge for a team from the sport's catalogue (keep-ups, wall
 passes in 30 seconds, a cone dribble, bounces in 30 seconds; read through `sport()`). A guardian, for
@@ -669,7 +669,7 @@ a draft for the owner and counsel (ACA-866); it does not change the Doha-only ru
   through 15-minute signed PUT URLs; an upload to a `raw/` path is refused.
 - Every entry under `/scratch` is deleted in a `finally` on success, failure, crash and Cloud Run's
   SIGTERM; the volume ends with the instance. The worker image (EU Artifact Registry) holds code only:
-  no footage, no weights, no personal data (build-context guard `workers/vision/video-analysis/tests/test_build_context.py`).
+  no footage, no weights, no personal data (build-context guard `workers/vision/video-analysis/src/worker/__tests__/build_context_test.py`).
 - The job's environment has ids, the callback URL and the enrol token only (as the CPU job); logs carry
   step names and error codes only.
 - The US job is used only while the operator switch is on, and then only when the EU job refuses a run
@@ -713,7 +713,7 @@ the GPU job never gets a URL of the original, only of the head-blurred copy (17a
 
 | Item | As built (code, not live) | Evidence |
 | --- | --- | --- |
-| Who is blurred | Every person the detector finds, whatever their consent: our players, opponents, referees, coaches, spectators (the generic COCO `person` class maps to `player`; the blur covers `player`, `goalkeeper` and `referee`) | `workers/vision/video-analysis/worker/detectors/weights.py`; `workers/vision/video-analysis/worker/face_blur.py` |
+| Who is blurred | Every person the detector finds, whatever their consent: our players, opponents, referees, coaches, spectators (the generic COCO `person` class maps to `player`; the blur covers `player`, `goalkeeper` and `referee`) | `workers/vision/video-analysis/src/worker/detectors/weights.py`; `workers/vision/video-analysis/src/worker/face_blur.py` |
 | What part of the person | The **head area**: the top 32 % of each person box, padded by 25 %, worked out from the body box. **No face detector, face landmark or face embedding is used** (the name describes the purpose, not a face model); 17.4 item 1 still holds | `services/coaching/video-analysis/blur-rules.ts` (`BLUR_VERSIONS`); `face_blur.py` |
 | How | A mosaic: at most four blocks across the head area's longer side, each its mean colour | `face_blur.py`; `blur-rules.ts` (`BlurParams.blockPx`) |
 | How often | The detector looks every 200 ms at a low score floor (0.2); each head area stays blurred for 400 ms after the look that found it; every frame is written blurred | `blur-rules.ts`; `face_blur.py`; `worker/blur_main.py` |
@@ -743,7 +743,7 @@ The GPU analysis needs bodies and shirt numbers.
   `batch-runner.ts` `attemptInput`). The superseded AWS Batch runner is refused at selection outright
   (`video_batch_runner_refused`).
 - **The worker checks this too.** In signed-URL mode it refuses any input whose path has no `derived`
-  segment or has a `raw` segment, and any upload to `raw/` (`workers/vision/video-analysis/worker/batch.py`).
+  segment or has a `raw` segment, and any upload to `raw/` (`workers/vision/video-analysis/src/worker/batch.py`).
 - **Storage layout.** The original lives under `raw/` and never leaves Doha. Job outputs and the
   blurred copy live under `derived/<tenant>/<job>/<attempt>/`; every write is a create-only signed PUT,
   and any key outside `derived/` is refused before signing (`services/platform/files/gcs-video.ts`).

@@ -6,7 +6,7 @@
  *
  * This module is the shared contract: the challenge catalogue per sport (read through `sport()`),
  * the worker's result schema (`SkillResultV1`, mirrored by
- * `workers/vision/video-analysis/worker/skills_schema.py`), ranking, and the leaderboard privacy rule.
+ * `workers/vision/video-analysis/src/worker/skills/schema.py`), ranking, and the leaderboard privacy rule.
  * The service (`services/vision/video-analysis/skills-*.ts`) applies the rules; the apps only
  * show what the server answers.
  */

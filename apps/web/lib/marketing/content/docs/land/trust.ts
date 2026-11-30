@@ -1225,7 +1225,7 @@ const DATA_RESIDENCY: PageDoc = {
       rows: [
         {
           title: "The Assistant, when an academy turns it on",
-          body: "A question with contact details and ID numbers removed. Never medical or safeguarding records, and a child's data only with the family's AI consent. The answer comes back and nothing is stored there.",
+          body: "A question with contact details and ID numbers removed. Never medical or safeguarding records, and a child's data only with the family's AI consent. The answer comes back; Anthropic keeps the request for its standard retention period.",
           providers: ["Anthropic"],
           where: "United States",
           whereNote: "Not used to train models",
@@ -1300,8 +1300,8 @@ const DATA_RESIDENCY: PageDoc = {
           body: `Email addresses and ID numbers are stripped before anything leaves ${DL_EN.country}.`,
         },
         {
-          title: "Processed, not stored",
-          body: "The model reads the facts it needs in the US or EU, and keeps nothing.",
+          title: "Processed in the EU or the US",
+          body: "The model reads the facts it needs. Amazon Bedrock doesn't pass them to the model maker; the Claude API keeps requests for its standard retention period.",
         },
         {
           title: "The answer comes back",

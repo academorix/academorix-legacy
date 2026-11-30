@@ -475,8 +475,8 @@ export const STRINGS: Record<string, string> = {
   "A short list, each with a reason": "Короткий список, у каждого пункта своя причина",
   "Everything else stays in the cell. These are the services that need a piece of data to do their job, and what each one receives.":
     "Всё остальное остаётся в ячейке. Это сервисы, которым для работы нужен фрагмент данных, и то, что получает каждый из них.",
-  "A question with contact details and ID numbers removed. Never medical or safeguarding records, and a child's data only with the family's AI consent. The answer comes back and nothing is stored there.":
-    "Вопрос, из которого удалены контактные данные и номера документов. Никогда не медицинские записи и не записи о защите детей, а данные ребёнка только с согласия семьи на ИИ. Ответ возвращается, и там ничего не сохраняется.",
+  "A question with contact details and ID numbers removed. Never medical or safeguarding records, and a child's data only with the family's AI consent. The answer comes back; Anthropic keeps the request for its standard retention period.":
+    "Вопрос, из которого удалены контактные данные и номера документов. Никогда не медицинские записи и не записи о защите детей, а данные ребёнка только с согласия семьи на ИИ. Ответ возвращается; Anthropic хранит запрос в течение своего стандартного срока хранения.",
   "Payments are made through Stripe, to the academy's own account.":
     "Платежи проходят через Stripe, на собственный счёт академии.",
   "Payment details, never stored by us": "Платёжные данные, которые мы никогда не храним",
@@ -511,9 +511,9 @@ export const STRINGS: Record<string, string> = {
     "Кто-то задаёт Ассистенту вопрос в приложении, в одном из девяти мест.",
   "Contact details removed": "Контактные данные удалены",
   [`Email addresses and ID numbers are stripped before anything leaves ${DL_EN.country}.`]: `Адреса почты и номера документов удаляются, прежде чем что-либо покинет ${DL_RU.country}.`,
-  "Processed, not stored": "Обрабатывается, но не хранится",
-  "The model reads the facts it needs in the US or EU, and keeps nothing.":
-    "Модель читает нужные ей факты в США или ЕС и ничего не сохраняет.",
+  "Processed in the EU or the US": "Обрабатывается в ЕС или США",
+  "The model reads the facts it needs. Amazon Bedrock doesn't pass them to the model maker; the Claude API keeps requests for its standard retention period.":
+    "Модель читает нужные ей факты. Amazon Bedrock не передаёт их создателю модели; Claude API хранит запросы в течение своего стандартного срока хранения.",
   "The answer comes back": "Ответ возвращается",
   "It appears in the app with its sources. Your records never moved.":
     "Он появляется в приложении вместе с источниками. Ваши записи никуда не уходили.",

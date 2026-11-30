@@ -6,6 +6,9 @@
  *   academyAiCredits            owners / admins: by capability, by member, allowance, limits
  *   setMemberAiCap              an owner sets one member's monthly cap (0 = none, null = academy's)
  *   aiAllowances                owners / admins: the Sidekick and Video Analytics meters
+ *   myAiChannelUsage            the caller's month by channel, and their outside-assistant calls
+ *   academyAiChannelUsage       owners / admins: the academy's month by channel, outside-assistant
+ *                               calls per app, and what sending on chat apps and email cost
  *   aiOperatorSpend             platform operators: credits + provider cost per academy per month
  *   assistantOperatorFeedback   platform operators: thumbs and "wrong" reasons per capability /
  *                               model / price version; draft text only inside a support session
@@ -65,6 +68,78 @@ export interface AcademyAiCredits {
   /** This month's credits per capability, most used first. */
   byCapability: readonly { capability: string; credits: number }[];
   byMember: readonly AcademyAiCreditMember[];
+}
+
+// --- usage by channel and outside assistants (ACA-2751) ----------------------------------------
+
+/** Where a question was asked: in the app, a chat app, or the morning brief. */
+export type AiUsageChannel = "in_app" | "whatsapp" | "telegram" | "email" | "apple" | "brief";
+
+/** One channel's month: questions and credits (the in-app credits, same caps). */
+export interface AiChannelUsageLine {
+  channel: AiUsageChannel;
+  questions: number;
+  credits: number;
+  /** Members who used it (academy view only; 0 in the person's own). */
+  members: number;
+}
+
+/** One outside assistant (Claude, ChatGPT, Cursor, Codex …): calls counted, never charged. */
+export interface AiOutsideCallLine {
+  clientId: string;
+  /** The app's public name; null = show the id ("personal_token" = the person's pasted token). */
+  clientName: string | null;
+  calls: number;
+  refused: number;
+  /** Members who used it (academy view only; 0 in the person's own). */
+  members: number;
+}
+
+export interface AiOutsideCalls {
+  /** Calls that ran, every app together. They cost no credit: the app's own plan runs the model. */
+  calls: number;
+  refused: number;
+  byClient: readonly AiOutsideCallLine[];
+}
+
+/** The caller's own month by channel, and their outside-assistant calls. */
+export interface MyAiChannelUsage {
+  tokenPriced: boolean;
+  /** YYYY-MM (UTC). */
+  month: string;
+  resetsAt: Iso;
+  /** Channels with any use this month (none = nothing to show). */
+  byChannel: readonly AiChannelUsageLine[];
+  outside: AiOutsideCalls;
+}
+
+/** What one kind of message cost the platform this month. */
+export interface AiChannelCostLine {
+  channel: "whatsapp" | "telegram" | "email" | "apple";
+  /** `session` (WhatsApp, inside the 24-hour window), `utility_template` (outside it) or `message`. */
+  kind: "session" | "utility_template" | "message";
+  messages: number;
+  /** Integer minor units of the view's currency; show with `formatMoney`. */
+  amountMinor: number;
+}
+
+export interface AiChannelCosts {
+  /** ISO 4217 ("USD": the providers bill in US dollars). */
+  currency: string;
+  totalMinor: number;
+  /** The price table sends are recorded with now. */
+  priceVersion: string;
+  lines: readonly AiChannelCostLine[];
+}
+
+/** The academy's month by channel (owners / admins), with what sending cost. */
+export interface AcademyAiChannelUsage {
+  tokenPriced: boolean;
+  month: string;
+  resetsAt: Iso;
+  byChannel: readonly AiChannelUsageLine[];
+  outside: AiOutsideCalls;
+  messageCosts: AiChannelCosts;
 }
 
 export interface SetMemberAiCapInput {
@@ -316,6 +391,10 @@ export interface AiCreditsApi {
   myAiCredits(): Promise<MyAiCredits>;
   /** The academy's AI credits: by feature, by member, limits (owners / admins). */
   academyAiCredits(): Promise<AcademyAiCredits>;
+  /** The caller's month by channel and their outside-assistant calls (every member; ACA-2751). */
+  myAiChannelUsage(): Promise<MyAiChannelUsage>;
+  /** The academy's month by channel, outside-assistant calls and message costs (owners / admins). */
+  academyAiChannelUsage(): Promise<AcademyAiChannelUsage>;
   /** Set one member's monthly cap (settings.tenant.edit; token pricing on). */
   setMemberAiCap(input: SetMemberAiCapInput): Promise<MemberAiCap>;
   /** Platform operators: AI credits and provider cost per academy per month (1–13 months). */

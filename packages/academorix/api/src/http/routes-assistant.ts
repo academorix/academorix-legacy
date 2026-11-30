@@ -67,6 +67,17 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     endpoint: "GET /ai/credits/academy",
     impl: (c) => () => wire(c.enc.ai.academyAiCredits()),
   },
+  // ACA-2751: usage by channel and outside assistants; the server checks who may see the academy.
+  myAiChannelUsage: {
+    service: "ai",
+    endpoint: "GET /ai/usage/channels/me",
+    impl: (c) => () => wire(c.enc.ai.myAiChannelUsage()),
+  },
+  academyAiChannelUsage: {
+    service: "ai",
+    endpoint: "GET /ai/usage/channels/academy",
+    impl: (c) => () => wire(c.enc.ai.academyAiChannelUsage()),
+  },
   aiAllowances: {
     service: "ai",
     endpoint: "GET /ai/allowances",

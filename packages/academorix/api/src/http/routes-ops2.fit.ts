@@ -116,6 +116,9 @@ export const OPS2_ROUTE_SERVES = {
   aiProviderHealth: fits<Serves<Wire<"ai", "providerHealthLines">, Out<"aiProviderHealth">>>(true),
   myAiCredits: fits<Serves<Wire<"ai", "myAiCredits">, Out<"myAiCredits">>>(true),
   academyAiCredits: fits<Serves<Wire<"ai", "academyAiCredits">, Out<"academyAiCredits">>>(true),
+  myAiChannelUsage: fits<Serves<Wire<"ai", "myAiChannelUsage">, Out<"myAiChannelUsage">>>(true),
+  academyAiChannelUsage:
+    fits<Serves<Wire<"ai", "academyAiChannelUsage">, Out<"academyAiChannelUsage">>>(true),
   aiAllowances: fits<Serves<Wire<"ai", "aiAllowances">, Out<"aiAllowances">>>(true),
   setMemberAiCap: fits<Serves<Wire<"ai", "setMemberAiCap">, Out<"setMemberAiCap">>>(true),
   aiOperatorSpend: fits<Serves<Wire<"support", "operatorAiSpend">, Out<"aiOperatorSpend">>>(true),

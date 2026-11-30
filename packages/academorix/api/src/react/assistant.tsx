@@ -66,6 +66,8 @@ export const assistantKeys = {
   myCredits: ["assistant", "ai-credits", "me"] as const,
   academyCredits: ["assistant", "ai-credits", "academy"] as const,
   allowances: ["assistant", "ai-credits", "allowances"] as const,
+  myChannelUsage: ["assistant", "ai-channel-usage", "me"],
+  academyChannelUsage: ["assistant", "ai-channel-usage", "academy"],
   operatorSpend: (months: number) => ["assistant", "ai-operator", "spend", months] as const,
   operatorFeedback: (days: number) => ["assistant", "ai-operator", "feedback", days] as const,
   operatorProviders: ["assistant", "ai-operator", "providers"] as const,
@@ -141,6 +143,35 @@ export function useAcademyAiCredits(enabled = true) {
   return useQuery({
     queryKey: assistantKeys.academyCredits,
     queryFn: () => api.academyAiCredits(),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * The signed-in person's month by channel (in the app, WhatsApp, Telegram, email, Apple, the
+ * morning brief: questions and credits) and their outside-assistant calls per app, counted and
+ * never charged (ACA-2751). Every figure is the server's ledger.
+ */
+export function useMyAiChannelUsage(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.myChannelUsage,
+    queryFn: () => api.myAiChannelUsage(),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * The academy's month by channel with member counts, outside-assistant calls per app and what
+ * sending on chat apps and email cost (integer minor units; owners / admins, the server decides).
+ */
+export function useAcademyAiChannelUsage(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.academyChannelUsage,
+    queryFn: () => api.academyAiChannelUsage(),
     enabled,
     staleTime: 60_000,
   });

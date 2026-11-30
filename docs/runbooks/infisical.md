@@ -53,7 +53,7 @@ which holds the untracked `.infisical.json` (it is in `.gitignore` and `.easigno
 
 ```
                          Infisical (EU)  eu.infisical.com
-          organisation "Figentra Technologies" / project "academorix-legacy"
+          organisation "Figentra Technologies FZ-LLC" / project "academorix-legacy"
           environments: Development (dev) | Staging (staging) | Production (prod)
   folders: /ci   /services/backend   /infra   /apps/web   /apps/mobile   /agents
      |            |                    |          |            |            |
@@ -212,7 +212,7 @@ From `.github/actions/vault-secrets/action.yml`, `.github/workflows/desktop-rele
 Time: about 90 minutes plus provider logins. Do the steps in order. Nothing here needs a value until step 7.
 
 1. **Organisation.** <https://eu.infisical.com> → sign up or sign in → **Create organization** → name
-   `Figentra Technologies`. You are the only admin. Turn on two-factor sign-in for your login.
+   `Figentra Technologies FZ-LLC`. You are the only admin. Turn on two-factor sign-in for your login.
 2. **Project.** In the organisation → **Add new project** → type **Secrets Management** → name
    `academorix-legacy`. Note the project **slug** shown in **Project settings**: it goes into the repository
    variable `INFISICAL_PROJECT_SLUG` (step 6).

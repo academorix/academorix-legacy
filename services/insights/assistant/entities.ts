@@ -405,6 +405,11 @@ export const AssistantAiClientBlockRow = defineEntity({
   properties: {
     /** Normalised: trimmed, lower case. */
     clientId: p.text().primary(),
+    /**
+     * The origins the client's OAuth registration answered from when it was blocked (ACA-2895,
+     * 28_ai_client_block_origins.up.sql): a new registration from one of them is refused too.
+     */
+    origins: p.array().columnType("text[]").defaultRaw("'{}'"),
     reason: p.text(),
     /** usr_… the operator. */
     blockedBy: p.text(),

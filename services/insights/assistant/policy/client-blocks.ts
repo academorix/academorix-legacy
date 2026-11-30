@@ -2,15 +2,19 @@ import { withGlobal } from "@academorix/db";
 import type { InferEntity } from "@mikro-orm/core";
 import { api, type Header } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
-import { support } from "~encore/clients";
+import { identity, support } from "~encore/clients";
 
+import type { AuthData } from "../../../lib/auth-data";
+import { tenantCaller } from "../../../lib/authz";
 import { coded, guard } from "../../../lib/errors";
 import { idempotent } from "../../../lib/idempotency";
 import { validOperatorReason } from "../../../lib/operator-authority";
 import { idempotencyStore } from "../cache";
 import { AssistantAiClientBlockRow } from "../entities";
 import { operatorToRead, operatorToWrite, type PlatformOperator } from "../guides-platform";
+import { aiClientBlock, recordAiClientRefused } from "../limits";
 import { getOrm } from "../orm";
+import { cleanClientOrigins, registeredAiClient } from "./client-identity-rule";
 import { normaliseAiClientId } from "./limits-rule";
 
 /*
@@ -31,7 +35,18 @@ import { normaliseAiClientId } from "./limits-rule";
  * routes carry `tags: ["operator-system"]` like Ops > Tours: someone who is not an operator gets
  * `not_found`, an operator without `platform_config` gets `not_found` on a write, and the second
  * factor is asked for after that (`operator_step_up_required`). Each change is in the operator
- * trail with the client id and the reason; no academy's data is read here.
+ * trail with the client id and counts (ACA-2895: ids and counts only; the reason is kept on the
+ * block itself); no academy's data is read here.
+ *
+ * ACA-2895: a block covers the registered client AND its origins. Blocking an OAuth client asks
+ * identity for its registration (`oauthClientFacts`) and keeps the origins it answers from, so a new
+ * registration from the same origin is refused the same way. Blocking an id identity doesn't know
+ * (a pasted-token connector's typed name) blocks that exact id. Blocking a blocked app again adds
+ * the origins its registration has now. The trail and the audit carry ids and counts only.
+ *
+ *   POST /internal/assistant/ai-clients/block-check   identity's consent asks before offering a
+ *                                                     registered client anything (the caller's
+ *                                                     AuthData; a refusal is audited in its academy)
  */
 
 type BlockRow = InferEntity<typeof AssistantAiClientBlockRow>;
@@ -65,7 +80,26 @@ function clientIdOf(raw: string): string {
   return id;
 }
 
-/** The operator trail: the client id, the action and the reason. A failure is logged, never thrown. */
+/**
+ * The registration's origins for a client id, from identity (ACA-2895). An id identity doesn't know
+ * has none; an unreadable answer is logged and blocks the id alone (the block itself must never wait).
+ */
+async function registeredOrigins(raw: string): Promise<string[]> {
+  try {
+    const facts = await identity.oauthClientFacts({ clientId: raw.trim() });
+    return facts.registered ? cleanClientOrigins(facts.origins) : [];
+  } catch (e) {
+    logError(
+      "assistant: the blocked app's registration could not be read; its id alone is blocked",
+      {
+        error: e instanceof Error ? e.name : "unknown",
+      },
+    );
+    return [];
+  }
+}
+
+/** The operator trail: ids and counts only (ACA-2895). A failure is logged, never thrown. */
 async function trail(o: PlatformOperator, action: "blocked" | "unblocked", body: string) {
   try {
     await support.recordOperatorAction(
@@ -132,19 +166,34 @@ export const blockAiClient = api(
           key: req.idempotencyKey,
         },
         async () => {
+          const origins = await registeredOrigins(req.clientId);
           const out = await withGlobal(await getOrm(), async (em) => {
             const existing = await em.findOne(AssistantAiClientBlockRow, { clientId });
-            if (existing) return { row: existing, added: false };
+            if (existing) {
+              // The first block stands; origins the registration has now are added to it.
+              const had = cleanClientOrigins(existing.origins);
+              const merged = cleanClientOrigins([...had, ...origins]);
+              const widened = merged.length - had.length;
+              if (widened > 0) {
+                existing.origins = merged;
+                await em.flush();
+              }
+              return { row: existing, added: false, widened };
+            }
             const row = em.create(AssistantAiClientBlockRow, {
               clientId,
+              origins,
               reason,
               blockedBy: o.userId,
               createdAt: new Date(),
             });
             await em.flush();
-            return { row, added: true };
+            return { row, added: true, widened: 0 };
           });
-          if (out.added) await trail(o, "blocked", `client ${clientId}; reason: ${reason}`);
+          if (out.added)
+            await trail(o, "blocked", `client ${clientId}; origins ${out.row.origins.length}`);
+          else if (out.widened > 0)
+            await trail(o, "blocked", `client ${clientId}; origins added ${out.widened}`);
           return { block: wireOf(out.row) };
         },
       );
@@ -164,7 +213,6 @@ export const unblockAiClient = api(
       const o = await operatorToWrite();
       validOperatorReason(req.reason);
       const clientId = clientIdOf(req.clientId);
-      const reason = req.reason.trim();
       return idempotent(
         idempotencyStore,
         {
@@ -174,19 +222,59 @@ export const unblockAiClient = api(
           key: req.idempotencyKey,
         },
         async () => {
-          await withGlobal(await getOrm(), async (em) => {
+          const originCount = await withGlobal(await getOrm(), async (em) => {
             const r = await em.findOne(AssistantAiClientBlockRow, { clientId });
             if (!r)
               throw coded.notFound(
                 "assistant_ai_client_block_not_found",
                 "that assistant app is not blocked",
               );
+            const n = r.origins.length;
             em.remove(r);
             await em.flush();
+            return n;
           });
-          await trail(o, "unblocked", `client ${clientId}; reason: ${reason}`);
+          await trail(o, "unblocked", `client ${clientId}; origins ${originCount}`);
           return { clientId };
         },
       );
+    }),
+);
+
+/** identity's question before its consent offers a registered client anything (ACA-2895). */
+interface AiClientBlockCheckRequest {
+  /** The registered client id (identity's stored id, never one a browser sent). */
+  clientId: string;
+  /** The registration's origins (identity's `clientOrigins`). */
+  origins: string[];
+  /** Where the client is trying to connect. */
+  surface: "consent";
+}
+
+/**
+ * Internal (identity's consent and decision): whether the block list covers this registered client
+ * or one of its origins. The caller is the member on the consent screen; their academy is the one
+ * a refusal is audited in (from AuthData). A list that can't be read answers blocked.
+ */
+export const aiClientBlockCheck = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/assistant/ai-clients/block-check",
+  },
+  async (req: AiClientBlockCheckRequest): Promise<{ blocked: boolean }> =>
+    guard(async () => {
+      const a: AuthData & { tenantID: string } = tenantCaller();
+      const client = registeredAiClient(req.clientId, req.origins);
+      const refusal = await aiClientBlock(client);
+      if (refusal === null) return { blocked: false };
+      await recordAiClientRefused(a, {
+        client: client === "invalid" ? null : client,
+        refusal,
+        surface: "consent",
+        grantId: null,
+      });
+      return { blocked: true };
     }),
 );

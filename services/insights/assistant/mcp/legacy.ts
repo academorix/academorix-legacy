@@ -25,7 +25,8 @@ import {
   type LiveConnectorGrant,
 } from "../connectors";
 import { legacyMcpPath, needsGrant, type LegacyPathVerdict } from "../connectors/retirement";
-import { aiClientBlocked, takeAiLimit } from "../limits";
+import { aiClientBlock, takeAiLimit } from "../limits";
+import { mcpAiClient, type AiClientRef } from "../policy/client-identity-rule";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "../minors";
 import { aiPermissionsFor, NOT_PERMITTED } from "../permissions";
 import { AI_KILL_MESSAGE, availabilityLevel, mcpLimitSubject } from "../policy/limits-rule";
@@ -223,8 +224,11 @@ export async function handleMcp(
     let grant: LiveConnectorGrant | null = null;
     /** Who asks for a write (ACA-2723): read once per message with the grant (mcpStanding). */
     let standing: OutsideStanding | null = null;
-    /** The app asking (a connector grant's or an OAuth client's id), for the block list and its allowance. */
-    let clientId: string | null = null;
+    /**
+     * The app asking, for the block list and its allowance (ACA-2895): a connector grant's typed id
+     * (named, counted inside this academy) or an OAuth grant's registered client; never the message.
+     */
+    let client: AiClientRef = null;
     // DPIA C11: the billing tools are Academorix AI, so they obey the platform kill switch and
     // the academy's own switch like every other AI surface (checked on every message).
     if (msg.method !== "ping" && !msg.method.startsWith("notifications/")) {
@@ -249,8 +253,15 @@ export async function handleMcp(
       grant = s.grant;
       standing = s.standing;
       // Kill switch 5: the operator's block list for this app, read now (a failed read blocks).
-      clientId = s.grant?.clientId ?? opts.oauth?.clientId ?? null;
-      if (await aiClientBlocked(clientId))
+      // An OAuth standing without its client (V2 of the ACA-2746 verify) is refused, never let by.
+      client =
+        opts.oauth && !s.grant && !opts.oauth.clientId
+          ? "invalid"
+          : mcpAiClient({
+              connectorGrant: s.grant,
+              oauth: opts.oauth?.clientId ? { clientId: opts.oauth.clientId } : null,
+            });
+      if (await aiClientBlock(client))
         throw new RpcError(MCP_CLIENT_BLOCKED, AI_KILL_MESSAGE.client);
     }
     /** What the AI may do for this person (null while `ai.permissions` is off: no change). */
@@ -325,7 +336,7 @@ export async function handleMcp(
             oauthGrantId: opts.oauth?.grantId ?? null,
             userId: caller.userID,
           }),
-          clientId,
+          client,
         });
         if (!limited.ok)
           throw new RpcError(MCP_RATE_LIMITED, limited.message, {

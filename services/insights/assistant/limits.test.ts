@@ -9,7 +9,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
 import { operatorWithCapabilities } from "../../platform/support/test-world";
-import { aiClientBlocked, aiKillRefusal, limitsDeps, takeAiLimit } from "./limits";
+import { aiClientBlock, aiClientBlocked, aiKillRefusal, limitsDeps, takeAiLimit } from "./limits";
 import {
   handleMcp,
   MCP_AI_OFF,
@@ -17,6 +17,7 @@ import {
   MCP_CONSENT_REQUIRED,
   MCP_RATE_LIMITED,
 } from "./mcp/legacy";
+import { namedAiClient, registeredAiClient } from "./policy/client-identity-rule";
 import { AI_KILL_MESSAGE, AI_LIMIT_MESSAGE, AI_PAGE_ROWS } from "./policy/limits-rule";
 
 /*
@@ -227,8 +228,25 @@ describe("kill switches answer their fixed words within one request (MCP)", () =
     }
   });
 
+  it("ACA-2895: a block row holding an origin covers a new registration from it, and a named client never", async () => {
+    vi.spyOn(limitsDeps, "blocksFor").mockResolvedValue([
+      { clientId: "oac_blocked28950000000000000", origins: ["https://rogue.example.net"] },
+    ]);
+    expect(
+      await aiClientBlock(
+        registeredAiClient("oac_fresh2895000000000000000", ["https://rogue.example.net"]),
+      ),
+    ).toBe("origin");
+    expect(await aiClientBlock(registeredAiClient("oac_blocked28950000000000000", []))).toBe(
+      "client",
+    );
+    expect(await aiClientBlock(namedAiClient("rogue-app"))).toBeNull();
+    expect(await aiClientBlock(null)).toBeNull();
+    expect(await aiClientBlock("invalid")).toBe("invalid");
+  });
+
   it("the block list fails closed: an unreadable list or an impossible client id is blocked", async () => {
-    vi.spyOn(limitsDeps, "clientBlocked").mockRejectedValue(new Error("db down"));
+    vi.spyOn(limitsDeps, "blocksFor").mockRejectedValue(new Error("db down"));
     expect(await aiClientBlocked("claude")).toBe(true);
     vi.restoreAllMocks();
     expect(await aiClientBlocked("has spaces")).toBe(true);
@@ -283,6 +301,32 @@ describe("rate limits per grant, academy and client (MCP)", () => {
     expect(await takeAiLimit(b, { subject: { kind: "grant", id: "s:probe" } })).toEqual({
       ok: true,
     });
+  });
+
+  it("ACA-2895: a tenant-B member naming a client never spends tenant A's allowance for it", async () => {
+    freshMinute();
+    const keys: string[] = [];
+    vi.spyOn(limitsDeps.store, "increment").mockImplementation(async (key, window) => {
+      if (window === "minute") keys.push(String(key));
+      return 1;
+    });
+    const a = { ...A.guardian, tenantID: A.tenantId, userID: A.guardian.userID };
+    const b = { ...B.guardian, tenantID: B.tenantId, userID: B.guardian.userID };
+    const subject = { kind: "grant" as const, id: "s:probe-2895" };
+    const named = namedAiClient("claude");
+    await takeAiLimit(a, { subject, client: named });
+    await takeAiLimit(b, { subject, client: named });
+    // grant, academy, client per call: the named client's counters differ by academy.
+    expect(keys).toHaveLength(6);
+    expect(keys[2]).not.toBe(keys[5]);
+    keys.length = 0;
+    const registered = registeredAiClient("oac_registered2895000000000", [
+      "https://app.example.com",
+    ]);
+    await takeAiLimit(a, { subject, client: registered });
+    await takeAiLimit(b, { subject, client: registered });
+    // A registered app has one platform allowance, whichever academy calls.
+    expect(keys[2]).toBe(keys[5]);
   });
 
   it("each connector grant has its own allowance, and a refused call records no use", async () => {

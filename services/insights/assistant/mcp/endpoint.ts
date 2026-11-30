@@ -169,7 +169,9 @@ function sessionFrom(
   return {
     a: caller,
     grantId: r.grantId,
+    // ACA-2895: the client identity registered for the grant, and its registration's origins.
     clientId: r.clientId,
+    clientOrigins: [...(r.clientOrigins ?? [])],
     scopes: [...r.scopes],
     // ACA-2715: the academy's write step-up for this grant (null = unread, so required).
     writeStepUp: r.writeStepUp ? { required: r.writeStepUp.required } : null,

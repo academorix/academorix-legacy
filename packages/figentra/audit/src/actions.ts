@@ -1352,6 +1352,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "oauth_grant",
     "transition",
   ),
+  // A blocked outside app tried again (ACA-2895): its registered id, or a new registration from one
+  // of a blocked app's origins, at the MCP server or the consent screen. Ids and counts only: the
+  // grant (or client) id, how the block matched, where, and how many origins the client has
+  "assistant.ai_client_refused": a(
+    "Blocked outside app refused",
+    "settings",
+    "oauth_grant",
+    "transition",
+    "security",
+  ),
   // An owner or admin recorded (or removed) the provider an assistant chat channel passes through:
   // the channel, the processor register key and its place only (insights/assistant/policy/residency-api.ts)
   "assistant.channel_provider_recorded": a(

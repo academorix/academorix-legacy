@@ -6,9 +6,10 @@ import type { AuthData } from "../../../lib/auth-data";
 import { profileOf } from "../agent/profile";
 import { outsideStandingOf, type McpOAuthStanding } from "../approvals/outside-rule";
 import { recordAudit } from "../audit-publish";
-import { aiClientBlocked, takeAiLimit } from "../limits";
+import { aiClientBlock, recordAiClientRefused, takeAiLimit, type AiClientRefusal } from "../limits";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "../minors";
 import { aiPermissionsFor, NOT_PERMITTED } from "../permissions";
+import { mcpAiClient, type AiClientRef } from "../policy/client-identity-rule";
 import {
   AI_KILL_MESSAGE,
   availabilityLevel,
@@ -96,7 +97,9 @@ import { academyToolPolicy } from "./tool-policy";
  * the kill switches answer their fixed words (ACA-2746 `AI_KILL_MESSAGE`: the platform's
  * `ai.engine`, the academy's switch), the minors rule, the academy's data region (ACA-2747
  * `residencyRefusal(a, "mcp")`: unknown, closed or elsewhere-served is refused), and the operator's
- * block list for the grant's app (kill switch 5, `aiClientBlocked`, fails closed). The grant itself
+ * block list for the grant's app (kill switch 5, `aiClientBlock`, fails closed; ACA-2895: the
+ * client identity's registration issued and its origins, never an id the message carries, and a
+ * refusal is audited as `assistant.ai_client_refused`). The grant itself
  * (kill switch 4) is identity's introspection, before this file. Every tools/call that reaches a
  * tool is counted against the OAuth grant, the academy and the app (`takeAiLimit`,
  * `mcpLimitSubject`); over an allowance nothing runs and the answer is MCP_RATE_LIMITED with
@@ -111,7 +114,10 @@ type Caller = AuthData & { tenantID: string; userID: string };
 export interface OAuthSession {
   a: Caller;
   grantId: string;
+  /** The client identity registered for the grant (ACA-2895: never one a request names). */
   clientId: string;
+  /** The registration's origins, from the introspection (`clientOrigins`). */
+  clientOrigins: readonly string[];
   scopes: readonly string[];
   /**
    * The academy's rule for this grant's writes, from the introspection (ACA-2715); null = unread,
@@ -136,13 +142,16 @@ export const mcpServerDeps = {
     availabilityLevel(await ai.availability({ authData: a })),
   /** The academy's data region (ACA-2747): the refusal's words, or null when it is served here. */
   residency: (a: Caller): Promise<string | null> => residencyRefusal(a, "mcp"),
-  /** Kill switch 5: the operator's block list for this app (fails closed). */
-  clientBlocked: (clientId: string): Promise<boolean> => aiClientBlocked(clientId),
+  /**
+   * Kill switch 5: the operator's block list for this app, its registered id or one of its
+   * origins (ACA-2895; fails closed).
+   */
+  clientBlock: (client: AiClientRef): Promise<AiClientRefusal | null> => aiClientBlock(client),
   /** One counted call against the grant, the academy and the app (ACA-2746). */
-  takeLimit: (a: Caller, grantId: string, clientId: string): Promise<AiLimitVerdict> =>
+  takeLimit: (a: Caller, grantId: string, client: AiClientRef): Promise<AiLimitVerdict> =>
     takeAiLimit(a, {
       subject: mcpLimitSubject({ connectorGrantId: null, oauthGrantId: grantId, userId: a.userID }),
-      clientId,
+      client,
     }),
   minorAthlete: (a: Caller): Promise<boolean> => callerIsMinorAthlete(a),
   allowed: async (a: Caller): Promise<ReadonlySet<AiPermissionId> | null> =>
@@ -196,6 +205,10 @@ function auditInput(
 }
 
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : "The request failed");
+
+/** The app behind this session: the grant's registered client and its origins (ACA-2895). */
+const sessionClient = (s: OAuthSession): AiClientRef =>
+  mcpAiClient({ oauth: { clientId: s.clientId, clientOrigins: s.clientOrigins } });
 
 /** The OAuth grant as the asker of a write (ACA-2723): its approval is bound to the grant. */
 function callContextOf(s: OAuthSession): CallContext {
@@ -255,7 +268,7 @@ async function callTool(
   }
   // ACA-2746: one call against the grant, the academy and the app; over any allowance nothing runs
   // and nothing is recorded as a use.
-  const limited = await mcpServerDeps.takeLimit(s.a, s.grantId, s.clientId);
+  const limited = await mcpServerDeps.takeLimit(s.a, s.grantId, sessionClient(s));
   if (!limited.ok)
     throw new RpcError(MCP_RATE_LIMITED, limited.message, { retryAfter: limited.retryAfter });
   await mcpServerDeps.audit(
@@ -305,8 +318,22 @@ export async function handleOAuthMcp(s: OAuthSession, msg: RpcRequest): Promise<
       const away = await mcpServerDeps.residency(s.a);
       if (away) throw new RpcError(MCP_AI_OFF, away);
       // Kill switch 5: the operator's block list for this app, read now (a failed read blocks).
-      if (await mcpServerDeps.clientBlocked(s.clientId))
+      // ACA-2895: the registered client or one of its origins; a refusal is audited.
+      const client = sessionClient(s);
+      const refusal = await mcpServerDeps.clientBlock(client);
+      if (refusal) {
+        await recordAiClientRefused(
+          s.a,
+          {
+            client: client === "invalid" ? null : client,
+            refusal,
+            surface: "mcp",
+            grantId: s.grantId,
+          },
+          mcpServerDeps.audit,
+        );
         throw new RpcError(MCP_CLIENT_BLOCKED, AI_KILL_MESSAGE.client);
+      }
     }
     const ok = (result: unknown): McpAnswer => ({
       response: notification ? null : { jsonrpc: "2.0", id, result },

@@ -4,18 +4,30 @@ import { withGlobal } from "@academorix/db";
 import { error as logError } from "encore.dev/log";
 import { ai, config, settings } from "~encore/clients";
 
+import type { AuditInput } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
+import { recordAudit } from "./audit-publish";
 import { aiLimitDay, aiLimitMinute } from "./cache";
 import { CHANNEL_FLAG } from "./consent-channels-rule";
 import { AssistantAiClientBlockRow } from "./entities";
 import { getOrm } from "./orm";
+import {
+  aiClientBlockMatch,
+  aiClientCounterParts,
+  aiClientRefusedAudit,
+  cleanClientOrigins,
+  namedAiClient,
+  type AiClientBlockEntry,
+  type AiClientIdentity,
+  type AiClientRef,
+  type AiClientRefusal,
+} from "./policy/client-identity-rule";
 import {
   AI_LIMIT_SETTING_PREFIX,
   academyLimitOverride,
   aiKillVerdict,
   availabilityLevel,
   limitsFor,
-  normaliseAiClientId,
   takeAiCall,
   type AiCallSubject,
   type AiKillVerdict,
@@ -34,7 +46,9 @@ import type { AssistantChannel } from "./security/channel-rules";
  *
  * Callers:
  *   mcp.ts               every message: the platform and academy switches (`ai.availability`), the
- *                        grant, then `aiClientBlocked`; every tools/call: `takeAiLimit` for the grant
+ *                        grant, then `aiClientBlock` (ACA-2895: the registered client and its
+ *                        origins, `policy/client-identity-rule.ts`); every tools/call: `takeAiLimit`
+ *                        for the grant
  *                        (a connector grant, an OAuth grant or the person's own session), the academy
  *                        and the client
  *   consent-channels.ts  every message to or from a person on a chat channel: the gate (platform,
@@ -86,12 +100,25 @@ export const limitsDeps = {
       return {};
     }
   },
-  /** Whether one normalised client id is on the operator's block list (global table). */
-  clientBlocked: async (clientId: string): Promise<boolean> =>
-    withGlobal(
-      await getOrm(),
-      async (em) => (await em.count(AssistantAiClientBlockRow, { clientId })) > 0,
-    ),
+  /**
+   * The operator's block rows that could cover this client (global table): a row for its id, or
+   * (ACA-2895) a row holding one of its registration's origins. The pure rule decides.
+   */
+  blocksFor: async (client: AiClientIdentity): Promise<AiClientBlockEntry[]> =>
+    withGlobal(await getOrm(), async (em) => {
+      const rows = await em.find(
+        AssistantAiClientBlockRow,
+        client.origins.length > 0
+          ? {
+              $or: [{ clientId: client.clientId }, { origins: { $overlap: [...client.origins] } }],
+            }
+          : { clientId: client.clientId },
+      );
+      return rows.map((r) => ({ clientId: r.clientId, origins: cleanClientOrigins(r.origins) }));
+    }),
+  /** One audit line in the caller's academy (`recordAudit`). */
+  audit: (a: AuthData & { tenantID: string }, input: AuditInput): Promise<void> =>
+    recordAudit(a, a.tenantID, input),
   store: liveStore,
   now: (): number => Date.now(),
 };
@@ -100,22 +127,57 @@ export const limitsDeps = {
 const counterId = (...parts: string[]): string =>
   createHash("sha256").update(parts.join("\u0000")).digest("hex").slice(0, 40);
 
+export type { AiClientRefusal };
+
 /**
- * Whether calls from this client are blocked by an operator (level 5). No client in play is never
- * blocked; a block list that can't be read blocks (fails closed).
+ * Whether calls from this client are blocked by an operator (level 5), and how: its registered id,
+ * one of its registration's origins (a new registration from the same place, ACA-2895), an id no
+ * list could hold, or a list that can't be read (fails closed). No client in play is never blocked.
  */
-export async function aiClientBlocked(clientId: string | null | undefined): Promise<boolean> {
-  if (clientId === null || clientId === undefined) return false;
-  const id = normaliseAiClientId(clientId);
+export async function aiClientBlock(client: AiClientRef): Promise<AiClientRefusal | null> {
+  if (client === null) return null;
   // A credential whose client id the list could never hold is refused, not let through.
-  if (id === null) return true;
+  if (client === "invalid") return "invalid";
   try {
-    return await limitsDeps.clientBlocked(id);
+    return aiClientBlockMatch(client, await limitsDeps.blocksFor(client));
   } catch (e) {
     logError("assistant: the AI client block list could not be read, call refused", {
       error: e instanceof Error ? e.name : "unknown",
     });
-    return true;
+    return "unreadable";
+  }
+}
+
+/**
+ * Whether calls from a named client id are blocked (level 5, exact id only). Kept for callers that
+ * hold only an id (`aiKillRefusal`); the MCP paths call {@link aiClientBlock} with the client the
+ * credential resolved to.
+ */
+export async function aiClientBlocked(clientId: string | null | undefined): Promise<boolean> {
+  if (clientId === null || clientId === undefined) return false;
+  return (await aiClientBlock(namedAiClient(clientId))) !== null;
+}
+
+/**
+ * ACA-2895: a blocked app tried again (a new registration from a blocked origin, or its old id):
+ * one audit line in the caller's academy (the tenant from AuthData, never a request), with ids and
+ * counts only: the grant or client id, how the block matched, where, and how many origins the
+ * client has. A failure is logged, never thrown (the refusal stands either way).
+ */
+export async function recordAiClientRefused(
+  a: AuthData & { tenantID: string },
+  input: Parameters<typeof aiClientRefusedAudit>[1],
+  audit: (
+    a: AuthData & { tenantID: string },
+    input: AuditInput,
+  ) => Promise<void> = limitsDeps.audit,
+): Promise<void> {
+  try {
+    await audit(a, aiClientRefusedAudit(a.grantedPaths[0]?.split(".")[0] ?? "academy", input));
+  } catch (e) {
+    logError("assistant: a refused blocked app is not in the audit log", {
+      error: e instanceof Error ? e.name : "unknown",
+    });
   }
 }
 
@@ -152,12 +214,13 @@ export async function aiKillRefusal(
 /**
  * Count one call for the caller's academy: the grant or link (the academy's policy numbers, at most
  * 60 a minute and 2,000 a day), the academy (600 / 20,000) and the client when one is in play
- * (3,000 / 100,000 across academies). Refused when any allowance is spent, or when the counters
- * can't be read; a refused call is not counted.
+ * (3,000 / 100,000: across academies for a registered client, inside this academy for a named one,
+ * ACA-2895). Refused when any allowance is spent, or when the counters can't be read; a refused
+ * call is not counted.
  */
 export async function takeAiLimit(
   a: Caller,
-  input: { subject: AiCallSubject; clientId?: string | null },
+  input: { subject: AiCallSubject; client?: AiClientRef },
 ): Promise<AiLimitVerdict> {
   const override = await limitsDeps.academyOverride(a);
   const calls: AiLimitCall[] = [
@@ -168,11 +231,11 @@ export async function takeAiLimit(
     },
     { subject: "academy", id: counterId(a.tenantID), limits: limitsFor("academy", null) },
   ];
-  const client = normaliseAiClientId(input.clientId);
-  if (client !== null)
+  const client = input.client;
+  if (client && client !== "invalid")
     calls.push({
       subject: "client",
-      id: counterId("client", client),
+      id: counterId(...aiClientCounterParts(client, a.tenantID)),
       limits: limitsFor("client", null),
     });
   const verdict = await takeAiCall(limitsDeps.store, calls, limitsDeps.now());

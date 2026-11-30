@@ -26,6 +26,7 @@ import { UNKNOWN_HANDLE } from "../agent/turn";
 import { tokenHash } from "../approvals/outside-rule";
 import { pressConfirmation } from "../confirmations";
 import { AssistantOutsideApprovalRow } from "../entities";
+import { limitsDeps } from "../limits";
 import { getOrm } from "../orm";
 import { AI_KILL_MESSAGE } from "../policy/limits-rule";
 import { ARGUMENT_REFUSED, noTokenPassthrough } from "../security/deputy-rules";
@@ -66,7 +67,7 @@ const realFlag = mcpEndpointDeps.flagOn;
 const realAudit = mcpServerDeps.audit;
 const realAiOff = mcpServerDeps.aiOff;
 const realResidency = mcpServerDeps.residency;
-const realClientBlocked = mcpServerDeps.clientBlocked;
+const realClientBlock = mcpServerDeps.clientBlock;
 const realTakeLimit = mcpServerDeps.takeLimit;
 const audits: AuditInput[] = [];
 const introspectCalls: { token: string; resource: string }[] = [];
@@ -90,6 +91,7 @@ function live(
     tenantId: c.tenantID,
     grantId,
     clientId: "https://claude.ai/oauth/client.json",
+    clientOrigins: ["https://claude.ai"],
     scopes: [...scopes],
     expiresAt: new Date(Date.now() + 600_000).toISOString(),
     authData: c,
@@ -104,6 +106,7 @@ const inactive = (refusal: OAuthIntrospection["refusal"]): OAuthIntrospection =>
   tenantId: null,
   grantId: null,
   clientId: null,
+  clientOrigins: [],
   scopes: [],
   expiresAt: null,
   authData: null,
@@ -236,7 +239,7 @@ afterAll(() => {
   mcpServerDeps.audit = realAudit;
   mcpServerDeps.aiOff = realAiOff;
   mcpServerDeps.residency = realResidency;
-  mcpServerDeps.clientBlocked = realClientBlocked;
+  mcpServerDeps.clientBlock = realClientBlock;
   mcpServerDeps.takeLimit = realTakeLimit;
 });
 
@@ -814,7 +817,7 @@ describe("W2 controls on the OAuth server (ACA-2726 merge: ACA-2746, ACA-2747, A
   afterEach(() => {
     mcpServerDeps.aiOff = realAiOff;
     mcpServerDeps.residency = realResidency;
-    mcpServerDeps.clientBlocked = realClientBlocked;
+    mcpServerDeps.clientBlock = realClientBlock;
     mcpServerDeps.takeLimit = realTakeLimit;
   });
 
@@ -871,30 +874,88 @@ describe("W2 controls on the OAuth server (ACA-2726 merge: ACA-2746, ACA-2747, A
   });
 
   it("kill switch 5: an app on the operator's block list is refused, judged by the grant's client", async () => {
-    const asked: string[] = [];
-    mcpServerDeps.clientBlocked = async (clientId) => {
-      asked.push(clientId);
-      return true;
+    const asked: unknown[] = [];
+    mcpServerDeps.clientBlock = async (client) => {
+      asked.push(client);
+      return "client";
     };
     expect(errorOf(await callStatus())).toEqual({
       code: MCP_CLIENT_BLOCKED,
       message: AI_KILL_MESSAGE.client,
     });
-    expect(asked).toEqual([grant.clientId]);
+    expect(asked).toEqual([
+      { clientId: grant.clientId, registered: true, origins: ["https://claude.ai"] },
+    ]);
+    expect(called()).toHaveLength(0);
+  });
+
+  it("ACA-2895: a client id the message or a header names is ignored; the grant's registered client is judged", async () => {
+    const asked: unknown[] = [];
+    mcpServerDeps.clientBlock = async (client) => {
+      asked.push(client);
+      return null;
+    };
+    await rpc(
+      "tools/call",
+      {
+        name: "child_balances",
+        arguments: {},
+        _meta: { clientId: "oac_someoneelse", client_id: "claude" },
+      },
+      { "x-client-id": "oac_someoneelse", "mcp-client-id": "claude" },
+    );
+    expect(asked).toEqual([
+      { clientId: grant.clientId, registered: true, origins: ["https://claude.ai"] },
+    ]);
+  });
+
+  it("ACA-2895: a new registration from a blocked origin is refused and the refusal is audited with ids and counts", async () => {
+    // A fresh client id from the same origin as the blocked app (the real rule, stubbed rows).
+    grant = {
+      ...live(A.guardian, AI_CONNECTOR_SCOPES),
+      clientId: "oac_freshlyregistered000000",
+      clientOrigins: ["https://claude.ai"],
+    };
+    const realBlocksFor = limitsDeps.blocksFor;
+    limitsDeps.blocksFor = async () => [
+      { clientId: "https://claude.ai/oauth/client.json", origins: ["https://claude.ai"] },
+    ];
+    try {
+      expect(errorOf(await callStatus())).toEqual({
+        code: MCP_CLIENT_BLOCKED,
+        message: AI_KILL_MESSAGE.client,
+      });
+    } finally {
+      limitsDeps.blocksFor = realBlocksFor;
+    }
+    const refused = audits.filter((x) => x.action === "assistant.ai_client_refused");
+    expect(refused).toHaveLength(1);
+    expect(refused[0]?.target).toMatchObject({ type: "oauth_grant", id: "oag_test_a" });
+    expect(refused[0]?.changes).toEqual([
+      { field: "clientId", after: "oac_freshlyregistered000000", class: "internal" },
+      { field: "match", after: "origin", class: "internal" },
+      { field: "surface", after: "mcp", class: "internal" },
+      { field: "origins", after: 1, class: "internal" },
+    ]);
+    expect(JSON.stringify(refused)).not.toContain("https://claude.ai");
     expect(called()).toHaveLength(0);
   });
 
   it("limits: each tools/call is counted against the OAuth grant, the academy and the app", async () => {
-    const counted: { tenant: string; grantId: string; clientId: string }[] = [];
-    mcpServerDeps.takeLimit = async (a, grantId, clientId) => {
-      counted.push({ tenant: a.tenantID, grantId, clientId });
+    const counted: { tenant: string; grantId: string; client: unknown }[] = [];
+    mcpServerDeps.takeLimit = async (a, grantId, client) => {
+      counted.push({ tenant: a.tenantID, grantId, client });
       return { ok: true };
     };
     await rpc("tools/list");
     expect(counted).toHaveLength(0);
     expect((await call("child_balances", {})).isError).toBe(false);
     expect(counted).toEqual([
-      { tenant: caller(A.guardian).tenantID, grantId: "oag_test_a", clientId: grant.clientId },
+      {
+        tenant: caller(A.guardian).tenantID,
+        grantId: "oag_test_a",
+        client: { clientId: grant.clientId, registered: true, origins: ["https://claude.ai"] },
+      },
     ]);
   });
 

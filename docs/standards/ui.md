@@ -1768,6 +1768,71 @@ support service, never to a mail link.
 - **What is never there.** No child's name, birth date or health detail is asked; no partner mark is drawn; the typed
   words never reach analytics (the open is counted as `cta.store.request`, without a property).
 
+#### Landing Apps page
+
+The landing's Apps page (`academorix.com/product/apps`, boards AppsStoreLanding, AppsStoreLandingDark and
+AppsStoreLandingPhone P1-P2 light and dark, ACA-2608) is a short overview that sends people to the store. It is a
+landing page (the landing's header, product bar and footer; the landing header is not changed here) with four parts in
+this order and nothing else: no price table (every add-on price stays on the pricing page, `/pricing/add-ons`), no
+governance list, no developer cards.
+
+1. **Intro**: two columns from 1024 px (words at the start, the shelf at the end), one column below it with the
+   shelf under the words. Words: the eyebrow, the page's one `h1` in the display face with its marked words on the
+   lime highlighter, the lede, then the actions: **Book a demo** (the page's one lime primary) and **Open the Apps
+   store** (secondary, the external mark: it leaves the landing for the store host), then two notes in 13 px
+   semibold, each with its icon (tag: "Priced once, in AED"; persons: "Staff ask, an owner decides").
+2. **The app shelf** (a product fragment on a soft panel: `--accent-soft` in light, the illustration panel in dark;
+   a 24 px corner, 24 px padding, 16 px on phones): a grid of app tiles, three columns from 600 px and two on phones
+   (where it shows the first four). Each tile is one surface (`rounded-surface`, a 1 px separator edge) with the
+   app's icon tile at 52 (ours from the icon family, a partner's own mark otherwise), its name, its fact for the
+   shelf's plan (the price line from the price book, "Free to connect", "Included") and a switch drawn on or off.
+   A tile switched on has the 2 px mark edge and the switch on; **colour is never the only signal**: the switch's
+   knob moves and the screen-reader words say "On" or "Off". A **Coming** app keeps its tile, shows the Coming chip
+   in the fact's place, its switch is drawn off, and it never shows a price. Under the grid one surface lists each
+   app switched on with its amount, a separator, then "Your add-ons, a month on <plan>" and **the total** in the
+   display face. Every amount is the price book's (`addon.<id>.<plan>` in the price table, integer minor units),
+   the total is the sum of those minor units in one currency, and each is printed by the landing's one money
+   function (AED with two decimals): nothing is typed. Only a Live or Beta app priced at a flat monthly price on that
+   plan is summed; with none, the total surface is not drawn. The shelf is a picture of the console, so it is
+   hidden from assistive technology except for one sentence of its own (`role="img"` with "<n> apps on the shelf,
+   <names> switched on, <total> a month on <plan>", built from the same facts).
+3. **How Apps works** (anchor `marketplace`, the product bar's "Marketplace"): the section title and lede, then
+   three cards in a row (one column below 900 px). A card is one surface with a soft top stage (the shelf's
+   panel colour) holding one product fragment cut at the stage's foot, then a bold title (20 px) and one muted
+   line. The fragments, each built on the catalogue and hidden from assistive technology:
+   - **Search**: the store's search field with the content's sample query, then the first two results of the
+     store's own search (`searchStore` over the catalogue index) with tile, name, line and status chip, then the
+     result line ("Apps found: <n>") and "Search knows the services inside each app".
+   - **Price by plan**: the head with the app's name and its tile, then one row per plan of the price book (the
+     price line, "Included", "Free to connect"; "Agreed in your contract" never shows an amount; a plan that does
+     not sell it is left out). A Coming app is never used here: with one, the fragment is not drawn.
+   - **The request**: a named adult of the photo library at 32 px (`PHOTOS[id].person`, never a child), "<name>
+     asks for <app>", the sample line under it, the "Waiting for you" chip, "Price on <plan>" with the price book's
+     amount, then "Review and add" (lime, part of the frame) and "Decline" (outlined). Drawn only for a Live or Beta
+     app priced on that plan.
+4. **Works with the services you already use**: the title, the lede "Works with, not endorsed by. Marks belong to
+   their owners." and, at the inline end of the head, "All <n> connections" (`More`, the integrations directory;
+   `<n>` is the directory's count). Then the works-with strip (the "Works-with item" strip above) with every Live
+   connection of the catalogue that has an approved mark, in the catalogue's order; never a hand-written list.
+5. **The store band**: the landing's lime closing slab ("THE APPS STORE", the display title, one line with the
+   number of apps the store lists and its number of categories, both counted from the catalogue and the shared
+   list), and at the inline end the ink **Open the Apps store** button (block, external mark) with the store's
+   host name under it (from the build's store origin; none when the build has no store host).
+
+- **The store's switch.** Every link to the store (the intro's secondary action, the band, the Product menu's
+  "Apps store") is drawn only where the store serves (`storeOpen`, `APPS_STORE_IN_PRODUCTION`): in production while
+  the store is closed none of them is drawn and the band is left out, so the page never links to an address that
+  answers 404. The address is the store's own (`storeUrl`, the language prefix kept), never typed in content:
+  content links to the store are written `store:/<path>` and resolved with the build's store origin.
+- **The Product menu** carries the same link as an item after "Apps and integrations" (title "Apps store", the
+  layers glyph), under the same switch.
+- **Motion** (checklist C1): the shelf's tiles and the three cards rise into place on entry (`Stagger`) and the
+  amounts and the total roll (`Roll`), once per page view; under reduced motion everything is settled at once.
+- **Words** are content (the page document and its Studio mirror; Arabic and Russian through the dictionaries); the
+  apps' names, status words, plan names and price-line patterns are the store home's own words, so the page and
+  the store never name an app or a price two ways. The shelf's apps and which are switched on are content (catalogue
+  ids); an id the catalogue does not list is left out.
+
 ### App install hand-off (Apps store, ACA-2606)
 
 The Apps store (apps.academorix.com) never installs anything itself. Its **Install** is a plain link to

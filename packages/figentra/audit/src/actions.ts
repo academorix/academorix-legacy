@@ -469,6 +469,56 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "athlete.updated": a("Athlete updated", "athletes", "athlete", "update"),
   "athlete.status_changed": a("Athlete status changed", "athletes", "athlete", "transition"),
   "athlete_login.unlinked": a("Athlete's own login unlinked", "athletes", "athlete", "delete"),
+  // ACA-2775: an athlete's own login (13+ by the academy's rule) and the 18th-birthday handover
+  // (services/academy/people/own-login-invites.ts, handover.ts); ids, counts and codes only.
+  "athlete_login.invited": a(
+    "Athlete invited to their own login",
+    "athletes",
+    "family_invite",
+    "create",
+    "security",
+  ),
+  "athlete_login.approved": a(
+    "Guardian approved an athlete's own login",
+    "athletes",
+    "family_invite",
+    "transition",
+    "security",
+  ),
+  "athlete_login.refused": a(
+    "Guardian refused an athlete's own login",
+    "athletes",
+    "family_invite",
+    "transition",
+    "security",
+  ),
+  "athlete_login.linked": a(
+    "Athlete's own login linked",
+    "athletes",
+    "athlete",
+    "transition",
+    "security",
+  ),
+  "athlete.handover_notice": a(
+    "Athlete and guardians told about the 18th-birthday handover",
+    "athletes",
+    "athlete",
+    "transition",
+  ),
+  "athlete.handed_over": a(
+    "Athlete took over their own account at 18",
+    "athletes",
+    "athlete",
+    "transition",
+    "security",
+  ),
+  "guardian_link.shared": a(
+    "Athlete changed what a former guardian sees",
+    "athletes",
+    "guardian_link",
+    "update",
+    "security",
+  ),
   // A member's account erased: their contact details cleared from the academy's people records
   // (services/academy/people/member-erasure.ts); ids and counts only.
   "people_member.erased": a("Member's contact details erased", "athletes", "user", "delete"),
@@ -478,6 +528,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "communication",
     "user",
     "delete",
+    "safeguarding",
+  ),
+  // ACA-2775: an athlete took over at 18; the guardian copy on their threads ended (messaging
+  // handover.ts). Ids and counts only; the messages stay (evidence).
+  "messaging_guardian_copy.ended": a(
+    "Guardian copy ended on an adult athlete's threads",
+    "communication",
+    "athlete",
+    "transition",
     "safeguarding",
   ),
   "safety_member.erased": a(

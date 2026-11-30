@@ -36,6 +36,8 @@ const TENANT_TABLES = [
   "consent_legacy_exports",
   // what an athlete import created, for its undo (ACA-688, migration 23)
   "import_batches",
+  // the 18th-birthday handover job's record (ACA-2775, migration 22)
+  "athlete_handovers",
 ];
 
 /**

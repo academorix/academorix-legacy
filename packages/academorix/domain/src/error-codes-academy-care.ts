@@ -814,4 +814,14 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "workforce_presence_signature_invalid",
   "workforce_presence_proof_invalid",
   "workforce_presence_proof_required",
+  // an athlete's own login and the 18th-birthday handover (people own-login-invites.ts, handover.ts;
+  // safety core.ts; ACA-2775)
+  "people_own_login_unavailable",
+  "people_own_login_not_allowed",
+  "people_own_login_athlete_not_active",
+  "people_own_login_not_a_guardian",
+  "people_own_login_guardian_own_act",
+  "people_share_area_invalid",
+  "people_share_after_handover",
+  "safety_adult_decides_consents",
 ] as const;

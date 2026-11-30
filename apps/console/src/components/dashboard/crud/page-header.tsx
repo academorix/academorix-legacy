@@ -5,10 +5,8 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router";
 
-import {
-  ShortcutKbd,
-  useAriaKeyShortcuts,
-} from "@/components/platform/command-center/shortcut-kbd";
+import { useAriaKeyShortcuts } from "@/components/platform/command-center/shortcut-kbd";
+import { ShortcutTip } from "@/components/platform/command-center/shortcut-tip";
 import { SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 import { PageInfoCard } from "@/components/platform/page-info/page-info-card";
@@ -144,20 +142,21 @@ export function ResourcePageHeader({
             {primary && !phone
               ? (() => {
                   const button = (done?: () => void) => (
-                    <Button
-                      aria-keyshortcuts={primaryKeys}
-                      className="max-sm:flex-1"
-                      variant="primary"
-                      {...guideAttrs(primary.guideId)}
-                      onPress={() => {
-                        done?.();
-                        primary.onPress();
-                      }}
-                    >
-                      <Plus aria-hidden className="size-4" />
-                      {primary.label}
-                      <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.pageCreate} />
-                    </Button>
+                    <ShortcutTip label={primary.label} shortcut={SHORTCUTS.pageCreate}>
+                      <Button
+                        aria-keyshortcuts={primaryKeys}
+                        className="max-sm:flex-1"
+                        variant="primary"
+                        {...guideAttrs(primary.guideId)}
+                        onPress={() => {
+                          done?.();
+                          primary.onPress();
+                        }}
+                      >
+                        <Plus aria-hidden className="size-4" />
+                        {primary.label}
+                      </Button>
+                    </ShortcutTip>
                   );
                   return primary.coachMark ? (
                     <CoachMark id={primary.coachMark}>{button}</CoachMark>

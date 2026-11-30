@@ -1,3 +1,8 @@
+/**
+ * The shared flag gate's verdict (flag-answer.ts) in plain Vitest: rules 1 to 5 and the last-known
+ * memory, and the verdict's reason (moduleDecision, ACA-2889 follow-up: "academy_off" only for the
+ * academy's own stored OFF read from the store).
+ */
 import {
   FLAG_CATALOGUE,
   layerFlags,
@@ -19,6 +24,7 @@ import {
   killSwitchOf,
   LAST_KNOWN_MAX,
   LastKnown,
+  moduleDecision,
   moduleVerdict,
   readFlag,
   whenUnknownOf,
@@ -732,5 +738,110 @@ describe("an academy's override reaches the gate as a store answer (22d round 4b
     expect(moduleVerdict(key, OTHER, DOWN, c)).toBe(true);
     expect(c.memory.get(OTHER, key)).toBeUndefined();
     expect(moduleVerdict(key, TENANT, DOWN, c)).toBe(false);
+  });
+});
+
+/*
+ * The verdict's reason (ACA-2889 follow-up, CTO 30 Nov): moduleDecision tells the academy's own
+ * stored OFF ("academy_off", config's `academyOff` on a store answer) apart from an outage, an
+ * unknown state, the kill switch and an OFF that is only a default. Messaging's automatic reply is
+ * sent for "academy_off" alone, so each test below fails if that line is reverted.
+ */
+describe("moduleDecision: why the gate answered", () => {
+  const ACADEMY_OFF: FlagReadResult = {
+    ok: true,
+    on: false,
+    source: "store",
+    killSwitch: "clear",
+    academyOff: true,
+  };
+
+  it("the store's OFF with the academy's own stored OFF: academy_off", () => {
+    expect(moduleDecision("messages", TENANT, ACADEMY_OFF, ctx())).toEqual({
+      on: false,
+      reason: "academy_off",
+    });
+  });
+
+  it("a store OFF that is not the academy's own (a default, the business type): store", () => {
+    expect(moduleDecision("messages", TENANT, STORE_OFF, ctx())).toEqual({
+      on: false,
+      reason: "store",
+    });
+    expect(
+      moduleDecision("messages", TENANT, { ...ACADEMY_OFF, academyOff: false }, ctx()),
+    ).toEqual({ on: false, reason: "store" });
+  });
+
+  it("a store ON is store, whatever academyOff says", () => {
+    expect(moduleDecision("messages", TENANT, { ...ACADEMY_OFF, on: true }, ctx())).toEqual({
+      on: true,
+      reason: "store",
+    });
+  });
+
+  it("the kill switch beats the academy's own OFF: kill_switch", () => {
+    expect(
+      moduleDecision("messages", TENANT, { ...ACADEMY_OFF, killSwitch: "engaged" }, ctx()),
+    ).toEqual({ on: false, reason: "kill_switch" });
+    expect(moduleDecision("messages", TENANT, KILLED_ON, ctx())).toEqual({
+      on: false,
+      reason: "kill_switch",
+    });
+  });
+
+  it("config down after the academy's own OFF: last_known (an outage), never academy_off", () => {
+    const c = ctx();
+    moduleDecision("messages", TENANT, ACADEMY_OFF, c);
+    expect(moduleDecision("messages", TENANT, DOWN, c)).toEqual({
+      on: false,
+      reason: "last_known",
+    });
+  });
+
+  it("a defaults answer is never academy_off, even if it says so", () => {
+    const lying: FlagReadResult = { ok: true, on: false, source: "defaults", academyOff: true };
+    expect(moduleDecision("messages", TENANT, lying, ctx()).reason).toBe("when_unknown_closed");
+    expect(moduleDecision("messages", TENANT, lying, cold()).reason).toBe("kill_switch");
+    const key = optionalOnKey();
+    expect(moduleDecision(key, TENANT, lying, ctx())).toEqual({
+      on: true,
+      reason: "catalogue_default",
+    });
+  });
+
+  it("a core module: core, on, without a read", () => {
+    const [core] = coreModules();
+    if (!core) throw new Error("the map has no core module");
+    expect(moduleDecision(core, TENANT, ACADEMY_OFF, ctx())).toEqual({ on: true, reason: "core" });
+  });
+
+  it("per academy: A's own OFF is never B's reason", () => {
+    const c = ctx();
+    expect(moduleDecision("messages", TENANT, ACADEMY_OFF, c).reason).toBe("academy_off");
+    expect(moduleDecision("messages", OTHER, STORE_ON, c)).toEqual({ on: true, reason: "store" });
+  });
+
+  it("moduleVerdict is moduleDecision's answer", () => {
+    for (const read of [ACADEMY_OFF, STORE_ON, STORE_OFF, KILLED_OFF, DEFAULTS, DOWN])
+      expect(moduleVerdict("messages", TENANT, read, ctx())).toBe(
+        moduleDecision("messages", TENANT, read, ctx()).on,
+      );
+  });
+
+  it("readFlag keeps academyOff when config answers it, and adds nothing when it does not", async () => {
+    expect(
+      await readFlag(async () => ({
+        on: false,
+        source: "store",
+        killSwitch: "clear",
+        academyOff: true,
+      })),
+    ).toEqual(ACADEMY_OFF);
+    expect(await readFlag(async () => ({ on: true, source: "store" }))).toEqual({
+      ok: true,
+      on: true,
+      source: "store",
+    });
   });
 });

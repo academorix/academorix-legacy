@@ -1,3 +1,7 @@
+/**
+ * The console's messages screen (M10, /messages): the staff inbox, threads, the composer and, after
+ * messaging was off, the notice of the replies that arrived meanwhile (ACA-2889 follow-up).
+ */
 import type {
   FileRef,
   MessageContact,
@@ -93,6 +97,7 @@ import {
 import { Notice } from "@/components/platform";
 import { useLatest } from "@/lib/use-latest";
 import { canRecordVoice, VoiceRecorder } from "./voice-recorder";
+import { HeldRepliesNotice } from "./held-replies-notice";
 
 /*
  * /messages (M10) — the staff inbox. Threads with families and adult athletes; a guardian is
@@ -109,6 +114,10 @@ import { canRecordVoice, VoiceRecorder } from "./voice-recorder";
  * members (the server decides who may post and who may read; this screen shows the answer); the
  * composer is the one rich text editor; on a phone the list and the thread take turns and the
  * composer stays docked under the thread.
+ *
+ * ACA-2889 follow-up: once messaging is on again after the academy had it off, staff see the page
+ * notice "N replies arrived while messaging was off" under the head, with a link to each
+ * conversation the held replies went into (held-replies-notice.tsx).
  */
 
 /** Rows that join their thread's presence room: the first screen of the list, no more. */
@@ -197,87 +206,93 @@ export function MessagesView() {
         ) : undefined
       }
     >
-      <div className="grid h-full min-h-0 grid-cols-1 gap-4 md:grid-cols-[340px_1fr]">
-        <aside
-          aria-label={tr("console.care.care.messages.conversations")}
-          className={clsx(
-            "min-h-0 flex-col overflow-hidden rounded-surface border border-border bg-surface",
-            pane === "thread" && isPhone ? "hidden" : "flex",
-          )}
-        >
-          <div className="space-y-2 border-b border-border px-3 py-3">
-            {scope === "mine" ? (
-              <ViewSwitcher
-                ariaLabel={tr("console.care.care.messages.folders")}
-                options={[
-                  { id: "all" as const, label: tr("console.care.care.messages.folderAll") },
-                  { id: "unread" as const, label: tr("console.care.care.messages.folderUnread") },
-                  { id: "pinned" as const, label: tr("console.care.care.messages.folderPinned") },
-                  {
-                    id: "archived" as const,
-                    label: tr("console.care.care.messages.folderArchived"),
-                  },
-                ]}
-                value={folder}
-                onChange={setFolder}
+      <div className="flex h-full min-h-0 flex-col gap-4">
+        {/* Staff only (`canGroup` is the server's "may send" answer); a family is never asked. */}
+        <HeldRepliesNotice enabled={inbox.data?.canGroup === true} onOpen={open} />
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-[340px_1fr]">
+          <aside
+            aria-label={tr("console.care.care.messages.conversations")}
+            className={clsx(
+              "min-h-0 flex-col overflow-hidden rounded-surface border border-border bg-surface",
+              pane === "thread" && isPhone ? "hidden" : "flex",
+            )}
+          >
+            <div className="space-y-2 border-b border-border px-3 py-3">
+              {scope === "mine" ? (
+                <ViewSwitcher
+                  ariaLabel={tr("console.care.care.messages.folders")}
+                  options={[
+                    { id: "all" as const, label: tr("console.care.care.messages.folderAll") },
+                    { id: "unread" as const, label: tr("console.care.care.messages.folderUnread") },
+                    { id: "pinned" as const, label: tr("console.care.care.messages.folderPinned") },
+                    {
+                      id: "archived" as const,
+                      label: tr("console.care.care.messages.folderArchived"),
+                    },
+                  ]}
+                  value={folder}
+                  onChange={setFolder}
+                />
+              ) : (
+                <Notice icon={ShieldCheck} kind="info">
+                  {tr("console.care.care.messages.oversightList")}
+                </Notice>
+              )}
+              <p aria-live="polite" className="type-small text-muted">
+                {unread > 0
+                  ? tr("console.care.care.messages.unreadSummary", { count: unread })
+                  : tr("console.care.care.messages.allRead")}
+              </p>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {/* Message search hits */}
+              {q.trim().length >= 2 ? (
+                <MessageSearchHits q={q} onSelect={(id) => open(id)} />
+              ) : null}
+              <PageState
+                count={inbox.data?.threads.length}
+                empty={inboxEmpty}
+                error={inbox.error}
+                isPending={inbox.isPending}
+                onRetry={() => void inbox.refetch()}
+              >
+                <ul>
+                  {inbox.data?.threads.map((t, i) => (
+                    <ThreadItem
+                      key={t.id}
+                      active={!isPhone && t.id === selected}
+                      live={i < PRESENCE_ROWS && scope === "mine"}
+                      t={t}
+                      onOpen={() => open(t.id)}
+                    />
+                  ))}
+                </ul>
+              </PageState>
+            </div>
+          </aside>
+          <section
+            aria-label={tr("console.care.care.messages.conversation")}
+            className={clsx(
+              "min-h-0 flex-col rounded-surface border border-border bg-surface",
+              pane === "list" && isPhone ? "hidden" : "flex",
+            )}
+          >
+            {selected ? (
+              <ThreadPane
+                canCompose={inbox.data?.canCompose ?? false}
+                id={selected}
+                onBack={isPhone ? back : undefined}
               />
             ) : (
-              <Notice icon={ShieldCheck} kind="info">
-                {tr("console.care.care.messages.oversightList")}
-              </Notice>
+              <EmptyState
+                className="px-4 py-10"
+                pictogram="message"
+                title={tr("console.care.care.messages.chooseConversation")}
+                why={tr("console.care.care.messages.chooseConversationWhy")}
+              />
             )}
-            <p aria-live="polite" className="type-small text-muted">
-              {unread > 0
-                ? tr("console.care.care.messages.unreadSummary", { count: unread })
-                : tr("console.care.care.messages.allRead")}
-            </p>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {/* Message search hits */}
-            {q.trim().length >= 2 ? <MessageSearchHits q={q} onSelect={(id) => open(id)} /> : null}
-            <PageState
-              count={inbox.data?.threads.length}
-              empty={inboxEmpty}
-              error={inbox.error}
-              isPending={inbox.isPending}
-              onRetry={() => void inbox.refetch()}
-            >
-              <ul>
-                {inbox.data?.threads.map((t, i) => (
-                  <ThreadItem
-                    key={t.id}
-                    active={!isPhone && t.id === selected}
-                    live={i < PRESENCE_ROWS && scope === "mine"}
-                    t={t}
-                    onOpen={() => open(t.id)}
-                  />
-                ))}
-              </ul>
-            </PageState>
-          </div>
-        </aside>
-        <section
-          aria-label={tr("console.care.care.messages.conversation")}
-          className={clsx(
-            "min-h-0 flex-col rounded-surface border border-border bg-surface",
-            pane === "list" && isPhone ? "hidden" : "flex",
-          )}
-        >
-          {selected ? (
-            <ThreadPane
-              canCompose={inbox.data?.canCompose ?? false}
-              id={selected}
-              onBack={isPhone ? back : undefined}
-            />
-          ) : (
-            <EmptyState
-              className="px-4 py-10"
-              pictogram="message"
-              title={tr("console.care.care.messages.chooseConversation")}
-              why={tr("console.care.care.messages.chooseConversationWhy")}
-            />
-          )}
-        </section>
+          </section>
+        </div>
       </div>
       <Compose
         broadcastTargets={inbox.data?.broadcastTargets ?? []}

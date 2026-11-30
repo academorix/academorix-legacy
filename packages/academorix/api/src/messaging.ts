@@ -162,6 +162,21 @@ export interface MessageSearchResponse {
   nextCursor: string | null;
 }
 
+/**
+ * The console notice "N replies arrived while messaging was off" (ACA-2889 follow-up): replies a
+ * family sent while the academy had messaging off were held and, once it was on again, replayed
+ * into their conversations. Staff only; counted over the caller's own conversations, replayed in
+ * the last 7 days. Ids, counts and times only.
+ */
+export interface HeldRepliesNotice {
+  /** How many replies arrived while messaging was off (0: no notice). */
+  count: number;
+  /** The conversations they were replayed into, newest first (at most 20). */
+  threads: readonly { threadId: Id<"thread">; subject: string; count: number; replayedAt: Iso }[];
+  /** The newest replay: the notice's identity, so a dismissal lasts until the next reopening. */
+  replayedAt: Iso | null;
+}
+
 export interface MessagingApi {
   messageInbox(query?: {
     folder?: "all" | "unread" | "pinned" | "archived";
@@ -269,4 +284,9 @@ export interface MessagingApi {
     /** Opaque cursor from a previous page. */
     cursor?: string;
   }): Promise<MessageSearchResponse>;
+  /**
+   * Staff: the replies that arrived while messaging was off and were replayed since it is on
+   * again (ACA-2889 follow-up). A family member is refused.
+   */
+  heldRepliesNotice(): Promise<HeldRepliesNotice>;
 }

@@ -1271,3 +1271,36 @@ staging run of the two-sign-in flow is asked for once they exist.
 **Tests.** `account-merge-rule.test.ts` and `services/lib/account-merge*.test.ts` (pure, run);
 `account-merge.test.ts` (Encore, written: the acceptance cases, every refusal, the Ops flow, the
 erasure follow-on) and people `account-merge.test.ts` (Encore, written: guardian links move).
+
+## An ended session stops working at once (ACA-2919; ACA-2773 uses it too)
+
+One mechanism for every way of ending a member's sessions: `token-revocation.ts` (reads and writes) and
+`token-revocation-rule.ts` (the pure rule and its cache). The authHandler (`auth.ts` `resolveAuth`) runs it on
+every credential it is shown: session cookie, session bearer token (browser, phone, desktop), JWT and API key.
+
+- **Stamps.** `token_revocations` (migration 58) holds, per member, a revoked-before time for every academy
+  (scope `*`) and one per academy (scope = the tenant uuid). `revokeTokensBefore` is the only writer, a stamp
+  only moves forward, and each write is a `session.revoked` security event with ids and words only
+  (`via: revoked_before`, the cause, `scope: all | academy`).
+- **Who moves it.** Every academy: "This wasn't me" (`endEverySession`), "Sign out everywhere"
+  (`/auth/revoke-sessions`, before the rows go; refused and retryable when the stamp can't be written), a password
+  reset (`onPasswordReset`), an operator factor reset, an account claimed by its domain's single sign-on
+  (`secureClaimedAccount`), an unproven account purged, an account deletion. One academy: a removal, leaving
+  and a directory deprovisioning (causes `removed`, `left`, `deprovisioned`; the ACA-2773 removal path calls
+  `revokeTokensBefore({ userId, tenantId, cause })` once the identity stack lands).
+- **The check.** A credential issued before the every-academy stamp is refused (`identity_session_ended`); an
+  API key belongs to its academy, so only an academy's stamp reaches it. An academy's stamp refuses a credential
+  issued before it while it names that academy (session `activeTenantId`, JWT claim, API key) or the request
+  resolved to it; the member's other academies and every other member are never touched. A JWT's session (its
+  `sid`) must still be live, so "Sign out" on one device and "Sign out other devices" end the JWTs minted from
+  those sessions too. Issue times: a JWT's `iat` (whole seconds, rounded against the token), a session row's or
+  an API key's creation; an unknown issue time under a stamp is refused.
+- **Five seconds, closed.** Stamps and a JWT's session answer are kept in the instance's memory for at most 5 s
+  (`REVOCATION_TTL_MS`; the cache refuses a longer TTL); the writer's own instance drops its entry at once. A read
+  that fails is never cached and refuses the request.
+- **Support sessions** follow their own rule (`supportAccessOf`: refused within 3 s of the grant ending) and are
+  not checked here.
+- **Known edges.** A member removed from an academy and later invited back signs in once more before that academy
+  accepts their old session. Refresh-token families (identity's token-rotation and OAuth migrations, on the
+  identity stack and ai w4 branches) are not on development yet: when they land, ending sessions revokes them and
+  their refresh is refused under the same stamp (follow-up on ACA-2919).

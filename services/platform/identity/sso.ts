@@ -38,6 +38,7 @@ import { isOperatorCached } from "./impersonation";
 import { activeMembershipsOf } from "./membership-store";
 import { requireOrgPermission } from "./org-guard";
 import { recordSecurityEvent } from "./security-events-store";
+import { revokeTokensBefore } from "./token-revocation";
 import { academySignInPolicy } from "./sign-in-policy";
 import {
   assertDomainChangeHeld,
@@ -1546,6 +1547,8 @@ export async function secureClaimedAccount(userId: string): Promise<void> {
   const u = await db.queryRow<{ verified: boolean }>`
     SELECT "emailVerified" AS verified FROM "user" WHERE id = ${uuid}`;
   if (!u || u.verified) return;
+  // ACA-2919: every token issued before the takeover is refused within 5 s, a JWT included.
+  await revokeTokensBefore({ userId, cause: "account_claimed" });
   await db.exec`DELETE FROM account WHERE "userId" = ${uuid} AND "providerId" = 'credential'`;
   await db.exec`DELETE FROM "session" WHERE "userId" = ${uuid}`;
   await db.exec`UPDATE "user" SET "emailVerified" = true, "updatedAt" = now() WHERE id = ${uuid}`;

@@ -57,6 +57,8 @@ import { shorterStepUp, type EntryRefusal } from "./realm-entry-rule";
 import type { RealmSessionFacts } from "./realm-session-rule";
 import { asSecondFactor } from "./second-factor";
 import { apiOriginRule, SITE_ORIGIN_REFUSAL } from "./site-origin-guard";
+import { assertLiveInAcademy, checkCredentialLive } from "./token-revocation";
+import { issuedAtOf } from "./token-revocation-rule";
 import { coded } from "../../lib/errors";
 
 /*
@@ -70,6 +72,9 @@ import { coded } from "../../lib/errors";
  * and X-Tenant-Hint (ADR 0014 §5: the console tab's academy, from its host), used only when the
  * caller holds an active membership there — otherwise the session default applies, so a foreign
  * tenant's rows answer not_found exactly as they would without the header.
+ * Every credential is also checked against the member's revoked-before stamps and, for a JWT,
+ * its session (token-revocation.ts, ACA-2919): an ended session is dead within 5 s, and the
+ * check fails closed.
  */
 
 export interface AuthParams {
@@ -119,6 +124,11 @@ interface Identified {
   email?: string | null;
   /** ACA-2769: a role changed since the session's token was issued (session-rotation.ts). */
   rotationDue?: boolean;
+  /**
+   * When the credential was issued, epoch ms (a JWT's `iat`, the session row's or the API key's
+   * creation): compared with the revoked-before stamps (token-revocation.ts). Null = unknown.
+   */
+  issuedAt?: number | null;
 }
 
 const JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -139,6 +149,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
       apiKeyAccess: k.access,
       apiKeyId: toPublicId("apiKey", k.keyUuid),
       apiKeyScope: { scopePath: k.scopePath, permissions: k.permissions },
+      issuedAt: issuedAtOf({ createdAt: k.createdAt }),
     };
   }
   if (bearer && JWT.test(bearer)) {
@@ -168,6 +179,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
       // app's requests are judged by lib/step-up.ts like a cookie's (it mints a new JWT after a
       // step-up). Only with its label: a time without a known factor proves nothing.
       secondFactorAt: asSecondFactor(claims.secondFactor) ? isoClaim(claims.secondFactorAt) : null,
+      issuedAt: issuedAtOf({ iatSeconds: claims.iat }),
     };
   }
   const headers = new Headers();
@@ -222,6 +234,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
     secondFactorAt: session.secondFactorAt ? new Date(session.secondFactorAt).toISOString() : null,
     ssoStepUpAt: session.ssoStepUpAt ? new Date(session.ssoStepUpAt).toISOString() : null,
     sessionCreatedAt: session.createdAt ? new Date(session.createdAt).toISOString() : null,
+    issuedAt: issuedAtOf({ createdAt: session.createdAt ?? null }),
     realmKind: session.realmKind ?? null,
     realmId: session.realmId ?? null,
     lastActiveAt: session.lastActiveAt ? new Date(session.lastActiveAt).toISOString() : null,
@@ -656,12 +669,20 @@ export async function resolveAuth(p: AuthParams): Promise<AuthData> {
       "identity_invalid_or_missing_credentials",
       "invalid or missing credentials",
     );
-  return authDataFor(
+  // ACA-2919: a credential issued before the member's every-academy stamp, or a JWT whose session
+  // ended, is refused here, within 5 s of the end and closed when it can't be read. An
+  // Impersonation Session follows support access's own rule (supportAccessOf).
+  const stamps = await checkCredentialLive(id);
+  const a = await authDataFor(
     id,
     p.scopePath?.trim() || null,
     p.tenantHint?.trim() || null,
     p.opsClaim?.trim() || null,
   );
+  // An academy's stamp (removal, leaving, deprovisioning): the academy the credential names and
+  // the one the request resolved to. The member's other academies are never touched.
+  assertLiveInAcademy(stamps, id.issuedAt, [id.activeTenantId, a.tenantID]);
+  return a;
 }
 
 export const auth = authHandler<AuthParams, AuthData>(resolveAuth);

@@ -1,0 +1,32 @@
+-- identity: revoked-before stamps (ACA-2919, CTO 30 Nov; ACA-2773 removal uses them too).
+--
+-- An ended session stops working at once. Every way of ending a member's sessions ("This wasn't
+-- me", "Sign out everywhere", a password reset, an operator factor reset, an account claimed or
+-- purged, an account deletion) moves the member's stamp for every academy (scope '*'); a removal
+-- from one academy, leaving it or a directory deprovisioning moves that academy's stamp (scope =
+-- the tenant's uuid). The authHandler refuses every credential issued before a stamp that covers
+-- it (token-revocation.ts), reading these rows through a cache of at most 5 seconds and refusing
+-- when they can't be read.
+--
+-- Numbered 58: development's identity max is 42 (ACA-2901 wasnt_me_links); 43-44 are the ai w4
+-- re-cut (oauth server, chain wave a1); the identity stack takes 45-55 and the w10/w11 re-cuts
+-- 56-57. This file lands after all of them (Encore skips a number below one already applied).
+--
+-- Global by design, like "session": read before any academy is active, by the member's id from
+-- the verified credential only (code-enforced). No personal data: ids, a time and a cause word.
+CREATE TABLE token_revocations (
+  user_id        text NOT NULL REFERENCES "user" ("id") ON DELETE CASCADE,
+  -- '*' = every academy; otherwise the academy's tenant uuid.
+  scope          text NOT NULL CHECK (
+                   scope = '*'
+                   OR scope ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'),
+  revoked_before timestamptz NOT NULL,
+  cause          text NOT NULL CHECK (cause IN (
+                   'wasnt_me', 'sign_out_everywhere', 'password_reset', 'factor_reset',
+                   'account_claimed', 'unproven_access', 'account_deleted',
+                   'removed', 'left', 'deprovisioned')),
+  updated_at     timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, scope),
+  -- An academy cause names an academy; every other cause covers every academy.
+  CHECK ((cause IN ('removed', 'left', 'deprovisioned')) = (scope <> '*'))
+);

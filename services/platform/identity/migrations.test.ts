@@ -99,6 +99,9 @@ describe("identity migrations", () => {
         "verification",
         // ACA-2901 f4: "This wasn't me" links (hash of the id, the member, expiry, used). Code-enforced.
         "wasnt_me_links",
+        // ACA-2919: revoked-before stamps (member id, scope, time, cause). Code-enforced: read by
+        // the authHandler by the verified credential's member id only (token-revocation.ts).
+        "token_revocations",
       ].sort(),
     );
   });

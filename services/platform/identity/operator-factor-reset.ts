@@ -1,7 +1,9 @@
+import { toPublicId } from "@academorix/db";
 import type { Transaction } from "encore.dev/storage/sqldb";
 
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
+import { revokeTokensBeforeIn } from "./token-revocation";
 import { forgetAllDevicesIn } from "./trusted-device-store";
 
 /*
@@ -50,6 +52,21 @@ export async function resetOperatorFactorIn(
 ): Promise<OperatorFactorResetResult> {
   const user = await tx.queryRow<{ totp: boolean | null }>`
     SELECT "twoFactorEnabled" AS totp FROM "user" WHERE id = ${userUuid} FOR UPDATE`;
+  const keep = opts.keepSessionId ?? null;
+  // ACA-2919: every token issued before the reset is refused within 5 s, a JWT included. The
+  // stamp is written in this transaction, before the rows go, and commits with them (the caller's
+  // transaction holds the "user" row, so a second connection would wait on it). A kept session
+  // (member recovery) was made by the sign-in that proved the person: the stamp sits at its
+  // creation, so it and what is minted from it stay live while everything older is refused.
+  const kept = keep
+    ? await tx.queryRow<{ createdAt: Date }>`
+        SELECT "createdAt" FROM "session" WHERE id = ${keep} AND "userId" = ${userUuid}`
+    : null;
+  await revokeTokensBeforeIn(tx, {
+    userId: toPublicId("user", userUuid),
+    cause: "factor_reset",
+    ...(kept ? { now: new Date(kept.createdAt).getTime() } : {}),
+  });
   const totp = await tx.queryRow<{ n: number }>`
     WITH d AS (DELETE FROM "twoFactor" WHERE "userId" = ${userUuid} RETURNING 1)
     SELECT count(*)::int AS n FROM d`;
@@ -65,7 +82,6 @@ export async function resetOperatorFactorIn(
   await forgetAllDevicesIn(tx, userUuid);
   await tx.exec`UPDATE "user" SET "twoFactorEnabled" = false, "updatedAt" = now()
                  WHERE id = ${userUuid}`;
-  const keep = opts.keepSessionId ?? null;
   const ended = await tx.queryRow<{ n: number }>`
     WITH d AS (DELETE FROM "session" WHERE "userId" = ${userUuid}
                  AND (${keep}::text IS NULL OR id <> ${keep}::text) RETURNING 1)

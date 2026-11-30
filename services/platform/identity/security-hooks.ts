@@ -9,6 +9,7 @@ import { recordAccountChange } from "./account-change";
 import type { AccountEventKey } from "./account-events";
 import { rememberReportChallenge } from "./passkey-report-challenges";
 import { recordSecurityEvent } from "./security-events-store";
+import { revokeTokensBefore } from "./token-revocation";
 
 /*
  * Account changes made on Better Auth's own endpoints (sign-in by realm, step f; ACA-2772):
@@ -17,6 +18,12 @@ import { recordSecurityEvent } from "./security-events-store";
  * security event, the audit lines, the security email, the push and the operator trail, once.
  * Recorded after a successful answer, never on a refusal. Signing out is recorded too (a security
  * event only: it is not a change to the account).
+ *
+ * "Sign out everywhere" (`/revoke-sessions`) also moves the member's revoked-before stamp first
+ * (token-revocation.ts, ACA-2919), so every token issued before it, a JWT included, is refused
+ * within 5 s; when the stamp can't be written the sign-out is refused and can be tried again.
+ * One session or the others (`/revoke-session`, `/revoke-other-sessions`) end their rows, and the
+ * JWTs minted from them die with them (the authHandler checks a JWT's session).
  */
 
 const BY_PATH: Readonly<Record<string, AccountEventKey>> = {
@@ -87,6 +94,24 @@ export function securityHooksPlugin() {
             const realm = fieldOf(s?.session, "realmKind");
             if (realm && realm !== "academy")
               throw new APIError("FORBIDDEN", { message: "not available on this address" });
+          }),
+        },
+        {
+          // Sign out everywhere: the stamp before the rows go (ACA-2919).
+          matcher: (ctx) => ctx.path === "/revoke-sessions",
+          handler: createAuthMiddleware(async (ctx) => {
+            const s = await getSessionFromCtx(ctx).catch(() => null);
+            if (!s?.user.id) return;
+            try {
+              await revokeTokensBefore({
+                userId: toPublicId("user", s.user.id),
+                cause: "sign_out_everywhere",
+              });
+            } catch {
+              throw new APIError("INTERNAL_SERVER_ERROR", {
+                message: "couldn't sign out everywhere; try again",
+              });
+            }
           }),
         },
         {

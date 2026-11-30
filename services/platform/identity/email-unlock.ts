@@ -23,6 +23,7 @@ import {
 import { consolePage, sendAuthEmail } from "./mailer";
 import { authSecret } from "./secrets";
 import { recordSecurityEvent } from "./security-events-store";
+import { revokeTokensBefore } from "./token-revocation";
 
 /*
  * The email-unlock notice (ACA-2901 f4, CTO 30 Nov; behind `identity.emailStepUpForEnrolled`,
@@ -206,10 +207,13 @@ export async function noteEmailUnlock(
  * other refresh token), and their pending emailed step-up code. The same DELETE the console's
  * "Sign out everywhere" (Better Auth `/revoke-sessions`) and the operator factor reset run, by the
  * member's id only: another member, in this academy or another, is never touched.
+ * The member's revoked-before stamp moves first (token-revocation.ts, ACA-2919): every token
+ * issued before now, a JWT included, is refused within 5 s even if the DELETE fails half-way.
  * Returns how many sessions ended.
  */
 export async function endEverySession(userId: string): Promise<number> {
   const uid = fromPublicId("user", userId);
+  await revokeTokensBefore({ userId, cause: "wasnt_me" });
   const ended = await db.queryRow<{ n: number }>`
     WITH d AS (DELETE FROM "session" WHERE "userId" = ${uid} RETURNING 1)
     SELECT count(*)::int AS n FROM d`;

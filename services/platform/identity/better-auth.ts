@@ -57,6 +57,7 @@ import { recordUaePassProfile } from "./uae-pass-verification";
 import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { phoneCodeLengthPlugin } from "./phone-code-length-plugin";
 import { isOperatorCached } from "./impersonation";
+import { revokeTokensBefore } from "./token-revocation";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { assertNoTrustedOriginsEnv } from "./trusted-origins-env";
@@ -353,6 +354,18 @@ function create(
       // Security alert: the reset link was used. The mailer swallows delivery failures, so the
       // reset itself never fails on email.
       onPasswordReset: async ({ user }) => {
+        // ACA-2919: every token issued before the reset is refused within 5 s, a JWT included. Better
+        // Auth has already deleted the session rows (`revokeSessionsOnPasswordReset`), and a JWT
+        // dies with its session in the authHandler, so a stamp that can't be written is logged
+        // rather than failing a reset whose link is already spent.
+        await revokeTokensBefore({
+          userId: toPublicId("user", user.id),
+          cause: "password_reset",
+        }).catch((e: unknown) =>
+          warn("revoked-before stamp not written after a password reset", {
+            error: e instanceof Error ? e.name : "error",
+          }),
+        );
         // A completed reset proves the mailbox (the link was mailed there), so it verifies an
         // unverified address with its own mark: the password just chosen survives the
         // unproven-access trigger. Without this an invitee who reset before their first sign-in

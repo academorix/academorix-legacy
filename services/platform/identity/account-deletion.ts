@@ -10,6 +10,7 @@ import { idempotencyStore } from "./cache";
 import { accountDeletionRequested } from "./events";
 import { sendDeletionMail } from "./account-deletion-mail";
 import { activeMembershipsOf } from "./membership-store";
+import { revokeTokensBefore } from "./token-revocation";
 
 /** Stable message the apps match to show "Transfer ownership in the console first" (spec 054 B9). */
 export const OWNER_DELETION_REFUSED = "transfer ownership first";
@@ -79,6 +80,8 @@ export async function markDeletionRequested(userID: string): Promise<DeletionMar
     RETURNING id`;
   if (!claimed) return "already_requested";
 
+  // ACA-2919: every token issued before the request is refused within 5 s, a JWT included.
+  await revokeTokensBefore({ userId: userID, cause: "account_deleted" });
   await db.exec`
     DELETE FROM "session"
     WHERE "userId" = ${userUuid}`;

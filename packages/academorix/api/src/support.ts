@@ -10,7 +10,8 @@
  *     request is recorded, payments / payouts / bank details and credentials are refused, and the
  *     apps show a non-dismissible banner from `supportSession().actingFor`.
  *   - Help: articles per route, the Help Centre, contact-support tickets, and the support chat
- *     identity (Chatwoot or Intercom, `support.chat.provider`; allow-listed attributes only).
+ *     (the provider from `support.chat.provider`; Intercom's identity carries allow-listed
+ *     attributes only).
  *
  * Tenant, operator and grant never come from the client: the server reads them from the session.
  */
@@ -1013,60 +1014,14 @@ export interface IntercomIdentity {
 }
 
 /** Which support chat the platform runs (`support.chat.provider`; "none" until an operator picks one). */
-export type SupportChatProvider = "none" | "intercom" | "chatwoot";
+export type SupportChatProvider = "none" | "intercom";
 
 /**
- * The Chatwoot custom-attribute allow-list: Intercom's attributes, with the user id sent as the
- * Chatwoot identifier instead. Adding a key is a privacy change (DPO sign-off first).
+ * `GET /support/chat/identity`: the provider only. For "intercom" the apps go on to
+ * `GET /support/intercom/identity`, which decides whether the Messenger may load.
  */
-export const CHATWOOT_ATTRIBUTE_KEYS = [
-  "role",
-  "academy_id",
-  "academy_name",
-  "plan",
-  "locale",
-] as const;
-export type ChatwootAttributeKey = (typeof CHATWOOT_ATTRIBUTE_KEYS)[number];
-
-/**
- * Figentra Desk: the self-hosted Chatwoot, a Figentra company-wide service in the UAE (owner decision
- * 27 Nov; docs/runbooks/gcp-chatwoot.md). Academorix's inbox is "Academorix Support"; staging uses a
- * separate test inbox on the same instance, so there is one origin for every environment.
- */
-export const CHATWOOT_PRODUCTION_ORIGIN = "https://desk.figentra.com";
-
-/**
- * The only Chatwoot origin the apps and the server accept: Figentra Desk. Never an operator-chosen
- * host: the console loads a script from it and the app hands it the member's identity. Keep in step
- * with the `support.chatwoot.baseUrl` validator (services/platform/support/settings.ts).
- */
-export const CHATWOOT_ORIGIN_PATTERN = /^https:\/\/desk\.figentra\.com$/;
-
-/** The pinned Chatwoot origin (lower case, no trailing slash), or null for anything else. */
-export function pinnedChatwootOrigin(url: string | null | undefined): string | null {
-  if (typeof url !== "string") return null;
-  const origin = url.trim().replace(/\/+$/, "").toLowerCase();
-  return CHATWOOT_ORIGIN_PATTERN.test(origin) ? origin : null;
-}
-
-/** Chatwoot widget identity, computed on the server (HMAC identity validation). */
-export interface ChatwootIdentity {
-  /** The self-hosted Chatwoot origin; the widget script loads from `${baseUrl}/packs/js/sdk.js`. */
-  baseUrl: string;
-  websiteToken: string;
-  /** The member's user id. */
-  identifier: string;
-  /** HMAC-SHA256 of the identifier with the inbox's identity validation token. */
-  identifierHash: string;
-  attributes: Record<ChatwootAttributeKey, string | null>;
-}
-
-/** `GET /support/chat/identity`: the provider, and for Chatwoot whether / how the widget loads. */
 export interface SupportChatIdentity {
   provider: SupportChatProvider;
-  enabled: boolean;
-  reason: string | null;
-  chatwoot: ChatwootIdentity | null;
 }
 
 export interface SupportApi {
@@ -1474,6 +1429,6 @@ export interface SupportApi {
   /** `GET /support/routing` (ACA-949): premium support routing for the caller's academy. */
   supportRouting(): Promise<SupportRouting>;
   intercomIdentity(q?: { locale?: string }): Promise<IntercomIdentity>;
-  /** `GET /support/chat/identity` — the chat provider; Chatwoot's identity when it may load. */
-  supportChatIdentity(q?: { locale?: string }): Promise<SupportChatIdentity>;
+  /** `GET /support/chat/identity` — the chat provider (none / intercom). */
+  supportChatIdentity(): Promise<SupportChatIdentity>;
 }

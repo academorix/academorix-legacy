@@ -16,7 +16,7 @@ import { validReason } from "./policy";
  * on `settings-changed`, Registry defaults while the Settings Service is unreachable.
  */
 
-export type SupportChatProvider = "none" | "intercom" | "chatwoot";
+export type SupportChatProvider = "none" | "intercom";
 
 export interface SupportSettings {
   /** Which chat the apps load (`support.chat.provider`); "none" until an operator picks one. */
@@ -25,10 +25,6 @@ export interface SupportSettings {
   chatMobile: boolean;
   intercomAppId: string;
   intercomRegion: "us" | "eu" | "au";
-  /** The self-hosted Chatwoot origin, no trailing slash; "" = not configured. */
-  chatwootBaseUrl: string;
-  /** The Chatwoot website inbox's public token; "" = not configured. */
-  chatwootWebsiteToken: string;
   /** The Help Centre address; "" = not set (the default, ACA-2124): no Help Centre links. */
   helpCentreUrl: string;
   mailbox: string;
@@ -96,13 +92,12 @@ export async function supportSettings(tenantId: string | null): Promise<SupportS
   const region = String(await v("support.intercom.region"));
   const provider = String(await v("support.chat.provider"));
   return {
-    chatProvider: provider === "intercom" || provider === "chatwoot" ? provider : "none",
+    // Any other stored value (a retired provider; settings migration 4 clears it) is no chat.
+    chatProvider: provider === "intercom" ? provider : "none",
     chatEnabled: (await v("support.chat.enabled")) === true,
     chatMobile: (await v("support.chat.mobile")) === true,
     intercomAppId: String((await v("support.intercom.appId")) ?? ""),
     intercomRegion: region === "us" || region === "au" ? region : "eu",
-    chatwootBaseUrl: String((await v("support.chatwoot.baseUrl")) ?? "").replace(/\/+$/, ""),
-    chatwootWebsiteToken: String((await v("support.chatwoot.websiteToken")) ?? ""),
     helpCentreUrl: String((await v("support.helpCentre.url")) ?? ""),
     mailbox: String(await v("support.mailbox")),
   };

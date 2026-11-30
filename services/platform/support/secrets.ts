@@ -4,7 +4,6 @@ import { readAppSecret } from "../../lib/secrets";
 /*
  * Application secrets — names only. A human sets each value per environment:
  *   encore secret set --type <local|dev|prod> IntercomIdentitySecret
- *   encore secret set --type <local|dev|prod> ChatwootIdentityValidationToken
  * Never in a file, test, fixture, log or chat. Tests run with none set.
  */
 
@@ -14,18 +13,6 @@ const intercomIdentitySecret = secret("IntercomIdentitySecret");
 /** The secret, or undefined when it is not set (local / test): no hash, so no Messenger. */
 export function intercomSecret(): string | undefined {
   return readAppSecret(intercomIdentitySecret);
-}
-
-/**
- * Chatwoot identity validation token: the website inbox's HMAC token (Chatwoot › Settings › Inboxes ›
- * <website inbox> › Configuration › Identity validation). The server signs the member's identifier
- * with it (`identifier_hash`), so a browser can never claim to be another member.
- */
-const chatwootIdentityValidationToken = secret("ChatwootIdentityValidationToken");
-
-/** The token, or undefined when it is not set (local / test): no hash, so no Chatwoot widget. */
-export function chatwootSecret(): string | undefined {
-  return readAppSecret(chatwootIdentityValidationToken);
 }
 
 /**

@@ -905,43 +905,25 @@ test.describe("support session, operator and chat identity", () => {
       expect(asRecord(ar.attributes).locale, "unknown locales fall back to en").toBe("en");
   });
 
-  test("support chat identity names the provider; Chatwoot gets only the allow-list", async ({
-    as,
-  }) => {
-    const ALLOWED = ["role", "academy_id", "academy_name", "plan", "locale"];
+  test("support chat identity names the provider only, and carries no identity", async ({ as }) => {
     for (const p of ["owner", "coach", "frontDesk", "medical", "guardian", "athlete"] as const) {
-      const r = await (await as(p)).get("/support/chat/identity", { query: { locale: "en" } });
-      const i = ok(r, p, `${p} reads the support chat identity`);
+      const r = await (await as(p)).get("/support/chat/identity");
+      const i = ok(r, p, `${p} reads the support chat provider`);
       must(
         r,
         p,
-        ["none", "intercom", "chatwoot"].includes(str(i.provider)) &&
-          typeof i.enabled === "boolean",
-        "identity names a provider and has `enabled`",
+        ["none", "intercom"].includes(str(i.provider)),
+        "the answer names one of the providers an operator can pick",
         "schema-gap",
       );
-      if (i.enabled === true) {
-        const c = asRecord(i.chatwoot);
-        must(
-          r,
-          p,
-          i.provider === "chatwoot" &&
-            Object.keys(asRecord(c.attributes)).sort().join() === [...ALLOWED].sort().join() &&
-            /^[0-9a-f]{64}$/.test(str(c.identifierHash)) &&
-            str(c.baseUrl).startsWith("https://"),
-          "an enabled Chatwoot identity is signed and carries exactly the allow-list",
-          "isolation",
-        );
-      } else {
-        must(
-          r,
-          p,
-          i.chatwoot === null && str(i.reason) !== "",
-          "a disabled identity carries a reason and nothing else",
-        );
-      }
-      if (p === "athlete" && i.provider === "chatwoot")
-        must(r, p, i.enabled === false, "an athlete is never in the chat audience", "isolation");
+      // ACA-2838: the self-hosted chat is retired; the answer signs nothing for anyone.
+      must(
+        r,
+        p,
+        Object.keys(i).join() === "provider",
+        "the answer is the provider and nothing else",
+        "isolation",
+      );
     }
   });
 });

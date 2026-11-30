@@ -89885,15 +89885,15 @@
     "default": false
    },
    "input": {
-    "type": "{ locale?: Query<string> }",
-    "fields": 1,
-    "hash": "c1f5e63cbd6c"
+    "type": null,
+    "fields": 0,
+    "hash": "4f53cda18c2b"
    },
    "output": {
     "type": "SupportChatIdentityWire",
-    "hash": "e14560c3783b"
+    "hash": "30aef7f33847"
    },
-   "source": "services/platform/support/chatwoot.ts"
+   "source": "services/platform/support/chat.ts"
   },
   {
    "key": "support.supportRouting",

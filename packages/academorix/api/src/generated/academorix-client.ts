@@ -304,6 +304,7 @@ export const CONTRACT_METHODS = {
   advanceSession: { part: "SafetyApi", service: "safety", endpoint: "POST /safety/sessions/:eventId/stage", encore: ["safety.advanceSession"], idempotent: true, resource: null, sensitive: false },
   aiAllowances: { part: "AiCreditsApi", service: "ai", endpoint: "GET /ai/allowances", encore: ["ai.aiAllowances"], idempotent: false, resource: null, sensitive: false },
   aiChannelConsents: { part: "AssistantApi", service: "assistant", endpoint: "GET /assistant/ai/channel-consents", encore: ["assistant.aiChannelConsents"], idempotent: false, resource: null, sensitive: false },
+  aiConnectOptions: { part: "AssistantApi", service: "assistant", endpoint: "GET /assistant/ai/connect-options", encore: ["assistant.aiConnectOptions"], idempotent: false, resource: null, sensitive: false },
   aiDataFlow: { part: "AssistantApi", service: "assistant", endpoint: "GET /assistant/ai/data-flow", encore: ["assistant.aiDataFlowView"], idempotent: false, resource: null, sensitive: false },
   aiHintDismissed: { part: "AssistantApi", service: "assistant", endpoint: "POST /assistant/hints/:kind/dismissed", encore: ["assistant.aiHintDismissed"], idempotent: true, resource: null, sensitive: false },
   aiHints: { part: "AssistantApi", service: "assistant", endpoint: "GET /assistant/hints", encore: ["assistant.aiHints"], idempotent: false, resource: null, sensitive: false },

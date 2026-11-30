@@ -392,6 +392,11 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
         }),
       ),
   },
+  aiConnectOptions: {
+    service: "assistant",
+    endpoint: "GET /assistant/ai/connect-options",
+    impl: (c) => () => wire(c.enc.assistant.aiConnectOptions()),
+  },
   aiPolicyCeiling: {
     service: "assistant",
     endpoint: "GET /assistant/ai/organizations/:accountId/ceiling",

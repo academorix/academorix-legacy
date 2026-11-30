@@ -87,6 +87,8 @@ export const assistantKeys = {
   aiDataFlow: ["assistant", "ai", "data-flow"] as const,
   /** The academy's AI policy (ACA-2744) and an organization's ceiling over its academies. */
   aiPolicy: ["assistant", "ai", "policy"],
+  /** The connect buttons for outside assistants (ACA-2748). */
+  aiConnectOptions: ["assistant", "ai", "connect-options"],
   aiPolicyCeiling: (accountId: string) => ["assistant", "ai", "policy-ceiling", accountId],
   /** The caller's own Assistant switches per channel (ACA-2755). */
   aiChannelConsents: ["assistant", "ai", "channel-consents"] as const,
@@ -699,6 +701,21 @@ export function useSetAiPolicy() {
       qc.setQueryData(assistantKeys.aiPolicy, view);
       void qc.invalidateQueries({ queryKey: ["assistant"] });
     },
+  });
+}
+
+/**
+ * The connect buttons for outside assistants (ACA-2748) for the caller in this academy: draw the
+ * hosts the server answered, in its order, and nothing when `available` is false. Never decide
+ * here which ones show (the academy's flags and AI policy, read on the server; rule 5). A saved
+ * policy or a revoked grant refreshes every Assistant read, this one too.
+ */
+export function useAiConnectOptions(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.aiConnectOptions,
+    queryFn: () => api.aiConnectOptions(),
+    enabled,
   });
 }
 

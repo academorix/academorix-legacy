@@ -1342,6 +1342,7 @@ export namespace assistant {
             this.baseClient = baseClient
             this.academyAiFeatures = this.academyAiFeatures.bind(this)
             this.aiChannelConsents = this.aiChannelConsents.bind(this)
+            this.aiConnectOptions = this.aiConnectOptions.bind(this)
             this.aiDataFlowView = this.aiDataFlowView.bind(this)
             this.aiHintDismissed = this.aiHintDismissed.bind(this)
             this.aiHintShown = this.aiHintShown.bind(this)
@@ -1427,6 +1428,12 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/ai/channel-consents`)
             return await resp.json() as AiChannelConsents
+        }
+
+        public async aiConnectOptions(): Promise<connectors.AiConnectOptionsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/ai/connect-options`)
+            return await resp.json() as connectors.AiConnectOptionsWire
         }
 
         public async aiDataFlowView(): Promise<AiDataFlowView> {

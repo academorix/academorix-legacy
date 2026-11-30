@@ -18,6 +18,8 @@ import {
   isDeniedAssistantKind,
   type AiAcademyFeatures,
   type AiApprovalMode,
+  type AiConnectHiddenReason,
+  type AiConnectHostOption,
   type AiConnectorAreaScope,
   type AiConnectorCatalogue,
   type AiConnectorScope,
@@ -634,6 +636,13 @@ export interface AssistantApi extends AiCreditsApi {
    * loaded (`aborted` = someone saved since: reload); a choice above the ceiling is refused. Audited.
    */
   setAiPolicy(input: SetAiPolicyInput): Promise<AiPolicyView>;
+  /**
+   * The connect buttons for outside assistants (ACA-2748): Claude, ChatGPT, Cursor and Codex, each
+   * opening its own setup or copying the MCP address (OAuth, never a key), or none and why. The
+   * server decides for the caller in the session academy (the academy's flags, its AI policy, the
+   * person's own scopes); a client draws exactly what it answers.
+   */
+  aiConnectOptions(): Promise<AiConnectOptions>;
   /** An organization's AI ceiling over its academies (its members; not_found otherwise). */
   aiPolicyCeiling(input: { accountId: string }): Promise<AiPolicyCeilingView>;
   /**
@@ -987,6 +996,18 @@ export interface SetAiPolicyInput {
   /** The version the page loaded (0 when never saved). */
   version: number;
   policy: AiPolicyPatchInput;
+}
+
+/** The connect buttons for outside assistants (`aiConnectOptions`, ACA-2748). */
+export interface AiConnectOptions {
+  /** Whether any button shows. */
+  available: boolean;
+  /** Why none shows (null when they do); say only that it is not switched on here. */
+  hiddenReason: AiConnectHiddenReason | null;
+  /** The address the buttons point at (null when none shows). */
+  mcpUrl: string | null;
+  /** Claude, ChatGPT, Cursor and Codex, in that order; each host's main button first. */
+  hosts: readonly AiConnectHostOption[];
 }
 
 /** An organization's AI ceiling page (`aiPolicyCeiling`, ACA-2744). */

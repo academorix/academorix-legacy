@@ -152,6 +152,7 @@ export function createFixtureClient(
     advanceSession: (...args) => run("advanceSession", args),
     aiAllowances: (...args) => run("aiAllowances", args),
     aiChannelConsents: (...args) => run("aiChannelConsents", args),
+    aiConnectOptions: (...args) => run("aiConnectOptions", args),
     aiDataFlow: (...args) => run("aiDataFlow", args),
     aiHintDismissed: (...args) => run("aiHintDismissed", args),
     aiHints: (...args) => run("aiHints", args),

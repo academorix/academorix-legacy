@@ -163,6 +163,8 @@ export const OPS2_ROUTE_SERVES = {
     ),
   aiPolicy: fits<Serves<Wire<"assistant", "aiPolicy">, Out<"aiPolicy">>>(true),
   setAiPolicy: fits<Serves<Wire<"assistant", "setAiPolicy">, Out<"setAiPolicy">>>(true),
+  aiConnectOptions:
+    fits<Serves<Wire<"assistant", "aiConnectOptions">, Out<"aiConnectOptions">>>(true),
   aiPolicyCeiling: fits<Serves<Wire<"assistant", "aiPolicyCeiling">, Out<"aiPolicyCeiling">>>(true),
   setAiPolicyCeiling:
     fits<Serves<Wire<"assistant", "setAiPolicyCeiling">, Out<"setAiPolicyCeiling">>>(true),

@@ -110,6 +110,48 @@ export namespace src {
         drafting: string[]
     }
 
+    export interface AiConnectAction {
+        kind: AiConnectActionKind
+        /**
+         * `open`: the https page or the app link; `copy`: the text copied.
+         */
+        value: string
+
+        /**
+         * Set for `copy` only.
+         */
+        format: AiConnectCopyFormat | null
+    }
+
+    /**
+     * What a button does: open a page or an app link, or copy a text (an address or a command).
+     */
+    export type AiConnectActionKind = "open" | "copy"
+
+    /**
+     * What a copied text is, so the button can say so ("Copy address", "Copy command").
+     */
+    export type AiConnectCopyFormat = "url" | "command"
+
+    /**
+     * Why the server shows no connect buttons (the person sees one line, never the reason's detail).
+     */
+    export type AiConnectHiddenReason = "server_off" | "oauth_off" | "mcp_off" | "policy_channel_off" | "policy_role_cannot_connect" | "nothing_to_share" | "no_address"
+
+    /**
+     * An outside assistant with a connect button. Explicit unions (not `(typeof X)[number]`): the
+     * Encore parser reads these on wire types.
+     */
+    export type AiConnectHost = "claude" | "chatgpt" | "cursor" | "codex"
+
+    export interface AiConnectHostOption {
+        host: AiConnectHost
+        /**
+         * The main button first, "Copy address" last.
+         */
+        actions: AiConnectAction[]
+    }
+
     /**
      * The area scopes (v2): what a new grant may hold.
      */

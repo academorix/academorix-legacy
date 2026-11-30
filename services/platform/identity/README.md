@@ -13,6 +13,9 @@ deliberately absent: tenancy, IAM and audit are ours.
 | `resetOperatorFactor` | POST  | `/internal/identity/operator-factor-reset` | internal | support only: deletes the target's TOTP + passkeys, ends their sessions, emails `factor_removed` |
 | `sendStepUpCode`     | POST   | `/identity/me/step-up/code`         | yes      | emails a 6-digit code to the member's own address (valid 10 minutes, one live code, 5 guesses, 3 sends per 15 minutes; the answer carries the address masked); `stepUp({ code })` accepts it and stamps `secondFactor = email_code` (never an operator surface, not an enrolled factor); refused for an operator and in a support session; `Idempotency-Key` |
 | `switchTenant`       | POST   | `/identity/switch-tenant`           | yes      | sets `session.activeTenantId` after a membership check; not_found otherwise; `Idempotency-Key`                                                                                                                                       |
+| `removeFromAcademy`  | POST   | `/identity/academy/members/:userId/remove` | yes | ACA-2773 "Remove from academy": `iam.grants.manage` on the academy root + a fresh second factor; only an owner removes an owner; never yourself; ends the membership, grants, invites, sessions in that academy and the person's API keys (below); `Idempotency-Key`; flag `identity.academyRemoval` |
+| `leaveAcademy`       | POST   | `/identity/academy/leave`           | yes      | ACA-2773 "Leave this academy": the session's academy, a fresh second factor, refused for the only owner; the same effects; `Idempotency-Key`; flag `identity.academyRemoval` |
+| `endAcademyAccess`   | POST   | `/internal/identity/academy-access/end` | internal | ACA-2773: tenancy, when an organization (an owner, or its directory: SCIM / single sign-on) took away a person's only way into an academy |
 | `myMemberships`      | GET    | `/internal/identity/my-memberships` | internal |                                                                                                                                                                                                                                      |
 | `secondFactorEnrolled` | GET    | `/internal/identity/me/second-factor` | internal | whether the caller has a passkey or two-step verification; asked by `lib/step-up.ts` `requireEnrolledSecondFactor` before money moments (row 20.7)                                                                                   |
 | `addMembership`      | POST   | `/internal/identity/memberships`    | internal | idempotent                                                                                                                                                                                                                           |
@@ -448,3 +451,76 @@ the handler's refusal through the deployed runtime.
 - The installed Tauri app names no callback at the exchange and keeps working; the Electron app always names it.
 - One Playwright run on staging (outside the box) goes through the whole redirect: console sign-in, Continue, the
   `academorix-staging://` hand-off, the exchange.
+
+## Removing someone ends their access (ACA-2773)
+
+Before this, removing a staff member dropped their grants on the next request but left their membership `active`
+(so `switchTenant` still let them in with no grants), their sessions lived on, and the API keys they had made came
+back to life if they were ever given access again. SCIM and single sign-on deprovisioning took the role away but
+ended no session, and nobody could leave an academy themself.
+
+One removal, three ways in (`academy-removal.ts`, rules in `academy-removal-rule.ts`):
+
+| Way in | Who | Cause | Gate |
+| --- | --- | --- | --- |
+| `POST /identity/academy/members/:userId/remove` | an owner or admin: `iam.grants.manage` on the academy root, a second factor proved in the last few minutes; only an owner removes an owner; never yourself | `removed` | flag `identity.academyRemoval` |
+| `POST /identity/academy/leave` | the member, for the academy their session is in; a fresh second factor; refused for the academy's only owner | `left` | flag `identity.academyRemoval` |
+| tenancy `syncOne` → `endAcademyAccess` | an organization took away the person's only way in (no grant the academy gave directly is left, `syncOrganizationGrant.remaining = 0`): its owner or admin changed or removed them, the academy left it, or its directory did (SCIM `active:false`, SCIM DELETE, the last mapped single sign-on group removed) | `removed` or `deprovisioned` | none: this is the security fix |
+
+Every way runs the same steps, each a no-op the second time (a retry heals a half-done removal):
+
+1. **Membership** `removed` (or `left`), with `ended_at`, `ended_by`, `end_cause` (migration 49). Every membership
+   read filters `status = 'active'`, so from this statement on: the authHandler gives the person no tenant there
+   (cookie, bearer, JWT, `X-Tenant-Hint` alike), `switchTenant` answers not_found, and their API keys are refused
+   (a key whose creator is no longer an active member is dead). An invite accepted later makes the row active again
+   with the three columns cleared.
+2. **Grants and invites** (iam `endMemberAccess`): every live grant in the academy, whatever gave it, and every
+   pending staff invite to their address or sent by them; each audited (`grant.revoked`, `staff_invite.revoked`)
+   and published (`grant-changed`).
+3. **Sessions** (`planSessions`): a session whose academy it was ends, or moves to the person's default academy
+   (their oldest active membership) when they still belong to one; a support session and one bound to that
+   academy's host always end. Sessions in other academies are left alone. A deprovisioned person's sessions bound
+   to the organization's or authority's own host end too (`sso.ts` `endRealmSessions`).
+4. **API keys** they made in the academy are revoked (`api_key.revoked`, reason "creator no longer has access");
+   the academy's owners get one in-app and email notice (`account.access_changed`: a count, no name, no key).
+5. **Audit and security event**: `academy_member.removed` / `.left` / `.deprovisioned` (the user id only) and
+   `academy_access.ended` (the cause and counts).
+
+There are no console screens yet: "Leave this academy" and the removal confirm are design-first (ACA-2786); the
+flag stays off in production until they exist. The directory path does not wait for them.
+
+### Threat model
+
+Assets: an academy's data and money behind a removed person's leftovers (a live session, a JWT, a switch back in,
+an API key, a pending invite, a grant), the academy itself (its last owner), and the removal endpoints. In scope: a
+removed or deprovisioned person, an admin trying to remove an owner, a member of another academy naming this
+academy's people, a stolen session without the second factor, a support session, an API key, a retried or replayed
+request. Out of scope: an attacker who holds the person's second factor and the owner's session.
+
+| Threat | What stops it | Test |
+| --- | --- | --- |
+| A removed person's live session, JWT or tab hint still reaches the academy | The membership is `removed` first; every request re-checks it (no cache); the session ends or moves away | academy-removal.test.ts "ends the membership …", "moves the session …" |
+| They switch back in | `switchTenant` reads `membershipOf` (active only): not_found | academy-removal.test.ts |
+| Their API key keeps working, or comes back when they are re-granted | Dead at once (creator not an active member), revoked for good in step 4 | academy-removal.test.ts |
+| A pending invite brings them (or their other address) back | Pending invites to their address and sent by them are revoked | academy-removal.test.ts, member-access-end.test.ts |
+| A directory leaver keeps a session | The cascade runs inside the SCIM / single sign-on request, synchronously: the next request is refused (under 5 s, measured) | academy-removal.test.ts "deprovisioning …" |
+| A directory change takes away access the academy gave directly | Only when `remaining = 0`; a direct grant keeps the membership | academy-removal.test.ts "keeps a person …" |
+| An admin removes the owner, or the last owner goes | Only an owner removes an owner; the only owner can't leave | academy-removal-rule.test.ts, academy-removal.test.ts |
+| A stolen session removes people, or a support session or key does | A second factor proved in the last few minutes (never inside a support session); identity mounts `humanOnly` (no API key) | academy-removal.test.ts "needs a fresh second factor …" |
+| Another academy's member is removed (tenant isolation) | Tenant and actor from AuthData; the target is read through the academy's RLS: not_found, nothing changes there; iam's half is bound to the same academy | academy-removal.test.ts "answers not_found …", member-access-end.test.ts |
+| Something goes wrong in production | The flag: off or unreadable, both endpoints answer not_found | academy-removal.test.ts "kill switch" |
+
+Every refusal is value-free: one not_found for "not a member here", "no such person" and "switched off".
+
+### What each route parses (auth-read rule, 24 Nov)
+
+| Route | Methods | Parsed by | Content types | Counted or refused |
+| --- | --- | --- | --- | --- |
+| `POST /identity/academy/members/:userId/remove` | POST only | Encore's typed decoder; the id is a path parameter | JSON (an empty body); any other body is decided by Encore before the handler | Refused without a session in the academy, the permission, a fresh factor or an `Idempotency-Key`, in that order |
+| `POST /identity/academy/leave` | POST only | Encore's typed decoder | JSON (an empty body) | The same, without the permission |
+| `/scim/v2/Users/:id` PATCH, PUT, DELETE and `/scim/v2/Groups/:id` PATCH, DELETE | as declared in `scim.ts` (`api.raw`) | `scim.ts` `readJson`: the body is read as UTF-8 and parsed as JSON whatever the `Content-Type` (`application/scim+json`, `application/json` or none); anything else is `400 invalidSyntax` | as said | The bearer token is checked before the body is read; the removal runs only after a successful parse |
+
+Neither typed route is a Better Auth route and neither redirects: nothing lands anywhere but the console page that
+called it, so CSP `form-action` and cross-host cookies are not involved. No Playwright run is needed for them; the
+console screens, when they exist, get one.
+

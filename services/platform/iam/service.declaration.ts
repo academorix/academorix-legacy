@@ -101,11 +101,27 @@ deletes zero rows.`,
       // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
       { export: "acceptStaffInvite", file: "./invites" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "endMemberAccess", file: "./member-access-end" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "syncOrganizationGrant", file: "./organization" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "rootOwners", file: "./organization" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "opsStaffRoles", file: "./organization" },
+      // the handler does not end in one `withTenant(...)` transaction (a read) or one `idempotent(...)` replay (a write)
+      { export: "ownershipView", file: "./ownership-transfer" },
+      // the handler does not end in one `withTenant(...)` transaction (a read) or one `idempotent(...)` replay (a write)
+      { export: "ownershipCandidates", file: "./ownership-transfer" },
+      // the handler does not end in one `withTenant(...)` transaction (a read) or one `idempotent(...)` replay (a write)
+      { export: "offerOwnership", file: "./ownership-transfer" },
+      // the handler does not end in one `withTenant(...)` transaction (a read) or one `idempotent(...)` replay (a write)
+      { export: "acceptOwnership", file: "./ownership-transfer" },
+      // the handler does not end in one `withTenant(...)` transaction (a read) or one `idempotent(...)` replay (a write)
+      { export: "declineOwnership", file: "./ownership-transfer" },
+      // the handler does not end in one `withTenant(...)` transaction (a read) or one `idempotent(...)` replay (a write)
+      { export: "cancelOwnership", file: "./ownership-transfer" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "releaseDirectOwnership", file: "./ownership-transfer" },
       // the handler does not end in one `withTenant(...)` transaction (a read) or one `idempotent(...)` replay (a write)
       { export: "importStaffInvites", file: "./staff-import" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only

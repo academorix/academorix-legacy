@@ -373,6 +373,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "trusted devices by realm policy: on in development and staging, off in production until the box and the list have passed their staging run; then a kept kill switch",
     removal: "services/platform/identity/README.md (Trusted devices)",
   },
+  "identity.ownershipTransfer": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "ownership transfer of an academy or organization: on in development and staging, off in production until the console's offer and accept screens have their board (ACA-2786 item 2) and the staging run; then a kept kill switch",
+    removal: "services/platform/iam/README.md (Ownership transfer)",
+  },
   "identity.refreshRotation": {
     owner: "platform",
     expires: "2027-03-31",

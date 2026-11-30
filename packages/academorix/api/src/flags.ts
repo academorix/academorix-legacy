@@ -872,6 +872,23 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Ownership transfer (ACA-2774, `services/platform/iam/ownership-transfer.ts`,
+   * `services/platform/tenancy/org-ownership-transfer.ts`): an owner offers an academy or an organization to an admin
+   * with a verified address, who accepts from their own session; both confirm with a strong step-up; the offer lapses
+   * after 7 days. A kill switch read per request by iam and tenancy: off, or a store that cannot be read, and every
+   * ownership endpoint answers not_found (the owner role stays guarded on every grant path whatever the flag says). On in
+   * development and staging; OFF in production until the console's offer and accept screens have their board
+   * (ACA-2786 item 2) and the staging run; then a Platform Operator turns it on. Never in an all-on list. Global only.
+   */
+  "identity.ownershipTransfer": {
+    label: "Ownership transfer: an owner hands an academy or organization to an admin",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Session tokens hardened (ACA-2783, `services/platform/identity/refresh-tokens.ts`): the phone and desktop apps trade
    * their session token for a ten-minute access JWT and a single-use rotating refresh token (`/identity/tokens/start`).
    * A kill switch read by the identity service (30 s cache): off, or a store that cannot be read, and the start is

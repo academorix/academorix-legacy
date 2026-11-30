@@ -142,6 +142,11 @@ export const SECURITY_ACTIONS = [
   "ownership.received",
   "ownership.removed",
   "ownership.owners_changed",
+  // ACA-2776: a guardian helped a minor back into their own login (athlete-login-help.ts), on the
+  // athlete's account (the guardian is the actor), or was refused (the refusal's word). Counts and
+  // the channel word only: never an address, a number or a credential id.
+  "athlete_login.helped",
+  "athlete_login.help_refused",
 ] as const;
 export type SecurityAction = (typeof SECURITY_ACTIONS)[number];
 

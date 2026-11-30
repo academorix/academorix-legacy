@@ -34,3 +34,10 @@ export const ownLoginOf = (
  * cannot be read, reads as off.
  */
 export const ATHLETE_OWN_LOGIN_FLAG = "identity.athleteOwnLogin";
+
+/**
+ * ACA-2776: the platform flag behind a guardian helping a minor back into their own login (people
+ * gates `POST /people/athletes/:athleteId/own-login/help` on it, identity its internal half). Each
+ * service reads it in its own file; off, or a store that cannot be read, reads as off.
+ */
+export const GUARDIAN_LOGIN_HELP_FLAG = "identity.guardianLoginHelp";

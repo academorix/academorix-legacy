@@ -104,6 +104,7 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           teamId: i.teamId,
           body: i.body,
           ...(fileIds ? { fileIds } : {}),
+          ...(i.namePrefix ? { namePrefix: i.namePrefix } : {}),
         }),
       );
     },
@@ -123,6 +124,7 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           body: i.body,
           ...(fileIds ? { fileIds } : {}),
           ...(i.mentions?.length ? { mentions: [...i.mentions] } : {}),
+          ...(i.namePrefix ? { namePrefix: i.namePrefix } : {}),
         }),
       );
     },
@@ -160,6 +162,27 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           on: i.on,
         }),
       ),
+  },
+  messagingQuickReactions: {
+    service: "messaging",
+    endpoint: "GET /messages/quick-reactions",
+    impl: (c) => () => wire(c.enc.messaging.messagingQuickReactions()),
+  },
+  updateMessagingQuickReactions: {
+    service: "messaging",
+    endpoint: "PUT /messages/quick-reactions",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.messaging.updateMessagingQuickReactions({
+          idempotencyKey: i.idempotencyKey,
+          reactions: [...i.reactions],
+        }),
+      ),
+  },
+  messagingCrestReaction: {
+    service: "messaging",
+    endpoint: "GET /messages/crest-reaction",
+    impl: (c) => () => wire(c.enc.messaging.messagingCrestReaction()),
   },
   editMessage: {
     service: "messaging",
@@ -375,6 +398,11 @@ export const ENGAGE_ROUTES: HttpRoutes = {
     endpoint: "GET /reports/saved",
     impl: (c) => async () => wire((await c.enc.reports.savedReports()).reports),
   },
+  savedReportSummary: {
+    service: "reports",
+    endpoint: "GET /reports/saved/summary",
+    impl: (c) => () => wire(c.enc.reports.savedReportSummary()),
+  },
   saveReport: {
     service: "reports",
     endpoint: "POST /reports/saved",
@@ -443,6 +471,11 @@ export const ENGAGE_ROUTES: HttpRoutes = {
     service: "frontdesk",
     endpoint: "GET /front-desk/board",
     impl: (c) => (q) => wire(c.enc.frontdesk.receptionBoard({ ...q })),
+  },
+  receptionScreen: {
+    service: "frontdesk",
+    endpoint: "GET /front-desk/reception-screen",
+    impl: (c) => (q) => wire(c.enc.frontdesk.receptionScreen({ ...q })),
   },
   deskCheckIn: {
     service: "frontdesk",

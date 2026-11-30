@@ -1,4 +1,4 @@
-import type { Id, Iso } from "@academorix/domain";
+import type { Id, Iso, VideoPassMapResult } from "@academorix/domain";
 import type { ActivityJob } from "./assistant";
 
 import type { Idempotent } from "./idempotency";
@@ -419,6 +419,50 @@ export interface VideoMomentBoard {
   leftOut: number;
 }
 
+/**
+ * A match's pass map, pass patterns and quadrant chart (`video.passMap`; not_found while it is
+ * off), for the team's coach. Built from the match's pass events (`buildPassMap` in the domain
+ * package): a pass is linked to the next pass of another of our players inside a few seconds, so
+ * its end spot and receiver are inferred, never measured. A track carries a number and a short
+ * label only when a coach confirmed it and its athlete still has a video consent; every other
+ * player of ours is a track id alone, and an opponent's pass is only counted (`totals.unattributed`).
+ * No athlete id, ever. Band, lane and quadrant words are tokens: the app says them in its own terms.
+ */
+export interface VideoPassMap extends VideoPassMapResult {
+  matchId: Id<"videoMatch">;
+  sportKey: string;
+  /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
+  sample: boolean;
+}
+
+/** What is known of a match's spoken note (the audio comes through `playVideoMatchNote`). */
+export interface VideoMatchNoteInfo {
+  id: Id<"videoMatchNote">;
+  /** Whole seconds, as the recorder measured them. */
+  durationS: number;
+  recordedAt: Iso;
+  /** The caller recorded it (another coach of the team may replace or remove it too). */
+  mine: boolean;
+}
+
+/**
+ * The coach's spoken note on a match (`video.matchNote`; not_found while it is off): one short
+ * voice recording kept with the match, for the team's coaches and the staff who may open the
+ * match, never for a family. It is never transcribed or analysed.
+ */
+export interface VideoMatchNote {
+  matchId: Id<"videoMatch">;
+  /** Null: no note on this match yet. */
+  note: VideoMatchNoteInfo | null;
+}
+
+/** A five-minute signed link to the recording; one per press, never cached, every opening audited. */
+export interface VideoMatchNotePlay {
+  url: string;
+  expiresAt: Iso;
+  durationS: number;
+}
+
 export interface VideoAnalysisApi {
   /**
    * The video work the caller started (match analyses, highlight reel builds, skills attempts),
@@ -504,4 +548,27 @@ export interface VideoAnalysisApi {
   openMomentInStudio(
     input: Idempotent & { id: Id<"videoMatch">; tMs: number; title: string },
   ): Promise<VideoMomentBoard>;
+  /**
+   * The pass map, patterns and quadrant chart of an analysed match (the team's coach;
+   * `video.passMap`). `fromMs` / `toMs` narrow it to a spell of the match.
+   */
+  videoPassMap(input: {
+    id: Id<"videoMatch">;
+    fromMs?: number;
+    toMs?: number;
+  }): Promise<VideoPassMap>;
+  /** The match's spoken note, or none (staff only; `video.matchNote`). */
+  videoMatchNote(id: Id<"videoMatch">): Promise<VideoMatchNote>;
+  /**
+   * Keep a recording with the match, replacing an earlier note. `fileId` is the caller's own clean
+   * upload made with the files purpose `match_note` (the voice recorder of messages, with the
+   * recording's length): the same audio types, at most 5 MB and 5 minutes.
+   */
+  setVideoMatchNote(
+    input: Idempotent & { id: Id<"videoMatch">; fileId: Id<"file"> },
+  ): Promise<VideoMatchNote>;
+  /** Take the note away; its file is deleted. */
+  removeVideoMatchNote(input: Idempotent & { id: Id<"videoMatch"> }): Promise<{ ok: boolean }>;
+  /** A five-minute link to the recording (each opening is audited). */
+  playVideoMatchNote(id: Id<"videoMatch">): Promise<VideoMatchNotePlay>;
 }

@@ -149,7 +149,10 @@ export type AuditTargetType =
   | "venue_plan"
   // Venue income (wave 6): the academy's hire extras and quotes (a quote holds a hirer's contact: never in a record)
   | "hire_extra"
+  | "hire_package"
   | "hire_quote"
+  // Camera planning on a venue's plan (LV13): a planned camera, places and numbers only, nothing that records
+  | "planned_camera"
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
@@ -157,6 +160,8 @@ export type AuditTargetType =
   | "video_match"
   // player highlight reels (video.highlights)
   | "video_highlight"
+  | "season_reel"
+  | "scoreboard_link"
   // trial-day assessment from video (video.trialDay)
   | "video_trial"
   // skills challenges (AI scope wave 2, video.skillsChallenges)
@@ -210,6 +215,8 @@ export type AuditTargetType =
   | "workforce_leave"
   | "workforce_leave_balance"
   | "workforce_clock"
+  | "workforce_handover"
+  | "workforce_status"
   // media day: an AI studio portrait job (services/coaching/mediaday)
   | "portrait"
   | "workforce_task"
@@ -345,7 +352,9 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   venue: "Venue",
   venue_plan: "Venue plan",
   hire_extra: "Hire extra",
+  hire_package: "Event or party package",
   hire_quote: "Hire quote",
+  planned_camera: "Planned camera",
   lineup: "Lineup",
   studio_formation: "Formation",
   studio_prop: "Studio prop",
@@ -354,6 +363,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   epts_request: "EPTS timeline request",
   video_match: "Match video analysis",
   video_highlight: "Player highlight reel",
+  season_reel: "Season in review reel",
+  scoreboard_link: "Live scoreboard link",
   video_trial: "Trial-day video",
   skill_challenge: "Skills challenge",
   skill_attempt: "Skills challenge attempt",
@@ -396,6 +407,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   workforce_leave: "Leave request",
   workforce_leave_balance: "Leave entitlement",
   workforce_clock: "Clock event",
+  workforce_handover: "Shift handover",
+  workforce_status: "Staff status",
   portrait: "AI portrait",
   workforce_task: "Duty task",
   workforce_task_template: "Task template",
@@ -601,6 +614,10 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "expense.submitted": a("Expense submitted", "billing", "expense", "create", "financial"),
   "expense.decided": a("Expense decided", "billing", "expense", "transition", "financial"),
   "expense.paid": a("Expense paid", "billing", "expense", "transition", "financial"),
+  // Mileage claims (ACA-1507; flag `finance.mileageClaims`): the academy's rate a km and the
+  // category; a claim itself is `expense.submitted` plus its distance in metres (never a route).
+  "mileage_policy.set": a("Mileage rate set", "billing", "settings", "update", "financial"),
+  "expense.mileage_claimed": a("Mileage claimed", "billing", "expense", "create", "financial"),
   "vendor.saved": a("Vendor saved", "billing", "vendor", "update", "financial"),
   "pay_profile.saved": a("Pay profile saved", "billing", "pay_profile", "update", "financial"),
   "staff_record.saved": a("Staff file updated", "billing", "staff", "update", "financial"),
@@ -1163,6 +1180,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "safeguarding",
   ),
   "credential.saved": a("Staff credential saved", "safety", "credential", "update"),
+  // Training hours against a credential (ACA-1507; flag `safety.trainingHours`): minutes, the
+  // day and ids only; never the course title or the certificate.
+  "credential.training_logged": a("Training hours logged", "safety", "credential", "update"),
+  "credential.training_target_set": a(
+    "Training hours needed set",
+    "safety",
+    "credential",
+    "update",
+  ),
   // the vetting gate refused a team / session / private-session assignment (kind + status only)
   "staff.assignment_blocked": a("Staff assignment blocked", "safety", "staff", "transition"),
   // wallet passes (services/platform/wallet): ids and kind only, never the QR token
@@ -1627,6 +1653,22 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "venue.draft_saved": a("Venue plan draft saved", "facilities", "venue", "update"),
   "venue.published": a("Venue plan published", "facilities", "venue", "transition"),
   "venue.restored": a("Venue plan version restored", "facilities", "venue", "transition"),
+  // The virtual tour on the academy's website (LV9; behind `facilities.venueTour`): switches and counts, never a name.
+  "venue.tour_updated": a("Venue tour on the website changed", "facilities", "venue", "update"),
+  // Camera planning on the plan (LV13; behind `facilities.cameraPlan`): ids, the space id and figures, never the note.
+  "planned_camera.added": a(
+    "Camera planned on the venue plan",
+    "facilities",
+    "planned_camera",
+    "create",
+  ),
+  "planned_camera.changed": a("Planned camera changed", "facilities", "planned_camera", "update"),
+  "planned_camera.removed": a(
+    "Planned camera removed from the plan",
+    "facilities",
+    "planned_camera",
+    "delete",
+  ),
   // Venue income (wave 6; behind `facilities.hireIncome`): ids, words and numbers only, never a hirer's contact or a name
   "hire.terms_set": a("Hire terms of a space set", "facilities", "facility", "update"),
   "hire.terms_off": a("A space taken off hire", "facilities", "facility", "update"),
@@ -1653,6 +1695,101 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "Hire quote replaced by a new version",
     "facilities",
     "hire_quote",
+    "transition",
+    "financial",
+  ),
+  // Events and parties packages (ACA-1498; behind `facilities.eventPackages` and the `payments` gate): ids, words and
+  // minor units only, never a hirer's detail or a package's name. A package quote anyone under 18 takes part in is
+  // approved by a second manager; the pay link's invoice is commerce's (one per quote).
+  "hire.package_created": a(
+    "Event or party package added",
+    "facilities",
+    "hire_package",
+    "create",
+    "financial",
+  ),
+  "hire.package_updated": a(
+    "Event or party package changed",
+    "facilities",
+    "hire_package",
+    "update",
+    "financial",
+  ),
+  "hire.package_switched": a(
+    "Event or party package switched on or off",
+    "facilities",
+    "hire_package",
+    "update",
+  ),
+  "hire.package_quote_approved": a(
+    "Package quote approved by a second manager",
+    "facilities",
+    "hire_quote",
+    "transition",
+    "financial",
+  ),
+  "hire.package_pay_link_sent": a(
+    "Package quote pay link sent",
+    "facilities",
+    "hire_quote",
+    "transition",
+    "financial",
+  ),
+  "hire.package_pay_link_withdrawn": a(
+    "Package quote pay link withdrawn",
+    "facilities",
+    "hire_quote",
+    "transition",
+    "financial",
+  ),
+  "hire.package_paid": a(
+    "Package quote paid through its pay link",
+    "facilities",
+    "hire_quote",
+    "transition",
+    "financial",
+  ),
+  // Use and money by space, off-peak price suggestions (ACA-1495; behind `facilities.spaceMoney` and the `payments`
+  // gate): ids and numbers only. A suggestion never applies itself; a second manager approves a proposed price.
+  "price_suggestion.made": a(
+    "Off-peak price suggested for a space",
+    "facilities",
+    "facility",
+    "create",
+    "financial",
+  ),
+  "price_suggestion.dismissed": a(
+    "Off-peak price suggestion dismissed",
+    "facilities",
+    "facility",
+    "transition",
+    "financial",
+  ),
+  "price_change.proposed": a(
+    "Off-peak price change proposed",
+    "facilities",
+    "facility",
+    "transition",
+    "financial",
+  ),
+  "price_change.applied": a(
+    "Off-peak price change approved and applied",
+    "facilities",
+    "facility",
+    "update",
+    "financial",
+  ),
+  "price_change.rejected": a(
+    "Off-peak price change rejected",
+    "facilities",
+    "facility",
+    "transition",
+    "financial",
+  ),
+  "price_change.withdrawn": a(
+    "Off-peak price change withdrawn",
+    "facilities",
+    "facility",
     "transition",
     "financial",
   ),
@@ -1736,6 +1873,19 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "goal.extended": a("Goal extended", "development", "goal", "update"),
   "goal.dropped": a("Goal dropped", "development", "goal", "transition"),
   "goal_settings.updated": a("Goal limit changed", "development", "settings", "update"),
+  // L-C1 (ACA-1452; behind `match.scoreboardLink`): the fixture id, expiry and the opponent switch only, never a token.
+  "scoreboard_link.created": a(
+    "Live scoreboard link shared",
+    "development",
+    "scoreboard_link",
+    "create",
+  ),
+  "scoreboard_link.revoked": a(
+    "Live scoreboard link stopped",
+    "development",
+    "scoreboard_link",
+    "transition",
+  ),
   "share_link.created": a("Share link created", "development", "share_link", "create"),
   "share_link.revoked": a("Share link revoked", "development", "share_link", "transition"),
   "competition.saved": a("Competition saved", "development", "competition", "update"),
@@ -2337,6 +2487,11 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "video_match",
     "view",
   ),
+  // A match's spoken note (video.matchNote): ids, length and whether it replaced one — never the audio.
+  // "played" is written at most once per person and note every five minutes.
+  "video_note.recorded": a("Match spoken note recorded", "development", "video_match", "create"),
+  "video_note.removed": a("Match spoken note removed", "development", "video_match", "delete"),
+  "video_note.played": a("Match spoken note played", "development", "video_match", "view"),
   // An operator removed what sample (demo-engine) results left in development and Coach Studio
   // (video-analysis sample-purge.ts): ids and counts only — never a value, a name or a board's content.
   "video_match.sample_purged": a(
@@ -2346,6 +2501,25 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "delete",
   ),
   // player highlight reels (video.highlights): ids and counts only — never a clip, a frame or a name.
+  // L-C1 (ACA-1452; behind `video.seasonReel`): who agreed or withdrew and when, ids and counts only, never a name or a number from the reel.
+  "season_reel.consent_given": a(
+    "Season reel agreed by a guardian",
+    "development",
+    "season_reel",
+    "create",
+  ),
+  "season_reel.consent_withdrawn": a(
+    "Season reel agreement withdrawn (reel deleted)",
+    "development",
+    "season_reel",
+    "transition",
+  ),
+  "season_reel.deleted": a(
+    "Season reel deleted (retention or consent)",
+    "development",
+    "season_reel",
+    "transition",
+  ),
   "video_highlight.cut": a("Highlight reels cut", "development", "video_highlight", "create"),
   "video_highlight.refused": a(
     "Highlight clip result refused (someone left visible)",
@@ -2998,6 +3172,32 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "scheduling",
     "workforce_presence",
     "transition",
+  ),
+  // Shift handover at clock-out (ACA-1507; flag `workforce.handover`): ids, the four checks and
+  // whether a note was written; never the note's words.
+  "workforce_handover.sent": a("Shift handover sent", "scheduling", "workforce_handover", "create"),
+  "workforce_handover.read": a(
+    "Shift handover read",
+    "scheduling",
+    "workforce_handover",
+    "transition",
+  ),
+  // The daily purge of handovers past their 90 days: counts only.
+  "workforce_handover.purged": a(
+    "Expired shift handovers deleted",
+    "scheduling",
+    "workforce_handover",
+    "delete",
+  ),
+  // Staff status (ACA-1837): the status word, its source and the choice of automatic status. Never a
+  // place, a session, a shift or a time of day.
+  "workforce_status.set": a("Staff status set", "scheduling", "workforce_status", "update"),
+  "workforce_status.cleared": a("Staff status cleared", "scheduling", "workforce_status", "update"),
+  "workforce_status.auto_changed": a(
+    "Automatic staff status switched",
+    "scheduling",
+    "workforce_status",
+    "update",
   ),
   // A member's account erased: their link on workforce records cleared (ids and counts only).
   "workforce_member.erased": a("Member's workforce records erased", "scheduling", "user", "delete"),

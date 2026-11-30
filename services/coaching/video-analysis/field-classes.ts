@@ -130,6 +130,17 @@ export const FIELD_CLASSES = defineFieldClasses({
     stepMs: "internal",
     xy: "internal",
   },
+  // A coach's spoken note (ACA-1430): the recording's file and who made it. The voice may name a
+  // child, so the file reference is `personal`; no audio or text is stored in this table.
+  VideoMatchNoteRow: {
+    id: "internal",
+    tenantId: "internal",
+    matchId: "internal",
+    fileId: "personal",
+    durationS: "internal",
+    recordedBy: "internal",
+    recordedAt: "internal",
+  },
   VideoVenueCalibrationRow: {
     id: "internal",
     tenantId: "internal",
@@ -193,6 +204,33 @@ export const SIBLING_FIELD_CLASSES = {
     reelId: "internal",
     athleteId: "internal",
     role: "internal",
+  },
+  // The season in review reel (L-C1, ACA-1452): one child's season in numbers, award names and
+  // best moments (the family's own child), and the consent record with the decider's name.
+  SeasonReelRow: {
+    id: "internal",
+    tenantId: "internal",
+    athleteId: "internal",
+    seasonId: "internal",
+    seasonEndsOn: "internal",
+    status: "internal",
+    content: "personal",
+    errorCode: "internal",
+    createdBy: "internal",
+    createdAt: "internal",
+    readyAt: "internal",
+    retentionUntil: "internal",
+  },
+  SeasonReelConsentRow: {
+    id: "internal",
+    tenantId: "internal",
+    athleteId: "internal",
+    decision: "personal",
+    deciderRole: "internal",
+    decidedBy: "internal",
+    decidedByName: "personal",
+    textVersion: "internal",
+    decidedAt: "internal",
   },
   TrialVideoSessionRow: {
     id: "internal",

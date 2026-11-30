@@ -24,6 +24,8 @@ import type {
   LinkPreview,
   MuteChoice,
   ParticipantKind,
+  QuickReactionsView,
+  CrestReactionView,
   ReactionSummary,
   Receipt,
   ReplyQuote,
@@ -196,6 +198,11 @@ export interface MessagingApi {
       teamId: string;
       body: string;
       attachments?: readonly FileDraft[];
+      /**
+       * The academy's channel naming-rule prefix staff kept (ACA-1841), in front of the subject,
+       * never twice. Omit to keep the subject exactly as typed.
+       */
+      namePrefix?: string | null;
     },
   ): Promise<ThreadDetail>;
   /**
@@ -211,6 +218,11 @@ export interface MessagingApi {
       body: string;
       attachments?: readonly FileDraft[];
       mentions?: readonly Id<"user">[];
+      /**
+       * The naming-rule prefix staff kept (ACA-1841): a channel prefix with `teamId`, a chat-group
+       * prefix with `userIds`. In front of the subject, never twice; omit to keep it as typed.
+       */
+      namePrefix?: string | null;
     },
   ): Promise<ThreadDetail>;
   sendMessage(
@@ -228,6 +240,28 @@ export interface MessagingApi {
   reactToMessage(
     input: Idempotent & { messageId: Id<"message">; emoji: string; on: boolean },
   ): Promise<{ reactions: readonly ReactionSummary[] }>;
+  /**
+   * `GET /messages/quick-reactions` (ACA-1839): the academy's three quick reactions under a
+   * message, the list to pick from and whether the caller may change them (`canManage`, the
+   * server's answer). `failed_precondition` (`comms_quick_reactions_off`) while
+   * `comms.quickReactions` is off: show the standard set then.
+   */
+  messagingQuickReactions(): Promise<QuickReactionsView>;
+  /**
+   * `PUT /messages/quick-reactions` (ACA-1839): staff with `settings.tenant.edit` at the academy
+   * set exactly three different reactions from `choices` (`comms_quick_reactions_invalid`
+   * otherwise). Audited with the emoji only; refused while the flag is off.
+   */
+  updateMessagingQuickReactions(
+    input: Idempotent & { reactions: readonly string[] },
+  ): Promise<QuickReactionsView>;
+  /**
+   * `GET /messages/crest-reaction` (ACA-1840): the academy's crest as a reaction under a message —
+   * the token to send as `reactToMessage`'s emoji (`:crest:`), whether the academy has a crest and
+   * its image (a signed 5-minute address; read again after `expiresAt`). `failed_precondition`
+   * (`comms_crest_reaction_off`) while `comms.crestReaction` is off.
+   */
+  messagingCrestReaction(): Promise<CrestReactionView>;
   /** The sender rewrites their message inside the edit window; the original is kept. */
   editMessage(input: Idempotent & { messageId: Id<"message">; body: string }): Promise<MessageView>;
   /** Pin / unpin a thread in the caller's own list. */

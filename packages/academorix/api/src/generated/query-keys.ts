@@ -1395,12 +1395,30 @@ export const endpointSpecs = {
     },
   },
   hire: {
+    /** `POST /facilities/hire/quotes/:quoteId/approve` (facilities.approvePackageQuote) */
+    approvePackageQuote: {
+      resource: "hireQuotes",
+      op: "action",
+      method: "POST",
+      params: ["quoteId"],
+      invalidates: ["hireQuotes", "facilities", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
     /** `POST /facilities/hire/extras` (facilities.createHireExtra) */
     createHireExtra: {
       resource: "hireExtras",
       op: "create",
       method: "POST",
       invalidates: ["hireExtras", "facilities", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/hire/packages` (facilities.createHirePackage) */
+    createHirePackage: {
+      resource: "hirePackages",
+      op: "create",
+      method: "POST",
+      invalidates: ["hirePackages", "facilities", "audit"],
       idempotent: true,
     },
     /** `POST /facilities/hire/quotes` (facilities.createHireQuote) */
@@ -1415,6 +1433,12 @@ export const endpointSpecs = {
     /** `GET /facilities/hire/extras` (facilities.hireExtras) */
     hireExtras: {
       resource: "hireExtras",
+      op: "list",
+      method: "GET",
+    },
+    /** `GET /facilities/hire/packages` (facilities.hirePackages) */
+    hirePackages: {
+      resource: "hirePackages",
       op: "list",
       method: "GET",
     },
@@ -1450,6 +1474,16 @@ export const endpointSpecs = {
       idempotent: true,
       sensitive: true,
     },
+    /** `POST /facilities/hire/quotes/:quoteId/pay-link` (facilities.sendPackagePayLink) */
+    sendPackagePayLink: {
+      resource: "hireQuotes",
+      op: "action",
+      method: "POST",
+      params: ["quoteId"],
+      invalidates: ["hireQuotes", "facilities", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
     /** `PUT /facilities/hire/extras/:extraId/active` (facilities.setHireExtraActive) */
     setHireExtraActive: {
       resource: "hireExtras",
@@ -1457,6 +1491,15 @@ export const endpointSpecs = {
       method: "PUT",
       params: ["extraId"],
       invalidates: ["hireExtras", "facilities", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/hire/packages/:packageId/active` (facilities.setHirePackageActive) */
+    setHirePackageActive: {
+      resource: "hirePackages",
+      op: "action",
+      method: "PUT",
+      params: ["packageId"],
+      invalidates: ["hirePackages", "facilities", "audit"],
       idempotent: true,
     },
     /** `PUT /facilities/hire/quotes/:quoteId/status` (facilities.setHireQuoteStatus) */
@@ -1495,6 +1538,25 @@ export const endpointSpecs = {
       params: ["extraId"],
       invalidates: ["hireExtras", "facilities", "audit"],
       idempotent: true,
+    },
+    /** `PUT /facilities/hire/packages/:packageId` (facilities.updateHirePackage) */
+    updateHirePackage: {
+      resource: "hirePackages",
+      op: "update",
+      method: "PUT",
+      params: ["packageId"],
+      invalidates: ["hirePackages", "facilities", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/hire/quotes/:quoteId/pay-link/withdraw` (facilities.withdrawPackagePayLink) */
+    withdrawPackagePayLink: {
+      resource: "hireQuotes",
+      op: "action",
+      method: "POST",
+      params: ["quoteId"],
+      invalidates: ["hireQuotes", "facilities", "audit"],
+      idempotent: true,
+      sensitive: true,
     },
   },
   identity: {
@@ -2421,6 +2483,54 @@ export const endpointSpecs = {
       method: "PUT",
       params: ["token"],
       invalidates: ["shares"],
+      idempotent: true,
+    },
+  },
+  staffStatus: {
+    /** `POST /workforce/status/mine/clear` (workforce.clearMyStatus) */
+    clearMyStaffStatus: {
+      resource: "staffStatus",
+      op: "action",
+      method: "POST",
+      invalidates: ["staffStatus"],
+      idempotent: true,
+    },
+    /** `GET /workforce/status` (workforce.listStatus) */
+    staffStatusList: {
+      resource: "staffStatus",
+      op: "list",
+      method: "GET",
+    },
+    /** `GET /workforce/status/mine` (workforce.myStatus) */
+    myStaffStatus: {
+      resource: "staffStatus",
+      op: "list",
+      method: "GET",
+      key: ["staffStatus", "mine"],
+    },
+    /** `GET /workforce/status/reachable` (workforce.reachable) */
+    reachableStaff: {
+      resource: "staffStatus",
+      op: "list",
+      method: "GET",
+      key: ["staffStatus", "reachable"],
+    },
+    /** `PUT /workforce/status/mine/auto` (workforce.setMyAutoStatus) */
+    setMyAutoStaffStatus: {
+      resource: "staffStatus",
+      op: "action",
+      method: "PUT",
+      params: ["autoFromSchedule"],
+      invalidates: ["staffStatus"],
+      idempotent: true,
+    },
+    /** `PUT /workforce/status/mine` (workforce.setMyStatus) */
+    setMyStaffStatus: {
+      resource: "staffStatus",
+      op: "action",
+      method: "PUT",
+      params: ["until", "word"],
+      invalidates: ["staffStatus"],
       idempotent: true,
     },
   },
@@ -3771,6 +3881,7 @@ export const endpointKeys = {
   },
   hire: {
     hireExtras: () => endpointKey(endpointSpecs.hire.hireExtras),
+    hirePackages: () => endpointKey(endpointSpecs.hire.hirePackages),
     hireQuote: (quoteId: unknown) => endpointKey(endpointSpecs.hire.hireQuote, { quoteId }),
     hireQuotes: (params: object = {}) => endpointKey(endpointSpecs.hire.hireQuotes, params),
     hireTerms: () => endpointKey(endpointSpecs.hire.hireTerms),
@@ -3847,6 +3958,11 @@ export const endpointKeys = {
   },
   shares: {
     publicShare: (token: unknown) => endpointKey(endpointSpecs.shares.publicShare, { token }),
+  },
+  staffStatus: {
+    staffStatusList: () => endpointKey(endpointSpecs.staffStatus.staffStatusList),
+    myStaffStatus: () => endpointKey(endpointSpecs.staffStatus.myStaffStatus),
+    reachableStaff: () => endpointKey(endpointSpecs.staffStatus.reachableStaff),
   },
   tenancy: {
     closureCertificateLink: () => endpointKey(endpointSpecs.tenancy.closureCertificateLink),
@@ -3950,6 +4066,7 @@ export const resourceRoots = {
   goals: ["goals"],
   highlights: ["highlights"],
   hireExtras: ["hireExtras"],
+  hirePackages: ["hirePackages"],
   hireQuotes: ["hireQuotes"],
   hireTerms: ["hireTerms"],
   invites: ["invites"],
@@ -3978,6 +4095,7 @@ export const resourceRoots = {
   shares: ["shares"],
   staffAssignments: ["staffAssignments"],
   staffPhoto: ["staffPhoto"],
+  staffStatus: ["staffStatus"],
   tenancy: ["tenancy"],
   trials: ["trials"],
   verification: ["verification"],

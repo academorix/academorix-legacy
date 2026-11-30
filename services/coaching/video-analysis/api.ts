@@ -43,6 +43,7 @@ import {
   VideoVenueCalibrationRow,
 } from "./entities";
 import { afterMatchApproved, removeMatchHighlights } from "./highlights";
+import { removeMatchNote } from "./match-note-files";
 import { getOrm } from "./orm";
 import {
   excludeUnlinked,
@@ -655,6 +656,7 @@ export const deleteVideoMatch = api(
         await purgeBlursOf(a.tenantID, m.id);
         await files.purgeMatchVideo({ tenantId: a.tenantID, ownerId: m.id });
         await removeMatchHighlights(a, m.id);
+        await removeMatchNote(a, m.id);
         await withTenant(await getOrm(), a, async (em) => {
           await em.nativeDelete(VideoMatchRow, { id: m.id as never });
           await recordAudit(a, a.tenantID, {

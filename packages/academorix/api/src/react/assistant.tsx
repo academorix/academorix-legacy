@@ -7,6 +7,7 @@ import type { AiHintKind, UiApp } from "@academorix/domain";
 import type {
   AiHints,
   CreateConnectorGrantInput,
+  UpdateAiQualityModesInput,
   SetAcademyAiFeaturesInput,
   SetAiPermissionsInput,
   AssistantDraftFeedbackInput,
@@ -51,6 +52,8 @@ export {
 
 export const assistantKeys = {
   aiSettings: endpointKeys.assistant.aiSettings(),
+  /** The Assistant's named modes, the academy's default and lock (ACA-1515). */
+  qualityModes: ["assistant", "quality-modes"] as const,
   availability: ["assistant", "availability"] as const,
   /** Every saved-conversation read (list and detail), for a refresh after a chat turn. */
   threads: ["assistantThreads"] as const,
@@ -90,6 +93,36 @@ export function useAssistantAvailability(enabled = true) {
     queryFn: () => api.assistantAvailability(),
     enabled,
     staleTime: 5 * 60_000,
+  });
+}
+
+/**
+ * The Assistant's named modes (ACA-1515): the academy's default, its lock and what the caller may
+ * do. Pass `enabled = false` unless `features.qualityModes` is true (the server refuses then).
+ */
+export function useAiQualityModes(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.qualityModes,
+    queryFn: () => api.aiQualityModes(),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * Owners / admins set the academy's default mode and / or its lock (ACA-1515). Carries an
+ * idempotency key; the answer replaces the cached view, so the composer follows at once.
+ */
+export function useUpdateAiQualityModes() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<UpdateAiQualityModesInput, "idempotencyKey">) =>
+      api.updateAiQualityModes(withIdempotencyKey(input)),
+    onSuccess: (view) => {
+      qc.setQueryData(assistantKeys.qualityModes, view);
+    },
   });
 }
 

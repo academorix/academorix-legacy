@@ -428,6 +428,12 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     description:
       "Acts only on the signed-in person's own records; the staff member is never taken from the request.",
   },
+  "workforce.status.view": {
+    group: "Staff",
+    label: "See who is reachable: a staff member's status word, never a place",
+    description:
+      "The status word only (on the pitch, in a session, off today, at a tournament). A family sees the staff of their own children's teams; staff and the front desk see every staff member. Never a location, a shift or a reason.",
+  },
 
   // --- facilities + bookings (M11) ----------------------------------------------------------
   "facilities.view": { group: "Facilities", label: "View facilities, bookings and utilisation" },

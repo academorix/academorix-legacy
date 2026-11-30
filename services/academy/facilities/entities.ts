@@ -17,6 +17,7 @@ import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
  */
 
 const ts = () => p.datetime().columnType("timestamptz");
+const num = () => p.double().$type<number>().runtimeType("number");
 
 /** Hours, pricing, public-booking rules and notes of a space (null fields inherit). */
 export const ProfileRow = defineEntity({
@@ -161,6 +162,61 @@ export const VenueVersionRow = defineEntity({
 });
 
 /**
+ * The virtual tour of a venue on the academy's website (LV9, ACA-1496; flag `facilities.venueTour`): which spaces of
+ * the published model the academy shows, one row per venue (no row = no tour). Places only, never a person.
+ */
+export const VenueTourRow = defineEntity({
+  name: "VenueTourRow",
+  tableName: "venue_tours",
+  filters: scopedFilters(),
+  properties: {
+    venueId: publicIdPk("resource").fieldName("venue_id"),
+    ...scopedColumns(),
+    published: p.boolean(),
+    /** Model space ids (not schedule ids), each once. */
+    spaceIds: p.json<string[]>(),
+    showLocation: p.boolean(),
+    version: p.integer(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
+  },
+});
+
+/**
+ * A camera planned on a venue's published plan (LV13, ACA-1499; flag `facilities.cameraPlan`): where it would stand,
+ * how it would look and the plan space it is meant for. Planning only: nothing records or connects. No person.
+ */
+export const PlannedCameraRow = defineEntity({
+  name: "PlannedCameraRow",
+  tableName: "venue_planned_cameras",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("plannedCamera"),
+    ...scopedColumns(),
+    venueId: publicIdRef("resource"),
+    name: p.text(),
+    /** A space id of the venue model (not a schedule id). */
+    spaceId: p.text(),
+    /** Plan metres from the plan's left edge. */
+    xM: num().fieldName("x_m"),
+    /** Plan metres from the plan's top edge. */
+    yM: num().fieldName("y_m"),
+    heightM: num(),
+    tiltDeg: num(),
+    headingDeg: num(),
+    lensDeg: num(),
+    /** recorder | own_stream | phone */
+    feed: p.text(),
+    mountedOn: p.text().nullable(),
+    version: p.integer(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
+  },
+});
+
+/**
  * Venue income, slice 2 (wave 6; flag `facilities.hireIncome`): the terms of a space for hire, one row per space
  * (no row = not for hire). Integer minor units elsewhere; no hirer data here (that arrives with quotes, slice 3).
  */
@@ -249,6 +305,122 @@ export const HireQuoteRow = defineEntity({
   },
 });
 
+/** What an off-peak price suggestion rests on: counts only (space-money-core.ts `SuggestionBasis`). */
+export interface PriceSuggestionBasisRecord {
+  from: string;
+  to: string;
+  offPeakAvailableMinutes: number;
+  offPeakUsedMinutes: number;
+  offPeakUtilisationBps: number;
+  /** Weekdays, 0 = Sunday. */
+  quietWeekdays: number[];
+}
+
+/**
+ * Use and money by space (ACA-1495; flag `facilities.spaceMoney` and the `payments` money gate): one off-peak price
+ * suggestion for a space. Never applies itself: a manager proposes a price, another manager approves it (the space's
+ * price changes in the same transaction). Integer minor units and basis points; the people are user ids only.
+ */
+export const PriceSuggestionRow = defineEntity({
+  name: "PriceSuggestionRow",
+  tableName: "space_price_suggestions",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("priceSuggestion"),
+    ...scopedColumns(),
+    spaceId: publicIdRef("resource"),
+    status: p.text(),
+    direction: p.text(),
+    currency: p.text(),
+    currentMinor: p.integer(),
+    suggestedMinor: p.integer(),
+    changeBps: p.integer(),
+    basis: p.json<PriceSuggestionBasisRecord>(),
+    note: p.text(),
+    aiGenerated: p.boolean(),
+    profileVersion: p.integer(),
+    proposedMinor: p.integer().nullable(),
+    proposedBy: publicIdRef("user").nullable(),
+    proposedAt: ts().nullable(),
+    decidedBy: publicIdRef("user").nullable(),
+    decidedAt: ts().nullable(),
+    appliedProfileVersion: p.integer().nullable(),
+    expiresAt: ts(),
+    version: p.integer(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** An extra a package's price includes, with its count. */
+export interface PackageIncludedRecord {
+  extraId: string;
+  count: number;
+}
+
+/**
+ * Events and parties packages (ACA-1498, LV12; flag `facilities.eventPackages` on top of `facilities.hireIncome`, and the
+ * `payments` money gate): a packaged event or party: spaces of one branch, a set length, a VAT-included price in integer
+ * minor units, the extras included, the most guests, an optional own deposit. No personal data.
+ */
+export const HirePackageRow = defineEntity({
+  name: "HirePackageRow",
+  tableName: "hire_packages",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("hirePackage"),
+    ...scopedColumns(),
+    name: p.text(),
+    kind: p.text(),
+    durationMinutes: p.integer(),
+    priceMinor: p.integer(),
+    currency: p.text(),
+    maxGuests: p.integer(),
+    depositMinor: p.integer().nullable(),
+    /** Resource public ids of the spaces it can be held in. */
+    spaceIds: p.json<string[]>(),
+    included: p.json<PackageIncludedRecord[]>(),
+    active: p.boolean(),
+    version: p.integer(),
+    createdBy: publicIdRef("user"),
+    updatedBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/**
+ * The sale of one hire quote made from a package (ACA-1498): the package and the version it was priced on, the guests,
+ * the academy's approval (a second manager, anyone under 18 taking part), the space held while a pay link is out, the
+ * commerce guest invoice behind the link and the payment. Ids, counts and minor units only.
+ */
+export const HirePackageSaleRow = defineEntity({
+  name: "HirePackageSaleRow",
+  tableName: "hire_package_sales",
+  filters: scopedFilters(),
+  properties: {
+    quoteId: publicIdPk("hireQuote").fieldName("quote_id"),
+    ...scopedColumns(),
+    packageId: publicIdRef("hirePackage"),
+    packageVersion: p.integer(),
+    guests: p.integer(),
+    state: p.text(),
+    quoteCreatedBy: publicIdRef("user"),
+    approvedBy: publicIdRef("user").nullable(),
+    approvedAt: ts().nullable(),
+    bookingId: publicIdRef("facilityBooking").nullable(),
+    invoiceId: publicIdRef("invoice").nullable(),
+    linkCount: p.integer(),
+    linkIssuedAt: ts().nullable(),
+    paidAt: ts().nullable(),
+    paidMinor: p.integer().nullable(),
+    version: p.integer(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
 // The former `facility_settings` row moved to the Settings Service (./settings.ts, row 2.8).
 
 export const ENTITIES = [
@@ -258,9 +430,14 @@ export const ENTITIES = [
   HireSeriesRow,
   VenueModelRow,
   VenueVersionRow,
+  VenueTourRow,
+  PlannedCameraRow,
   HireTermsRow,
   HireExtraRow,
   HireQuoteRow,
+  PriceSuggestionRow,
+  HirePackageRow,
+  HirePackageSaleRow,
 ];
 export type Profile = InferEntity<typeof ProfileRow>;
 export type Block = InferEntity<typeof BlockRow>;
@@ -268,6 +445,11 @@ export type Booking = InferEntity<typeof BookingRow>;
 export type HireSeries = InferEntity<typeof HireSeriesRow>;
 export type VenueModelRecord = InferEntity<typeof VenueModelRow>;
 export type VenueVersion = InferEntity<typeof VenueVersionRow>;
+export type VenueTourRecord = InferEntity<typeof VenueTourRow>;
+export type PlannedCameraRecord = InferEntity<typeof PlannedCameraRow>;
 export type HireTermsRecord = InferEntity<typeof HireTermsRow>;
 export type HireExtraRecord = InferEntity<typeof HireExtraRow>;
 export type HireQuoteRecord = InferEntity<typeof HireQuoteRow>;
+export type PriceSuggestionRecord = InferEntity<typeof PriceSuggestionRow>;
+export type HirePackageRecord = InferEntity<typeof HirePackageRow>;
+export type HirePackageSaleRecord = InferEntity<typeof HirePackageSaleRow>;

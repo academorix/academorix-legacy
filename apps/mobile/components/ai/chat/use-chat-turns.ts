@@ -21,6 +21,7 @@ import {
   useDeleteAssistantThread,
   useRenameAssistantThread,
 } from "@academorix/api/react";
+import type { AssistantQualityMode } from "@academorix/domain";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
@@ -61,6 +62,11 @@ export function useChatTurns(
   enabled: boolean,
   /** ADR 0037: the server's `features.uiTools` (`ai.uiTools`); off = no UI actions offered. */
   uiTools = false,
+  /**
+   * ACA-1515: the Assistant's mode for the next question (`features.qualityModes`); null = none
+   * sent (the academy's default). A web question carries no mode. The server decides again.
+   */
+  qualityMode: AssistantQualityMode | null = null,
 ) {
   const { t, locale } = useI18n();
   const { toast } = useToast();
@@ -159,6 +165,7 @@ export function useChatTurns(
         ...(web ? { web: true } : {}),
         // A regenerate re-sends the stored question's own files on the server.
         ...(withFiles ? { attachments: withFiles.ids } : {}),
+        ...(qualityMode && !web ? { qualityMode } : {}),
       },
       {
         thread: (f) => {

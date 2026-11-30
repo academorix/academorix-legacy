@@ -30,13 +30,18 @@ against scheduling's sessions by the same conflict engine.`,
       "HireSeriesRow",
       "VenueModelRow",
       "VenueVersionRow",
+      "VenueTourRow",
+      "PlannedCameraRow",
       "HireTermsRow",
       "HireExtraRow",
       "HireQuoteRow",
+      "PriceSuggestionRow",
+      "HirePackageRow",
+      "HirePackageSaleRow",
     ],
   },
   idempotency: { keyspace: "idempotencyStore", hours: 24 },
-  audit: { recorders: ["recordAudit"] },
+  audit: { recorders: ["recordAudit", "recordSystemAudit"] },
   // by hand (./erasure.ts): it also removes the academy's row in the global `hire_known_tenants` (ACA-749)
   erasure: { mode: "hand" },
   resources: {
@@ -171,6 +176,52 @@ against scheduling's sessions by the same conflict engine.`,
       { export: "purgeHirerContacts", file: "./hire-contact-retention" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "purgeHirerContactsDaily", file: "./hire-contact-retention" },
+      // the flag check (requireTourOn) runs before the permission, and the permission is checked at the venue's scope
+      { export: "venueTour", file: "./venue-tour" },
+      // the flag check (requireTourOn) runs before the permission, and the permission is checked at the venue's scope
+      { export: "setVenueTour", file: "./venue-tour" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "siteVenueTours", file: "./venue-tour" },
+      // the flag check (requireCameraPlanOn) runs before the venue lookup; facilities.view reads at the venue's scope
+      { export: "venueCameraPlan", file: "./venue-camera-plan" },
+      // the flag check (requireCameraPlanOn) runs before the permission, and the permission is checked at the venue's scope
+      { export: "addPlannedCamera", file: "./venue-camera-plan" },
+      // the flag check (requireCameraPlanOn) runs before the permission, and the permission is checked at the venue's scope
+      { export: "updatePlannedCamera", file: "./venue-camera-plan" },
+      // the flag check (requireCameraPlanOn) runs before the permission, and the permission is checked at the venue's scope
+      { export: "removePlannedCamera", file: "./venue-camera-plan" },
+      // the flag check (requireSpaceMoneyOn) and the money gate run before the permission, and each row is filtered by its own scope
+      { export: "spaceUse", file: "./space-money" },
+      // the flag check (requireSpaceMoneyOn) and the money gate run before the permission, and each row is filtered by its own scope
+      { export: "priceSuggestions", file: "./space-money" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency), and the flag and money gate run first
+      { export: "runPriceSuggestions", file: "./space-money" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency), and the flag and money gate run first
+      { export: "proposePriceChange", file: "./space-money" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency), and the flag and money gate run first
+      { export: "approvePriceChange", file: "./space-money" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency), and the flag and money gate run first
+      { export: "rejectPriceChange", file: "./space-money" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency), and the flag and money gate run first
+      { export: "withdrawPriceChange", file: "./space-money" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency), and the flag and money gate run first
+      { export: "dismissPriceSuggestion", file: "./space-money" },
+      // the flag checks (requireHireOn, requirePackagesOn) and the money gate run before the permission, and each row is filtered by its own scope
+      { export: "hirePackages", file: "./hire-packages" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency), and the flags and money gate run first
+      { export: "createHirePackage", file: "./hire-packages" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency), and the flags and money gate run first
+      { export: "updateHirePackage", file: "./hire-packages" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency), and the flags and money gate run first
+      { export: "setHirePackageActive", file: "./hire-packages" },
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "approvePackageQuote", file: "./hire-packages" },
+      // an api() option the generator does not know (sensitive): option sensitive; the pay link's token never enters the idempotency store
+      { export: "sendPackagePayLink", file: "./hire-packages" },
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "withdrawPackagePayLink", file: "./hire-packages" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "siteHirePackages", file: "./hire-packages" },
     ],
   },
 });

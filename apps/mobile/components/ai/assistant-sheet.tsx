@@ -8,12 +8,13 @@ import {
   type AssistantGuide,
 } from "@academorix/api";
 import {
+  useAiQualityModes,
   useAssistantAttachments,
   useAssistantAvailability,
   useAssistantChat,
   useFlag,
 } from "@academorix/api/react";
-import { formatMoney } from "@academorix/domain";
+import { composerQualityMode, formatMoney, type AssistantQualityMode } from "@academorix/domain";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { router, type Href } from "expo-router";
 import * as Haptics from "@/lib/haptics";
@@ -63,6 +64,7 @@ import { NeedsConnection } from "./read-failed";
 import { attachmentLineText, mobileAttachmentFormat } from "./chat/attachments-model";
 import { chatMode } from "./chat/mode";
 import { pickAssistantPhotos } from "./chat/pick-photos";
+import { QualityModePicker } from "./chat/quality-mode-picker";
 import { useChatTurns } from "./chat/use-chat-turns";
 import { WebToggle } from "./chat/web-toggle";
 import { useAiRun } from "./use-ai-run";
@@ -117,10 +119,17 @@ export function AssistantSheet({
   const { agent, saved } = chatMode({ agent: agentFlag, threads: threadsFlag }, chat !== null);
   // ADR 0037: UI actions only while the server's availability says `features.uiTools`.
   const uiAvailability = useAssistantAvailability(isOpen && agent);
+  // ACA-1515: the Assistant's mode (Fast · Balanced · Smart) only with the agent on and the server
+  // saying `features.qualityModes`; the pick lives while the sheet does, a locked academy wins.
+  const modesOn = agent && uiAvailability.data?.features?.qualityModes === true;
+  const modes = useAiQualityModes(isOpen && modesOn);
+  const [pickedMode, setPickedMode] = useState<AssistantQualityMode | null>(null);
+  const qualityMode = modesOn && modes.data ? composerQualityMode(modes.data, pickedMode) : null;
   const turns = useChatTurns(
     context,
     isOpen && agent,
     uiAvailability.data?.features?.uiTools === true,
+    qualityMode,
   );
   const [view, setView] = useState<"chat" | "threads">("chat");
   // Item 11: "Search the web" only with the agent on and the server saying the academy allows it.
@@ -488,6 +497,14 @@ export function AssistantSheet({
 
                       {webOn ? (
                         <WebToggle selected={web} isDisabled={turns.busy} onChange={setWeb} />
+                      ) : null}
+                      {modesOn && modes.data && qualityMode && !(webOn && web) ? (
+                        <QualityModePicker
+                          view={modes.data}
+                          value={qualityMode}
+                          isDisabled={turns.busy}
+                          onChange={setPickedMode}
+                        />
                       ) : null}
                       {attachOn && chips.length ? (
                         <View className="gap-2" testID="ai-attachments">

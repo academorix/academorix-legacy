@@ -14,10 +14,15 @@ describe("facilities migrations", () => {
       "facility_hire_series",
       "venue_models",
       "venue_versions",
+      "venue_tours",
+      "venue_planned_cameras",
       "hire_terms",
       "hire_extras",
       "hire_quotes",
       "hire_quote_counters",
+      "space_price_suggestions",
+      "hire_packages",
+      "hire_package_sales",
     ])
       expect(s.get(t), t).toMatchObject({
         enabled: true,

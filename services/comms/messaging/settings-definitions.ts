@@ -1,3 +1,4 @@
+import { DEFAULT_QUICK_REACTIONS, quickReactionsError } from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 
 /*
@@ -19,7 +20,14 @@ import { defineSettings } from "@academorix/settings";
  * `messaging.linkPreviews` (2.70): whether the server fetches a preview (title, description,
  * image) for an https link in a message (default off: the academy turns it on). The linked
  * site receives the URL only.
+ *
+ * `messaging.quickReactions` (L3, ACA-1839; quick-reactions.ts): the academy's three quick
+ * reactions under a message, exactly three different reactions from the picker's list. Written
+ * only by PUT /messages/quick-reactions (staff with `settings.tenant.edit` at the academy), which
+ * checks the `comms.quickReactions` flag first; read only while that flag is on.
  */
+
+export const QUICK_REACTIONS_KEY = "messaging.quickReactions";
 
 export default defineSettings("messaging", {
   "minor.messaging.guardianCopy": {
@@ -109,6 +117,26 @@ export default defineSettings("messaging", {
     page: "general",
     group: "messaging",
     order: 3,
+    surfaces: ["console"],
+  },
+  [QUICK_REACTIONS_KEY]: {
+    type: "string[]",
+    default: [...DEFAULT_QUICK_REACTIONS.messaging],
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    writtenBy: "PUT /messages/quick-reactions",
+    validate: (v) => quickReactionsError(v),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.messaging.quickReactions",
+      description: "setting.messaging.quickReactions.description",
+    },
+    keywords: ["message", "chat", "reaction", "emoji", "quick"],
+    page: "general",
+    group: "messaging",
+    order: 4,
+    // Its own screen waits for its board; the console offers the key only with the flag on.
+    ui: { customPage: "quickReactions" },
     surfaces: ["console"],
   },
 });

@@ -815,6 +815,13 @@ export const CAPABILITY_FLAGS = {
    * academy. The server still
    * decides every payment (`payments.record_desk`, the cashier's open till).
    */
+  /**
+   * L-C1 (ACA-1452): the reception screen's read for the front desk (today's sessions, today's
+   * scores, the academy's pinned notices), with no child's name and no counts for a team under 9.
+   * The screen itself waits for its board (design first). Off everywhere: the read answers
+   * `not_found` until an operator turns it on for one academy.
+   */
+  "frontDesk.receptionScreen": offEverywhere("Front desk: reception screen", true),
   "frontDesk.mobilePayments": {
     label: "Front desk: take payment in the app",
     kind: "capability",
@@ -831,6 +838,21 @@ export const CAPABILITY_FLAGS = {
    */
   "facilities.hireIncome": offEverywhere("Venue income: hire endings, extras and quotes", true),
   /**
+   * The virtual tour of a venue on the academy's website (LV9, ACA-1496): a manager chooses which spaces of the
+   * venue's published plan the website shows, and whether the map pin is shown. Places only, never a person. Off
+   * everywhere until the tour block of the website (and its board) ships: every tour endpoint answers `not_found`
+   * and the website gets no tour. A Platform Operator turns it on for one academy with a tenant override.
+   */
+  "facilities.venueTour": offEverywhere("Venue: virtual tour on the academy's website", true),
+  /**
+   * Camera planning on the venue plan (LV13, ACA-1499): staff place planned cameras on a venue's published plan (the
+   * spot, the height, the direction, the lens and the space each is meant for) and see how much of each space they
+   * would see. Planning only: nothing records, nothing connects. Off everywhere until the Venue app's camera screens
+   * ship (ACA-2653): every camera-plan endpoint answers `not_found` and nothing is stored. A Platform Operator turns
+   * it on for one academy with a tenant override.
+   */
+  "facilities.cameraPlan": offEverywhere("Venue: camera planning on the plan", true),
+  /**
    * Refundable deposits on facility hires (row 2.34): a priced space may carry a deposit that is
    * charged with the hire's order and later refunded to the hirer's wallet or kept. Money moves,
    * so it was held until the owner signed the flow off; on in every environment from launch (owner
@@ -845,6 +867,23 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: false,
   },
+  /**
+   * Use and money by space with off-peak price suggestions (ACA-1495, LV8): use and hire income per space over time,
+   * and off-peak price suggestions a manager proposes and ANOTHER manager approves (a suggestion never applies
+   * itself). Money is involved, so it is off everywhere until the owner launches it, and it also needs the `payments`
+   * money module (ACA-2235). Off: every endpoint answers `not_found` and nothing is stored.
+   */
+  "facilities.spaceMoney": offEverywhere(
+    "Venue: use and money by space, off-peak price suggestions",
+    true,
+  ),
+  /**
+   * Events and parties packages (ACA-1498, LV12): a packaged event or party (spaces, a set length, extras included)
+   * sold through the one quote flow, its refundable deposit and a guest pay link. Money is involved, so it is off
+   * everywhere until the owner launches it; it also needs `facilities.hireIncome` and the `payments` money module
+   * (ACA-2235). Off: every endpoint answers `not_found` and nothing is stored.
+   */
+  "facilities.eventPackages": offEverywhere("Venue: events and parties packages", true),
   /**
    * Walkthrough stories (spec 053): the first-visit tour dialog, the page-title info button and
    * Preferences → Tours. Off in production until the en / ar / ru copy is reviewed (O8).
@@ -1380,6 +1419,14 @@ export const CAPABILITY_FLAGS = {
   "match.live": onFromLaunch("Match Day: live scoreboard", true),
   /** Match Day M1: opt-in goal push (no child's name to other families). */
   "match.goalPush": onFromLaunch("Match Day: goal push", true),
+  /**
+   * L-C1 (ACA-1452): a public live scoreboard link for one match. A coach or scorer makes an
+   * unguessable, expiring, revocable link; the page shows the counts and the team names, never a
+   * person (no name, id, card, substitution, injury or note), and no counts for a team under 9.
+   * Needs `match.eventLog` and `match.live`. Off everywhere until an operator turns it on for one
+   * academy: every link endpoint answers `not_found` and every link reads as unavailable.
+   */
+  "match.scoreboardLink": offEverywhere("Match Day: public live scoreboard link", true),
   /** Match Day M1: profiles and season stats update as events arrive. */
   "match.realtimeProfiles": onFromLaunch("Match Day: real-time profiles", true),
   /** Match Day M2: fair minutes per player with reminders (rules first). */
@@ -1625,6 +1672,37 @@ export const CAPABILITY_FLAGS = {
    */
   "video.highlights": onInStagingOnly("Video: player highlight reels", true),
   /**
+   * L-C1 (ACA-1452): the season in review reel for a family. Made from the child's records
+   * (sessions attended, awards, best moments) and only approved highlight reels, after a
+   * guardian agrees for that child; video only while everyone in it keeps their video consents
+   * (re-checked on every read); no model is used. Off everywhere until an operator turns it on
+   * for one academy: every season reel endpoint answers `not_found` and nothing is made.
+   */
+  "video.seasonReel": offEverywhere("Video: season in review reel for families", true),
+  /**
+   * F2 (ACA-1507): the shift handover note a staff member leaves at clock-out for the next person
+   * (four checks and a short note, no child's health), read in the staff app and on the console's
+   * Handover notes widget, kept 90 days. Needs the `workforce` module. Off everywhere until an
+   * operator turns it on for one academy: every handover endpoint answers
+   * `workforce_handover_off` and nothing is stored.
+   */
+  "workforce.handover": offEverywhere("Workforce: shift handover note at clock-out", true),
+  /**
+   * F2 (ACA-1507): training hours logged against a staff credential (counting toward the hours its
+   * renewal needs), by the staff member for their own credential or by `safety.manage`. Off
+   * everywhere until an operator turns it on for one academy: every training hours endpoint answers
+   * `safety_training_hours_off` and nothing is stored. Screens wait for their board.
+   */
+  "safety.trainingHours": offEverywhere("Safety: training hours against staff credentials", true),
+  /**
+   * F2 (ACA-1507): mileage claims from the staff app: venue to venue (or a named place) and back,
+   * at the academy's rate a km, worked out by the server in integer minor units; a claim is an
+   * ordinary reimbursement after that (approval, payment, ledger). Needs the `expenses` module
+   * (money gate) and a rate set in Finance. Off everywhere, in no all-on list: every mileage
+   * endpoint answers `finance_mileage_off` and nothing is stored. Screens wait for their board.
+   */
+  "finance.mileageClaims": offEverywhere("Finance: mileage claims from the staff app", true),
+  /**
    * Trial-day assessment from video (AI scope wave 2): an academy films a trial session; trialists
    * whose guardian (or who, as adults) recorded a video consent on the trial get clips and stats
    * next to the coach's outcome, for registrations.review staff only; everyone else is blurred.
@@ -1638,6 +1716,20 @@ export const CAPABILITY_FLAGS = {
    * the team leaderboard. Off: every skills endpoint answers not_found and nothing is scored.
    */
   "video.skillsChallenges": onInStagingOnly("Video: skills challenges from a phone clip", true),
+  /**
+   * Pass map, pass patterns and quadrant chart of an analysed match (ACA-1430): made from the
+   * match's pass events for the team's coach, who sees a number or a name only for a track they
+   * confirmed and whose athlete still has a video consent. Needs `video.analysis`. Off everywhere
+   * until its screens exist (they wait for a board): the endpoint answers `not_found`.
+   */
+  "video.passMap": offEverywhere("Video: pass map, patterns and quadrant chart", true),
+  /**
+   * The coach's spoken note on a match (ACA-1430): a short voice recording kept with the match,
+   * for the team's coaches and the staff who may open the match, never for families. It is never
+   * transcribed or analysed. Needs `video.analysis`. Off everywhere until its screens exist (they
+   * wait for a board): every note endpoint answers `not_found`, and nothing is stored.
+   */
+  "video.matchNote": offEverywhere("Video: the coach's spoken note on a match", true),
   /**
    * Brand import from the academy's public website (docs/plans/ai-assistant-phases-2026-11-11.md
    * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the
@@ -1829,6 +1921,16 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Staff status (ACA-1837, services/academy/workforce): a coach or staff member shows a status word
+   * (on the pitch, in a session, off today, at a tournament) that clears itself, optionally worked out
+   * from the schedule and the clock-in; families and the front desk read the WORD only, never a place.
+   * Server only so far (the screens wait for their board). OFF in every environment until a Platform
+   * Operator turns it on for one academy (the tenant override in the operator console's flag list);
+   * it is not in the owner's all-on list. The endpoints also need the `workforce` module and refuse
+   * with `workforce_status_off` while this flag is off, whatever a client shows.
+   */
+  "workforce.staffStatus": offEverywhere("Workforce: staff status word", true),
+  /**
    * The console's new shell (console revamp R1-04 to R1-15, docs/plans/console-revamp-2026-11-13.md
    * section 4): the new frame, rail, top bar, panel slot, account menu, Settings window and Activity.
    * On everywhere from day 1 (owner rule, 20 Nov: every feature ships enabled); an academy or a
@@ -1842,6 +1944,59 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: true,
   },
+  /**
+   * The layout overview (G5, ACA-1249): Academy settings › General › Layout, counting what the
+   * academy changed from the standard console (shared views, dashboards, rail items, widgets, per
+   * role) with a link to customise each. Off in every environment until a Platform Operator turns
+   * it on for one academy or for all (ideas workflow, owner 28 Nov: built behind its own flag,
+   * off). The server enforces it too: `settings.layoutOverview` and `reports.savedReportSummary`
+   * refuse while it is off, and the console hides the page. Never in an all-on list.
+   */
+  "console.layoutOverview": offEverywhere("Console: layout overview settings page", true),
+  /**
+   * Assistant quality as named modes (AI-L7, ACA-1515): Fast, Balanced and Smart instead of model
+   * names, the academy's default mode and its lock (Settings › AI), and the mode picker in the
+   * console and mobile composers. Off in every environment until a Platform Operator turns it on
+   * for one academy or for all (ideas workflow, owner 28 Nov: built behind its own flag, off).
+   * In effect only while `ai.routing.smallModel` is on too. The server enforces it:
+   * `ai.aiQualityModes` / `ai.updateAiQualityModes` refuse while it is off and the engine ignores
+   * any mode sent. Never in an all-on list.
+   */
+  "ai.assistant.qualityModes": offEverywhere("Academorix AI: Assistant quality modes", true),
+  /**
+   * Academy quick reactions (L3, ACA-1839): the academy picks the three reactions its members tap
+   * first in the Community and under messages (Settings keys `community.quickReactions` and
+   * `messaging.quickReactions`). Off in every environment until a Platform Operator turns it on for
+   * one academy or for all (ideas workflow, owner 28 Nov: built behind its own flag, off). The server
+   * enforces it: `community.communityQuickReactions` / `updateCommunityQuickReactions` and
+   * `messaging.messagingQuickReactions` / `updateMessagingQuickReactions` refuse while it is off, and
+   * `communityHome.quickReactions` keeps the standard six. Never in an all-on list.
+   */
+  "comms.quickReactions": offEverywhere("Comms: academy quick reactions", true),
+  /**
+   * The academy's crest as a reaction (L4, ACA-1840): next to the emoji, members react with their
+   * academy's crest (the logo in its brand settings) in the Community and under messages. Off in
+   * every environment until a Platform Operator turns it on for one academy or for all (ideas
+   * workflow, owner 28 Nov: built behind its own flag, off). The server enforces it:
+   * `community.communityCrestReaction` / `messaging.messagingCrestReaction` refuse while it is off,
+   * and `setReaction` / `reactToMessage` refuse adding `:crest:`. Turn it on only once the reaction
+   * bars that draw the crest have shipped (design first, with ACA-1839). Never in an all-on list.
+   */
+  "comms.crestReaction": offEverywhere("Comms: academy crest as a reaction", true),
+  /**
+   * Naming rules for teams, chat groups and channels (L5, ACA-1841): the academy keeps prefixes per
+   * kind ("U12-", "GK-", "Parents-"; Settings keys `tenancy.naming.*`), offered as a hint when a
+   * team, a chat group or a channel is created and kept only when staff send one. Off in every
+   * environment until a Platform Operator turns it on for one academy or for all (ideas workflow,
+   * owner 28 Nov: built behind its own flag, off). The server enforces it:
+   * `tenancy.namingRules` / `tenancy.updateNamingRules` refuse while it is off, and
+   * `tenancy.upsertTeam`, `messaging.startGroup` and `messaging.sendBroadcast` refuse a
+   * `namePrefix`. A name sent without one is kept as typed either way. Never in an all-on list.
+   */
+  "tenancy.namingRules": offEverywhere(
+    "Academy: naming rules for teams, groups and channels",
+    true,
+  ),
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

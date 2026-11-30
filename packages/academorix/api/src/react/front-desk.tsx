@@ -109,6 +109,21 @@ function useDeskWrite<K extends keyof AcademorixClient>(
  * Today's board; polls while mounted so arrivals from the gate and the app show up.
  * `branchScopeId` narrows it to the desk's branch (`useDeskBranch`).
  */
+/**
+ * The reception screen's read (L-C1; `frontDesk.receptionScreen`, not_found while off). No person
+ * on it. Refreshed every 30 seconds while the screen is shown.
+ */
+export const useReceptionScreen = (branchScopeId?: Id<"scope"> | null, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["frontDesk", "receptionScreen", branchScopeId ?? "all"] as const,
+    queryFn: () => api.receptionScreen(branchScopeId ? { branchScopeId } : undefined),
+    refetchInterval: 30_000,
+    enabled,
+    retry: false,
+  });
+};
+
 export const useReceptionBoard = (
   date?: IsoDate,
   enabled = true,

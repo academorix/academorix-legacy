@@ -616,6 +616,16 @@
     "path": "/development/goals-overview",
     "resource": "goals"
   },
+  "facilities.approvePackageQuote": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/hire/quotes/:quoteId/approve",
+    "resource": "hireQuotes",
+    "invalidates": ["hireQuotes"],
+    "idempotent": true,
+    "sensitive": true
+  },
   "facilities.createHireExtra": {
     "expose": true,
     "auth": true,
@@ -623,6 +633,15 @@
     "path": "/facilities/hire/extras",
     "resource": "hireExtras",
     "invalidates": ["hireExtras"],
+    "idempotent": true
+  },
+  "facilities.createHirePackage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/hire/packages",
+    "resource": "hirePackages",
+    "invalidates": ["hirePackages"],
     "idempotent": true
   },
   "facilities.createHireQuote": {
@@ -641,6 +660,13 @@
     "method": "GET",
     "path": "/facilities/hire/extras",
     "resource": "hireExtras"
+  },
+  "facilities.hirePackages": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/hire/packages",
+    "resource": "hirePackages"
   },
   "facilities.hireQuote": {
     "expose": true,
@@ -675,6 +701,16 @@
     "idempotent": true,
     "sensitive": true
   },
+  "facilities.sendPackagePayLink": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/hire/quotes/:quoteId/pay-link",
+    "resource": "hireQuotes",
+    "invalidates": ["hireQuotes"],
+    "idempotent": true,
+    "sensitive": true
+  },
   "facilities.setHireExtraActive": {
     "expose": true,
     "auth": true,
@@ -682,6 +718,15 @@
     "path": "/facilities/hire/extras/:extraId/active",
     "resource": "hireExtras",
     "invalidates": ["hireExtras"],
+    "idempotent": true
+  },
+  "facilities.setHirePackageActive": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/hire/packages/:packageId/active",
+    "resource": "hirePackages",
+    "invalidates": ["hirePackages"],
     "idempotent": true
   },
   "facilities.setHireQuoteStatus": {
@@ -720,6 +765,25 @@
     "resource": "hireExtras",
     "invalidates": ["hireExtras"],
     "idempotent": true
+  },
+  "facilities.updateHirePackage": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/hire/packages/:packageId",
+    "resource": "hirePackages",
+    "invalidates": ["hirePackages"],
+    "idempotent": true
+  },
+  "facilities.withdrawPackagePayLink": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/hire/quotes/:quoteId/pay-link/withdraw",
+    "resource": "hireQuotes",
+    "invalidates": ["hireQuotes"],
+    "idempotent": true,
+    "sensitive": true
   },
   "forms.assignForm": {
     "expose": true,
@@ -3026,5 +3090,59 @@
     "path": "/workforce/insight/period",
     "resource": "workforceBoard",
     "permission": "workforce.view"
+  },
+  "workforce.myStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/status/mine",
+    "resource": "staffStatus",
+    "permission": "workforce.self"
+  },
+  "workforce.setMyStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/workforce/status/mine",
+    "resource": "staffStatus",
+    "invalidates": ["staffStatus"],
+    "idempotent": true,
+    "permission": "workforce.self"
+  },
+  "workforce.clearMyStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/status/mine/clear",
+    "resource": "staffStatus",
+    "invalidates": ["staffStatus"],
+    "idempotent": true,
+    "permission": "workforce.self"
+  },
+  "workforce.setMyAutoStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/workforce/status/mine/auto",
+    "resource": "staffStatus",
+    "invalidates": ["staffStatus"],
+    "idempotent": true,
+    "permission": "workforce.self"
+  },
+  "workforce.listStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/status",
+    "resource": "staffStatus",
+    "permission": "workforce.view"
+  },
+  "workforce.reachable": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/status/reachable",
+    "resource": "staffStatus",
+    "permission": "workforce.status.view"
   }
 }

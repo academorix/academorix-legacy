@@ -106,6 +106,10 @@ export const communityKeys = {
   external: () => ["community", "external"] as const,
   externalCheck: (postId: string) => ["community", "external", "post", postId] as const,
   externalPublications: () => ["community", "external", "publications"] as const,
+  /** The academy's three quick reactions (ACA-1839). */
+  quickReactions: () => ["community", "quick-reactions"] as const,
+  /** The academy's crest as a reaction (ACA-1840). */
+  crestReaction: () => ["community", "crest-reaction"] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -482,6 +486,46 @@ export const useSetReaction = () => {
       },
     ),
   );
+};
+/**
+ * The academy's three quick reactions in the Community, the list to pick from and `canManage`
+ * (ACA-1839). Pass `enabled = false` unless the `comms.quickReactions` flag is on: the server
+ * refuses while it is off. Reaction bars read `communityHome.quickReactions`, which follows too.
+ */
+export const useCommunityQuickReactions = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: communityKeys.quickReactions(),
+    queryFn: () => api.communityQuickReactions(),
+    // Off, or a refusal: an answer, not something to retry.
+    retry: false,
+    enabled,
+  });
+};
+
+/**
+ * Staff with `settings.tenant.edit` set the three (ACA-1839). Carries an idempotency key; the
+ * refresh covers the home, so every reaction bar follows.
+ */
+export const useUpdateCommunityQuickReactions = () =>
+  useCommunityWrite("updateCommunityQuickReactions");
+/**
+ * The academy's crest as a reaction in the Community (ACA-1840): the token, whether the academy
+ * has a crest and its signed image. Pass `enabled = false` unless the `comms.crestReaction` flag is
+ * on: the server refuses while it is off. The image address works for five minutes, so the answer
+ * is fresh for four and read again after that.
+ */
+export const useCommunityCrestReaction = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: communityKeys.crestReaction(),
+    queryFn: () => api.communityCrestReaction(),
+    // Off, or a refusal: an answer, not something to retry.
+    retry: false,
+    staleTime: 4 * 60_000,
+    refetchInterval: 4 * 60_000,
+    enabled,
+  });
 };
 export const useSetFollow = () => useCommunityWrite("setFollow");
 export const useSetBlock = () => useCommunityWrite("setBlock");

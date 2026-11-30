@@ -157,6 +157,50 @@ export interface SyncMatchEventsInput extends Idempotent {
   events: readonly MatchEventInput[];
 }
 
+// --- live scoreboard links (L-C1, ACA-1452; `match.scoreboardLink`) ---------------------------
+
+/** One live link as the team's staff see it: never the token or its hash. */
+export interface ScoreboardLink {
+  id: string;
+  fixtureId: string;
+  /** The other club's name is shown on the page. */
+  showOpponent: boolean;
+  createdAt: string;
+  expiresAt: string;
+  createdByYou: boolean;
+}
+
+/** A new link: the raw token and its page, returned this once (share the `url`). */
+export interface ScoreboardLinkCreated {
+  token: string;
+  url: string;
+  link: ScoreboardLink;
+}
+
+export interface ScoreboardLinks {
+  links: readonly ScoreboardLink[];
+  /** The caller may make and stop links (a coach or scorer of the team). */
+  canShare: boolean;
+}
+
+/** What the public page shows: counts and team names only, never a person. */
+export interface PublicScoreboard {
+  teamName: string;
+  /** The other club's name, only when the coach chose to show it. */
+  opponent: string | null;
+  sportKey: string;
+  startsAt: string;
+  /** Null when the team's age group hides scores in public (under 9). */
+  ours: number | null;
+  theirs: number | null;
+  phase: "not_started" | "live" | "break" | "full_time" | (string & {});
+  period: number;
+  minute: number;
+  goals: readonly { side: "ours" | "theirs"; minute: number; period: number }[];
+  scoresHidden: boolean;
+  expiresAt: string;
+}
+
 export interface MatchApi {
   /** Batch from the coach's device; idempotent on each event's clientEventId (`match.eventLog`). */
   syncMatchEvents(input: SyncMatchEventsInput): Promise<MatchSyncResult>;
@@ -179,4 +223,23 @@ export interface MatchApi {
     input: Idempotent & { id: string; body?: string | null },
   ): Promise<MatchReport>;
   discardMatchReport(input: Idempotent & { id: string }): Promise<MatchReport>;
+  /**
+   * A public live scoreboard link for the match (`match.scoreboardLink`; a coach or scorer of the
+   * team). `ttlHours` 1 to 48 (default: three hours after the planned end); `showOpponent` names
+   * the other club on the page. Refused for a team under 9 and a match over for three hours.
+   */
+  createScoreboardLink(
+    input: Idempotent & {
+      fixtureId: string;
+      ttlHours?: number | null;
+      showOpponent?: boolean;
+      locale?: "en" | "ar" | "ru";
+    },
+  ): Promise<ScoreboardLinkCreated>;
+  /** The match's live links (staff of the team; never a token). */
+  scoreboardLinks(fixtureId: string): Promise<ScoreboardLinks>;
+  /** Stop a link at once (its maker, or a coach or scorer of the team). */
+  revokeScoreboardLink(input: Idempotent & { id: string }): Promise<{ revoked: true }>;
+  /** PUBLIC (no session): the view behind a token, or null when unknown, expired or stopped. */
+  publicScoreboard(token: string): Promise<PublicScoreboard | null>;
 }

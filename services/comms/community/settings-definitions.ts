@@ -1,3 +1,4 @@
+import { DEFAULT_QUICK_REACTIONS, quickReactionsError } from "@academorix/domain";
 import { defineSettings, type SettingSpec } from "@academorix/settings";
 
 /*
@@ -9,6 +10,14 @@ import { defineSettings, type SettingSpec } from "@academorix/settings";
 
 /** The settings key of the academy's Buffer access token (a `secret`: write-only). */
 export const EXTERNAL_TOKEN_KEY = "community.externalPublishing.buffer.token";
+
+/**
+ * The academy's three quick reactions in the Community (L3, ACA-1839; quick-reactions.ts): exactly
+ * three different reactions from the picker's list. Written only by PUT /community/quick-reactions
+ * (staff with `settings.tenant.edit` at the academy), which checks the `comms.quickReactions` flag
+ * first; read only while that flag is on.
+ */
+export const QUICK_REACTIONS_KEY = "community.quickReactions";
 
 const tenantSwitch = (
   key: string,
@@ -151,6 +160,26 @@ export default defineSettings("community", {
     "instagram",
     "facebook",
   ]),
+  [QUICK_REACTIONS_KEY]: {
+    type: "string[]",
+    default: [...DEFAULT_QUICK_REACTIONS.community],
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    writtenBy: "PUT /community/quick-reactions",
+    validate: (v) => quickReactionsError(v),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.community.quickReactions",
+      description: "setting.community.quickReactions.description",
+    },
+    keywords: ["community", "reaction", "emoji", "quick"],
+    page: "privacy",
+    group: "community",
+    order: 13,
+    // Its own screen waits for its board; the console offers the key only with the flag on.
+    ui: { customPage: "quickReactions" },
+    surfaces: ["console"],
+  },
   // The academy's own Buffer access token: write-only (sealed under the academy data key), never
   // returned to a client, logged or audited. Read only by this service (`settings.readSecret`).
   [EXTERNAL_TOKEN_KEY]: {

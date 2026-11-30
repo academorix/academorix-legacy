@@ -141,6 +141,30 @@ export const ROUTE_FITS = {
   venues: fits<Fits<Out<"venues">, Wire<"facilities", "venues">>>(true),
   venueModel: fits<Fits<Out<"venueModel">, Wire<"facilities", "venueModel">>>(true),
   venueVersions: fits<Fits<Out<"venueVersions">, Wire<"facilities", "venueVersions">>>(true),
+  venueTour: fits<Fits<Out<"venueTour">, Wire<"facilities", "venueTour">>>(true),
+  handoverDraft: fits<Fits<Out<"handoverDraft">, Wire<"workforce", "handoverDraft">>>(true),
+  sendHandover: fits<Fits<Out<"sendHandover">, Wire<"workforce", "sendHandover">>>(true),
+  handovers: fits<Fits<Out<"handovers">, Wire<"workforce", "listHandovers">>>(true),
+  readHandover: fits<Fits<Out<"readHandover">, Wire<"workforce", "readHandover">>>(true),
+  myTraining: fits<Fits<Out<"myTraining">, Wire<"safety", "myTraining">>>(true),
+  trainingHoursBoard:
+    fits<Fits<Out<"trainingHoursBoard">, Wire<"safety", "trainingHoursBoard">>>(true),
+  credentialTraining:
+    fits<Fits<Out<"credentialTraining">, Wire<"safety", "credentialTraining">>>(true),
+  logTraining: fits<Fits<Out<"logTraining">, Wire<"safety", "logTraining">>>(true),
+  setTrainingTarget:
+    fits<Fits<Out<"setTrainingTarget">, Wire<"safety", "setTrainingTarget">>>(true),
+  mileagePolicy: fits<Fits<Out<"mileagePolicy">, Wire<"finance", "mileagePolicy">>>(true),
+  setMileagePolicy: fits<Fits<Out<"setMileagePolicy">, Wire<"finance", "setMileagePolicy">>>(true),
+  mileageClaim: fits<Fits<Out<"mileageClaim">, Wire<"finance", "mileageClaim">>>(true),
+  setVenueTour: fits<Fits<Out<"setVenueTour">, Wire<"facilities", "setVenueTour">>>(true),
+  venueCameraPlan: fits<Fits<Out<"venueCameraPlan">, Wire<"facilities", "venueCameraPlan">>>(true),
+  addPlannedCamera:
+    fits<Fits<Out<"addPlannedCamera">, Wire<"facilities", "addPlannedCamera">>>(true),
+  updatePlannedCamera:
+    fits<Fits<Out<"updatePlannedCamera">, Wire<"facilities", "updatePlannedCamera">>>(true),
+  removePlannedCamera:
+    fits<Fits<Out<"removePlannedCamera">, Wire<"facilities", "removePlannedCamera">>>(true),
   venueImagery: fits<Fits<Out<"venueImagery">, Wire<"facilities", "venueImagery">>>(true),
   venueLive: fits<Fits<Out<"venueLive">, Wire<"facilities", "venueLive">>>(true),
   saveVenueDraft: fits<Fits<Out<"saveVenueDraft">, Wire<"facilities", "saveVenueDraft">>>(true),

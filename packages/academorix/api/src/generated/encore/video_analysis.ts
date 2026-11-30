@@ -8,6 +8,7 @@
 
 import { makeRecord, BaseClient, type CallParameters } from "./base";
 import type { ai } from "./ai";
+import type { video } from "./video";
 
 /**
  * video-analysis (phase 5a, ADR 0041) — recorded matches under analysis: the coach's signed
@@ -145,6 +146,142 @@ export namespace video_analysis {
         approvalToken: string | null
 
         approvalExpiresAt: string | null
+    }
+
+    export interface SeasonReelAwardWire {
+        awardId: string
+        name: string
+        level: string | null
+        issuedAt: string
+        /**
+         * medal | badge
+         */
+        kind: string
+    }
+
+    export interface SeasonReelContentWire {
+        academyName: string
+        seasonName: string
+        sessions: {
+            attended: number
+            total: number
+            byProgram: SeasonReelProgramWire[]
+        }
+        awards: {
+            medals: number
+            badges: number
+            top: SeasonReelAwardWire[]
+        }
+        moments: SeasonReelMomentWire[]
+        highlights: SeasonReelHighlightWire[]
+        picture: SeasonReelPictureWire
+    }
+
+    export interface SeasonReelHighlightWire {
+        reelId: string
+        fixtureId: string
+        startsAt: string
+        durationMs: number
+        clipCount: number
+    }
+
+    /**
+     * One best moment: goals in a match, a win, or a medal.
+     */
+    export interface SeasonReelMomentWire {
+        /**
+         * goals | win | award
+         */
+        kind: string
+
+        on: string
+        fixtureId?: string
+        goals?: number
+        ours?: number
+        theirs?: number
+        opponent?: string | null
+        awardId?: string
+        name?: string
+        level?: string | null
+    }
+
+    /**
+     * The shared picture: numbers only, never a name, team, opponent or place.
+     */
+    export interface SeasonReelPictureWire {
+        academyName: string
+        seasonName: string
+        sessions: number
+        medals: number
+    }
+
+    export interface SeasonReelProgramWire {
+        label: string
+        count: number
+    }
+
+    export interface SeasonReelStateWire {
+        athleteId: string
+        /**
+         * The child's first name (the family's own child).
+         */
+        firstName: string
+
+        season: {
+            id: string
+            name: string
+            startsOn: string
+            endsOn: string
+        } | null
+        sessions: {
+            attended: number
+            needed: number
+            minimum: number
+        }
+        /**
+         * An active season and enough sessions to make a reel.
+         */
+        eligible: boolean
+
+        consent: {
+            agreed: boolean
+            agreedAt: string | null
+            /**
+             * Who agreed (the child's guardians see it).
+             */
+            agreedByName: string | null
+
+            agreedByYou: boolean
+            /**
+             * The words' version an agreement must name.
+             */
+            textVersion: string
+
+            /**
+             * Agreed to older words: ask again before a reel is shown.
+             */
+            askAgain: boolean
+        }
+        /**
+         * A guardian, or the adult athlete: may agree, withdraw and make again.
+         */
+        canDecide: boolean
+
+        /**
+         * May share the picture (a decider, with a ready reel).
+         */
+        canShare: boolean
+
+        reel: {
+            id: string
+            /**
+             * making | ready | failed
+             */
+            status: string
+
+            readyAt: string | null
+            content: SeasonReelContentWire | null
+        } | null
     }
 
     export interface SkillAttemptWire {
@@ -789,6 +926,36 @@ export namespace video_analysis {
         finishedAt: string | null
     }
 
+    /**
+     * What is known of a match's spoken note (never the audio or a link: `VideoMatchNotePlayWire`).
+     */
+    export interface VideoMatchNoteInfoWire {
+        id: string
+        durationS: number
+        recordedAt: string
+        /**
+         * The caller recorded it (a team's other coach may replace or remove it too).
+         */
+        mine: boolean
+    }
+
+    /**
+     * A five-minute signed link to the recording; not cached, one per press, every one audited.
+     */
+    export interface VideoMatchNotePlayWire {
+        url: string
+        expiresAt: string
+        durationS: number
+    }
+
+    export interface VideoMatchNoteWire {
+        matchId: string
+        /**
+         * Null: no note on this match yet.
+         */
+        note: VideoMatchNoteInfoWire | null
+    }
+
     export interface VideoMatchWire {
         id: string
         fixtureId: string
@@ -969,6 +1136,102 @@ export namespace video_analysis {
          * videos. Null when the allowance could not be read just now.
          */
         footage: ai.VideoFootageWire | null
+    }
+
+    /**
+     * A match's pass map, patterns and quadrant chart for the team's coach (`buildPassMap` in the
+     * domain package). A track carries a number and a label only when a coach confirmed it and its
+     * athlete still has a video consent (re-read on every call); every other track of ours is just its
+     * track id. Never an athlete id, an opponent or a frame.
+     */
+    export interface VideoPassMapWire {
+        matchId: string
+        sportKey: string
+        /**
+         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+         */
+        sample: boolean
+
+        pitch: {
+            lengthM: number
+            widthM: number
+        }
+        range: {
+            fromMs: number | null
+            toMs: number | null
+        }
+        totals: {
+            /**
+             * Pass events in the range.
+             */
+            events: number
+
+            /**
+             * Confident passes of our listed players (the ones every number below is made of).
+             */
+            counted: number
+
+            /**
+             * No track, or a track the caller did not list (an opponent's pass, an unlinked child's).
+             */
+            unattributed: number
+
+            /**
+             * Ours, but under `PASS_MIN_CONFIDENCE`.
+             */
+            lowConfidence: number
+
+            /**
+             * Counted, but with no spot: in a player's count, not on the map.
+             */
+            unplaced: number
+
+            linked: number
+        }
+        /**
+         * The map points, in time order.
+         */
+        passes: video.PassPoint[]
+
+        players: video.PassPlayerStat[]
+        patterns: {
+            pairs: video.PassPair[]
+            /**
+             * Linked passes by length, as a share of the pitch length.
+             */
+            bands: {
+                short: number
+                medium: number
+                long: number
+            }
+
+            /**
+             * Linked passes that travel more along the pitch than across it, and the others.
+             */
+            lanes: {
+                lengthwise: number
+                across: number
+            }
+
+            /**
+             * Pass origins in `cols` x `rows` cells, row-major from the pitch origin (x along the length).
+             */
+            grid: {
+                cols: number
+                rows: number
+                cells: number[]
+            }
+
+            /**
+             * Pass origins by half of the pitch: `xHalf` 0 is the low-x half, `yHalf` 0 the low-y half.
+             */
+            halves: {
+                xHalf: 0 | 1
+                yHalf: 0 | 1
+                passes: number
+            }[]
+        }
+        quadrant: video.PassQuadrantChart
     }
 
     export interface VideoRosterEntryWire {
@@ -1318,6 +1581,7 @@ export namespace video_analysis {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.addVideoEvent = this.addVideoEvent.bind(this)
+            this.agreeSeasonReel = this.agreeSeasonReel.bind(this)
             this.approveHighlight = this.approveHighlight.bind(this)
             this.approveMatch = this.approveMatch.bind(this)
             this.assessTrialVideo = this.assessTrialVideo.bind(this)
@@ -1341,8 +1605,11 @@ export namespace video_analysis {
             this.openMomentInStudio = this.openMomentInStudio.bind(this)
             this.playHighlight = this.playHighlight.bind(this)
             this.playTrialClipLink = this.playTrialClipLink.bind(this)
+            this.playVideoMatchNote = this.playVideoMatchNote.bind(this)
             this.rejectHighlight = this.rejectHighlight.bind(this)
+            this.remakeSeasonReel = this.remakeSeasonReel.bind(this)
             this.removeVideoEvent = this.removeVideoEvent.bind(this)
+            this.removeVideoMatchNote = this.removeVideoMatchNote.bind(this)
             this.requestMatchUpload = this.requestMatchUpload.bind(this)
             this.requestSkillUpload = this.requestSkillUpload.bind(this)
             this.requestTrialVideoUpload = this.requestTrialVideoUpload.bind(this)
@@ -1350,9 +1617,11 @@ export namespace video_analysis {
             this.retryMatchAnalysis = this.retryMatchAnalysis.bind(this)
             this.reviewSkillAttempt = this.reviewSkillAttempt.bind(this)
             this.saveTrialVideoSettings = this.saveTrialVideoSettings.bind(this)
+            this.seasonReel = this.seasonReel.bind(this)
             this.setMatchCalibration = this.setMatchCalibration.bind(this)
             this.setTrackIdentity = this.setTrackIdentity.bind(this)
             this.setTrialTrack = this.setTrialTrack.bind(this)
+            this.setVideoMatchNote = this.setVideoMatchNote.bind(this)
             this.skillChallenge = this.skillChallenge.bind(this)
             this.skillTeams = this.skillTeams.bind(this)
             this.skillUploaded = this.skillUploaded.bind(this)
@@ -1365,9 +1634,12 @@ export namespace video_analysis {
             this.updateVideoEvent = this.updateVideoEvent.bind(this)
             this.videoEvents = this.videoEvents.bind(this)
             this.videoMatch = this.videoMatch.bind(this)
+            this.videoMatchNote = this.videoMatchNote.bind(this)
             this.videoMatches = this.videoMatches.bind(this)
+            this.videoPassMap = this.videoPassMap.bind(this)
             this.videoSummary = this.videoSummary.bind(this)
             this.videoWorkerCallback = this.videoWorkerCallback.bind(this)
+            this.withdrawSeasonReel = this.withdrawSeasonReel.bind(this)
         }
 
         /**
@@ -1402,6 +1674,28 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/events`, JSON.stringify(body), {headers})
             return await resp.json() as VideoEventWire
+        }
+
+        /**
+         * A guardian agrees, against the words they read (`textVersion`), and the reel is made.
+         */
+        public async agreeSeasonReel(athleteId: string, params: {
+    idempotencyKey: string
+    textVersion: string
+}): Promise<SeasonReelStateWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                textVersion: params.textVersion,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/season-reel/${encodeURIComponent(athleteId)}/agree`, JSON.stringify(body), {headers})
+            return await resp.json() as SeasonReelStateWire
         }
 
         /**
@@ -1770,6 +2064,16 @@ export namespace video_analysis {
         }
 
         /**
+         * A five-minute link to the recording, for the people who may read the match. Not cached: it
+         * expires, and each opening is audited (once per five minutes and person).
+         */
+        public async playVideoMatchNote(id: string): Promise<VideoMatchNotePlayWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/note/play`)
+            return await resp.json() as VideoMatchNotePlayWire
+        }
+
+        /**
          * Not for the family: the reel's files are deleted.
          */
         public async rejectHighlight(id: string, params: {
@@ -1783,6 +2087,22 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/video/highlights/${encodeURIComponent(id)}/reject`, undefined, {headers})
             return await resp.json() as HighlightReelWire
+        }
+
+        /**
+         * Make the reel again ("Try again", or to bring it up to date); the agreement must stand.
+         */
+        public async remakeSeasonReel(athleteId: string, params: {
+    idempotencyKey: string
+}): Promise<SeasonReelStateWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/season-reel/${encodeURIComponent(athleteId)}/make`, undefined, {headers})
+            return await resp.json() as SeasonReelStateWire
         }
 
         /**
@@ -1800,6 +2120,26 @@ export namespace video_analysis {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("DELETE", `/video/matches/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`, undefined, {headers})
+            return await resp.json() as {
+    ok: true
+}
+        }
+
+        /**
+         * Take the note away (its file is deleted).
+         */
+        public async removeVideoMatchNote(id: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    ok: true
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/video/matches/${encodeURIComponent(id)}/note`, undefined, {headers})
             return await resp.json() as {
     ok: true
 }
@@ -1957,6 +2297,15 @@ export namespace video_analysis {
         }
 
         /**
+         * The child's season reel: sessions so far, the agreement, and the reel once made.
+         */
+        public async seasonReel(athleteId: string): Promise<SeasonReelStateWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/season-reel/${encodeURIComponent(athleteId)}`)
+            return await resp.json() as SeasonReelStateWire
+        }
+
+        /**
          * The coach marks four or more landmarks on the match video (shares of the frame, read in their
          * own browser: no frame is sent) once per venue; later analyses at that venue use it. Optional
          * pitch size when the venue's pitch is not the sport's standard one.
@@ -2028,6 +2377,29 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/video/trials/sessions/${encodeURIComponent(id)}/tracks/${encodeURIComponent(trackId)}`, JSON.stringify(body), {headers})
             return await resp.json() as TrialVideoSlotWire
+        }
+
+        /**
+         * Keep a recording with the match, replacing an earlier one. `fileId` is the caller's own upload
+         * (purpose `match_note`) once the virus check has passed.
+         */
+        public async setVideoMatchNote(id: string, params: {
+    idempotencyKey: string
+    fileId: string
+}): Promise<VideoMatchNoteWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                fileId: params.fileId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/video/matches/${encodeURIComponent(id)}/note`, JSON.stringify(body), {headers})
+            return await resp.json() as VideoMatchNoteWire
         }
 
         /**
@@ -2203,6 +2575,15 @@ export namespace video_analysis {
         }
 
         /**
+         * The match's note (or none).
+         */
+        public async videoMatchNote(id: string): Promise<VideoMatchNoteWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/matches/${encodeURIComponent(id)}/note`)
+            return await resp.json() as VideoMatchNoteWire
+        }
+
+        /**
          * The coach's matches for a fixture (none or one per team they coach).
          */
         public async videoMatches(params: {
@@ -2222,6 +2603,24 @@ export namespace video_analysis {
 }
         }
 
+        /**
+         * A match's pass map, patterns and quadrant chart (the team's coach; `video.passMap`).
+         */
+        public async videoPassMap(id: string, params: {
+    fromMs?: number
+    toMs?: number
+}): Promise<VideoPassMapWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                fromMs: params.fromMs === undefined ? undefined : String(params.fromMs),
+                toMs:   params.toMs === undefined ? undefined : String(params.toMs),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/matches/${encodeURIComponent(id)}/pass-map`, undefined, {query})
+            return await resp.json() as VideoPassMapWire
+        }
+
         public async videoSummary(fixtureId: string): Promise<VideoSummaryWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/video/fixtures/${encodeURIComponent(fixtureId)}/summary`)
@@ -2230,6 +2629,22 @@ export namespace video_analysis {
 
         public async videoWorkerCallback(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/video/worker/callback`, body, options)
+        }
+
+        /**
+         * Withdraw: every reel of the child is deleted at once and no new one is made.
+         */
+        public async withdrawSeasonReel(athleteId: string, params: {
+    idempotencyKey: string
+}): Promise<SeasonReelStateWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/season-reel/${encodeURIComponent(athleteId)}/withdraw`, undefined, {headers})
+            return await resp.json() as SeasonReelStateWire
         }
     }
 }

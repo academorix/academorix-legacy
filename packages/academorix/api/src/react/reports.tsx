@@ -29,6 +29,8 @@ export const reportKeys = {
   termReviewAthletes: () => ["reports", "term-review", "athletes"] as const,
   termReview: (id: string, q: TermReviewQuery) => ["reports", "term-review", id, q] as const,
   saved: () => ["reports", "saved"] as const,
+  /** Under `saved`, so a saved-report write refreshes the count too. */
+  savedSummary: () => ["reports", "saved", "summary"] as const,
   schedules: () => ["reports", "schedules"] as const,
   recipients: () => ["reports", "recipients"] as const,
   digest: (id: string, userId?: string) => ["reports", "digest", id, userId ?? "first"] as const,
@@ -101,6 +103,16 @@ export const useTermReview = (
 export const useSavedReports = (enabled = true) => {
   const api = useApi();
   return useQuery({ queryKey: reportKeys.saved(), queryFn: () => api.savedReports(), enabled });
+};
+
+/** The count of shared saved reports (the layout overview, G5); off with `enabled = false`. */
+export const useSavedReportSummary = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: reportKeys.savedSummary(),
+    queryFn: () => api.savedReportSummary(),
+    enabled,
+  });
 };
 
 export const useReportSchedules = (enabled = true) => {

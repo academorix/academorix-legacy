@@ -12,8 +12,10 @@ import { getOrm } from "./orm";
  * One member's account erased (`identity.account-erased`, DPIA C8), in every academy that holds
  * workforce records about them (`workforce_tenants_of_user`, migration 1: tenant ids only):
  *
- *   DELETED    availability windows, leave entitlements, bound phones and presence challenges (a person's own
- *              preferences, allowances and keys: no history worth keeping once the person is gone).
+ *   DELETED    availability windows, leave entitlements, bound phones, presence challenges and the
+ *              person's staff status row (a person's own preferences, allowances, keys and the word
+ *              they showed with their automatic-status choice, ACA-1837: no history worth keeping
+ *              once the person is gone).
  *   PROOFS     a presence proof keeps its yes / no, time and device id; the person, the manager and the
  *              manager's reason are cleared.
  *   RELEASED   a live assignment: status `released`, person link cleared; a future shift left
@@ -28,6 +30,12 @@ import { getOrm } from "./orm";
  *   TASKS      a duty task given to the person with no shift is deleted (a personal to-do); an open
  *              shift task naming them is cancelled; then their name and their tick (`done_by`) are
  *              cleared on every task (the task, its date and state stay as the shift's record).
+ *   HANDOVERS  (ACA-1507) a handover the person wrote is DELETED (their own words); on one they
+ *              received or read, the recipient and reader links are CLEARED (the author's
+ *              handover of the venue stays for its 90 days). `to_next_shift` is never set here:
+ *              a handover written to the erased person never goes to the venue's next shift, it
+ *              stays readable by its author and `workforce.view` holders only (erasure never
+ *              widens who reads a record).
  *   KEPT       `workforce_shifts.created_by` / `published_by`, `workforce_tasks.created_by` and
  *              `workforce_shift_templates.created_by` (ids that now point at the anonymised user).
  * Idempotent: a redelivery changes nothing (every statement is guarded by the link it clears).
@@ -38,6 +46,7 @@ import { getOrm } from "./orm";
 export interface WorkforceErasureCounts {
   availabilityDeleted: number;
   balancesDeleted: number;
+  statusDeleted: number;
   assignmentsReleased: number;
   shiftsReopened: number;
   swapsCancelled: number;
@@ -52,6 +61,8 @@ export interface WorkforceErasureCounts {
   devicesDeleted: number;
   presenceChallengesDeleted: number;
   presenceProofsCleared: number;
+  handoversDeleted: number;
+  handoversCleared: number;
 }
 
 export const totalOf = (c: WorkforceErasureCounts): number =>
@@ -77,6 +88,11 @@ export async function eraseMemberIn(em: EntityManager, u: string): Promise<Workf
   const balancesDeleted = await count(
     em,
     `DELETE FROM workforce_leave_balances WHERE ${TENANT} AND staff_id = ?::uuid`,
+    [u],
+  );
+  const statusDeleted = await count(
+    em,
+    `DELETE FROM workforce_staff_status WHERE ${TENANT} AND staff_id = ?::uuid`,
     [u],
   );
   // Swaps first: an unfinished one that names the person is cancelled before the links go.
@@ -180,6 +196,21 @@ export async function eraseMemberIn(em: EntityManager, u: string): Promise<Workf
       WHERE ${TENANT} AND (staff_id = ?::uuid OR done_by = ?::uuid)`,
     [u, u, u, u],
   );
+  // Handovers (ACA-1507): the person's own are deleted; their link on others' is cleared, and
+  // `to_next_shift` stays false, so the cleared recipient never re-addresses it to the next shift.
+  const handoversDeleted = await count(
+    em,
+    `DELETE FROM workforce_handovers WHERE ${TENANT} AND from_staff_id = ?::uuid`,
+    [u],
+  );
+  const handoversCleared = await count(
+    em,
+    `UPDATE workforce_handovers SET
+            to_staff_id = CASE WHEN to_staff_id = ?::uuid THEN NULL ELSE to_staff_id END,
+            read_by = CASE WHEN read_by = ?::uuid THEN NULL ELSE read_by END
+      WHERE ${TENANT} AND (to_staff_id = ?::uuid OR read_by = ?::uuid)`,
+    [u, u, u, u],
+  );
   // The erased person as the manager on other people's records.
   const managerLinksCleared =
     (await count(
@@ -221,6 +252,7 @@ export async function eraseMemberIn(em: EntityManager, u: string): Promise<Workf
   return {
     availabilityDeleted,
     balancesDeleted,
+    statusDeleted,
     assignmentsReleased,
     shiftsReopened,
     swapsCancelled,
@@ -235,6 +267,8 @@ export async function eraseMemberIn(em: EntityManager, u: string): Promise<Workf
     devicesDeleted,
     presenceChallengesDeleted,
     presenceProofsCleared,
+    handoversDeleted,
+    handoversCleared,
   };
 }
 
@@ -265,6 +299,7 @@ export async function onAccountErased(
             changes: [
               { field: "availabilityDeleted", after: done.availabilityDeleted, class: "internal" },
               { field: "balancesDeleted", after: done.balancesDeleted, class: "internal" },
+              { field: "statusDeleted", after: done.statusDeleted, class: "internal" },
               { field: "assignmentsReleased", after: done.assignmentsReleased, class: "internal" },
               { field: "shiftsReopened", after: done.shiftsReopened, class: "internal" },
               { field: "swapsCancelled", after: done.swapsCancelled, class: "internal" },
@@ -287,6 +322,8 @@ export async function onAccountErased(
                 after: done.presenceProofsCleared,
                 class: "internal",
               },
+              { field: "handoversDeleted", after: done.handoversDeleted, class: "internal" },
+              { field: "handoversCleared", after: done.handoversCleared, class: "internal" },
             ],
             dedupeKey: `workforce.erased:${tenantID}:${msg.userId}`,
           });

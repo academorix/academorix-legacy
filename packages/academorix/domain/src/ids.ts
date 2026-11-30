@@ -77,6 +77,12 @@ export const ID_PREFIX = {
   hireExtra: "fhx",
   /** Facilities: a quote for a hire, a sponsorship, a group deal or another one-off (QT-year-NNNN). Wave 6. */
   hireQuote: "fhq",
+  /** Facilities: a camera planned on a venue's plan (LV13): a place, a view and a space, nothing that records. */
+  plannedCamera: "fpc",
+  /** Facilities: an off-peak price suggestion for a space; a manager proposes, another approves (ACA-1495). */
+  priceSuggestion: "fps",
+  /** Facilities: a packaged event or party (spaces, a set length, extras included), sold by a hire quote (ACA-1498). */
+  hirePackage: "fhp",
   /** Competition: a ladder, a player's place on it, and a challenge between two players. */
   ladder: "ldr",
   ladderPlayer: "ldp",
@@ -120,6 +126,8 @@ export const ID_PREFIX = {
   metricReading: "mrd",
   /** Development: a public share link to a snapshot (the token itself is never an id). */
   shareLink: "shl",
+  /** Competition: one public live scoreboard link for a match (L-C1, ACA-1452; token hashed, expiring). */
+  scoreboardLink: "sbl",
   /** Development: a coach-awarded special player card (Player of the Match, Graduate…). */
   specialCard: "spc",
   /** Competition: a league, cup, gala or tournament. */
@@ -342,6 +350,8 @@ export const ID_PREFIX = {
   consentPaperForm: "cpf",
   /** Safety: a staff credential (background check, licence, first aid …). */
   credential: "crd",
+  /** Safety: training hours logged against a staff credential (counts toward its renewal). */
+  credentialTraining: "ctr",
   /** Safety: an incident / injury report. */
   incident: "inc",
   /** Safety: a safeguarding case (restricted to the DSL rota). */
@@ -479,6 +489,8 @@ export const ID_PREFIX = {
   videoCalibration: "vcl",
   /** Video: one track's (or the ball's) sampled positions, for Coach Studio moments (w2). */
   videoTrackPath: "vtk",
+  /** Video: a coach's spoken note kept with a match (ACA-1430, `video.matchNote`); staff only. */
+  videoMatchNote: "vmn",
   /** AI: one externally metered unit of work (GPU seconds for a video job), priced in credits. */
   aiExternalUsage: "aex",
   // --- player highlight reels (AI scope wave 2, video.highlights) ---
@@ -488,6 +500,11 @@ export const ID_PREFIX = {
   highlightClip: "vhc",
   /** Video: one athlete featured in or left visible in a highlight reel (consent re-checked). */
   highlightPerson: "vhp",
+  // --- season in review reel (L-C1, ACA-1452, video.seasonReel) ---
+  /** Video: one child's season in review reel (records + approved highlights, made with a guardian's yes). */
+  seasonReel: "vsr",
+  /** Video: one decision on a season reel (agreed or withdrawn, who and when; append-only). */
+  seasonReelConsent: "vsc",
   // --- trial-day assessment from video (AI scope wave 2, video.trialDay) ---
   /** Video: one trial session's footage (a trial slot's video, its status and raw retention). */
   videoTrialSession: "vts",
@@ -524,6 +541,10 @@ export const ID_PREFIX = {
   workforceLeaveBalance: "wlb",
   /** Workforce: one clock-in or clock-out event (append-only). */
   workforceClockEvent: "wck",
+  /** Workforce: one shift handover note at the end of a shift (kept 90 days). */
+  workforceHandover: "who",
+  /** Workforce: one staff member's status row (the word they show, and their automatic-status choice). */
+  workforceStatus: "wss",
   // --- Media day: AI studio portraits (services/coaching/mediaday; module flag `mediaday`) ---
   /** Media day: one portrait job (a reference photo and kit photos in, a portrait file out). */
   mediadayPortrait: "mdp",

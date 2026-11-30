@@ -1604,6 +1604,15 @@ export namespace marketing {
         moved: boolean
     }
 
+    export interface PublicVenueTour {
+        venueId: string
+        name: string
+        /**
+         * A `VenueModel` of @academorix/venue: places only.
+         */
+        model: any
+    }
+
     /**
      * The academy website's live bar (public): the campaign's own words, no field, no person.
      */
@@ -2922,6 +2931,15 @@ export namespace marketing {
     }
 
     export interface StartRequest {
+        platform: string
+        shop: string
+        /**
+         * A path on the shop for "Back to your site" (optional).
+         */
+        returnPath?: string
+    }
+
+    export interface StartRequest {
         workerToken?: string
         forwardedFor?: string
         /**
@@ -2961,15 +2979,6 @@ export namespace marketing {
          * Set by the Worker when the form runs in a widget frame.
          */
         embed?: src.SiteFormEmbed | null
-    }
-
-    export interface StartRequest {
-        platform: string
-        shop: string
-        /**
-         * A path on the shop for "Back to your site" (optional).
-         */
-        returnPath?: string
     }
 
     export interface StartSitePolicyRequest {
@@ -3328,6 +3337,7 @@ export namespace marketing {
             this.previewWidgetConnect = this.previewWidgetConnect.bind(this)
             this.publicNewsList = this.publicNewsList.bind(this)
             this.publicNewsPostBySlug = this.publicNewsPostBySlug.bind(this)
+            this.publicSiteTours = this.publicSiteTours.bind(this)
             this.publishSite = this.publishSite.bind(this)
             this.publishSiteNews = this.publishSiteNews.bind(this)
             this.publishSitePolicy = this.publishSitePolicy.bind(this)
@@ -5650,6 +5660,38 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/sites/news/post`, undefined, {headers, query})
             return await resp.json() as src.PublicNewsPostWire
+        }
+
+        /**
+         * `GET /sites/tours?host=&venue=` — PUBLIC on purpose: the academy's published venue tours. `not_found` (the same for
+         * every miss) for an unknown host or a site that is not live on the redesigned renderer; an empty list while the
+         * academy shows no tour (the flag off, nothing published, or `venue` not one of its tours).
+         */
+        public async publicSiteTours(params: {
+    host: string
+    venue?: string
+    /**
+     * A password-mode site's visitor access value (site-visibility.ts).
+     */
+    siteAccess?: string
+}): Promise<{
+    tours: PublicVenueTour[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-site-access": params.siteAccess,
+            })
+
+            const query = makeRecord<string, string | string[]>({
+                host:  params.host,
+                venue: params.venue,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/sites/tours`, undefined, {headers, query})
+            return await resp.json() as {
+    tours: PublicVenueTour[]
+}
         }
 
         /**

@@ -26,6 +26,51 @@ export namespace facilities {
         cancelClashingBookings?: boolean
     }
 
+    export interface AddPlannedCameraRequest {
+        idempotencyKey: string
+        name: string
+        /**
+         * A space id of the venue's published plan.
+         */
+        spaceId: string
+
+        /**
+         * Plan metres from the plan's left edge.
+         */
+        x: number
+
+        /**
+         * Plan metres from the plan's top edge.
+         */
+        y: number
+
+        heightM: number
+        tiltDeg: number
+        /**
+         * Clockwise from the plan's up: 0 or more and below 360.
+         */
+        headingDeg: number
+
+        lensDeg: number
+        /**
+         * recorder | own_stream | phone
+         */
+        feed: string
+
+        /**
+         * What it would be mounted on; empty or left out = none.
+         */
+        mountedOn?: string | null
+    }
+
+    export interface ApprovePackageQuoteRequest {
+        idempotencyKey: string
+        /**
+         * The sale's version, as the person saw it (`packageSale.version`).
+         */
+        version: number
+    }
+
     export interface BlockResultWire {
         block: BlockWire | null
         clashingBookings: BookingViewWire[]
@@ -120,6 +165,49 @@ export namespace facilities {
         kind?: string
     }
 
+    export interface CameraPlanSpaceWire {
+        /**
+         * The model space id.
+         */
+        id: string
+
+        name: string
+        kind: string
+        /**
+         * The planned cameras meant for it.
+         */
+        cameraIds: string[]
+
+        /**
+         * Percent of it in view of at least one of them; null with none.
+         */
+        coverage: number | null
+    }
+
+    export interface ClosePriceSuggestionRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+    }
+
+    export interface ClosePriceSuggestionRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+    }
+
+    export interface ClosePriceSuggestionRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+    }
+
     export interface CreateHireExtraRequest {
         idempotencyKey: string
         name: string
@@ -130,6 +218,37 @@ export namespace facilities {
          * Spaces it is offered on; empty or left out = every space for hire.
          */
         spaceIds?: string[]
+    }
+
+    export interface CreateHirePackageRequest {
+        idempotencyKey: string
+        name: string
+        /**
+         * event | party
+         */
+        kind: string
+
+        durationMinutes: number
+        /**
+         * VAT included, integer minor units.
+         */
+        priceMinor: number
+
+        maxGuests: number
+        /**
+         * null or left out = the space's own deposit.
+         */
+        depositMinor?: number | null
+
+        /**
+         * 1 to 20 spaces of one branch, each a hall, court, pitch, pool or lane the caller manages.
+         */
+        spaceIds: string[]
+
+        /**
+         * The extras the price includes (each once).
+         */
+        included?: PackageIncludedWire[]
     }
 
     export interface CreateHireQuoteRequest {
@@ -178,6 +297,17 @@ export namespace facilities {
          * "Will anyone under 18 take part?" Yes: the request goes to the academy for approval and no deposit is taken.
          */
         minorsTakePart: boolean
+
+        /**
+         * A hire only: an events and parties package (ACA-1498). The quote is priced from the package (its price, the extras it
+         * includes, `extras` as add-ons) and its `end` follows from the package's length (leave it out or send exactly that).
+         */
+        packageId?: string
+
+        /**
+         * A package quote: how many guests (1 to the package's most).
+         */
+        guests?: number
     }
 
     export interface CustomerInput {
@@ -187,6 +317,19 @@ export namespace facilities {
         name?: string
         email?: string | null
         phone?: string | null
+    }
+
+    export interface DecidePriceChangeRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+
+        /**
+         * The proposed price the person saw and approves, integer minor units: any other value is refused.
+         */
+        priceMinor: number
     }
 
     export interface DepositWire {
@@ -277,6 +420,47 @@ export namespace facilities {
         canManage: boolean
     }
 
+    export interface HirePackageWire {
+        id: string
+        /**
+         * The academy's own word for the offer ("Birthday party"), shown as written.
+         */
+        name: string
+
+        /**
+         * event | party
+         */
+        kind: string
+
+        /**
+         * Minutes: quarter hours, up to a day.
+         */
+        durationMinutes: number
+
+        /**
+         * The whole package, VAT included, integer minor units.
+         */
+        priceMinor: number
+
+        currency: string
+        maxGuests: number
+        /**
+         * null = the space's own deposit.
+         */
+        depositMinor: number | null
+
+        spaceIds: string[]
+        included: PackageIncludedWire[]
+        /**
+         * Off = not offered: no new quote is made from it (quotes already made stand).
+         */
+        active: boolean
+
+        version: number
+        updatedAt: string
+        canManage: boolean
+    }
+
     export interface HireQuoteExtraInput {
         extraId: string
         /**
@@ -354,6 +538,11 @@ export namespace facilities {
          * Set when a quote is made or replaced: where the request goes (`hireRoute`: book_pay | quote | contact | approval).
          */
         route?: string
+
+        /**
+         * A quote made from an events and parties package: its sale (null for any other quote).
+         */
+        packageSale: PackageSaleWire | null
 
         version: number
         createdAt: string
@@ -538,10 +727,237 @@ export namespace facilities {
         kind?: string
     }
 
+    export interface PackageIncludedWire {
+        extraId: string
+        count: number
+    }
+
+    export interface PackagePayLinkWire {
+        /**
+         * The hirer's link (`<site>/pay/<token>`): shown once, never stored, never logged. Send it to the hirer.
+         */
+        url: string
+
+        /**
+         * The link's credential inside `url`, shown once.
+         */
+        token: string
+
+        expiresAt: string
+        invoiceNumber: string
+        /**
+         * What the link charges: the quote's `dueNowMinor` (the package and the refundable deposit), integer minor units.
+         */
+        totalMinor: number
+
+        currency: string
+        sale: PackageSaleResultWire
+    }
+
+    /**
+     * What a sale move answers: the quote's id, version and status, and its sale (the screen reloads the quote).
+     */
+    export interface PackageSaleResultWire {
+        quoteId: string
+        quoteVersion: number
+        /**
+         * draft | sent | viewed | accepted | declined | expired | replaced
+         */
+        quoteStatus: string
+
+        packageSale: PackageSaleWire
+    }
+
+    /**
+     * The sale of a quote made from an events and parties package (ACA-1498): ids, counts and minor units only.
+     */
+    export interface PackageSaleWire {
+        packageId: string
+        /**
+         * The package version the quote was priced on.
+         */
+        packageVersion: number
+
+        guests: number
+        /**
+         * quoted | awaiting_payment | paid | withdrawn
+         */
+        state: string
+
+        /**
+         * Anyone under 18 takes part: a second manager approves before a pay link.
+         */
+        needsApproval: boolean
+
+        approvedBy: string | null
+        approvedAt: string | null
+        /**
+         * The booking that holds the space while the pay link is out (confirmed once paid).
+         */
+        bookingId: string | null
+
+        /**
+         * Pay links minted for the quote's one invoice.
+         */
+        payLinkCount: number
+
+        payLinkSentAt: string | null
+        paidAt: string | null
+        paidMinor: number | null
+        /**
+         * Optimistic lock of the sale (approve sends it back).
+         */
+        version: number
+    }
+
     export interface PeakWindowWire {
         weekdays: number[]
         from: string
         to: string
+    }
+
+    export interface PlannedCameraWire {
+        id: string
+        /**
+         * The academy's own name for it ("Pitch 1 north").
+         */
+        name: string
+
+        /**
+         * The plan space it is meant for (a model space id, not a schedule id).
+         */
+        spaceId: string
+
+        /**
+         * That space's name in the published plan; null when a later plan removed it.
+         */
+        spaceName: string | null
+
+        /**
+         * Plan metres from the plan's left edge.
+         */
+        x: number
+
+        /**
+         * Plan metres from the plan's top edge.
+         */
+        y: number
+
+        heightM: number
+        /**
+         * Down from level, degrees.
+         */
+        tiltDeg: number
+
+        /**
+         * Clockwise from the plan's up, degrees.
+         */
+        headingDeg: number
+
+        /**
+         * The compass bearing it looks at (the plan's own north applied), degrees; null without a published plan.
+         */
+        bearingDeg: number | null
+
+        /**
+         * N | NE | E | SE | S | SW | W | NW (the client words it); null without a published plan.
+         */
+        compass: string | null
+
+        /**
+         * The lens's horizontal angle of view, degrees.
+         */
+        lensDeg: number
+
+        /**
+         * recorder | own_stream | phone: how its picture would travel once the camera is real.
+         */
+        feed: string
+
+        /**
+         * What it would be mounted on, or null.
+         */
+        mountedOn: string | null
+
+        /**
+         * Ground along its centre line, metres: from the foot of the picture to its top edge (or the reach).
+         */
+        nearM: number
+
+        farM: number
+        /**
+         * Percent of its space this camera alone would see; null when the published plan no longer has the space.
+         */
+        coverage: number | null
+
+        /**
+         * Its spot is off the latest plan's drawing (a later plan made the plot smaller).
+         */
+        outsidePlot: boolean
+
+        version: number
+        updatedAt: string
+    }
+
+    export interface PriceSuggestionWire {
+        id: string
+        spaceId: string
+        spaceName: string
+        spaceKind: string
+        /**
+         * open | proposed | applied | rejected | withdrawn | dismissed | superseded | expired
+         */
+        status: string
+
+        /**
+         * lower | raise
+         */
+        direction: string
+
+        currency: string
+        /**
+         * The space's off-peak price per hour the suggestion was made on, integer minor units.
+         */
+        currentMinor: number
+
+        suggestedMinor: number
+        /**
+         * Signed basis points of currentMinor.
+         */
+        changeBps: number
+
+        basis: SuggestionBasisWire
+        /**
+         * One plain sentence; `aiGenerated` says whether the Assistant wrote it (the clients label it).
+         */
+        note: string
+
+        aiGenerated: boolean
+        proposedMinor: number | null
+        /**
+         * User ids (the client names them from its staff list).
+         */
+        proposedBy: string | null
+
+        proposedAt: string | null
+        decidedBy: string | null
+        decidedAt: string | null
+        expiresAt: string
+        /**
+         * Optimistic lock: send it back on the next change.
+         */
+        version: number
+
+        createdAt: string
+        updatedAt: string
+        /**
+         * The server's answers for this caller (screens hide what they say no to; the server re-checks every one).
+         */
+        canPropose: boolean
+
+        canDecide: boolean
+        canWithdraw: boolean
+        canDismiss: boolean
     }
 
     export interface PricingWire {
@@ -553,6 +969,19 @@ export namespace facilities {
          * A refundable deposit taken with a hire (once for a recurring hire); absent or 0 = none.
          */
         depositMinor?: number
+    }
+
+    export interface ProposePriceChangeRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+
+        /**
+         * The off-peak price per hour the person proposes, integer minor units (the suggested one, or their own).
+         */
+        priceMinor: number
     }
 
     export interface PublicRulesWire {
@@ -614,6 +1043,14 @@ export namespace facilities {
         totalMinor: number
     }
 
+    export interface RemovePlannedCameraRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+    }
+
     export interface ReplaceHireQuoteRequest {
         idempotencyKey: string
         /**
@@ -665,6 +1102,17 @@ export namespace facilities {
          * "Will anyone under 18 take part?" Yes: the request goes to the academy for approval and no deposit is taken.
          */
         minorsTakePart: boolean
+
+        /**
+         * A hire only: an events and parties package (ACA-1498). The quote is priced from the package (its price, the extras it
+         * includes, `extras` as add-ons) and its `end` follows from the package's length (leave it out or send exactly that).
+         */
+        packageId?: string
+
+        /**
+         * A package quote: how many guests (1 to the package's most).
+         */
+        guests?: number
     }
 
     export interface ResourceWire {
@@ -690,6 +1138,36 @@ export namespace facilities {
         draftVersion?: number
     }
 
+    export interface RunPriceSuggestionsRequest {
+        idempotencyKey: string
+        /**
+         * Only the spaces of one branch (else every space the caller manages).
+         */
+        branchScopeId?: string
+    }
+
+    export interface RunPriceSuggestionsWire {
+        /**
+         * The look-back the suggestions rest on (local dates).
+         */
+        from: string
+
+        to: string
+        made: PriceSuggestionWire[]
+        /**
+         * Spaces that got no suggestion, with why (no_price, inherited_price, other_currency, waiting, too_little_time, steady).
+         */
+        skipped: {
+            spaceId: string
+            reason: SkipReason
+        }[]
+
+        /**
+         * True when at least one note is the Assistant's.
+         */
+        aiGenerated: boolean
+    }
+
     export interface SaveVenueDraftRequest {
         idempotencyKey: string
         /**
@@ -705,6 +1183,14 @@ export namespace facilities {
         name: string
         kind: string
         parentId: string | null
+    }
+
+    export interface SendPackagePayLinkRequest {
+        idempotencyKey: string
+        /**
+         * Hold the space even though the check warns (outside opening hours, over a soft limit). A clash always refuses.
+         */
+        acknowledgeWarnings?: boolean
     }
 
     export interface SeriesOccurrenceWire {
@@ -763,7 +1249,81 @@ export namespace facilities {
         leadMaxDays: number
     }
 
+    export interface SetVenueTourRequest {
+        idempotencyKey: string
+        /**
+         * The tour version the change was made on (0 for a venue with no tour yet).
+         */
+        version: number
+
+        published: boolean
+        /**
+         * Model space ids of the venue's published model, each once; at least one to publish.
+         */
+        spaceIds: string[]
+
+        showLocation: boolean
+    }
+
+    /**
+     * Why a space got no suggestion in a run.
+     */
+    export type SkipReason = "no_price" | "inherited_price" | "other_currency" | "waiting" | "too_little_time" | "steady"
+
+    export interface SpaceUseRowWire {
+        spaceId: string
+        name: string
+        kind: string
+        branchScopeId: string
+        ownPrice: boolean
+        offPeakHourlyMinor: number | null
+        peakHourlyMinor: number | null
+        cells: UseCellWire[]
+        total: UseCellWire
+    }
+
+    export interface SpaceUseWire {
+        from: string
+        to: string
+        /**
+         * day | week | month
+         */
+        bucket: string
+
+        currency: string
+        timeZone: string
+        buckets: {
+            start: string
+            end: string
+        }[]
+        rows: SpaceUseRowWire[]
+        totals: UseCellWire[]
+        total: UseCellWire
+    }
+
+    export interface SuggestionBasisWire {
+        from: string
+        to: string
+        offPeakAvailableMinutes: number
+        offPeakUsedMinutes: number
+        offPeakUtilisationBps: number
+        /**
+         * 0 = Sunday.
+         */
+        quietWeekdays: number[]
+    }
+
     export interface SwitchHireExtraRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+
+        active: boolean
+    }
+
+    export interface SwitchHirePackageRequest {
         idempotencyKey: string
         /**
          * The version the person saw.
@@ -812,6 +1372,147 @@ export namespace facilities {
          * Spaces it is offered on; empty = every space for hire.
          */
         spaceIds: string[]
+    }
+
+    export interface UpdateHirePackageRequest {
+        idempotencyKey: string
+        /**
+         * The version the person edited.
+         */
+        version: number
+
+        name: string
+        /**
+         * event | party
+         */
+        kind: string
+
+        durationMinutes: number
+        /**
+         * VAT included, integer minor units.
+         */
+        priceMinor: number
+
+        maxGuests: number
+        /**
+         * null or left out = the space's own deposit.
+         */
+        depositMinor?: number | null
+
+        /**
+         * 1 to 20 spaces of one branch, each a hall, court, pitch, pool or lane the caller manages.
+         */
+        spaceIds: string[]
+
+        /**
+         * The extras the price includes (each once).
+         */
+        included?: PackageIncludedWire[]
+    }
+
+    export interface UpdatePlannedCameraRequest {
+        idempotencyKey: string
+        /**
+         * The version the person edited.
+         */
+        version: number
+
+        name: string
+        /**
+         * A space id of the venue's published plan.
+         */
+        spaceId: string
+
+        /**
+         * Plan metres from the plan's left edge.
+         */
+        x: number
+
+        /**
+         * Plan metres from the plan's top edge.
+         */
+        y: number
+
+        heightM: number
+        tiltDeg: number
+        /**
+         * Clockwise from the plan's up: 0 or more and below 360.
+         */
+        headingDeg: number
+
+        lensDeg: number
+        /**
+         * recorder | own_stream | phone
+         */
+        feed: string
+
+        /**
+         * What it would be mounted on; empty or left out = none.
+         */
+        mountedOn?: string | null
+    }
+
+    export interface UseCellWire {
+        availableMinutes: number
+        usedMinutes: number
+        /**
+         * usedMinutes / availableMinutes in basis points (0..10000).
+         */
+        utilisationBps: number
+
+        offPeakAvailableMinutes: number
+        offPeakUsedMinutes: number
+        offPeakUtilisationBps: number
+        peakAvailableMinutes: number
+        peakUsedMinutes: number
+        hireMinutes: number
+        /**
+         * This space's own confirmed hires that start in the bucket.
+         */
+        hireCount: number
+
+        /**
+         * Their prices before tax, integer minor units of `currency`.
+         */
+        hireIncomeMinor: number
+
+        pendingHireCount: number
+        pendingHireIncomeMinor: number
+        /**
+         * Hires priced in another currency: counted, never added to the income.
+         */
+        otherCurrencyHireCount: number
+    }
+
+    export interface VenueCameraPlanWire {
+        venueId: string
+        name: string
+        /**
+         * Cameras are planned on the published plan: false while the venue has none.
+         */
+        venuePublished: boolean
+
+        /**
+         * The published plan's drawing (metres) and the compass bearing of its up; null while it has none.
+         */
+        plot: {
+            width: number
+            depth: number
+            bearingDeg: number
+        } | null
+
+        /**
+         * Every space of the published plan, in the plan's order, with its cameras and their joint coverage.
+         */
+        spaces: CameraPlanSpaceWire[]
+
+        cameras: PlannedCameraWire[]
+        /**
+         * The most cameras one venue may plan.
+         */
+        limit: number
+
+        canManage: boolean
     }
 
     export interface VenueDraftCheckWire {
@@ -1018,6 +1719,60 @@ export namespace facilities {
         updatedAt: string | null
     }
 
+    export interface VenueTourSpaceWire {
+        /**
+         * The model space id (not a schedule id).
+         */
+        id: string
+
+        name: string
+        kind: string
+    }
+
+    export interface VenueTourWire {
+        venueId: string
+        name: string
+        /**
+         * Shown on the academy's website.
+         */
+        published: boolean
+
+        /**
+         * The model space ids chosen, each once.
+         */
+        spaceIds: string[]
+
+        showLocation: boolean
+        /**
+         * 0 while the venue has no tour yet.
+         */
+        version: number
+
+        /**
+         * Whether the venue has a published version: a tour is built from it, so it needs one.
+         */
+        venuePublished: boolean
+
+        /**
+         * The spaces of the published model the manager can choose from; empty while it has none.
+         */
+        spaces: VenueTourSpaceWire[]
+
+        /**
+         * Chosen ids the published model no longer has (a later version removed them): they drop out of the tour.
+         */
+        missing: string[]
+
+        /**
+         * What the website shows (a `VenueModel` of @academorix/venue), or null when it shows nothing (not published, no
+         * published venue, no chosen space left). Typed `unknown` on the wire; the client package types it.
+         */
+        preview: any
+
+        canManage: boolean
+        updatedAt: string | null
+    }
+
     export interface VenueVersionWire {
         version: number
         publishedAt: string
@@ -1028,12 +1783,23 @@ export namespace facilities {
         live: boolean
     }
 
+    export interface WithdrawPackagePayLinkRequest {
+        idempotencyKey: string
+        /**
+         * Why (kept on the voided invoice and the cancelled hold; never a person's details).
+         */
+        reason: string
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.addFacilityBlock = this.addFacilityBlock.bind(this)
+            this.addPlannedCamera = this.addPlannedCamera.bind(this)
+            this.approvePackageQuote = this.approvePackageQuote.bind(this)
+            this.approvePriceChange = this.approvePriceChange.bind(this)
             this.bookFacility = this.bookFacility.bind(this)
             this.bookableFacilities = this.bookableFacilities.bind(this)
             this.cancelFacilityBooking = this.cancelFacilityBooking.bind(this)
@@ -1042,7 +1808,9 @@ export namespace facilities {
             this.createFacilityBooking = this.createFacilityBooking.bind(this)
             this.createFacilityHireSeries = this.createFacilityHireSeries.bind(this)
             this.createHireExtra = this.createHireExtra.bind(this)
+            this.createHirePackage = this.createHirePackage.bind(this)
             this.createHireQuote = this.createHireQuote.bind(this)
+            this.dismissPriceSuggestion = this.dismissPriceSuggestion.bind(this)
             this.draftVenueFromText = this.draftVenueFromText.bind(this)
             this.facilities = this.facilities.bind(this)
             this.facilityAvailability = this.facilityAvailability.bind(this)
@@ -1051,27 +1819,40 @@ export namespace facilities {
             this.facilityHireSeries = this.facilityHireSeries.bind(this)
             this.facilityUtilisation = this.facilityUtilisation.bind(this)
             this.hireExtras = this.hireExtras.bind(this)
+            this.hirePackages = this.hirePackages.bind(this)
             this.hireQuote = this.hireQuote.bind(this)
             this.hireQuotes = this.hireQuotes.bind(this)
             this.hireTerms = this.hireTerms.bind(this)
             this.myFacilityBookings = this.myFacilityBookings.bind(this)
             this.previewFacilityBooking = this.previewFacilityBooking.bind(this)
             this.previewFacilityHireSeries = this.previewFacilityHireSeries.bind(this)
+            this.priceSuggestions = this.priceSuggestions.bind(this)
+            this.proposePriceChange = this.proposePriceChange.bind(this)
             this.publishVenue = this.publishVenue.bind(this)
+            this.rejectPriceChange = this.rejectPriceChange.bind(this)
             this.removeFacilityBlock = this.removeFacilityBlock.bind(this)
+            this.removePlannedCamera = this.removePlannedCamera.bind(this)
             this.replaceHireQuote = this.replaceHireQuote.bind(this)
             this.restoreVenueVersion = this.restoreVenueVersion.bind(this)
+            this.runPriceSuggestions = this.runPriceSuggestions.bind(this)
             this.saveVenueDraft = this.saveVenueDraft.bind(this)
+            this.sendPackagePayLink = this.sendPackagePayLink.bind(this)
             this.setFacilitySettings = this.setFacilitySettings.bind(this)
             this.setHireExtraActive = this.setHireExtraActive.bind(this)
+            this.setHirePackageActive = this.setHirePackageActive.bind(this)
             this.setHireQuoteStatus = this.setHireQuoteStatus.bind(this)
             this.setHireTerms = this.setHireTerms.bind(this)
             this.setHireTermsOff = this.setHireTermsOff.bind(this)
+            this.setVenueTour = this.setVenueTour.bind(this)
             this.settleFacilityDeposit = this.settleFacilityDeposit.bind(this)
             this.skipFacilityHireOccurrence = this.skipFacilityHireOccurrence.bind(this)
+            this.spaceUse = this.spaceUse.bind(this)
             this.subdivideFacility = this.subdivideFacility.bind(this)
             this.updateFacility = this.updateFacility.bind(this)
             this.updateHireExtra = this.updateHireExtra.bind(this)
+            this.updateHirePackage = this.updateHirePackage.bind(this)
+            this.updatePlannedCamera = this.updatePlannedCamera.bind(this)
+            this.venueCameraPlan = this.venueCameraPlan.bind(this)
             this.venueImagery = this.venueImagery.bind(this)
             this.venueImageryGlyphs = this.venueImageryGlyphs.bind(this)
             this.venueImagerySprite = this.venueImagerySprite.bind(this)
@@ -1079,8 +1860,11 @@ export namespace facilities {
             this.venueImageryTile = this.venueImageryTile.bind(this)
             this.venueLive = this.venueLive.bind(this)
             this.venueModel = this.venueModel.bind(this)
+            this.venueTour = this.venueTour.bind(this)
             this.venueVersions = this.venueVersions.bind(this)
             this.venues = this.venues.bind(this)
+            this.withdrawPackagePayLink = this.withdrawPackagePayLink.bind(this)
+            this.withdrawPriceChange = this.withdrawPriceChange.bind(this)
         }
 
         /**
@@ -1107,6 +1891,35 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/blocks`, JSON.stringify(body), {headers})
             return await resp.json() as BlockResultWire
+        }
+
+        /**
+         * `POST /facilities/venues/:venueId/camera-plan/cameras`: plan a camera (`facilities.manage` at the venue).
+         */
+        public async addPlannedCamera(venueId: string, params: AddPlannedCameraRequest): Promise<PlannedCameraWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/camera-plan/cameras`, JSON.stringify(params))
+            return await resp.json() as PlannedCameraWire
+        }
+
+        /**
+         * Approve a package quote anyone under 18 takes part in, before its pay link: a SECOND manager (never the quote's maker),
+         * never inside a support session. The database repeats the second-person rule (CHECK).
+         */
+        public async approvePackageQuote(quoteId: string, params: ApprovePackageQuoteRequest): Promise<PackageSaleResultWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/hire/quotes/${encodeURIComponent(quoteId)}/approve`, JSON.stringify(params))
+            return await resp.json() as PackageSaleResultWire
+        }
+
+        /**
+         * Approve a proposed off-peak price: a second manager (never the proposer, never inside a support session), exactly the
+         * price proposed, on the space's profile the suggestion was made on. The space's price changes in this transaction.
+         */
+        public async approvePriceChange(suggestionId: string, params: DecidePriceChangeRequest): Promise<PriceSuggestionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/space-money/suggestions/${encodeURIComponent(suggestionId)}/approve`, JSON.stringify(params))
+            return await resp.json() as PriceSuggestionWire
         }
 
         /**
@@ -1327,6 +2140,12 @@ export namespace facilities {
             return await resp.json() as HireExtraWire
         }
 
+        public async createHirePackage(params: CreateHirePackageRequest): Promise<HirePackageWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/hire/packages`, JSON.stringify(params))
+            return await resp.json() as HirePackageWire
+        }
+
         /**
          * Make a DRAFT quote. A hire needs the space, the window and the extras; the lines come from the space's prices and
          * the extras on offer, the window is checked against the space's hire terms (a space with no terms is refused).
@@ -1336,6 +2155,15 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/hire/quotes`, JSON.stringify(params))
             return await resp.json() as HireQuoteWire
+        }
+
+        /**
+         * Dismiss an open suggestion nobody proposed a price for. Nothing changes.
+         */
+        public async dismissPriceSuggestion(suggestionId: string, params: ClosePriceSuggestionRequest): Promise<PriceSuggestionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/space-money/suggestions/${encodeURIComponent(suggestionId)}/dismiss`, JSON.stringify(params))
+            return await resp.json() as PriceSuggestionWire
         }
 
         public async draftVenueFromText(venueId: string, params: DraftVenueFromTextRequest): Promise<VenueDraftWire> {
@@ -1616,6 +2444,19 @@ export namespace facilities {
         }
 
         /**
+         * The catalogue: every package the caller may see; managers also see the switched-off ones.
+         */
+        public async hirePackages(): Promise<{
+    packages: HirePackageWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/hire/packages`)
+            return await resp.json() as {
+    packages: HirePackageWire[]
+}
+        }
+
+        /**
          * One quote the caller manages; anything else (another academy, another scope, an id that never was) is `not_found`.
          */
         public async hireQuote(quoteId: string): Promise<HireQuoteWire> {
@@ -1703,10 +2544,54 @@ export namespace facilities {
             return await resp.json() as HireSeriesPreviewWire
         }
 
+        /**
+         * The price suggestions of the spaces the caller manages, newest first: live ones (default) or all.
+         */
+        public async priceSuggestions(params: {
+    /**
+     * live (open or proposed, the default) | all
+     */
+    show?: string
+
+    spaceId?: string
+}): Promise<{
+    suggestions: PriceSuggestionWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                show:    params.show,
+                spaceId: params.spaceId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/space-money/suggestions`, undefined, {query})
+            return await resp.json() as {
+    suggestions: PriceSuggestionWire[]
+}
+        }
+
+        /**
+         * Propose an off-peak price from an open suggestion. Another manager must approve it before anything changes.
+         */
+        public async proposePriceChange(suggestionId: string, params: ProposePriceChangeRequest): Promise<PriceSuggestionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/space-money/suggestions/${encodeURIComponent(suggestionId)}/propose`, JSON.stringify(params))
+            return await resp.json() as PriceSuggestionWire
+        }
+
         public async publishVenue(venueId: string, params: PublishVenueRequest): Promise<VenueModelWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/publish`, JSON.stringify(params))
             return await resp.json() as VenueModelWire
+        }
+
+        /**
+         * Reject a proposed price: a second manager (never the proposer, never inside a support session). Nothing changes.
+         */
+        public async rejectPriceChange(suggestionId: string, params: ClosePriceSuggestionRequest): Promise<PriceSuggestionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/space-money/suggestions/${encodeURIComponent(suggestionId)}/reject`, JSON.stringify(params))
+            return await resp.json() as PriceSuggestionWire
         }
 
         /**
@@ -1730,6 +2615,21 @@ export namespace facilities {
         }
 
         /**
+         * `PUT /facilities/venues/:venueId/camera-plan/cameras/:cameraId/remove`: take a planned camera off the plan
+         * (`facilities.manage` at the venue). A stale version is aborted. Nothing else is touched: a planned camera never
+         * made a real one.
+         */
+        public async removePlannedCamera(venueId: string, cameraId: string, params: RemovePlannedCameraRequest): Promise<{
+    removed: true
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/venues/${encodeURIComponent(venueId)}/camera-plan/cameras/${encodeURIComponent(cameraId)}/remove`, JSON.stringify(params))
+            return await resp.json() as {
+    removed: true
+}
+        }
+
+        /**
          * Replace a sent or viewed quote with a new DRAFT version (same inputs as create, same kind). One transaction: the new
          * quote gets a NEW number, the old one becomes `replaced` and points at it (`replacedBy`), so the old link can lead on.
          */
@@ -1745,10 +2645,33 @@ export namespace facilities {
             return await resp.json() as VenueModelWire
         }
 
+        /**
+         * Make off-peak price suggestions for the spaces the caller manages, from the last eight full weeks of use. A new run
+         * supersedes the open suggestions of every space it looks at; a space with a proposed change waiting gets none. Nothing
+         * about any price changes here.
+         */
+        public async runPriceSuggestions(params: RunPriceSuggestionsRequest): Promise<RunPriceSuggestionsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/space-money/suggestions/run`, JSON.stringify(params))
+            return await resp.json() as RunPriceSuggestionsWire
+        }
+
         public async saveVenueDraft(venueId: string, params: SaveVenueDraftRequest): Promise<VenueModelWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/venues/${encodeURIComponent(venueId)}/draft`, JSON.stringify(params))
             return await resp.json() as VenueModelWire
+        }
+
+        /**
+         * Send the hirer a pay link for a sent package quote: the space is held (once) by a pending booking, commerce issues the
+         * quote's one guest invoice (its total must equal the quote's `dueNowMinor`, or nothing is created) and mints a FRESH link
+         * on every call (the token is the credential: never stored, so it is never replayed from the idempotency store). A
+         * quote anyone under 18 takes part in needs a second manager's approval first.
+         */
+        public async sendPackagePayLink(quoteId: string, params: SendPackagePayLinkRequest): Promise<PackagePayLinkWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/hire/quotes/${encodeURIComponent(quoteId)}/pay-link`, JSON.stringify(params))
+            return await resp.json() as PackagePayLinkWire
         }
 
         /**
@@ -1791,6 +2714,15 @@ export namespace facilities {
         }
 
         /**
+         * Switch a package on or off (off: no new quote is made from it; quotes already made stand).
+         */
+        public async setHirePackageActive(packageId: string, params: SwitchHirePackageRequest): Promise<HirePackageWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/hire/packages/${encodeURIComponent(packageId)}/active`, JSON.stringify(params))
+            return await resp.json() as HirePackageWire
+        }
+
+        /**
          * Move a quote along the status flow. A draft goes out only while its validity is still ahead.
          */
         public async setHireQuoteStatus(quoteId: string, params: SetHireQuoteStatusRequest): Promise<HireQuoteWire> {
@@ -1821,6 +2753,15 @@ export namespace facilities {
     spaceId: string
     forHire: false
 }
+        }
+
+        /**
+         * `PUT /facilities/venues/:venueId/tour`: set the choice (`facilities.manage` at the venue). Idempotent, audited.
+         */
+        public async setVenueTour(venueId: string, params: SetVenueTourRequest): Promise<VenueTourWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/venues/${encodeURIComponent(venueId)}/tour`, JSON.stringify(params))
+            return await resp.json() as VenueTourWire
         }
 
         /**
@@ -1878,6 +2819,32 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/series/${encodeURIComponent(seriesId)}/occurrences/${encodeURIComponent(bookingId)}/skip`, JSON.stringify(body), {headers})
             return await resp.json() as HireSeriesViewWire
+        }
+
+        /**
+         * Use and hire income of every space the caller manages over [from, to] (local dates, at most 366 days).
+         */
+        public async spaceUse(params: {
+    from: string
+    to: string
+    /**
+     * day | week | month (default week).
+     */
+    bucket?: string
+
+    branchScopeId?: string
+}): Promise<SpaceUseWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                branchScopeId: params.branchScopeId,
+                bucket:        params.bucket,
+                from:          params.from,
+                to:            params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/space-money/use`, undefined, {query})
+            return await resp.json() as SpaceUseWire
         }
 
         /**
@@ -1939,6 +2906,35 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/hire/extras/${encodeURIComponent(extraId)}`, JSON.stringify(params))
             return await resp.json() as HireExtraWire
+        }
+
+        /**
+         * Change a package. Quotes already made keep the price they were made with (a quote is a document; it records the
+         * package version it was priced on); the change applies to the next quote.
+         */
+        public async updateHirePackage(packageId: string, params: UpdateHirePackageRequest): Promise<HirePackageWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/hire/packages/${encodeURIComponent(packageId)}`, JSON.stringify(params))
+            return await resp.json() as HirePackageWire
+        }
+
+        /**
+         * `PUT /facilities/venues/:venueId/camera-plan/cameras/:cameraId`: move, turn or change a planned camera
+         * (`facilities.manage` at the venue). A stale version is aborted.
+         */
+        public async updatePlannedCamera(venueId: string, cameraId: string, params: UpdatePlannedCameraRequest): Promise<PlannedCameraWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/venues/${encodeURIComponent(venueId)}/camera-plan/cameras/${encodeURIComponent(cameraId)}`, JSON.stringify(params))
+            return await resp.json() as PlannedCameraWire
+        }
+
+        /**
+         * `GET /facilities/venues/:venueId/camera-plan`: the published plan's spaces, the planned cameras, the coverage.
+         */
+        public async venueCameraPlan(venueId: string): Promise<VenueCameraPlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/venues/${encodeURIComponent(venueId)}/camera-plan`)
+            return await resp.json() as VenueCameraPlanWire
         }
 
         public async venueImagery(params: {
@@ -2012,6 +3008,15 @@ export namespace facilities {
             return await resp.json() as VenueModelWire
         }
 
+        /**
+         * `GET /facilities/venues/:venueId/tour`: the choice, the spaces to choose from and what the website shows.
+         */
+        public async venueTour(venueId: string): Promise<VenueTourWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/venues/${encodeURIComponent(venueId)}/tour`)
+            return await resp.json() as VenueTourWire
+        }
+
         public async venueVersions(venueId: string): Promise<{
     items: VenueVersionWire[]
 }> {
@@ -2030,6 +3035,25 @@ export namespace facilities {
             return await resp.json() as {
     venues: VenueSummaryWire[]
 }
+        }
+
+        /**
+         * Take a package quote's pay link back: commerce voids the UNPAID invoice (a paid one is refused: refund it instead),
+         * the held space is let go, and the sale is withdrawn for good (replace the quote to sell again).
+         */
+        public async withdrawPackagePayLink(quoteId: string, params: WithdrawPackagePayLinkRequest): Promise<PackageSaleResultWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/hire/quotes/${encodeURIComponent(quoteId)}/pay-link/withdraw`, JSON.stringify(params))
+            return await resp.json() as PackageSaleResultWire
+        }
+
+        /**
+         * Withdraw your own proposed price (the proposer only). Nothing changes; the next run may suggest again.
+         */
+        public async withdrawPriceChange(suggestionId: string, params: ClosePriceSuggestionRequest): Promise<PriceSuggestionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/space-money/suggestions/${encodeURIComponent(suggestionId)}/withdraw`, JSON.stringify(params))
+            return await resp.json() as PriceSuggestionWire
         }
     }
 }

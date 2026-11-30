@@ -6915,5 +6915,9 @@
   "nav.item.workforce-tasks": "今日任务",
   "nav.item.workforce-checklists": "开场与闭场",
   "nav.item.workforce-templates": "任务模板",
-  "console.area.workforce": "员工管理"
+  "console.area.workforce": "员工管理",
+  "setting.community.quickReactions": "社区快捷表情回应",
+  "setting.community.quickReactions.description": "成员在帖子、评论和直播中最先点按的三个表情回应。其他表情仍可在选择器中找到。",
+  "setting.messaging.quickReactions": "消息快捷表情回应",
+  "setting.messaging.quickReactions.description": "成员在消息下方最先点按的三个表情回应。其他表情仍可在选择器中找到。"
 }

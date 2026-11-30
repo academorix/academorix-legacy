@@ -6,3 +6,4 @@ export * from "./series";
 
 export * from "./utilisation";
 export * from "./hire-quotes";
+export * from "./hire-packages";

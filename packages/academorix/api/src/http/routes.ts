@@ -59,6 +59,9 @@ import { WALLET_ROUTES } from "./routes-wallet";
 import { WORKFORCE_BOARD_ROUTES } from "./routes-workforce-board";
 import { WORKFORCE_ROUTES } from "./routes-workforce";
 import { INSPECTION_HANDSHAKE_ROUTES } from "./routes-inspection-handshake";
+import { WORKFORCE_HANDOVER_ROUTES } from "./routes-workforce-handover";
+import { STAFF_CLAIMS_ROUTES } from "./routes-staff-claims";
+import { STAFF_STATUS_ROUTES } from "./routes-staff-status";
 import { WEBHOOKS_ROUTES } from "./routes-webhooks";
 import { FORMS_ROUTES } from "./routes-forms";
 import { HIRE_ROUTES } from "./routes-hire";
@@ -988,6 +991,36 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "facilities",
     endpoint: "GET /facilities/venues/:venueId/versions",
     impl: (c) => (q) => wire(c.enc.facilities.venueVersions(q.venueId)),
+  },
+  venueTour: {
+    service: "facilities",
+    endpoint: "GET /facilities/venues/:venueId/tour",
+    impl: (c) => (q) => wire(c.enc.facilities.venueTour(q.venueId)),
+  },
+  setVenueTour: {
+    service: "facilities",
+    endpoint: "PUT /facilities/venues/:venueId/tour",
+    impl: (c) => (i) => wire(c.enc.facilities.setVenueTour(i.venueId, w(i))),
+  },
+  venueCameraPlan: {
+    service: "facilities",
+    endpoint: "GET /facilities/venues/:venueId/camera-plan",
+    impl: (c) => (q) => wire(c.enc.facilities.venueCameraPlan(q.venueId)),
+  },
+  addPlannedCamera: {
+    service: "facilities",
+    endpoint: "POST /facilities/venues/:venueId/camera-plan/cameras",
+    impl: (c) => (i) => wire(c.enc.facilities.addPlannedCamera(i.venueId, w(i))),
+  },
+  updatePlannedCamera: {
+    service: "facilities",
+    endpoint: "PUT /facilities/venues/:venueId/camera-plan/cameras/:cameraId",
+    impl: (c) => (i) => wire(c.enc.facilities.updatePlannedCamera(i.venueId, i.cameraId, w(i))),
+  },
+  removePlannedCamera: {
+    service: "facilities",
+    endpoint: "PUT /facilities/venues/:venueId/camera-plan/cameras/:cameraId/remove",
+    impl: (c) => (i) => wire(c.enc.facilities.removePlannedCamera(i.venueId, i.cameraId, w(i))),
   },
   venueImagery: {
     service: "facilities",
@@ -2004,6 +2037,9 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...WORKFORCE_BOARD_ROUTES,
   ...WORKFORCE_ROUTES,
   ...INSPECTION_HANDSHAKE_ROUTES,
+  ...WORKFORCE_HANDOVER_ROUTES,
+  ...STAFF_CLAIMS_ROUTES,
+  ...STAFF_STATUS_ROUTES,
   ...WEBHOOKS_ROUTES,
   ...FORMS_ROUTES,
   // Venue income (V24): hire terms, extras and quotes (services/academy/facilities).

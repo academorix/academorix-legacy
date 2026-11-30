@@ -142,6 +142,11 @@ interface TurnMeta {
   threadSample?: boolean;
   /** The question's attachments (file ids, ACA-1513): every step names them to the engine. */
   attachments?: string[];
+  /**
+   * The question's quality mode (ACA-1515), decided by the engine when the question started:
+   * every step (a resumed one too) names it, and the engine checks the academy's lock again.
+   */
+  qualityMode?: string;
 }
 
 interface Saved {
@@ -593,6 +598,7 @@ export function agentSession(
       conversationId: conversationOf(meta.threadId),
       ...(meta.help ? { cachedContext: helpCorpus(s.locale) } : {}),
       ...(meta.attachments?.length ? { attachments: meta.attachments } : {}),
+      ...(meta.qualityMode ? { qualityMode: meta.qualityMode } : {}),
       onStepDone: (d) => {
         last = { id: d.id, model: d.model };
       },
@@ -903,6 +909,13 @@ export function agentSession(
           await webTurn(f, locale, signal);
           return;
         }
+        // ACA-1515: the question's quality mode, decided by the engine as the caller before
+        // anything is stored: a mode the academy locked out is refused here (the engine checks
+        // every step again); null while modes are off, so the question runs as before.
+        const quality = await ai.resolveQualityMode(
+          { capability: CAPABILITY, requested: f.qualityMode ?? null },
+          { authData: a },
+        );
         const kind = f.context?.kind?.trim() || null;
         const recordId = f.context?.recordId?.trim() || null;
         const attachmentRule = (ids: readonly string[]) =>
@@ -1031,6 +1044,7 @@ export function agentSession(
           route: f.context?.route?.trim() || null,
           ...(threadSample ? { threadSample: true } : {}),
           ...(attachments.length ? { attachments } : {}),
+          ...(quality.mode ? { qualityMode: quality.mode } : {}),
         };
         const x = await deps(s, meta, signal);
         const o = await advance(x.d, s);

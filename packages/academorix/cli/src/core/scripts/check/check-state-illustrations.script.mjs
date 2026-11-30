@@ -60,18 +60,18 @@ export const APPS = {
   mobile: {
     root: "apps/academorix/mobile",
     alias: "",
-    dirs: ["app", "src/components"],
+    dirs: ["src/app", "src/components"],
     renderers: ["Illustration", "IllustrationPanel"],
     states: [
       { name: "MessageScreen", prop: "illustration", def: "src/components/ui/message-screen.tsx" },
     ],
     calls: [],
-    rootLayout: "app/_layout.tsx",
+    rootLayout: "src/app/_layout.tsx",
   },
   web: {
     root: "apps/academorix/landing",
     alias: "",
-    dirs: ["app", "src/components"],
+    dirs: ["src/app", "src/components"],
     renderers: ["BrandIllustration", "SpotIllustration"],
     states: [],
     calls: [],
@@ -79,10 +79,10 @@ export const APPS = {
   sites: {
     root: "apps/sites/sites",
     alias: "",
-    dirs: ["app", "src"],
+    dirs: ["src"],
     renderers: ["Illustration"],
     states: [],
-    calls: [{ name: "statePageHtml", key: "art", def: "src/functions/state-page.ts" }],
+    calls: [{ name: "statePageHtml", key: "art", def: "src/functions/state-page.function.ts" }],
   },
 };
 

@@ -455,6 +455,8 @@ export * from "./scheduling";
 
 // --- commerce (wallet, cards, orders, refunds, returns, disputes, cases, tax) ---------
 export * from "./commerce";
+// The academy Shop for staff: stocktakes on the stock ledger (ACA-776).
+export * from "./shop";
 
 // --- wearables (Footbar connections, sessions, team load, suggestions, EPTS) ----------
 export * from "./wearables";

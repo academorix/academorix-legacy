@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { endpointKeys } from "../generated/query-keys";
 import { useApi } from "./api-context";
 import { useIdempotentWrite } from "./idempotent-write";
 
@@ -8,49 +9,32 @@ import { useIdempotentWrite } from "./idempotent-write";
  * active academy's organization billing and map.
  * Who may read is the server's answer — `canManageMembers`, `canCreateAcademy` and
  * `canMoveAcademies` on `useMyOrganizations`, and `permission_denied` from the other two; the
- * console hides what it cannot do and never recomputes the permission. The keys are built here
- * from a factory (the endpoints are not in the generated registry yet).
+ * console hides what it cannot do and never recomputes the permission.
+ *
+ * Generated (ACA-183): the three reads come from `generated/hooks/organizations.ts`
+ * (`pnpm gen:hooks`; resource "organizations" in services/endpoints.json, the "organizations"
+ * domain of hooks.config.json), keyed ["organizations", <name>, params]; `organizationKeys` is
+ * built from them.
+ *
+ * Stays here, with its reason: `useMyRealms`, `useOrganizationBilling`, `useOrganizationMap` and
+ * `useEndOrganizationSessions` have no registry rows yet (they came after ACA-183's organizations
+ * move); they sit under the same "organizations" root.
  */
 
 export const organizationKeys = {
-  mine: ["organizations", "mine"] as const,
+  mine: endpointKeys.organizations.myOrganizations(),
   realms: ["organizations", "realms"],
-  home: (id: string) => ["organizations", "home", id] as const,
-  members: (id: string) => ["organizations", "members", id] as const,
+  home: (id: string) => endpointKeys.organizations.organizationHome(id),
+  members: (id: string) => endpointKeys.organizations.organizationMembers(id),
   billing: ["organizations", "billing"] as const,
   map: ["organizations", "map"] as const,
 };
 
-/** `GET /me/organizations` — the caller's organizations, each with the server's `can*` flags. */
-export const useMyOrganizations = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: organizationKeys.mine,
-    queryFn: () => api.myOrganizations(),
-    enabled,
-  });
-};
-
-/** `GET /organizations/:id/home` — figures per academy in reach; null id waits. */
-export const useOrganizationHome = (id: string | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: organizationKeys.home(id ?? ""),
-    queryFn: () => api.organizationHome(id as string),
-    enabled: Boolean(id),
-  });
-};
-
-/** `GET /organizations/:id/members` — owners / admins; anyone else gets `permission_denied`. */
-export const useOrganizationMembers = (id: string | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: organizationKeys.members(id ?? ""),
-    queryFn: () => api.organizationMembers(id as string),
-    enabled: Boolean(id),
-    retry: false,
-  });
-};
+export {
+  useMyOrganizations,
+  useOrganizationHome,
+  useOrganizationMembers,
+} from "../generated/hooks/organizations";
 
 /**
  * `GET /me/realms` — the signed-in person's own places (academies, organizations, authorities),

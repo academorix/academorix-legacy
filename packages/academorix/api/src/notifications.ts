@@ -367,3 +367,11 @@ export interface NotificationsApi {
   /** Re-queues a `failed` delivery; `failed_precondition` for bounced / delivered / exhausted, and for a recipient an announcement never reached (send it to them again). */
   retryDelivery(input: Idempotent & { deliveryId: string }): Promise<DeliveryLogRow>;
 }
+
+/**
+ * An announcement is still being sent in the background (ACA-2120) and carries progress (staff
+ * who may send): the feed refetches every few seconds until none is. Families never poll.
+ */
+export const announcementsSending = (
+  list: readonly { status?: string; progress?: unknown }[] | undefined,
+): boolean => list?.some((a) => a.status === "sending" && Boolean(a.progress)) ?? false;

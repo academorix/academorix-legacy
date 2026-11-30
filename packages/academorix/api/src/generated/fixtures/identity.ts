@@ -18,6 +18,56 @@ export const dataExportStatusFixture: Res<identity.ServiceClient, "dataExportSta
   nextAllowedAt: null,
 };
 
+/** `GET /identity/me` (identity.me) */
+export const meFixture: Res<identity.ServiceClient, "me"> = {
+  user: {
+    id: "id",
+    firstName: "firstName",
+    lastName: "lastName",
+    email: "email",
+    phone: null,
+    preferredName: null,
+    avatar: null,
+    avatarUrl: null,
+    locale: "en",
+    emailVerified: false,
+    verifiedIdentity: null,
+    createdAt: null,
+  },
+  memberships: [
+    {
+      tenant: {
+        id: "id",
+        name: "name",
+        slug: "slug",
+        logoUrl: null,
+        brandColor: "brandColor",
+        dataRegion: "dataRegion",
+      },
+      personas: ["personas"],
+    },
+  ],
+  activeTenantId: null,
+  personas: ["personas"],
+  grants: [
+    {
+      role: "role",
+      scopePath: "scopePath",
+      expiresAt: null,
+    },
+  ],
+  athleteId: null,
+  staffId: null,
+  consoleRole: null,
+  factorEnrolmentDue: false,
+  academySuspended: false,
+};
+
+/** `POST /identity/me/step-up/passkey/verify` (identity.passkeyStepUpVerify) */
+export const passkeyStepUpVerifyFixture: Res<identity.ServiceClient, "passkeyStepUpVerify"> = {
+  confirmedAt: "confirmedAt",
+};
+
 /** `POST /identity/me/data-export` (identity.requestDataExport) */
 export const requestDataExportFixture: Res<identity.ServiceClient, "requestDataExport"> = {
   last: null,
@@ -40,6 +90,8 @@ export const stepUpFixture: Res<identity.ServiceClient, "stepUp"> = {
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const identityFixtures = {
   "identity.dataExportStatus": { method: "GET", path: "/identity/me/data-export", response: dataExportStatusFixture },
+  "identity.me": { method: "GET", path: "/identity/me", response: meFixture },
+  "identity.passkeyStepUpVerify": { method: "POST", path: "/identity/me/step-up/passkey/verify", response: passkeyStepUpVerifyFixture },
   "identity.requestDataExport": { method: "POST", path: "/identity/me/data-export", response: requestDataExportFixture },
   "identity.requestDeletion": { method: "POST", path: "/identity/me/deletion", response: requestDeletionFixture },
   "identity.saveMyProfile": { method: "PATCH", path: "/identity/me/profile", response: saveMyProfileFixture },

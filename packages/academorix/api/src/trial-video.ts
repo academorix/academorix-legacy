@@ -181,3 +181,7 @@ export interface TrialVideoApi {
     input: Idempotent & { retentionDays: number },
   ): Promise<TrialVideoSettings>;
 }
+
+/** Still being analysed: poll the trial session's video page until it settles. */
+export const trialVideoSettling = (slot: Pick<TrialVideoSlot, "session"> | undefined): boolean =>
+  slot?.session?.status === "analysing";

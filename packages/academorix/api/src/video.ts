@@ -851,3 +851,7 @@ export interface VideoAnalysisApi {
     input: Idempotent & { id: Id<"videoMatch">; tMs: number; title: string },
   ): Promise<VideoMomentBoard>;
 }
+
+/** Still being analysed: poll the match until the job settles. */
+export const videoMatchProcessing = (match: Pick<VideoMatchView, "status"> | undefined): boolean =>
+  match?.status === "processing";

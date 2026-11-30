@@ -6,9 +6,10 @@ name: athlete — profile and sign-out
 tags: [journey, athlete]
 ---
 - runFlow:
-    file: ../subflows/sign-in-live.yaml
+    file: ../subflows/sign-in-persona.yaml
     env:
       NAME: Zain Rahman
+      EMAIL: '${typeof EMAIL_ZAIN !== "undefined" ? EMAIL_ZAIN : typeof MAESTRO_EMAIL_ZAIN !== "undefined" ? MAESTRO_EMAIL_ZAIN : ""}'
       DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
 - extendedWaitUntil:
     visible: "Home"

@@ -126,6 +126,7 @@ export const academyPlanFixture: Res<tenancy.ServiceClient, "academyPlan"> = {
       held: false,
     },
   ],
+  overage: null,
 };
 
 /** `POST /tenancy/billing/ai-top-up` (tenancy.buyAiTopUp) */
@@ -200,6 +201,7 @@ export const choosePlanFixture: Res<tenancy.ServiceClient, "choosePlan"> = {
       held: false,
     },
   ],
+  overage: null,
 };
 
 /** `POST /signup/academy` (tenancy.createAcademy) */
@@ -238,6 +240,7 @@ export const createAcademyFixture: Res<tenancy.ServiceClient, "createAcademy"> =
         held: false,
       },
     ],
+    overage: null,
   },
   conversionEventId: null,
 };
@@ -373,6 +376,7 @@ export const subscribeAcademyPlanFixture: Res<tenancy.ServiceClient, "subscribeA
         held: false,
       },
     ],
+    overage: null,
   },
 };
 

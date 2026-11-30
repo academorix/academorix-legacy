@@ -836,6 +836,11 @@ export const householdsFixture: Res<people.ServiceClient, "households"> = {
             medical: false,
             transport: false,
           },
+          consentStanding: {
+            photo: "photo",
+            medical: "medical",
+            transport: "transport",
+          },
         },
       ],
       payerUserIds: ["payerUserIds"],
@@ -846,6 +851,8 @@ export const householdsFixture: Res<people.ServiceClient, "households"> = {
       consents: {
         status: "status",
         granted: 1,
+        paper: 1,
+        paperLegacy: 1,
         total: 1,
       },
     },

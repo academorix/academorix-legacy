@@ -257,6 +257,7 @@ export const operatorFlagsFixture: Res<support.ServiceClient, "operatorFlags"> =
       override: null,
       tenantOverridable: false,
       plans: null,
+      attestation: null,
     },
   ],
   environment: "environment",
@@ -494,12 +495,14 @@ export const operatorTenantFixture: Res<support.ServiceClient, "operatorTenant">
       body: "body",
       operatorName: "operatorName",
       at: "at",
+      origin: null,
     },
   ],
   liveMarkedBy: null,
   offer: null,
   dpa: null,
   typeModules: null,
+  stacking: null,
 };
 
 /** `GET /support/operator/tenants` (support.operatorTenants) */

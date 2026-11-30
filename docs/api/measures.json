@@ -19,7 +19,7 @@
    "apps/console": {
     "asAny": 0,
     "asNever": 75,
-    "asUnknownAs": 22
+    "asUnknownAs": 23
    },
    "apps/docs": {
     "asAny": 0,
@@ -69,7 +69,7 @@
    "packages/academorix/api": {
     "asAny": 0,
     "asNever": 37,
-    "asUnknownAs": 22
+    "asUnknownAs": 20
    },
    "packages/academorix/brand": {
     "asAny": 0,

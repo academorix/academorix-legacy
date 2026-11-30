@@ -696,6 +696,16 @@ export const operatorAiSpendFixture: Res<support.ServiceClient, "operatorAiSpend
       outputTokens: 1,
     },
   ],
+  platform: {
+    month: "month",
+    capMicros: 1,
+    spendMicros: 1,
+    percent: null,
+    reached: false,
+    alertsSent: [1],
+    publicDailyCapMicros: 1,
+    publicTodayMicros: 1,
+  },
 };
 
 /** Every fixture of the domain by registry name, with the route that returns it. */

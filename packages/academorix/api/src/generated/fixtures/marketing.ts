@@ -4846,6 +4846,7 @@ export const setSmsProviderCredentialsFixture: Res<notifications.ServiceClient, 
     },
   ],
   canEdit: false,
+  canEditCredentials: false,
   version: 1,
 };
 
@@ -4880,6 +4881,7 @@ export const smsProviderConfigFixture: Res<notifications.ServiceClient, "smsProv
     },
   ],
   canEdit: false,
+  canEditCredentials: false,
   version: 1,
 };
 
@@ -4914,6 +4916,7 @@ export const updateSmsProviderConfigFixture: Res<notifications.ServiceClient, "u
     },
   ],
   canEdit: false,
+  canEditCredentials: false,
   version: 1,
 };
 

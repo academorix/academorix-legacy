@@ -1,3 +1,10 @@
+/**
+ * @file gap-intents.ts
+ * @description Purpose: Pure notification intent builders for the events the gaps audit found telling nobody, plus later additions (ACA-2881 safeguarding lead requests).
+ * Boundary: builds intents only (copy, recipients passed in, dedupe keys); never sends, never reads data.
+ * Runtime: any (services and tests).
+ * Governing contract: notification gaps audit 2026-11-11; AGENTS.md PII table (no child or case data in notices).
+ */
 import type { Iso } from "./ids";
 import { formatMoney } from "./billing";
 import { notificationIntent, type NotificationIntent } from "./notifications";
@@ -724,6 +731,72 @@ export function requirementRequestedIntents(input: {
       data: { requirementId: input.requirementId, kind: input.kind },
     }),
   );
+}
+
+/** What happened to an offer to be the safeguarding lead (ACA-2881). */
+export type SafeguardingLeadChange = "offered" | "accepted" | "declined" | "cancelled";
+
+/**
+ * Naming the safeguarding lead (ACA-2881): one in-app notice per owner and admin for every change
+ * of an offer, and the offer itself (and its cancellation) to the person asked, which opens their
+ * own accept / decline page. Fixed wording: staff names may appear, never a case, a child, a
+ * concern or anything a safeguarding lead reads. Deduped per offer, change and recipient, so a
+ * redelivered call notifies once.
+ */
+export function safeguardingLeadNominationIntents(input: {
+  nominationId: string;
+  change: SafeguardingLeadChange;
+  /** The person asked to be the lead. */
+  nomineeUserId: string;
+  nomineeName: string;
+  /** Every owner and admin of the academy (resolved server-side, inside the tenant). */
+  adminUserIds: readonly string[];
+  at: Iso;
+}): NotificationIntent[] {
+  const who = input.nomineeName.trim() || "A staff member";
+  const adminTitle: Record<SafeguardingLeadChange, string> = {
+    offered: "Safeguarding lead asked",
+    accepted: "Safeguarding lead named",
+    declined: "Safeguarding lead declined",
+    cancelled: "Safeguarding lead request cancelled",
+  };
+  const adminBody: Record<SafeguardingLeadChange, string> = {
+    offered: `${who} was asked to be the safeguarding lead. It waits for them to accept.`,
+    accepted: `${who} accepted and is now a safeguarding lead.`,
+    declined: `${who} declined to be the safeguarding lead. You can ask someone else.`,
+    cancelled: `The request for ${who} to be the safeguarding lead was cancelled.`,
+  };
+  const out = unique(input.adminUserIds)
+    .filter((id) => id !== input.nomineeUserId)
+    .map((recipientUserId) =>
+      notificationIntent("account", "safeguarding_lead_nomination", {
+        recipientUserId,
+        dedupeKey: `dsl-nomination:${input.change}:${input.nominationId}:${recipientUserId}`,
+        createdAt: input.at,
+        title: adminTitle[input.change],
+        body: clip(adminBody[input.change]),
+        data: { change: input.change, nominationId: input.nominationId, forNominee: false },
+      }),
+    );
+  if (input.change === "offered" || input.change === "cancelled")
+    out.push(
+      notificationIntent("account", "safeguarding_lead_nomination", {
+        recipientUserId: input.nomineeUserId,
+        dedupeKey: `dsl-nomination:${input.change}:${input.nominationId}:${input.nomineeUserId}`,
+        createdAt: input.at,
+        title:
+          input.change === "offered"
+            ? "You were asked to be the safeguarding lead"
+            : "The safeguarding lead request was cancelled",
+        body: clip(
+          input.change === "offered"
+            ? "Open it to read what the role means, then accept or decline."
+            : "You were not made the safeguarding lead. Nothing changed for you.",
+        ),
+        data: { change: input.change, nominationId: input.nominationId, forNominee: true },
+      }),
+    );
+  return out;
 }
 
 /** A transfer to another team was requested or decided: the team name only. */

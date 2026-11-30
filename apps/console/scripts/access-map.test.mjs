@@ -293,6 +293,7 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | route    | apps                          | /apps                                  | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | route    | apps/streaming                | /apps/streaming                        | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | route    | search                        | /search                                | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| route    | me/safeguarding-lead          | /me/safeguarding-lead                  | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | route    | me/notifications              | /me/notifications                      | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | route    | studio/formations             | /studio/formations                     | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | route    | studio/event-map              | /studio/event-map                      | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |

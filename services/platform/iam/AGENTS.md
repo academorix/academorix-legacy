@@ -6,6 +6,11 @@
   A grant that confers one unconditionally can only be given by someone who holds it there.
 - Every grant write bumps `grant_versions` for (tenant, subject) in the same transaction.
 - Revocation is soft (`revoked_at`); nothing is deleted.
+- Naming the safeguarding lead (ACA-2881, `dsl-nominations.ts`): the ONLY way to give `dsl` to someone
+  who doesn't already hold it there. An owner / admin asks another active staff member; the role is
+  given only when that person accepts in their own session with a fresh second factor. No self path,
+  no round trip (`dsl-nominations-rules.ts`), one open request per academy, 7 days. `createGrant` keeps
+  refusing `dsl` to anyone who doesn't hold it, and refuses a round trip even for a lead.
 - Organization grants (BL 2.12, ADR 0030): `origin_account_id` tags a grant materialised from a
   tenancy organization role (`syncOrganizationGrant`, internal, AuthData bound per academy).
   Only that endpoint writes or revokes tagged grants by origin; it never touches a grant with
@@ -19,3 +24,4 @@
 | Subject / creator user ids               | `grants` | internal | internal UUIDs never leave the API (public `usr_…`)                     |
 | Organization a grant came from           | `grants.origin_account_id` | internal | the organization (`acc_…`) whose role it materialises; no personal data |
 | Queued background-job input (ACA-2467): a staff import's CSV rows (names, emails, phones) and options, the starter's AuthData | `job_inputs` (migration 8, RLS ENABLE + FORCE, tenant from `app.tenant_id`) | pii | the owning job's academy only (its worker runs as the starter); never returned, logged or audited (ids and counts only); deleted when the job completes; after a failure kept (resumable) up to 24 h for \"Try again\", then deleted on a successful retry, the member's Discard or the 24 h purge (hourly `iam-job-inputs-sweep`, which also takes orphans; `lib/job-inputs.ts`) |
+| Requests to be the safeguarding lead (ACA-2881): who asked whom (user ids), status, when, the `dsl` grant an acceptance gave | `dsl_nominations` (migration 9, RLS ENABLE + FORCE, tenant from `app.tenant_id`) | internal | owners / admins with `iam.grants.view` see the academy's open request with names read from identity per request (never stored); the person asked sees their own; never a case or a child; kept (closed requests feed the round-trip rule) until tenant erasure; audit records ids and the outcome only |

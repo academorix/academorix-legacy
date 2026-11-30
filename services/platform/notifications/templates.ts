@@ -1,3 +1,10 @@
+/**
+ * @file templates.ts
+ * @description Purpose: The notification template catalogue: each kind's name, description, channels and email template, shown on Settings, Notifications.
+ * Boundary: static data; delivery and copy rendering live in core.ts.
+ * Runtime: Encore service (notifications).
+ * Governing contract: notification centre spec; ACA-379 (academy wording).
+ */
 import type { NotificationTemplate } from "@academorix/api";
 import type { EmailCopy, EmailLocale, EmailTemplateName } from "@academorix/emails";
 import {
@@ -394,6 +401,15 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     category: "account",
     name: "Invite accepted",
     description: "The person who invited: the invitee joined",
+    channels: ["in_app"],
+    emailTemplate: null,
+  },
+  {
+    key: "account.safeguarding_lead_nomination",
+    category: "account",
+    name: "Safeguarding lead",
+    description:
+      "Owners and admins: a staff member was asked to be safeguarding lead, and their answer; the person asked: the request",
     channels: ["in_app"],
     emailTemplate: null,
   },

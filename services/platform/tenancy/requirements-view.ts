@@ -300,7 +300,21 @@ export interface RequirementsWire {
   items: RequirementItemWire[];
   agreements: AgreementWire[];
   coaches: CoachVerificationWire[];
+  /**
+   * The caller may accept agreements here (ACA-2585): an owner or admin (`settings.tenant.edit` on
+   * the academy) in their own session, never a support session. The console shows Accept only
+   * when this is true; `POST /tenancy/agreements/accept` checks the same thing again.
+   */
+  canAccept: boolean;
 }
+
+/** Who is reading the page, as far as the page shows actions (decided by the endpoint from AuthData). */
+export interface RequirementsViewer {
+  canAccept: boolean;
+}
+
+/** Nobody may accept unless the endpoint says so: a page built without a viewer shows no action. */
+export const NO_ACTIONS: RequirementsViewer = { canAccept: false };
 
 export interface RequirementsInput {
   businessType: string | null;
@@ -392,8 +406,11 @@ const acceptanceWire = (a: AcceptanceRecord): AgreementAcceptanceWire => ({
   orderForm: a.orderForm,
 });
 
-/** The whole `GET /tenancy/requirements` answer. */
-export function buildRequirements(input: RequirementsInput): RequirementsWire {
+/** The whole `GET /tenancy/requirements` answer, with the actions `viewer` may take (none by default). */
+export function buildRequirements(
+  input: RequirementsInput,
+  viewer: RequirementsViewer = NO_ACTIONS,
+): RequirementsWire {
   const kind = requirementsKindOf(input.businessType);
   const rows = requirementRowsOf(input);
   const byKey = new Map(input.items.map((i) => [i.key as string, i] as const));
@@ -461,6 +478,7 @@ export function buildRequirements(input: RequirementsInput): RequirementsWire {
     items,
     agreements,
     coaches,
+    canAccept: viewer.canAccept === true,
   };
 }
 

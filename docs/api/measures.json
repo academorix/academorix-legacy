@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 50,
-  "sourceFiles": 2397,
-  "sourceLines": 506297,
-  "testFiles": 1462,
-  "testLines": 338010,
-  "endpoints": 2732
+  "sourceFiles": 2399,
+  "sourceLines": 507328,
+  "testFiles": 1467,
+  "testLines": 339527,
+  "endpoints": 2738
  },
  "casts": {
   "services": {
@@ -210,20 +210,20 @@
  },
  "ceremony": {
   "apiError": 462,
-  "can": 468,
-  "coded": 4613,
+  "can": 470,
+  "coded": 4624,
   "defineEndpoint": 0,
-  "fromPublicId": 1904,
-  "guard": 2351,
-  "idempotent": 723,
-  "recordAudit": 633,
+  "fromPublicId": 1924,
+  "guard": 2357,
+  "idempotent": 727,
+  "recordAudit": 638,
   "recordSystemAudit": 97,
-  "requirePermission": 395,
-  "tenantCaller": 1170,
-  "withTenant": 1998
+  "requirePermission": 398,
+  "tenantCaller": 1176,
+  "withTenant": 2005
  },
  "handlers": {
-  "endpoints": 2732,
+  "endpoints": 2738,
   "unmeasured": 2,
   "median": 33,
   "p90": 90,
@@ -326,7 +326,7 @@
   },
   "migrations.test.ts": {
    "files": 44,
-   "lines": 3235,
+   "lines": 3254,
    "sharedLines": 658,
    "sharedShare": 25
   },
@@ -867,8 +867,8 @@
    }
   },
   "iam": {
-   "sourceLines": 4722,
-   "testLines": 3873,
+   "sourceLines": 5709,
+   "testLines": 4598,
    "casts": {
     "asAny": 0,
     "asNever": 53,
@@ -876,21 +876,21 @@
    },
    "ceremony": {
     "apiError": 0,
-    "can": 4,
-    "coded": 45,
+    "can": 5,
+    "coded": 56,
     "defineEndpoint": 0,
-    "fromPublicId": 55,
-    "guard": 34,
-    "idempotent": 10,
-    "recordAudit": 12,
+    "fromPublicId": 75,
+    "guard": 40,
+    "idempotent": 14,
+    "recordAudit": 17,
     "recordSystemAudit": 0,
-    "requirePermission": 14,
-    "tenantCaller": 25,
-    "withTenant": 39
+    "requirePermission": 17,
+    "tenantCaller": 31,
+    "withTenant": 46
    },
    "handlers": {
-    "endpoints": 38,
-    "median": 25,
+    "endpoints": 44,
+    "median": 31,
     "p90": 106,
     "max": 195
    }
@@ -1070,7 +1070,7 @@
    }
   },
   "notifications": {
-   "sourceLines": 21684,
+   "sourceLines": 21700,
    "testLines": 15846,
    "casts": {
     "asAny": 0,
@@ -1563,8 +1563,8 @@
    }
   },
   "tenancy": {
-   "sourceLines": 54261,
-   "testLines": 30055,
+   "sourceLines": 54289,
+   "testLines": 30847,
    "casts": {
     "asAny": 0,
     "asNever": 157,
@@ -1572,7 +1572,7 @@
    },
    "ceremony": {
     "apiError": 40,
-    "can": 34,
+    "can": 35,
     "coded": 533,
     "defineEndpoint": 0,
     "fromPublicId": 288,

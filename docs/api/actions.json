@@ -112518,7 +112518,8 @@
    "permissionChecks": [],
    "guards": [
     "requireDecider",
-    "requireEligible"
+    "requireEligible",
+    "requireFamilyConsent"
    ],
    "roleGates": [],
    "risk": null,
@@ -114170,7 +114171,8 @@
    "permissionChecks": [],
    "guards": [
     "requireDecider",
-    "requireEligible"
+    "requireEligible",
+    "requireFamilyConsent"
    ],
    "roleGates": [],
    "risk": null,

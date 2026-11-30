@@ -4,9 +4,9 @@
  "totals": {
   "services": 50,
   "sourceFiles": 2352,
-  "sourceLines": 490380,
+  "sourceLines": 490399,
   "testFiles": 1425,
-  "testLines": 324055,
+  "testLines": 324096,
   "endpoints": 2685
  },
  "casts": {
@@ -211,7 +211,7 @@
  "ceremony": {
   "apiError": 412,
   "can": 456,
-  "coded": 4569,
+  "coded": 4570,
   "defineEndpoint": 0,
   "fromPublicId": 1801,
   "guard": 2309,
@@ -1621,8 +1621,8 @@
    }
   },
   "video-analysis": {
-   "sourceLines": 17595,
-   "testLines": 14381,
+   "sourceLines": 17614,
+   "testLines": 14422,
    "casts": {
     "asAny": 0,
     "asNever": 286,
@@ -1631,7 +1631,7 @@
    "ceremony": {
     "apiError": 166,
     "can": 2,
-    "coded": 11,
+    "coded": 12,
     "defineEndpoint": 0,
     "fromPublicId": 33,
     "guard": 62,

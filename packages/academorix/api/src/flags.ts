@@ -84,7 +84,8 @@ export interface ModuleFlag {
   /**
    * Whether a Platform Operator may set it for one academy (absent = yes). `false` for a `core` row
    * and a `none` row in flags.gates.ts (CTO ruling D2 (a), ACA-2630): switched for every academy at
-   * once, never for one; the server gate honours the global switch. No module takes a user override.
+   * once, never for one. The shared server gate never refuses a `core` row (CTO ruling 30 Nov, 22d
+   * round 3, services/lib/flag-answer.ts). No module takes a user override.
    */
   tenantOverridable?: boolean;
   /** Why it is off, or what flips it on (shown to nobody — for the next reader of this file). */

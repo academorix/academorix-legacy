@@ -29,12 +29,13 @@ import type { ModuleKey } from "./flags";
 //                    openPaths  files outside `paths` that hold only endpoints of the module kept
 //                           open on purpose (each one named in `open`), so that exception is the
 //                           check's too: a new endpoint there fails it until it is gated or named.
-//                    core   one line: why a config outage must not close the module. The gate then
-//                           answers the catalogue default (on) while config can't be read, and logs
-//                           `module_flag_unreadable`, instead of failing closed. Only for a module
-//                           on everywhere by default that no academy can switch off
-//                           (`tenantOverridable: false`): what turns it off is an operator's global
-//                           override, which the gate honours whenever config answers.
+//                    core   one line: why the module must never close. The server gate never
+//                           refuses a core module and does not ask config for it (CTO ruling
+//                           30 Nov, 22d round 3, services/lib/flag-answer.ts). Only for a module
+//                           on everywhere by default that no academy or member can switch off
+//                           (`tenantOverridable: false`; config refuses those overrides). Any
+//                           other module answers config's store, and while config can't be read
+//                           its last-known value, then its catalogue default, never an implicit OFF.
 //   own            a gate of the module's own that predates the shared one: `reads` is the file
 //                  that reads the flag (`moduleFlag({ key: "<key>" }`), `calls` the functions an
 //                  endpoint in `paths` calls to pass it (defined in `reads`, or starting with one
@@ -155,7 +156,7 @@ const memberInbox = {
   unregisterPushDevice: "A member removes their own device: a privacy choice.",
 } as const;
 
-/** Why each core module's gate answers on while config can't be read. */
+/** Why each core module is never closed by the server gate. */
 const CORE = {
   structure: "The academy tree: every grant, scope and screen hangs on it.",
   regions: "Regions group branches in the academy tree: structure, not a feature.",

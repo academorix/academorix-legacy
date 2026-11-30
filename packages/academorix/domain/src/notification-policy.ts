@@ -1,3 +1,10 @@
+/**
+ * @file notification-policy.ts
+ * @description Purpose: Per-kind notification policy: the channel cap for newer kinds, the SMS / WhatsApp rule per kind, and quiet-hours classes.
+ * Boundary: pure tables and predicates; delivery decisions are made by shouldDeliver in notifications.ts.
+ * Runtime: any (services, apps, tests).
+ * Governing contract: notification gaps audit 2026-11-11; FOLLOWUP-B quiet hours.
+ */
 import type {
   NotificationCategory,
   NotificationChannel,
@@ -88,6 +95,8 @@ export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channel
   "account.requirement_requested": IE,
   // ACA-2901 f4: the email-unlock notice is in-app only here; identity mails it with its link.
   "account.email_unlock": I,
+  // ACA-2881: naming the safeguarding lead, in-app only (ids and a status word, never a case).
+  "account.safeguarding_lead_nomination": I,
 };
 
 /** New kinds that carry special-category facts (a status word at most): never an email. */
@@ -318,6 +327,8 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "account.email_unlock": NONE,
   // "No safeguarding lead": owners and admins, in-app and email, fixed wording, never a text.
   "account.no_safeguarding_lead": NONE,
+  // Naming the safeguarding lead (ACA-2881): in-app only, never a text.
+  "account.safeguarding_lead_nomination": NONE,
   "marketing.promotion": CONSENT,
 };
 

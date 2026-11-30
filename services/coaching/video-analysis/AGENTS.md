@@ -133,6 +133,73 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   worker’s `goals` / `saves` count are stored capped below the family floor (`videoDetectedConfidence`, at ingest, whatever the
   worker sent). The coach confirms one on the timeline (a correction that keeps its kind) or adds one; at `approveMatch` a
   player’s goals and saves are counted from the confirmed and added events only (`confirmedGoalSaveMetrics`), never the worker’s.
+- **Match data for the Vision analytics** (ACA-2829, `video.analysis.matchData`, tenant, on in staging, off in production until a
+  real runner exists; Vision plan sections 3 to 5 and 8). Off: the job spec has no `matchData` key, a result's match data is dropped
+  at ingest (`match-data-rules.ts`), every stored value is hidden (`event-wire.ts`) and the match-data, periods, tags and
+  playlists endpoints are `not_found`. On, the worker (`workers/video-analysis/worker/stages/matchdata.py`) adds a pass's receiver,
+  end point, direction and outcome (a ball the other side takes is an `incomplete` pass with **no receiver**: the opponent stays
+  anonymous), every event's side and period, `press` and `set_piece` events, periods (a coach's marks, else the break found in the
+  tracking) and per-player numbers per period and for the whole match. Rules: the sport decides what is looked for
+  (`sportMatchData(key)` in the domain: football has pressing and six set pieces; other sports get periods and pass detail only, and
+  the boards say "needs the pipeline" for the rest, `videoMatchDataSupport`); **xG is never produced**; a press and a set piece are
+  guesses stored below the family floor (`VIDEO_HEURISTIC_MAX_CONFIDENCE` 0.6) and listed for a coach's check, every event carries a
+  server-set `reviewState` (`confirmed | needs_review | detected`) and the confidence of its match-data fields
+  (`detailConfidence`). **Consent decides who exists:** a receiver is kept only between two tracks of our side; the numbers per
+  period (`video_period_metrics`, NOT development readings: they never leave this service) are kept for our side's tracks only;
+  approval (`excludeUnlinked`) and a consent withdrawal (`unlinkAthlete`) both call `forgetTracks`: the track's numbers go, a pass to
+  it loses its receiver (the pass stays) and a tagged moment loses the track. The coach marks the periods
+  (`PUT /video/matches/:id/periods`, review only): events get their period again, per-period numbers (computed against the old
+  marks) are dropped until a new analysis, which is told the marks, recomputes them (`periodMetricsPending`; the whole-match numbers
+  stay). **Tags and playlists** (`library-api.ts`): a tag is a sport suggestion or the coach's own name (1 to 40 plain characters) with
+  a theme colour, a mark puts it on a moment (a 1 to 60 second window, optionally on an event and one of our tracks, a note of at
+  most 200 characters), a playlist is an ordered list of marks of one match. Coach only, never shared with a family, never in a
+  notification, analytic or model; audited with ids and counts, never a label or a note; deleted with the match. Tests:
+  `match-data.test.ts` (Encore), `match-data-rules.test.ts`, `event-wire.test.ts`, `match-data-figures.test.ts`, `wire-types.test.ts`
+  (pure) and, in the worker, `tests/test_match_data.py`.
+- **The Vision data platform** (ACA-2834, `video.analysis.dataPlatform`, tenant, on in staging, off in production; ADR 0080,
+  migration 14). Off: a job spec has no `trackingStore`, no file is copied, no tracking job starts, nothing is aggregated or
+  indexed, and `GET /video/matches/:id/analytics`, `POST /video/matches/:id/recompute`, `GET /video/teams/:teamId/analytics`,
+  `GET /video/athletes/:athleteId/analytics` and `GET /video/search` are `not_found`. On:
+  - **Tracking file** (`tracking-store.ts`): a remote match job writes every track's position per frame as Parquet
+    (`tracking.parquet`, worker `worker/tracking/store.py`); `loadBatchResult` copies it into the match's sealed `video_tracking`
+    slot (files `video-tracking.ts`: no download, no owned URL, strict removal) before the outputs go. It lives as long as the
+    raw video (30 days; retention cron, match deletion, academy erasure). The fake and local runners write none.
+  - **Recompute** (`tracking-jobs.ts`, kind `tracking`, the Doha CPU job only, no flag of its own, never metered): DuckDB reads
+    the file and the stage functions give the analysis's own numbers (worker parity tests); the result (`VideoTrackingResultV1`,
+    strict, domain `tracking.ts`) is kept only for the tracks we may still report (`keepTracksFor`: our side; after approval
+    linked only) into `video_period_metrics`, `video_window_metrics`, the edges and `video_network_metrics`. Asked after the file
+    is copied, after a rewrite, after the coach marks the periods and by `POST …/recompute`. A fake-runner match loads the shared
+    sample results (windows, edges, network only).
+  - **Minimised and erased** (`markTrackingDrops`, `forgetPlatformTracks`, `forgetPlatformAthlete`): approval drops every track
+    but the ball and our linked players; a withdrawal (`unlinkAthlete` → `forgetTracks`) drops the athlete's tracks and deletes
+    their windows, edges, network numbers, aggregate rows and search entries in the same transaction, then the team / season
+    rows and search entries are rebuilt (`eraseAthleteFromPlatform`, whatever the flag). While tracks are owed the file is read
+    by nobody but the rewrite; a rewrite is checked (every dropped track named, none left) and swaps the file (old removed
+    first). **Fail closed** (`rewriteStep`, the 10-minute `video-tracking-tick`): past 24 hours, after three failures, with no
+    Doha CPU job or with the flag off, the whole file is deleted (audited `video_match.tracking_file_deleted`).
+  - **Aggregates** (`aggregates.ts`): per player and period, per player and 5-minute window, per team and period, per season
+    (July to June, demo-engine matches kept apart), rebuilt by SQL at approval, after an approved match's recompute, a
+    withdrawal and a deletion. Player rows only for linked (consented) athletes of approved matches; never a development reading.
+  - **Search** (`search.ts`, `search-embed.ts`, `search-text.ts`): pgvector HNSW over text only (`hash-256-v1`, in-process, no
+    model, no transfer; `textOnlyRefusal` refuses anything else), entries for events (no name), tagged moments, playlists and
+    items, rebuilt when a source changes; answers cited moments (match, fixture, window) for the team's coach only.
+  - Endpoints: the team's coach only (`coachedTeam`: competition's answer on the team's latest match's fixture); a player only
+    while consented and on the roster. Tests: `data-platform.test.ts` (Encore), `tracking-rules.test.ts`, `search-embed.test.ts`,
+    `search-text.test.ts`, `kind-jobs-rules.test.ts`, `no-faces.test.ts`; files `video-tracking*.test.ts`; worker
+    `tests/test_tracking_*.py`.
+- **A session's recording becomes its match video** (Cameras 2, ACA-2831, `session-video.ts`, migration 15; DPIA venue
+  recorder addendum section 9). Facilities' cron calls internal `fileSessionVideo` as the person who switched recording
+  on (a server-built caller with no grants; tenant from facilities' rows). The fixture is competition's `videoFixture`
+  of the recorded session (by the match event scheduling linked to it): a session with no fixture of our team is
+  `not_a_match` and nothing is copied. Otherwise the fixture's match (made when none exists) is claimed
+  (`copy_started_at`, one filing at a time; a coach's upload waits with `video_match_session_copy_under_way`, never
+  the other way round: a match that has a video or an upload under way is `has_video`), files copies the recording
+  server side into the `match_video` slot, and the analysis starts exactly as after an upload (runner choice before
+  the copy, `ai.admitExternal`, the allowance, the consent snapshot at creation and again at the worker's start). The
+  raw copy goes 30 days after the RECORDING started (`sessionVideoRetainUntil`). A start that is refused leaves the
+  video filed and the match `failed` (its coach can press "Try again"). While `video.analysis` is off nothing is
+  filed (`analysis_off`). A coach's calibration of such a match also gives its camera's pitch marks to facilities
+  (`recordCameraPitch`, best effort). Tests: `session-video.test.ts` (Encore).
 - **The review timeline** (`events-api.ts`, migration 9). Only while the match is `review`, only the fixture's coach: list, add,
   correct and remove events. Kind from `VIDEO_EVENT_KINDS`, time inside the video, position on the pitch, track one of OUR side's
   tracks of the match or none (never an opponent, a referee or an athlete id). An edited event has confidence 1 and
@@ -279,7 +346,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 
 | Data | Table | Class | Who | Notes |
 | --- | --- | --- | --- | --- |
-| Match video reference (file id + private object key, never a URL) | `video_matches` | internal | the team's coaches | the raw video itself is a `match_video` file slot (platform/files: the local fake today, or the real video bucket in Qatar (Doha), GCP me-central1, signed links only, closed until `video.privacy.assessmentSigned`), never downloadable, purged after 30 days, also from the real bucket whatever the provider flag says; processed in Doha (the CPU job) or, with the owner's assessments, as a transient copy on the GPU job in europe-west4 (us-central1 only as the declared fallback, off), which keeps nothing; every read says where (`processedIn`) |
+| Match video reference (file id + private object key, never a URL; where it came from: `source` upload or session_recording, the camera and session ids, a copy claim time) | `video_matches` | internal | the team's coaches | the raw video itself is a `match_video` file slot (platform/files: the local fake today, or the real video bucket in Qatar (Doha), GCP me-central1, signed links only, closed until `video.privacy.assessmentSigned`), never downloadable, purged after 30 days, also from the real bucket whatever the provider flag says; processed in Doha (the CPU job) or, with the owner's assessments, as a transient copy on the GPU job in europe-west4 (us-central1 only as the declared fallback, off), which keeps nothing; every read says where (`processedIn`) |
 | Tracked identities (track id, team side, shirt number, average position, the linked athlete id) | `video_track_identities` | pii | the team's coaches; the athlete's guardians / the adult athlete see only their own child's numbers | only video-consented athletes are linked or suggested; a withdrawal unlinks and clears the shirt number; no face data |
 | Events (kind, time, track, pitch position, confidence, source, who edited and when) | `video_events` | internal | the team's coaches | track ids only, no athlete id; edits only in review, audited with kind and time; `edited_by` is the coach's user id |
 | Per-player metrics (metric, value, confidence, athlete id while linked) | `video_player_metrics` | pii | coaches; families after approval, own child, confident numbers only | deleted for an athlete whose consent is withdrawn; never sent to a model unless `ai.video.summaries` and the child's AI consent allow it |
@@ -301,3 +368,11 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 | Trial video retention (days) | `video_trial_settings` | internal | owners / admins edit; reviewers read | default 30, 1–90 |
 | Skills challenges (team, kind, coach's note ≤ 200 chars) | `skill_challenges` | internal | the team's coaches; families of the team's athletes | no child data |
 | Skills attempts (athlete id, recorder, clip file id + object key, count / time, confidence, doubt flags, coach check) | `skill_attempts` | pii | coaches: all; families: their own child; other families: rank + score, a first name only with show names + `leaderboard_name` | clip purged after the academy's retention (≤ 30 days after scoring); a consent withdrawal deletes the rows; never a frame, keypoint or face |
+| Match data (ACA-2829; migration 13): an event's side, half, a pass's receiver / end point / direction / outcome, a set piece's type, pressers, detail confidence | `video_events` columns | internal | the team's coaches (`video.analysis.matchData`) | positions, words and confidences only; the receiver is a track of our side (never an opponent), cleared when the track is excluded or its athlete's consent is withdrawn; opponents keep no track |
+| Periods (video time, source coach / detected, confidence) | `video_match_periods` | internal | the team's coaches | a detected break waits for a coach to confirm it; replaced on a new run; deleted with the match |
+| Numbers per period and for the whole match (distance, high-speed distance, top speed, sprints, completed passes, shots, minutes, involvements, passes received, presses) | `video_period_metrics` | pii (while the track is linked) | the team's coaches | our side's tracks only; never a development reading; deleted for a track excluded at approval or whose athlete's consent is withdrawn |
+| Coach tags, tagged moments and playlists (a tag's name, a mark's window and note, a playlist's title and note, the ordered moments) | `video_tags`, `video_tag_marks`, `video_playlists`, `video_playlist_items` | pii (free text a coach types can name a child) | the team's coaches only | never shared with a family, never in a notification, analytic or model; a mark's track is cleared like any track of ours; deleted with the match; audit records ids and counts, never a label or a note |
+| Tracking file record (ADR 0080; migration 14): file id, track ids it holds, tracks owed a rewrite, deadlines, job ids | `video_tracking_stores` | internal | the service only (the coach sees its state) | the file itself is the sealed `video_tracking` slot (every track's position per frame, Parquet; no id, name or image), kept with the raw video, minimised at approval, rewritten or deleted on withdrawal |
+| Windows, pass edges, who-played-with-whom, network numbers | `video_window_metrics`, `video_pass_edges`, `video_together_edges`, `video_network_metrics` | pii (while a track is linked) | the team's coaches | our side's tracks only; a track's rows go when it is excluded or its athlete's consent is withdrawn; deleted with the match |
+| Aggregates per player / team / season | `video_agg_player_match`, `video_agg_player_window`, `video_agg_team_match`, `video_agg_season` | pii (player rows) | the team's coaches | consented, linked athletes of approved matches only; an athlete's rows go on withdrawal and the team / season rows are rebuilt; never development readings |
+| Search entries (an event's text, a coach's tag and note, a playlist's title and notes; the linked athlete; a TEXT vector) | `video_search_entries` | pii (coach free text) | the team's coaches | text only (`hash-256-v1`, in-process; never an image or face vector); erased by athlete on withdrawal and rebuilt; deleted with the match |

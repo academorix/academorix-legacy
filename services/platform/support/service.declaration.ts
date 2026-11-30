@@ -4,7 +4,7 @@ import { defineService } from "../../lib/kit/declaration";
  * The declaration of the support service: what tools/scripts/gen-service.mjs reads (it never runs this
  * file) to write encore.service.ts and the other boilerplate files, and, with one actions/<name>.action.ts or
  * queries/<name>.query.ts file per endpoint, api.ts. Literals only. Written by
- * tools/scripts/codemods/to-declaration.mjs; 2 of 118 endpoints are generated, 116 stay by hand.
+ * tools/scripts/codemods/to-declaration.mjs; 2 of 120 endpoints are generated, 118 stay by hand.
  *
  * The endpoints in handWritten stay where they are, with the reason each could not be generated.
  */
@@ -230,6 +230,8 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "operatorJobs", file: "./ops-jobs" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()
       { export: "operatorRetryDeadLetter", file: "./ops-jobs" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor(); the registration kit put-back retry, added on ACA-1912 (follow-up, 30 Nov)
+      { export: "operatorRetryKitPutBack", file: "./ops-jobs" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor(); operator copy read, added on ACA-1546 after the conversion
       { export: "operatorNotificationCopy", file: "./ops-notification-copy" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor(); operator copy read, added on ACA-1546 after the conversion
@@ -280,6 +282,10 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "operatorRequirement", file: "./requirements" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): gate()
       { export: "operatorDecideRequirement", file: "./requirements" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "operatorSafeguardingLeadConfirmations", file: "./safeguarding-lead-ops" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "operatorConfirmSafeguardingLead", file: "./safeguarding-lead-ops" },
       // the handler ends in a helper call that opens its own transaction (read(a, ...), writeOp(...)) instead of one withTenant: routingOf(...)
       { export: "supportRouting", file: "./routing" },
       // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)

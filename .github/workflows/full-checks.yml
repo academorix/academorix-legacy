@@ -1,8 +1,8 @@
 # full-checks — the full run's checks that no other job runs, on every push to integrate/** and train/**.
 #
 #   checks   the repository, catalogue and generator checks (catalog:check, repo:check, structure:check,
-#            settings:gen:check, gen:service:check (every service declaration), gen:client:check,
-#            api:registry:check, the API / action / event
+#            settings:gen:check, gen:service:check (every service declaration), gen:check (the API
+#            pipeline), api:registry:check, the API / action / event
 #            catalogues, field classes, legal:check (the legal versions, frozen v1.0 included) ...)
 #            and the tools' own tests (repo:check:test ...)
 #   secrets  gitleaks with .gitleaks.toml over the train's OWN history (the pushed commit's commits on
@@ -59,7 +59,7 @@ jobs:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       - name: Encore CLI
-        # gen:client:check runs `encore gen client`.
+        # gen:check's client stage runs `encore gen client`.
         uses: ./.github/actions/encore-cli
       - name: Repository, catalogue and generator checks
         run: bash tools/scripts/full-checks.sh static

@@ -1,3 +1,7 @@
+/**
+ * The server's shared module gates (generic, money, business type): cached answers per tenant,
+ * user and flag, and the academy's answer with its reason (`academyVerdict`, ACA-2889 follow-up).
+ */
 import { warn } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 
@@ -11,10 +15,12 @@ import {
   catalogueEnv,
   isCoreModule,
   LastKnown,
-  moduleVerdict,
+  moduleDecision,
   readFlag,
+  storeAnswer,
   type FlagUnreadableSink,
   type KillSwitch,
+  type ModuleVerdict,
 } from "./flag-answer";
 import { authAs } from "./synthetic-auth";
 import { MAX_ENTRIES, TTL_MS, typeAnswers, type FailOpenSink, type TypeRead } from "./type-gate";
@@ -47,7 +53,10 @@ import { MAX_ENTRIES, TTL_MS, typeAnswers, type FailOpenSink, type TypeRead } fr
  *
  *   makeModuleGate   the generic gate (ACA-2583): `requireModule("<key>", tenantId)` refuses with
  *                    `module_off`; `requireModuleForAcademy` answers for a public endpoint (no
- *                    member signed in) with the academy's own answer. The key is a string literal
+ *                    member signed in) with the academy's own answer; `academyVerdict` is that
+ *                    answer with its reason (flag-answer.ts ModuleVerdict: an academy's own stored
+ *                    OFF tells apart from an outage, an unknown state or the kill switch;
+ *                    messaging's automatic reply, ACA-2889 follow-up). The key is a string literal
  *                    at every call site: tools/scripts/module-gates.mjs reads them against
  *                    MODULE_SERVER_GATES (packages/academorix/api/src/flags.gates.ts). The two
  *                    `own` gates (comms/messaging and comms/community `gate.ts`, 22d round 4)
@@ -123,7 +132,12 @@ export type FlagRead = (
   kind: "module" | "capability",
   key: string,
   authData?: AuthData,
-) => Promise<{ on: boolean; source: "store" | "defaults"; killSwitch?: KillSwitch }>;
+) => Promise<{
+  on: boolean;
+  source: "store" | "defaults";
+  killSwitch?: KillSwitch;
+  academyOff?: boolean;
+}>;
 
 function signedIn(tenantId: string): AuthData | null {
   const a = getAuthData() as AuthData | null;
@@ -144,7 +158,11 @@ export const gateEnv = (): AppEnv => catalogueEnv(envConfig().name);
  * the store, else its last-known answer for the academy, else its catalogue default.
  */
 function flagCache(read: FlagRead, sink: FlagUnreadableSink, env: () => AppEnv) {
-  const cache = new Map<string, { on: boolean; at: number }>();
+  // One answer per key with its reason (a capability has none: it is not a module).
+  const cache = new Map<
+    string,
+    { on: boolean; reason: ModuleVerdict["reason"] | null; at: number }
+  >();
   // The store's last answer per academy and module (bounded, keyed by academy): the fallback
   // while config can't be read. Kept apart from the 30-second cache, which is per member.
   const memory = new LastKnown();
@@ -158,22 +176,40 @@ function flagCache(read: FlagRead, sink: FlagUnreadableSink, env: () => AppEnv) 
   ): Promise<boolean> {
     // Rule 1: a core module is never refused, so config is not asked.
     if (kind === "module" && isCoreModule(flag)) return true;
+    if (kind === "module") return (await decide(cacheKey, tenantId, flag, authData)).on;
     const hit = cache.get(cacheKey);
     if (hit && Date.now() - hit.at < TTL_MS) return hit.on;
-    // Rules 2 and 3: the store decides; while it can't, the last-known answer, then the
-    // catalogue default. A capability (the desk's mobile payments) stays fail closed.
+    // A capability (the desk's mobile payments) stays fail closed.
     const r = await readFlag(() => read(kind, flag, authData));
-    const on =
-      kind === "module"
-        ? moduleVerdict(flag, tenantId, r, { memory, env: env(), sink })
-        : r.ok && r.source === "store" && r.on;
-    keep(cacheKey, on);
+    const on = r.ok && r.source === "store" && r.on;
+    keep(cacheKey, on, null);
     return on;
   }
 
+  /**
+   * A module's answer with its reason, cached like any answer. Rules 2 and 3: the store decides;
+   * while it can't, the last-known answer, then the catalogue default (flag-answer.ts).
+   */
+  async function decide(
+    cacheKey: string,
+    tenantId: string,
+    flag: string,
+    authData?: AuthData,
+  ): Promise<ModuleVerdict> {
+    // Rule 1: a core module is never refused, so config is not asked.
+    if (isCoreModule(flag)) return { on: true, reason: "core" };
+    const hit = cache.get(cacheKey);
+    if (hit && hit.reason !== null && Date.now() - hit.at < TTL_MS)
+      return { on: hit.on, reason: hit.reason };
+    const r = await readFlag(() => read("module", flag, authData));
+    const verdict = moduleDecision(flag, tenantId, r, { memory, env: env(), sink });
+    keep(cacheKey, verdict.on, verdict.reason);
+    return verdict;
+  }
+
   /** Keeps one answer for 30 seconds; past the bound the oldest entry goes first. */
-  function keep(cacheKey: string, on: boolean): void {
-    cache.set(cacheKey, { on, at: Date.now() });
+  function keep(cacheKey: string, on: boolean, reason: ModuleVerdict["reason"] | null): void {
+    cache.set(cacheKey, { on, reason, at: Date.now() });
     if (cache.size > MAX_ENTRIES) {
       const oldest = cache.keys().next();
       if (!oldest.done) cache.delete(oldest.value);
@@ -198,16 +234,9 @@ function flagCache(read: FlagRead, sink: FlagUnreadableSink, env: () => AppEnv) 
     const r = await read("module", flag, authData);
     if (r.source !== "store") throw new FlagStoreUnreadable(flag);
     // The store's answer with its kill switch (rule 4: an engaged one answers off).
-    const on = moduleVerdict(
-      flag,
-      tenantId,
-      r.killSwitch === undefined
-        ? { ok: true, on: r.on, source: "store" }
-        : { ok: true, on: r.on, source: "store", killSwitch: r.killSwitch },
-      { memory, env: env(), sink },
-    );
-    keep(cacheKey, on);
-    return on;
+    const verdict = moduleDecision(flag, tenantId, storeAnswer(r), { memory, env: env(), sink });
+    keep(cacheKey, verdict.on, verdict.reason);
+    return verdict.on;
   }
 
   /**
@@ -231,6 +260,7 @@ function flagCache(read: FlagRead, sink: FlagUnreadableSink, env: () => AppEnv) 
   return {
     ask,
     askStore,
+    decide,
     forget,
     moduleOn,
     reset: () => {
@@ -278,11 +308,23 @@ export function makeModuleGate(
       : flags.ask(cacheKey, tenantId, "module", key, academy);
   }
 
+  /**
+   * The academy's own answer with its reason (no member's override; the same cached answer as
+   * moduleOnForAcademy). Work that must tell an academy's own stored OFF ("academy_off") from an
+   * outage, an unknown state or the kill switch reads the reason (messaging's automatic reply).
+   */
+  async function academyVerdict(key: ModuleKey, tenantId: string): Promise<ModuleVerdict> {
+    const academy = authAs({ tenantID: tenantId, name: "Module gate" });
+    return flags.decide(gateKey(tenantId, ACADEMY, key), tenantId, key, academy);
+  }
+
   return {
     /** Is the module on for the signed-in caller in `tenantId`? */
     moduleOn: (key: ModuleKey, tenantId: string) => flags.moduleOn(key, tenantId),
 
     moduleOnForAcademy,
+
+    academyVerdict,
 
     /** Drops one academy's cached answers (it was just switched off): members see it at once. */
     forgetTenant: flags.forget,

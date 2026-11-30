@@ -635,6 +635,15 @@
     "idempotent": true,
     "sensitive": true
   },
+  "facilities.endLiveView": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/live-views/:viewId/end",
+    "resource": "liveViews",
+    "invalidates": ["liveViews"],
+    "idempotent": true
+  },
   "facilities.hireExtras": {
     "expose": true,
     "auth": true,
@@ -664,6 +673,16 @@
     "method": "GET",
     "path": "/facilities/hire/terms",
     "resource": "hireTerms"
+  },
+  "facilities.renewLiveView": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/live-views/:viewId/renew",
+    "resource": "liveViews",
+    "invalidates": ["liveViews"],
+    "idempotent": true,
+    "sensitive": true
   },
   "facilities.replaceHireQuote": {
     "expose": true,
@@ -720,6 +739,196 @@
     "resource": "hireExtras",
     "invalidates": ["hireExtras"],
     "idempotent": true
+  },
+  "facilities.addRecorderCameras": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/recorders/:recorderId/cameras",
+    "resource": "venueCameras",
+    "invalidates": ["venueCameras"],
+    "idempotent": true
+  },
+  "facilities.addStreamCamera": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/cameras/:cameraId/stream/add",
+    "resource": "streamCameras",
+    "invalidates": ["streamCameras", "venueCameras", "camerasOverview"],
+    "idempotent": true
+  },
+  "facilities.camerasOverview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/cameras/overview",
+    "resource": "camerasOverview"
+  },
+  "facilities.cancelPhoneCode": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/phone-codes/:codeId/cancel",
+    "resource": "phoneCodes",
+    "invalidates": ["phoneCodes"],
+    "idempotent": true
+  },
+  "facilities.cancelRecorderCode": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/recorder-codes/:codeId/cancel",
+    "resource": "recorderCodes",
+    "invalidates": ["recorderCodes"],
+    "idempotent": true
+  },
+  "facilities.createPhoneCode": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/venues/:venueId/phone-codes",
+    "resource": "phoneCodes",
+    "invalidates": ["phoneCodes"],
+    "idempotent": true,
+    "sensitive": true
+  },
+  "facilities.createRecorderCode": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/venues/:venueId/recorder-codes",
+    "resource": "recorderCodes",
+    "invalidates": ["recorderCodes"],
+    "idempotent": true,
+    "sensitive": true
+  },
+  "facilities.createStreamCamera": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/venues/:venueId/stream-cameras",
+    "resource": "streamCameras",
+    "invalidates": ["streamCameras", "venueCameras", "camerasOverview"],
+    "idempotent": true
+  },
+  "facilities.liveViewCameras": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/live-views",
+    "resource": "liveViews"
+  },
+  "facilities.openLiveView": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/cameras/:cameraId/live-view",
+    "resource": "liveViews",
+    "invalidates": ["liveViews"],
+    "idempotent": true,
+    "sensitive": true
+  },
+  "facilities.pairPhone": {
+    "expose": true,
+    "auth": false,
+    "method": "POST",
+    "path": "/facilities/phone/pair",
+    "resource": "phoneCamera",
+    "invalidates": ["phoneCamera"],
+    "sensitive": true
+  },
+  "facilities.phoneCode": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/phone-codes/:codeId",
+    "resource": "phoneCodes"
+  },
+  "facilities.phoneRecord": {
+    "expose": true,
+    "auth": false,
+    "method": "POST",
+    "path": "/facilities/phone/record",
+    "resource": "phoneCamera",
+    "invalidates": ["phoneCamera"],
+    "sensitive": true
+  },
+  "facilities.phoneState": {
+    "expose": true,
+    "auth": false,
+    "method": "POST",
+    "path": "/facilities/phone/state",
+    "resource": "phoneCamera",
+    "invalidates": ["phoneCamera"],
+    "sensitive": true
+  },
+  "facilities.recorderCode": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/recorder-codes/:codeId",
+    "resource": "recorderCodes"
+  },
+  "facilities.removeVenueCamera": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/cameras/:cameraId/remove",
+    "resource": "venueCameras",
+    "invalidates": ["venueCameras"],
+    "idempotent": true
+  },
+  "facilities.setSessionRecording": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/sessions/:eventId/recording",
+    "resource": "venueCameras",
+    "invalidates": ["venueCameras"],
+    "idempotent": true
+  },
+  "facilities.showStreamKey": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/cameras/:cameraId/stream-key",
+    "resource": "streamCameras",
+    "invalidates": ["streamCameras"],
+    "idempotent": true,
+    "sensitive": true
+  },
+  "facilities.streamCamera": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/cameras/:cameraId/stream",
+    "resource": "streamCameras"
+  },
+  "facilities.unpairRecorder": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/recorders/:recorderId/unpair",
+    "resource": "venueCameras",
+    "invalidates": ["venueCameras", "recorderCodes"],
+    "idempotent": true
+  },
+  "facilities.updateVenueCamera": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/cameras/:cameraId",
+    "resource": "venueCameras",
+    "invalidates": ["venueCameras"],
+    "idempotent": true
+  },
+  "facilities.venueCameras": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/venues/:venueId/cameras",
+    "resource": "venueCameras"
   },
   "forms.assignForm": {
     "expose": true,
@@ -3132,6 +3341,460 @@
     "idempotent": true,
     "sensitive": true
   },
+  "commerce.wallet": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/wallet",
+    "resource": "commerce"
+  },
+  "commerce.myEntitlements": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/entitlements",
+    "resource": "commerce"
+  },
+  "commerce.savedPaymentMethods": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/payment-methods",
+    "resource": "commerce"
+  },
+  "commerce.myOrders": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/orders",
+    "resource": "commerce"
+  },
+  "commerce.order": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/orders/:id",
+    "resource": "commerce"
+  },
+  "commerce.paymentQuote": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/payment-quote",
+    "resource": "commerce"
+  },
+  "commerce.myCases": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/cases",
+    "resource": "commerce"
+  },
+  "commerce.resolutionCase": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/cases/:id",
+    "resource": "commerce"
+  },
+  "commerce.adminOrders": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/orders",
+    "resource": "commerce"
+  },
+  "commerce.adminProducts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/products",
+    "resource": "commerce"
+  },
+  "commerce.adminPayers": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/payers",
+    "resource": "commerce"
+  },
+  "commerce.adminRefunds": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/refunds",
+    "resource": "commerce"
+  },
+  "commerce.adminReturns": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/returns",
+    "resource": "commerce"
+  },
+  "commerce.adminDisputes": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/disputes",
+    "resource": "commerce"
+  },
+  "commerce.adminCases": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/cases",
+    "resource": "commerce"
+  },
+  "commerce.adminAssignees": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/assignees",
+    "resource": "commerce"
+  },
+  "commerce.adminWallets": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/wallets",
+    "resource": "commerce"
+  },
+  "commerce.adminWalletActivity": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/wallet-activity",
+    "resource": "commerce"
+  },
+  "commerce.adminWallet": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/wallets/:payerUserId",
+    "resource": "commerce"
+  },
+  "commerce.adminLedgerSummary": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/ledger/summary",
+    "resource": "commerce"
+  },
+  "commerce.adminDiscounts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/discounts",
+    "resource": "commerce"
+  },
+  "commerce.adminPaymentPlans": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/payment-plans",
+    "resource": "commerce"
+  },
+  "commerce.adminDunning": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/dunning",
+    "resource": "commerce"
+  },
+  "commerce.commerceSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/settings",
+    "resource": "commerce"
+  },
+  "commerce.creditForecast": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/credit-forecast",
+    "resource": "commerce"
+  },
+  "scheduling.sessionBookings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/events/:id/bookings",
+    "resource": "commerce"
+  },
+  "scheduling.sessionBookingQuote": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/events/:id/bookings/quote",
+    "resource": "commerce"
+  },
+  "scheduling.sessionWaitlist": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/events/:id/waitlist",
+    "resource": "commerce"
+  },
+  "commerce.membershipPauseSuggestion": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/memberships/:id/pause-suggestion",
+    "resource": "commerce"
+  },
+  "commerce.sessionReport": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/reports/sessions",
+    "resource": "commerce"
+  },
+  "commerce.fxRates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/fx/rates",
+    "resource": "commerce"
+  },
+  "commerce.membershipRecommendation": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/memberships/:id/recommendation",
+    "resource": "commerce"
+  },
+  "commerce.invoicingSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/invoicing",
+    "resource": "commerce"
+  },
+  "commerce.zatcaPreview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/zatca/preview",
+    "resource": "commerce"
+  },
+  "commerce.vatStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/vat-status",
+    "resource": "commerce"
+  },
+  "commerce.financeAlerts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/finance-alerts",
+    "resource": "commerce"
+  },
+  "commerce.invoicePaymentsList": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/invoices/:id/payments",
+    "resource": "commerce"
+  },
+  "commerce.deskSavedCards": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/orders/:id/saved-cards",
+    "resource": "commerce"
+  },
+  "scheduling.sessionFillForecast": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/scheduling/admin/fill-forecast",
+    "resource": "commerce"
+  },
+  "commerce.packCatalogue": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/packs",
+    "resource": "commerce"
+  },
+  "commerce.myExtras": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/extras/mine",
+    "resource": "commerce"
+  },
+  "commerce.listExtraAuthorizations": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/extras/authorizations",
+    "resource": "commerce"
+  },
+  "commerce.listPricingOffers": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/pricing/offers",
+    "resource": "commerce"
+  },
+  "commerce.listPriceVersions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/pricing/versions",
+    "resource": "commerce"
+  },
+  "commerce.listCreditRules": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/pricing/credit-rules",
+    "resource": "commerce"
+  },
+  "commerce.listPolicyVersions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/pricing/policies",
+    "resource": "commerce"
+  },
+  "commerce.listEntitlementPlayers": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/entitlements/players",
+    "resource": "commerce"
+  },
+  "commerce.playerEntitlements": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/entitlements/players/:athleteId",
+    "resource": "commerce"
+  },
+  "commerce.deferredRevenueSummary": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/entitlements/deferred",
+    "resource": "commerce"
+  },
+  "commerce.listExtras": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/extras",
+    "resource": "commerce"
+  },
+  "commerce.listEntitlementExceptions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/exceptions",
+    "resource": "commerce"
+  },
+  "commerce.zatcaSubmissions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/zatca/submissions",
+    "resource": "commerce"
+  },
+  "tenancy.adminStaff": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/staff",
+    "resource": "staff"
+  },
+  "commerce.adminInvoices": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/invoices",
+    "resource": "invoices"
+  },
+  "commerce.familyInvoice": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/family/invoices/:id",
+    "resource": "invoices"
+  },
+  "tenancy.adminSeasons": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/seasons",
+    "resource": "seasons"
+  },
+  "tenancy.adminSeason": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/seasons/:id",
+    "resource": "seasons"
+  },
+  "tenancy.createSeason": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/seasons",
+    "resource": "seasons",
+    "invalidates": ["seasons"],
+    "idempotent": true
+  },
+  "tenancy.updateSeasonStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/seasons/:seasonId/status",
+    "resource": "seasons",
+    "invalidates": ["seasons"],
+    "idempotent": true
+  },
+  "tenancy.adminSports": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/sports",
+    "resource": "sports"
+  },
+  "notifications.announcements": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/announcements",
+    "resource": "announcements"
+  },
+  "tenancy.accountAcademies": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/account/academies",
+    "resource": "academies"
+  },
+  "tenancy.businessEntities": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/account/entities",
+    "resource": "businessEntities"
+  },
+  "tenancy.createBusinessEntity": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/account/entities",
+    "resource": "businessEntities",
+    "invalidates": ["businessEntities"],
+    "idempotent": true
+  },
   "workforce.insightToday": {
     "expose": true,
     "auth": true,
@@ -3147,5 +3810,5754 @@
     "path": "/workforce/insight/period",
     "resource": "workforceBoard",
     "permission": "workforce.view"
+  },
+  "support.supportSession": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/session",
+    "resource": "support"
+  },
+  "support.listGrants": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/grants",
+    "resource": "support"
+  },
+  "support.grantActivity": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/grants/:id/activity",
+    "resource": "support"
+  },
+  "support.help": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/help",
+    "resource": "support"
+  },
+  "support.listTickets": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/tickets",
+    "resource": "support"
+  },
+  "support.getTicket": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/tickets/:id",
+    "resource": "support"
+  },
+  "support.apiKeyRequests": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/api-keys/:keyId/requests",
+    "resource": "support"
+  },
+  "support.supportRouting": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/routing",
+    "resource": "support"
+  },
+  "support.intercomIdentity": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/intercom/identity",
+    "resource": "support"
+  },
+  "support.supportChatIdentity": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/chat/identity",
+    "resource": "support"
+  },
+  "support.operatorTenants": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/tenants",
+    "resource": "support"
+  },
+  "support.operatorSubscriptions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/subscriptions",
+    "resource": "support"
+  },
+  "support.operatorGrowth": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/growth",
+    "resource": "support"
+  },
+  "support.operatorPayments": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/payments",
+    "resource": "support"
+  },
+  "support.operatorGrants": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/grants",
+    "resource": "support"
+  },
+  "support.operatorTenant": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/tenants/:id",
+    "resource": "support"
+  },
+  "support.operatorLeads": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/leads",
+    "resource": "support"
+  },
+  "support.operatorFlags": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/flags",
+    "resource": "support"
+  },
+  "support.operatorAnnouncement": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/announcement",
+    "resource": "support"
+  },
+  "support.operatorHealthHistory": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/health/history",
+    "resource": "support"
+  },
+  "support.operatorHealth": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/health",
+    "resource": "support"
+  },
+  "support.operatorUserFlags": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/users/:userId/flags",
+    "resource": "support"
+  },
+  "support.createTicket": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/support/tickets",
+    "resource": "support",
+    "invalidates": ["support"],
+    "idempotent": true
+  },
+  "support.postTicketMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/support/tickets/:id/messages",
+    "resource": "support",
+    "invalidates": ["support"],
+    "idempotent": true
+  },
+  "support.sendRequestedFile": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/support/tickets/:id/file-requests/:requestId/send",
+    "resource": "support",
+    "invalidates": ["support"],
+    "idempotent": true
+  },
+  "support.resolveCountryReview": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/support/operator/tenants/:id/billing-review",
+    "resource": "support",
+    "invalidates": ["support", "opsTrail"],
+    "idempotent": true
+  },
+  "support.setGlobalFlag": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/support/operator/flags",
+    "resource": "support",
+    "invalidates": ["support", "opsTrail"],
+    "idempotent": true
+  },
+  "support.setAnnouncement": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/support/operator/announcement",
+    "resource": "support",
+    "invalidates": ["support", "opsTrail"],
+    "idempotent": true
+  },
+  "support.setUserFlag": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/support/operator/users/:userId/flags",
+    "resource": "support",
+    "invalidates": ["support", "opsTrail"],
+    "idempotent": true
+  },
+  "safety.familySafety": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/family",
+    "resource": "safety"
+  },
+  "safety.pickupOverview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/pickup-overview/:athleteId",
+    "resource": "safety"
+  },
+  "safety.sessionTracker": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/tracker/:athleteId",
+    "resource": "safety"
+  },
+  "safety.consentCenter": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/consents/:athleteId",
+    "resource": "safety"
+  },
+  "safety.accessLog": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/access-log/:athleteId",
+    "resource": "safety"
+  },
+  "medical.medicalCardPrompts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/medical/card-prompts",
+    "resource": "safety",
+    "sensitive": true
+  },
+  "safety.pickupPersonPhoto": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/sessions/:eventId/pickup-photo/:authorisationId",
+    "resource": "safety",
+    "sensitive": true
+  },
+  "safety.incidents": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/incidents",
+    "resource": "safety",
+    "sensitive": true
+  },
+  "safety.incident": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/incidents/:id",
+    "resource": "safety",
+    "sensitive": true
+  },
+  "safety.incidentAttachmentUrl": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/incidents/:incidentId/attachments/:fileId",
+    "resource": "safety",
+    "sensitive": true
+  },
+  "safety.myEmergencyAlerts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/alerts/mine",
+    "resource": "safety"
+  },
+  "safety.sessionSafety": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/sessions/:eventId",
+    "resource": "safety"
+  },
+  "safety.safetyAthleteName": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/athletes/:athleteId/name",
+    "resource": "safety"
+  },
+  "safety.emergencyBroadcast": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/emergency-broadcasts/:id",
+    "resource": "safety"
+  },
+  "safety.safeguardingCases": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/safeguarding/cases",
+    "resource": "safety",
+    "sensitive": true
+  },
+  "safety.safeguardingCase": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/safeguarding/cases/:id",
+    "resource": "safety",
+    "sensitive": true
+  },
+  "safety.credentialBoard": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/credentials",
+    "resource": "safety"
+  },
+  "safety.safetySettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/settings",
+    "resource": "safety"
+  },
+  "safety.consentReport": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/admin/consents",
+    "resource": "safety"
+  },
+  "safety.familyConsentStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/family-consent",
+    "resource": "safety"
+  },
+  "safety.familyConsentReport": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/admin/family-consents",
+    "resource": "safety"
+  },
+  "safety.adminAccessLog": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/admin/access-log",
+    "resource": "safety"
+  },
+  "safety.adminIncidents": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/admin/incidents",
+    "resource": "safety",
+    "sensitive": true
+  },
+  "safety.adminIncidentReporting": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/admin/incidents/reporting",
+    "resource": "safety"
+  },
+  "safety.emergencyCandidates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/emergency-candidates",
+    "resource": "safety"
+  },
+  "safety.emergencyBroadcasts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/emergency-broadcasts",
+    "resource": "safety"
+  },
+  "safety.savePickupPerson": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/safety/pickup-people",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.revokePickupPerson": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/pickup-people/:id/revoke",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.issuePickupCode": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/safety/pickup-codes",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.cancelPickupCode": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/pickup-codes/cancel",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.setConsent": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/consents/:athleteId",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "medical.updateMedicalCard": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/medical/cards/:athleteId",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "medical.postponeMedicalCardPrompt": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/medical/card-prompts/:athleteId/later",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.signOffIncident": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/incidents/:incidentId/sign-off",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.acknowledgeEmergency": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/alerts/:broadcastId/ack",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.advanceSession": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/safety/sessions/:eventId/stage",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.verifyPickup": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/safety/pickup-verify",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.reportIncident": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/safety/incidents",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.advanceRtp": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/incidents/:incidentId/rtp",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.raiseConcern": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/safety/concerns",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.updateSafeguardingCase": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/safety/safeguarding/cases/:caseId",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.saveCredential": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/safety/credentials",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.saveRatioRules": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/settings/ratio",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.savePickupPolicy": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/settings/pickup",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.saveAutonomyPolicy": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/settings/autonomy",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.recordRtpClearance": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/incidents/:incidentId/clearance",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.sendEmergencyBroadcast": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/safety/emergency-broadcasts",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.closeEmergencyBroadcast": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/emergency-broadcasts/:id/close",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.confirmEmergencyReached": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/emergency-broadcasts/:id/reached",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.resendEmergencyBroadcast": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/emergency-broadcasts/:id/resend",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.discardEmergencyBroadcast": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/emergency-broadcasts/:id/discard",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "reports.reportCatalog": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/catalog",
+    "resource": "reports"
+  },
+  "reports.attendanceAnalytics": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/attendance",
+    "resource": "reports"
+  },
+  "reports.termReviewAthletes": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/term-review/athletes",
+    "resource": "reports"
+  },
+  "reports.savedReports": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/saved",
+    "resource": "reports"
+  },
+  "reports.reportSchedules": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/schedules",
+    "resource": "reports"
+  },
+  "reports.reportRecipients": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/recipients",
+    "resource": "reports"
+  },
+  "reports.ownerSnapshot": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/snapshot",
+    "resource": "reports"
+  },
+  "reports.analyticsOverview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/analytics/overview",
+    "resource": "reports"
+  },
+  "reports.attendanceStats": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/analytics/attendance",
+    "resource": "reports"
+  },
+  "reports.financeStats": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/analytics/finance",
+    "resource": "reports"
+  },
+  "reports.enrollmentStats": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/analytics/enrollment",
+    "resource": "reports"
+  },
+  "reports.engagementStats": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/analytics/engagement",
+    "resource": "reports"
+  },
+  "frontdesk.frontDeskToday": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/today",
+    "resource": "reports"
+  },
+  "reports.saveReport": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/reports/saved",
+    "resource": "reports",
+    "invalidates": ["reports"],
+    "idempotent": true
+  },
+  "reports.removeSavedReport": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/reports/saved/:id",
+    "resource": "reports",
+    "invalidates": ["reports"],
+    "idempotent": true
+  },
+  "reports.saveReportSchedule": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/reports/schedules",
+    "resource": "reports",
+    "invalidates": ["reports"],
+    "idempotent": true
+  },
+  "marketing.marketingOverview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/overview",
+    "resource": "marketing"
+  },
+  "marketing.campaigns": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/campaigns",
+    "resource": "marketing"
+  },
+  "marketing.campaign": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/campaigns/:campaignId",
+    "resource": "marketing"
+  },
+  "marketing.audiences": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/audiences",
+    "resource": "marketing"
+  },
+  "marketing.audienceOptions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/audience-options",
+    "resource": "marketing"
+  },
+  "marketing.marketingTemplates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/templates",
+    "resource": "marketing"
+  },
+  "marketing.automations": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/automations",
+    "resource": "marketing"
+  },
+  "marketing.marketingReport": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/reports",
+    "resource": "marketing"
+  },
+  "marketing.marketingSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/settings",
+    "resource": "marketing"
+  },
+  "marketing.marketingConsentLedger": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/consent",
+    "resource": "marketing",
+    "sensitive": true
+  },
+  "marketing.personMarketingConsent": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/consent/:userId",
+    "resource": "marketing",
+    "sensitive": true
+  },
+  "marketing.myMarketingConsent": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/me/marketing-consent",
+    "resource": "marketing",
+    "sensitive": true
+  },
+  "notifications.smsProviderConfig": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/admin/providers/sms",
+    "resource": "marketing"
+  },
+  "marketing.referrals": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/referrals",
+    "resource": "marketing"
+  },
+  "marketing.myReferral": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/me/referral",
+    "resource": "marketing"
+  },
+  "marketing.inAppCampaigns": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/in-app",
+    "resource": "marketing"
+  },
+  "marketing.myInAppMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/me/marketing/in-app",
+    "resource": "marketing",
+    "sensitive": true
+  },
+  "marketing.siteEditor": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site",
+    "resource": "marketing"
+  },
+  "marketing.contactImports": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/imports",
+    "resource": "marketing"
+  },
+  "marketing.shortLinks": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/short-links",
+    "resource": "marketing"
+  },
+  "marketing.createCampaign": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/campaigns",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.updateCampaign": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/campaigns/:campaignId",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.scheduleCampaign": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/campaigns/:campaignId/schedule",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.approveCampaign": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/campaigns/:campaignId/approve",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.cancelCampaign": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/campaigns/:campaignId/cancel",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.testSendCampaign": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/campaigns/:campaignId/test-send",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.createAudience": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/audiences",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.updateAudience": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/audiences/:audienceId",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.createMarketingTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/templates",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.updateMarketingTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/templates/:templateId",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.createAutomation": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/automations",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.updateAutomation": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/automations/:automationId",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.setAutomationStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/automations/:automationId/status",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.saveSite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.publishSite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/publish",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.updateMarketingSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/settings",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.recordMarketingConsent": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/consent",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.setMyMarketingConsent": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/me/marketing-consent",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "notifications.updateSmsProviderConfig": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/notifications/admin/providers/sms",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "notifications.setSmsProviderCredentials": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/notifications/admin/providers/sms/credentials",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "notifications.verifySmsProviderConfig": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/admin/providers/sms/verify",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.applyReferralReward": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/referrals/:referralId/reward",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.recordInAppEvent": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/me/marketing/in-app/:sendId/events",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.importContacts": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/imports",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.createShortLink": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/short-links",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.revokeShortLink": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/short-links/:linkId/revoke",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "tenancy.sandboxStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/sandbox",
+    "resource": "academyAdmin"
+  },
+  "identity.listApiKeys": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/identity/api-keys",
+    "resource": "academyAdmin"
+  },
+  "tenancy.customDomains": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/domains",
+    "resource": "academyAdmin"
+  },
+  "tenancy.domainConnectOffer": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/domains/:domainId/connect",
+    "resource": "academyAdmin"
+  },
+  "identity.revokeApiKey": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/identity/api-keys/:keyId/revoke",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "identity.rotateApiKey": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/identity/api-keys/:keyId/rotate",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "tenancy.addCustomDomain": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/domains",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "tenancy.verifyCustomDomain": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/domains/:domainId/verify",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "tenancy.emailDomainSteps": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/domains/:domainId/email-steps",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "tenancy.removeCustomDomain": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/tenancy/domains/:domainId",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "people.athleteDataExport": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/athletes/:id/data-export",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "finance.financeSetup": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/setup",
+    "resource": "finance"
+  },
+  "finance.expenses": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/expenses",
+    "resource": "finance"
+  },
+  "finance.recurringExpenses": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/recurring",
+    "resource": "finance"
+  },
+  "finance.payProfiles": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/pay-profiles",
+    "resource": "finance"
+  },
+  "finance.payrollPreview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/payroll/preview",
+    "resource": "finance"
+  },
+  "finance.payRuns": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/pay-runs",
+    "resource": "finance"
+  },
+  "finance.payRun": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/pay-runs/:id",
+    "resource": "finance"
+  },
+  "finance.financeOverview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/overview",
+    "resource": "finance"
+  },
+  "finance.budgets": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/budgets",
+    "resource": "finance"
+  },
+  "finance.staffFile": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/staff/:staffId/file",
+    "resource": "finance"
+  },
+  "finance.saveBudget": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/budgets",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.submitExpense": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/expenses",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.decideExpenses": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/expenses/decide",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.payExpenses": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/expenses/pay",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.saveVendor": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/vendors",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.saveCategory": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/categories",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.saveRecurringExpense": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/recurring",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.savePayProfile": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/pay-profiles",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.preparePayRun": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/pay-runs",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.adjustPayRun": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/pay-runs/:id/adjustments",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.approvePayRun": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/finance/pay-runs/:id/approve",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.markPayRunPaid": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/finance/pay-runs/:id/paid",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.saveStaffDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/staff/:staffId/documents",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.saveStaffExperience": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/staff/:staffId/experience",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.saveStaffBenefit": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/staff/:staffId/benefits",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.saveStaffAchievement": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/staff/:staffId/achievements",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.archiveStaffFileEntry": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/finance/staff/:staffId/file/:section/:entryId/archive",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "development.testBattery": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/teams/:teamId/battery",
+    "resource": "development"
+  },
+  "development.testSessions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/test-sessions",
+    "resource": "development"
+  },
+  "development.testSession": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/test-sessions/:id",
+    "resource": "development"
+  },
+  "development.teamTestBoard": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/teams/:teamId/test-board",
+    "resource": "development"
+  },
+  "development.athletePerformance": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/athletes/:athleteId/performance",
+    "resource": "development"
+  },
+  "development.athleteAssessments": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/athletes/:athleteId/assessments",
+    "resource": "development"
+  },
+  "development.developmentOverview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/overview",
+    "resource": "development"
+  },
+  "development.normTable": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/norms/:testKey",
+    "resource": "development"
+  },
+  "development.pbSuggestions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/suggestions",
+    "resource": "development"
+  },
+  "development.pathways": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/pathways",
+    "resource": "development"
+  },
+  "development.pathwayBoard": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/pathways/:id/board",
+    "resource": "development"
+  },
+  "development.scoutingOverview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/scouting",
+    "resource": "development"
+  },
+  "development.scoutingNotes": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/scouting/notes",
+    "resource": "development"
+  },
+  "development.awardTemplates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/award-templates",
+    "resource": "development"
+  },
+  "development.awards": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/awards",
+    "resource": "development"
+  },
+  "development.gradings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/gradings",
+    "resource": "development"
+  },
+  "development.grading": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/gradings/:id",
+    "resource": "development"
+  },
+  "development.gradingReadiness": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/teams/:teamId/grading-readiness",
+    "resource": "development"
+  },
+  "development.athleteGradings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/athletes/:athleteId/gradings",
+    "resource": "development"
+  },
+  "development.saveNormTable": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/norms/:testKey",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.recordTestResults": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/test-results",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.decidePbSuggestion": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/suggestions/:suggestionId/decision",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.savePathway": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/pathways",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.recommendForPromotion": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/pathways/:pathwayId/recommendations",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.promoteAthlete": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/pathways/:pathwayId/promotions",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.addScoutingNote": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/scouting/notes",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.saveProspect": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/scouting/prospects",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.saveWatchList": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/scouting/watch-lists",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.setWatchListEntry": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/scouting/watch-lists/:watchListId/entries",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.inviteProspectToTrial": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/scouting/prospects/:prospectId/invite",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.saveAwardTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/award-templates",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.issueAward": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/awards",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.revokeAward": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/awards/:awardId/revoke",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.createGrading": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/gradings",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.updateGrading": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/gradings/:id",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.recordGradingResult": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/gradings/:id/candidates/:candidateId/result",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.completeGrading": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/gradings/:id/complete",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.cancelGrading": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/gradings/:id/cancel",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "documents.documentQueue": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/documents/queue",
+    "resource": "documents"
+  },
+  "documents.myDocuments": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/documents/mine",
+    "resource": "documents"
+  },
+  "documents.documentTemplates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/documents/templates",
+    "resource": "documents"
+  },
+  "documents.documentTemplateVersions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/documents/templates/:id/versions",
+    "resource": "documents"
+  },
+  "documents.signatureRequests": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/documents/signature-requests",
+    "resource": "documents"
+  },
+  "documents.signatureRequest": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/documents/signature-requests/:id",
+    "resource": "documents"
+  },
+  "documents.rejectDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/documents/:documentId/reject",
+    "resource": "documents",
+    "invalidates": ["documents"],
+    "idempotent": true
+  },
+  "people.replaceDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/documents/:documentId/replace",
+    "resource": "documents",
+    "invalidates": ["documents"],
+    "idempotent": true
+  },
+  "documents.runExpiryReminders": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/documents/reminders/run",
+    "resource": "documents",
+    "invalidates": ["documents"],
+    "idempotent": true
+  },
+  "documents.saveDocumentTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/documents/templates",
+    "resource": "documents",
+    "invalidates": ["documents"],
+    "idempotent": true
+  },
+  "documents.sendForSignature": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/documents/signature-requests",
+    "resource": "documents",
+    "invalidates": ["documents"],
+    "idempotent": true
+  },
+  "documents.signDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/documents/signature-requests/:requestId/sign",
+    "resource": "documents",
+    "invalidates": ["documents"],
+    "idempotent": true
+  },
+  "documents.declineSignature": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/documents/signature-requests/:requestId/decline",
+    "resource": "documents",
+    "invalidates": ["documents"],
+    "idempotent": true
+  },
+  "documents.cancelSignatureRequest": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/documents/signature-requests/:requestId/cancel",
+    "resource": "documents",
+    "invalidates": ["documents"],
+    "idempotent": true
+  },
+  "wearables.footbarStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/wearables/footbar/status/:athleteId",
+    "resource": "wearables"
+  },
+  "wearables.wearableSessions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/wearables/sessions",
+    "resource": "wearables"
+  },
+  "wearables.wearableSession": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/wearables/sessions/:id",
+    "resource": "wearables"
+  },
+  "development.wearableSuggestions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/wearable-suggestions",
+    "resource": "wearables"
+  },
+  "wearables.footbarIntegration": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/wearables/footbar-integration",
+    "resource": "wearables"
+  },
+  "wearables.connectFootbar": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/wearables/footbar/connect",
+    "resource": "wearables",
+    "invalidates": ["wearables"],
+    "idempotent": true
+  },
+  "wearables.confirmFootbarConnect": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/wearables/footbar/confirm",
+    "resource": "wearables",
+    "invalidates": ["wearables"],
+    "idempotent": true
+  },
+  "wearables.disconnectFootbar": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/wearables/footbar/disconnect",
+    "resource": "wearables",
+    "invalidates": ["wearables"],
+    "idempotent": true
+  },
+  "wearables.fetchEpts": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/wearables/epts/fetch",
+    "resource": "wearables",
+    "invalidates": ["wearables"],
+    "idempotent": true
+  },
+  "tenancy.myOrganizations": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/me/organizations",
+    "resource": "organizations"
+  },
+  "tenancy.organizationHome": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/organizations/:id/home",
+    "resource": "organizations"
+  },
+  "tenancy.organizationMembersList": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/organizations/:id/members",
+    "resource": "organizations"
+  },
+  "people.heldInviteCount": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/invites/held-count",
+    "resource": "heldInvites"
+  },
+  "audit.auditSummary": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/audit/summary",
+    "resource": "audit"
+  },
+  "audit.revealAuditEvent": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/audit/reveal",
+    "resource": "audit",
+    "invalidates": ["audit"],
+    "idempotent": true
+  },
+  "iam.listCustomRoles": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/iam/custom-roles",
+    "resource": "access"
+  },
+  "iam.createCustomRole": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/iam/custom-roles",
+    "resource": "access",
+    "invalidates": ["access", "me"],
+    "idempotent": true
+  },
+  "iam.updateCustomRole": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/iam/custom-roles/:id",
+    "resource": "access",
+    "invalidates": ["access", "me"],
+    "idempotent": true
+  },
+  "iam.updateGrant": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/iam/grants/:id",
+    "resource": "access",
+    "invalidates": ["access", "me"],
+    "idempotent": true
+  },
+  "settings.scopes": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/settings/scopes",
+    "resource": "settings-fw"
+  },
+  "marketing.siteOfferChoices": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/offers",
+    "resource": "marketing"
+  },
+  "marketing.siteTeams": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/teams",
+    "resource": "marketing"
+  },
+  "identity.mySessionLock": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/identity/me/session-lock",
+    "resource": "session-lock"
+  },
+  "identity.lockMySession": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/identity/me/session-lock",
+    "resource": "session-lock",
+    "invalidates": ["session-lock"],
+    "idempotent": true
+  },
+  "identity.passkeyStepUpVerify": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/identity/me/step-up/passkey/verify",
+    "resource": "me",
+    "invalidates": ["me"],
+    "idempotent": true
+  },
+  "video_analysis.skillTeams": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/skills/teams",
+    "resource": "skills"
+  },
+  "video_analysis.teamSkillChallenges": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/skills/teams/:teamId/challenges",
+    "resource": "skills"
+  },
+  "video_analysis.skillChallenge": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/skills/challenges/:id",
+    "resource": "skills"
+  },
+  "video_analysis.createSkillChallenge": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/skills/challenges",
+    "resource": "skills",
+    "invalidates": ["skills"],
+    "idempotent": true
+  },
+  "video_analysis.closeSkillChallenge": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/skills/challenges/:id/close",
+    "resource": "skills",
+    "invalidates": ["skills"],
+    "idempotent": true
+  },
+  "video_analysis.startSkillAttempt": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/skills/challenges/:id/attempts",
+    "resource": "skills",
+    "invalidates": ["skills"],
+    "idempotent": true
+  },
+  "video_analysis.reviewSkillAttempt": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/skills/attempts/:id/review",
+    "resource": "skills",
+    "invalidates": ["skills"],
+    "idempotent": true
+  },
+  "video_analysis.deleteSkillAttempt": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/video/skills/attempts/:id",
+    "resource": "skills",
+    "invalidates": ["skills"],
+    "idempotent": true
+  },
+  "video_analysis.trialVideoSlot": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/trials/slots/:slotId",
+    "resource": "trial-video"
+  },
+  "video_analysis.trialistVideo": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/trials/trialist",
+    "resource": "trial-video"
+  },
+  "video_analysis.trialVideoSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/trials/settings",
+    "resource": "trial-video"
+  },
+  "video_analysis.createTrialVideo": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/trials/slots/:slotId/session",
+    "resource": "trial-video",
+    "invalidates": ["trial-video", "trials", "audit"],
+    "idempotent": true
+  },
+  "video_analysis.setTrialTrack": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/video/trials/sessions/:id/tracks/:trackId",
+    "resource": "trial-video",
+    "invalidates": ["trial-video", "trials", "audit"],
+    "idempotent": true
+  },
+  "video_analysis.assessTrialVideo": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/trials/sessions/:id/assess",
+    "resource": "trial-video",
+    "invalidates": ["trial-video", "trials", "audit"],
+    "idempotent": true
+  },
+  "video_analysis.deleteTrialVideo": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/video/trials/sessions/:id",
+    "resource": "trial-video",
+    "invalidates": ["trial-video", "trials", "audit"],
+    "idempotent": true
+  },
+  "video_analysis.saveTrialVideoSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/video/trials/settings",
+    "resource": "trial-video",
+    "invalidates": ["trial-video", "trials", "audit"],
+    "idempotent": true
+  },
+  "video_analysis.myVideoJobs": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/jobs",
+    "resource": "video"
+  },
+  "video_analysis.videoMatches": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/matches",
+    "resource": "video"
+  },
+  "video_analysis.videoMatch": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/matches/:id",
+    "resource": "video"
+  },
+  "video_analysis.matchIdentities": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/matches/:id/identities",
+    "resource": "video"
+  },
+  "support.operatorVideoRuns": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/video/runs",
+    "resource": "video"
+  },
+  "video_analysis.videoEvents": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/matches/:id/events",
+    "resource": "video"
+  },
+  "video_analysis.videoSummary": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/fixtures/:fixtureId/summary",
+    "resource": "video"
+  },
+  "video_analysis.matchCalibration": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/matches/:id/calibration",
+    "resource": "video"
+  },
+  "video_analysis.matchMoment": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/matches/:id/moment",
+    "resource": "video"
+  },
+  "video_analysis.createVideoMatch": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.setTrackIdentity": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/video/matches/:id/identities/:trackId",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.approveMatch": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches/:id/approve",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.retryMatchAnalysis": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches/:id/retry",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.cancelMatchAnalysis": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches/:id/cancel",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.addVideoEvent": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches/:id/events",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.updateVideoEvent": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/video/matches/:id/events/:eventId",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.removeVideoEvent": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/video/matches/:id/events/:eventId",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.restoreVideoEvent": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches/:id/events/:eventId/restore",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.deleteVideoMatch": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/video/matches/:id",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.setMatchCalibration": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/video/matches/:id/calibration",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.openMomentInStudio": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches/:id/moment/board",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "notifications.notifications": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications",
+    "resource": "notifications"
+  },
+  "notifications.notificationCounts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/counts",
+    "resource": "notifications"
+  },
+  "notifications.notificationPreferences": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/preferences",
+    "resource": "notifications"
+  },
+  "notifications.adminNotificationSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/admin/settings",
+    "resource": "notifications"
+  },
+  "notifications.templateCopy": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/admin/templates/:key/:locale",
+    "resource": "notifications"
+  },
+  "notifications.emailBrandingPreview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/admin/email-branding/preview",
+    "resource": "notifications"
+  },
+  "notifications.adminAudienceOptions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/admin/audience/options",
+    "resource": "notifications"
+  },
+  "notifications.adminDeliveryLog": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/admin/deliveries",
+    "resource": "notifications"
+  },
+  "notifications.retryBackgroundJob": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/jobs/:id/retry",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.discardBackgroundJob": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/jobs/:id/discard",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.actOnNotification": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/:id/act",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.updateNotificationPreferences": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/notifications/preferences",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.registerPushDevice": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/push-devices",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.updateNotificationDefaults": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/notifications/admin/settings",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.sendAnnouncement": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/admin/announcements",
+    "resource": "notifications",
+    "invalidates": ["notifications", "announcements"],
+    "idempotent": true
+  },
+  "notifications.retryDelivery": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/admin/deliveries/:id/retry",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.testNotificationChannel": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/admin/test-send",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.saveTemplateCopy": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/notifications/admin/templates/:key/:locale",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "messaging.messageContacts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/messages/contacts",
+    "resource": "messages"
+  },
+  "messaging.searchMessages": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/messages/search",
+    "resource": "messages"
+  },
+  "messaging.startThread": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/messages/threads",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.sendBroadcast": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/messages/broadcasts",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.startGroup": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/messages/groups",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.sendMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/messages/threads/:threadId/messages",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.replyPrivately": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/messages/threads/:threadId/reply-privately",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.hideMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/messages/:messageId/hide",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.muteThread": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/messages/threads/:threadId/mute",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.reactToMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/messages/:messageId/reactions",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.editMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/messages/:messageId",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.pinThread": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/messages/threads/:threadId/pin",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.archiveThread": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/messages/threads/:threadId/archive",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.reportMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/messages/:messageId/report",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "tenancy.tenantTheme": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/theme",
+    "resource": "theming"
+  },
+  "identity.myAppearance": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/identity/me/appearance",
+    "resource": "theming"
+  },
+  "tenancy.themeDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/theme/draft",
+    "resource": "theming"
+  },
+  "tenancy.saveTenantTheme": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/tenancy/theme",
+    "resource": "theming",
+    "invalidates": ["theming", "tenantContext"],
+    "idempotent": true
+  },
+  "identity.saveMyAppearance": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/identity/me/appearance",
+    "resource": "theming",
+    "invalidates": ["theming"],
+    "idempotent": true
+  },
+  "tenancy.stageThemeDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/tenancy/theme/draft",
+    "resource": "theming",
+    "invalidates": ["theming"],
+    "idempotent": true
+  },
+  "tenancy.discardThemeDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/tenancy/theme/draft",
+    "resource": "theming",
+    "invalidates": ["theming"],
+    "idempotent": true
+  },
+  "activity.resolveRecordRef": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/records/refs/:displayId",
+    "resource": "records"
+  },
+  "activity.recordQrTokens": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/records/qr-tokens",
+    "resource": "records"
+  },
+  "activity.issueRecordQr": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/records/qr-tokens",
+    "resource": "records",
+    "invalidates": ["records"],
+    "idempotent": true
+  },
+  "activity.revokeRecordQr": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/records/qr-tokens/:id/revoke",
+    "resource": "records",
+    "invalidates": ["records"],
+    "idempotent": true
+  },
+  "activity.addComment": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/activity/records/:entityType/:entityId/comments",
+    "resource": "activity",
+    "invalidates": ["activity", "audit"],
+    "idempotent": true
+  },
+  "activity.editComment": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/activity/comments/:id",
+    "resource": "activity",
+    "invalidates": ["activity", "audit"],
+    "idempotent": true
+  },
+  "activity.setCommentState": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/activity/comments/:id/state",
+    "resource": "activity",
+    "invalidates": ["activity", "audit"],
+    "idempotent": true
+  },
+  "activity.setReaction": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/activity/comments/:id/reactions",
+    "resource": "activity",
+    "invalidates": ["activity", "audit"],
+    "idempotent": true
+  },
+  "facilities.facilities": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities",
+    "resource": "facilities"
+  },
+  "facilities.facilityBookings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/bookings",
+    "resource": "facilities"
+  },
+  "facilities.facilityDay": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/day",
+    "resource": "facilities"
+  },
+  "facilities.facilityUtilisation": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/utilisation",
+    "resource": "facilities"
+  },
+  "facilities.bookableFacilities": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/bookable",
+    "resource": "facilities"
+  },
+  "facilities.facilityAvailability": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/availability",
+    "resource": "facilities"
+  },
+  "facilities.myFacilityBookings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/my-bookings",
+    "resource": "facilities"
+  },
+  "facilities.facilityHireSeries": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/series",
+    "resource": "facilities"
+  },
+  "facilities.venues": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/venues",
+    "resource": "facilities"
+  },
+  "facilities.venueModel": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/venues/:venueId/model",
+    "resource": "facilities"
+  },
+  "facilities.venueVersions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/venues/:venueId/versions",
+    "resource": "facilities"
+  },
+  "facilities.updateFacility": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/facilities/:resourceId",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.subdivideFacility": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/:resourceId/subdivide",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.addFacilityBlock": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/blocks",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.removeFacilityBlock": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/blocks/:blockId/remove",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.setFacilitySettings": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/settings",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.createFacilityBooking": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/bookings",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.cancelFacilityBooking": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/bookings/:bookingId/cancel",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.bookFacility": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/book",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.cancelMyFacilityBooking": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/my-bookings/:bookingId/cancel",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.createFacilityHireSeries": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/series",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.skipFacilityHireOccurrence": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/series/:seriesId/occurrences/:bookingId/skip",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.cancelFacilityHireSeries": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/series/:seriesId/cancel",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.settleFacilityDeposit": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/bookings/:bookingId/deposit",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.saveVenueDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/venues/:venueId/draft",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.publishVenue": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/venues/:venueId/publish",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.restoreVenueVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/venues/:venueId/versions/:version/restore",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "frontdesk.receptionBoard": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/board",
+    "resource": "frontDesk"
+  },
+  "frontdesk.walkInLookupEndpoint": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/walk-in",
+    "resource": "frontDesk"
+  },
+  "frontdesk.stationBoard": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/station/board",
+    "resource": "frontDesk"
+  },
+  "frontdesk.visitorLog": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/visitors",
+    "resource": "frontDesk"
+  },
+  "frontdesk.dayPassVenues": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/day-pass-venues",
+    "resource": "frontDesk"
+  },
+  "frontdesk.dayPasses": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/day-passes",
+    "resource": "frontDesk"
+  },
+  "frontdesk.approvals": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/approvals",
+    "resource": "frontDesk"
+  },
+  "frontdesk.tillState": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/till",
+    "resource": "frontDesk"
+  },
+  "frontdesk.tillDay": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/till/day",
+    "resource": "frontDesk"
+  },
+  "frontdesk.tillReceipt": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/till/receipts/:movementId",
+    "resource": "frontDesk"
+  },
+  "attendance.listGates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/attendance/gates",
+    "resource": "frontDesk"
+  },
+  "frontdesk.deskCheckIn": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/front-desk/check-in",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "attendance.checkIn": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/attendance/check-in",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.checkInVisitor": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/front-desk/visitors",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.checkOutVisitor": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/front-desk/visitors/:visitorId/check-out",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.assignVisitorEscort": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/front-desk/visitors/:visitorId/escort",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.sellDayPass": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/front-desk/day-passes",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.redeemDayPass": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/front-desk/day-passes/:passId/redeem",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.openTill": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/front-desk/till/open",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.recordTillMovement": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/front-desk/till/movements",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.closeTill": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/front-desk/till/close",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.reviewTill": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/front-desk/till/:sessionId/review",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.decideApprovals": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/front-desk/approvals/decide",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "iam.staffInvites": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/iam/invites",
+    "resource": "staffAdmin"
+  },
+  "tenancy.branchStaff": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/branches/:branchId/staff",
+    "resource": "staffAdmin"
+  },
+  "iam.pendingStaffInvite": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/iam/invites/pending",
+    "resource": "staffAdmin"
+  },
+  "tenancy.upsertTeam": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/teams",
+    "resource": "staffAdmin",
+    "invalidates": ["staffAdmin"],
+    "idempotent": true
+  },
+  "tenancy.saveBranchNotes": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/branches/:branchId/notes",
+    "resource": "staffAdmin",
+    "invalidates": ["staffAdmin"],
+    "idempotent": true
+  },
+  "tenancy.setStaffPhoto": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/staff/:staffId/photo",
+    "resource": "staffAdmin",
+    "invalidates": ["staffAdmin"],
+    "idempotent": true
+  },
+  "tenancy.submitMyStaffPhoto": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/staff/me/photo",
+    "resource": "staffAdmin",
+    "invalidates": ["staffAdmin"],
+    "idempotent": true
+  },
+  "tenancy.reviewStaffPhoto": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/staff/:staffId/photo/review",
+    "resource": "staffAdmin",
+    "invalidates": ["staffAdmin"],
+    "idempotent": true
+  },
+  "tenancy.updateStaff": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/staff/:staffId",
+    "resource": "staffAdmin",
+    "invalidates": ["staffAdmin"],
+    "idempotent": true
+  },
+  "iam.revokeStaffInvite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/iam/invites/:inviteId/revoke",
+    "resource": "staffAdmin",
+    "invalidates": ["staffAdmin"],
+    "idempotent": true
+  },
+  "iam.importStaffInvites": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/iam/invites/import",
+    "resource": "staffAdmin",
+    "invalidates": ["staffAdmin", "notifications"],
+    "idempotent": true
+  },
+  "iam.acceptStaffInvite": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/iam/invites/accept",
+    "resource": "staffAdmin",
+    "invalidates": ["staffAdmin"],
+    "idempotent": true
+  },
+  "marketing.siteWordsView": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/words",
+    "resource": "websiteWords"
+  },
+  "marketing.sitePolicies": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/policies",
+    "resource": "websiteWords"
+  },
+  "marketing.sitePolicyDetail": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/policies/detail",
+    "resource": "websiteWords"
+  },
+  "marketing.siteTemplates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/templates",
+    "resource": "websiteWords"
+  },
+  "marketing.previewSiteTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/templates/preview",
+    "resource": "websiteWords"
+  },
+  "marketing.opsPolicyTemplates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-policy-templates",
+    "resource": "websiteWords"
+  },
+  "marketing.saveSiteWord": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/v2/words",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.startSitePolicy": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/policies/start",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.saveSitePolicy": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/v2/policies/draft",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.publishSitePolicy": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/policies/publish",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.discardSitePolicyDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/policies/discard",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.restoreSitePolicy": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/policies/restore",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.reviewSitePolicy": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/policies/review",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.saveSiteTerms": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/v2/trial-terms",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.useSiteTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/templates/use",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.opsPublishPolicyTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-policy-templates",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.siteCoachAsks": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/coaches/asks",
+    "resource": "websiteAsks"
+  },
+  "marketing.staffDeclarationStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/coaches/declaration",
+    "resource": "websiteAsks"
+  },
+  "marketing.myWebsiteProfile": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/me/website-profile",
+    "resource": "websiteAsks"
+  },
+  "marketing.siteQuoteAsks": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/quotes/asks",
+    "resource": "websiteAsks"
+  },
+  "marketing.myQuoteAsks": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/me/quote-asks",
+    "resource": "websiteAsks"
+  },
+  "marketing.myQuoteAsk": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/me/quote-asks/:id",
+    "resource": "websiteAsks"
+  },
+  "tenancy.academyAddOns": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/add-ons",
+    "resource": "websiteAsks"
+  },
+  "tenancy.orgHubDomains": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/organizations/:id/website-hub/domains",
+    "resource": "websiteAsks"
+  },
+  "marketing.askSiteCoaches": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/coaches/ask",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "marketing.confirmStaffDeclaration": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/coaches/declaration",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "marketing.saveMyWebsiteProfile": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/me/website-profile",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "marketing.askSiteQuote": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/quotes/asks",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "marketing.answerQuoteAsk": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/me/quote-asks/:id/answer",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "marketing.withdrawQuoteAsk": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/me/quote-asks/:id/withdraw",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "tenancy.addOrgHubDomain": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/organizations/:id/website-hub/domains",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "tenancy.verifyOrgHubDomain": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/organizations/:id/website-hub/domains/:domainId/verify",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "tenancy.removeOrgHubDomain": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/organizations/:id/website-hub/domains/:domainId",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "tenancy.setOrgHubDomainMain": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/organizations/:id/website-hub/domains/:domainId/main",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "tenancy.emailOrgHubDomainSteps": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/organizations/:id/website-hub/domains/:domainId/email-steps",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "marketing.siteEditorV2": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2",
+    "resource": "websiteEditor"
+  },
+  "marketing.siteVersions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/versions",
+    "resource": "websiteEditor"
+  },
+  "marketing.siteVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/versions/:id",
+    "resource": "websiteEditor"
+  },
+  "marketing.siteReferences": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/references",
+    "resource": "websiteEditor"
+  },
+  "marketing.unpublishSite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/unpublish",
+    "resource": "websiteEditor",
+    "invalidates": ["websiteEditor"],
+    "idempotent": true
+  },
+  "marketing.publishSiteV2": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/v2/publish",
+    "resource": "websiteEditor",
+    "invalidates": ["websiteEditor"],
+    "idempotent": true
+  },
+  "marketing.revertSite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/v2/revert",
+    "resource": "websiteEditor",
+    "invalidates": ["websiteEditor"],
+    "idempotent": true
+  },
+  "marketing.saveSiteV2": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/v2",
+    "resource": "siteAnswers",
+    "invalidates": ["siteAnswers"],
+    "idempotent": true
+  },
+  "marketing.restoreSiteVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/versions/:id/restore",
+    "resource": "siteAnswers",
+    "invalidates": ["siteAnswers"],
+    "idempotent": true
+  },
+  "marketing.attachSiteShareImage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/share-image",
+    "resource": "siteAnswers",
+    "invalidates": ["siteAnswers"],
+    "idempotent": true
+  },
+  "marketing.listSiteNews": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/news",
+    "resource": "websiteRevamp"
+  },
+  "marketing.siteNewsPost": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/news/:id",
+    "resource": "websiteRevamp"
+  },
+  "marketing.siteAssistantDrafts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/assistant/drafts",
+    "resource": "websiteRevamp"
+  },
+  "marketing.siteSchedule": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/schedule",
+    "resource": "websiteRevamp"
+  },
+  "marketing.siteFormSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/forms",
+    "resource": "websiteRevamp"
+  },
+  "marketing.siteVisibility": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/visibility",
+    "resource": "websiteRevamp"
+  },
+  "marketing.listWidgetKeys": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/widget-keys",
+    "resource": "websiteRevamp"
+  },
+  "marketing.widgetUsage": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/widget-usage",
+    "resource": "websiteRevamp"
+  },
+  "marketing.listSavedWidgets": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/widgets",
+    "resource": "websiteRevamp"
+  },
+  "marketing.listSiteImages": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/images",
+    "resource": "websiteRevamp"
+  },
+  "marketing.listSiteDownloads": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/downloads",
+    "resource": "websiteRevamp"
+  },
+  "marketing.siteCoachAnswers": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/coaches/answers",
+    "resource": "websiteRevamp"
+  },
+  "marketing.createSiteNews": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/news",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.saveSiteNews": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/v2/news/:id",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.publishSiteNews": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/news/:id/publish",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.unpublishSiteNews": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/news/:id/unpublish",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.deleteSiteNews": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/marketing/site/v2/news/:id",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.draftSiteSection": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/assistant/section-drafts",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.draftSiteTranslation": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/assistant/translation-drafts",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.placeSiteDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/assistant/drafts/:id/place",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.approveSiteDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/assistant/drafts/:id/approve",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.discardSiteDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/assistant/drafts/:id/discard",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.setSiteSchedule": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/v2/schedule",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.includeInSiteSchedule": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/schedule/include",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.cancelSiteSchedule": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/marketing/site/v2/schedule",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.restoreSiteSchedule": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/schedule/:id/restore",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.saveSiteVisibility": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/visibility",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.createWidgetKey": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/widget-keys",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.changeWidgetKeySites": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/site/widget-keys/:id/sites",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.dismissWidgetHost": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/widget-keys/:id/dismiss",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.rotateWidgetKey": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/widget-keys/:id/rotate",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.revokeWidgetKey": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/widget-keys/:id/revoke",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.approveWidgetConnect": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/widget-connect/approve",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.declineWidgetConnect": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/widget-connect/decline",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.disconnectWidgetConnection": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/widget-connections/:id/disconnect",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.createSavedWidget": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/widgets",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.saveSavedWidget": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/widgets/:id",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.deleteSavedWidget": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/marketing/site/widgets/:id",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.registerSiteImage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/images",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.updateSiteImage": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/site/v2/images/:key",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.copyLinkPicture": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/link-picture",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.registerSiteDownload": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/downloads",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "competition.siteResultTeams": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/competition/site/teams",
+    "resource": "websiteResults"
+  },
+  "competition.teamSite": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/competition/teams/:teamId/site",
+    "resource": "websiteResults"
+  },
+  "competition.saveTeamSite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/competition/teams/:teamId/site",
+    "resource": "websiteResults",
+    "invalidates": ["websiteResults"],
+    "idempotent": true
+  },
+  "tenancy.orgSiteHub": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/organizations/:id/website-hub",
+    "resource": "orgSiteHub"
+  },
+  "tenancy.saveOrgSiteHub": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/organizations/:id/website-hub",
+    "resource": "orgSiteHub",
+    "invalidates": ["orgSiteHub"],
+    "idempotent": true
+  },
+  "marketing.opsSiteWords": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-words",
+    "resource": "ops-website"
+  },
+  "marketing.opsSiteWordsDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-words/draft",
+    "resource": "ops-website"
+  },
+  "marketing.opsSiteWordVersions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-words/versions",
+    "resource": "ops-website"
+  },
+  "marketing.opsSiteTemplates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-templates",
+    "resource": "ops-website"
+  },
+  "marketing.opsSiteTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-templates/detail",
+    "resource": "ops-website"
+  },
+  "marketing.opsSiteWordApprovers": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-words/approvers",
+    "resource": "ops-website"
+  },
+  "marketing.opsSiteWordOverriders": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-words/overriders",
+    "resource": "ops-website"
+  },
+  "marketing.opsSiteWordsReseed": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-words/reseed",
+    "resource": "ops-website"
+  },
+  "marketing.opsSiteWordLanguages": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-word-languages",
+    "resource": "ops-website"
+  },
+  "marketing.opsRosterAdmins": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/roster-admins",
+    "resource": "ops-website"
+  },
+  "marketing.opsEditSiteWord": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/ops/site-words/draft",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsRevertSiteWord": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-words/draft/revert",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsDiscardSiteWords": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-words/draft/discard",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsSubmitSiteWords": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-words/draft/submit",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsWithdrawSiteWords": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-words/draft/withdraw",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsApproveSiteWords": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-words/draft/approve",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsRejectSiteWords": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-words/draft/reject",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsRestoreSiteWords": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-words/versions/restore",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsCreateSiteTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-templates",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsEditSiteTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/ops/site-templates/draft",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsNewTemplateVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-templates/version",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsRestoreTemplateVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-templates/restore",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsDiscardTemplateDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-templates/discard",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsPublishSiteTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-templates/publish",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsRetireSiteTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-templates/retire",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsBringBackSiteTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-templates/bring-back",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsReseedSiteWords": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-words/reseed",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsRecordLanguageRead": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-word-languages/read",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsClearLanguageRead": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-word-languages/read/clear",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsImportSiteTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-templates/import",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "identity.signupAvailability": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/signup/availability",
+    "resource": "signup"
+  },
+  "tenancy.workspaceSlugAvailability": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/signup/slug-availability",
+    "resource": "signup"
+  },
+  "tenancy.signupDataRegions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/signup/data-regions",
+    "resource": "signup"
+  },
+  "identity.signupOutbox": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/dev/signup-outbox",
+    "resource": "signup"
+  },
+  "tenancy.createAcademy": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/signup/academy",
+    "resource": "signup",
+    "invalidates": ["signup"],
+    "idempotent": true
+  },
+  "tenancy.academyPlan": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/plan",
+    "resource": "academyPlan"
+  },
+  "tenancy.choosePlan": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/plan/choose",
+    "resource": "academyPlan",
+    "invalidates": ["academyPlan"],
+    "idempotent": true
+  },
+  "tenancy.getReadiness": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/readiness",
+    "resource": "readiness"
+  },
+  "tenancy.goLive": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/go-live",
+    "resource": "readiness",
+    "invalidates": ["readiness"],
+    "idempotent": true
+  },
+  "tenancy.academyBilling": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/billing",
+    "resource": "academyBilling"
+  },
+  "tenancy.academyAddOnStacking": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/add-ons/stacking",
+    "resource": "academyBilling"
+  },
+  "tenancy.subscribeAcademyPlan": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/billing/subscribe",
+    "resource": "academyBilling",
+    "invalidates": ["academyBilling", "academyPlan"],
+    "idempotent": true
+  },
+  "tenancy.buyAiTopUp": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/billing/ai-top-up",
+    "resource": "academyBilling",
+    "invalidates": ["academyBilling"],
+    "idempotent": true
+  },
+  "tenancy.buyVideoTopUp": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/billing/video-top-up",
+    "resource": "academyBilling",
+    "invalidates": ["academyBilling"],
+    "idempotent": true
+  },
+  "onboarding.onboardingSummary": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/onboarding/summary",
+    "resource": "onboardingSummary"
+  },
+  "onboarding.onboardingAnalytics": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/onboarding/analytics",
+    "resource": "onboardingSummary"
+  },
+  "onboarding.onboardingSample": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/onboarding/sample",
+    "resource": "onboardingSummary"
+  },
+  "onboarding.startOnboardingRun": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/onboarding/runs",
+    "resource": "onboardingSummary",
+    "invalidates": ["onboardingSummary"],
+    "idempotent": true
+  },
+  "onboarding.loadOnboardingSample": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/onboarding/sample",
+    "resource": "onboardingSummary",
+    "invalidates": ["onboardingSummary"],
+    "idempotent": true
+  },
+  "onboarding.removeOnboardingSample": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/onboarding/sample",
+    "resource": "onboardingSummary",
+    "invalidates": ["onboardingSummary"],
+    "idempotent": true
+  },
+  "onboarding.saveOnboardingPosition": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/onboarding/runs/:runId/position",
+    "resource": "onboardingPosition",
+    "invalidates": ["onboardingPosition"],
+    "idempotent": true
+  },
+  "commerce.connectStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/connect",
+    "resource": "connect"
+  },
+  "commerce.connectPayouts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/connect/payouts",
+    "resource": "connect"
+  },
+  "commerce.connectBalance": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/connect/balance",
+    "resource": "connect"
+  },
+  "commerce.completeConnectOAuth": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/commerce/admin/connect/oauth-complete",
+    "resource": "connect",
+    "invalidates": ["connect"],
+    "idempotent": true
+  },
+  "commerce.startConnectOnboarding": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/commerce/admin/connect/onboarding",
+    "resource": "connectLinks",
+    "invalidates": ["connectLinks"],
+    "idempotent": true
+  },
+  "tenancy.scopeSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/settings/:key",
+    "resource": "scopeSettings"
+  },
+  "tenancy.saveScopeSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/settings/:key",
+    "resource": "scopeSettings",
+    "invalidates": ["scopeSettings"],
+    "idempotent": true
+  },
+  "tenancy.updateBusinessEntity": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/account/entities/:id",
+    "resource": "businessEntities",
+    "invalidates": ["businessEntities"],
+    "idempotent": true
+  },
+  "community.communityHome": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/home",
+    "resource": "community"
+  },
+  "community.communityReadiness": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/readiness",
+    "resource": "community"
+  },
+  "community.communityStories": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/stories",
+    "resource": "community"
+  },
+  "community.communityPost": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/posts/:postId",
+    "resource": "community"
+  },
+  "community.communityComments": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/comments/:targetType/:targetId",
+    "resource": "community"
+  },
+  "community.communityFollows": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/follows",
+    "resource": "community"
+  },
+  "community.communityBlocks": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/blocks",
+    "resource": "community"
+  },
+  "community.moderationQueue": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/moderation",
+    "resource": "community",
+    "sensitive": true
+  },
+  "community.communityExternalStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/external",
+    "resource": "community"
+  },
+  "community.communityExternalCheck": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/posts/:postId/external",
+    "resource": "community"
+  },
+  "community.communityExternalPublications": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/external/publications",
+    "resource": "community"
+  },
+  "community.communityOversight": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/oversight",
+    "resource": "community",
+    "sensitive": true
+  },
+  "community.communityOversightPost": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/oversight/:postId",
+    "resource": "community",
+    "sensitive": true
+  },
+  "community.liveSessions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/live",
+    "resource": "community"
+  },
+  "community.liveSession": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/live/:liveId",
+    "resource": "community"
+  },
+  "community.publishPostExternal": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/community/posts/:postId/external",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.updatePost": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/community/posts/:postId",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.deletePost": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/community/posts/:postId",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.requestClipUpload": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/community/clips",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.addComment": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/community/comments",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.deleteComment": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/community/comments/:commentId",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.setReaction": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/community/reactions",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.setBlock": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/community/blocks",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.acceptRules": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/community/rules/accept",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.reportContent": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/community/reports",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.decideModeration": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/community/moderation/decisions",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.endLiveSession": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/community/live/:liveId/end",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "studio.studioTeams": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/teams",
+    "resource": "studio"
+  },
+  "studio.studioSquad": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/teams/:teamId/squad",
+    "resource": "studio"
+  },
+  "studio.studioBoards": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/boards",
+    "resource": "studio"
+  },
+  "studio.studioBoard": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/boards/:id",
+    "resource": "studio"
+  },
+  "studio.studioDrills": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/drills",
+    "resource": "studio"
+  },
+  "studio.studioCurricula": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/curricula",
+    "resource": "studio"
+  },
+  "studio.studioCurriculum": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/curricula/:id",
+    "resource": "studio"
+  },
+  "studio.studioPlans": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/plans",
+    "resource": "studio"
+  },
+  "studio.studioPlan": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/plans/:id",
+    "resource": "studio"
+  },
+  "studio.studioLineups": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/lineups",
+    "resource": "studio"
+  },
+  "studio.studioLineup": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/lineups/:id",
+    "resource": "studio"
+  },
+  "studio.studioFormations": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/formations",
+    "resource": "studio"
+  },
+  "studio.studioProps": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/props",
+    "resource": "studio"
+  },
+  "studio.sessionStudio": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/sessions/:eventId",
+    "resource": "studio"
+  },
+  "studio.myRoles": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/my-roles",
+    "resource": "studio"
+  },
+  "studio.myRole": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/my-roles/:id",
+    "resource": "studio"
+  },
+  "studio.teamEventMap": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/teams/:teamId/event-map",
+    "resource": "studio"
+  },
+  "studio.athleteEventMap": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/athletes/:athleteId/event-map",
+    "resource": "studio"
+  },
+  "studio.saveStudioDrill": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/drills",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.forkStudioDrill": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/drills/:id/fork",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.saveStudioPlan": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/plans",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.saveStudioCurriculum": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/curricula",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.archiveStudioCurriculum": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/studio/curricula/:id/archive",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.planFromCurriculumUnit": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/curricula/:id/units/:unitId/plan",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.saveStudioLineup": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/lineups",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.createStudioFormation": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/formations",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.createStudioProp": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/props",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.archiveStudioProp": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/studio/props/:id/archive",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.archiveStudioItem": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/studio/items/:kind/:id/archive",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.attachToSession": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/attach",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.tagMapEvent": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/map-events",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.voidMapEvent": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/studio/map-events/:id/void",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.proposeStudioBoardChanges": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/ai/proposals",
+    "resource": "studioAi",
+    "invalidates": ["studioAi"],
+    "idempotent": true
+  },
+  "studio.draftStudioSession": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/ai/session-draft",
+    "resource": "studioAi",
+    "invalidates": ["studioAi"],
+    "idempotent": true
+  },
+  "assistant.assistantAvailability": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/availability",
+    "resource": "aiAvailability"
+  },
+  "ai.myAiCredits": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/ai/credits/me",
+    "resource": "aiCredits"
+  },
+  "ai.academyAiCredits": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/ai/credits/academy",
+    "resource": "aiCredits"
+  },
+  "ai.aiAllowances": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/ai/allowances",
+    "resource": "aiCredits"
+  },
+  "ai.setMemberAiCap": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/ai/credits/member-caps/:userId",
+    "resource": "aiCredits",
+    "invalidates": ["aiCredits"],
+    "idempotent": true
+  },
+  "support.operatorAiSpend": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/ai/spend",
+    "resource": "aiOperator"
+  },
+  "ai.providerHealthLines": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/ai/operator/providers",
+    "resource": "aiOperator"
+  },
+  "support.operatorAiFeedback": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/ai/feedback",
+    "resource": "aiOperator"
+  },
+  "assistant.sidekickSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/sidekick",
+    "resource": "aiSidekick"
+  },
+  "assistant.aiHints": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/hints",
+    "resource": "aiSidekick"
+  },
+  "assistant.setAiPreferences": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/assistant/preferences",
+    "resource": "aiSidekick",
+    "invalidates": ["aiSidekick"],
+    "idempotent": true
+  },
+  "assistant.resetAiHints": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/hints/reset",
+    "resource": "aiHintPresses",
+    "invalidates": ["aiHintPresses"],
+    "idempotent": true
+  },
+  "assistant.aiPermissions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/permissions",
+    "resource": "aiPermissions"
+  },
+  "assistant.academyAiFeatures": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/academy-features",
+    "resource": "aiPermissions"
+  },
+  "assistant.setAiPermissions": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/assistant/permissions",
+    "resource": "aiPermissions",
+    "invalidates": ["aiPermissions"],
+    "idempotent": true
+  },
+  "assistant.setAcademyAiFeatures": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/assistant/academy-features",
+    "resource": "aiPermissions",
+    "invalidates": ["aiPermissions"],
+    "idempotent": true
+  },
+  "assistant.connectorConsent": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/connectors/consent",
+    "resource": "aiConnectors"
+  },
+  "assistant.connectorGrants": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/connectors/grants",
+    "resource": "aiConnectors"
+  },
+  "assistant.createConnectorGrant": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/connectors/grants",
+    "resource": "aiConnectors",
+    "invalidates": ["aiConnectors"],
+    "idempotent": true
+  },
+  "assistant.savedGuides": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/guides",
+    "resource": "aiGuides"
+  },
+  "assistant.platformGuides": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/guides/platform",
+    "resource": "aiGuides"
+  },
+  "assistant.operatorPlatformGuides": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/operator/guides",
+    "resource": "aiGuides"
+  },
+  "assistant.saveGuide": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/guides",
+    "resource": "aiGuides",
+    "invalidates": ["aiGuides"],
+    "idempotent": true
+  },
+  "assistant.savePlatformGuide": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/assistant/operator/guides/:id",
+    "resource": "aiGuides",
+    "invalidates": ["aiGuides"],
+    "idempotent": true
+  },
+  "assistant.resetPlatformGuide": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/operator/guides/:id/reset",
+    "resource": "aiGuides",
+    "invalidates": ["aiGuides"],
+    "idempotent": true
+  },
+  "assistant.seedPlatformGuides": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/operator/guide-seed",
+    "resource": "aiGuides",
+    "invalidates": ["aiGuides"],
+    "idempotent": true
+  },
+  "scheduling.events": {
+    "expose": true,
+    "auth": true,
+    "path": "/events",
+    "resource": "events",
+    "method": "GET"
+  },
+  "scheduling.event": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/events/:id",
+    "resource": "events"
+  },
+  "attendance.attendance": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/attendance/:eventId",
+    "resource": "events"
+  },
+  "tenancy.tenantContext": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/tenant-context",
+    "resource": "tenantContext"
+  },
+  "commerce.familyInvoices": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/family/invoices",
+    "resource": "invoices"
+  },
+  "tenancy.adminStructure": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/structure",
+    "resource": "structure"
+  },
+  "tenancy.adminRolloverPreview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/rollover/preview",
+    "resource": "structure"
+  },
+  "people.households": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/households",
+    "resource": "athleteAdmin"
+  },
+  "people.listTransfers": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/transfers",
+    "resource": "athleteAdmin"
+  },
+  "people.transferPreview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/transfer-preview",
+    "resource": "athleteAdmin"
+  },
+  "commerce.membershipPlans": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/plans",
+    "resource": "planCatalogue"
+  },
+  "scheduling.respondRsvp": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/events/:id/rsvp",
+    "resource": "sessionWrites",
+    "invalidates": ["sessionWrites"],
+    "idempotent": true
+  },
+  "scheduling.chaseRsvps": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/events/:id/chase",
+    "resource": "sessionWrites",
+    "invalidates": ["sessionWrites"],
+    "idempotent": true
+  },
+  "attendance.saveAttendance": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/attendance/:eventId",
+    "resource": "sessionWrites",
+    "invalidates": ["sessionWrites"],
+    "idempotent": true
+  },
+  "attendance.rejectAttendance": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/attendance/:eventId/reject",
+    "resource": "sessionWrites",
+    "invalidates": ["sessionWrites"],
+    "idempotent": true
+  },
+  "attendance.lockAttendance": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/attendance/:eventId/lock",
+    "resource": "sessionWrites",
+    "invalidates": ["sessionWrites"],
+    "idempotent": true
+  },
+  "attendance.correctMark": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/attendance/:eventId/marks/:athleteId/correct",
+    "resource": "sessionWrites",
+    "invalidates": ["sessionWrites"],
+    "idempotent": true
+  },
+  "attendance.markAthlete": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/attendance/:eventId/marks",
+    "resource": "sessionWrites",
+    "invalidates": ["sessionWrites"],
+    "idempotent": true
+  },
+  "commerce.payWithSplit": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/commerce/pay",
+    "resource": "paymentWrites",
+    "invalidates": ["paymentWrites"],
+    "idempotent": true
+  },
+  "commerce.payerUpdateMembership": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/commerce/memberships/:id/action",
+    "resource": "paymentWrites",
+    "invalidates": ["paymentWrites"],
+    "idempotent": true
+  },
+  "tenancy.upsertAgeRule": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/seasons/:seasonId/age-rules",
+    "resource": "structureWrites",
+    "invalidates": ["structureWrites"],
+    "idempotent": true
+  },
+  "tenancy.rolloverSeason": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/rollover",
+    "resource": "structureWrites",
+    "invalidates": ["structureWrites"],
+    "idempotent": true
+  },
+  "tenancy.setSportEnabled": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/sports/:sportKey/enabled",
+    "resource": "structureWrites",
+    "invalidates": ["structureWrites"],
+    "idempotent": true
+  },
+  "tenancy.setSportTerminology": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/sports/:sportKey/terminology",
+    "resource": "structureWrites",
+    "invalidates": ["structureWrites"],
+    "idempotent": true
+  },
+  "tenancy.applyOnboardingStructure": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/onboarding/structure",
+    "resource": "structureWrites",
+    "invalidates": ["structureWrites"],
+    "idempotent": true
+  },
+  "people.saveAthleteAvatar": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/people/athletes/:id/avatar",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.importGuardians": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/guardians/import",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.upsertGuardianLink": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/athletes/:athleteId/guardians",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.suspendGuardianLink": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/athletes/:athleteId/guardians/:userId/suspend",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.reactivateGuardianLink": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/athletes/:athleteId/guardians/:userId/reactivate",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.removeGuardianLink": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/people/athletes/:athleteId/guardians/:userId",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.setConsents": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/athletes/:athleteId/consents",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.setGuardianPreferences": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/athletes/:athleteId/preferences",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.addDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/athletes/:athleteId/documents",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.updateDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/people/documents/:documentId",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.verifyDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/documents/:documentId/verify",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.archiveDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/documents/:documentId/archive",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.deleteDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/people/documents/:documentId",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.enrollAthlete": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/enrollments",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.setEnrollmentCustomAttributes": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/enrollments/:enrollmentId/custom-attributes",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.endEnrollment": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/enrollments/:enrollmentId/end",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.requestTransfer": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/transfers",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.decideTransfer": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/transfers/:transferId/decision",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.completeTransfer": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/transfers/:transferId/complete",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "identity.me": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/identity/me",
+    "resource": "me"
+  },
+  "tenancy.replyToVerification": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/branding/reply-to",
+    "resource": "academyAdmin"
+  },
+  "tenancy.createSandbox": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/sandbox",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "tenancy.copySandboxToLive": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/sandbox/copy-to-live",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "tenancy.sendReplyToCode": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/branding/reply-to/code",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "tenancy.confirmReplyTo": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/branding/reply-to/confirm",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "marketing.campaignResults": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/campaigns/:campaignId/results",
+    "resource": "marketing"
+  },
+  "marketing.inAppResults": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/campaigns/:campaignId/in-app-results",
+    "resource": "marketing"
+  },
+  "wearables.eptsTimeline": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/wearables/epts/timeline/:wearableSessionId",
+    "resource": "wearables"
+  },
+  "support.revokeGrant": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/support/grants/:id/revoke",
+    "resource": "support",
+    "invalidates": ["support"],
+    "idempotent": true
+  },
+  "support.enterGrant": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/support/grants/:id/enter",
+    "resource": "support",
+    "invalidates": ["support"],
+    "idempotent": true
+  },
+  "support.closeTicket": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/support/tickets/:id/close",
+    "resource": "support",
+    "invalidates": ["support"],
+    "idempotent": true
+  },
+  "marketing.stageSiteTeams": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/teams",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.discardSiteTeams": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/teams/discard",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.publishSiteTeams": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/teams/publish",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "notifications.backgroundJobs": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/jobs",
+    "resource": "notifications"
+  },
+  "notifications.markNotifications": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/mark",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.sendEmailBrandingTest": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/admin/email-branding/test-send",
+    "resource": "emailBrandingTest",
+    "invalidates": ["emailBrandingTest"],
+    "idempotent": true
+  },
+  "facilities.draftVenueFromText": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/venues/:venueId/draft-from-text",
+    "resource": "venueDraft",
+    "invalidates": ["venueDraft"],
+    "idempotent": true
+  },
+  "finance.exportPayRun": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/pay-runs/:id/export",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "reports.exportReport": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/reports/export",
+    "resource": "reportExports",
+    "invalidates": ["reportExports"],
+    "idempotent": true
+  },
+  "messaging.messageThread": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/messages/threads/:threadId",
+    "resource": "messages",
+    "sensitive": true
   }
 }

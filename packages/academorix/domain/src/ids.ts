@@ -1,6 +1,12 @@
 /**
- * Public, prefixed identifiers. Internal UUIDs never reach a client; every id a
+ * @file ids.ts
+ * @description Public, prefixed identifiers. Internal UUIDs never reach a client; every id a
  * screen sees carries its kind so a mismatched id is rejected before any lookup.
+ *
+ * Purpose: the prefix of every public id kind (ACA-2885 adds `dslConfirmation`, `dgc`).
+ * Boundary: data only; `pnpm ids:types` derives generated/id-types.ts from it.
+ * Runtime: any (services, apps, tests).
+ * Governing contract: ADR on public ids; AGENTS.md rule 10.
  */
 export const ID_PREFIX = {
   tenant: "ten",
@@ -77,6 +83,30 @@ export const ID_PREFIX = {
   hireExtra: "fhx",
   /** Facilities: a quote for a hire, a sponsorship, a group deal or another one-off (QT-year-NNNN). Wave 6. */
   hireQuote: "fhq",
+  /** Facilities: a venue camera (its own stream, a recorder's camera or a phone), ACA-2830 / ACA-2832. */
+  venueCamera: "vcm",
+  /** Facilities: a venue recorder, the box that records a venue's RTSP cameras (ACA-2832). */
+  venueRecorder: "rcb",
+  /** Facilities: a one-time code that pairs a venue recorder with one venue (10 minutes, once; ACA-2832). */
+  recorderCode: "vrp",
+  /** Facilities: a camera a recorder found on the venue's network, not necessarily added (ACA-2832). */
+  recorderFoundCamera: "vrf",
+  /** Facilities: an arm lease, the consent gate's yes for one camera and one session (ACA-2832). */
+  cameraArmLease: "rcl",
+  /** Facilities: one recording file a venue recorder made and announced (ACA-2832). */
+  cameraRecording: "vcr",
+  /** Facilities: a coach live view of one camera for one session, a short grant renewed by the app (ACA-2833). */
+  cameraLiveView: "vlv",
+  /** Facilities: a camera live input at the streaming provider, a provider reference only (ACA-2833). */
+  cameraLiveInput: "vli",
+  /** Facilities: the live input of a camera that streams itself (its own stream or a phone), ACA-2830. */
+  cameraStreamInput: "vsi",
+  /** Facilities: one window a streaming camera recorded a session, from arm to stop (ACA-2830). */
+  cameraStreamWindow: "vsw",
+  /** Facilities: a one-time code that pairs a phone camera with one venue (10 minutes, once; ACA-2830). */
+  phoneCameraCode: "vpc",
+  /** Facilities: a recorded session filed as its match video, or why not (ACA-2831). */
+  cameraSessionVideo: "vsv",
   /** Competition: a ladder, a player's place on it, and a challenge between two players. */
   ladder: "ldr",
   ladderPlayer: "ldp",
@@ -144,6 +174,10 @@ export const ID_PREFIX = {
   customRole: "rol",
   /** IAM / tenancy: an offer to hand an academy or an organization to a new owner (ACA-2774). */
   ownershipTransfer: "otr",
+  /** IAM: an owner or admin named someone safeguarding lead; it waits for them to accept (ACA-2881). */
+  dslNomination: "dsn",
+  /** IAM: a dsl grant waiting for, or holding, another owner's confirmation (the 90-day rule, ACA-2885). */
+  dslConfirmation: "dgc",
   /** Audit: one event on a tenant's hash chain. */
   auditEvent: "aud",
   /** Identity: a user's membership of an academy (tenant). */
@@ -207,6 +241,10 @@ export const ID_PREFIX = {
   purchaseOrder: "bpo",
   /** Commerce: a Shop collection (a named, ordered group of catalogue products). */
   shopCollection: "shc",
+  /** Commerce: one Shop stock movement (received, adjusted, counted, transferred, sold, returned). */
+  shopStockMovement: "ssm",
+  /** Commerce: a Shop stocktake (a whole-branch count of kit stock, ACA-776). */
+  shopStocktake: "sst",
   /** Commerce: a saved card (brand / last4 / expiry + provider ref only). */
   paymentMethod: "pmt",
   /** Commerce: a provider payment attempt (Stripe PaymentIntent) for an invoice. */
@@ -481,6 +519,40 @@ export const ID_PREFIX = {
   videoCalibration: "vcl",
   /** Video: one track's (or the ball's) sampled positions, for Coach Studio moments (w2). */
   videoTrackPath: "vtk",
+  // --- match data for the Vision analytics (ACA-2829, video.analysis.matchData) ---
+  /** Video: one half / quarter of a match, in video time (a coach's marks or the detected break). */
+  videoMatchPeriod: "vmq",
+  /** Video: one per-player number per period (or the whole match), the pipeline's analytics data. */
+  videoPeriodMetric: "vpq",
+  /** Video: a coach's tag (a name or a sport's preset, with a theme colour). */
+  videoTag: "vtg",
+  /** Video: a tag put on a moment of a match (a clip window, optionally on an event and a track). */
+  videoTagMark: "vtx",
+  /** Video: a coach's playlist of tagged moments of one match. */
+  videoPlaylist: "vpy",
+  /** Video: one tagged moment in a playlist, with its position and note. */
+  videoPlaylistItem: "vpz",
+  // --- the Vision data platform (ACA-2834, ADR 0080, video.analysis.dataPlatform) ---
+  /** Video: a match's tracking file (Parquet: every track's position per frame), its state and drop list. */
+  videoTrackingStore: "vtf",
+  /** Video: one per-player number for a 5-minute window of a match (recomputed from the tracking file). */
+  videoWindowMetric: "vwm",
+  /** Video: one pass-network edge (passer, receiver, period, count) between two of our tracks. */
+  videoPassEdge: "vpe",
+  /** Video: one who-played-with-whom edge (two of our tracks, period, seconds on the pitch together). */
+  videoTogetherEdge: "vwe",
+  /** Video: one pass-network number of a track or of the team, per period. */
+  videoNetworkMetric: "vnm",
+  /** Video: one approved match's number for a consented player, per period (an aggregate row). */
+  videoPlayerAggregate: "vag",
+  /** Video: one approved match's number for a consented player, per 5-minute window. */
+  videoPlayerWindowAggregate: "vaw",
+  /** Video: one approved match's number for the team, per period (an aggregate row). */
+  videoTeamAggregate: "vaq",
+  /** Video: one season's figure for a player or the team (matches, total, best, average). */
+  videoSeasonAggregate: "vas",
+  /** Video: one text search entry (an event description, a coach's note, a tag, a playlist title). */
+  videoSearchEntry: "vse",
   /** AI: one externally metered unit of work (GPU seconds for a video job), priced in credits. */
   aiExternalUsage: "aex",
   // --- player highlight reels (AI scope wave 2, video.highlights) ---

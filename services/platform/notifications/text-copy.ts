@@ -1,3 +1,9 @@
+/**
+ * The text channels' words (SMS, WhatsApp): the kind-only lines of every notice, the kind-only push
+ * titles and bodies, and the automatic reply to a family who writes while the academy has messaging
+ * off (ACA-2889 follow-up). Pure, en / ar / ru.
+ */
+
 /*
  * FOLLOWUP-G: the words an SMS or WhatsApp message carries. Kind-only, in the recipient's
  * language: what kind of notice is waiting, never a child's name, a person's name, an amount
@@ -156,6 +162,25 @@ const FALLBACK: Line = {
   ar: "لديك إشعار جديد. افتح التطبيق.",
   ru: "У вас новое уведомление. Откройте приложение.",
 };
+
+/*
+ * The automatic reply (ACA-2889 follow-up, CTO 30 Nov 2026): sent at most once a day to a family
+ * member whose WhatsApp reply arrives while the academy has messaging switched off itself (never
+ * during an outage or under the kill switch: messaging decides, whatsapp-inbound.ts). Generic on
+ * purpose: no child's name, no person, no academy detail (the in-window session text names no one;
+ * the WhatsApp template, if Meta's window has closed, adds only the academy's display name as its
+ * {{1}}, as for every text). Never edited per academy: it is not a notice kind, so no academy copy
+ * reaches it.
+ */
+const INBOUND_AUTO_REPLY: Line = {
+  en: "This academy isn't receiving messages here right now. Please contact them directly.",
+  ar: "هذه الأكاديمية لا تستقبل الرسائل هنا حاليًا. يُرجى التواصل معها مباشرةً.",
+  ru: "Сейчас академия не принимает здесь сообщения. Пожалуйста, свяжитесь с ней напрямую.",
+};
+
+/** The automatic reply's words in a text language (en / ar / ru; anything else reads English). */
+export const inboundAutoReplyText = (locale: string | null | undefined): string =>
+  INBOUND_AUTO_REPLY[textLocale(locale)];
 
 export const textLocale = (l: string | null | undefined): TextLocale =>
   l === "ar" ? "ar" : l === "ru" ? "ru" : "en";

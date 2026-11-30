@@ -740,11 +740,48 @@ export function pushLabelFor(academy: AcademyInfo, multiAcademy: boolean): strin
 async function pushLabel(tenantId: string, userId: string): Promise<string | null> {
   const academy = await academyOf(tenantId);
   if (academy.pushAcademyName === false || !academy.shortName) return null;
-  const multi = await identity
-    .multiAcademyMembers({ userIds: [userId] }, { authData: system(tenantId) })
-    .then((r) => r.userIds.includes(userId))
-    .catch(() => false);
+  // Read for the whole claim at once when a batch is running (`prefetchMultiAcademy`).
+  const known = batchScope(tenantId)?.multiAcademy?.get(userId);
+  const multi =
+    known ??
+    (await identity
+      .multiAcademyMembers({ userIds: [userId] }, { authData: system(tenantId) })
+      .then((r) => r.userIds.includes(userId))
+      .catch(() => false));
   return pushLabelFor(academy, multi);
+}
+
+/** identity's `multiAcademyMembers` answers at most this many users a call. */
+const MULTI_ACADEMY_PER_CALL = 100;
+
+/**
+ * V.18 for a batch (ACA-2249): whether each of these push recipients belongs to two or more
+ * academies, read in one call per 100 into the batch scope, instead of one identity round trip per
+ * push inside its send slot. Nothing is read outside a batch scope, or when the academy's pushes
+ * carry no label. A failed call leaves its recipients unread: each is then asked on its own, as
+ * before.
+ */
+export async function prefetchMultiAcademy(
+  tenantId: string,
+  userIds: readonly string[],
+): Promise<void> {
+  const scope = batchScope(tenantId);
+  if (!scope) return;
+  const want = [...new Set(userIds)].filter((u) => !scope.multiAcademy?.has(u));
+  if (!want.length) return;
+  // A read that fails here only skips the prefetch: each push reads its label as before.
+  const academy = await academyOf(tenantId).catch(() => null);
+  if (!academy || academy.pushAcademyName === false || !academy.shortName) return;
+  for (let i = 0; i < want.length; i += MULTI_ACADEMY_PER_CALL) {
+    const ids = want.slice(i, i + MULTI_ACADEMY_PER_CALL);
+    const r = await identity
+      .multiAcademyMembers({ userIds: ids }, { authData: system(tenantId) })
+      .catch(() => null);
+    if (!r) continue;
+    const yes = new Set(r.userIds);
+    scope.multiAcademy ??= new Map();
+    for (const u of ids) scope.multiAcademy.set(u, yes.has(u));
+  }
 }
 
 export interface EmailRecipient {
@@ -2588,6 +2625,11 @@ export async function dispatchDue(tenantId: string, opts: DispatchOptions = {}):
     const claimed = await claimDue(tenantId, { ...opts, notificationIds: group }, now, seen, limit);
     if (!claimed.length) break;
     for (const c of claimed) seen.push(c.id);
+    // The claim's push labels in one read (inside a batch), not one identity call per push.
+    await prefetchMultiAcademy(
+      tenantId,
+      claimed.filter((c) => c.channel === "push").map((c) => c.recipientUserId),
+    );
     const sent = await mapLimit(claimed, concurrency, (c) =>
       sendClaimed(tenantId, c, now, fallbacks),
     );

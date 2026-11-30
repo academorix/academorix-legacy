@@ -1,13 +1,23 @@
+/**
+ * Messaging (M10) React hooks over the API contract: the inbox, threads, writes, presence, search
+ * and the held-replies notice (ACA-2889 follow-up).
+ */
 import type { RoomId } from "@academorix/collaboration";
 import type { Id } from "@academorix/domain";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 import type { AcademorixClient } from "../client";
+import { endpointKeys } from "../generated/query-keys";
+import {
+  useMessageContactsFor,
+  useMessageSearchFor,
+  useMessageThreadFor,
+  useReportMessageMutation,
+} from "../generated/hooks/messaging";
 import type { MessagingEvent } from "../http/messaging-stream";
 import { useApi } from "./api-context";
 import { usePresenceRoom, useRealtime } from "./collaboration";
-import { useIdempotentWrite } from "./idempotent-write";
 
 /*
  * Messaging (M10) hooks. Reads sit under "messages"; a write refreshes messages, the
@@ -19,7 +29,44 @@ import { useIdempotentWrite } from "./idempotent-write";
  * Delivery (2.70): a `message` frame that reaches this device is acknowledged once with
  * `markDelivered` (the sender's bubble moves from sent to delivered); fetching the inbox or a
  * thread acknowledges on the server by itself.
+ *
+ * Generated (ACA-183): the contacts, message search and thread reads and twelve writes come from
+ * `generated/hooks/messaging.ts` (`pnpm gen:hooks`; resource "messages" in services/endpoints.json,
+ * the "messaging" domain of hooks.config.json). A write refreshes messages, the notification inbox
+ * and the audit log. This file keeps the names and arguments screens import.
+ *
+ * Stays here, with its reason:
+ *   - `useMessageInbox`: the list filters by `scope` ("mine" or "oversight"), a view of the caller's
+ *     own, which the tenant-and-scope rule keeps out of a generated parameter. `useMessageThread` is
+ *     the generated read, which takes the poll while the socket is down (never kept: `sensitive`).
+ *   - `useThreadPreview`: a POST read (who will be in the thread), which the registry counts as a write.
+ *   - `useMarkDelivered`: advisory and takes no idempotency key, so it is not a registry write.
+ *   - `useReportMessage`: the generated write plus a refresh of safety's reads.
+ *   - `useHeldRepliesNotice` (ACA-2889 follow-up): no registry row yet (it came after ACA-183's
+ *     messaging move).
+ *   - the stream, presence and typing hooks: realtime state, no endpoint.
  */
+
+export {
+  useArchiveThreadMutation as useArchiveThread,
+  useEditMessageMutation as useEditMessage,
+  useHideMessageMutation as useHideMessage,
+  useMuteThreadMutation as useMuteThread,
+  usePinThreadMutation as usePinThread,
+  useReactToMessageMutation as useReactToMessage,
+  useReplyPrivatelyMutation as useReplyPrivately,
+  useSendBroadcastMutation as useSendBroadcast,
+  useSendMessageMutation as useSendMessage,
+  useStartGroupMutation as useStartGroup,
+  useStartThreadMutation as useStartThread,
+} from "../generated/hooks/messaging";
+
+export const useMessageContacts = (q: string, enabled = true) =>
+  useMessageContactsFor(q.trim() ? { q: q.trim() } : undefined, enabled);
+
+/** Full-text search across messages in threads the caller belongs to. */
+export const useMessageSearch = (q: string, opts: { enabled?: boolean } = {}) =>
+  useMessageSearchFor((opts.enabled ?? true) && q.trim().length >= 2 ? { q: q.trim() } : null);
 
 const FALLBACK_POLL_MS = 60_000;
 
@@ -78,16 +125,13 @@ type InboxFolder = "all" | "unread" | "pinned" | "archived";
 export const messagingKeys = {
   inbox: (scope: "mine" | "oversight" = "mine", folder: InboxFolder = "all", q = "") =>
     ["messages", "inbox", scope, folder, q] as const,
-  thread: (id: string) => ["messages", "thread", id] as const,
-  contacts: (q: string) => ["messages", "contacts", q] as const,
+  thread: (id: string) => endpointKeys.messaging.messageThreadFor(id),
+  contacts: (q: string) => endpointKeys.messaging.messageContactsFor(q ? { q } : {}),
   preview: (ids: readonly string[], group = false) =>
     ["messages", "preview", group ? "group" : "direct", [...ids].sort().join(",")] as const,
-  search: (q: string) => ["messages", "search", q] as const,
+  search: (q: string) => endpointKeys.messaging.messageSearchFor({ q }),
+  heldReplies: () => ["messages", "held-replies"] as const,
 };
-
-function useMessagingWrite<K extends keyof AcademorixClient>(method: K) {
-  return useIdempotentWrite(method, { roots: ["messages", "notifications", "audit"] });
-}
 
 export const useMessageInbox = (
   opts: {
@@ -113,32 +157,18 @@ export const useMessageInbox = (
   });
 };
 
-/** Opening a thread marks it read; a reply in it arrives over the stream. */
+/**
+ * Opening a thread marks it read; a reply in it arrives over the stream. The generated read is
+ * never kept once unused (a thread, often with a minor, is not kept once no screen shows it); it
+ * polls only while the stream is down.
+ */
 export const useMessageThread = (id: Id<"thread"> | null | undefined) => {
-  const api = useApi();
   const qc = useQueryClient();
   const live = useMessagingStream((e) => {
     if (id && (!e || e.threadId === id))
       void qc.invalidateQueries({ queryKey: messagingKeys.thread(id) });
   });
-  return useQuery({
-    queryKey: messagingKeys.thread(id ?? ""),
-    queryFn: () => api.messageThread(id!),
-    enabled: !!id,
-    // A thread (often with a minor) is not kept once no screen shows it.
-    gcTime: 0,
-    refetchInterval: live ? false : FALLBACK_POLL_MS,
-  });
-};
-
-export const useMessageContacts = (q: string, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: messagingKeys.contacts(q.trim()),
-    queryFn: () => api.messageContacts(q.trim() ? { q: q.trim() } : undefined),
-    placeholderData: keepPreviousData,
-    enabled,
-  });
+  return useMessageThreadFor(id, { refetchInterval: live ? false : FALLBACK_POLL_MS });
 };
 
 /** Who will be in the thread (the automatic guardian copy) before sending. */
@@ -152,11 +182,6 @@ export const useThreadPreview = (userIds: readonly Id<"user">[], group = false) 
     retry: false,
   });
 };
-
-export const useStartThread = () => useMessagingWrite("startThread");
-export const useSendBroadcast = () => useMessagingWrite("sendBroadcast");
-/** A group (`userIds`) or team (`teamId`) conversation: every member sees every reply. */
-export const useStartGroup = () => useMessagingWrite("startGroup");
 /**
  * Tell the server this device received new messages without opening them (a push arrived):
  * one thread, or all of the caller's. Advisory, so a failure is silent.
@@ -168,20 +193,9 @@ export const useMarkDelivered = () => {
     retry: false,
   });
 };
-export const useSendMessage = () => useMessagingWrite("sendMessage");
-export const useReplyPrivately = () => useMessagingWrite("replyPrivately");
-export const useHideMessage = () => useMessagingWrite("hideMessage");
-/** Mute push / email / SMS for one thread (`until`: 8h / 1w / forever / off). */
-export const useMuteThread = () => useMessagingWrite("muteThread");
-/** Add / remove the caller's reaction (`on`). */
-export const useReactToMessage = () => useMessagingWrite("reactToMessage");
-/** The sender edits inside the academy's edit window; the original is kept. */
-export const useEditMessage = () => useMessagingWrite("editMessage");
-export const usePinThread = () => useMessagingWrite("pinThread");
-export const useArchiveThread = () => useMessagingWrite("archiveThread");
 /** Raises a safeguarding concern; also refreshes safety's reads. */
 export const useReportMessage = () => {
-  const m = useMessagingWrite("reportMessage");
+  const m = useReportMessageMutation();
   const qc = useQueryClient();
   return {
     ...m,
@@ -193,15 +207,18 @@ export const useReportMessage = () => {
   };
 };
 
-/** Full-text search across messages in threads the caller belongs to. */
-export const useMessageSearch = (q: string, opts: { enabled?: boolean } = {}) => {
+/**
+ * Staff: the replies that arrived while messaging was off, replayed into their conversations once it
+ * was on again (ACA-2889 follow-up). `enabled: false` for a viewer who is not staff (the server
+ * refuses a family member).
+ */
+export const useHeldRepliesNotice = (opts: { enabled?: boolean } = {}) => {
   const api = useApi();
   const { enabled = true } = opts;
   return useQuery({
-    queryKey: messagingKeys.search(q.trim()),
-    queryFn: () => api.searchMessages({ q: q.trim() }),
-    placeholderData: keepPreviousData,
-    enabled: enabled && q.trim().length >= 2,
+    queryKey: messagingKeys.heldReplies(),
+    queryFn: () => api.heldRepliesNotice(),
+    enabled,
   });
 };
 

@@ -1,3 +1,7 @@
+/**
+ * Type-level drift check of the engage routes: every wire serves its contract result (the
+ * held-replies notice of ACA-2889's follow-up included).
+ */
 import type { AcademorixClient } from "../client";
 import type Client from "../generated/encore-client";
 
@@ -59,6 +63,8 @@ export const ENGAGE_ROUTE_SERVES = {
   archiveThread: fits<Serves<Wire<"messaging", "archiveThread">, Out<"archiveThread">>>(true),
   reportMessage: fits<Serves<Wire<"messaging", "reportMessage">, Out<"reportMessage">>>(true),
   searchMessages: fits<Serves<Wire<"messaging", "searchMessages">, Out<"searchMessages">>>(true),
+  heldRepliesNotice:
+    fits<Serves<Wire<"messaging", "heldRepliesNotice">, Out<"heldRepliesNotice">>>(true),
   messageContacts:
     fits<Serves<Wire<"messaging", "messageContacts">["contacts"], Out<"messageContacts">>>(true),
   // hideMessage: the wire says `hidden: boolean`, the contract the literal `true` (always true on success).

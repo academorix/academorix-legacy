@@ -27,8 +27,33 @@ function ctx() {
     setMatchCalibration: vi.fn(async () => ({ calibration: null })),
     matchMoment: vi.fn(async () => ({ placements: [] })),
     openMomentInStudio: vi.fn(async () => ({ boardId: "brd_1" })),
+    videoMatchData: vi.fn(async () => ({ periods: [] })),
+    videoMatchAnalytics: vi.fn(async () => ({ windows: [] })),
+    recomputeVideoMatch: vi.fn(async () => ({ outcome: "sample" })),
+    videoTeamAnalytics: vi.fn(async () => ({ team: [] })),
+    videoAthleteAnalytics: vi.fn(async () => ({ season: [] })),
+    searchVideoMoments: vi.fn(async () => ({ results: [] })),
+    setMatchPeriods: vi.fn(async () => ({ periods: [] })),
+    videoLibrary: vi.fn(async () => ({ tags: [] })),
+    createVideoTag: vi.fn(async () => ({ id: "vtg_1" })),
+    addVideoTagMark: vi.fn(async () => ({ id: "vtx_1" })),
+    removeVideoTagMark: vi.fn(async () => ({ ok: true })),
+    createVideoPlaylist: vi.fn(async () => ({ id: "vpy_1" })),
+    updateVideoPlaylist: vi.fn(async () => ({ id: "vpy_1" })),
+    deleteVideoPlaylist: vi.fn(async () => ({ ok: true })),
+    addVideoEvent: vi.fn(async () => ({ id: "vme_1" })),
+    updateVideoEvent: vi.fn(async () => ({ id: "vme_1" })),
   };
   return { v: fake, c: { enc: { video_analysis: fake } } as unknown as RouteContext };
+}
+
+/** A registered route, or a failure naming the missing one (the routes map is partial). */
+function route<K extends keyof typeof VIDEO_ROUTES>(
+  name: K,
+): NonNullable<(typeof VIDEO_ROUTES)[K]> {
+  const found = VIDEO_ROUTES[name];
+  if (!found) throw new Error(`missing route ${String(name)}`);
+  return found;
 }
 
 describe("video routes", () => {
@@ -101,6 +126,152 @@ describe("video routes", () => {
     });
   });
 
+  it("match data: periods, tags and playlists reach their endpoints with the path ids and the key", async () => {
+    const { v, c } = ctx();
+    await route("videoMatchData").impl(c)("vma_1");
+    expect(v.videoMatchData).toHaveBeenCalledWith("vma_1");
+    await route("videoLibrary").impl(c)("vma_1");
+    expect(v.videoLibrary).toHaveBeenCalledWith("vma_1");
+    await route("setMatchPeriods").impl(c)({
+      idempotencyKey: "m1",
+      id: "vma_1",
+      periods: [{ startMs: 0, endMs: 2_700_000 }],
+    });
+    expect(v.setMatchPeriods).toHaveBeenCalledWith("vma_1", {
+      idempotencyKey: "m1",
+      periods: [{ startMs: 0, endMs: 2_700_000 }],
+    });
+    await route("createVideoTag").impl(c)({
+      idempotencyKey: "m2",
+      id: "vma_1",
+      presetKey: "good_play",
+    });
+    expect(v.createVideoTag).toHaveBeenCalledWith("vma_1", {
+      idempotencyKey: "m2",
+      presetKey: "good_play",
+      name: undefined,
+      colour: undefined,
+    });
+    await route("addVideoTagMark").impl(c)({
+      idempotencyKey: "m3",
+      id: "vma_1",
+      tagId: "vtg_1",
+      tMs: 5000,
+      trackId: "t2",
+    });
+    expect(v.addVideoTagMark).toHaveBeenCalledWith("vma_1", {
+      idempotencyKey: "m3",
+      tagId: "vtg_1",
+      tMs: 5000,
+      durationMs: undefined,
+      eventId: undefined,
+      trackId: "t2",
+      note: undefined,
+    });
+    await route("removeVideoTagMark").impl(c)({
+      idempotencyKey: "m4",
+      id: "vma_1",
+      markId: "vtx_1",
+    });
+    expect(v.removeVideoTagMark).toHaveBeenCalledWith("vma_1", "vtx_1", { idempotencyKey: "m4" });
+    await route("createVideoPlaylist").impl(c)({
+      idempotencyKey: "m5",
+      id: "vma_1",
+      title: "Corners",
+      markIds: ["vtx_1", "vtx_2"],
+    });
+    expect(v.createVideoPlaylist).toHaveBeenCalledWith("vma_1", {
+      idempotencyKey: "m5",
+      title: "Corners",
+      note: undefined,
+      markIds: ["vtx_1", "vtx_2"],
+      tagId: undefined,
+    });
+    await route("updateVideoPlaylist").impl(c)({
+      idempotencyKey: "m6",
+      id: "vma_1",
+      playlistId: "vpy_1",
+      items: [{ markId: "vtx_2", note: "first" }],
+    });
+    expect(v.updateVideoPlaylist).toHaveBeenCalledWith("vma_1", "vpy_1", {
+      idempotencyKey: "m6",
+      title: undefined,
+      note: undefined,
+      items: [{ markId: "vtx_2", note: "first" }],
+    });
+    await route("deleteVideoPlaylist").impl(c)({
+      idempotencyKey: "m7",
+      id: "vma_1",
+      playlistId: "vpy_1",
+    });
+    expect(v.deleteVideoPlaylist).toHaveBeenCalledWith("vma_1", "vpy_1", { idempotencyKey: "m7" });
+  });
+
+  it("an event's match data (set piece, outcome, receiver) goes with the add and the correction", async () => {
+    const { v, c } = ctx();
+    await route("addVideoEvent").impl(c)({
+      idempotencyKey: "e1",
+      id: "vma_1",
+      kind: "set_piece",
+      tMs: 1000,
+      setPiece: "corner",
+      outcome: "retained",
+    });
+    expect(v.addVideoEvent).toHaveBeenCalledWith("vma_1", {
+      idempotencyKey: "e1",
+      kind: "set_piece",
+      tMs: 1000,
+      trackId: undefined,
+      xM: undefined,
+      yM: undefined,
+      setPiece: "corner",
+      outcome: "retained",
+      receiverTrackId: undefined,
+    });
+    await route("updateVideoEvent").impl(c)({
+      idempotencyKey: "e2",
+      id: "vma_1",
+      eventId: "vme_1",
+      receiverTrackId: "t3",
+    });
+    expect(v.updateVideoEvent).toHaveBeenCalledWith("vma_1", "vme_1", {
+      idempotencyKey: "e2",
+      kind: undefined,
+      tMs: undefined,
+      trackId: undefined,
+      xM: undefined,
+      yM: undefined,
+      setPiece: undefined,
+      outcome: undefined,
+      receiverTrackId: "t3",
+    });
+  });
+
+  it("the data platform: analytics, recompute, seasons and search reach their endpoints, no tenant sent", async () => {
+    const { v, c } = ctx();
+    await route("videoMatchAnalytics").impl(c)("vma_1");
+    expect(v.videoMatchAnalytics).toHaveBeenCalledWith("vma_1");
+    await route("recomputeVideoMatch").impl(c)({ idempotencyKey: "r1", id: "vma_1" });
+    expect(v.recomputeVideoMatch).toHaveBeenCalledWith("vma_1", { idempotencyKey: "r1" });
+    await route("videoTeamAnalytics").impl(c)({ teamId: "tea_1" });
+    expect(v.videoTeamAnalytics).toHaveBeenCalledWith("tea_1", {});
+    await route("videoTeamAnalytics").impl(c)({ teamId: "tea_1", season: "2026/27" });
+    expect(v.videoTeamAnalytics).toHaveBeenLastCalledWith("tea_1", { season: "2026/27" });
+    await route("videoAthleteAnalytics").impl(c)({
+      athleteId: "ath_1",
+      teamId: "tea_1",
+      matchId: "vma_1",
+    });
+    expect(v.videoAthleteAnalytics).toHaveBeenCalledWith("ath_1", {
+      teamId: "tea_1",
+      matchId: "vma_1",
+    });
+    await route("searchVideoMoments").impl(c)({ teamId: "tea_1", q: "overlap", limit: 5 });
+    expect(v.searchVideoMoments).toHaveBeenCalledWith({ teamId: "tea_1", q: "overlap", limit: 5 });
+    const sent = JSON.stringify(v.searchVideoMoments.mock.calls);
+    expect(sent).not.toMatch(/tenant|scope/i);
+  });
+
   it("the generated client has every endpoint the routes call", () => {
     const proto = video_analysis.ServiceClient.prototype as unknown as Record<string, unknown>;
     for (const m of [
@@ -110,6 +281,20 @@ describe("video routes", () => {
       "videoSummary",
       "matchMoment",
       "openMomentInStudio",
+      "videoMatchData",
+      "setMatchPeriods",
+      "videoLibrary",
+      "createVideoTag",
+      "addVideoTagMark",
+      "removeVideoTagMark",
+      "createVideoPlaylist",
+      "updateVideoPlaylist",
+      "deleteVideoPlaylist",
+      "videoMatchAnalytics",
+      "recomputeVideoMatch",
+      "videoTeamAnalytics",
+      "videoAthleteAnalytics",
+      "searchVideoMoments",
     ])
       expect(typeof proto[m], m).toBe("function");
   });

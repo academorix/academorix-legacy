@@ -17,6 +17,8 @@ import type { AcademyInfo, Digits } from "./core";
  *   digits     a recipient's `appearance.digits`, one read per recipient (no batch API exists)
  *   contacts   identity's contacts of the recipients, read in one call per 500
  *   languages  people's guardian language of the recipients, read in one call per 500
+ *   multiAcademy  identity's "belongs to two or more academies" per push recipient (V.18), read
+ *              for a whole claim in one call per 100 (ACA-2249)
  *
  * A map absent (`undefined`) means "not read in one call": the caller reads per recipient, as it
  * always did (also when the one call failed, so a failure behaves exactly as before).
@@ -31,6 +33,7 @@ export interface BatchScope {
   digits: Map<string, Promise<Digits>>;
   contacts?: Map<string, Awaited<ReturnType<typeof identity.contacts>>["contacts"][number] | null>;
   languages?: Map<string, string | null>;
+  multiAcademy?: Map<string, boolean>;
 }
 
 const store = new AsyncLocalStorage<BatchScope>();

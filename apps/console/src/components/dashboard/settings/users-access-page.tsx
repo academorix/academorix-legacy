@@ -63,6 +63,7 @@ import { StaffAvatar } from "../staff-avatar";
 import { isPlanLimitFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { ApiKeysPanel } from "./api-keys-card";
 import { CustomRolesCard, useRoleLabel } from "./custom-roles-card";
+import { grantChangeInput, grantEnd, grantEndDay } from "./grant-change-model";
 import { InvitesCard } from "./invites-card";
 import { permissionOffered } from "./framework/module-gate";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
@@ -877,7 +878,7 @@ function GrantDrawer({
     role: grant?.role ?? "coach",
     scope: scopes.find((n) => n.path === (grant?.scopePath ?? root))?.id ?? null,
     conditions: grant?.conditions ?? [],
-    expiresAt: grant?.expiresAt?.slice(0, 10) ?? null,
+    expiresAt: grantEndDay(grant?.expiresAt),
     note: grant?.note ?? "",
   };
   const t = useT();
@@ -934,10 +935,8 @@ function GrantDrawer({
 
   const toGrant = (): Omit<AcademorixGrant, "id"> => {
     const path = scopes.find((n) => n.id === values.scope)?.path ?? "";
-    const exp =
-      typeof values.expiresAt === "string" && values.expiresAt
-        ? `${values.expiresAt}T23:59:59Z`
-        : null;
+    // An unchanged day keeps the stored end exactly (it may not be 23:59:59Z): see grant-change-model.
+    const exp = grantEnd(grant?.expiresAt, values.expiresAt).expiresAt;
     return {
       subjectId: person.userId,
       role: values.role as AcademorixRole,
@@ -1004,14 +1003,19 @@ function GrantDrawer({
           setRefused(null);
           if (problems.length) return;
           try {
+            // The end goes only when the day changed (the server keeps it otherwise), so a
+            // restricted grant ending at another time of day can still have its note changed.
             if (grant)
-              await change.mutateAsync({
-                idempotencyKey: idem,
-                id: grant.id,
-                expiresAt: g.expiresAt ?? null,
-                note: g.note ?? null,
-                conditions: [...(g.conditions ?? [])],
-              });
+              await change.mutateAsync(
+                grantChangeInput({
+                  idempotencyKey: idem,
+                  id: grant.id,
+                  current: grant.expiresAt,
+                  day: values.expiresAt,
+                  note: g.note ?? null,
+                  conditions: g.conditions ?? [],
+                }),
+              );
             else
               await give.mutateAsync({
                 idempotencyKey: idem,

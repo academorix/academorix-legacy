@@ -1,9 +1,15 @@
 /**
- * The typed audit action catalog. `defineAuditActions()` is the factory; the
+ * @file actions.ts
+ * @description The typed audit action catalog. `defineAuditActions()` is the factory; the
  * Academorix catalog below is its one definition. An action names what happened
  * (`invoice.refunded`), the kind of record it touches and how long its events
  * are kept — so a writer cannot invent an action string the viewer, the
  * retention sweep or the redaction rules don't know about.
+ *
+ * Purpose: every audit action and target type the services may record.
+ * Boundary: catalog data and its factory only; never writes an event.
+ * Runtime: any (services and the console's audit viewer).
+ * Governing contract: AGENTS.md PII table (audit log row).
  */
 import type { RetentionClass } from "./retention";
 
@@ -49,6 +55,10 @@ export type AuditTargetType =
   | "grant"
   // ACA-2774: an offer to hand an academy or an organization to a new owner (iam, tenancy)
   | "ownership_transfer"
+  // naming the safeguarding lead (ACA-2881): an offer that waits for the person asked
+  | "dsl_nomination"
+  // the 90-day owner confirmation for the safeguarding lead role (ACA-2885)
+  | "dsl_grant_confirmation"
   | "custom_role"
   | "sport"
   | "custom_attribute"
@@ -152,6 +162,12 @@ export type AuditTargetType =
   // Venue income (wave 6): the academy's hire extras and quotes (a quote holds a hirer's contact: never in a record)
   | "hire_extra"
   | "hire_quote"
+  // Venue cameras (ACA-2830 / ACA-2832): a camera and a session's recording switch; never a key or a person
+  | "venue_camera"
+  // The venue recorder (ACA-2832): a recorder and its pairing codes; never a code or a credential
+  | "venue_recorder"
+  // A session's recording, filed as its match video or set aside (ACA-2832): ids, words and counts only
+  | "camera_session_video"
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
@@ -268,6 +284,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   staff_invite: "Staff invite",
   grant: "Access grant",
   ownership_transfer: "Ownership transfer",
+  dsl_nomination: "Safeguarding lead request",
+  dsl_grant_confirmation: "Safeguarding lead confirmation",
   sport: "Sport",
   custom_attribute: "Custom field",
   settings: "Settings",
@@ -349,6 +367,9 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   venue_plan: "Venue plan",
   hire_extra: "Hire extra",
   hire_quote: "Hire quote",
+  venue_camera: "Venue camera",
+  venue_recorder: "Venue recorder",
+  camera_session_video: "Session recording",
   lineup: "Lineup",
   studio_formation: "Formation",
   studio_prop: "Studio prop",
@@ -729,6 +750,23 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // Shop collections (ACA-774, services/money/commerce/shop/collections.ts): ids and counts only
   "shop.collection_saved": a("Shop collection saved", "billing", "settings", "update"),
   "shop.collection_published": a("Shop collection published", "billing", "settings", "transition"),
+  // Shop stock per branch (ACA-774, services/money/commerce/shop/stock.ts): ids and counts, never the note
+  "shop.stock_moved": a("Shop stock moved", "billing", "settings", "update"),
+  "shop.stock_transferred": a("Shop stock transferred", "billing", "settings", "update"),
+  "shop.stock_low_at_set": a("Shop stock low level set", "billing", "settings", "update"),
+  // Shop stocktakes (ACA-776, services/money/commerce/shop/stocktake.ts): ids and counts, never the note
+  "shop.stocktake_opened": a("Shop stocktake opened", "billing", "settings", "create"),
+  "shop.stocktake_posted": a("Shop stocktake posted", "billing", "settings", "transition"),
+  "shop.stocktake_cancelled": a("Shop stocktake cancelled", "billing", "settings", "transition"),
+  // Kit handed out from stock at registration (ACA-1912, services/money/commerce/shop/kit-issues.ts):
+  // ids and counts only, never the note, a size or a name
+  "shop.kit_issued": a("Kit handed out at registration", "billing", "registration", "create"),
+  "shop.kit_issue_reversed": a(
+    "Registration kit put back",
+    "billing",
+    "registration",
+    "transition",
+  ),
   // money services (agent-be-money): the Encore commerce / notifications services
   "invoice.issued": a("Invoice issued", "billing", "invoice", "create", "financial"),
   "invoice.reminder_sent": a("Invoice reminder sent", "billing", "invoice", "update", "financial"),
@@ -1199,6 +1237,62 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "security",
   ),
+  // ACA-2894: a grant of owner rank refused (not an owner over the node); ids, the rule, the outcome
+  "grant.refused": a("Access refused", "access", "grant", "transition", "security"),
+  // naming the safeguarding lead (ACA-2881): who asked whom (ids), and the outcome; never a case
+  "dsl_nomination.created": a(
+    "Safeguarding lead asked",
+    "access",
+    "dsl_nomination",
+    "create",
+    "security",
+  ),
+  "dsl_nomination.accepted": a(
+    "Safeguarding lead accepted",
+    "access",
+    "dsl_nomination",
+    "transition",
+    "security",
+  ),
+  "dsl_nomination.declined": a(
+    "Safeguarding lead declined",
+    "access",
+    "dsl_nomination",
+    "transition",
+    "security",
+  ),
+  "dsl_nomination.cancelled": a(
+    "Safeguarding lead request cancelled",
+    "access",
+    "dsl_nomination",
+    "transition",
+    "security",
+  ),
+  // the 90-day rule (ACA-2885): a dsl grant refused until another owner confirms; ids, the rule
+  // and the outcome only (actor, grantee, giver), never a case
+  "dsl_grant.confirmation_required": a(
+    "Safeguarding lead grant needs an owner's confirmation",
+    "access",
+    "dsl_grant_confirmation",
+    "create",
+    "security",
+  ),
+  "dsl_grant.confirmed": a(
+    "Safeguarding lead grant confirmed",
+    "access",
+    "dsl_grant_confirmation",
+    "transition",
+    "security",
+  ),
+  // ACA-2894: a confirmer refused (not an owner, in the grant, or an owner made lately by someone
+  // in it); ids, the rule and the outcome only
+  "dsl_grant.confirm_refused": a(
+    "Safeguarding lead confirmation refused",
+    "access",
+    "dsl_grant_confirmation",
+    "transition",
+    "security",
+  ),
   // the emailed step-up code (identity step-up.ts): ids and the way only. step_up.succeeded / failed
   // are identity security events (security-events-store.ts), not audit lines.
   "step_up.code_sent": a("Confirmation code emailed", "access", "user", "create", "security"),
@@ -1650,6 +1744,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "trial_booking.saved": a("Trial booked / recorded", "enrollment", "trial_booking", "update"),
   "registration.submitted": a("Registration requested", "enrollment", "registration", "create"),
   "registration.decided": a("Registration decided", "enrollment", "registration", "transition"),
+  // A dead-lettered registration kit put-back put back on people's relay queue by an academy admin
+  // or a platform operator (ACA-1912 follow-up, academy/people/crm/registration-kit-retry.ts,
+  // platform/support/ops-jobs.ts): ids and the re-queued count only
+  "registration.kit_put_back_retried": a(
+    "Registration kit put-back retried",
+    "enrollment",
+    "registration",
+    "update",
+  ),
   "waitlist_entry.saved": a("Waitlist changed", "enrollment", "waitlist_entry", "update"),
   "offer.sent": a("Place offered", "enrollment", "offer", "create"),
   "offer.decided": a("Offer answered / withdrawn", "enrollment", "offer", "transition"),
@@ -1770,6 +1873,142 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "settings",
     "delete",
   ),
+  // Venue cameras and the venue recorder (ACA-2832; behind `venue.cameras` + `venue.cameras.available`): ids, counts
+  // and words only. A pairing code, a recorder credential, an athlete's name or a consent answer is never in a record.
+  "camera.created": a("Camera added", "facilities", "venue_camera", "create"),
+  "camera.updated": a("Camera changed", "facilities", "venue_camera", "update"),
+  "camera.removed": a("Camera removed", "facilities", "venue_camera", "delete"),
+  "camera.session_recording_set": a(
+    "Recording switched on or off for a session",
+    "facilities",
+    "venue_camera",
+    "update",
+  ),
+  "camera.recording_armed": a(
+    "Camera recording armed by the consent gate",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.recording_accepted": a(
+    "Recording file accepted for upload",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.recording_discarded": a(
+    "Recording file discarded by the server",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.recording_stored": a("Recording file stored", "facilities", "venue_camera", "transition"),
+  // The coach live view (ACA-2833, ADR 0081): ids, the way (venue | remote) and the reason word; never a name.
+  "camera.live_view_opened": a(
+    "Camera watched live by a coach",
+    "facilities",
+    "venue_camera",
+    "view",
+  ),
+  "camera.live_view_ended": a(
+    "Live view of a camera ended",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.recording_purged": a(
+    "Recording file purged after 30 days",
+    "facilities",
+    "venue_camera",
+    "delete",
+  ),
+  // Cameras that stream themselves (ACA-2830): ids, counts, hold words and the key's last four characters at most.
+  // A stream key, an ingest address, a phone credential, a name or a consent answer is never in a record.
+  "camera.stream_key_shown": a(
+    "Camera stream key shown once",
+    "facilities",
+    "venue_camera",
+    "view",
+  ),
+  "camera.stream_key_replaced": a(
+    "Camera stream key replaced",
+    "facilities",
+    "venue_camera",
+    "update",
+  ),
+  "camera.stream_added": a(
+    "Camera that streams itself added",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.stream_draft_expired": a(
+    "Unfinished camera removed after a day",
+    "facilities",
+    "venue_camera",
+    "delete",
+  ),
+  "camera.stream_armed": a(
+    "Camera stream recording armed by the consent gate",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.stream_stopped": a(
+    "Camera stream recording stopped",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.stream_purged": a(
+    "Camera stream recordings purged after 30 days",
+    "facilities",
+    "venue_camera",
+    "delete",
+  ),
+  "camera.phone_code_created": a(
+    "Phone camera pairing code made",
+    "facilities",
+    "venue_camera",
+    "create",
+  ),
+  "camera.phone_code_cancelled": a(
+    "Phone camera pairing code cancelled",
+    "facilities",
+    "venue_camera",
+    "update",
+  ),
+  "camera.phone_paired": a("Phone camera paired", "facilities", "venue_camera", "create"),
+  "camera.phone_record_set": a(
+    "Record pressed or stopped on a phone camera",
+    "facilities",
+    "venue_camera",
+    "update",
+  ),
+  // A coach marks the pitch a camera sees (camera-pitch.ts): the mark count and the share word only.
+  "camera.pitch_marked": a("Camera pitch marked", "facilities", "venue_camera", "update"),
+  // A session's recording reached its final answer (session-videos.ts): ids, the state and reason
+  // words and the file count only; never a frame or a name.
+  "camera.session_video_decided": a(
+    "Session recording filed or set aside",
+    "facilities",
+    "camera_session_video",
+    "transition",
+  ),
+  "recorder.code_created": a(
+    "Recorder pairing code made",
+    "facilities",
+    "venue_recorder",
+    "create",
+  ),
+  "recorder.code_cancelled": a(
+    "Recorder pairing code cancelled",
+    "facilities",
+    "venue_recorder",
+    "update",
+  ),
+  "recorder.paired": a("Venue recorder paired", "facilities", "venue_recorder", "create"),
+  "recorder.unpaired": a("Venue recorder unpaired", "facilities", "venue_recorder", "delete"),
   "hire.quote_created": a("Hire quote drafted", "facilities", "hire_quote", "create", "financial"),
   "hire.quote_status": a(
     "Hire quote status changed",
@@ -2470,6 +2709,29 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // (video-analysis sample-purge.ts): ids and counts only — never a value, a name or a board's content.
   "video_match.sample_purged": a(
     "Sample video results removed from progress and Coach Studio",
+    "development",
+    "video_match",
+    "delete",
+  ),
+  // A session recording filed as the match's video (session-video.ts): ids, the file count, the
+  // size and the runner word only.
+  "video_match.filed_from_session": a(
+    "Match video filed from a session recording",
+    "development",
+    "video_match",
+    "transition",
+  ),
+  // The data platform (ADR 0080): the period count, the recompute's outcome word and the tracking
+  // file's deletion reason word only; never a number about a player or a name.
+  "video_match.periods_set": a("Match video periods set", "development", "video_match", "update"),
+  "video_match.recomputed": a(
+    "Match video numbers recomputed",
+    "development",
+    "video_match",
+    "transition",
+  ),
+  "video_match.tracking_file_deleted": a(
+    "Match video tracking file deleted",
     "development",
     "video_match",
     "delete",

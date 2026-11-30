@@ -1,3 +1,7 @@
+/**
+ * messaging's module gate end to end (Encore suite): every exposed endpoint refuses while
+ * `messages` is off, the reopening notice of ACA-2889's follow-up included, and starts at the gate.
+ */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -118,6 +122,8 @@ function everyEndpoint(w: CareWorld): Record<string, (a: AuthData) => Promise<un
     archiveThread: (a) =>
       messaging.archiveThread({ idempotencyKey: k(), threadId: thr, on: true }, as(a)),
     searchMessages: (a) => messaging.searchMessages({ q: "hello" }, as(a)),
+    // ACA-2889 follow-up: the reopening notice reads nothing while messaging is off.
+    heldRepliesNotice: (a) => messaging.heldRepliesNotice(as(a)),
   };
 }
 
@@ -220,6 +226,11 @@ describe("messaging gate: the module flag is off", () => {
     const flag = api.slice(api.indexOf("function threadFlag("));
     const firstInFlag = flag.search(/await |gatedCaller\(/);
     expect(flag.slice(firstInFlag, firstInFlag + 19)).toBe("await gatedCaller()");
+    // The reopening notice (ACA-2889 follow-up) lives in its own file and starts at the gate too.
+    const held = readFileSync(join(__dirname, "held-replies.ts"), "utf8");
+    const heldBody = held.slice(held.indexOf("export const heldRepliesNotice = api"));
+    const heldFirst = heldBody.search(/await |gatedCaller\(/);
+    expect(heldBody.slice(heldFirst, heldFirst + 19)).toBe("await gatedCaller()");
     const stream = readFileSync(join(__dirname, "stream.ts"), "utf8");
     expect(stream).not.toMatch(/\btenantCaller\(/);
     expect(stream.indexOf("await gatedCaller()")).toBeLessThan(stream.indexOf("hub.open("));

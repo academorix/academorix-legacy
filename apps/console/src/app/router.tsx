@@ -1,3 +1,10 @@
+/**
+ * @file router.tsx
+ * @description Purpose: The console's route table: every page, drawer and redirect, lazily loaded, behind the shell and RouteGate.
+ * Boundary: routes only; a page decides its own reads and writes, and the server decides access (RouteGate mirrors it).
+ * Runtime: console (React Router, browser and desktop).
+ * Governing contract: docs/standards/ui.md; console-conventions.md; ACA-2881 adds /me/safeguarding-lead.
+ */
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useFlag } from "@academorix/api/react";
 import {
@@ -253,6 +260,15 @@ const VenueLive = named(
   () => import("@/components/dashboard/venue/live/venue-live-view"),
   "VenueLiveView",
 );
+const VenueCameras = named(
+  () => import("@/components/dashboard/venue/cameras/venue-cameras-view"),
+  "VenueCamerasView",
+);
+// The Vision home's camera part (ACA-2830, board VisionAddStream): behind venue.cameras.available + venue.cameras.
+const VisionHome = named(
+  () => import("@/components/dashboard/vision/vision-home-view"),
+  "VisionHomeView",
+);
 const VenueWall = named(
   () => import("@/components/dashboard/venue/wall/venue-wall-view"),
   "VenueWallView",
@@ -327,6 +343,11 @@ const GoLive = named(() => import("@/components/dashboard/setup/go-live-page"), 
 const RequirementsSettings = named(
   () => import("@/components/dashboard/setup/requirements-page"),
   "RequirementsPage",
+);
+// ACA-2881: the person asked to be the safeguarding lead answers here (the notice links to it).
+const SafeguardingLeadOffer = named(
+  () => import("@/components/dashboard/setup/safeguarding-lead-offer-page"),
+  "SafeguardingLeadOfferPage",
 );
 const RequirementDocument = named(
   () => import("@/components/dashboard/setup/requirement-documents"),
@@ -1288,6 +1309,15 @@ export const routes: RouteObject[] = [
             element: page("console.facilities.hire.title", <HireSettings />),
           },
           { path: "venue", element: page("nav.item.venue", <VenueLive />) },
+          // Venue cameras and the venue recorder (ACA-2832): behind venue.cameras.available + venue.cameras.
+          {
+            path: "venue/cameras",
+            element: page("nav.item.venue-cameras", <VenueCameras />, "list"),
+          },
+          {
+            path: "vision",
+            element: page("console.visionHome.title", <VisionHome />, "list"),
+          },
           {
             path: "academy/facilities/venue-bench",
             element: page("nav.item.venue-bench", <VenueBench />),
@@ -1732,6 +1762,10 @@ export const routes: RouteObject[] = [
             element: page("console.apps.streaming.title", <StreamingAppPage />),
           },
           { path: "search", element: page("console.search.title", <SearchResults />) },
+          {
+            path: "me/safeguarding-lead",
+            element: page("console.setup.requirements.lead.offer.title", <SafeguardingLeadOffer />),
+          },
           {
             path: "me/notifications",
             element: <ByShell old={page("console.me.notifications.title", <MyNotifications />)} />,

@@ -1,51 +1,62 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { newIdempotencyKey } from "../idempotency";
-import type { AcademyPlanId, BillingInterval } from "@academorix/domain";
-
-import { withIdempotencyKey, type EndpointSpec } from "../endpoint-registry";
+import type { EndpointSpec } from "../endpoint-registry";
 import { useEndpointMutation } from "./endpoint-hooks";
-
 import {
-  signupClaimExpired,
-  signupStatusPollInterval,
-  type CreateAcademyInput,
-  type RegisterAccountInput,
-} from "../signup";
+  useAcademyAddOnStackingFor,
+  useChooseAcademyPlanMutation,
+  useGoLiveMutation,
+  useSubscribeAcademyPlanMutation,
+  useWorkspaceSlugAvailabilityFor,
+} from "../generated/hooks/signup";
+import { endpointKeys } from "../generated/query-keys";
+import { signupClaimExpired, signupStatusPollInterval, type RegisterAccountInput } from "../signup";
 import { useApi } from "./api-context";
 
 /*
  * Self-serve sign-up hooks (the console's `/sign-up`) and the academy's Academorix plan.
  * Registering and creating the academy are mutations; the slug check is a query keyed by the
  * slug, so typing re-checks and a repeated slug answers from the cache.
+ *
+ * Generated (ACA-183): the availability, slug, region, outbox, plan, readiness and billing reads,
+ * and the writes that carry a key (create the academy, go live, choose or subscribe to a plan, buy
+ * a top-up) come from `generated/hooks/signup.ts` (`pnpm gen:hooks`; resources "signup",
+ * "academyPlan", "readiness" and "academyBilling" in services/endpoints.json, the "signup" domain of
+ * hooks.config.json). Going live and choosing a plan refresh every read, as before; a plan or a
+ * subscription answer is put into the plan read first (generated `onSuccess`).
+ *
+ * Stays here, with its reason: the account calls the server takes no idempotency key for, before
+ * there is a session (register, resend, forgot / reset password, verify) or because the answer is a
+ * one-time link (the billing portal): they cannot go through a generated write. And the verify step's
+ * status read, a POST that reads, with its own poll (`signupStatusPollInterval`), no cache and a claim
+ * kept out of the key. The usage ledger, the add-on list and the add-on writes (ACA-840, ACA-750)
+ * have no registry rows yet (they came after ACA-183's signup move); they sit under the
+ * "academyBilling" root that every billing write refreshes.
  */
 
 export const signupKeys = {
-  availability: ["signup", "availability"] as const,
-  slug: (slug: string) => ["signup", "slug", slug] as const,
-  outbox: (email: string) => ["signup", "outbox", email] as const,
   // The claim stays out of the key (React Query devtools / persisters); one sign-up per tab.
   status: ["signup", "status"] as const,
-  dataRegions: ["signup", "dataRegions"] as const,
-  plan: ["academyPlan"] as const,
-  readiness: ["readiness"] as const,
-  billing: ["academyBilling"] as const,
-  // Under the billing key, so a plan change or a purchase refreshes the usage ledger too.
+  plan: endpointKeys.signup.academyPlan(),
+  readiness: endpointKeys.signup.readiness(),
+  // Under the billing root ("academyBilling", which every billing write refreshes), so a plan
+  // change or a purchase refreshes the usage ledger too.
   billingUsage: ["academyBilling", "usage"] as const,
-  // Under the billing key, so a plan change or a purchase refreshes it (ACA-750).
+  // Under the billing root, so a plan change or a purchase refreshes it (ACA-750).
   billingAddOns: ["academyBilling", "addOns"] as const,
 };
 
-/** Is sign-up open? `open: false` means invite-only: show the invite-only message instead. */
-export const useSignupAvailability = () => {
-  const api = useApi();
-  return useQuery({
-    queryKey: signupKeys.availability,
-    queryFn: () => api.signupAvailability(),
-    staleTime: 60_000,
-    retry: false,
-  });
-};
+export {
+  useAcademyBilling,
+  useAcademyPlan,
+  useBuyAiTopUpMutation as useBuyAiTopUp,
+  useBuyVideoTopUpMutation as useBuyVideoTopUp,
+  useCreateAcademyMutation as useCreateAcademy,
+  useReadiness,
+  useSignupAvailability,
+  useSignupDataRegions,
+  useSignupOutbox,
+} from "../generated/hooks/signup";
 
 export const useRegisterAccount = () => {
   const api = useApi();
@@ -101,86 +112,20 @@ export const useSignupStatus = (claim: string | null, issuedAt: number | null, e
   });
 };
 
-/** Fixture / local backend only: the last link "emailed" to this address. */
-export const useSignupOutbox = (email: string | null, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: signupKeys.outbox(email ?? ""),
-    queryFn: () => api.signupOutbox(email!),
-    enabled: enabled && !!email,
-    retry: false,
-    staleTime: 0,
-  });
-};
+/** Live availability of a workspace slug (debounce the input before passing it). */
+export const useWorkspaceSlugAvailability = (slug: string, enabled = true) =>
+  useWorkspaceSlugAvailabilityFor(slug, enabled && slug.length > 0);
 
 export const useVerifyAccount = () => {
   const api = useApi();
   return useMutation({ mutationFn: (input: { token: string }) => api.verifyAccount(input) });
 };
 
-/** Live availability of a workspace slug (debounce the input before passing it). */
-export const useWorkspaceSlugAvailability = (slug: string, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: signupKeys.slug(slug),
-    queryFn: () => api.workspaceSlugAvailability(slug),
-    enabled: enabled && slug.length > 0,
-    staleTime: 30_000,
-    retry: false,
-  });
-};
-
-/**
- * The cell's data region and whether sign-up shows the region choice (ADR 0046). Signed-in
- * only (the academy step); `enabled` false skips the call.
- */
-export const useSignupDataRegions = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: signupKeys.dataRegions,
-    queryFn: () => api.signupDataRegions(),
-    enabled,
-    staleTime: 60_000,
-    retry: false,
-  });
-};
-
-export const useCreateAcademy = () => {
-  const api = useApi();
-  return useMutation({
-    mutationFn: (input: Omit<CreateAcademyInput, "idempotencyKey"> & { idempotencyKey?: string }) =>
-      api.createAcademy(withIdempotencyKey(input)),
-  });
-};
-
-/** The active academy's plan, limits and usage (settings, the onboarding checklist). */
-export const useAcademyPlan = (enabled = true) => {
-  const api = useApi();
-  return useQuery({ queryKey: signupKeys.plan, queryFn: () => api.academyPlan(), enabled });
-};
-
-/** Go-live readiness: setup steps with state, reason and deep link, computed by the server. */
-export const useReadiness = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: signupKeys.readiness,
-    queryFn: () => api.readiness(),
-    enabled,
-    staleTime: 15_000,
-  });
-};
-
 /** Leave setup mode. Every query is refetched: families start receiving things. */
 export const useGoLive = () => {
-  const api = useApi();
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input?: { idempotencyKey?: string }) =>
-      api.goLive({ idempotencyKey: input?.idempotencyKey ?? newIdempotencyKey() }),
-    onSuccess: (view) => {
-      qc.setQueryData(signupKeys.readiness, view);
-      void qc.invalidateQueries();
-    },
+  return useGoLiveMutation({
+    onSuccess: (view) => qc.setQueryData(signupKeys.readiness, view),
   });
 };
 
@@ -189,29 +134,9 @@ export const useGoLive = () => {
  * is refetched, since writes (and anything that showed the read-only state) open up again.
  */
 export const useChooseAcademyPlan = () => {
-  const api = useApi();
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { plan: AcademyPlanId; idempotencyKey?: string }) =>
-      api.chooseAcademyPlan({
-        plan: input.plan,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
-    onSuccess: (view) => {
-      qc.setQueryData(signupKeys.plan, view);
-      void qc.invalidateQueries();
-    },
-  });
-};
-
-/** The Academorix subscription and its invoices (Settings › Billing). */
-export const useAcademyBilling = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: signupKeys.billing,
-    queryFn: () => api.academyBilling(),
-    enabled,
-    retry: false,
+  return useChooseAcademyPlanMutation({
+    onSuccess: (view) => qc.setQueryData(signupKeys.plan, view),
   });
 };
 
@@ -236,15 +161,8 @@ export const useAcademyUsageLedger = (enabled = true) => {
  * `enabled` from the plan view's `canManageBilling`. Under the billing key, so a plan change or a
  * purchase refreshes it.
  */
-export const useAcademyAddOnStacking = (enabled = true, adding: readonly string[] = []) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: [...signupKeys.billing, "stacking", ...adding] as const,
-    queryFn: () => api.academyAddOnStacking(adding.length ? { adding } : undefined),
-    enabled,
-    retry: false,
-  });
-};
+export const useAcademyAddOnStacking = (enabled = true, adding: readonly string[] = []) =>
+  useAcademyAddOnStackingFor(adding.length ? { adding } : undefined, enabled);
 
 /**
  * Subscribe to / change the Academorix plan. The first time the answer carries a Stripe
@@ -252,20 +170,8 @@ export const useAcademyAddOnStacking = (enabled = true, adding: readonly string[
  * like choosing a plan).
  */
 export const useSubscribeAcademyPlan = () => {
-  const api = useApi();
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: {
-      plan: AcademyPlanId;
-      interval: BillingInterval;
-      successUrl: string;
-      cancelUrl: string;
-      idempotencyKey?: string;
-    }) =>
-      api.subscribeAcademyPlan({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
+  return useSubscribeAcademyPlanMutation({
     onSuccess: (r) => {
       qc.setQueryData(signupKeys.plan, r.plan);
       if (!r.checkoutUrl) void qc.invalidateQueries();
@@ -289,10 +195,10 @@ export const useBillingAddOns = (enabled = true) => {
 };
 
 const addOnWrite: EndpointSpec = {
-  resource: signupKeys.billing[0],
+  resource: "academyBilling",
   op: "update",
   method: "POST",
-  invalidates: [signupKeys.billing[0], signupKeys.plan[0]],
+  invalidates: ["academyBilling", "academyPlan"],
 };
 
 /** Buy an add-on (charged now on its own subscription); the billing and plan views refresh. */
@@ -305,38 +211,6 @@ export const useBuyAddOn = () =>
 export const useCancelAddOn = () =>
   useEndpointMutation(addOnWrite, (api, input: Parameters<typeof api.cancelAddOn>[0]) =>
     api.cancelAddOn(input),
-  );
-
-const buyAiTopUp: EndpointSpec = {
-  resource: signupKeys.billing[0],
-  op: "create",
-  method: "POST",
-  invalidates: [signupKeys.billing[0]],
-};
-
-/**
- * Buy an AI top-up pack: the answer carries the Stripe Checkout link to open. The billing view
- * is refetched (credits granted at once by the local fake show up).
- */
-export const useBuyAiTopUp = () =>
-  useEndpointMutation(buyAiTopUp, (api, input: Parameters<typeof api.buyAiTopUp>[0]) =>
-    api.buyAiTopUp(input),
-  );
-
-const buyVideoTopUp: EndpointSpec = {
-  resource: signupKeys.billing[0],
-  op: "create",
-  method: "POST",
-  invalidates: [signupKeys.billing[0]],
-};
-
-/**
- * Buy a Video Analytics pack: the answer carries the Stripe Checkout link to open. The billing
- * view is refetched (videos granted at once by the local fake show up).
- */
-export const useBuyVideoTopUp = () =>
-  useEndpointMutation(buyVideoTopUp, (api, input: Parameters<typeof api.buyVideoTopUp>[0]) =>
-    api.buyVideoTopUp(input),
   );
 
 /** A one-time link to Stripe's hosted billing portal (card, invoices, cancellation). */

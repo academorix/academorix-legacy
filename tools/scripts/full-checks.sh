@@ -20,9 +20,9 @@
 #                                                (the console dev server on 4201)
 #
 # Every check runs even when an earlier one failed; the summary names each failed one and the exit
-# code is 1 when any failed. Needs a workspace install (pnpm install); `gen:client:check` also needs
-# the Encore CLI, `secrets` the gitleaks binary (mise.toml pins the version; GITLEAKS=<absolute path>, else the base's
-# pin through mise outside the checkout).
+# code is 1 when any failed. Needs a workspace install (pnpm install); `gen:check` (its client stage)
+# also needs the Encore CLI, `secrets` the gitleaks binary (mise.toml pins the version; GITLEAKS=<absolute path>,
+# else the base's pin through mise outside the checkout).
 # Not here: format, lint, typecheck, unit tests and builds (ci.yml), the Encore suite (backend.yml),
 # the other Playwright projects (e2e.yml).
 set -uo pipefail
@@ -67,9 +67,8 @@ static_checks() {
   # neither generated nor listed under handWritten fails here (ACA-2464: the attendance outbox relay, ACA-197 x
   # ACA-1729, reached a train because nothing ran this).
   run "gen:service:check" pnpm gen:service:check
-  run "gen:client:check" pnpm gen:client:check
-  run "gen:contract:check" pnpm gen:contract:check
-  run "gen:hooks:check" pnpm gen:hooks:check
+  # The API pipeline (tools/scripts/gen.mjs): client, contract, hooks + Refine; names each drifted stage.
+  run "gen:check" pnpm gen:check
   run "gen:spec:check (oversight-api)" pnpm --filter @academorix/oversight-api gen:spec:check
   run "api:registry:check" pnpm api:registry:check
   run "api:inventory --check" pnpm api:inventory --check

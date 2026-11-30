@@ -1,4 +1,4 @@
-/*
+/**
  * Stable error codes: money (commerce, finance), comms (marketing, messaging), coaching (development, studio, video analysis, wearables) and insights (assistant, reports) services (backlog K1). Spread into ERROR_CODES (error-codes.ts).
  * Codes are never renamed once a client reads them. Each starts with its service. A code that ends in
  * a bare kind (for example `people_failed_precondition`) covers a refusal whose wording comes from a
@@ -250,7 +250,27 @@ export const SERVICE_ERROR_CODES = [
   "commerce_shop_collection_slug_taken",
   "commerce_shop_collection_too_many_products",
   "commerce_shop_collection_version_conflict",
+  "commerce_shop_kit_items_invalid",
   "commerce_shop_product_unavailable",
+  "commerce_shop_stock_insufficient",
+  "commerce_shop_stock_not_stocked",
+  "commerce_shop_stock_product_not_found",
+  "commerce_shop_stock_quantity_invalid",
+  "commerce_shop_stock_reason_invalid",
+  "commerce_shop_stock_scope_inactive",
+  "commerce_shop_stock_scope_not_found",
+  "commerce_shop_stock_transfer_same_scope",
+  "commerce_shop_stock_variant_invalid",
+  "commerce_shop_stock_version_conflict",
+  "commerce_shop_stocktake_already_open",
+  "commerce_shop_stocktake_closed",
+  "commerce_shop_stocktake_input_invalid",
+  "commerce_shop_stocktake_line_not_found",
+  "commerce_shop_stocktake_not_found",
+  "commerce_shop_stocktake_nothing_counted",
+  "commerce_shop_stocktake_nothing_to_count",
+  "commerce_shop_stocktake_too_many_lines",
+  "commerce_shop_stocktake_version_conflict",
   "commerce_stripe_did_not_accept_that_connection_start",
   "commerce_submit_order_first_there_s_no",
   "commerce_that_code_is_already_in_use",
@@ -745,6 +765,8 @@ export const SERVICE_ERROR_CODES = [
   "messaging_choose_which_athlete_this_is_about",
   "messaging_choose_who_to_message",
   "messaging_conversation_not_found",
+  // the reopening notice (ACA-2889 follow-up): staff only
+  "messaging_held_replies_staff_only",
   "messaging_invalid_cursor",
   "messaging_message_not_found",
   "messaging_missing_permission_messages_broadcast",
@@ -1162,4 +1184,6 @@ export const SERVICE_ERROR_CODES = [
   "video_batch_runner_refused",
   // marketing (ACA-2584, CTO ruling FIG-88): an opt-in is never recorded by staff
   "marketing_staff_cannot_record_opt_in",
+  // video analysis: a session's recording is being filed as the match's video (Cameras 2, ACA-2831)
+  "video_match_session_copy_under_way",
 ] as const;

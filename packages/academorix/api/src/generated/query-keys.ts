@@ -11,7 +11,264 @@ import { endpointKey, infiniteKey, type EndpointSpec } from "../endpoint-registr
  */
 
 export const endpointSpecs = {
+  academyAdmin: {
+    /** `GET /identity/api-keys` (identity.listApiKeys) */
+    apiKeys: {
+      resource: "academyAdmin",
+      op: "list",
+      method: "GET",
+      key: ["admin", "apiKeys"],
+    },
+    /** `PUT /identity/api-keys/:keyId/revoke` (identity.revokeApiKey) */
+    revokeApiKey: {
+      resource: "academyAdmin",
+      op: "action",
+      method: "PUT",
+      params: ["keyId"],
+      invalidates: ["academyAdmin", "admin"],
+      idempotent: true,
+    },
+    /** `PUT /identity/api-keys/:keyId/rotate` (identity.rotateApiKey) */
+    rotateApiKey: {
+      resource: "academyAdmin",
+      op: "action",
+      method: "PUT",
+      params: ["keyId"],
+      invalidates: ["academyAdmin", "admin"],
+      idempotent: true,
+    },
+    /** `POST /people/athletes/:id/data-export` (people.athleteDataExport) */
+    athleteDataExport: {
+      resource: "academyAdmin",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["academyAdmin", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/domains` (tenancy.addCustomDomain) */
+    addCustomDomain: {
+      resource: "academyAdmin",
+      op: "create",
+      method: "POST",
+      params: ["hostname", "purpose"],
+      invalidates: ["academyAdmin", "admin"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/branding/reply-to/confirm` (tenancy.confirmReplyTo) */
+    confirmReplyTo: {
+      resource: "academyAdmin",
+      op: "action",
+      method: "POST",
+      params: ["code"],
+      invalidates: ["academyAdmin", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/sandbox/copy-to-live` (tenancy.copySandboxToLive) */
+    copySandboxToLive: {
+      resource: "academyAdmin",
+      op: "action",
+      method: "POST",
+      invalidates: ["academyAdmin", "admin"],
+      refreshAll: true,
+      idempotent: true,
+    },
+    /** `POST /tenancy/sandbox` (tenancy.createSandbox) */
+    createSandbox: {
+      resource: "academyAdmin",
+      op: "create",
+      method: "POST",
+      invalidates: ["academyAdmin", "admin"],
+      idempotent: true,
+    },
+    /** `GET /tenancy/domains` (tenancy.customDomains) */
+    customDomains: {
+      resource: "academyAdmin",
+      op: "list",
+      method: "GET",
+      key: ["admin", "domains"],
+    },
+    /** `GET /tenancy/domains/:domainId/connect` (tenancy.domainConnectOffer) */
+    domainConnectOfferFor: {
+      resource: "academyAdmin",
+      op: "list",
+      method: "GET",
+      params: ["domainId"],
+      key: ["admin", "domainConnect"],
+    },
+    /** `POST /tenancy/domains/:domainId/email-steps` (tenancy.emailDomainSteps) */
+    emailCustomDomainSteps: {
+      resource: "academyAdmin",
+      op: "action",
+      method: "POST",
+      params: ["domainId", "to"],
+      invalidates: ["academyAdmin", "admin"],
+      idempotent: true,
+    },
+    /** `DELETE /tenancy/domains/:domainId` (tenancy.removeCustomDomain) */
+    removeCustomDomain: {
+      resource: "academyAdmin",
+      op: "delete",
+      method: "DELETE",
+      params: ["domainId"],
+      invalidates: ["academyAdmin", "admin"],
+      idempotent: true,
+    },
+    /** `GET /tenancy/branding/reply-to` (tenancy.replyToVerification) */
+    replyToVerificationFor: {
+      resource: "academyAdmin",
+      op: "list",
+      method: "GET",
+      key: ["admin", "reply-to"],
+    },
+    /** `GET /tenancy/sandbox` (tenancy.sandboxStatus) */
+    sandbox: {
+      resource: "academyAdmin",
+      op: "list",
+      method: "GET",
+      key: ["admin", "sandbox"],
+    },
+    /** `POST /tenancy/branding/reply-to/code` (tenancy.sendReplyToCode) */
+    sendReplyToCode: {
+      resource: "academyAdmin",
+      op: "action",
+      method: "POST",
+      invalidates: ["academyAdmin", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /tenancy/domains/:domainId/verify` (tenancy.verifyCustomDomain) */
+    verifyCustomDomain: {
+      resource: "academyAdmin",
+      op: "action",
+      method: "PUT",
+      params: ["domainId"],
+      invalidates: ["academyAdmin", "admin"],
+      idempotent: true,
+    },
+  },
+  access: {
+    /** `POST /iam/custom-roles` (iam.createCustomRole) */
+    createCustomRole: {
+      resource: "access",
+      op: "create",
+      method: "POST",
+      params: ["description", "groups", "name"],
+      invalidates: ["access", "me"],
+      idempotent: true,
+    },
+    /** `GET /iam/custom-roles` (iam.listCustomRoles) */
+    customRoles: {
+      resource: "access",
+      op: "list",
+      method: "GET",
+      key: ["access", "custom-roles"],
+    },
+    /** `PATCH /iam/custom-roles/:id` (iam.updateCustomRole) */
+    updateCustomRole: {
+      resource: "access",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "description", "groups", "name"],
+      invalidates: ["access", "me"],
+      idempotent: true,
+    },
+    /** `PATCH /iam/grants/:id` (iam.updateGrant) */
+    changeAccessGrant: {
+      resource: "access",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "conditions", "expiresAt", "note"],
+      invalidates: ["access", "me"],
+      idempotent: true,
+    },
+  },
+  activity: {
+    /** `POST /activity/records/:entityType/:entityId/comments` (activity.addComment) */
+    addActivityComment: {
+      resource: "activity",
+      op: "action",
+      method: "POST",
+      params: ["entityType", "entityId", "anchor", "attachments", "body", "parentId"],
+      invalidates: ["activity", "audit"],
+      idempotent: true,
+    },
+    /** `PATCH /activity/comments/:id` (activity.editComment) */
+    editActivityComment: {
+      resource: "activity",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "body"],
+      invalidates: ["activity", "audit"],
+      idempotent: true,
+    },
+    /** `POST /records/qr-tokens` (activity.issueRecordQr) */
+    issueRecordQr: {
+      resource: "records",
+      op: "create",
+      method: "POST",
+      params: ["publicId"],
+      invalidates: ["records"],
+      idempotent: true,
+    },
+    /** `GET /records/qr-tokens` (activity.recordQrTokens) */
+    recordQrTokens: {
+      resource: "records",
+      op: "list",
+      method: "GET",
+      params: ["publicId"],
+      key: ["records", "qr"],
+    },
+    /** `GET /records/refs/:displayId` (activity.resolveRecordRef) */
+    recordByDisplayIdFor: {
+      resource: "records",
+      op: "get",
+      method: "GET",
+      params: ["displayId"],
+      key: ["records", "byDisplayId"],
+    },
+    /** `PUT /records/qr-tokens/:id/revoke` (activity.revokeRecordQr) */
+    revokeRecordQr: {
+      resource: "records",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["records"],
+      idempotent: true,
+    },
+    /** `PUT /activity/comments/:id/state` (activity.setCommentState) */
+    setActivityCommentState: {
+      resource: "activity",
+      op: "action",
+      method: "PUT",
+      params: ["id", "action"],
+      invalidates: ["activity", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /activity/comments/:id/reactions` (activity.setReaction) */
+    setActivityReaction: {
+      resource: "activity",
+      op: "action",
+      method: "PUT",
+      params: ["id", "emoji", "on"],
+      invalidates: ["activity", "audit"],
+      idempotent: true,
+    },
+  },
   assistant: {
+    /** `GET /ai/credits/academy` (ai.academyAiCredits) */
+    academyAiCredits: {
+      resource: "aiCredits",
+      op: "list",
+      method: "GET",
+      key: ["aiCredits", "academy"],
+    },
+    /** `GET /ai/allowances` (ai.aiAllowances) */
+    aiAllowances: {
+      resource: "aiCredits",
+      op: "list",
+      method: "GET",
+      key: ["aiCredits", "allowances"],
+    },
     /** `GET /ai/settings` (ai.aiSettings) */
     aiSettings: {
       resource: "assistant",
@@ -24,6 +281,29 @@ export const endpointSpecs = {
       op: "action",
       method: "POST",
       invalidates: ["assistant"],
+      idempotent: true,
+    },
+    /** `GET /ai/credits/me` (ai.myAiCredits) */
+    myAiCredits: {
+      resource: "aiCredits",
+      op: "list",
+      method: "GET",
+      key: ["aiCredits", "me"],
+    },
+    /** `GET /ai/operator/providers` (ai.providerHealthLines) */
+    aiProviderHealth: {
+      resource: "aiOperator",
+      op: "list",
+      method: "GET",
+      key: ["aiOperator", "providers"],
+    },
+    /** `PUT /ai/credits/member-caps/:userId` (ai.setMemberAiCap) */
+    setMemberAiCap: {
+      resource: "aiCredits",
+      op: "update",
+      method: "PUT",
+      params: ["userId", "cap"],
+      invalidates: ["aiCredits"],
       idempotent: true,
     },
     /** `PUT /ai/settings` (ai.updateAiSettings) */
@@ -39,8 +319,36 @@ export const endpointSpecs = {
         "provider",
         "videoOutsideUs",
       ],
-      invalidates: ["assistant"],
+      invalidates: ["assistant", "aiAvailability", "aiCredits", "aiSidekick", "aiPermissions"],
       idempotent: true,
+    },
+    /** `GET /assistant/academy-features` (assistant.academyAiFeatures) */
+    academyAiFeatures: {
+      resource: "aiPermissions",
+      op: "list",
+      method: "GET",
+      key: ["aiPermissions", "academy-features"],
+    },
+    /** `GET /assistant/hints` (assistant.aiHints) */
+    aiHints: {
+      resource: "aiSidekick",
+      op: "list",
+      method: "GET",
+      key: ["aiSidekick", "hints"],
+    },
+    /** `GET /assistant/permissions` (assistant.aiPermissions) */
+    aiPermissions: {
+      resource: "aiPermissions",
+      op: "list",
+      method: "GET",
+      key: ["aiPermissions", "permissions"],
+    },
+    /** `GET /assistant/availability` (assistant.assistantAvailability) */
+    assistantAvailability: {
+      resource: "aiAvailability",
+      op: "list",
+      method: "GET",
+      key: ["aiAvailability", "availability"],
     },
     /** `POST /assistant/run` (assistant.assistantRun) */
     assistantRun: {
@@ -56,15 +364,156 @@ export const endpointSpecs = {
         "targetLocale",
         "text",
       ],
-      invalidates: ["assistant"],
+      invalidates: ["assistant", "aiCredits"],
       idempotent: true,
       sensitive: true,
+    },
+    /** `GET /assistant/connectors/consent` (assistant.connectorConsent) */
+    connectorConsentFor: {
+      resource: "aiConnectors",
+      op: "list",
+      method: "GET",
+      params: ["client", "name"],
+      key: ["aiConnectors", "consent"],
+    },
+    /** `GET /assistant/connectors/grants` (assistant.connectorGrants) */
+    connectorGrants: {
+      resource: "aiConnectors",
+      op: "list",
+      method: "GET",
+      key: ["aiConnectors", "grants"],
+    },
+    /** `POST /assistant/connectors/grants` (assistant.createConnectorGrant) */
+    createConnectorGrant: {
+      resource: "aiConnectors",
+      op: "create",
+      method: "POST",
+      params: ["clientId", "clientName", "scopes"],
+      invalidates: ["aiConnectors"],
+      idempotent: true,
     },
     /** `GET /assistant/jobs` (assistant.myAssistantJobs) */
     myAssistantJobs: {
       resource: "assistant",
       op: "list",
       method: "GET",
+    },
+    /** `GET /assistant/operator/guides` (assistant.operatorPlatformGuides) */
+    operatorPlatformGuides: {
+      resource: "aiGuides",
+      op: "list",
+      method: "GET",
+      key: ["aiGuides", "operator"],
+    },
+    /** `GET /assistant/guides/platform` (assistant.platformGuides) */
+    platformGuidesFor: {
+      resource: "aiGuides",
+      op: "list",
+      method: "GET",
+      params: ["app"],
+      key: ["aiGuides", "platform"],
+    },
+    /** `POST /assistant/hints/reset` (assistant.resetAiHints) */
+    resetAiHints: {
+      resource: "aiHintPresses",
+      op: "action",
+      method: "POST",
+      invalidates: ["aiHintPresses"],
+      idempotent: true,
+    },
+    /** `POST /assistant/operator/guides/:id/reset` (assistant.resetPlatformGuide) */
+    resetPlatformGuide: {
+      resource: "aiGuides",
+      op: "action",
+      method: "POST",
+      params: ["id", "reason"],
+      invalidates: ["aiGuides"],
+      idempotent: true,
+    },
+    /** `POST /assistant/guides` (assistant.saveGuide) */
+    saveGuide: {
+      resource: "aiGuides",
+      op: "create",
+      method: "POST",
+      params: ["app", "guide"],
+      invalidates: ["aiGuides"],
+      idempotent: true,
+    },
+    /** `PUT /assistant/operator/guides/:id` (assistant.savePlatformGuide) */
+    savePlatformGuide: {
+      resource: "aiGuides",
+      op: "update",
+      method: "PUT",
+      params: ["id", "reason", "tour"],
+      invalidates: ["aiGuides"],
+      idempotent: true,
+    },
+    /** `GET /assistant/guides` (assistant.savedGuides) */
+    savedGuidesFor: {
+      resource: "aiGuides",
+      op: "list",
+      method: "GET",
+      params: ["app"],
+      key: ["aiGuides", "saved"],
+    },
+    /** `POST /assistant/operator/guide-seed` (assistant.seedPlatformGuides) */
+    seedPlatformGuides: {
+      resource: "aiGuides",
+      op: "action",
+      method: "POST",
+      params: ["reason"],
+      invalidates: ["aiGuides"],
+      idempotent: true,
+    },
+    /** `PUT /assistant/academy-features` (assistant.setAcademyAiFeatures) */
+    setAcademyAiFeatures: {
+      resource: "aiPermissions",
+      op: "action",
+      method: "PUT",
+      params: ["features"],
+      invalidates: ["aiPermissions", "aiAvailability"],
+      idempotent: true,
+    },
+    /** `PUT /assistant/permissions` (assistant.setAiPermissions) */
+    setAiPermissions: {
+      resource: "aiPermissions",
+      op: "action",
+      method: "PUT",
+      params: ["custom", "preset"],
+      invalidates: ["aiPermissions", "aiAvailability"],
+      idempotent: true,
+    },
+    /** `PUT /assistant/preferences` (assistant.setAiPreferences) */
+    setAiPreferences: {
+      resource: "aiSidekick",
+      op: "action",
+      method: "PUT",
+      params: ["dictation", "language", "length", "suggestHints", "tone"],
+      invalidates: ["aiSidekick", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /assistant/sidekick` (assistant.sidekickSettings) */
+    sidekickSettings: {
+      resource: "aiSidekick",
+      op: "list",
+      method: "GET",
+      key: ["aiSidekick", "sidekick"],
+    },
+    /** `GET /support/operator/ai/feedback` (support.operatorAiFeedback) */
+    aiOperatorFeedbackFor: {
+      resource: "aiOperator",
+      op: "list",
+      method: "GET",
+      params: ["days"],
+      key: ["aiOperator", "feedback"],
+    },
+    /** `GET /support/operator/ai/spend` (support.operatorAiSpend) */
+    aiOperatorSpendFor: {
+      resource: "aiOperator",
+      op: "list",
+      method: "GET",
+      params: ["months"],
+      key: ["aiOperator", "spend"],
     },
   },
   athletes: {
@@ -275,6 +724,206 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  audit: {
+    /** `GET /audit/summary` (audit.auditSummary) */
+    auditSummary: {
+      resource: "audit",
+      op: "list",
+      method: "GET",
+      key: ["audit", "summary"],
+    },
+    /** `POST /audit/reveal` (audit.revealAuditEvent) */
+    revealAuditEvent: {
+      resource: "audit",
+      op: "action",
+      method: "POST",
+      params: ["eventId", "reason"],
+      invalidates: ["audit"],
+      idempotent: true,
+    },
+  },
+  cameras: {
+    /** `POST /facilities/recorders/:recorderId/cameras` (facilities.addRecorderCameras) */
+    addRecorderCameras: {
+      resource: "venueCameras",
+      op: "action",
+      method: "POST",
+      params: ["recorderId"],
+      invalidates: ["venueCameras", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/cameras/:cameraId/stream/add` (facilities.addStreamCamera) */
+    addStreamCamera: {
+      resource: "streamCameras",
+      op: "action",
+      method: "POST",
+      params: ["cameraId"],
+      invalidates: ["streamCameras", "venueCameras", "camerasOverview", "audit"],
+      idempotent: true,
+    },
+    /** `GET /facilities/cameras/overview` (facilities.camerasOverview) */
+    camerasOverview: {
+      resource: "camerasOverview",
+      op: "list",
+      method: "GET",
+    },
+    /** `POST /facilities/phone-codes/:codeId/cancel` (facilities.cancelPhoneCode) */
+    cancelPhoneCode: {
+      resource: "phoneCodes",
+      op: "action",
+      method: "POST",
+      params: ["codeId"],
+      invalidates: ["phoneCodes", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/recorder-codes/:codeId/cancel` (facilities.cancelRecorderCode) */
+    cancelRecorderCode: {
+      resource: "recorderCodes",
+      op: "action",
+      method: "POST",
+      params: ["codeId"],
+      invalidates: ["recorderCodes", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/venues/:venueId/phone-codes` (facilities.createPhoneCode) */
+    createPhoneCode: {
+      resource: "phoneCodes",
+      op: "action",
+      method: "POST",
+      params: ["venueId"],
+      invalidates: ["phoneCodes", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `POST /facilities/venues/:venueId/recorder-codes` (facilities.createRecorderCode) */
+    createRecorderCode: {
+      resource: "recorderCodes",
+      op: "action",
+      method: "POST",
+      params: ["venueId"],
+      invalidates: ["recorderCodes", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `POST /facilities/venues/:venueId/stream-cameras` (facilities.createStreamCamera) */
+    createStreamCamera: {
+      resource: "streamCameras",
+      op: "action",
+      method: "POST",
+      params: ["venueId"],
+      invalidates: ["streamCameras", "venueCameras", "camerasOverview", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/live-views/:viewId/end` (facilities.endLiveView) */
+    endLiveView: {
+      resource: "liveViews",
+      op: "action",
+      method: "POST",
+      params: ["viewId"],
+      invalidates: ["liveViews", "audit"],
+      idempotent: true,
+    },
+    /** `GET /facilities/live-views` (facilities.liveViewCameras) */
+    liveViewCameras: {
+      resource: "liveViews",
+      op: "list",
+      method: "GET",
+    },
+    /** `POST /facilities/cameras/:cameraId/live-view` (facilities.openLiveView) */
+    openLiveView: {
+      resource: "liveViews",
+      op: "action",
+      method: "POST",
+      params: ["cameraId"],
+      invalidates: ["liveViews", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `GET /facilities/phone-codes/:codeId` (facilities.phoneCode) */
+    phoneCode: {
+      resource: "phoneCodes",
+      op: "get",
+      method: "GET",
+      params: ["codeId"],
+    },
+    /** `GET /facilities/recorder-codes/:codeId` (facilities.recorderCode) */
+    recorderCode: {
+      resource: "recorderCodes",
+      op: "get",
+      method: "GET",
+      params: ["codeId"],
+    },
+    /** `POST /facilities/cameras/:cameraId/remove` (facilities.removeVenueCamera) */
+    removeVenueCamera: {
+      resource: "venueCameras",
+      op: "action",
+      method: "POST",
+      params: ["cameraId"],
+      invalidates: ["venueCameras", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/live-views/:viewId/renew` (facilities.renewLiveView) */
+    renewLiveView: {
+      resource: "liveViews",
+      op: "action",
+      method: "POST",
+      params: ["viewId"],
+      invalidates: ["liveViews", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `PUT /facilities/sessions/:eventId/recording` (facilities.setSessionRecording) */
+    setSessionRecording: {
+      resource: "venueCameras",
+      op: "action",
+      method: "PUT",
+      params: ["eventId"],
+      invalidates: ["venueCameras", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/cameras/:cameraId/stream-key` (facilities.showStreamKey) */
+    showStreamKey: {
+      resource: "streamCameras",
+      op: "action",
+      method: "POST",
+      params: ["cameraId"],
+      invalidates: ["streamCameras", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `GET /facilities/cameras/:cameraId/stream` (facilities.streamCamera) */
+    streamCamera: {
+      resource: "streamCameras",
+      op: "list",
+      method: "GET",
+      params: ["cameraId"],
+    },
+    /** `POST /facilities/recorders/:recorderId/unpair` (facilities.unpairRecorder) */
+    unpairRecorder: {
+      resource: "venueCameras",
+      op: "action",
+      method: "POST",
+      params: ["recorderId"],
+      invalidates: ["venueCameras", "recorderCodes", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/cameras/:cameraId` (facilities.updateVenueCamera) */
+    updateVenueCamera: {
+      resource: "venueCameras",
+      op: "update",
+      method: "PUT",
+      params: ["cameraId"],
+      invalidates: ["venueCameras", "audit"],
+      idempotent: true,
+    },
+    /** `GET /facilities/venues/:venueId/cameras` (facilities.venueCameras) */
+    venueCameras: {
+      resource: "venueCameras",
+      op: "list",
+      method: "GET",
+      params: ["venueId"],
+    },
+  },
   coachNotes: {
     /** `POST /development/athletes/:athleteId/notes` (development.addCoachNote) */
     addCoachNote: {
@@ -309,6 +958,634 @@ export const endpointSpecs = {
       method: "PUT",
       params: ["noteId", "visibility"],
       invalidates: ["coachNotes"],
+      idempotent: true,
+    },
+  },
+  commerce: {
+    /** `GET /commerce/admin/assignees` (commerce.adminAssignees) */
+    adminAssignees: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "assignees"],
+    },
+    /** `GET /commerce/admin/cases` (commerce.adminCases) */
+    adminCases: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["assigneeUserId", "status"],
+      key: ["commerce", "adminCases"],
+    },
+    /** `GET /commerce/admin/discounts` (commerce.adminDiscounts) */
+    adminDiscounts: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "discounts"],
+    },
+    /** `GET /commerce/admin/disputes` (commerce.adminDisputes) */
+    adminDisputes: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "disputes"],
+    },
+    /** `GET /commerce/admin/dunning` (commerce.adminDunning) */
+    adminDunning: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "dunning"],
+    },
+    /** `GET /commerce/admin/ledger/summary` (commerce.adminLedgerSummary) */
+    adminLedgerSummary: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "ledger"],
+    },
+    /** `GET /commerce/admin/orders` (commerce.adminOrders) */
+    adminOrders: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "kind", "limit", "payerUserId", "status"],
+      key: ["commerce", "adminOrders"],
+    },
+    /** `GET /commerce/admin/payers` (commerce.adminPayers) */
+    adminPayers: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["ids", "limit", "q"],
+      key: ["commerce", "payers"],
+    },
+    /** `GET /commerce/admin/payment-plans` (commerce.adminPaymentPlans) */
+    adminPaymentPlans: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "plans"],
+    },
+    /** `GET /commerce/admin/products` (commerce.adminProducts) */
+    adminProducts: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "products"],
+    },
+    /** `GET /commerce/admin/refunds` (commerce.adminRefunds) */
+    adminRefundList: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["status"],
+      key: ["commerce", "refunds"],
+    },
+    /** `GET /commerce/admin/returns` (commerce.adminReturns) */
+    adminReturnList: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["status"],
+      key: ["commerce", "returns"],
+    },
+    /** `GET /commerce/admin/wallets/:payerUserId` (commerce.adminWallet) */
+    adminWallet: {
+      resource: "commerce",
+      op: "get",
+      method: "GET",
+      params: ["payerUserId", "currency"],
+      key: ["commerce", "adminWallet"],
+    },
+    /** `GET /commerce/admin/wallet-activity` (commerce.adminWalletActivity) */
+    adminWalletActivityFor: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["payerUserId"],
+      key: ["commerce", "walletActivity"],
+    },
+    /** `GET /commerce/admin/wallets` (commerce.adminWallets) */
+    adminWallets: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "wallets"],
+    },
+    /** `GET /commerce/admin/settings` (commerce.commerceSettings) */
+    commerceSettings: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "settings"],
+    },
+    /** `GET /commerce/admin/credit-forecast` (commerce.creditForecast) */
+    creditForecast: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "creditForecast"],
+    },
+    /** `GET /commerce/admin/entitlements/deferred` (commerce.deferredRevenueSummary) */
+    deferredRevenueWhen: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "deferredRevenue"],
+    },
+    /** `GET /commerce/admin/orders/:id/saved-cards` (commerce.deskSavedCards) */
+    deskSavedCards: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["commerce", "deskSavedCards"],
+    },
+    /** `GET /commerce/admin/finance-alerts` (commerce.financeAlerts) */
+    financeAlertsWhen: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "financeAlerts"],
+    },
+    /** `GET /commerce/admin/fx/rates` (commerce.fxRates) */
+    fxRatesWhen: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "fxRates"],
+    },
+    /** `GET /commerce/admin/invoices/:id/payments` (commerce.invoicePaymentsList) */
+    invoicePayments: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["commerce", "invoicePayments"],
+    },
+    /** `GET /commerce/admin/invoicing` (commerce.invoicingSettings) */
+    invoicingSettings: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "invoicing"],
+    },
+    /** `GET /commerce/admin/pricing/credit-rules` (commerce.listCreditRules) */
+    creditRulesWhen: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "creditRules"],
+    },
+    /** `GET /commerce/admin/exceptions` (commerce.listEntitlementExceptions) */
+    entitlementExceptions: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "kind", "status"],
+      key: ["commerce", "entitlementExceptions"],
+    },
+    /** `GET /commerce/admin/entitlements/players` (commerce.listEntitlementPlayers) */
+    entitlementPlayers: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["commerce", "entitlementPlayers"],
+    },
+    /** `GET /commerce/extras/authorizations` (commerce.listExtraAuthorizations) */
+    extraAuthorizations: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["commerce", "extraAuthorizations"],
+    },
+    /** `GET /commerce/admin/extras` (commerce.listExtras) */
+    staffExtras: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "limit", "status"],
+      key: ["commerce", "staffExtras"],
+    },
+    /** `GET /commerce/admin/pricing/policies` (commerce.listPolicyVersions) */
+    bookingPolicyVersionsWhen: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "bookingPolicyVersions"],
+    },
+    /** `GET /commerce/admin/pricing/versions` (commerce.listPriceVersions) */
+    priceVersions: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["offerId"],
+      key: ["commerce", "priceVersions"],
+    },
+    /** `GET /commerce/admin/pricing/offers` (commerce.listPricingOffers) */
+    pricingOffersWhen: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "pricingOffers"],
+    },
+    /** `GET /commerce/admin/memberships/:id/pause-suggestion` (commerce.membershipPauseSuggestion) */
+    membershipPauseSuggestion: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["commerce", "pauseSuggestion"],
+    },
+    /** `GET /commerce/memberships/:id/recommendation` (commerce.membershipRecommendation) */
+    membershipRecommendation: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["commerce", "recommendation"],
+    },
+    /** `GET /commerce/cases` (commerce.myCases) */
+    myCases: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "cases"],
+    },
+    /** `GET /commerce/entitlements` (commerce.myEntitlements) */
+    myEntitlements: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "entitlements"],
+    },
+    /** `GET /commerce/extras/mine` (commerce.myExtras) */
+    myExtras: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "myExtras"],
+    },
+    /** `GET /commerce/orders` (commerce.myOrders) */
+    myOrderList: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["status"],
+      key: ["commerce", "orders"],
+    },
+    /** `GET /commerce/orders/:id` (commerce.order) */
+    order: {
+      resource: "commerce",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["commerce", "order"],
+    },
+    /** `GET /commerce/packs` (commerce.packCatalogue) */
+    packCatalogue: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "packs"],
+    },
+    /** `GET /commerce/payment-quote` (commerce.paymentQuote) */
+    paymentQuoteFor: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["invoiceId", "orderId"],
+      key: ["commerce", "quote"],
+    },
+    /** `GET /commerce/admin/entitlements/players/:athleteId` (commerce.playerEntitlements) */
+    playerEntitlements: {
+      resource: "commerce",
+      op: "get",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["commerce", "playerEntitlements"],
+    },
+    /** `GET /commerce/cases/:id` (commerce.resolutionCase) */
+    resolutionCase: {
+      resource: "commerce",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["commerce", "case"],
+    },
+    /** `GET /commerce/payment-methods` (commerce.savedPaymentMethods) */
+    savedPaymentMethods: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "methods"],
+    },
+    /** `GET /commerce/admin/reports/sessions` (commerce.sessionReport) */
+    sessionReportWhen: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["by", "from", "to"],
+      key: ["commerce", "sessionReport"],
+    },
+    /** `GET /commerce/admin/vat-status` (commerce.vatStatus) */
+    vatStatusWhen: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "vatStatus"],
+    },
+    /** `GET /commerce/wallet` (commerce.wallet) */
+    wallet: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["currency"],
+      key: ["commerce", "wallet"],
+    },
+    /** `GET /commerce/admin/zatca/preview` (commerce.zatcaPreview) */
+    zatcaPreviewFor: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["invoiceId", "orderId"],
+      key: ["commerce", "zatca"],
+    },
+    /** `GET /commerce/admin/zatca/submissions` (commerce.zatcaSubmissions) */
+    zatcaSubmissionList: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["status"],
+      key: ["commerce", "zatcaSubmissions"],
+    },
+    /** `GET /events/:id/bookings/quote` (scheduling.sessionBookingQuote) */
+    sessionBookingQuote: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: [
+        "id",
+        "athleteId",
+        "clientCaps",
+        "payerUserId",
+        "paygAuthorized",
+        "paygCollect",
+        "prefer",
+        "promoCode",
+      ],
+      key: ["commerce", "sessionBookingQuote"],
+    },
+    /** `GET /events/:id/bookings` (scheduling.sessionBookings) */
+    sessionBookings: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["commerce", "sessionBookings"],
+    },
+    /** `GET /scheduling/admin/fill-forecast` (scheduling.sessionFillForecast) */
+    sessionFillForecast: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["days"],
+      key: ["commerce", "sessionFill"],
+    },
+    /** `GET /events/:id/waitlist` (scheduling.sessionWaitlist) */
+    sessionWaitlist: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["commerce", "sessionWaitlist"],
+    },
+  },
+  community: {
+    /** `POST /community/rules/accept` (community.acceptRules) */
+    acceptCommunityRules: {
+      resource: "community",
+      op: "action",
+      method: "POST",
+      params: ["version"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `POST /community/comments` (community.addComment) */
+    addComment: {
+      resource: "community",
+      op: "action",
+      method: "POST",
+      params: ["body", "parentCommentId", "targetId", "targetType"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `GET /community/blocks` (community.communityBlocks) */
+    communityBlocks: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      key: ["community", "blocks"],
+    },
+    /** `GET /community/comments/:targetType/:targetId` (community.communityComments) */
+    communityCommentsFor: {
+      resource: "community",
+      op: "get",
+      method: "GET",
+      params: ["targetType", "targetId"],
+      key: ["community", "comments"],
+    },
+    /** `GET /community/posts/:postId/external` (community.communityExternalCheck) */
+    communityExternalCheck: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      params: ["postId"],
+      key: ["community", "external-check"],
+    },
+    /** `GET /community/external/publications` (community.communityExternalPublications) */
+    communityExternalPublications: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      key: ["community", "external-publications"],
+    },
+    /** `GET /community/external` (community.communityExternalStatus) */
+    communityExternalStatus: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      key: ["community", "external"],
+    },
+    /** `GET /community/follows` (community.communityFollows) */
+    communityFollows: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      key: ["community", "follows"],
+    },
+    /** `GET /community/home` (community.communityHome) */
+    communityHome: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      key: ["community", "home"],
+    },
+    /** `GET /community/oversight` (community.communityOversight) */
+    communityOversightFor: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "state"],
+      sensitive: true,
+      paginated: "cursor",
+      key: ["community", "oversight"],
+    },
+    /** `GET /community/oversight/:postId` (community.communityOversightPost) */
+    communityOversightPost: {
+      resource: "community",
+      op: "get",
+      method: "GET",
+      params: ["postId"],
+      sensitive: true,
+      key: ["community", "oversight-post"],
+    },
+    /** `GET /community/posts/:postId` (community.communityPost) */
+    communityPostFor: {
+      resource: "community",
+      op: "get",
+      method: "GET",
+      params: ["postId"],
+      key: ["community", "post"],
+    },
+    /** `GET /community/readiness` (community.communityReadiness) */
+    communityReadiness: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      key: ["community", "readiness"],
+    },
+    /** `GET /community/stories` (community.communityStories) */
+    communityStoriesFor: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      key: ["community", "stories"],
+    },
+    /** `POST /community/moderation/decisions` (community.decideModeration) */
+    decideModeration: {
+      resource: "community",
+      op: "action",
+      method: "POST",
+      params: ["action", "reason", "targetId", "targetType"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `DELETE /community/comments/:commentId` (community.deleteComment) */
+    deleteComment: {
+      resource: "community",
+      op: "delete",
+      method: "DELETE",
+      params: ["commentId"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `DELETE /community/posts/:postId` (community.deletePost) */
+    deletePost: {
+      resource: "community",
+      op: "delete",
+      method: "DELETE",
+      params: ["postId"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `POST /community/live/:liveId/end` (community.endLiveSession) */
+    endLiveSession: {
+      resource: "community",
+      op: "action",
+      method: "POST",
+      params: ["liveId"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `GET /community/live/:liveId` (community.liveSession) */
+    liveSessionFor: {
+      resource: "community",
+      op: "get",
+      method: "GET",
+      params: ["liveId"],
+      key: ["community", "live"],
+    },
+    /** `GET /community/live` (community.liveSessions) */
+    liveSessionsFor: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      key: ["community", "live-list"],
+    },
+    /** `GET /community/moderation` (community.moderationQueue) */
+    moderationQueue: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      sensitive: true,
+      key: ["community", "moderation"],
+    },
+    /** `POST /community/posts/:postId/external` (community.publishPostExternal) */
+    publishPostExternal: {
+      resource: "community",
+      op: "create",
+      method: "POST",
+      params: ["postId", "channelIds", "mode", "resend", "textConfirmed"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `POST /community/reports` (community.reportContent) */
+    reportContent: {
+      resource: "community",
+      op: "action",
+      method: "POST",
+      params: ["note", "reason", "targetId", "targetType"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `POST /community/clips` (community.requestClipUpload) */
+    requestClipUpload: {
+      resource: "community",
+      op: "action",
+      method: "POST",
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /community/blocks` (community.setBlock) */
+    setBlock: {
+      resource: "community",
+      op: "action",
+      method: "PUT",
+      params: ["on", "userId"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /community/reactions` (community.setReaction) */
+    setReaction: {
+      resource: "community",
+      op: "action",
+      method: "PUT",
+      params: ["emoji", "targetId", "targetType"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `PATCH /community/posts/:postId` (community.updatePost) */
+    updatePost: {
+      resource: "community",
+      op: "update",
+      method: "PATCH",
+      params: ["postId", "body", "commentsOff", "noAthletesConfirmed", "taggedAthleteIds"],
+      invalidates: ["community", "notifications", "audit"],
       idempotent: true,
     },
   },
@@ -684,6 +1961,592 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  core: {
+    /** `GET /attendance/:eventId` (attendance.attendance) */
+    attendance: {
+      resource: "events",
+      op: "get",
+      method: "GET",
+      params: ["eventId"],
+      key: ["attendance", "attendance"],
+    },
+    /** `POST /attendance/:eventId/marks/:athleteId/correct` (attendance.correctMark) */
+    correctAttendanceMark: {
+      resource: "sessionWrites",
+      op: "action",
+      method: "POST",
+      params: ["eventId", "athleteId", "minutesLate", "reason", "status"],
+      invalidates: [
+        "sessionWrites",
+        "attendance",
+        "event",
+        "coachToday",
+        "team",
+        "athlete",
+        "events",
+        "registers",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /attendance/:eventId/lock` (attendance.lockAttendance) */
+    lockAttendance: {
+      resource: "sessionWrites",
+      op: "action",
+      method: "PUT",
+      params: ["eventId"],
+      invalidates: [
+        "sessionWrites",
+        "attendance",
+        "event",
+        "coachToday",
+        "registers",
+        "events",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `POST /attendance/:eventId/marks` (attendance.markAthlete) */
+    markAttendance: {
+      resource: "sessionWrites",
+      op: "action",
+      method: "POST",
+      params: [
+        "eventId",
+        "athleteId",
+        "method",
+        "minutesLate",
+        "note",
+        "observedAt",
+        "recordedAt",
+        "sentAt",
+        "status",
+      ],
+      invalidates: [
+        "sessionWrites",
+        "attendance",
+        "event",
+        "coachToday",
+        "team",
+        "athlete",
+        "events",
+        "registers",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /attendance/:eventId/reject` (attendance.rejectAttendance) */
+    rejectAttendance: {
+      resource: "sessionWrites",
+      op: "action",
+      method: "PUT",
+      params: ["eventId", "reason"],
+      invalidates: ["sessionWrites", "attendance", "event", "coachToday", "registers", "audit"],
+      idempotent: true,
+    },
+    /** `POST /attendance/:eventId` (attendance.saveAttendance) */
+    saveAttendance: {
+      resource: "sessionWrites",
+      op: "create",
+      method: "POST",
+      params: ["eventId", "marks", "submit", "version"],
+      invalidates: [
+        "sessionWrites",
+        "attendance",
+        "event",
+        "coachToday",
+        "team",
+        "athlete",
+        "events",
+        "registers",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `GET /commerce/admin/invoices` (commerce.adminInvoices) */
+    adminInvoicesFor: {
+      resource: "invoices",
+      op: "list",
+      method: "GET",
+      params: ["payerUserId", "status"],
+      key: ["admin", "invoices"],
+    },
+    /** `GET /commerce/family/invoices/:id` (commerce.familyInvoice) */
+    invoice: {
+      resource: "invoices",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["invoice", "invoice"],
+    },
+    /** `GET /commerce/family/invoices` (commerce.familyInvoices) */
+    invoicesFor: {
+      resource: "invoices",
+      op: "list",
+      method: "GET",
+      params: ["status"],
+      key: ["invoices", "family"],
+    },
+    /** `GET /commerce/plans` (commerce.membershipPlans) */
+    adminPlans: {
+      resource: "planCatalogue",
+      op: "list",
+      method: "GET",
+      key: ["admin", "plans"],
+    },
+    /** `POST /commerce/pay` (commerce.payWithSplit) */
+    payInvoice: {
+      resource: "paymentWrites",
+      op: "action",
+      method: "POST",
+      params: ["invoiceId", "orderId", "paymentMethodId", "walletMinor"],
+      invalidates: ["paymentWrites", "invoices", "invoice", "family", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /commerce/memberships/:id/action` (commerce.payerUpdateMembership) */
+    updateMembership: {
+      resource: "paymentWrites",
+      op: "action",
+      method: "PUT",
+      params: ["id", "action"],
+      invalidates: ["paymentWrites", "family", "audit"],
+      idempotent: true,
+    },
+    /** `GET /notifications/announcements` (notifications.announcements) */
+    announcements: {
+      resource: "announcements",
+      op: "list",
+      method: "GET",
+    },
+    /** `POST /people/athletes/:athleteId/documents` (people.addDocument) */
+    addDocument: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "expiresOn", "issuedOn", "label", "number", "type"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/documents/:documentId/archive` (people.archiveDocument) */
+    archiveDocument: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["documentId", "archived"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/transfers/:transferId/complete` (people.completeTransfer) */
+    completeTransfer: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["transferId"],
+      invalidates: [
+        "athleteWrites",
+        "admin",
+        "athlete",
+        "family",
+        "team",
+        "myTeams",
+        "coachToday",
+        "events",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /people/transfers/:transferId/decision` (people.decideTransfer) */
+    decideTransfer: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["transferId", "decision", "note"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `DELETE /people/documents/:documentId` (people.deleteDocument) */
+    deleteDocument: {
+      resource: "athleteWrites",
+      op: "delete",
+      method: "DELETE",
+      params: ["documentId"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/enrollments/:enrollmentId/end` (people.endEnrollment) */
+    endEnrollment: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["enrollmentId", "endedOn", "reason"],
+      invalidates: [
+        "athleteWrites",
+        "admin",
+        "athlete",
+        "family",
+        "team",
+        "myTeams",
+        "coachToday",
+        "events",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `POST /people/enrollments` (people.enrollAthlete) */
+    enrollAthlete: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "POST",
+      params: [
+        "ageOverride",
+        "athleteId",
+        "customAttributes",
+        "jerseyNumber",
+        "squadRole",
+        "startedOn",
+        "teamId",
+      ],
+      invalidates: [
+        "athleteWrites",
+        "admin",
+        "athlete",
+        "family",
+        "team",
+        "myTeams",
+        "coachToday",
+        "events",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `GET /people/households` (people.households) */
+    adminHouseholds: {
+      resource: "athleteAdmin",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "cursor", "limit", "missingConsents", "owing", "q"],
+      paginated: "cursor",
+      key: ["admin", "households"],
+    },
+    /** `POST /people/guardians/import` (people.importGuardians) */
+    importGuardians: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "POST",
+      params: ["csv", "dryRun", "holdInvites"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `GET /people/transfers` (people.listTransfers) */
+    adminTransfers: {
+      resource: "athleteAdmin",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "status"],
+      key: ["admin", "transfers"],
+    },
+    /** `PUT /people/athletes/:athleteId/guardians/:userId/reactivate` (people.reactivateGuardianLink) */
+    reactivateGuardianLink: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["athleteId", "userId", "reason"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `DELETE /people/athletes/:athleteId/guardians/:userId` (people.removeGuardianLink) */
+    removeGuardianLink: {
+      resource: "athleteWrites",
+      op: "delete",
+      method: "DELETE",
+      params: ["athleteId", "userId"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `POST /people/transfers` (people.requestTransfer) */
+    requestTransfer: {
+      resource: "athleteWrites",
+      op: "create",
+      method: "POST",
+      params: ["carryOver", "effectiveOn", "enrollmentId", "reason", "toTeamId"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `PATCH /people/athletes/:id/avatar` (people.saveAthleteAvatar) */
+    saveAthleteAvatar: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PATCH",
+      params: ["id", "avatar"],
+      invalidates: [
+        "athleteWrites",
+        "admin",
+        "athlete",
+        "family",
+        "team",
+        "myTeams",
+        "coachToday",
+        "events",
+        "messages",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /people/athletes/:athleteId/consents` (people.setConsents) */
+    setConsents: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["athleteId", "consents", "guardianUserId"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "playerCard", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/enrollments/:enrollmentId/custom-attributes` (people.setEnrollmentCustomAttributes) */
+    setEnrollmentCustomAttributes: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["enrollmentId", "values"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/athletes/:athleteId/preferences` (people.setGuardianPreferences) */
+    setGuardianPreferences: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["athleteId", "communication", "guardianUserId"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/athletes/:athleteId/guardians/:userId/suspend` (people.suspendGuardianLink) */
+    suspendGuardianLink: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["athleteId", "userId", "reason"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `GET /people/transfer-preview` (people.transferPreview) */
+    adminTransferPreview: {
+      resource: "athleteAdmin",
+      op: "list",
+      method: "GET",
+      params: ["effectiveOn", "enrollmentId", "toTeamId"],
+      key: ["admin", "transferPreview"],
+    },
+    /** `PATCH /people/documents/:documentId` (people.updateDocument) */
+    updateDocument: {
+      resource: "athleteWrites",
+      op: "update",
+      method: "PATCH",
+      params: ["documentId", "expiresOn", "issuedOn", "label", "number", "type"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/athletes/:athleteId/guardians` (people.upsertGuardianLink) */
+    upsertGuardianLink: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: [
+        "athleteId",
+        "canPickUp",
+        "communication",
+        "consents",
+        "custodyNote",
+        "guardian",
+        "isPrimary",
+        "order",
+        "relationship",
+      ],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/documents/:documentId/verify` (people.verifyDocument) */
+    verifyDocument: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["documentId"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `POST /events/:id/chase` (scheduling.chaseRsvps) */
+    chaseRsvps: {
+      resource: "sessionWrites",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["sessionWrites", "event", "audit"],
+      idempotent: true,
+    },
+    /** `GET /events/:id` (scheduling.event) */
+    event: {
+      resource: "events",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["event", "event"],
+    },
+    /** `GET /events` (scheduling.events) */
+    events: {
+      resource: "events",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "from", "kind", "teamId", "to", "view"],
+      key: ["events", "events"],
+    },
+    /** `GET /events` (scheduling.events) */
+    coachToday: {
+      resource: "events",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "from", "kind", "teamId", "to", "view"],
+      key: ["coachToday", "coachToday"],
+    },
+    /** `GET /events` (scheduling.events) */
+    adminEvents: {
+      resource: "events",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "from", "kind", "teamId", "to", "view"],
+      key: ["admin", "events"],
+    },
+    /** `POST /events/:id/rsvp` (scheduling.respondRsvp) */
+    respondRsvp: {
+      resource: "sessionWrites",
+      op: "action",
+      method: "POST",
+      params: ["id", "athleteId", "expectedVersion", "note", "status"],
+      invalidates: [
+        "sessionWrites",
+        "events",
+        "event",
+        "family",
+        "coachToday",
+        "team",
+        "athlete",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `GET /tenancy/rollover/preview` (tenancy.adminRolloverPreview) */
+    adminRolloverPreview: {
+      resource: "structure",
+      op: "list",
+      method: "GET",
+      params: ["fromSeasonId", "toSeasonId"],
+      key: ["admin", "rollover"],
+    },
+    /** `GET /tenancy/seasons/:id` (tenancy.adminSeason) */
+    adminSeason: {
+      resource: "seasons",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["admin", "season"],
+    },
+    /** `GET /tenancy/seasons` (tenancy.adminSeasons) */
+    adminSeasons: {
+      resource: "seasons",
+      op: "list",
+      method: "GET",
+      key: ["admin", "seasons"],
+    },
+    /** `GET /tenancy/sports` (tenancy.adminSports) */
+    adminSports: {
+      resource: "sports",
+      op: "list",
+      method: "GET",
+      key: ["admin", "sports"],
+    },
+    /** `GET /tenancy/staff` (tenancy.adminStaff) */
+    adminStaff: {
+      resource: "staff",
+      op: "list",
+      method: "GET",
+      key: ["admin", "staff"],
+    },
+    /** `GET /tenancy/structure` (tenancy.adminStructure) */
+    adminStructure: {
+      resource: "structure",
+      op: "list",
+      method: "GET",
+      key: ["admin", "structure"],
+    },
+    /** `POST /tenancy/onboarding/structure` (tenancy.applyOnboardingStructure) */
+    applyOnboardingStructure: {
+      resource: "structureWrites",
+      op: "action",
+      method: "POST",
+      params: ["branches", "organizationScopeId", "regionId", "season", "sports", "teams"],
+      invalidates: ["structureWrites", "admin", "myTeams", "team", "audit"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/seasons` (tenancy.createSeason) */
+    createSeason: {
+      resource: "seasons",
+      op: "create",
+      method: "POST",
+      params: ["ageCutoff", "endsOn", "name", "organizationScopeId", "startsOn"],
+      invalidates: ["seasons", "admin", "tenant", "audit"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/rollover` (tenancy.rolloverSeason) */
+    rolloverSeason: {
+      resource: "structureWrites",
+      op: "action",
+      method: "POST",
+      params: ["fromSeasonId", "teamIds", "toSeasonId"],
+      invalidates: ["structureWrites", "admin", "tenant", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /tenancy/sports/:sportKey/enabled` (tenancy.setSportEnabled) */
+    setSportEnabled: {
+      resource: "structureWrites",
+      op: "action",
+      method: "PUT",
+      params: ["sportKey", "enabled"],
+      invalidates: ["structureWrites", "admin", "tenant", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /tenancy/sports/:sportKey/terminology` (tenancy.setSportTerminology) */
+    setSportTerminology: {
+      resource: "structureWrites",
+      op: "action",
+      method: "PUT",
+      params: ["sportKey", "terminology"],
+      invalidates: ["structureWrites", "admin", "tenant", "events", "event", "audit"],
+      idempotent: true,
+    },
+    /** `GET /tenancy/tenant-context` (tenancy.tenantContext) */
+    tenantContext: {
+      resource: "tenantContext",
+      op: "list",
+      method: "GET",
+      key: ["tenant", "tenant"],
+    },
+    /** `PUT /tenancy/seasons/:seasonId/status` (tenancy.updateSeasonStatus) */
+    updateSeasonStatus: {
+      resource: "seasons",
+      op: "action",
+      method: "PUT",
+      params: ["seasonId", "status"],
+      invalidates: ["seasons", "admin", "tenant", "audit"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/seasons/:seasonId/age-rules` (tenancy.upsertAgeRule) */
+    upsertAgeRule: {
+      resource: "structureWrites",
+      op: "action",
+      method: "POST",
+      params: ["seasonId", "ageGroup", "cutoff", "maxAge", "minAge", "ruleId"],
+      invalidates: ["structureWrites", "admin", "tenant", "audit"],
+      idempotent: true,
+    },
+  },
   customAttributes: {
     /** `PUT /structure/custom-attributes/:id/archive` (structure.archiveCustomAttribute) */
     archiveCustomAttribute: {
@@ -717,6 +2580,476 @@ export const endpointSpecs = {
       method: "PATCH",
       params: ["id", "label", "type", "validation"],
       invalidates: ["custom-attributes", "admin", "audit"],
+      idempotent: true,
+    },
+  },
+  development: {
+    /** `POST /development/scouting/notes` (development.addScoutingNote) */
+    addScoutingNote: {
+      resource: "development",
+      op: "create",
+      method: "POST",
+      params: ["body", "context", "rating", "subject", "tags", "visibility"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `GET /development/athletes/:athleteId/assessments` (development.athleteAssessments) */
+    athleteAssessments: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["athlete", "assessments"],
+    },
+    /** `GET /development/athletes/:athleteId/gradings` (development.athleteGradings) */
+    athleteGradings: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["athlete", "gradings"],
+    },
+    /** `GET /development/athletes/:athleteId/performance` (development.athletePerformance) */
+    athletePerformance: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["development", "athlete"],
+    },
+    /** `GET /development/award-templates` (development.awardTemplates) */
+    awardTemplates: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      key: ["development", "awardTemplates"],
+    },
+    /** `GET /development/awards` (development.awards) */
+    awards: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "templateId"],
+      key: ["development", "awards"],
+    },
+    /** `PUT /development/gradings/:id/cancel` (development.cancelGrading) */
+    cancelGrading: {
+      resource: "development",
+      op: "action",
+      method: "PUT",
+      params: ["id", "reason", "version"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `PUT /development/gradings/:id/complete` (development.completeGrading) */
+    completeGrading: {
+      resource: "development",
+      op: "action",
+      method: "PUT",
+      params: ["id", "reason", "version"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `POST /development/gradings` (development.createGrading) */
+    createGrading: {
+      resource: "development",
+      op: "create",
+      method: "POST",
+      params: ["enrollmentIds", "examinerName", "heldOn", "teamId", "title"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `PUT /development/suggestions/:suggestionId/decision` (development.decidePbSuggestion) */
+    decidePbSuggestion: {
+      resource: "development",
+      op: "action",
+      method: "PUT",
+      params: ["suggestionId", "decision", "note"],
+      invalidates: ["development", "athlete", "admin", "family"],
+      idempotent: true,
+    },
+    /** `GET /development/overview` (development.developmentOverview) */
+    developmentOverview: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      key: ["athlete", "developmentOverview"],
+    },
+    /** `GET /development/gradings/:id` (development.grading) */
+    grading: {
+      resource: "development",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["development", "grading"],
+    },
+    /** `GET /development/teams/:teamId/grading-readiness` (development.gradingReadiness) */
+    gradingReadiness: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["development", "gradingReadiness"],
+    },
+    /** `GET /development/gradings` (development.gradings) */
+    gradings: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["status", "teamId"],
+      key: ["development", "gradings"],
+    },
+    /** `POST /development/scouting/prospects/:prospectId/invite` (development.inviteProspectToTrial) */
+    inviteProspectToTrial: {
+      resource: "development",
+      op: "action",
+      method: "POST",
+      params: ["prospectId", "trialOn"],
+      invalidates: ["development", "athlete", "enrollment", "admin"],
+      idempotent: true,
+    },
+    /** `POST /development/awards` (development.issueAward) */
+    issueAward: {
+      resource: "development",
+      op: "create",
+      method: "POST",
+      params: ["athleteId", "level", "period", "reason", "teamId", "templateId"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `GET /development/norms/:testKey` (development.normTable) */
+    normTable: {
+      resource: "development",
+      op: "get",
+      method: "GET",
+      params: ["testKey"],
+      key: ["development", "norms"],
+    },
+    /** `GET /development/pathways/:id/board` (development.pathwayBoard) */
+    pathwayBoard: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["development", "pathway"],
+    },
+    /** `GET /development/pathways` (development.pathways) */
+    pathways: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      key: ["development", "pathways"],
+    },
+    /** `GET /development/suggestions` (development.pbSuggestions) */
+    pbSuggestions: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "status"],
+      key: ["development", "pbSuggestions"],
+    },
+    /** `POST /development/pathways/:pathwayId/promotions` (development.promoteAthlete) */
+    promoteAthlete: {
+      resource: "development",
+      op: "action",
+      method: "POST",
+      params: ["pathwayId", "athleteId", "effectiveOn", "overrideReason", "toTeamId"],
+      invalidates: ["development", "athlete", "admin"],
+      idempotent: true,
+    },
+    /** `PUT /development/pathways/:pathwayId/recommendations` (development.recommendForPromotion) */
+    recommendForPromotion: {
+      resource: "development",
+      op: "action",
+      method: "PUT",
+      params: ["pathwayId", "athleteId", "recommended"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `PUT /development/gradings/:id/candidates/:candidateId/result` (development.recordGradingResult) */
+    recordGradingResult: {
+      resource: "development",
+      op: "action",
+      method: "PUT",
+      params: ["id", "candidateId", "note", "outcome"],
+      invalidates: ["development", "athlete", "playerCard", "goals"],
+      idempotent: true,
+    },
+    /** `POST /development/test-results` (development.recordTestResults) */
+    recordTestResults: {
+      resource: "development",
+      op: "action",
+      method: "POST",
+      params: ["results", "sessionId", "teamId", "testedOn", "title"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `PUT /development/awards/:awardId/revoke` (development.revokeAward) */
+    revokeAward: {
+      resource: "development",
+      op: "action",
+      method: "PUT",
+      params: ["awardId", "reason"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `POST /development/award-templates` (development.saveAwardTemplate) */
+    saveAwardTemplate: {
+      resource: "development",
+      op: "create",
+      method: "POST",
+      params: [
+        "active",
+        "autoRule",
+        "certificate",
+        "description",
+        "id",
+        "kind",
+        "levels",
+        "name",
+        "oncePerPeriod",
+        "sportKey",
+      ],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `PUT /development/norms/:testKey` (development.saveNormTable) */
+    saveNormTable: {
+      resource: "development",
+      op: "update",
+      method: "PUT",
+      params: ["testKey", "rows"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `POST /development/pathways` (development.savePathway) */
+    savePathway: {
+      resource: "development",
+      op: "create",
+      method: "POST",
+      params: ["id", "name", "sportKey", "stages"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `POST /development/scouting/prospects` (development.saveProspect) */
+    saveProspect: {
+      resource: "development",
+      op: "action",
+      method: "POST",
+      params: [
+        "birthYear",
+        "contactEmail",
+        "contactName",
+        "currentClub",
+        "firstName",
+        "id",
+        "lastName",
+        "position",
+        "sportKey",
+      ],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `POST /development/scouting/watch-lists` (development.saveWatchList) */
+    saveWatchList: {
+      resource: "development",
+      op: "action",
+      method: "POST",
+      params: ["id", "name", "sportKey", "visibility"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `GET /development/scouting/notes` (development.scoutingNotes) */
+    scoutingNotes: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["id", "kind"],
+      key: ["development", "scoutingNotes"],
+    },
+    /** `GET /development/scouting` (development.scoutingOverview) */
+    scoutingOverview: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      key: ["development", "scouting"],
+    },
+    /** `PUT /development/scouting/watch-lists/:watchListId/entries` (development.setWatchListEntry) */
+    setWatchListEntry: {
+      resource: "development",
+      op: "action",
+      method: "PUT",
+      params: ["watchListId", "note", "on", "subject"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `GET /development/teams/:teamId/test-board` (development.teamTestBoard) */
+    teamTestBoard: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["development", "board"],
+    },
+    /** `GET /development/teams/:teamId/battery` (development.testBattery) */
+    testBattery: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["development", "battery"],
+    },
+    /** `GET /development/test-sessions/:id` (development.testSession) */
+    testSession: {
+      resource: "development",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["development", "session"],
+    },
+    /** `GET /development/test-sessions` (development.testSessions) */
+    testSessionList: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["development", "sessions"],
+    },
+    /** `PUT /development/gradings/:id` (development.updateGrading) */
+    updateGrading: {
+      resource: "development",
+      op: "update",
+      method: "PUT",
+      params: ["id", "add", "examinerName", "heldOn", "remove", "title", "version"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+  },
+  documents: {
+    /** `PUT /documents/signature-requests/:requestId/cancel` (documents.cancelSignatureRequest) */
+    cancelSignatureRequest: {
+      resource: "documents",
+      op: "action",
+      method: "PUT",
+      params: ["requestId"],
+      invalidates: ["documents", "athlete", "admin", "frontDesk", "family", "audit", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /documents/signature-requests/:requestId/decline` (documents.declineSignature) */
+    declineSignature: {
+      resource: "documents",
+      op: "action",
+      method: "PUT",
+      params: ["requestId", "reason"],
+      invalidates: ["documents", "athlete", "admin", "frontDesk", "family", "audit", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /documents/queue` (documents.documentQueue) */
+    documentQueue: {
+      resource: "documents",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "expiring", "state", "uploadedBy"],
+      key: ["documents", "queue"],
+    },
+    /** `GET /documents/templates/:id/versions` (documents.documentTemplateVersions) */
+    documentTemplateVersions: {
+      resource: "documents",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["documents", "versions"],
+    },
+    /** `GET /documents/templates` (documents.documentTemplates) */
+    documentTemplateList: {
+      resource: "documents",
+      op: "list",
+      method: "GET",
+      params: ["includeArchived"],
+      key: ["documents", "templates"],
+    },
+    /** `GET /documents/mine` (documents.myDocuments) */
+    myDocuments: {
+      resource: "documents",
+      op: "list",
+      method: "GET",
+      key: ["documents", "mine"],
+    },
+    /** `PUT /documents/:documentId/reject` (documents.rejectDocument) */
+    rejectDocument: {
+      resource: "documents",
+      op: "action",
+      method: "PUT",
+      params: ["documentId", "reason"],
+      invalidates: ["documents", "athlete", "admin", "frontDesk", "family", "audit", "notifications"],
+      idempotent: true,
+    },
+    /** `POST /documents/reminders/run` (documents.runExpiryReminders) */
+    runExpiryReminders: {
+      resource: "documents",
+      op: "action",
+      method: "POST",
+      invalidates: ["documents", "athlete", "admin", "frontDesk", "family", "audit", "notifications"],
+      idempotent: true,
+    },
+    /** `POST /documents/templates` (documents.saveDocumentTemplate) */
+    saveDocumentTemplate: {
+      resource: "documents",
+      op: "create",
+      method: "POST",
+      params: [
+        "body",
+        "kind",
+        "requiredForRegistration",
+        "status",
+        "templateId",
+        "title",
+        "validForMonths",
+      ],
+      invalidates: ["documents", "athlete", "admin", "frontDesk", "family", "audit", "notifications"],
+      idempotent: true,
+    },
+    /** `POST /documents/signature-requests` (documents.sendForSignature) */
+    sendForSignature: {
+      resource: "documents",
+      op: "create",
+      method: "POST",
+      params: ["athleteIds", "dueOn", "templateId"],
+      invalidates: ["documents", "athlete", "admin", "frontDesk", "family", "audit", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /documents/signature-requests/:requestId/sign` (documents.signDocument) */
+    signDocument: {
+      resource: "documents",
+      op: "action",
+      method: "PUT",
+      params: ["requestId", "agreed", "deviceHint", "drawnSvgPath", "typedName"],
+      invalidates: ["documents", "athlete", "admin", "frontDesk", "family", "audit", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /documents/signature-requests/:id` (documents.signatureRequest) */
+    signatureRequest: {
+      resource: "documents",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["documents", "request"],
+    },
+    /** `GET /documents/signature-requests` (documents.signatureRequests) */
+    signatureRequests: {
+      resource: "documents",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "signerUserId", "status", "templateId"],
+      key: ["documents", "requests"],
+    },
+    /** `POST /people/documents/:documentId/replace` (people.replaceDocument) */
+    replaceDocument: {
+      resource: "documents",
+      op: "action",
+      method: "POST",
+      params: ["documentId", "expiresOn", "issuedOn", "label", "number", "type"],
+      invalidates: ["documents", "athlete", "admin", "frontDesk", "family", "audit", "notifications"],
       idempotent: true,
     },
   },
@@ -1103,6 +3436,271 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  facilities: {
+    /** `POST /facilities/blocks` (facilities.addFacilityBlock) */
+    addFacilityBlock: {
+      resource: "facilities",
+      op: "action",
+      method: "POST",
+      params: [
+        "cancelClashingBookings",
+        "dryRun",
+        "end",
+        "kind",
+        "reason",
+        "resourceId",
+        "start",
+      ],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/book` (facilities.bookFacility) */
+    bookFacility: {
+      resource: "facilities",
+      op: "action",
+      method: "POST",
+      params: ["end", "headcount", "resourceId", "start", "title"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `GET /facilities/bookable` (facilities.bookableFacilities) */
+    bookableFacilities: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      key: ["facilities", "bookable"],
+    },
+    /** `PUT /facilities/bookings/:bookingId/cancel` (facilities.cancelFacilityBooking) */
+    cancelFacilityBooking: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["bookingId", "reason"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/series/:seriesId/cancel` (facilities.cancelFacilityHireSeries) */
+    cancelFacilityHireSeries: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["seriesId", "reason"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/my-bookings/:bookingId/cancel` (facilities.cancelMyFacilityBooking) */
+    cancelMyFacilityBooking: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["bookingId"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/bookings` (facilities.createFacilityBooking) */
+    createFacilityBooking: {
+      resource: "facilities",
+      op: "create",
+      method: "POST",
+      params: [
+        "acknowledgeWarnings",
+        "customer",
+        "end",
+        "headcount",
+        "kind",
+        "resourceId",
+        "start",
+        "title",
+      ],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/series` (facilities.createFacilityHireSeries) */
+    createFacilityHireSeries: {
+      resource: "facilities",
+      op: "create",
+      method: "POST",
+      params: [
+        "acknowledgeWarnings",
+        "customer",
+        "headcount",
+        "resourceId",
+        "rule",
+        "skipClashes",
+        "title",
+      ],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `GET /facilities` (facilities.facilities) */
+    facilitiesFor: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId"],
+      key: ["facilities", "list"],
+    },
+    /** `GET /facilities/availability` (facilities.facilityAvailability) */
+    facilityAvailabilityFor: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      params: ["date", "minutes", "resourceId"],
+      key: ["facilities", "availability"],
+    },
+    /** `GET /facilities/bookings` (facilities.facilityBookings) */
+    facilityBookings: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "from", "kind", "resourceId", "status", "to"],
+      key: ["facilities", "bookings"],
+    },
+    /** `GET /facilities/day` (facilities.facilityDay) */
+    facilityDayFor: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "date"],
+      key: ["facilities", "day"],
+    },
+    /** `GET /facilities/series` (facilities.facilityHireSeries) */
+    facilityHireSeriesFor: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      params: ["status"],
+      key: ["facilities", "series"],
+    },
+    /** `GET /facilities/utilisation` (facilities.facilityUtilisation) */
+    facilityUtilisation: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "from", "to"],
+      key: ["facilities", "utilisation"],
+    },
+    /** `GET /facilities/my-bookings` (facilities.myFacilityBookings) */
+    myFacilityBookings: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      key: ["facilities", "mine"],
+    },
+    /** `POST /facilities/venues/:venueId/publish` (facilities.publishVenue) */
+    publishVenue: {
+      resource: "facilities",
+      op: "action",
+      method: "POST",
+      params: ["venueId"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/blocks/:blockId/remove` (facilities.removeFacilityBlock) */
+    removeFacilityBlock: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["blockId"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/venues/:venueId/versions/:version/restore` (facilities.restoreVenueVersion) */
+    restoreVenueVersion: {
+      resource: "facilities",
+      op: "action",
+      method: "POST",
+      params: ["venueId", "version"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/venues/:venueId/draft` (facilities.saveVenueDraft) */
+    saveVenueDraft: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["venueId"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/settings` (facilities.setFacilitySettings) */
+    setFacilitySettings: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["currency", "publicBookingEnabled"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/bookings/:bookingId/deposit` (facilities.settleFacilityDeposit) */
+    settleFacilityDeposit: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["bookingId", "decision", "reason"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/series/:seriesId/occurrences/:bookingId/skip` (facilities.skipFacilityHireOccurrence) */
+    skipFacilityHireOccurrence: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["seriesId", "bookingId", "reason"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/:resourceId/subdivide` (facilities.subdivideFacility) */
+    subdivideFacility: {
+      resource: "facilities",
+      op: "action",
+      method: "POST",
+      params: ["resourceId", "plan"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PATCH /facilities/:resourceId` (facilities.updateFacility) */
+    updateFacility: {
+      resource: "facilities",
+      op: "update",
+      method: "PATCH",
+      params: [
+        "resourceId",
+        "capacity",
+        "name",
+        "notes",
+        "openingHours",
+        "pricing",
+        "publicBooking",
+        "version",
+      ],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `GET /facilities/venues/:venueId/model` (facilities.venueModel) */
+    venueModelFor: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      params: ["venueId", "draft"],
+      key: ["facilities", "venueModel"],
+    },
+    /** `GET /facilities/venues/:venueId/versions` (facilities.venueVersions) */
+    venueVersionsFor: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      params: ["venueId"],
+      key: ["facilities", "venueVersions"],
+    },
+    /** `GET /facilities/venues` (facilities.venues) */
+    venues: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      key: ["facilities", "venues"],
+    },
+  },
   familyInvites: {
     /** `PUT /people/invites/:id/accept` (people.acceptFamilyInvite) */
     acceptFamilyInvite: {
@@ -1130,6 +3728,307 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
       params: ["token"],
+    },
+  },
+  finance: {
+    /** `POST /finance/pay-runs/:id/adjustments` (finance.adjustPayRun) */
+    addPayAdjustment: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: ["id", "add", "remove"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `PUT /finance/pay-runs/:id/approve` (finance.approvePayRun) */
+    approvePayRun: {
+      resource: "finance",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `PUT /finance/staff/:staffId/file/:section/:entryId/archive` (finance.archiveStaffFileEntry) */
+    archiveStaffFileEntry: {
+      resource: "finance",
+      op: "action",
+      method: "PUT",
+      params: ["staffId", "section", "entryId"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `GET /finance/budgets` (finance.budgets) */
+    budgetsFor: {
+      resource: "finance",
+      op: "list",
+      method: "GET",
+      params: ["period"],
+      key: ["finance", "budgets"],
+    },
+    /** `POST /finance/expenses/decide` (finance.decideExpenses) */
+    decideExpenses: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: ["approve", "ids", "note"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `GET /finance/expenses` (finance.expenses) */
+    expenses: {
+      resource: "finance",
+      op: "list",
+      method: "GET",
+      params: ["branchId", "status"],
+      key: ["finance", "expenses"],
+    },
+    /** `POST /finance/pay-runs/:id/export` (finance.exportPayRun) */
+    exportPayRun: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: ["id", "format"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `GET /finance/overview` (finance.financeOverview) */
+    financeOverview: {
+      resource: "finance",
+      op: "list",
+      method: "GET",
+      params: ["branchId", "from", "to"],
+      key: ["finance", "overview"],
+    },
+    /** `GET /finance/setup` (finance.financeSetup) */
+    financeSetup: {
+      resource: "finance",
+      op: "list",
+      method: "GET",
+      key: ["finance", "setup"],
+    },
+    /** `PUT /finance/pay-runs/:id/paid` (finance.markPayRunPaid) */
+    markPayRunPaid: {
+      resource: "finance",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /finance/expenses/pay` (finance.payExpenses) */
+    payExpenses: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: ["ids"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `GET /finance/pay-profiles` (finance.payProfiles) */
+    payProfiles: {
+      resource: "finance",
+      op: "list",
+      method: "GET",
+      key: ["finance", "profiles"],
+    },
+    /** `GET /finance/pay-runs/:id` (finance.payRun) */
+    payRun: {
+      resource: "finance",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["finance", "run"],
+    },
+    /** `GET /finance/pay-runs` (finance.payRuns) */
+    payRuns: {
+      resource: "finance",
+      op: "list",
+      method: "GET",
+      key: ["finance", "runs"],
+    },
+    /** `GET /finance/payroll/preview` (finance.payrollPreview) */
+    payrollPreviewFor: {
+      resource: "finance",
+      op: "list",
+      method: "GET",
+      params: ["month"],
+      key: ["finance", "preview"],
+    },
+    /** `POST /finance/pay-runs` (finance.preparePayRun) */
+    preparePayRun: {
+      resource: "finance",
+      op: "create",
+      method: "POST",
+      params: ["currency", "month"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `GET /finance/recurring` (finance.recurringExpenses) */
+    recurringExpenses: {
+      resource: "finance",
+      op: "list",
+      method: "GET",
+      key: ["finance", "recurring"],
+    },
+    /** `POST /finance/budgets` (finance.saveBudget) */
+    saveBudget: {
+      resource: "finance",
+      op: "create",
+      method: "POST",
+      params: ["amountMinor", "branchScopeId", "categoryId", "period"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /finance/categories` (finance.saveCategory) */
+    saveExpenseCategory: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: ["archived", "code", "id", "name", "vatReclaimable"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /finance/pay-profiles` (finance.savePayProfile) */
+    savePayProfile: {
+      resource: "finance",
+      op: "create",
+      method: "POST",
+      params: [
+        "active",
+        "allowances",
+        "assistantRateBps",
+        "bank",
+        "branchScopeId",
+        "commissionBps",
+        "currency",
+        "displayName",
+        "endsOn",
+        "id",
+        "perMatchMinor",
+        "perSessionMinor",
+        "salaryMonthlyMinor",
+        "staffId",
+        "startsOn",
+        "userId",
+        "wpsPersonId",
+      ],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /finance/recurring` (finance.saveRecurringExpense) */
+    saveRecurringExpense: {
+      resource: "finance",
+      op: "create",
+      method: "POST",
+      params: [
+        "active",
+        "branchScopeId",
+        "cadence",
+        "categoryId",
+        "description",
+        "documentFileIds",
+        "endsOn",
+        "id",
+        "payee",
+        "startsOn",
+        "totalMinor",
+        "vatRateBps",
+      ],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /finance/staff/:staffId/achievements` (finance.saveStaffAchievement) */
+    saveStaffAchievement: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: ["staffId", "achievedOn", "details", "id", "kind", "teamId", "title"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /finance/staff/:staffId/benefits` (finance.saveStaffBenefit) */
+    saveStaffBenefit: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: [
+        "staffId",
+        "annualMinor",
+        "currency",
+        "id",
+        "kind",
+        "notes",
+        "provider",
+        "quantity",
+        "renewsOn",
+      ],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /finance/staff/:staffId/documents` (finance.saveStaffDocument) */
+    saveStaffDocument: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: [
+        "staffId",
+        "expiresOn",
+        "fileId",
+        "id",
+        "issuedOn",
+        "kind",
+        "numberLast4",
+        "title",
+      ],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /finance/staff/:staffId/experience` (finance.saveStaffExperience) */
+    saveStaffExperience: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: ["staffId", "endsOn", "id", "organisation", "role", "startsOn", "summary"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /finance/vendors` (finance.saveVendor) */
+    saveVendor: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: ["archived", "defaultCategoryId", "documentFileIds", "id", "name", "taxNumber"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `GET /finance/staff/:staffId/file` (finance.staffFile) */
+    staffFile: {
+      resource: "finance",
+      op: "list",
+      method: "GET",
+      params: ["staffId"],
+      key: ["finance", "staffFile"],
+    },
+    /** `POST /finance/expenses` (finance.submitExpense) */
+    submitExpense: {
+      resource: "finance",
+      op: "create",
+      method: "POST",
+      params: [
+        "branchScopeId",
+        "categoryId",
+        "currency",
+        "description",
+        "incurredOn",
+        "payee",
+        "receipt",
+        "taxInvoice",
+        "totalMinor",
+        "vatRateBps",
+      ],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
     },
   },
   forms: {
@@ -1190,6 +4089,219 @@ export const endpointSpecs = {
       params: ["key", "document"],
       invalidates: ["forms", "admin", "audit"],
       idempotent: true,
+    },
+  },
+  frontDesk: {
+    /** `POST /attendance/check-in` (attendance.checkIn) */
+    gateCheckIn: {
+      resource: "frontDesk",
+      op: "action",
+      method: "POST",
+      params: ["gateId", "uid"],
+      invalidates: ["frontDesk", "audit", "safety", "coachToday", "event", "attendance"],
+      idempotent: true,
+    },
+    /** `GET /attendance/gates` (attendance.listGates) */
+    checkInGates: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      key: ["frontDesk", "gates"],
+    },
+    /** `GET /front-desk/approvals` (frontdesk.approvals) */
+    approvalsFor: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      params: ["kind"],
+      key: ["frontDesk", "approvals"],
+    },
+    /** `PUT /front-desk/visitors/:visitorId/escort` (frontdesk.assignVisitorEscort) */
+    assignVisitorEscort: {
+      resource: "frontDesk",
+      op: "action",
+      method: "PUT",
+      params: ["visitorId", "escortUserId"],
+      invalidates: ["frontDesk", "audit"],
+      idempotent: true,
+    },
+    /** `POST /front-desk/visitors` (frontdesk.checkInVisitor) */
+    checkInVisitor: {
+      resource: "frontDesk",
+      op: "create",
+      method: "POST",
+      params: [
+        "area",
+        "company",
+        "escortUserId",
+        "hostName",
+        "hostUserId",
+        "name",
+        "nearMinors",
+        "purpose",
+      ],
+      invalidates: ["frontDesk", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /front-desk/visitors/:visitorId/check-out` (frontdesk.checkOutVisitor) */
+    checkOutVisitor: {
+      resource: "frontDesk",
+      op: "action",
+      method: "PUT",
+      params: ["visitorId"],
+      invalidates: ["frontDesk", "audit"],
+      idempotent: true,
+    },
+    /** `POST /front-desk/till/close` (frontdesk.closeTill) */
+    closeTill: {
+      resource: "frontDesk",
+      op: "action",
+      method: "POST",
+      params: ["countedMinor", "reason"],
+      invalidates: ["frontDesk", "audit"],
+      idempotent: true,
+    },
+    /** `GET /front-desk/day-pass-venues` (frontdesk.dayPassVenues) */
+    dayPassVenuesFor: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      params: ["date"],
+      key: ["frontDesk", "venues"],
+    },
+    /** `GET /front-desk/day-passes` (frontdesk.dayPasses) */
+    dayPassesFor: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      params: ["date"],
+      key: ["frontDesk", "passes"],
+    },
+    /** `POST /front-desk/approvals/decide` (frontdesk.decideApprovals) */
+    decideApprovals: {
+      resource: "frontDesk",
+      op: "action",
+      method: "POST",
+      params: ["approvalIds", "approve", "note"],
+      invalidates: [
+        "frontDesk",
+        "audit",
+        "admin",
+        "athlete",
+        "commerce",
+        "family",
+        "team",
+        "myTeams",
+      ],
+      idempotent: true,
+    },
+    /** `POST /front-desk/check-in` (frontdesk.deskCheckIn) */
+    deskCheckIn: {
+      resource: "frontDesk",
+      op: "action",
+      method: "POST",
+      params: ["athleteIds", "eventId", "observedAt", "stage"],
+      invalidates: ["frontDesk", "audit", "safety", "coachToday", "event"],
+      idempotent: true,
+    },
+    /** `POST /front-desk/till/open` (frontdesk.openTill) */
+    openTill: {
+      resource: "frontDesk",
+      op: "action",
+      method: "POST",
+      params: ["floatMinor"],
+      invalidates: ["frontDesk", "audit"],
+      idempotent: true,
+    },
+    /** `GET /front-desk/board` (frontdesk.receptionBoard) */
+    receptionBoardFor: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "date"],
+      key: ["frontDesk", "board"],
+    },
+    /** `POST /front-desk/till/movements` (frontdesk.recordTillMovement) */
+    recordTillMovement: {
+      resource: "frontDesk",
+      op: "action",
+      method: "POST",
+      params: ["amountMinor", "kind", "note"],
+      invalidates: ["frontDesk", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /front-desk/day-passes/:passId/redeem` (frontdesk.redeemDayPass) */
+    redeemDayPass: {
+      resource: "frontDesk",
+      op: "action",
+      method: "PUT",
+      params: ["passId"],
+      invalidates: ["frontDesk", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /front-desk/till/:sessionId/review` (frontdesk.reviewTill) */
+    reviewTill: {
+      resource: "frontDesk",
+      op: "action",
+      method: "PUT",
+      params: ["sessionId", "note"],
+      invalidates: ["frontDesk", "audit"],
+      idempotent: true,
+    },
+    /** `POST /front-desk/day-passes` (frontdesk.sellDayPass) */
+    sellDayPass: {
+      resource: "frontDesk",
+      op: "create",
+      method: "POST",
+      params: ["holderNames", "payerUserId", "validOn", "venueId"],
+      invalidates: ["frontDesk", "audit", "admin", "commerce", "invoices"],
+      idempotent: true,
+    },
+    /** `GET /front-desk/station/board` (frontdesk.stationBoard) */
+    stationBoard: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      key: ["frontDesk", "stationBoard"],
+    },
+    /** `GET /front-desk/till/day` (frontdesk.tillDay) */
+    tillDayFor: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      params: ["date"],
+      key: ["frontDesk", "tillDay"],
+    },
+    /** `GET /front-desk/till/receipts/:movementId` (frontdesk.tillReceipt) */
+    tillReceiptFor: {
+      resource: "frontDesk",
+      op: "get",
+      method: "GET",
+      params: ["movementId"],
+      key: ["frontDesk", "receipt"],
+    },
+    /** `GET /front-desk/till` (frontdesk.tillState) */
+    tillState: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      key: ["frontDesk", "till"],
+    },
+    /** `GET /front-desk/visitors` (frontdesk.visitorLog) */
+    visitorLogFor: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      params: ["date"],
+      key: ["frontDesk", "visitors"],
+    },
+    /** `GET /front-desk/walk-in` (frontdesk.walkInLookupEndpoint) */
+    walkInLookupFor: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      params: ["q"],
+      key: ["frontDesk", "lookup"],
     },
   },
   gateCredentials: {
@@ -1339,6 +4451,15 @@ export const endpointSpecs = {
       method: "GET",
       params: ["teamId"],
       key: ["goals", "team"],
+    },
+  },
+  heldInvites: {
+    /** `GET /people/invites/held-count` (people.heldInviteCount) */
+    heldInviteCount: {
+      resource: "heldInvites",
+      op: "list",
+      method: "GET",
+      key: ["invites", "heldCount"],
     },
   },
   highlights: {
@@ -1504,6 +4625,21 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
     },
+    /** `GET /identity/me` (identity.me) */
+    me: {
+      resource: "me",
+      op: "list",
+      method: "GET",
+    },
+    /** `POST /identity/me/step-up/passkey/verify` (identity.passkeyStepUpVerify) */
+    confirmSecondFactorWithPasskey: {
+      resource: "me",
+      op: "action",
+      method: "POST",
+      params: ["response"],
+      invalidates: ["me"],
+      idempotent: true,
+    },
     /** `POST /identity/me/data-export` (identity.requestDataExport) */
     requestDataExport: {
       resource: "dataExport",
@@ -1571,6 +4707,480 @@ export const endpointSpecs = {
       method: "PUT",
       params: ["id"],
       invalidates: ["invites", "admin", "audit"],
+      idempotent: true,
+    },
+  },
+  marketing: {
+    /** `PUT /marketing/referrals/:referralId/reward` (marketing.applyReferralReward) */
+    applyReferralReward: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["referralId", "side", "version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/campaigns/:campaignId/approve` (marketing.approveCampaign) */
+    approveCampaign: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["campaignId", "version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/audience-options` (marketing.audienceOptions) */
+    marketingAudienceOptions: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "audienceOptions"],
+    },
+    /** `GET /marketing/audiences` (marketing.audiences) */
+    audiences: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "audiences"],
+    },
+    /** `GET /marketing/automations` (marketing.automations) */
+    marketingAutomations: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "automations"],
+    },
+    /** `GET /marketing/campaigns/:campaignId` (marketing.campaign) */
+    campaign: {
+      resource: "marketing",
+      op: "get",
+      method: "GET",
+      params: ["campaignId"],
+      key: ["marketing", "campaign"],
+    },
+    /** `GET /marketing/campaigns/:campaignId/results` (marketing.campaignResults) */
+    campaignResultsFor: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      params: ["campaignId"],
+      key: ["marketing", "campaign-results"],
+    },
+    /** `GET /marketing/campaigns` (marketing.campaigns) */
+    campaigns: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "limit", "state"],
+      paginated: "cursor",
+      key: ["marketing", "campaigns"],
+    },
+    /** `PUT /marketing/campaigns/:campaignId/cancel` (marketing.cancelCampaign) */
+    cancelCampaign: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["campaignId", "version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/imports` (marketing.contactImports) */
+    contactImports: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "imports"],
+    },
+    /** `POST /marketing/audiences` (marketing.createAudience) */
+    createAudience: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: ["filters", "name"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/automations` (marketing.createAutomation) */
+    createAutomation: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: ["audienceId", "channels", "content", "delayDays", "name"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/campaigns` (marketing.createCampaign) */
+    createCampaign: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: [
+        "abTest",
+        "audience",
+        "audienceId",
+        "channels",
+        "content",
+        "inApp",
+        "kind",
+        "name",
+        "templateId",
+      ],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/templates` (marketing.createMarketingTemplate) */
+    createMarketingTemplate: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: ["channels", "content", "name"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/short-links` (marketing.createShortLink) */
+    createShortLink: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: ["expiresAt", "label", "targetUrl", "utm"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/teams/discard` (marketing.discardSiteTeams) */
+    discardSiteTeams: {
+      resource: "marketing",
+      op: "action",
+      method: "POST",
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/imports` (marketing.importContacts) */
+    importContacts: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: ["channels", "csv", "evidence"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/in-app` (marketing.inAppCampaigns) */
+    inAppCampaigns: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "inApp"],
+    },
+    /** `GET /marketing/campaigns/:campaignId/in-app-results` (marketing.inAppResults) */
+    inAppResultsFor: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      params: ["campaignId"],
+      key: ["marketing", "in-app-results"],
+    },
+    /** `GET /marketing/consent` (marketing.marketingConsentLedger) */
+    consentLedger: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      params: ["channel", "cursor", "limit", "search", "source", "value"],
+      sensitive: true,
+      paginated: "cursor",
+      key: ["marketing", "consentLedger"],
+    },
+    /** `GET /marketing/overview` (marketing.marketingOverview) */
+    marketingOverview: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "overview"],
+    },
+    /** `GET /marketing/reports` (marketing.marketingReport) */
+    marketingReport: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      params: ["from", "to"],
+      key: ["marketing", "report"],
+    },
+    /** `GET /marketing/settings` (marketing.marketingSettings) */
+    marketingSettings: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "settings"],
+    },
+    /** `GET /marketing/templates` (marketing.marketingTemplates) */
+    marketingTemplates: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "templates"],
+    },
+    /** `GET /me/marketing/in-app` (marketing.myInAppMessage) */
+    myInAppMessageFor: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      params: ["format"],
+      sensitive: true,
+      key: ["marketing", "myInApp"],
+    },
+    /** `GET /me/marketing-consent` (marketing.myMarketingConsent) */
+    myMarketingConsent: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      sensitive: true,
+      key: ["marketing", "myConsent"],
+    },
+    /** `GET /me/referral` (marketing.myReferral) */
+    myReferral: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "myReferral"],
+    },
+    /** `GET /marketing/consent/:userId` (marketing.personMarketingConsent) */
+    personMarketingConsent: {
+      resource: "marketing",
+      op: "get",
+      method: "GET",
+      params: ["userId"],
+      sensitive: true,
+      key: ["marketing", "personConsent"],
+    },
+    /** `PUT /marketing/site/publish` (marketing.publishSite) */
+    publishSite: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/teams/publish` (marketing.publishSiteTeams) */
+    publishSiteTeams: {
+      resource: "marketing",
+      op: "action",
+      method: "POST",
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /me/marketing/in-app/:sendId/events` (marketing.recordInAppEvent) */
+    recordInAppEvent: {
+      resource: "marketing",
+      op: "action",
+      method: "POST",
+      params: ["sendId", "kind"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/consent` (marketing.recordMarketingConsent) */
+    recordMarketingConsent: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: ["channels", "evidence", "source", "textVersion", "userId", "value"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/referrals` (marketing.referrals) */
+    referrals: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "limit", "status"],
+      paginated: "cursor",
+      key: ["marketing", "referrals"],
+    },
+    /** `PUT /marketing/short-links/:linkId/revoke` (marketing.revokeShortLink) */
+    revokeShortLink: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["linkId"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site` (marketing.saveSite) */
+    saveSite: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["draft", "version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/campaigns/:campaignId/schedule` (marketing.scheduleCampaign) */
+    scheduleCampaign: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["campaignId", "schedule", "version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/automations/:automationId/status` (marketing.setAutomationStatus) */
+    setAutomationStatus: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["automationId", "status"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PUT /me/marketing-consent` (marketing.setMyMarketingConsent) */
+    setMyMarketingConsent: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["channel", "textVersion", "value"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/short-links` (marketing.shortLinks) */
+    shortLinks: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "shortLinks"],
+    },
+    /** `GET /marketing/site` (marketing.siteEditor) */
+    siteEditor: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site"],
+    },
+    /** `GET /marketing/site/offers` (marketing.siteOfferChoices) */
+    siteOfferChoices: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-offers"],
+    },
+    /** `GET /marketing/site/teams` (marketing.siteTeams) */
+    siteTeams: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-teams"],
+    },
+    /** `PUT /marketing/site/teams` (marketing.stageSiteTeams) */
+    stageSiteTeams: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["changes"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/campaigns/:campaignId/test-send` (marketing.testSendCampaign) */
+    testSendCampaign: {
+      resource: "marketing",
+      op: "action",
+      method: "POST",
+      params: ["campaignId", "channels", "locale", "variant"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/audiences/:audienceId` (marketing.updateAudience) */
+    updateAudience: {
+      resource: "marketing",
+      op: "update",
+      method: "PATCH",
+      params: ["audienceId", "archived", "filters", "name"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/automations/:automationId` (marketing.updateAutomation) */
+    updateAutomation: {
+      resource: "marketing",
+      op: "update",
+      method: "PATCH",
+      params: ["automationId", "audienceId", "channels", "content", "delayDays", "name"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/campaigns/:campaignId` (marketing.updateCampaign) */
+    updateCampaign: {
+      resource: "marketing",
+      op: "update",
+      method: "PATCH",
+      params: [
+        "campaignId",
+        "abTest",
+        "audience",
+        "audienceId",
+        "channels",
+        "content",
+        "inApp",
+        "name",
+        "templateId",
+        "version",
+      ],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/settings` (marketing.updateMarketingSettings) */
+    updateMarketingSettings: {
+      resource: "marketing",
+      op: "action",
+      method: "PATCH",
+      params: [
+        "approvalThreshold",
+        "consentText",
+        "emailFromName",
+        "emailReplyTo",
+        "frequencyCap",
+        "quietHours",
+        "version",
+      ],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/templates/:templateId` (marketing.updateMarketingTemplate) */
+    updateMarketingTemplate: {
+      resource: "marketing",
+      op: "update",
+      method: "PATCH",
+      params: ["templateId", "archived", "channels", "content", "name"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PUT /notifications/admin/providers/sms/credentials` (notifications.setSmsProviderCredentials) */
+    setSmsCredentials: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["provider", "values"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `GET /notifications/admin/providers/sms` (notifications.smsProviderConfig) */
+    smsProvider: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "sms"],
+    },
+    /** `PUT /notifications/admin/providers/sms` (notifications.updateSmsProviderConfig) */
+    updateSmsProvider: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["accountModel", "provider", "sender", "version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /notifications/admin/providers/sms/verify` (notifications.verifySmsProviderConfig) */
+    verifySmsProvider: {
+      resource: "marketing",
+      op: "action",
+      method: "POST",
+      params: ["testNumber"],
+      invalidates: ["marketing"],
       idempotent: true,
     },
   },
@@ -1751,6 +5361,318 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  messaging: {
+    /** `PUT /messages/threads/:threadId/archive` (messaging.archiveThread) */
+    archiveThread: {
+      resource: "messages",
+      op: "action",
+      method: "PUT",
+      params: ["threadId", "on"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `PATCH /messages/:messageId` (messaging.editMessage) */
+    editMessage: {
+      resource: "messages",
+      op: "update",
+      method: "PATCH",
+      params: ["messageId", "body"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /messages/:messageId/hide` (messaging.hideMessage) */
+    hideMessage: {
+      resource: "messages",
+      op: "action",
+      method: "PUT",
+      params: ["messageId"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `GET /messages/contacts` (messaging.messageContacts) */
+    messageContactsFor: {
+      resource: "messages",
+      op: "list",
+      method: "GET",
+      params: ["q"],
+      key: ["messages", "contacts"],
+    },
+    /** `GET /messages/threads/:threadId` (messaging.messageThread) */
+    messageThreadFor: {
+      resource: "messages",
+      op: "get",
+      method: "GET",
+      params: ["threadId"],
+      sensitive: true,
+      key: ["messages", "thread"],
+    },
+    /** `PUT /messages/threads/:threadId/mute` (messaging.muteThread) */
+    muteThread: {
+      resource: "messages",
+      op: "action",
+      method: "PUT",
+      params: ["threadId", "until"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /messages/threads/:threadId/pin` (messaging.pinThread) */
+    pinThread: {
+      resource: "messages",
+      op: "action",
+      method: "PUT",
+      params: ["threadId", "on"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /messages/:messageId/reactions` (messaging.reactToMessage) */
+    reactToMessage: {
+      resource: "messages",
+      op: "action",
+      method: "PUT",
+      params: ["messageId", "emoji", "on"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `POST /messages/threads/:threadId/reply-privately` (messaging.replyPrivately) */
+    replyPrivately: {
+      resource: "messages",
+      op: "action",
+      method: "POST",
+      params: ["threadId", "body"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `POST /messages/:messageId/report` (messaging.reportMessage) */
+    reportMessage: {
+      resource: "messages",
+      op: "action",
+      method: "POST",
+      params: ["messageId", "athleteId", "note"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `GET /messages/search` (messaging.searchMessages) */
+    messageSearchFor: {
+      resource: "messages",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "limit", "q"],
+      key: ["messages", "search"],
+    },
+    /** `POST /messages/broadcasts` (messaging.sendBroadcast) */
+    sendBroadcast: {
+      resource: "messages",
+      op: "action",
+      method: "POST",
+      params: ["body", "fileIds", "subject", "teamId"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `POST /messages/threads/:threadId/messages` (messaging.sendMessage) */
+    sendMessage: {
+      resource: "messages",
+      op: "action",
+      method: "POST",
+      params: ["threadId", "body", "fileIds", "mentions", "replyToMessageId"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `POST /messages/groups` (messaging.startGroup) */
+    startGroup: {
+      resource: "messages",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "body", "fileIds", "mentions", "subject", "teamId", "userIds"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `POST /messages/threads` (messaging.startThread) */
+    startThread: {
+      resource: "messages",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "body", "fileIds", "mentions", "subject", "userIds"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+  },
+  notifications: {
+    /** `POST /notifications/:id/act` (notifications.actOnNotification) */
+    actOnNotification: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["id", "action"],
+      invalidates: ["notifications", "events", "event", "family"],
+      idempotent: true,
+    },
+    /** `GET /notifications/admin/audience/options` (notifications.adminAudienceOptions) */
+    adminAudienceOptions: {
+      resource: "notifications",
+      op: "list",
+      method: "GET",
+      key: ["notifications", "audienceOptions"],
+    },
+    /** `GET /notifications/admin/deliveries` (notifications.adminDeliveryLog) */
+    adminDeliveryLog: {
+      resource: "notifications",
+      op: "list",
+      method: "GET",
+      params: ["announcementId", "category", "channel", "cursor", "limit", "q", "status"],
+      key: ["notifications", "deliveryLog"],
+    },
+    /** `GET /notifications/admin/settings` (notifications.adminNotificationSettings) */
+    adminNotificationSettings: {
+      resource: "notifications",
+      op: "list",
+      method: "GET",
+      key: ["notifications", "notificationSettings"],
+    },
+    /** `GET /notifications/jobs` (notifications.backgroundJobs) */
+    backgroundJobsFor: {
+      resource: "notifications",
+      op: "list",
+      method: "GET",
+      key: ["notifications", "jobs"],
+    },
+    /** `POST /notifications/jobs/:id/discard` (notifications.discardBackgroundJob) */
+    discardBackgroundJob: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["notifications"],
+      idempotent: true,
+    },
+    /** `GET /notifications/admin/email-branding/preview` (notifications.emailBrandingPreview) */
+    emailBrandingPreviewFor: {
+      resource: "notifications",
+      op: "list",
+      method: "GET",
+      params: ["locale", "template"],
+      key: ["notifications", "emailBrandingPreview"],
+    },
+    /** `POST /notifications/mark` (notifications.markNotifications) */
+    markNotifications: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["action", "ids"],
+      invalidates: ["notifications"],
+      idempotent: true,
+    },
+    /** `GET /notifications/counts` (notifications.notificationCounts) */
+    notificationCounts: {
+      resource: "notifications",
+      op: "list",
+      method: "GET",
+      key: ["notifications", "counts"],
+    },
+    /** `GET /notifications/preferences` (notifications.notificationPreferences) */
+    notificationPreferences: {
+      resource: "notifications",
+      op: "list",
+      method: "GET",
+      key: ["notifications", "preferences"],
+    },
+    /** `GET /notifications` (notifications.notifications) */
+    notifications: {
+      resource: "notifications",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "category", "cursor", "folder", "limit", "tab"],
+      key: ["notifications", "inbox"],
+    },
+    /** `POST /notifications/push-devices` (notifications.registerPushDevice) */
+    registerPushDevice: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["platform", "token"],
+      invalidates: ["notifications"],
+      idempotent: true,
+    },
+    /** `POST /notifications/jobs/:id/retry` (notifications.retryBackgroundJob) */
+    retryBackgroundJob: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["notifications"],
+      idempotent: true,
+    },
+    /** `POST /notifications/admin/deliveries/:id/retry` (notifications.retryDelivery) */
+    retryDelivery: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["notifications"],
+      idempotent: true,
+    },
+    /** `PUT /notifications/admin/templates/:key/:locale` (notifications.saveTemplateCopy) */
+    saveNotificationTemplateCopy: {
+      resource: "notifications",
+      op: "update",
+      method: "PUT",
+      params: ["key", "locale", "body", "channel", "status", "subject"],
+      invalidates: ["notifications"],
+      idempotent: true,
+    },
+    /** `POST /notifications/admin/announcements` (notifications.sendAnnouncement) */
+    sendAnnouncement: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["audience", "body", "channels", "pinned", "sendAt", "title", "translations"],
+      invalidates: ["notifications", "announcements"],
+      idempotent: true,
+    },
+    /** `POST /notifications/admin/email-branding/test-send` (notifications.sendEmailBrandingTest) */
+    sendEmailBrandingTest: {
+      resource: "emailBrandingTest",
+      op: "action",
+      method: "POST",
+      params: ["locale", "template"],
+      invalidates: ["emailBrandingTest"],
+      idempotent: true,
+    },
+    /** `GET /notifications/admin/templates/:key/:locale` (notifications.templateCopy) */
+    notificationTemplateCopyFor: {
+      resource: "notifications",
+      op: "get",
+      method: "GET",
+      params: ["key", "locale"],
+      key: ["notifications", "templateCopy"],
+    },
+    /** `POST /notifications/admin/test-send` (notifications.testNotificationChannel) */
+    testNotificationChannel: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["channel"],
+      invalidates: ["notifications"],
+      idempotent: true,
+    },
+    /** `PATCH /notifications/admin/settings` (notifications.updateNotificationDefaults) */
+    updateNotificationDefaults: {
+      resource: "notifications",
+      op: "action",
+      method: "PATCH",
+      params: ["children", "digestAt", "fallback", "matrix", "mode", "quietHours", "timezone"],
+      invalidates: ["notifications"],
+      idempotent: true,
+    },
+    /** `PATCH /notifications/preferences` (notifications.updateNotificationPreferences) */
+    updateNotificationPreferences: {
+      resource: "notifications",
+      op: "action",
+      method: "PATCH",
+      params: ["patch"],
+      invalidates: ["notifications"],
+      idempotent: true,
+    },
+  },
   ocr: {
     /** `PUT /ocr/jobs/:id/confirm` (ocr.confirmJob) */
     confirmOcrJob: {
@@ -1803,6 +5725,146 @@ export const endpointSpecs = {
       method: "POST",
       params: ["fileId", "kind"],
       invalidates: ["ocr", "admin", "audit"],
+      idempotent: true,
+    },
+  },
+  onboarding: {
+    /** `POST /commerce/admin/connect/oauth-complete` (commerce.completeConnectOAuth) */
+    completeConnectOAuth: {
+      resource: "connect",
+      op: "action",
+      method: "POST",
+      params: ["code", "state"],
+      invalidates: ["connect", "admin", "readiness"],
+      idempotent: true,
+    },
+    /** `GET /commerce/admin/connect/balance` (commerce.connectBalance) */
+    connectBalance: {
+      resource: "connect",
+      op: "list",
+      method: "GET",
+      key: ["admin", "connect-balance"],
+    },
+    /** `GET /commerce/admin/connect/payouts` (commerce.connectPayouts) */
+    connectPayouts: {
+      resource: "connect",
+      op: "list",
+      method: "GET",
+      key: ["admin", "connect-payouts"],
+    },
+    /** `GET /commerce/admin/connect` (commerce.connectStatus) */
+    connectStatus: {
+      resource: "connect",
+      op: "list",
+      method: "GET",
+      key: ["admin", "connect-status"],
+    },
+    /** `POST /commerce/admin/connect/onboarding` (commerce.startConnectOnboarding) */
+    startConnectOnboarding: {
+      resource: "connectLinks",
+      op: "action",
+      method: "POST",
+      params: ["country", "refreshUrl", "returnUrl"],
+      invalidates: ["connectLinks"],
+      idempotent: true,
+    },
+    /** `POST /onboarding/sample` (onboarding.loadOnboardingSample) */
+    loadOnboardingSample: {
+      resource: "onboardingSummary",
+      op: "create",
+      method: "POST",
+      params: ["size"],
+      invalidates: ["onboardingSummary", "admin", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /onboarding/analytics` (onboarding.onboardingAnalytics) */
+    onboardingAnalytics: {
+      resource: "onboardingSummary",
+      op: "list",
+      method: "GET",
+      params: ["journey"],
+      key: ["onboardingSummary", "analytics"],
+    },
+    /** `GET /onboarding/sample` (onboarding.onboardingSample) */
+    sampleData: {
+      resource: "onboardingSummary",
+      op: "list",
+      method: "GET",
+      key: ["onboardingSummary", "sample"],
+    },
+    /** `GET /onboarding/summary` (onboarding.onboardingSummary) */
+    onboardingSummary: {
+      resource: "onboardingSummary",
+      op: "list",
+      method: "GET",
+      key: ["onboardingSummary", "summary"],
+    },
+    /** `DELETE /onboarding/sample` (onboarding.removeOnboardingSample) */
+    removeOnboardingSample: {
+      resource: "onboardingSummary",
+      op: "delete",
+      method: "DELETE",
+      invalidates: ["onboardingSummary", "admin"],
+      idempotent: true,
+    },
+    /** `PUT /onboarding/runs/:runId/position` (onboarding.saveOnboardingPosition) */
+    saveOnboardingPosition: {
+      resource: "onboardingPosition",
+      op: "action",
+      method: "PUT",
+      params: ["runId", "step"],
+      invalidates: ["onboardingPosition"],
+      idempotent: true,
+    },
+    /** `POST /onboarding/runs` (onboarding.startOnboardingRun) */
+    startOnboardingRun: {
+      resource: "onboardingSummary",
+      op: "action",
+      method: "POST",
+      params: ["journey"],
+      invalidates: ["onboardingSummary"],
+      idempotent: true,
+    },
+    /** `GET /account/entities` (tenancy.businessEntities) */
+    businessEntities: {
+      resource: "businessEntities",
+      op: "list",
+      method: "GET",
+      key: ["admin", "business-entities"],
+    },
+    /** `POST /account/entities` (tenancy.createBusinessEntity) */
+    createBusinessEntity: {
+      resource: "businessEntities",
+      op: "create",
+      method: "POST",
+      params: ["address", "country", "crNumber", "legalName", "type", "vatNumber"],
+      invalidates: ["businessEntities", "admin"],
+      idempotent: true,
+    },
+    /** `PATCH /settings/:key` (tenancy.saveScopeSettings) */
+    saveScopeSettings: {
+      resource: "scopeSettings",
+      op: "update",
+      method: "PATCH",
+      params: ["key", "values"],
+      invalidates: ["scopeSettings", "admin"],
+      idempotent: true,
+    },
+    /** `GET /settings/:key` (tenancy.scopeSettings) */
+    settingsValues: {
+      resource: "scopeSettings",
+      op: "get",
+      method: "GET",
+      params: ["key"],
+      key: ["admin", "scope-settings"],
+    },
+    /** `PATCH /account/entities/:id` (tenancy.updateBusinessEntity) */
+    updateBusinessEntity: {
+      resource: "businessEntities",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "patch"],
+      invalidates: ["businessEntities", "admin"],
       idempotent: true,
     },
   },
@@ -1915,6 +5977,283 @@ export const endpointSpecs = {
       params: ["userId", "capabilities", "reason"],
       invalidates: ["opsRoster", "opsTrail", "support"],
       idempotent: true,
+    },
+  },
+  opsWebsite: {
+    /** `POST /marketing/ops/site-words/draft/approve` (marketing.opsApproveSiteWords) */
+    opsApproveSiteWords: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-templates/bring-back` (marketing.opsBringBackSiteTemplate) */
+    opsBringBackSiteTemplate: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["key"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-word-languages/read/clear` (marketing.opsClearLanguageRead) */
+    opsClearLanguageRead: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["locale"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-templates` (marketing.opsCreateSiteTemplate) */
+    opsCreateSiteTemplate: {
+      resource: "ops-website",
+      op: "create",
+      method: "POST",
+      params: ["colour", "copyOf", "layout", "name", "suits"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-words/draft/discard` (marketing.opsDiscardSiteWords) */
+    opsDiscardSiteWords: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-templates/discard` (marketing.opsDiscardTemplateDraft) */
+    opsDiscardTemplateDraft: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["key"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/ops/site-templates/draft` (marketing.opsEditSiteTemplate) */
+    opsEditSiteTemplate: {
+      resource: "ops-website",
+      op: "action",
+      method: "PUT",
+      params: ["colour", "description", "key", "layout", "name", "needs", "suits", "words"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/ops/site-words/draft` (marketing.opsEditSiteWord) */
+    opsEditSiteWord: {
+      resource: "ops-website",
+      op: "action",
+      method: "PUT",
+      params: ["key", "text"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-templates/import` (marketing.opsImportSiteTemplate) */
+    opsImportSiteTemplate: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["file"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-templates/version` (marketing.opsNewTemplateVersion) */
+    opsNewTemplateVersion: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["key"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-templates/publish` (marketing.opsPublishSiteTemplate) */
+    opsPublishSiteTemplate: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["key", "note"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-word-languages/read` (marketing.opsRecordLanguageRead) */
+    opsRecordLanguageRead: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["locale", "readOn", "readerName"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-words/draft/reject` (marketing.opsRejectSiteWords) */
+    opsRejectSiteWords: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["reason"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-words/reseed` (marketing.opsReseedSiteWords) */
+    opsReseedSiteWords: {
+      resource: "ops-website",
+      op: "create",
+      method: "POST",
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-words/versions/restore` (marketing.opsRestoreSiteWords) */
+    opsRestoreSiteWords: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["version"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-templates/restore` (marketing.opsRestoreTemplateVersion) */
+    opsRestoreTemplateVersion: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["key", "version"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-templates/retire` (marketing.opsRetireSiteTemplate) */
+    opsRetireSiteTemplate: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["key", "reason"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-words/draft/revert` (marketing.opsRevertSiteWord) */
+    opsRevertSiteWord: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["key"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `GET /marketing/ops/roster-admins` (marketing.opsRosterAdmins) */
+    opsRosterAdmins: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      key: ["ops-website", "roster-admins"],
+    },
+    /** `GET /marketing/ops/site-templates/detail` (marketing.opsSiteTemplate) */
+    opsSiteTemplate: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      params: ["key"],
+      key: ["ops-website", "template"],
+    },
+    /** `GET /marketing/ops/site-templates` (marketing.opsSiteTemplates) */
+    opsSiteTemplates: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      params: ["q", "sport", "status"],
+      key: ["ops-website", "templates"],
+    },
+    /** `GET /marketing/ops/site-words/approvers` (marketing.opsSiteWordApprovers) */
+    opsSiteWordApprovers: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      key: ["ops-website", "word-approvers"],
+    },
+    /** `GET /marketing/ops/site-word-languages` (marketing.opsSiteWordLanguages) */
+    opsSiteWordLanguages: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      key: ["ops-website", "word-languages"],
+    },
+    /** `GET /marketing/ops/site-words/overriders` (marketing.opsSiteWordOverriders) */
+    opsSiteWordOverriders: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      params: ["key"],
+      key: ["ops-website", "word-overriders"],
+    },
+    /** `GET /marketing/ops/site-words/versions` (marketing.opsSiteWordVersions) */
+    opsSiteWordVersions: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      key: ["ops-website", "word-versions"],
+    },
+    /** `GET /marketing/ops/site-words` (marketing.opsSiteWords) */
+    opsSiteWords: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      params: ["changed", "kind", "limit", "missing", "missingIn", "offset", "q"],
+      key: ["ops-website", "words"],
+    },
+    /** `GET /marketing/ops/site-words/draft` (marketing.opsSiteWordsDraft) */
+    opsSiteWordsDraft: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      key: ["ops-website", "words-draft"],
+    },
+    /** `GET /marketing/ops/site-words/reseed` (marketing.opsSiteWordsReseed) */
+    opsSiteWordsReseed: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      key: ["ops-website", "words-reseed"],
+    },
+    /** `POST /marketing/ops/site-words/draft/submit` (marketing.opsSubmitSiteWords) */
+    opsSubmitSiteWords: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["approverId", "note"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-words/draft/withdraw` (marketing.opsWithdrawSiteWords) */
+    opsWithdrawSiteWords: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+  },
+  organizations: {
+    /** `GET /me/organizations` (tenancy.myOrganizations) */
+    myOrganizations: {
+      resource: "organizations",
+      op: "list",
+      method: "GET",
+      key: ["organizations", "mine"],
+    },
+    /** `GET /organizations/:id/home` (tenancy.organizationHome) */
+    organizationHome: {
+      resource: "organizations",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["organizations", "home"],
+    },
+    /** `GET /organizations/:id/members` (tenancy.organizationMembersList) */
+    organizationMembers: {
+      resource: "organizations",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["organizations", "members"],
     },
   },
   personLinks: {
@@ -2207,6 +6546,159 @@ export const endpointSpecs = {
       params: ["eventIds"],
     },
   },
+  reports: {
+    /** `GET /front-desk/today` (frontdesk.frontDeskToday) */
+    frontDeskToday: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "frontDeskToday"],
+    },
+    /** `GET /reports/analytics/overview` (reports.analyticsOverview) */
+    analyticsOverview: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "teamId"],
+      key: ["reports", "analyticsOverview"],
+    },
+    /** `GET /reports/attendance` (reports.attendanceAnalytics) */
+    attendanceAnalytics: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      params: [
+        "branchScopeId",
+        "coachStaffId",
+        "from",
+        "groupBy",
+        "period",
+        "sportKey",
+        "teamId",
+        "to",
+      ],
+      key: ["reports", "attendance"],
+    },
+    /** `GET /reports/analytics/attendance` (reports.attendanceStats) */
+    attendanceStats: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "teamId"],
+      key: ["reports", "attendanceStats"],
+    },
+    /** `GET /reports/analytics/engagement` (reports.engagementStats) */
+    engagementStats: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "engagementStats"],
+    },
+    /** `GET /reports/analytics/enrollment` (reports.enrollmentStats) */
+    enrollmentStats: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "teamId"],
+      key: ["reports", "enrollmentStats"],
+    },
+    /** `POST /reports/export` (reports.exportReport) */
+    exportReport: {
+      resource: "reportExports",
+      op: "action",
+      method: "POST",
+      params: ["filters", "groupBy", "key"],
+      invalidates: ["reportExports"],
+      idempotent: true,
+    },
+    /** `GET /reports/analytics/finance` (reports.financeStats) */
+    financeStats: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "teamId"],
+      key: ["reports", "financeStats"],
+    },
+    /** `GET /reports/snapshot` (reports.ownerSnapshot) */
+    ownerSnapshot: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "snapshot"],
+    },
+    /** `DELETE /reports/saved/:id` (reports.removeSavedReport) */
+    removeSavedReport: {
+      resource: "reports",
+      op: "delete",
+      method: "DELETE",
+      params: ["id"],
+      invalidates: ["reports", "audit"],
+      idempotent: true,
+    },
+    /** `GET /reports/catalog` (reports.reportCatalog) */
+    reportCatalog: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "catalog"],
+    },
+    /** `GET /reports/recipients` (reports.reportRecipients) */
+    reportRecipients: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "recipients"],
+    },
+    /** `GET /reports/schedules` (reports.reportSchedules) */
+    reportSchedules: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "schedules"],
+    },
+    /** `POST /reports/saved` (reports.saveReport) */
+    saveReport: {
+      resource: "reports",
+      op: "create",
+      method: "POST",
+      params: ["filters", "groupBy", "id", "key", "name", "shared"],
+      invalidates: ["reports", "audit"],
+      idempotent: true,
+    },
+    /** `POST /reports/schedules` (reports.saveReportSchedule) */
+    saveReportSchedule: {
+      resource: "reports",
+      op: "create",
+      method: "POST",
+      params: [
+        "active",
+        "attachCsv",
+        "cadence",
+        "dayOfMonth",
+        "hour",
+        "id",
+        "recipientUserIds",
+        "savedReportId",
+        "weekday",
+      ],
+      invalidates: ["reports", "audit"],
+      idempotent: true,
+    },
+    /** `GET /reports/saved` (reports.savedReports) */
+    savedReports: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "saved"],
+    },
+    /** `GET /reports/term-review/athletes` (reports.termReviewAthletes) */
+    termReviewAthletes: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "termReviewAthletes"],
+    },
+  },
   rosters: {
     /** `POST /people/rosters/entries` (people.addToRoster) */
     addToRoster: {
@@ -2240,6 +6732,466 @@ export const endpointSpecs = {
       method: "PATCH",
       params: ["enrollmentId", "jerseyNumber", "position", "squadRole"],
       invalidates: ["rosters", "data", "team", "admin", "audit"],
+      idempotent: true,
+    },
+  },
+  safety: {
+    /** `GET /medical/card-prompts` (medical.medicalCardPrompts) */
+    medicalCardPrompts: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      sensitive: true,
+      key: ["safety", "medicalPrompts"],
+    },
+    /** `POST /medical/card-prompts/:athleteId/later` (medical.postponeMedicalCardPrompt) */
+    postponeMedicalCardPrompt: {
+      resource: "safety",
+      op: "action",
+      method: "POST",
+      params: ["athleteId"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /medical/cards/:athleteId` (medical.updateMedicalCard) */
+    updateMedicalCard: {
+      resource: "safety",
+      op: "update",
+      method: "PUT",
+      params: [
+        "athleteId",
+        "allergies",
+        "bloodType",
+        "conditions",
+        "emergencyContacts",
+        "expectedVersion",
+        "medications",
+      ],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /safety/access-log/:athleteId` (safety.accessLog) */
+    accessLog: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["safety", "accessLog"],
+    },
+    /** `PUT /safety/alerts/:broadcastId/ack` (safety.acknowledgeEmergency) */
+    acknowledgeEmergency: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["broadcastId", "note", "status"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /safety/admin/access-log` (safety.adminAccessLog) */
+    adminAccessLog: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      params: ["actorUserId", "athleteId", "resource"],
+      key: ["safety", "adminAccessLog"],
+    },
+    /** `GET /safety/admin/incidents/reporting` (safety.adminIncidentReporting) */
+    adminIncidentReporting: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "adminIncidentReporting"],
+    },
+    /** `GET /safety/admin/incidents` (safety.adminIncidents) */
+    adminIncidents: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      sensitive: true,
+      key: ["safety", "adminIncidents"],
+    },
+    /** `PUT /safety/incidents/:incidentId/rtp` (safety.advanceRtp) */
+    advanceRtp: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["incidentId", "fromStage"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `POST /safety/sessions/:eventId/stage` (safety.advanceSession) */
+    advanceSession: {
+      resource: "safety",
+      op: "action",
+      method: "POST",
+      params: ["eventId", "at", "athleteIds", "holdNotice", "stage"],
+      invalidates: ["safety", "notifications", "coachToday", "event"],
+      idempotent: true,
+    },
+    /** `PUT /safety/pickup-codes/cancel` (safety.cancelPickupCode) */
+    cancelPickupCode: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["code", "codeId"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /safety/emergency-broadcasts/:id/close` (safety.closeEmergencyBroadcast) */
+    closeEmergencyBroadcast: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /safety/emergency-broadcasts/:id/reached` (safety.confirmEmergencyReached) */
+    confirmEmergencyReached: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["id", "userIds"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /safety/consents/:athleteId` (safety.consentCenter) */
+    consentCenter: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["safety", "consents"],
+    },
+    /** `GET /safety/admin/consents` (safety.consentReport) */
+    consentReport: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "consentReport"],
+    },
+    /** `GET /safety/credentials` (safety.credentialBoard) */
+    credentialBoard: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "credentials"],
+    },
+    /** `PUT /safety/emergency-broadcasts/:id/discard` (safety.discardEmergencyBroadcast) */
+    discardEmergencyBroadcast: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /safety/emergency-broadcasts/:id` (safety.emergencyBroadcast) */
+    emergencyBroadcast: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["safety", "broadcast"],
+    },
+    /** `GET /safety/emergency-broadcasts` (safety.emergencyBroadcasts) */
+    emergencyBroadcasts: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "broadcasts"],
+    },
+    /** `GET /safety/emergency-candidates` (safety.emergencyCandidates) */
+    emergencyCandidates: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "emergencyCandidates"],
+    },
+    /** `GET /safety/admin/family-consents` (safety.familyConsentReport) */
+    familyConsentReport: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "familyConsentReport"],
+    },
+    /** `GET /safety/family-consent` (safety.familyConsentStatus) */
+    familyConsentStatus: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "familyConsent"],
+    },
+    /** `GET /safety/family` (safety.familySafety) */
+    familySafety: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "family"],
+    },
+    /** `GET /safety/incidents/:id` (safety.incident) */
+    incident: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      sensitive: true,
+      key: ["safety", "incident"],
+    },
+    /** `GET /safety/incidents/:incidentId/attachments/:fileId` (safety.incidentAttachmentUrl) */
+    incidentAttachmentUrlFor: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["incidentId", "fileId"],
+      sensitive: true,
+      key: ["safety", "incidentAttachment"],
+    },
+    /** `GET /safety/incidents` (safety.incidents) */
+    incidentList: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      sensitive: true,
+      key: ["safety", "incidents"],
+    },
+    /** `POST /safety/pickup-codes` (safety.issuePickupCode) */
+    issuePickupCode: {
+      resource: "safety",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "authorisationId"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /safety/alerts/mine` (safety.myEmergencyAlerts) */
+    myEmergencyAlerts: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "alerts"],
+    },
+    /** `GET /safety/pickup-overview/:athleteId` (safety.pickupOverview) */
+    pickupOverview: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["safety", "pickup"],
+    },
+    /** `GET /safety/sessions/:eventId/pickup-photo/:authorisationId` (safety.pickupPersonPhoto) */
+    pickupPersonPhotoFor: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["eventId", "authorisationId"],
+      sensitive: true,
+      key: ["safety", "pickupPhoto"],
+    },
+    /** `POST /safety/concerns` (safety.raiseConcern) */
+    raiseConcern: {
+      resource: "safety",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "category", "evidenceFileIds", "severity", "summary"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /safety/incidents/:incidentId/clearance` (safety.recordRtpClearance) */
+    recordRtpClearance: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["incidentId", "clinician", "reference"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `POST /safety/incidents` (safety.reportIncident) */
+    reportIncident: {
+      resource: "safety",
+      op: "create",
+      method: "POST",
+      params: [
+        "athleteId",
+        "attachmentFileIds",
+        "bodyPart",
+        "description",
+        "eventId",
+        "firstAidGiven",
+        "kind",
+        "location",
+        "occurredAt",
+        "outcome",
+        "suspectedConcussion",
+      ],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /safety/emergency-broadcasts/:id/resend` (safety.resendEmergencyBroadcast) */
+    resendEmergencyBroadcast: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["safety", "notifications", "events", "event", "coachToday", "family", "admin"],
+      idempotent: true,
+    },
+    /** `PUT /safety/pickup-people/:id/revoke` (safety.revokePickupPerson) */
+    revokePickupPerson: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /safety/safeguarding/cases/:id` (safety.safeguardingCase) */
+    safeguardingCase: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      sensitive: true,
+      key: ["safety", "case"],
+    },
+    /** `GET /safety/safeguarding/cases` (safety.safeguardingCases) */
+    safeguardingCases: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      sensitive: true,
+      key: ["safety", "cases"],
+    },
+    /** `GET /safety/athletes/:athleteId/name` (safety.safetyAthleteName) */
+    safetyAthleteName: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["safety", "athleteName"],
+    },
+    /** `GET /safety/settings` (safety.safetySettings) */
+    safetySettings: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "settings"],
+    },
+    /** `PUT /safety/settings/autonomy` (safety.saveAutonomyPolicy) */
+    saveAutonomyPolicy: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["policy"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `POST /safety/credentials` (safety.saveCredential) */
+    saveCredential: {
+      resource: "safety",
+      op: "create",
+      method: "POST",
+      params: ["expiresOn", "issuedOn", "issuer", "kind", "referenceLast4", "staffId"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `POST /safety/pickup-people` (safety.savePickupPerson) */
+    savePickupPerson: {
+      resource: "safety",
+      op: "action",
+      method: "POST",
+      params: [
+        "athleteId",
+        "days",
+        "id",
+        "name",
+        "phone",
+        "photoRef",
+        "relationship",
+        "validFrom",
+        "validUntil",
+      ],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /safety/settings/pickup` (safety.savePickupPolicy) */
+    savePickupPolicy: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["policy"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /safety/settings/ratio` (safety.saveRatioRules) */
+    saveRatioRules: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["rules"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `POST /safety/emergency-broadcasts` (safety.sendEmergencyBroadcast) */
+    sendEmergencyBroadcast: {
+      resource: "safety",
+      op: "create",
+      method: "POST",
+      params: ["cancelSessions", "eventIds", "kind", "message", "title"],
+      invalidates: ["safety", "notifications", "events", "event", "coachToday", "family", "admin"],
+      idempotent: true,
+    },
+    /** `GET /safety/sessions/:eventId` (safety.sessionSafety) */
+    sessionSafety: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["eventId"],
+      key: ["safety", "session"],
+    },
+    /** `GET /safety/tracker/:athleteId` (safety.sessionTracker) */
+    sessionTracker: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["safety", "tracker"],
+    },
+    /** `PUT /safety/consents/:athleteId` (safety.setConsent) */
+    setConsent: {
+      resource: "safety",
+      op: "update",
+      method: "PUT",
+      params: ["athleteId", "granted", "kind", "note", "shownTextVersion"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /safety/incidents/:incidentId/sign-off` (safety.signOffIncident) */
+    signOffIncident: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["incidentId", "agreed", "comment"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `PATCH /safety/safeguarding/cases/:caseId` (safety.updateSafeguardingCase) */
+    updateSafeguardingCase: {
+      resource: "safety",
+      op: "update",
+      method: "PATCH",
+      params: ["caseId", "addEvidence", "addReader", "assignTo", "note", "status"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `POST /safety/pickup-verify` (safety.verifyPickup) */
+    verifyPickup: {
+      resource: "safety",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "eventId", "presented"],
+      invalidates: ["safety", "notifications"],
       idempotent: true,
     },
   },
@@ -2508,6 +7460,32 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  sessionLock: {
+    /** `POST /identity/me/session-lock` (identity.lockMySession) */
+    lockSession: {
+      resource: "session-lock",
+      op: "create",
+      method: "POST",
+      params: ["reason"],
+      invalidates: ["session-lock"],
+      idempotent: true,
+    },
+    /** `GET /identity/me/session-lock` (identity.mySessionLock) */
+    sessionLockState: {
+      resource: "session-lock",
+      op: "list",
+      method: "GET",
+    },
+  },
+  settingsFw: {
+    /** `GET /settings/scopes` (settings.scopes) */
+    settingsScopes: {
+      resource: "settings-fw",
+      op: "list",
+      method: "GET",
+      key: ["settings-fw", "scopes"],
+    },
+  },
   shares: {
     /** `POST /development/shares` (development.createShareLink) */
     createShareLink: {
@@ -2545,7 +7523,932 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  signup: {
+    /** `GET /signup/availability` (identity.signupAvailability) */
+    signupAvailability: {
+      resource: "signup",
+      op: "list",
+      method: "GET",
+      key: ["signup", "availability"],
+    },
+    /** `GET /dev/signup-outbox` (identity.signupOutbox) */
+    signupOutbox: {
+      resource: "signup",
+      op: "list",
+      method: "GET",
+      params: ["email"],
+      key: ["signup", "outbox"],
+    },
+    /** `GET /tenancy/add-ons/stacking` (tenancy.academyAddOnStacking) */
+    academyAddOnStackingFor: {
+      resource: "academyBilling",
+      op: "list",
+      method: "GET",
+      params: ["adding"],
+      key: ["academyBilling", "stacking"],
+    },
+    /** `GET /tenancy/billing` (tenancy.academyBilling) */
+    academyBilling: {
+      resource: "academyBilling",
+      op: "list",
+      method: "GET",
+    },
+    /** `GET /tenancy/plan` (tenancy.academyPlan) */
+    academyPlan: {
+      resource: "academyPlan",
+      op: "list",
+      method: "GET",
+    },
+    /** `POST /tenancy/billing/ai-top-up` (tenancy.buyAiTopUp) */
+    buyAiTopUp: {
+      resource: "academyBilling",
+      op: "action",
+      method: "POST",
+      params: ["cancelUrl", "pack", "successUrl"],
+      invalidates: ["academyBilling"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/billing/video-top-up` (tenancy.buyVideoTopUp) */
+    buyVideoTopUp: {
+      resource: "academyBilling",
+      op: "action",
+      method: "POST",
+      params: ["cancelUrl", "pack", "successUrl"],
+      invalidates: ["academyBilling"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/plan/choose` (tenancy.choosePlan) */
+    chooseAcademyPlan: {
+      resource: "academyPlan",
+      op: "action",
+      method: "POST",
+      params: ["plan"],
+      invalidates: ["academyPlan"],
+      refreshAll: true,
+      idempotent: true,
+    },
+    /** `POST /signup/academy` (tenancy.createAcademy) */
+    createAcademy: {
+      resource: "signup",
+      op: "action",
+      method: "POST",
+      params: [
+        "attribution",
+        "country",
+        "dataRegion",
+        "documentLocale",
+        "inviteCode",
+        "language",
+        "name",
+        "slug",
+        "sports",
+        "userAgent",
+      ],
+      invalidates: ["signup"],
+      idempotent: true,
+    },
+    /** `GET /tenancy/readiness` (tenancy.getReadiness) */
+    readiness: {
+      resource: "readiness",
+      op: "list",
+      method: "GET",
+    },
+    /** `POST /tenancy/go-live` (tenancy.goLive) */
+    goLive: {
+      resource: "readiness",
+      op: "action",
+      method: "POST",
+      invalidates: ["readiness"],
+      refreshAll: true,
+      idempotent: true,
+    },
+    /** `GET /signup/data-regions` (tenancy.signupDataRegions) */
+    signupDataRegions: {
+      resource: "signup",
+      op: "list",
+      method: "GET",
+      key: ["signup", "dataRegions"],
+    },
+    /** `POST /tenancy/billing/subscribe` (tenancy.subscribeAcademyPlan) */
+    subscribeAcademyPlan: {
+      resource: "academyBilling",
+      op: "action",
+      method: "POST",
+      params: ["cancelUrl", "interval", "plan", "successUrl"],
+      invalidates: ["academyBilling", "academyPlan"],
+      idempotent: true,
+    },
+    /** `GET /signup/slug-availability` (tenancy.workspaceSlugAvailability) */
+    workspaceSlugAvailabilityFor: {
+      resource: "signup",
+      op: "list",
+      method: "GET",
+      params: ["slug"],
+      key: ["signup", "slug"],
+    },
+  },
+  skills: {
+    /** `POST /video/skills/challenges/:id/close` (video_analysis.closeSkillChallenge) */
+    closeSkillChallenge: {
+      resource: "skills",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["skills"],
+      idempotent: true,
+    },
+    /** `POST /video/skills/challenges` (video_analysis.createSkillChallenge) */
+    createSkillChallenge: {
+      resource: "skills",
+      op: "action",
+      method: "POST",
+      params: ["closesAt", "kind", "note", "teamId"],
+      invalidates: ["skills"],
+      idempotent: true,
+    },
+    /** `DELETE /video/skills/attempts/:id` (video_analysis.deleteSkillAttempt) */
+    deleteSkillAttempt: {
+      resource: "skills",
+      op: "delete",
+      method: "DELETE",
+      params: ["id"],
+      invalidates: ["skills", "athlete", "development"],
+      idempotent: true,
+    },
+    /** `POST /video/skills/attempts/:id/review` (video_analysis.reviewSkillAttempt) */
+    reviewSkillAttempt: {
+      resource: "skills",
+      op: "action",
+      method: "POST",
+      params: ["id", "decision"],
+      invalidates: ["skills", "athlete", "development"],
+      idempotent: true,
+    },
+    /** `GET /video/skills/challenges/:id` (video_analysis.skillChallenge) */
+    skillChallenge: {
+      resource: "skills",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["skills", "challenge"],
+    },
+    /** `GET /video/skills/teams` (video_analysis.skillTeams) */
+    skillTeams: {
+      resource: "skills",
+      op: "list",
+      method: "GET",
+      key: ["skills", "teams"],
+    },
+    /** `POST /video/skills/challenges/:id/attempts` (video_analysis.startSkillAttempt) */
+    startSkillAttempt: {
+      resource: "skills",
+      op: "action",
+      method: "POST",
+      params: ["id", "athleteId"],
+      invalidates: ["skills"],
+      idempotent: true,
+    },
+    /** `GET /video/skills/teams/:teamId/challenges` (video_analysis.teamSkillChallenges) */
+    teamSkillChallenges: {
+      resource: "skills",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["skills", "team"],
+    },
+  },
+  staffAdmin: {
+    /** `POST /iam/invites/accept` (iam.acceptStaffInvite) */
+    acceptStaffInvite: {
+      resource: "staffAdmin",
+      op: "action",
+      method: "POST",
+      params: ["cookie"],
+      invalidates: ["staffAdmin", "invite", "admin"],
+      refreshAll: true,
+      idempotent: true,
+    },
+    /** `POST /iam/invites/import` (iam.importStaffInvites) */
+    importStaffInvites: {
+      resource: "staffAdmin",
+      op: "action",
+      method: "POST",
+      params: ["csv", "dryRun"],
+      invalidates: ["staffAdmin", "invite", "admin", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `GET /iam/invites/pending` (iam.pendingStaffInvite) */
+    pendingStaffInvite: {
+      resource: "staffAdmin",
+      op: "list",
+      method: "GET",
+      params: ["cookie"],
+      key: ["invite", "pending"],
+    },
+    /** `PUT /iam/invites/:inviteId/revoke` (iam.revokeStaffInvite) */
+    revokeStaffInvite: {
+      resource: "staffAdmin",
+      op: "action",
+      method: "PUT",
+      params: ["inviteId"],
+      invalidates: ["staffAdmin", "invite", "admin"],
+      idempotent: true,
+    },
+    /** `GET /iam/invites` (iam.staffInvites) */
+    staffInvites: {
+      resource: "staffAdmin",
+      op: "list",
+      method: "GET",
+      key: ["admin", "staff-invites"],
+    },
+    /** `GET /tenancy/branches/:branchId/staff` (tenancy.branchStaff) */
+    branchStaffFor: {
+      resource: "staffAdmin",
+      op: "list",
+      method: "GET",
+      params: ["branchId"],
+      key: ["admin", "branch-staff"],
+    },
+    /** `POST /tenancy/staff/:staffId/photo/review` (tenancy.reviewStaffPhoto) */
+    reviewStaffPhoto: {
+      resource: "staffAdmin",
+      op: "action",
+      method: "POST",
+      params: ["staffId", "decision", "pendingFileId", "reason"],
+      invalidates: ["staffAdmin", "invite", "admin", "staffPhoto"],
+      idempotent: true,
+    },
+    /** `PUT /tenancy/branches/:branchId/notes` (tenancy.saveBranchNotes) */
+    saveBranchNotes: {
+      resource: "staffAdmin",
+      op: "action",
+      method: "PUT",
+      params: ["branchId", "notes"],
+      invalidates: ["staffAdmin", "invite", "admin"],
+      idempotent: true,
+    },
+    /** `PUT /tenancy/staff/:staffId/photo` (tenancy.setStaffPhoto) */
+    setStaffPhoto: {
+      resource: "staffAdmin",
+      op: "action",
+      method: "PUT",
+      params: ["staffId", "fileId"],
+      invalidates: ["staffAdmin", "invite", "admin", "staffPhoto"],
+      idempotent: true,
+    },
+    /** `PUT /tenancy/staff/me/photo` (tenancy.submitMyStaffPhoto) */
+    submitMyStaffPhoto: {
+      resource: "staffAdmin",
+      op: "action",
+      method: "PUT",
+      params: ["fileId"],
+      invalidates: ["staffAdmin", "invite", "admin", "staffPhoto"],
+      idempotent: true,
+    },
+    /** `PUT /tenancy/staff/:staffId` (tenancy.updateStaff) */
+    updateStaff: {
+      resource: "staffAdmin",
+      op: "update",
+      method: "PUT",
+      params: ["staffId", "name", "title"],
+      invalidates: ["staffAdmin", "invite", "admin", "team"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/teams` (tenancy.upsertTeam) */
+    saveTeam: {
+      resource: "staffAdmin",
+      op: "action",
+      method: "POST",
+      params: [
+        "ageGroup",
+        "branchScopeId",
+        "capacity",
+        "coaches",
+        "level",
+        "name",
+        "seasonId",
+        "sportKey",
+        "status",
+        "teamId",
+      ],
+      invalidates: ["staffAdmin", "invite", "admin", "myTeams", "team"],
+      idempotent: true,
+    },
+  },
+  studio: {
+    /** `PUT /studio/curricula/:id/archive` (studio.archiveStudioCurriculum) */
+    archiveStudioCurriculum: {
+      resource: "studio",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `PUT /studio/items/:kind/:id/archive` (studio.archiveStudioItem) */
+    archiveStudioItem: {
+      resource: "studio",
+      op: "action",
+      method: "PUT",
+      params: ["kind", "id"],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `PUT /studio/props/:id/archive` (studio.archiveStudioProp) */
+    archiveStudioProp: {
+      resource: "studio",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `GET /studio/athletes/:athleteId/event-map` (studio.athleteEventMap) */
+    athleteEventMap: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["studio", "eventMap-athlete"],
+    },
+    /** `POST /studio/attach` (studio.attachToSession) */
+    attachToSession: {
+      resource: "studio",
+      op: "action",
+      method: "POST",
+      params: ["eventId", "id", "kind"],
+      invalidates: ["studio", "event", "events", "admin"],
+      idempotent: true,
+    },
+    /** `POST /studio/formations` (studio.createStudioFormation) */
+    saveStudioFormation: {
+      resource: "studio",
+      op: "create",
+      method: "POST",
+      params: ["area", "format", "name", "phase", "slots", "sportKey"],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `POST /studio/props` (studio.createStudioProp) */
+    createStudioProp: {
+      resource: "studio",
+      op: "create",
+      method: "POST",
+      params: ["imageFileId", "kind", "name"],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `POST /studio/ai/session-draft` (studio.draftStudioSession) */
+    draftStudioSession: {
+      resource: "studioAi",
+      op: "action",
+      method: "POST",
+      params: ["content", "focus", "locale", "minutes", "teamId"],
+      invalidates: ["studioAi"],
+      idempotent: true,
+    },
+    /** `POST /studio/drills/:id/fork` (studio.forkStudioDrill) */
+    forkStudioDrill: {
+      resource: "studio",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `GET /studio/my-roles/:id` (studio.myRole) */
+    myRoleFor: {
+      resource: "studio",
+      op: "get",
+      method: "GET",
+      params: ["id", "athleteId"],
+      key: ["studio", "myRole"],
+    },
+    /** `GET /studio/my-roles` (studio.myRoles) */
+    myRoles: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      key: ["studio", "myRoles"],
+    },
+    /** `POST /studio/curricula/:id/units/:unitId/plan` (studio.planFromCurriculumUnit) */
+    planFromCurriculumUnit: {
+      resource: "studio",
+      op: "action",
+      method: "POST",
+      params: ["id", "unitId", "teamId", "title"],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `POST /studio/ai/proposals` (studio.proposeStudioBoardChanges) */
+    proposeStudioBoardChanges: {
+      resource: "studioAi",
+      op: "action",
+      method: "POST",
+      params: ["content", "instruction", "locale"],
+      invalidates: ["studioAi"],
+      idempotent: true,
+    },
+    /** `POST /studio/curricula` (studio.saveStudioCurriculum) */
+    saveStudioCurriculum: {
+      resource: "studio",
+      op: "create",
+      method: "POST",
+      params: [
+        "ageGroup",
+        "id",
+        "level",
+        "sportKey",
+        "status",
+        "summary",
+        "title",
+        "units",
+        "version",
+      ],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `POST /studio/drills` (studio.saveStudioDrill) */
+    saveStudioDrill: {
+      resource: "studio",
+      op: "create",
+      method: "POST",
+      params: [
+        "ageGroups",
+        "boardId",
+        "category",
+        "coachingPoints",
+        "durationMin",
+        "equipment",
+        "id",
+        "intensity",
+        "maxPlayers",
+        "minPlayers",
+        "objective",
+        "source",
+        "sportKey",
+        "tags",
+        "title",
+        "version",
+      ],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `POST /studio/lineups` (studio.saveStudioLineup) */
+    saveStudioLineup: {
+      resource: "studio",
+      op: "create",
+      method: "POST",
+      params: [
+        "bench",
+        "captainId",
+        "eventId",
+        "formationId",
+        "formationVersion",
+        "id",
+        "notes",
+        "setPieces",
+        "sharedWithAthletes",
+        "slots",
+        "surfaceId",
+        "teamId",
+        "title",
+        "version",
+      ],
+      invalidates: ["studio", "event", "events"],
+      idempotent: true,
+    },
+    /** `POST /studio/plans` (studio.saveStudioPlan) */
+    saveStudioPlan: {
+      resource: "studio",
+      op: "create",
+      method: "POST",
+      params: ["blocks", "groups", "id", "objectives", "sportKey", "teamId", "title", "version"],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `GET /studio/sessions/:eventId` (studio.sessionStudio) */
+    sessionStudio: {
+      resource: "studio",
+      op: "get",
+      method: "GET",
+      params: ["eventId"],
+      key: ["studio", "session"],
+    },
+    /** `GET /studio/boards/:id` (studio.studioBoard) */
+    studioBoard: {
+      resource: "studio",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["studio", "board"],
+    },
+    /** `GET /studio/boards` (studio.studioBoards) */
+    studioBoardsFor: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["studio", "boards"],
+    },
+    /** `GET /studio/curricula` (studio.studioCurricula) */
+    studioCurricula: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["sportKey", "teamId"],
+      key: ["studio", "curricula"],
+    },
+    /** `GET /studio/curricula/:id` (studio.studioCurriculum) */
+    studioCurriculum: {
+      resource: "studio",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["studio", "curriculum"],
+    },
+    /** `GET /studio/drills` (studio.studioDrills) */
+    studioDrills: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["category", "q", "source", "sportKey"],
+      key: ["studio", "drills"],
+    },
+    /** `GET /studio/formations` (studio.studioFormations) */
+    studioFormationsFor: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["sportKey"],
+      key: ["studio", "formations"],
+    },
+    /** `GET /studio/lineups/:id` (studio.studioLineup) */
+    studioLineup: {
+      resource: "studio",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["studio", "lineup"],
+    },
+    /** `GET /studio/lineups` (studio.studioLineups) */
+    studioLineupsFor: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["studio", "lineups"],
+    },
+    /** `GET /studio/plans/:id` (studio.studioPlan) */
+    studioPlan: {
+      resource: "studio",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["studio", "plan"],
+    },
+    /** `GET /studio/plans` (studio.studioPlans) */
+    studioPlansFor: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["studio", "plans"],
+    },
+    /** `GET /studio/props` (studio.studioProps) */
+    studioProps: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      key: ["studio", "props"],
+    },
+    /** `GET /studio/teams/:teamId/squad` (studio.studioSquad) */
+    studioSquadFor: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["teamId", "eventId"],
+      key: ["studio", "squad"],
+    },
+    /** `GET /studio/teams` (studio.studioTeams) */
+    studioTeams: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      key: ["studio", "teams"],
+    },
+    /** `POST /studio/map-events` (studio.tagMapEvent) */
+    tagMapEvent: {
+      resource: "studio",
+      op: "action",
+      method: "POST",
+      params: [
+        "athleteId",
+        "from",
+        "kind",
+        "period",
+        "result",
+        "sessionId",
+        "t",
+        "target",
+        "teamId",
+      ],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `GET /studio/teams/:teamId/event-map` (studio.teamEventMap) */
+    teamEventMapFor: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["teamId", "sessionId"],
+      key: ["studio", "eventMap-team"],
+    },
+    /** `PUT /studio/map-events/:id/void` (studio.voidMapEvent) */
+    voidMapEvent: {
+      resource: "studio",
+      op: "action",
+      method: "PUT",
+      params: ["id", "voided"],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+  },
+  support: {
+    /** `GET /support/api-keys/:keyId/requests` (support.apiKeyRequests) */
+    apiKeyRequestList: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      params: ["keyId", "cursor", "limit"],
+      paginated: "cursor",
+      key: ["support", "apiKeyRequests"],
+    },
+    /** `PUT /support/tickets/:id/close` (support.closeTicket) */
+    closeSupportTicket: {
+      resource: "support",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["support"],
+      idempotent: true,
+    },
+    /** `POST /support/tickets` (support.createTicket) */
+    createSupportTicket: {
+      resource: "support",
+      op: "create",
+      method: "POST",
+      params: [
+        "appVersion",
+        "category",
+        "locale",
+        "message",
+        "route",
+        "screenshotRef",
+        "surface",
+      ],
+      invalidates: ["support"],
+      idempotent: true,
+    },
+    /** `POST /support/grants/:id/enter` (support.enterGrant) */
+    enterSupportGrant: {
+      resource: "support",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["support"],
+      idempotent: true,
+    },
+    /** `GET /support/tickets/:id` (support.getTicket) */
+    supportTicket: {
+      resource: "support",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["support", "ticket"],
+    },
+    /** `GET /support/grants/:id/activity` (support.grantActivity) */
+    supportGrantActivity: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["support", "activity"],
+    },
+    /** `GET /support/help` (support.help) */
+    helpFor: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      params: ["locale", "route"],
+      key: ["support", "help"],
+    },
+    /** `GET /support/intercom/identity` (support.intercomIdentity) */
+    intercomIdentityFor: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      params: ["locale"],
+      key: ["support", "intercom"],
+    },
+    /** `GET /support/grants` (support.listGrants) */
+    supportGrants: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "grants"],
+    },
+    /** `GET /support/tickets` (support.listTickets) */
+    supportTicketList: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "limit", "status"],
+      paginated: "cursor",
+      key: ["support", "tickets"],
+    },
+    /** `GET /support/operator/announcement` (support.operatorAnnouncement) */
+    operatorAnnouncement: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operatorAnnouncement"],
+    },
+    /** `GET /support/operator/flags` (support.operatorFlags) */
+    operatorFlags: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operatorFlags"],
+    },
+    /** `GET /support/operator/grants` (support.operatorGrants) */
+    operatorGrants: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operatorGrants"],
+    },
+    /** `GET /support/operator/growth` (support.operatorGrowth) */
+    operatorGrowth: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operatorGrowth"],
+    },
+    /** `GET /support/operator/health` (support.operatorHealth) */
+    operatorHealth: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operatorHealth"],
+    },
+    /** `GET /support/operator/health/history` (support.operatorHealthHistory) */
+    operatorHealthFor: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      params: ["days"],
+      key: ["support", "operatorHealthHistory"],
+    },
+    /** `GET /support/operator/leads` (support.operatorLeads) */
+    operatorLeads: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operatorLeads"],
+    },
+    /** `GET /support/operator/payments` (support.operatorPayments) */
+    operatorPayments: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operatorPayments"],
+    },
+    /** `GET /support/operator/subscriptions` (support.operatorSubscriptions) */
+    operatorSubscriptions: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operatorSubscriptions"],
+    },
+    /** `GET /support/operator/tenants/:id` (support.operatorTenant) */
+    operatorTenant: {
+      resource: "support",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["support", "operatorTenant"],
+    },
+    /** `GET /support/operator/tenants` (support.operatorTenants) */
+    operatorTenants: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operatorTenants"],
+    },
+    /** `GET /support/operator/users/:userId/flags` (support.operatorUserFlags) */
+    operatorUserFlags: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      params: ["userId"],
+      key: ["support", "operatorUserFlags"],
+    },
+    /** `POST /support/tickets/:id/messages` (support.postTicketMessage) */
+    postSupportTicketMessage: {
+      resource: "support",
+      op: "action",
+      method: "POST",
+      params: ["id", "body", "fileRefs"],
+      invalidates: ["support"],
+      idempotent: true,
+    },
+    /** `POST /support/operator/tenants/:id/billing-review` (support.resolveCountryReview) */
+    resolveCountryReview: {
+      resource: "support",
+      op: "action",
+      method: "POST",
+      params: ["id", "action", "country", "reason"],
+      invalidates: ["support", "opsTrail"],
+      idempotent: true,
+    },
+    /** `PUT /support/grants/:id/revoke` (support.revokeGrant) */
+    revokeSupportGrant: {
+      resource: "support",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["support"],
+      idempotent: true,
+    },
+    /** `POST /support/tickets/:id/file-requests/:requestId/send` (support.sendRequestedFile) */
+    sendRequestedFile: {
+      resource: "support",
+      op: "action",
+      method: "POST",
+      params: ["id", "requestId", "fileId"],
+      invalidates: ["support"],
+      idempotent: true,
+    },
+    /** `PUT /support/operator/announcement` (support.setAnnouncement) */
+    setAnnouncement: {
+      resource: "support",
+      op: "action",
+      method: "PUT",
+      params: ["message", "reason", "state", "until"],
+      invalidates: ["support", "opsTrail"],
+      idempotent: true,
+    },
+    /** `PUT /support/operator/flags` (support.setGlobalFlag) */
+    setGlobalFlag: {
+      resource: "support",
+      op: "action",
+      method: "PUT",
+      params: ["attestedVersion", "key", "reason", "value"],
+      invalidates: ["support", "opsTrail"],
+      idempotent: true,
+    },
+    /** `PUT /support/operator/users/:userId/flags` (support.setUserFlag) */
+    setUserFlag: {
+      resource: "support",
+      op: "action",
+      method: "PUT",
+      params: ["userId", "attestedVersion", "key", "reason", "value"],
+      invalidates: ["support", "opsTrail"],
+      idempotent: true,
+    },
+    /** `GET /support/chat/identity` (support.supportChatIdentity) */
+    supportChatIdentity: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "chat"],
+    },
+    /** `GET /support/routing` (support.supportRouting) */
+    supportRouting: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "routing"],
+    },
+    /** `GET /support/session` (support.supportSession) */
+    supportSession: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "session"],
+    },
+  },
   tenancy: {
+    /** `POST /identity/switch-tenant` (identity.switchTenant) */
+    switchTenant: {
+      resource: "tenancy",
+      op: "action",
+      method: "POST",
+      params: ["tenantId"],
+      invalidates: ["tenancy"],
+      idempotent: true,
+    },
     /** `POST /tenancy/staff/:staffId/assignments` (tenancy.assignStaff) */
     assignStaff: {
       resource: "staffAssignments",
@@ -2667,6 +8570,134 @@ export const endpointSpecs = {
       key: ["staffAssignments", "inbox"],
     },
   },
+  theming: {
+    /** `GET /identity/me/appearance` (identity.myAppearance) */
+    myAppearance: {
+      resource: "theming",
+      op: "list",
+      method: "GET",
+      key: ["theming", "appearance"],
+    },
+    /** `PATCH /identity/me/appearance` (identity.saveMyAppearance) */
+    saveMyAppearance: {
+      resource: "theming",
+      op: "action",
+      method: "PATCH",
+      params: ["mode", "preset", "textSize"],
+      invalidates: ["theming"],
+      idempotent: true,
+    },
+    /** `DELETE /tenancy/theme/draft` (tenancy.discardThemeDraft) */
+    discardThemeDraft: {
+      resource: "theming",
+      op: "delete",
+      method: "DELETE",
+      invalidates: ["theming"],
+      idempotent: true,
+    },
+    /** `PATCH /tenancy/theme` (tenancy.saveTenantTheme) */
+    saveTenantTheme: {
+      resource: "theming",
+      op: "action",
+      method: "PATCH",
+      params: ["theme"],
+      invalidates: ["theming", "tenantContext", "tenant"],
+      idempotent: true,
+    },
+    /** `PATCH /tenancy/theme/draft` (tenancy.stageThemeDraft) */
+    stageThemeDraft: {
+      resource: "theming",
+      op: "action",
+      method: "PATCH",
+      params: ["baseVersion", "theme"],
+      invalidates: ["theming"],
+      idempotent: true,
+    },
+    /** `GET /tenancy/theme` (tenancy.tenantTheme) */
+    tenantTheme: {
+      resource: "theming",
+      op: "list",
+      method: "GET",
+      key: ["theming", "tenant"],
+    },
+    /** `GET /tenancy/theme/draft` (tenancy.themeDraft) */
+    themeDraft: {
+      resource: "theming",
+      op: "list",
+      method: "GET",
+      key: ["theming", "draft"],
+    },
+  },
+  trialVideo: {
+    /** `POST /video/trials/sessions/:id/assess` (video_analysis.assessTrialVideo) */
+    assessTrialVideo: {
+      resource: "trial-video",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["trial-video", "trials", "audit"],
+      idempotent: true,
+    },
+    /** `POST /video/trials/slots/:slotId/session` (video_analysis.createTrialVideo) */
+    createTrialVideo: {
+      resource: "trial-video",
+      op: "action",
+      method: "POST",
+      params: ["slotId"],
+      invalidates: ["trial-video", "trials", "audit"],
+      idempotent: true,
+    },
+    /** `DELETE /video/trials/sessions/:id` (video_analysis.deleteTrialVideo) */
+    deleteTrialVideo: {
+      resource: "trial-video",
+      op: "delete",
+      method: "DELETE",
+      params: ["id"],
+      invalidates: ["trial-video", "trials", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /video/trials/settings` (video_analysis.saveTrialVideoSettings) */
+    saveTrialVideoSettings: {
+      resource: "trial-video",
+      op: "action",
+      method: "PUT",
+      params: ["retentionDays"],
+      invalidates: ["trial-video", "trials", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /video/trials/sessions/:id/tracks/:trackId` (video_analysis.setTrialTrack) */
+    setTrialTrack: {
+      resource: "trial-video",
+      op: "update",
+      method: "PUT",
+      params: ["id", "trackId", "candidateId"],
+      invalidates: ["trial-video", "trials", "audit"],
+      idempotent: true,
+    },
+    /** `GET /video/trials/settings` (video_analysis.trialVideoSettings) */
+    trialVideoSettings: {
+      resource: "trial-video",
+      op: "list",
+      method: "GET",
+      key: ["trial-video", "settings"],
+    },
+    /** `GET /video/trials/slots/:slotId` (video_analysis.trialVideoSlot) */
+    trialVideoSlot: {
+      resource: "trial-video",
+      op: "get",
+      method: "GET",
+      params: ["slotId"],
+      key: ["trial-video", "slot"],
+    },
+    /** `GET /video/trials/trialist` (video_analysis.trialistVideo) */
+    trialistVideo: {
+      resource: "trial-video",
+      op: "list",
+      method: "GET",
+      params: ["candidateId", "registrationId"],
+      key: ["trial-video", "trialist"],
+    },
+  },
   trials: {
     /** `PUT /people/trials/candidates/:candidateId/convert` (people.convertTrialCandidate) */
     convertTrialCandidate: {
@@ -2718,6 +8749,17 @@ export const endpointSpecs = {
       resource: "trials",
       op: "list",
       method: "GET",
+    },
+  },
+  venueDraft: {
+    /** `POST /facilities/venues/:venueId/draft-from-text` (facilities.draftVenueFromText) */
+    draftVenueFromText: {
+      resource: "venueDraft",
+      op: "action",
+      method: "POST",
+      params: ["venueId"],
+      invalidates: ["venueDraft"],
+      idempotent: true,
     },
   },
   verification: {
@@ -2902,6 +8944,208 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  video: {
+    /** `GET /support/operator/video/runs` (support.operatorVideoRuns) */
+    videoOperatorRunsFor: {
+      resource: "video",
+      op: "list",
+      method: "GET",
+      params: ["days"],
+      key: ["video", "operator-runs"],
+    },
+    /** `POST /video/matches/:id/events` (video_analysis.addVideoEvent) */
+    addVideoEvent: {
+      resource: "video",
+      op: "create",
+      method: "POST",
+      params: [
+        "id",
+        "kind",
+        "outcome",
+        "receiverTrackId",
+        "setPiece",
+        "tMs",
+        "trackId",
+        "xM",
+        "yM",
+      ],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `POST /video/matches/:id/approve` (video_analysis.approveMatch) */
+    approveMatch: {
+      resource: "video",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["video", "athlete", "development"],
+      idempotent: true,
+    },
+    /** `POST /video/matches/:id/cancel` (video_analysis.cancelMatchAnalysis) */
+    cancelMatchAnalysis: {
+      resource: "video",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `POST /video/matches` (video_analysis.createVideoMatch) */
+    createVideoMatch: {
+      resource: "video",
+      op: "create",
+      method: "POST",
+      params: ["fixtureId"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `DELETE /video/matches/:id` (video_analysis.deleteVideoMatch) */
+    deleteVideoMatch: {
+      resource: "video",
+      op: "delete",
+      method: "DELETE",
+      params: ["id"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `GET /video/matches/:id/calibration` (video_analysis.matchCalibration) */
+    matchCalibration: {
+      resource: "video",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["video", "calibration"],
+    },
+    /** `GET /video/matches/:id/identities` (video_analysis.matchIdentities) */
+    matchIdentities: {
+      resource: "video",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["video", "identities"],
+    },
+    /** `GET /video/matches/:id/moment` (video_analysis.matchMoment) */
+    matchMomentAt: {
+      resource: "video",
+      op: "list",
+      method: "GET",
+      params: ["id", "tMs"],
+      key: ["video", "moment"],
+    },
+    /** `GET /video/jobs` (video_analysis.myVideoJobs) */
+    myVideoJobs: {
+      resource: "video",
+      op: "list",
+      method: "GET",
+      key: ["video", "jobs"],
+    },
+    /** `POST /video/matches/:id/moment/board` (video_analysis.openMomentInStudio) */
+    openMomentInStudio: {
+      resource: "video",
+      op: "action",
+      method: "POST",
+      params: ["id", "tMs", "title"],
+      invalidates: ["video", "studio"],
+      idempotent: true,
+    },
+    /** `DELETE /video/matches/:id/events/:eventId` (video_analysis.removeVideoEvent) */
+    removeVideoEvent: {
+      resource: "video",
+      op: "delete",
+      method: "DELETE",
+      params: ["id", "eventId"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `POST /video/matches/:id/events/:eventId/restore` (video_analysis.restoreVideoEvent) */
+    restoreVideoEvent: {
+      resource: "video",
+      op: "action",
+      method: "POST",
+      params: ["id", "eventId"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `POST /video/matches/:id/retry` (video_analysis.retryMatchAnalysis) */
+    retryMatchAnalysis: {
+      resource: "video",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `PUT /video/matches/:id/calibration` (video_analysis.setMatchCalibration) */
+    setMatchCalibration: {
+      resource: "video",
+      op: "action",
+      method: "PUT",
+      params: ["id", "pitch", "points"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `PUT /video/matches/:id/identities/:trackId` (video_analysis.setTrackIdentity) */
+    setTrackIdentity: {
+      resource: "video",
+      op: "update",
+      method: "PUT",
+      params: ["id", "trackId", "athleteId"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `PATCH /video/matches/:id/events/:eventId` (video_analysis.updateVideoEvent) */
+    updateVideoEvent: {
+      resource: "video",
+      op: "update",
+      method: "PATCH",
+      params: [
+        "id",
+        "eventId",
+        "kind",
+        "outcome",
+        "receiverTrackId",
+        "setPiece",
+        "tMs",
+        "trackId",
+        "xM",
+        "yM",
+      ],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `GET /video/matches/:id/events` (video_analysis.videoEvents) */
+    videoEvents: {
+      resource: "video",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["video", "events"],
+    },
+    /** `GET /video/matches/:id` (video_analysis.videoMatch) */
+    videoMatch: {
+      resource: "video",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["video", "match"],
+    },
+    /** `GET /video/matches` (video_analysis.videoMatches) */
+    videoMatches: {
+      resource: "video",
+      op: "list",
+      method: "GET",
+      params: ["fixtureId"],
+      key: ["video", "matches"],
+    },
+    /** `GET /video/fixtures/:fixtureId/summary` (video_analysis.videoSummary) */
+    videoSummary: {
+      resource: "video",
+      op: "list",
+      method: "GET",
+      params: ["fixtureId"],
+      key: ["video", "summary"],
+    },
+  },
   walletPasses: {
     /** `POST /wallet/passes` (wallet.issuePass) */
     issueWalletPass: {
@@ -2926,6 +9170,90 @@ export const endpointSpecs = {
       params: ["id"],
       invalidates: ["walletPasses", "admin", "audit"],
       idempotent: true,
+    },
+  },
+  wearables: {
+    /** `GET /development/wearable-suggestions` (development.wearableSuggestions) */
+    attributeSuggestions: {
+      resource: "wearables",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "status", "suggestionId"],
+      key: ["wearables", "suggestions"],
+    },
+    /** `POST /wearables/footbar/confirm` (wearables.confirmFootbarConnect) */
+    confirmFootbarConnect: {
+      resource: "wearables",
+      op: "action",
+      method: "POST",
+      invalidates: ["wearables"],
+      idempotent: true,
+    },
+    /** `POST /wearables/footbar/connect` (wearables.connectFootbar) */
+    connectFootbar: {
+      resource: "wearables",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "consent", "shownTextVersion"],
+      invalidates: ["wearables"],
+      idempotent: true,
+    },
+    /** `POST /wearables/footbar/disconnect` (wearables.disconnectFootbar) */
+    disconnectFootbar: {
+      resource: "wearables",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "keepImported"],
+      invalidates: ["wearables"],
+      idempotent: true,
+    },
+    /** `GET /wearables/epts/timeline/:wearableSessionId` (wearables.eptsTimeline) */
+    eptsTimelineFor: {
+      resource: "wearables",
+      op: "get",
+      method: "GET",
+      params: ["wearableSessionId"],
+      key: ["wearables", "epts"],
+    },
+    /** `POST /wearables/epts/fetch` (wearables.fetchEpts) */
+    fetchEpts: {
+      resource: "wearables",
+      op: "action",
+      method: "POST",
+      params: ["confirmationToken", "wearableSessionId"],
+      invalidates: ["wearables"],
+      idempotent: true,
+    },
+    /** `GET /wearables/footbar-integration` (wearables.footbarIntegration) */
+    footbarIntegration: {
+      resource: "wearables",
+      op: "list",
+      method: "GET",
+      key: ["wearables", "integration"],
+    },
+    /** `GET /wearables/footbar/status/:athleteId` (wearables.footbarStatus) */
+    footbarStatus: {
+      resource: "wearables",
+      op: "get",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["wearables", "status"],
+    },
+    /** `GET /wearables/sessions/:id` (wearables.wearableSession) */
+    wearableSession: {
+      resource: "wearables",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["wearables", "session"],
+    },
+    /** `GET /wearables/sessions` (wearables.wearableSessions) */
+    wearableSessions: {
+      resource: "wearables",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "from", "teamId", "to"],
+      key: ["wearables", "sessions"],
     },
   },
   webhooks: {
@@ -3354,6 +9682,164 @@ export const endpointSpecs = {
       key: ["websiteStatus", "websiteStatuses"],
     },
   },
+  websiteAsks: {
+    /** `POST /marketing/me/quote-asks/:id/answer` (marketing.answerQuoteAsk) */
+    answerQuoteAsk: {
+      resource: "websiteAsks",
+      op: "action",
+      method: "POST",
+      params: ["id", "answer", "nameAs"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/coaches/ask` (marketing.askSiteCoaches) */
+    askSiteCoaches: {
+      resource: "websiteAsks",
+      op: "action",
+      method: "POST",
+      params: ["refs"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/quotes/asks` (marketing.askSiteQuote) */
+    askSiteQuote: {
+      resource: "websiteAsks",
+      op: "create",
+      method: "POST",
+      params: ["athleteId", "guardianId", "quote", "source"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/coaches/declaration` (marketing.confirmStaffDeclaration) */
+    confirmStaffDeclaration: {
+      resource: "websiteAsks",
+      op: "create",
+      method: "POST",
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `GET /marketing/me/quote-asks/:id` (marketing.myQuoteAsk) */
+    myQuoteAsk: {
+      resource: "websiteAsks",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["marketing", "my-quote-ask"],
+    },
+    /** `GET /marketing/me/quote-asks` (marketing.myQuoteAsks) */
+    myQuoteAsks: {
+      resource: "websiteAsks",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "my-quote-asks"],
+    },
+    /** `GET /marketing/me/website-profile` (marketing.myWebsiteProfile) */
+    myWebsiteProfile: {
+      resource: "websiteAsks",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "my-website-profile"],
+    },
+    /** `PUT /marketing/me/website-profile` (marketing.saveMyWebsiteProfile) */
+    saveMyWebsiteProfile: {
+      resource: "websiteAsks",
+      op: "action",
+      method: "PUT",
+      params: ["bio", "showSurname", "shows"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `GET /marketing/site/v2/coaches/asks` (marketing.siteCoachAsks) */
+    siteCoachAsks: {
+      resource: "websiteAsks",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-coach-asks"],
+    },
+    /** `GET /marketing/site/v2/quotes/asks` (marketing.siteQuoteAsks) */
+    siteQuoteAsks: {
+      resource: "websiteAsks",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-quote-asks"],
+    },
+    /** `GET /marketing/site/v2/coaches/declaration` (marketing.staffDeclarationStatus) */
+    staffDeclaration: {
+      resource: "websiteAsks",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-staff-declaration"],
+    },
+    /** `POST /marketing/me/quote-asks/:id/withdraw` (marketing.withdrawQuoteAsk) */
+    withdrawQuoteAsk: {
+      resource: "websiteAsks",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `GET /tenancy/add-ons` (tenancy.academyAddOns) */
+    academyAddOns: {
+      resource: "websiteAsks",
+      op: "list",
+      method: "GET",
+      key: ["tenancy", "add-ons"],
+    },
+    /** `POST /organizations/:id/website-hub/domains` (tenancy.addOrgHubDomain) */
+    addOrgHubDomain: {
+      resource: "websiteAsks",
+      op: "create",
+      method: "POST",
+      params: ["id", "hostname", "main"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `POST /organizations/:id/website-hub/domains/:domainId/email-steps` (tenancy.emailOrgHubDomainSteps) */
+    emailOrgHubDomainSteps: {
+      resource: "websiteAsks",
+      op: "action",
+      method: "POST",
+      params: ["id", "domainId", "to"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `GET /organizations/:id/website-hub/domains` (tenancy.orgHubDomains) */
+    orgHubDomains: {
+      resource: "websiteAsks",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["tenancy", "org-hub-domains"],
+    },
+    /** `DELETE /organizations/:id/website-hub/domains/:domainId` (tenancy.removeOrgHubDomain) */
+    removeOrgHubDomain: {
+      resource: "websiteAsks",
+      op: "delete",
+      method: "DELETE",
+      params: ["id", "domainId"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `PUT /organizations/:id/website-hub/domains/:domainId/main` (tenancy.setOrgHubDomainMain) */
+    setOrgHubDomainMain: {
+      resource: "websiteAsks",
+      op: "action",
+      method: "PUT",
+      params: ["id", "domainId", "main"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `PUT /organizations/:id/website-hub/domains/:domainId/verify` (tenancy.verifyOrgHubDomain) */
+    verifyOrgHubDomain: {
+      resource: "websiteAsks",
+      op: "action",
+      method: "PUT",
+      params: ["id", "domainId"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+  },
   websiteContent: {
     /** `POST /website/operator/redirects` (website.createWebsiteRedirect) */
     createWebsiteRedirect: {
@@ -3618,6 +10104,641 @@ export const endpointSpecs = {
       key: ["websiteStructure", "websiteStructureCheck"],
     },
   },
+  websiteEditor: {
+    /** `POST /marketing/site/share-image` (marketing.attachSiteShareImage) */
+    attachSiteShareImage: {
+      resource: "siteAnswers",
+      op: "action",
+      method: "POST",
+      params: ["fileId"],
+      invalidates: ["siteAnswers"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/v2/publish` (marketing.publishSiteV2) */
+    publishSiteV2: {
+      resource: "websiteEditor",
+      op: "action",
+      method: "PUT",
+      params: ["version"],
+      invalidates: ["websiteEditor", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/versions/:id/restore` (marketing.restoreSiteVersion) */
+    restoreSiteVersion: {
+      resource: "siteAnswers",
+      op: "action",
+      method: "POST",
+      params: ["id", "version"],
+      invalidates: ["siteAnswers"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/v2/revert` (marketing.revertSite) */
+    revertSiteV2: {
+      resource: "websiteEditor",
+      op: "action",
+      method: "PUT",
+      invalidates: ["websiteEditor", "marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/v2` (marketing.saveSiteV2) */
+    saveSiteV2: {
+      resource: "siteAnswers",
+      op: "action",
+      method: "PUT",
+      params: ["draft", "template", "version"],
+      invalidates: ["siteAnswers"],
+      idempotent: true,
+    },
+    /** `GET /marketing/site/v2` (marketing.siteEditorV2) */
+    siteEditorV2: {
+      resource: "websiteEditor",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-v2"],
+    },
+    /** `GET /marketing/site/references` (marketing.siteReferences) */
+    siteReferencesFor: {
+      resource: "websiteEditor",
+      op: "list",
+      method: "GET",
+      params: ["kind"],
+      key: ["marketing", "site-references"],
+    },
+    /** `GET /marketing/site/v2/versions/:id` (marketing.siteVersion) */
+    siteVersion: {
+      resource: "websiteEditor",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["marketing", "site-v2-version"],
+    },
+    /** `GET /marketing/site/v2/versions` (marketing.siteVersions) */
+    siteVersions: {
+      resource: "websiteEditor",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-v2-versions"],
+    },
+    /** `PUT /marketing/site/unpublish` (marketing.unpublishSite) */
+    unpublishSite: {
+      resource: "websiteEditor",
+      op: "action",
+      method: "PUT",
+      invalidates: ["websiteEditor", "marketing"],
+      idempotent: true,
+    },
+  },
+  websiteRevamp: {
+    /** `PUT /competition/teams/:teamId/site` (competition.saveTeamSite) */
+    saveTeamSite: {
+      resource: "websiteResults",
+      op: "action",
+      method: "PUT",
+      params: ["teamId", "hideScores", "showResults"],
+      invalidates: ["websiteResults", "competition"],
+      idempotent: true,
+    },
+    /** `GET /competition/site/teams` (competition.siteResultTeams) */
+    siteResultTeams: {
+      resource: "websiteResults",
+      op: "list",
+      method: "GET",
+      key: ["competition", "site-teams"],
+    },
+    /** `GET /competition/teams/:teamId/site` (competition.teamSite) */
+    teamSite: {
+      resource: "websiteResults",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["competition", "site-team"],
+    },
+    /** `POST /marketing/site/v2/assistant/drafts/:id/approve` (marketing.approveSiteDraft) */
+    approveSiteDraft: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id", "readerLocale"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/widget-connect/approve` (marketing.approveWidgetConnect) */
+    approveWidgetConnect: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["code", "showApproverName"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `DELETE /marketing/site/v2/schedule` (marketing.cancelSiteSchedule) */
+    cancelSiteSchedule: {
+      resource: "websiteRevamp",
+      op: "delete",
+      method: "DELETE",
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/site/widget-keys/:id/sites` (marketing.changeWidgetKeySites) */
+    changeWidgetKeySites: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "PATCH",
+      params: ["id", "add", "remove"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/link-picture` (marketing.copyLinkPicture) */
+    copySiteLinkPicture: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["athletes", "kind", "people", "url"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/widgets` (marketing.createSavedWidget) */
+    createSavedWidget: {
+      resource: "websiteRevamp",
+      op: "create",
+      method: "POST",
+      params: ["name", "settings", "widget"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/news` (marketing.createSiteNews) */
+    createSiteNews: {
+      resource: "websiteRevamp",
+      op: "create",
+      method: "POST",
+      params: ["post"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/widget-keys` (marketing.createWidgetKey) */
+    createWidgetKey: {
+      resource: "websiteRevamp",
+      op: "create",
+      method: "POST",
+      params: ["kind", "name", "sites"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/widget-connect/decline` (marketing.declineWidgetConnect) */
+    declineWidgetConnect: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["code"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `DELETE /marketing/site/widgets/:id` (marketing.deleteSavedWidget) */
+    deleteSavedWidget: {
+      resource: "websiteRevamp",
+      op: "delete",
+      method: "DELETE",
+      params: ["id"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `DELETE /marketing/site/v2/news/:id` (marketing.deleteSiteNews) */
+    deleteSiteNews: {
+      resource: "websiteRevamp",
+      op: "delete",
+      method: "DELETE",
+      params: ["id"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/assistant/drafts/:id/discard` (marketing.discardSiteDraft) */
+    discardSiteDraft: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/widget-connections/:id/disconnect` (marketing.disconnectWidgetConnection) */
+    disconnectWidgetConnection: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/widget-keys/:id/dismiss` (marketing.dismissWidgetHost) */
+    dismissWidgetHost: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id", "host"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/assistant/section-drafts` (marketing.draftSiteSection) */
+    draftSiteSection: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["ask", "locale", "pageId", "sectionId"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/assistant/translation-drafts` (marketing.draftSiteTranslation) */
+    draftSiteTranslation: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["locale", "pageId"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/schedule/include` (marketing.includeInSiteSchedule) */
+    includeInSiteSchedule: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["version"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/site/widgets` (marketing.listSavedWidgets) */
+    savedWidgets: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-widgets"],
+    },
+    /** `GET /marketing/site/v2/downloads` (marketing.listSiteDownloads) */
+    siteDownloads: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-downloads"],
+    },
+    /** `GET /marketing/site/v2/images` (marketing.listSiteImages) */
+    siteImages: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-images"],
+    },
+    /** `GET /marketing/site/v2/news` (marketing.listSiteNews) */
+    siteNews: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-news"],
+    },
+    /** `GET /marketing/site/widget-keys` (marketing.listWidgetKeys) */
+    widgetKeys: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "widget-keys"],
+    },
+    /** `POST /marketing/site/v2/assistant/drafts/:id/place` (marketing.placeSiteDraft) */
+    placeSiteDraft: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/news/:id/publish` (marketing.publishSiteNews) */
+    publishSiteNews: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id", "at", "version"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/downloads` (marketing.registerSiteDownload) */
+    registerSiteDownload: {
+      resource: "websiteRevamp",
+      op: "create",
+      method: "POST",
+      params: ["fileId", "name"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/images` (marketing.registerSiteImage) */
+    registerSiteImage: {
+      resource: "websiteRevamp",
+      op: "create",
+      method: "POST",
+      params: ["athletes", "fileId", "people"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/schedule/:id/restore` (marketing.restoreSiteSchedule) */
+    restoreSiteSchedule: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/widget-keys/:id/revoke` (marketing.revokeWidgetKey) */
+    revokeWidgetKey: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id", "reason"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/widget-keys/:id/rotate` (marketing.rotateWidgetKey) */
+    rotateWidgetKey: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id", "grace"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/widgets/:id` (marketing.saveSavedWidget) */
+    saveSavedWidget: {
+      resource: "websiteRevamp",
+      op: "update",
+      method: "PUT",
+      params: ["id", "name", "settings", "widget"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/v2/news/:id` (marketing.saveSiteNews) */
+    saveSiteNews: {
+      resource: "websiteRevamp",
+      op: "update",
+      method: "PUT",
+      params: ["id", "post", "version"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/visibility` (marketing.saveSiteVisibility) */
+    saveSiteVisibility: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "PUT",
+      params: ["contactEmail", "contactPhone", "maintenanceUntil", "mode", "password"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/v2/schedule` (marketing.setSiteSchedule) */
+    setSiteSchedule: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "PUT",
+      params: ["runAt", "version"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/site/v2/assistant/drafts` (marketing.siteAssistantDrafts) */
+    siteAssistantDrafts: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-assistant-drafts"],
+    },
+    /** `GET /marketing/site/v2/coaches/answers` (marketing.siteCoachAnswers) */
+    siteCoachAnswersFor: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      params: ["refs"],
+      key: ["marketing", "site-coach-answers"],
+    },
+    /** `GET /marketing/site/forms` (marketing.siteFormSettings) */
+    siteFormSettings: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-forms"],
+    },
+    /** `GET /marketing/site/v2/news/:id` (marketing.siteNewsPost) */
+    siteNewsPost: {
+      resource: "websiteRevamp",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["marketing", "site-news-post"],
+    },
+    /** `GET /marketing/site/v2/schedule` (marketing.siteSchedule) */
+    siteSchedule: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-schedule"],
+    },
+    /** `GET /marketing/site/visibility` (marketing.siteVisibility) */
+    siteVisibility: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-visibility"],
+    },
+    /** `POST /marketing/site/v2/news/:id/unpublish` (marketing.unpublishSiteNews) */
+    unpublishSiteNews: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id", "version"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/site/v2/images/:key` (marketing.updateSiteImage) */
+    updateSiteImage: {
+      resource: "websiteRevamp",
+      op: "update",
+      method: "PATCH",
+      params: ["key", "athletes", "people"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/site/widget-usage` (marketing.widgetUsage) */
+    widgetUsage: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      params: ["days"],
+      key: ["marketing", "widget-usage"],
+    },
+    /** `GET /organizations/:id/website-hub` (tenancy.orgSiteHub) */
+    orgSiteHub: {
+      resource: "orgSiteHub",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["tenancy", "org-site-hub"],
+    },
+    /** `PUT /organizations/:id/website-hub` (tenancy.saveOrgSiteHub) */
+    saveOrgSiteHub: {
+      resource: "orgSiteHub",
+      op: "action",
+      method: "PUT",
+      params: ["id", "academyIds", "enabled", "slug"],
+      invalidates: ["orgSiteHub", "tenancy"],
+      idempotent: true,
+    },
+  },
+  websiteWords: {
+    /** `POST /marketing/site/v2/policies/discard` (marketing.discardSitePolicyDraft) */
+    discardSitePolicyDraft: {
+      resource: "websiteWords",
+      op: "action",
+      method: "POST",
+      params: ["kind"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/ops/site-policy-templates` (marketing.opsPolicyTemplates) */
+    opsPolicyTemplates: {
+      resource: "websiteWords",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "ops-site-policy-templates"],
+    },
+    /** `POST /marketing/ops/site-policy-templates` (marketing.opsPublishPolicyTemplate) */
+    opsPublishPolicyTemplate: {
+      resource: "websiteWords",
+      op: "create",
+      method: "POST",
+      params: ["content", "kind", "note"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/site/v2/templates/preview` (marketing.previewSiteTemplate) */
+    siteTemplatePreviewFor: {
+      resource: "websiteWords",
+      op: "list",
+      method: "GET",
+      params: [
+        "branches",
+        "defaultLocale",
+        "email",
+        "eyebrowAr",
+        "eyebrowEn",
+        "eyebrowRu",
+        "eyebrows",
+        "fees",
+        "headline",
+        "key",
+        "locales",
+        "mode",
+        "phone",
+        "preset",
+      ],
+      key: ["marketing", "site-template-preview"],
+    },
+    /** `POST /marketing/site/v2/policies/publish` (marketing.publishSitePolicy) */
+    publishSitePolicy: {
+      resource: "websiteWords",
+      op: "action",
+      method: "POST",
+      params: ["kind"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/policies/restore` (marketing.restoreSitePolicy) */
+    restoreSitePolicy: {
+      resource: "websiteWords",
+      op: "action",
+      method: "POST",
+      params: ["kind", "version"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/policies/review` (marketing.reviewSitePolicy) */
+    reviewSitePolicy: {
+      resource: "websiteWords",
+      op: "action",
+      method: "POST",
+      params: ["choices", "kind"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/v2/policies/draft` (marketing.saveSitePolicy) */
+    saveSitePolicy: {
+      resource: "websiteWords",
+      op: "action",
+      method: "PUT",
+      params: ["content", "kind"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/v2/trial-terms` (marketing.saveSiteTerms) */
+    saveSiteTerms: {
+      resource: "websiteWords",
+      op: "action",
+      method: "PUT",
+      params: ["trial", "vatNote"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/v2/words` (marketing.saveSiteWord) */
+    saveSiteWord: {
+      resource: "websiteWords",
+      op: "action",
+      method: "PUT",
+      params: ["key", "locale", "text"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/site/v2/policies` (marketing.sitePolicies) */
+    sitePolicies: {
+      resource: "websiteWords",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-policies"],
+    },
+    /** `GET /marketing/site/v2/policies/detail` (marketing.sitePolicyDetail) */
+    sitePolicy: {
+      resource: "websiteWords",
+      op: "list",
+      method: "GET",
+      params: ["kind"],
+      key: ["marketing", "site-policy"],
+    },
+    /** `GET /marketing/site/v2/templates` (marketing.siteTemplates) */
+    siteTemplates: {
+      resource: "websiteWords",
+      op: "list",
+      method: "GET",
+      params: ["branches", "sports"],
+      key: ["marketing", "site-templates"],
+    },
+    /** `GET /marketing/site/v2/words` (marketing.siteWordsView) */
+    siteWords: {
+      resource: "websiteWords",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-words"],
+    },
+    /** `POST /marketing/site/v2/policies/start` (marketing.startSitePolicy) */
+    startSitePolicy: {
+      resource: "websiteWords",
+      op: "action",
+      method: "POST",
+      params: ["from", "kind"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/templates/use` (marketing.useSiteTemplate) */
+    useSiteTemplate: {
+      resource: "websiteWords",
+      op: "action",
+      method: "POST",
+      params: ["input", "key"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+  },
   workforce: {
     /** `POST /workforce/task-templates/:id/apply` (workforce.applyTaskTemplate) */
     applyWorkforceTaskTemplate: {
@@ -3827,9 +10948,39 @@ export const endpointSpecs = {
 } as const satisfies Record<string, Record<string, EndpointSpec>>;
 
 export const endpointKeys = {
+  academyAdmin: {
+    apiKeys: () => endpointKey(endpointSpecs.academyAdmin.apiKeys),
+    customDomains: () => endpointKey(endpointSpecs.academyAdmin.customDomains),
+    domainConnectOfferFor: (params: object = {}) => endpointKey(endpointSpecs.academyAdmin.domainConnectOfferFor, params),
+    replyToVerificationFor: () => endpointKey(endpointSpecs.academyAdmin.replyToVerificationFor),
+    sandbox: () => endpointKey(endpointSpecs.academyAdmin.sandbox),
+  },
+  access: {
+    customRoles: () => endpointKey(endpointSpecs.access.customRoles),
+  },
+  activity: {
+    recordQrTokens: (publicId: unknown) => endpointKey(endpointSpecs.activity.recordQrTokens, { publicId }),
+    recordByDisplayIdFor: (displayId: unknown) => endpointKey(endpointSpecs.activity.recordByDisplayIdFor, { displayId }),
+  },
   assistant: {
+    academyAiCredits: () => endpointKey(endpointSpecs.assistant.academyAiCredits),
+    aiAllowances: () => endpointKey(endpointSpecs.assistant.aiAllowances),
     aiSettings: () => endpointKey(endpointSpecs.assistant.aiSettings),
+    myAiCredits: () => endpointKey(endpointSpecs.assistant.myAiCredits),
+    aiProviderHealth: () => endpointKey(endpointSpecs.assistant.aiProviderHealth),
+    academyAiFeatures: () => endpointKey(endpointSpecs.assistant.academyAiFeatures),
+    aiHints: () => endpointKey(endpointSpecs.assistant.aiHints),
+    aiPermissions: () => endpointKey(endpointSpecs.assistant.aiPermissions),
+    assistantAvailability: () => endpointKey(endpointSpecs.assistant.assistantAvailability),
+    connectorConsentFor: (params: object = {}) => endpointKey(endpointSpecs.assistant.connectorConsentFor, params),
+    connectorGrants: () => endpointKey(endpointSpecs.assistant.connectorGrants),
     myAssistantJobs: () => endpointKey(endpointSpecs.assistant.myAssistantJobs),
+    operatorPlatformGuides: () => endpointKey(endpointSpecs.assistant.operatorPlatformGuides),
+    platformGuidesFor: (params: object = {}) => endpointKey(endpointSpecs.assistant.platformGuidesFor, params),
+    savedGuidesFor: (params: object = {}) => endpointKey(endpointSpecs.assistant.savedGuidesFor, params),
+    sidekickSettings: () => endpointKey(endpointSpecs.assistant.sidekickSettings),
+    aiOperatorFeedbackFor: (params: object = {}) => endpointKey(endpointSpecs.assistant.aiOperatorFeedbackFor, params),
+    aiOperatorSpendFor: (params: object = {}) => endpointKey(endpointSpecs.assistant.aiOperatorSpendFor, params),
   },
   athletes: {
     athlete: (id: unknown) => endpointKey(endpointSpecs.athletes.athlete, { id }),
@@ -3840,10 +10991,93 @@ export const endpointKeys = {
     infiniteAdminAthletePage: (params: object = {}) => infiniteKey(endpointSpecs.athletes.adminAthletePage, params),
     adminAthletes: (params: object = {}) => endpointKey(endpointSpecs.athletes.adminAthletes, params),
   },
+  audit: {
+    auditSummary: () => endpointKey(endpointSpecs.audit.auditSummary),
+  },
+  cameras: {
+    camerasOverview: () => endpointKey(endpointSpecs.cameras.camerasOverview),
+    liveViewCameras: () => endpointKey(endpointSpecs.cameras.liveViewCameras),
+    phoneCode: (codeId: unknown) => endpointKey(endpointSpecs.cameras.phoneCode, { codeId }),
+    recorderCode: (codeId: unknown) => endpointKey(endpointSpecs.cameras.recorderCode, { codeId }),
+    streamCamera: (cameraId: unknown) => endpointKey(endpointSpecs.cameras.streamCamera, { cameraId }),
+    venueCameras: (venueId: unknown) => endpointKey(endpointSpecs.cameras.venueCameras, { venueId }),
+  },
   coachNotes: {
     athleteNotes: (athleteId: unknown) => endpointKey(endpointSpecs.coachNotes.athleteNotes, { athleteId }),
     coachNotes: (params: object = {}) => endpointKey(endpointSpecs.coachNotes.coachNotes, params),
     infiniteCoachNotes: (params: object = {}) => infiniteKey(endpointSpecs.coachNotes.coachNotes, params),
+  },
+  commerce: {
+    adminAssignees: () => endpointKey(endpointSpecs.commerce.adminAssignees),
+    adminCases: (params: object = {}) => endpointKey(endpointSpecs.commerce.adminCases, params),
+    adminDiscounts: () => endpointKey(endpointSpecs.commerce.adminDiscounts),
+    adminDisputes: () => endpointKey(endpointSpecs.commerce.adminDisputes),
+    adminDunning: () => endpointKey(endpointSpecs.commerce.adminDunning),
+    adminLedgerSummary: () => endpointKey(endpointSpecs.commerce.adminLedgerSummary),
+    adminOrders: (params: object = {}) => endpointKey(endpointSpecs.commerce.adminOrders, params),
+    adminPayers: (params: object = {}) => endpointKey(endpointSpecs.commerce.adminPayers, params),
+    adminPaymentPlans: () => endpointKey(endpointSpecs.commerce.adminPaymentPlans),
+    adminProducts: () => endpointKey(endpointSpecs.commerce.adminProducts),
+    adminRefundList: (params: object = {}) => endpointKey(endpointSpecs.commerce.adminRefundList, params),
+    adminReturnList: (params: object = {}) => endpointKey(endpointSpecs.commerce.adminReturnList, params),
+    adminWallet: (payerUserId: unknown) => endpointKey(endpointSpecs.commerce.adminWallet, { payerUserId }),
+    adminWalletActivityFor: (params: object = {}) => endpointKey(endpointSpecs.commerce.adminWalletActivityFor, params),
+    adminWallets: () => endpointKey(endpointSpecs.commerce.adminWallets),
+    commerceSettings: () => endpointKey(endpointSpecs.commerce.commerceSettings),
+    creditForecast: () => endpointKey(endpointSpecs.commerce.creditForecast),
+    deferredRevenueWhen: () => endpointKey(endpointSpecs.commerce.deferredRevenueWhen),
+    deskSavedCards: (id: unknown) => endpointKey(endpointSpecs.commerce.deskSavedCards, { id }),
+    financeAlertsWhen: () => endpointKey(endpointSpecs.commerce.financeAlertsWhen),
+    fxRatesWhen: () => endpointKey(endpointSpecs.commerce.fxRatesWhen),
+    invoicePayments: (id: unknown) => endpointKey(endpointSpecs.commerce.invoicePayments, { id }),
+    invoicingSettings: () => endpointKey(endpointSpecs.commerce.invoicingSettings),
+    creditRulesWhen: () => endpointKey(endpointSpecs.commerce.creditRulesWhen),
+    entitlementExceptions: (params: object = {}) => endpointKey(endpointSpecs.commerce.entitlementExceptions, params),
+    entitlementPlayers: (params: object = {}) => endpointKey(endpointSpecs.commerce.entitlementPlayers, params),
+    extraAuthorizations: (athleteId: unknown) => endpointKey(endpointSpecs.commerce.extraAuthorizations, { athleteId }),
+    staffExtras: (params: object = {}) => endpointKey(endpointSpecs.commerce.staffExtras, params),
+    bookingPolicyVersionsWhen: () => endpointKey(endpointSpecs.commerce.bookingPolicyVersionsWhen),
+    priceVersions: (offerId: unknown) => endpointKey(endpointSpecs.commerce.priceVersions, { offerId }),
+    pricingOffersWhen: () => endpointKey(endpointSpecs.commerce.pricingOffersWhen),
+    membershipPauseSuggestion: (id: unknown) => endpointKey(endpointSpecs.commerce.membershipPauseSuggestion, { id }),
+    membershipRecommendation: (id: unknown) => endpointKey(endpointSpecs.commerce.membershipRecommendation, { id }),
+    myCases: () => endpointKey(endpointSpecs.commerce.myCases),
+    myEntitlements: () => endpointKey(endpointSpecs.commerce.myEntitlements),
+    myExtras: () => endpointKey(endpointSpecs.commerce.myExtras),
+    myOrderList: (params: object = {}) => endpointKey(endpointSpecs.commerce.myOrderList, params),
+    order: (id: unknown) => endpointKey(endpointSpecs.commerce.order, { id }),
+    packCatalogue: () => endpointKey(endpointSpecs.commerce.packCatalogue),
+    paymentQuoteFor: (params: object = {}) => endpointKey(endpointSpecs.commerce.paymentQuoteFor, params),
+    playerEntitlements: (athleteId: unknown) => endpointKey(endpointSpecs.commerce.playerEntitlements, { athleteId }),
+    resolutionCase: (id: unknown) => endpointKey(endpointSpecs.commerce.resolutionCase, { id }),
+    savedPaymentMethods: () => endpointKey(endpointSpecs.commerce.savedPaymentMethods),
+    sessionReportWhen: (params: object = {}) => endpointKey(endpointSpecs.commerce.sessionReportWhen, params),
+    vatStatusWhen: () => endpointKey(endpointSpecs.commerce.vatStatusWhen),
+    wallet: () => endpointKey(endpointSpecs.commerce.wallet),
+    zatcaPreviewFor: (params: object = {}) => endpointKey(endpointSpecs.commerce.zatcaPreviewFor, params),
+    zatcaSubmissionList: (params: object = {}) => endpointKey(endpointSpecs.commerce.zatcaSubmissionList, params),
+    sessionBookingQuote: (params: object = {}) => endpointKey(endpointSpecs.commerce.sessionBookingQuote, params),
+    sessionBookings: (id: unknown) => endpointKey(endpointSpecs.commerce.sessionBookings, { id }),
+    sessionFillForecast: () => endpointKey(endpointSpecs.commerce.sessionFillForecast),
+    sessionWaitlist: (id: unknown) => endpointKey(endpointSpecs.commerce.sessionWaitlist, { id }),
+  },
+  community: {
+    communityBlocks: () => endpointKey(endpointSpecs.community.communityBlocks),
+    communityCommentsFor: (params: object = {}) => endpointKey(endpointSpecs.community.communityCommentsFor, params),
+    communityExternalCheck: (postId: unknown) => endpointKey(endpointSpecs.community.communityExternalCheck, { postId }),
+    communityExternalPublications: () => endpointKey(endpointSpecs.community.communityExternalPublications),
+    communityExternalStatus: () => endpointKey(endpointSpecs.community.communityExternalStatus),
+    communityFollows: () => endpointKey(endpointSpecs.community.communityFollows),
+    communityHome: () => endpointKey(endpointSpecs.community.communityHome),
+    communityOversightFor: (params: object = {}) => endpointKey(endpointSpecs.community.communityOversightFor, params),
+    infiniteCommunityOversightFor: (params: object = {}) => infiniteKey(endpointSpecs.community.communityOversightFor, params),
+    communityOversightPost: (postId: unknown) => endpointKey(endpointSpecs.community.communityOversightPost, { postId }),
+    communityPostFor: (postId: unknown) => endpointKey(endpointSpecs.community.communityPostFor, { postId }),
+    communityReadiness: () => endpointKey(endpointSpecs.community.communityReadiness),
+    communityStoriesFor: () => endpointKey(endpointSpecs.community.communityStoriesFor),
+    liveSessionFor: (liveId: unknown) => endpointKey(endpointSpecs.community.liveSessionFor, { liveId }),
+    liveSessionsFor: () => endpointKey(endpointSpecs.community.liveSessionsFor),
+    moderationQueue: () => endpointKey(endpointSpecs.community.moderationQueue),
   },
   competition: {
     competition: (id: unknown) => endpointKey(endpointSpecs.competition.competition, { id }),
@@ -3853,8 +11087,60 @@ export const endpointKeys = {
     ladder: (id: unknown) => endpointKey(endpointSpecs.competition.ladder, { id }),
     ladders: (params: object = {}) => endpointKey(endpointSpecs.competition.ladders, params),
   },
+  core: {
+    attendance: (eventId: unknown) => endpointKey(endpointSpecs.core.attendance, { eventId }),
+    adminInvoicesFor: (params: object = {}) => endpointKey(endpointSpecs.core.adminInvoicesFor, params),
+    invoice: (id: unknown) => endpointKey(endpointSpecs.core.invoice, { id }),
+    invoicesFor: (params: object = {}) => endpointKey(endpointSpecs.core.invoicesFor, params),
+    adminPlans: () => endpointKey(endpointSpecs.core.adminPlans),
+    announcements: () => endpointKey(endpointSpecs.core.announcements),
+    adminHouseholds: (params: object = {}) => endpointKey(endpointSpecs.core.adminHouseholds, params),
+    infiniteAdminHouseholds: (params: object = {}) => infiniteKey(endpointSpecs.core.adminHouseholds, params),
+    adminTransfers: (params: object = {}) => endpointKey(endpointSpecs.core.adminTransfers, params),
+    adminTransferPreview: (params: object = {}) => endpointKey(endpointSpecs.core.adminTransferPreview, params),
+    event: (id: unknown) => endpointKey(endpointSpecs.core.event, { id }),
+    events: (params: object = {}) => endpointKey(endpointSpecs.core.events, params),
+    coachToday: () => endpointKey(endpointSpecs.core.coachToday),
+    adminEvents: (params: object = {}) => endpointKey(endpointSpecs.core.adminEvents, params),
+    adminRolloverPreview: (params: object = {}) => endpointKey(endpointSpecs.core.adminRolloverPreview, params),
+    adminSeason: (id: unknown) => endpointKey(endpointSpecs.core.adminSeason, { id }),
+    adminSeasons: () => endpointKey(endpointSpecs.core.adminSeasons),
+    adminSports: () => endpointKey(endpointSpecs.core.adminSports),
+    adminStaff: () => endpointKey(endpointSpecs.core.adminStaff),
+    adminStructure: () => endpointKey(endpointSpecs.core.adminStructure),
+    tenantContext: () => endpointKey(endpointSpecs.core.tenantContext),
+  },
   customAttributes: {
     customAttributes: (params: object = {}) => endpointKey(endpointSpecs.customAttributes.customAttributes, params),
+  },
+  development: {
+    athleteAssessments: (athleteId: unknown) => endpointKey(endpointSpecs.development.athleteAssessments, { athleteId }),
+    athleteGradings: (athleteId: unknown) => endpointKey(endpointSpecs.development.athleteGradings, { athleteId }),
+    athletePerformance: (athleteId: unknown) => endpointKey(endpointSpecs.development.athletePerformance, { athleteId }),
+    awardTemplates: () => endpointKey(endpointSpecs.development.awardTemplates),
+    awards: (params: object = {}) => endpointKey(endpointSpecs.development.awards, params),
+    developmentOverview: () => endpointKey(endpointSpecs.development.developmentOverview),
+    grading: (id: unknown) => endpointKey(endpointSpecs.development.grading, { id }),
+    gradingReadiness: (teamId: unknown) => endpointKey(endpointSpecs.development.gradingReadiness, { teamId }),
+    gradings: (params: object = {}) => endpointKey(endpointSpecs.development.gradings, params),
+    normTable: (testKey: unknown) => endpointKey(endpointSpecs.development.normTable, { testKey }),
+    pathwayBoard: (id: unknown) => endpointKey(endpointSpecs.development.pathwayBoard, { id }),
+    pathways: () => endpointKey(endpointSpecs.development.pathways),
+    pbSuggestions: (params: object = {}) => endpointKey(endpointSpecs.development.pbSuggestions, params),
+    scoutingNotes: (params: object = {}) => endpointKey(endpointSpecs.development.scoutingNotes, params),
+    scoutingOverview: () => endpointKey(endpointSpecs.development.scoutingOverview),
+    teamTestBoard: (teamId: unknown) => endpointKey(endpointSpecs.development.teamTestBoard, { teamId }),
+    testBattery: (teamId: unknown) => endpointKey(endpointSpecs.development.testBattery, { teamId }),
+    testSession: (id: unknown) => endpointKey(endpointSpecs.development.testSession, { id }),
+    testSessionList: (params: object = {}) => endpointKey(endpointSpecs.development.testSessionList, params),
+  },
+  documents: {
+    documentQueue: (params: object = {}) => endpointKey(endpointSpecs.documents.documentQueue, params),
+    documentTemplateVersions: (id: unknown) => endpointKey(endpointSpecs.documents.documentTemplateVersions, { id }),
+    documentTemplateList: (params: object = {}) => endpointKey(endpointSpecs.documents.documentTemplateList, params),
+    myDocuments: () => endpointKey(endpointSpecs.documents.myDocuments),
+    signatureRequest: (id: unknown) => endpointKey(endpointSpecs.documents.signatureRequest, { id }),
+    signatureRequests: (params: object = {}) => endpointKey(endpointSpecs.documents.signatureRequests, params),
   },
   enrollment: {
     familyEnrollment: () => endpointKey(endpointSpecs.enrollment.familyEnrollment),
@@ -3867,13 +11153,51 @@ export const endpointKeys = {
     trialSessions: () => endpointKey(endpointSpecs.enrollment.trialSessions),
     waitlistBoard: (params: object = {}) => endpointKey(endpointSpecs.enrollment.waitlistBoard, params),
   },
+  facilities: {
+    bookableFacilities: () => endpointKey(endpointSpecs.facilities.bookableFacilities),
+    facilitiesFor: (params: object = {}) => endpointKey(endpointSpecs.facilities.facilitiesFor, params),
+    facilityAvailabilityFor: (params: object = {}) => endpointKey(endpointSpecs.facilities.facilityAvailabilityFor, params),
+    facilityBookings: (params: object = {}) => endpointKey(endpointSpecs.facilities.facilityBookings, params),
+    facilityDayFor: (params: object = {}) => endpointKey(endpointSpecs.facilities.facilityDayFor, params),
+    facilityHireSeriesFor: (params: object = {}) => endpointKey(endpointSpecs.facilities.facilityHireSeriesFor, params),
+    facilityUtilisation: (params: object = {}) => endpointKey(endpointSpecs.facilities.facilityUtilisation, params),
+    myFacilityBookings: () => endpointKey(endpointSpecs.facilities.myFacilityBookings),
+    venueModelFor: (params: object = {}) => endpointKey(endpointSpecs.facilities.venueModelFor, params),
+    venueVersionsFor: (venueId: unknown) => endpointKey(endpointSpecs.facilities.venueVersionsFor, { venueId }),
+    venues: () => endpointKey(endpointSpecs.facilities.venues),
+  },
   familyInvites: {
     familyInvitePreview: (token: unknown) => endpointKey(endpointSpecs.familyInvites.familyInvitePreview, { token }),
+  },
+  finance: {
+    budgetsFor: (params: object = {}) => endpointKey(endpointSpecs.finance.budgetsFor, params),
+    expenses: (params: object = {}) => endpointKey(endpointSpecs.finance.expenses, params),
+    financeOverview: (params: object = {}) => endpointKey(endpointSpecs.finance.financeOverview, params),
+    financeSetup: () => endpointKey(endpointSpecs.finance.financeSetup),
+    payProfiles: () => endpointKey(endpointSpecs.finance.payProfiles),
+    payRun: (id: unknown) => endpointKey(endpointSpecs.finance.payRun, { id }),
+    payRuns: () => endpointKey(endpointSpecs.finance.payRuns),
+    payrollPreviewFor: (params: object = {}) => endpointKey(endpointSpecs.finance.payrollPreviewFor, params),
+    recurringExpenses: () => endpointKey(endpointSpecs.finance.recurringExpenses),
+    staffFile: (staffId: unknown) => endpointKey(endpointSpecs.finance.staffFile, { staffId }),
   },
   forms: {
     formDraft: (key: unknown) => endpointKey(endpointSpecs.forms.formDraft, { key }),
     publishedForm: (params: object = {}) => endpointKey(endpointSpecs.forms.publishedForm, params),
     forms: () => endpointKey(endpointSpecs.forms.forms),
+  },
+  frontDesk: {
+    checkInGates: () => endpointKey(endpointSpecs.frontDesk.checkInGates),
+    approvalsFor: (params: object = {}) => endpointKey(endpointSpecs.frontDesk.approvalsFor, params),
+    dayPassVenuesFor: (params: object = {}) => endpointKey(endpointSpecs.frontDesk.dayPassVenuesFor, params),
+    dayPassesFor: (params: object = {}) => endpointKey(endpointSpecs.frontDesk.dayPassesFor, params),
+    receptionBoardFor: (params: object = {}) => endpointKey(endpointSpecs.frontDesk.receptionBoardFor, params),
+    stationBoard: () => endpointKey(endpointSpecs.frontDesk.stationBoard),
+    tillDayFor: (params: object = {}) => endpointKey(endpointSpecs.frontDesk.tillDayFor, params),
+    tillReceiptFor: (params: object = {}) => endpointKey(endpointSpecs.frontDesk.tillReceiptFor, params),
+    tillState: () => endpointKey(endpointSpecs.frontDesk.tillState),
+    visitorLogFor: (params: object = {}) => endpointKey(endpointSpecs.frontDesk.visitorLogFor, params),
+    walkInLookupFor: (params: object = {}) => endpointKey(endpointSpecs.frontDesk.walkInLookupFor, params),
   },
   gateCredentials: {
     accessCredentials: (params: object = {}) => endpointKey(endpointSpecs.gateCredentials.accessCredentials, params),
@@ -3884,6 +11208,9 @@ export const endpointKeys = {
     goalOptions: (athleteId: unknown) => endpointKey(endpointSpecs.goals.goalOptions, { athleteId }),
     goalSettings: () => endpointKey(endpointSpecs.goals.goalSettings),
     teamGoals: (params: object = {}) => endpointKey(endpointSpecs.goals.teamGoals, params),
+  },
+  heldInvites: {
+    heldInviteCount: () => endpointKey(endpointSpecs.heldInvites.heldInviteCount),
   },
   highlights: {
     fixtureHighlights: (fixtureId: unknown) => endpointKey(endpointSpecs.highlights.fixtureHighlights, { fixtureId }),
@@ -3898,9 +11225,39 @@ export const endpointKeys = {
   },
   identity: {
     dataExportStatus: () => endpointKey(endpointSpecs.identity.dataExportStatus),
+    me: () => endpointKey(endpointSpecs.identity.me),
   },
   invites: {
     familiesToChase: () => endpointKey(endpointSpecs.invites.familiesToChase),
+  },
+  marketing: {
+    marketingAudienceOptions: () => endpointKey(endpointSpecs.marketing.marketingAudienceOptions),
+    audiences: () => endpointKey(endpointSpecs.marketing.audiences),
+    marketingAutomations: () => endpointKey(endpointSpecs.marketing.marketingAutomations),
+    campaign: (campaignId: unknown) => endpointKey(endpointSpecs.marketing.campaign, { campaignId }),
+    campaignResultsFor: (campaignId: unknown) => endpointKey(endpointSpecs.marketing.campaignResultsFor, { campaignId }),
+    campaigns: (params: object = {}) => endpointKey(endpointSpecs.marketing.campaigns, params),
+    infiniteCampaigns: (params: object = {}) => infiniteKey(endpointSpecs.marketing.campaigns, params),
+    contactImports: () => endpointKey(endpointSpecs.marketing.contactImports),
+    inAppCampaigns: () => endpointKey(endpointSpecs.marketing.inAppCampaigns),
+    inAppResultsFor: (campaignId: unknown) => endpointKey(endpointSpecs.marketing.inAppResultsFor, { campaignId }),
+    consentLedger: (params: object = {}) => endpointKey(endpointSpecs.marketing.consentLedger, params),
+    infiniteConsentLedger: (params: object = {}) => infiniteKey(endpointSpecs.marketing.consentLedger, params),
+    marketingOverview: () => endpointKey(endpointSpecs.marketing.marketingOverview),
+    marketingReport: (params: object = {}) => endpointKey(endpointSpecs.marketing.marketingReport, params),
+    marketingSettings: () => endpointKey(endpointSpecs.marketing.marketingSettings),
+    marketingTemplates: () => endpointKey(endpointSpecs.marketing.marketingTemplates),
+    myInAppMessageFor: (format: unknown) => endpointKey(endpointSpecs.marketing.myInAppMessageFor, { format }),
+    myMarketingConsent: () => endpointKey(endpointSpecs.marketing.myMarketingConsent),
+    myReferral: () => endpointKey(endpointSpecs.marketing.myReferral),
+    personMarketingConsent: (userId: unknown) => endpointKey(endpointSpecs.marketing.personMarketingConsent, { userId }),
+    referrals: (params: object = {}) => endpointKey(endpointSpecs.marketing.referrals, params),
+    infiniteReferrals: (params: object = {}) => infiniteKey(endpointSpecs.marketing.referrals, params),
+    shortLinks: () => endpointKey(endpointSpecs.marketing.shortLinks),
+    siteEditor: () => endpointKey(endpointSpecs.marketing.siteEditor),
+    siteOfferChoices: () => endpointKey(endpointSpecs.marketing.siteOfferChoices),
+    siteTeams: () => endpointKey(endpointSpecs.marketing.siteTeams),
+    smsProvider: () => endpointKey(endpointSpecs.marketing.smsProvider),
   },
   match: {
     matchReports: (params: object = {}) => endpointKey(endpointSpecs.match.matchReports, params),
@@ -3914,8 +11271,34 @@ export const endpointKeys = {
   memberships: {
     adminMemberships: (params: object = {}) => endpointKey(endpointSpecs.memberships.adminMemberships, params),
   },
+  messaging: {
+    messageContactsFor: (params: object = {}) => endpointKey(endpointSpecs.messaging.messageContactsFor, params),
+    messageThreadFor: (threadId: unknown) => endpointKey(endpointSpecs.messaging.messageThreadFor, { threadId }),
+    messageSearchFor: (params: object = {}) => endpointKey(endpointSpecs.messaging.messageSearchFor, params),
+  },
+  notifications: {
+    adminAudienceOptions: () => endpointKey(endpointSpecs.notifications.adminAudienceOptions),
+    adminDeliveryLog: (params: object = {}) => endpointKey(endpointSpecs.notifications.adminDeliveryLog, params),
+    adminNotificationSettings: () => endpointKey(endpointSpecs.notifications.adminNotificationSettings),
+    backgroundJobsFor: () => endpointKey(endpointSpecs.notifications.backgroundJobsFor),
+    emailBrandingPreviewFor: (params: object = {}) => endpointKey(endpointSpecs.notifications.emailBrandingPreviewFor, params),
+    notificationCounts: () => endpointKey(endpointSpecs.notifications.notificationCounts),
+    notificationPreferences: () => endpointKey(endpointSpecs.notifications.notificationPreferences),
+    notifications: (params: object = {}) => endpointKey(endpointSpecs.notifications.notifications, params),
+    notificationTemplateCopyFor: (params: object = {}) => endpointKey(endpointSpecs.notifications.notificationTemplateCopyFor, params),
+  },
   ocr: {
     ocrJob: (id: unknown) => endpointKey(endpointSpecs.ocr.ocrJob, { id }),
+  },
+  onboarding: {
+    connectBalance: () => endpointKey(endpointSpecs.onboarding.connectBalance),
+    connectPayouts: () => endpointKey(endpointSpecs.onboarding.connectPayouts),
+    connectStatus: () => endpointKey(endpointSpecs.onboarding.connectStatus),
+    onboardingAnalytics: (journey: unknown) => endpointKey(endpointSpecs.onboarding.onboardingAnalytics, { journey }),
+    sampleData: () => endpointKey(endpointSpecs.onboarding.sampleData),
+    onboardingSummary: () => endpointKey(endpointSpecs.onboarding.onboardingSummary),
+    businessEntities: () => endpointKey(endpointSpecs.onboarding.businessEntities),
+    settingsValues: (key: unknown) => endpointKey(endpointSpecs.onboarding.settingsValues, { key }),
   },
   opsConsole: {
     operatorJobs: () => endpointKey(endpointSpecs.opsConsole.operatorJobs),
@@ -3928,6 +11311,23 @@ export const endpointKeys = {
     operatorTickets: (params: object = {}) => endpointKey(endpointSpecs.opsConsole.operatorTickets, params),
     infiniteOperatorTickets: (params: object = {}) => infiniteKey(endpointSpecs.opsConsole.operatorTickets, params),
     operatorTrail: () => endpointKey(endpointSpecs.opsConsole.operatorTrail),
+  },
+  opsWebsite: {
+    opsRosterAdmins: () => endpointKey(endpointSpecs.opsWebsite.opsRosterAdmins),
+    opsSiteTemplate: (key: unknown) => endpointKey(endpointSpecs.opsWebsite.opsSiteTemplate, { key }),
+    opsSiteTemplates: (params: object = {}) => endpointKey(endpointSpecs.opsWebsite.opsSiteTemplates, params),
+    opsSiteWordApprovers: () => endpointKey(endpointSpecs.opsWebsite.opsSiteWordApprovers),
+    opsSiteWordLanguages: () => endpointKey(endpointSpecs.opsWebsite.opsSiteWordLanguages),
+    opsSiteWordOverriders: (key: unknown) => endpointKey(endpointSpecs.opsWebsite.opsSiteWordOverriders, { key }),
+    opsSiteWordVersions: () => endpointKey(endpointSpecs.opsWebsite.opsSiteWordVersions),
+    opsSiteWords: (params: object = {}) => endpointKey(endpointSpecs.opsWebsite.opsSiteWords, params),
+    opsSiteWordsDraft: () => endpointKey(endpointSpecs.opsWebsite.opsSiteWordsDraft),
+    opsSiteWordsReseed: () => endpointKey(endpointSpecs.opsWebsite.opsSiteWordsReseed),
+  },
+  organizations: {
+    myOrganizations: () => endpointKey(endpointSpecs.organizations.myOrganizations),
+    organizationHome: (id: unknown) => endpointKey(endpointSpecs.organizations.organizationHome, { id }),
+    organizationMembers: (id: unknown) => endpointKey(endpointSpecs.organizations.organizationMembers, { id }),
   },
   personLinks: {
     personLinks: () => endpointKey(endpointSpecs.personLinks.personLinks),
@@ -3948,8 +11348,51 @@ export const endpointKeys = {
   registers: {
     attendanceRegisters: (params: object = {}) => endpointKey(endpointSpecs.registers.attendanceRegisters, params),
   },
+  reports: {
+    frontDeskToday: () => endpointKey(endpointSpecs.reports.frontDeskToday),
+    analyticsOverview: (params: object = {}) => endpointKey(endpointSpecs.reports.analyticsOverview, params),
+    attendanceAnalytics: (params: object = {}) => endpointKey(endpointSpecs.reports.attendanceAnalytics, params),
+    attendanceStats: (params: object = {}) => endpointKey(endpointSpecs.reports.attendanceStats, params),
+    engagementStats: () => endpointKey(endpointSpecs.reports.engagementStats),
+    enrollmentStats: (params: object = {}) => endpointKey(endpointSpecs.reports.enrollmentStats, params),
+    financeStats: (params: object = {}) => endpointKey(endpointSpecs.reports.financeStats, params),
+    ownerSnapshot: () => endpointKey(endpointSpecs.reports.ownerSnapshot),
+    reportCatalog: () => endpointKey(endpointSpecs.reports.reportCatalog),
+    reportRecipients: () => endpointKey(endpointSpecs.reports.reportRecipients),
+    reportSchedules: () => endpointKey(endpointSpecs.reports.reportSchedules),
+    savedReports: () => endpointKey(endpointSpecs.reports.savedReports),
+    termReviewAthletes: () => endpointKey(endpointSpecs.reports.termReviewAthletes),
+  },
   rosters: {
     adminRosters: (params: object = {}) => endpointKey(endpointSpecs.rosters.adminRosters, params),
+  },
+  safety: {
+    medicalCardPrompts: () => endpointKey(endpointSpecs.safety.medicalCardPrompts),
+    accessLog: (athleteId: unknown) => endpointKey(endpointSpecs.safety.accessLog, { athleteId }),
+    adminAccessLog: (params: object = {}) => endpointKey(endpointSpecs.safety.adminAccessLog, params),
+    adminIncidentReporting: () => endpointKey(endpointSpecs.safety.adminIncidentReporting),
+    adminIncidents: () => endpointKey(endpointSpecs.safety.adminIncidents),
+    consentCenter: (athleteId: unknown) => endpointKey(endpointSpecs.safety.consentCenter, { athleteId }),
+    consentReport: () => endpointKey(endpointSpecs.safety.consentReport),
+    credentialBoard: () => endpointKey(endpointSpecs.safety.credentialBoard),
+    emergencyBroadcast: (id: unknown) => endpointKey(endpointSpecs.safety.emergencyBroadcast, { id }),
+    emergencyBroadcasts: () => endpointKey(endpointSpecs.safety.emergencyBroadcasts),
+    emergencyCandidates: () => endpointKey(endpointSpecs.safety.emergencyCandidates),
+    familyConsentReport: () => endpointKey(endpointSpecs.safety.familyConsentReport),
+    familyConsentStatus: () => endpointKey(endpointSpecs.safety.familyConsentStatus),
+    familySafety: () => endpointKey(endpointSpecs.safety.familySafety),
+    incident: (id: unknown) => endpointKey(endpointSpecs.safety.incident, { id }),
+    incidentAttachmentUrlFor: (params: object = {}) => endpointKey(endpointSpecs.safety.incidentAttachmentUrlFor, params),
+    incidentList: (params: object = {}) => endpointKey(endpointSpecs.safety.incidentList, params),
+    myEmergencyAlerts: () => endpointKey(endpointSpecs.safety.myEmergencyAlerts),
+    pickupOverview: (athleteId: unknown) => endpointKey(endpointSpecs.safety.pickupOverview, { athleteId }),
+    pickupPersonPhotoFor: (params: object = {}) => endpointKey(endpointSpecs.safety.pickupPersonPhotoFor, params),
+    safeguardingCase: (id: unknown) => endpointKey(endpointSpecs.safety.safeguardingCase, { id }),
+    safeguardingCases: () => endpointKey(endpointSpecs.safety.safeguardingCases),
+    safetyAthleteName: (athleteId: unknown) => endpointKey(endpointSpecs.safety.safetyAthleteName, { athleteId }),
+    safetySettings: () => endpointKey(endpointSpecs.safety.safetySettings),
+    sessionSafety: (eventId: unknown) => endpointKey(endpointSpecs.safety.sessionSafety, { eventId }),
+    sessionTracker: (athleteId: unknown) => endpointKey(endpointSpecs.safety.sessionTracker, { athleteId }),
   },
   scheduling: {
     calendarSync: () => endpointKey(endpointSpecs.scheduling.calendarSync),
@@ -3969,8 +11412,80 @@ export const endpointKeys = {
     myTrustedDevices: (params: object = {}) => endpointKey(endpointSpecs.security.myTrustedDevices, params),
     staffEmailProposal: (userId: unknown) => endpointKey(endpointSpecs.security.staffEmailProposal, { userId }),
   },
+  sessionLock: {
+    sessionLockState: () => endpointKey(endpointSpecs.sessionLock.sessionLockState),
+  },
+  settingsFw: {
+    settingsScopes: () => endpointKey(endpointSpecs.settingsFw.settingsScopes),
+  },
   shares: {
     publicShare: (token: unknown) => endpointKey(endpointSpecs.shares.publicShare, { token }),
+  },
+  signup: {
+    signupAvailability: () => endpointKey(endpointSpecs.signup.signupAvailability),
+    signupOutbox: (email: unknown) => endpointKey(endpointSpecs.signup.signupOutbox, { email }),
+    academyAddOnStackingFor: (params: object = {}) => endpointKey(endpointSpecs.signup.academyAddOnStackingFor, params),
+    academyBilling: () => endpointKey(endpointSpecs.signup.academyBilling),
+    academyPlan: () => endpointKey(endpointSpecs.signup.academyPlan),
+    readiness: () => endpointKey(endpointSpecs.signup.readiness),
+    signupDataRegions: () => endpointKey(endpointSpecs.signup.signupDataRegions),
+    workspaceSlugAvailabilityFor: (slug: unknown) => endpointKey(endpointSpecs.signup.workspaceSlugAvailabilityFor, { slug }),
+  },
+  skills: {
+    skillChallenge: (id: unknown) => endpointKey(endpointSpecs.skills.skillChallenge, { id }),
+    skillTeams: () => endpointKey(endpointSpecs.skills.skillTeams),
+    teamSkillChallenges: (teamId: unknown) => endpointKey(endpointSpecs.skills.teamSkillChallenges, { teamId }),
+  },
+  staffAdmin: {
+    pendingStaffInvite: () => endpointKey(endpointSpecs.staffAdmin.pendingStaffInvite),
+    staffInvites: () => endpointKey(endpointSpecs.staffAdmin.staffInvites),
+    branchStaffFor: (params: object = {}) => endpointKey(endpointSpecs.staffAdmin.branchStaffFor, params),
+  },
+  studio: {
+    athleteEventMap: (athleteId: unknown) => endpointKey(endpointSpecs.studio.athleteEventMap, { athleteId }),
+    myRoleFor: (params: object = {}) => endpointKey(endpointSpecs.studio.myRoleFor, params),
+    myRoles: () => endpointKey(endpointSpecs.studio.myRoles),
+    sessionStudio: (eventId: unknown) => endpointKey(endpointSpecs.studio.sessionStudio, { eventId }),
+    studioBoard: (id: unknown) => endpointKey(endpointSpecs.studio.studioBoard, { id }),
+    studioBoardsFor: (params: object = {}) => endpointKey(endpointSpecs.studio.studioBoardsFor, params),
+    studioCurricula: (params: object = {}) => endpointKey(endpointSpecs.studio.studioCurricula, params),
+    studioCurriculum: (id: unknown) => endpointKey(endpointSpecs.studio.studioCurriculum, { id }),
+    studioDrills: (params: object = {}) => endpointKey(endpointSpecs.studio.studioDrills, params),
+    studioFormationsFor: (params: object = {}) => endpointKey(endpointSpecs.studio.studioFormationsFor, params),
+    studioLineup: (id: unknown) => endpointKey(endpointSpecs.studio.studioLineup, { id }),
+    studioLineupsFor: (params: object = {}) => endpointKey(endpointSpecs.studio.studioLineupsFor, params),
+    studioPlan: (id: unknown) => endpointKey(endpointSpecs.studio.studioPlan, { id }),
+    studioPlansFor: (params: object = {}) => endpointKey(endpointSpecs.studio.studioPlansFor, params),
+    studioProps: () => endpointKey(endpointSpecs.studio.studioProps),
+    studioSquadFor: (params: object = {}) => endpointKey(endpointSpecs.studio.studioSquadFor, params),
+    studioTeams: () => endpointKey(endpointSpecs.studio.studioTeams),
+    teamEventMapFor: (params: object = {}) => endpointKey(endpointSpecs.studio.teamEventMapFor, params),
+  },
+  support: {
+    apiKeyRequestList: (params: object = {}) => endpointKey(endpointSpecs.support.apiKeyRequestList, params),
+    infiniteApiKeyRequestList: (params: object = {}) => infiniteKey(endpointSpecs.support.apiKeyRequestList, params),
+    supportTicket: (id: unknown) => endpointKey(endpointSpecs.support.supportTicket, { id }),
+    supportGrantActivity: (id: unknown) => endpointKey(endpointSpecs.support.supportGrantActivity, { id }),
+    helpFor: (params: object = {}) => endpointKey(endpointSpecs.support.helpFor, params),
+    intercomIdentityFor: (params: object = {}) => endpointKey(endpointSpecs.support.intercomIdentityFor, params),
+    supportGrants: () => endpointKey(endpointSpecs.support.supportGrants),
+    supportTicketList: (params: object = {}) => endpointKey(endpointSpecs.support.supportTicketList, params),
+    infiniteSupportTicketList: (params: object = {}) => infiniteKey(endpointSpecs.support.supportTicketList, params),
+    operatorAnnouncement: () => endpointKey(endpointSpecs.support.operatorAnnouncement),
+    operatorFlags: () => endpointKey(endpointSpecs.support.operatorFlags),
+    operatorGrants: () => endpointKey(endpointSpecs.support.operatorGrants),
+    operatorGrowth: () => endpointKey(endpointSpecs.support.operatorGrowth),
+    operatorHealth: () => endpointKey(endpointSpecs.support.operatorHealth),
+    operatorHealthFor: (days: unknown) => endpointKey(endpointSpecs.support.operatorHealthFor, { days }),
+    operatorLeads: () => endpointKey(endpointSpecs.support.operatorLeads),
+    operatorPayments: () => endpointKey(endpointSpecs.support.operatorPayments),
+    operatorSubscriptions: () => endpointKey(endpointSpecs.support.operatorSubscriptions),
+    operatorTenant: (id: unknown) => endpointKey(endpointSpecs.support.operatorTenant, { id }),
+    operatorTenants: () => endpointKey(endpointSpecs.support.operatorTenants),
+    operatorUserFlags: (userId: unknown) => endpointKey(endpointSpecs.support.operatorUserFlags, { userId }),
+    supportChatIdentity: () => endpointKey(endpointSpecs.support.supportChatIdentity),
+    supportRouting: () => endpointKey(endpointSpecs.support.supportRouting),
+    supportSession: () => endpointKey(endpointSpecs.support.supportSession),
   },
   tenancy: {
     closureCertificateLink: () => endpointKey(endpointSpecs.tenancy.closureCertificateLink),
@@ -3980,8 +11495,20 @@ export const endpointKeys = {
     staffAssignments: (staffId: unknown) => endpointKey(endpointSpecs.tenancy.staffAssignments, { staffId }),
     staffTransferInbox: () => endpointKey(endpointSpecs.tenancy.staffTransferInbox),
   },
+  theming: {
+    myAppearance: () => endpointKey(endpointSpecs.theming.myAppearance),
+    tenantTheme: () => endpointKey(endpointSpecs.theming.tenantTheme),
+    themeDraft: () => endpointKey(endpointSpecs.theming.themeDraft),
+  },
+  trialVideo: {
+    trialVideoSettings: () => endpointKey(endpointSpecs.trialVideo.trialVideoSettings),
+    trialVideoSlot: (slotId: unknown) => endpointKey(endpointSpecs.trialVideo.trialVideoSlot, { slotId }),
+    trialistVideo: (params: object = {}) => endpointKey(endpointSpecs.trialVideo.trialistVideo, params),
+  },
   trials: {
     trialBoard: () => endpointKey(endpointSpecs.trials.trialBoard),
+  },
+  venueDraft: {
   },
   verification: {
     decidedRequirements: (params: object = {}) => endpointKey(endpointSpecs.verification.decidedRequirements, params),
@@ -3998,8 +11525,27 @@ export const endpointKeys = {
     infiniteVerificationReviewQueue: (params: object = {}) => infiniteKey(endpointSpecs.verification.verificationReviewQueue, params),
     verificationUsage: () => endpointKey(endpointSpecs.verification.verificationUsage),
   },
+  video: {
+    videoOperatorRunsFor: (params: object = {}) => endpointKey(endpointSpecs.video.videoOperatorRunsFor, params),
+    matchCalibration: (id: unknown) => endpointKey(endpointSpecs.video.matchCalibration, { id }),
+    matchIdentities: (id: unknown) => endpointKey(endpointSpecs.video.matchIdentities, { id }),
+    matchMomentAt: (params: object = {}) => endpointKey(endpointSpecs.video.matchMomentAt, params),
+    myVideoJobs: () => endpointKey(endpointSpecs.video.myVideoJobs),
+    videoEvents: (id: unknown) => endpointKey(endpointSpecs.video.videoEvents, { id }),
+    videoMatch: (id: unknown) => endpointKey(endpointSpecs.video.videoMatch, { id }),
+    videoMatches: (fixtureId: unknown) => endpointKey(endpointSpecs.video.videoMatches, { fixtureId }),
+    videoSummary: (fixtureId: unknown) => endpointKey(endpointSpecs.video.videoSummary, { fixtureId }),
+  },
   walletPasses: {
     walletPasses: () => endpointKey(endpointSpecs.walletPasses.walletPasses),
+  },
+  wearables: {
+    attributeSuggestions: (params: object = {}) => endpointKey(endpointSpecs.wearables.attributeSuggestions, params),
+    eptsTimelineFor: (wearableSessionId: unknown) => endpointKey(endpointSpecs.wearables.eptsTimelineFor, { wearableSessionId }),
+    footbarIntegration: () => endpointKey(endpointSpecs.wearables.footbarIntegration),
+    footbarStatus: (athleteId: unknown) => endpointKey(endpointSpecs.wearables.footbarStatus, { athleteId }),
+    wearableSession: (id: unknown) => endpointKey(endpointSpecs.wearables.wearableSession, { id }),
+    wearableSessions: (params: object = {}) => endpointKey(endpointSpecs.wearables.wearableSessions, params),
   },
   webhooks: {
     webhookCatalog: () => endpointKey(endpointSpecs.webhooks.webhookCatalog),
@@ -4030,6 +11576,16 @@ export const endpointKeys = {
     websiteStatusHistory: (params: object = {}) => endpointKey(endpointSpecs.website.websiteStatusHistory, params),
     websiteStatuses: () => endpointKey(endpointSpecs.website.websiteStatuses),
   },
+  websiteAsks: {
+    myQuoteAsk: (id: unknown) => endpointKey(endpointSpecs.websiteAsks.myQuoteAsk, { id }),
+    myQuoteAsks: () => endpointKey(endpointSpecs.websiteAsks.myQuoteAsks),
+    myWebsiteProfile: () => endpointKey(endpointSpecs.websiteAsks.myWebsiteProfile),
+    siteCoachAsks: () => endpointKey(endpointSpecs.websiteAsks.siteCoachAsks),
+    siteQuoteAsks: () => endpointKey(endpointSpecs.websiteAsks.siteQuoteAsks),
+    staffDeclaration: () => endpointKey(endpointSpecs.websiteAsks.staffDeclaration),
+    academyAddOns: () => endpointKey(endpointSpecs.websiteAsks.academyAddOns),
+    orgHubDomains: (organizationId: unknown) => endpointKey(endpointSpecs.websiteAsks.orgHubDomains, { organizationId }),
+  },
   websiteContent: {
     websiteActivity: (params: object = {}) => endpointKey(endpointSpecs.websiteContent.websiteActivity, params),
     websiteContentOverview: () => endpointKey(endpointSpecs.websiteContent.websiteContentOverview),
@@ -4041,6 +11597,37 @@ export const endpointKeys = {
     websiteRedirects: (params: object = {}) => endpointKey(endpointSpecs.websiteContent.websiteRedirects, params),
     websiteStructure: () => endpointKey(endpointSpecs.websiteContent.websiteStructure),
     websiteStructureCheck: () => endpointKey(endpointSpecs.websiteContent.websiteStructureCheck),
+  },
+  websiteEditor: {
+    siteEditorV2: () => endpointKey(endpointSpecs.websiteEditor.siteEditorV2),
+    siteReferencesFor: (kind: unknown) => endpointKey(endpointSpecs.websiteEditor.siteReferencesFor, { kind }),
+    siteVersion: (id: unknown) => endpointKey(endpointSpecs.websiteEditor.siteVersion, { id }),
+    siteVersions: () => endpointKey(endpointSpecs.websiteEditor.siteVersions),
+  },
+  websiteRevamp: {
+    siteResultTeams: () => endpointKey(endpointSpecs.websiteRevamp.siteResultTeams),
+    teamSite: (teamId: unknown) => endpointKey(endpointSpecs.websiteRevamp.teamSite, { teamId }),
+    savedWidgets: () => endpointKey(endpointSpecs.websiteRevamp.savedWidgets),
+    siteDownloads: () => endpointKey(endpointSpecs.websiteRevamp.siteDownloads),
+    siteImages: () => endpointKey(endpointSpecs.websiteRevamp.siteImages),
+    siteNews: () => endpointKey(endpointSpecs.websiteRevamp.siteNews),
+    widgetKeys: () => endpointKey(endpointSpecs.websiteRevamp.widgetKeys),
+    siteAssistantDrafts: () => endpointKey(endpointSpecs.websiteRevamp.siteAssistantDrafts),
+    siteCoachAnswersFor: (refs: unknown) => endpointKey(endpointSpecs.websiteRevamp.siteCoachAnswersFor, { refs }),
+    siteFormSettings: () => endpointKey(endpointSpecs.websiteRevamp.siteFormSettings),
+    siteNewsPost: (id: unknown) => endpointKey(endpointSpecs.websiteRevamp.siteNewsPost, { id }),
+    siteSchedule: () => endpointKey(endpointSpecs.websiteRevamp.siteSchedule),
+    siteVisibility: () => endpointKey(endpointSpecs.websiteRevamp.siteVisibility),
+    widgetUsage: (days: unknown) => endpointKey(endpointSpecs.websiteRevamp.widgetUsage, { days }),
+    orgSiteHub: (organizationId: unknown) => endpointKey(endpointSpecs.websiteRevamp.orgSiteHub, { organizationId }),
+  },
+  websiteWords: {
+    opsPolicyTemplates: () => endpointKey(endpointSpecs.websiteWords.opsPolicyTemplates),
+    siteTemplatePreviewFor: (params: object = {}) => endpointKey(endpointSpecs.websiteWords.siteTemplatePreviewFor, params),
+    sitePolicies: () => endpointKey(endpointSpecs.websiteWords.sitePolicies),
+    sitePolicy: (kind: unknown) => endpointKey(endpointSpecs.websiteWords.sitePolicy, { kind }),
+    siteTemplates: (params: object = {}) => endpointKey(endpointSpecs.websiteWords.siteTemplates, params),
+    siteWords: () => endpointKey(endpointSpecs.websiteWords.siteWords),
   },
   workforce: {
     workforceHoursToPay: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceHoursToPay, params),
@@ -4060,29 +11647,63 @@ export const endpointKeys = {
 
 /** Query-key roots the reads of each generated resource live under (what a write must refresh). */
 export const resourceRoots = {
+  academyAdmin: ["admin"],
+  academyBilling: ["academyBilling"],
   academyClosure: ["academyClosure"],
+  academyPlan: ["academyPlan"],
+  access: ["access"],
+  aiAvailability: ["aiAvailability"],
+  aiConnectors: ["aiConnectors"],
+  aiCredits: ["aiCredits"],
+  aiGuides: ["aiGuides"],
+  aiOperator: ["aiOperator"],
+  aiPermissions: ["aiPermissions"],
+  aiSidekick: ["aiSidekick"],
+  announcements: ["announcements"],
   assistant: ["assistant"],
+  athleteAdmin: ["admin"],
   athletes: ["admin", "athlete", "athletes"],
+  audit: ["audit"],
+  businessEntities: ["admin"],
+  camerasOverview: ["camerasOverview"],
   coachNotes: ["coachNotes"],
+  commerce: ["commerce"],
+  community: ["community"],
   competition: ["competition"],
+  connect: ["admin"],
   "custom-attributes": ["custom-attributes"],
   dataExport: ["dataExport"],
+  development: ["athlete", "development"],
+  documents: ["documents"],
   enrollment: ["enrollment"],
+  events: ["admin", "attendance", "coachToday", "event", "events"],
+  facilities: ["facilities"],
   "family-invites": ["family-invites"],
+  finance: ["finance"],
   forms: ["forms"],
+  frontDesk: ["frontDesk"],
   gateCredentials: ["gateCredentials"],
   goals: ["goals"],
+  heldInvites: ["invites"],
   highlights: ["highlights"],
   hireExtras: ["hireExtras"],
   hireQuotes: ["hireQuotes"],
   hireTerms: ["hireTerms"],
   invites: ["invites"],
+  invoices: ["admin", "invoice", "invoices"],
+  liveViews: ["liveViews"],
+  marketing: ["marketing"],
   matchLive: ["matchLive"],
   matchLog: ["matchLog"],
   matchReports: ["matchReports"],
+  me: ["me"],
   medical: ["medical"],
   memberships: ["memberships"],
+  messages: ["messages"],
+  notifications: ["notifications"],
   ocr: ["ocr"],
+  onboardingSummary: ["onboardingSummary"],
+  "ops-website": ["ops-website"],
   opsJobs: ["opsJobs"],
   opsReleases: ["opsReleases"],
   opsReleasesLive: ["opsReleasesLive"],
@@ -4090,34 +11711,67 @@ export const resourceRoots = {
   opsRoster: ["opsRoster"],
   opsTickets: ["opsTickets"],
   opsTrail: ["opsTrail"],
+  orgSiteHub: ["tenancy"],
+  organizations: ["organizations"],
   personLinks: ["personLinks"],
+  phoneCodes: ["phoneCodes"],
+  planCatalogue: ["admin"],
   playerCard: ["playerCard"],
   privateSessions: ["privateSessions"],
+  readiness: ["readiness"],
+  recorderCodes: ["recorderCodes"],
+  records: ["records"],
   regions: ["regions"],
   registers: ["registers"],
+  reports: ["reports"],
   rosters: ["rosters"],
+  safety: ["safety"],
   schedule: ["schedule"],
+  scopeSettings: ["admin"],
   search: ["search"],
+  seasons: ["admin"],
   security: ["security"],
+  "session-lock": ["session-lock"],
+  "settings-fw": ["settings-fw"],
   shares: ["shares"],
+  signup: ["signup"],
+  skills: ["skills"],
+  sports: ["admin"],
+  staff: ["admin"],
+  staffAdmin: ["admin", "invite"],
   staffAssignments: ["staffAssignments"],
   staffPhoto: ["staffPhoto"],
+  streamCameras: ["streamCameras"],
+  structure: ["admin"],
+  studio: ["studio"],
+  support: ["support"],
   tenancy: ["tenancy"],
+  tenantContext: ["tenant"],
+  theming: ["theming"],
+  "trial-video": ["trial-video"],
   trials: ["trials"],
+  venueCameras: ["venueCameras"],
   verification: ["verification"],
+  video: ["video"],
   walletPasses: ["walletPasses"],
+  wearables: ["wearables"],
   webhooks: ["webhooks"],
   websiteActivity: ["websiteActivity"],
+  websiteAsks: ["marketing", "tenancy"],
   websiteCatalogue: ["websiteCatalogue"],
   websiteContentOverview: ["websiteContentOverview"],
+  websiteEditor: ["marketing"],
   websiteFallbacks: ["websiteFallbacks"],
   websitePages: ["websitePages"],
   websitePromotions: ["websitePromotions"],
   websiteProviders: ["websiteProviders"],
   websitePublic: ["websitePublic"],
   websiteRedirects: ["websiteRedirects"],
+  websiteResults: ["competition"],
+  websiteRevamp: ["marketing"],
   websiteStatus: ["websiteStatus"],
   websiteStructure: ["websiteStructure"],
+  websiteWords: ["marketing"],
   workforceBoard: ["workforceBoard"],
   workforceChecklists: ["workforceChecklists"],
   workforceClock: ["workforceClock"],

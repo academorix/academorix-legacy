@@ -164,6 +164,13 @@ export const CONSOLE_RESOURCE_POLICIES: Readonly<Record<string, Policy>> = {
     readDeniedReason: "Owners, admins, branch managers, front desk and finance only.",
     actions: all("facilities.book", ["create", "edit", "delete"]),
   },
+  // Venue cameras (ACA-2830 / ACA-2832): camera health to read; pairing, cameras and recording switches to manage.
+  cameras: {
+    module: "M11",
+    read: "cameras.view",
+    readDeniedReason: "Owners, admins and branch managers only.",
+    actions: all("cameras.manage", ["create", "edit", "delete"]),
+  },
   "person-links": {
     module: "M2",
     read: "person_links.view",

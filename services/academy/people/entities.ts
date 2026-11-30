@@ -532,6 +532,14 @@ export const RegistrationRow = defineEntity({
         waitlistEntryId: string | null;
       }>()
       .nullable(),
+    /**
+     * ACA-1912 (migration 26): what people knows about the request's kit (`KitState` in
+     * `crm/registration-kit-rules.ts`). The column defaults to NULL (unknown); the create path sets
+     * `none` explicitly. Only the create writes it through the ORM: the hand-out and its settle
+     * move it with conditional SQL (`crm/registration-kit-outbox.ts`), and a decision reads it
+     * under the row lock, never from this property.
+     */
+    kitState: p.text().nullable(),
   },
 });
 

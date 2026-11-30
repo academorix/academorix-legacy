@@ -100,6 +100,8 @@ every tenant-owned table — competitions, fixtures and line-ups are operational
       { export: "syncTeam", file: "./internal" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "linkFixtureEvent", file: "./internal" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "videoFixture", file: "./video-fixture" },
       // the endpoint is called as a function from other code of its own file
       { export: "ladders", file: "./ladders" },
       // the endpoint is called as a function from other code of its own file

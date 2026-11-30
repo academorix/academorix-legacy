@@ -94,7 +94,7 @@ async function valueFree<T>(step: JobInputStoreError["step"], fn: () => Promise<
 export function durableJobInputs(o: {
   getOrm: () => Promise<MikroORM>;
   legacy?: StructKeyspace<JobInputKey, JobInputRecord>;
-}): JobInputStore {
+}): JobInputStore & Required<Pick<JobInputStore, "lease">> {
   const inTenant = async <T>(
     step: JobInputStoreError["step"],
     tenant: string,
@@ -144,6 +144,38 @@ export function durableJobInputs(o: {
           "run",
         ),
       );
+    },
+
+    async lease(key, value) {
+      return inTenant("write", key.tenant, async (em, t) => {
+        // The row's attempt moves forward only: one conditional statement, so of two runners of
+        // the same attempt exactly one sees its update land.
+        const moved = await em.execute<{ affectedRows?: number }>(
+          `UPDATE job_inputs SET attempt = ?, updated_at = now()
+            WHERE tenant_id = ?::uuid AND job_id = ? AND COALESCE(attempt, 0) < ?
+              AND updated_at > now() - make_interval(hours => ?::int)`,
+          [value.attempt, t, key.job, value.attempt, JOB_INPUT_KEEP_HOURS],
+          "run",
+        );
+        if ((moved.affectedRows ?? 0) > 0) return true;
+        // No live row to move: an input read from the old cache. The first runner to write it here
+        // takes it; a row already there (this attempt or a newer one holds it) answers false.
+        const made = await em.execute<{ affectedRows?: number }>(
+          `INSERT INTO job_inputs (tenant_id, job_id, op, body, actor, attempt, updated_at)
+           VALUES (?::uuid, ?, ?, ?, ?::jsonb, ?, now())
+           ON CONFLICT (tenant_id, job_id) DO NOTHING`,
+          [
+            t,
+            key.job,
+            value.op,
+            value.body,
+            value.actor === undefined ? null : JSON.stringify(value.actor),
+            value.attempt,
+          ],
+          "run",
+        );
+        return (made.affectedRows ?? 0) > 0;
+      });
     },
 
     async delete(...keys) {

@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   classify,
   clientCallsOf,
@@ -12,6 +13,7 @@ import {
   importsOf,
   makeLocator,
   makePlacer,
+  readPlacement,
 } from "./lib/product-map.mjs";
 import { mapIsCurrent, render } from "./product-map.mjs";
 import {
@@ -83,6 +85,22 @@ test("file rules refine a unit; a target without an extension matches the same r
   assert.equal(placer.ofFile("services/a/b", "services/a/b/stripe.ts").product, "pay");
   assert.equal(placer.ofFile("services/a/b", "services/a/b/stripe").product, "pay");
   assert.equal(placer.ofFile("services/a/b", "services/a/b/api.ts").product, "academorix");
+});
+
+// CTO registry review (ACA-2838, 30 Nov): the console's chat route guard and its test sit in the platform
+// rows of the real placement table, by name, not by a catch-all.
+test("the real placement table puts the console's chat-routes guard and its test in the platform rows", () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+  const placer = makePlacer(readPlacement(root));
+  for (const file of [
+    "apps/console/src/lib/chat-routes.ts",
+    "apps/console/scripts/chat-routes.test.mjs",
+  ]) {
+    assert.ok(existsSync(join(root, file)), `${file} exists`);
+    const placed = placer.ofFile("apps/console", file);
+    assert.equal(placed.product, "platform", file);
+    assert.match(placed.rule ?? "", /\|chat-routes\|/, file);
+  }
 });
 
 test("makeLocator picks the longest unit folder", () => {

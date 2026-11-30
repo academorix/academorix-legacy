@@ -2202,10 +2202,10 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 6838,
-    "source": 3430,
-    "tests": 1250,
-    "lines": 984023
+    "files": 6836,
+    "source": 3429,
+    "tests": 1249,
+    "lines": 983920
    },
    "care": {
     "files": 444,
@@ -2256,10 +2256,10 @@
     "lines": 0
    },
    "platform": {
-    "files": 4182,
-    "source": 2237,
-    "tests": 1097,
-    "lines": 544714
+    "files": 4184,
+    "source": 2238,
+    "tests": 1098,
+    "lines": 544817
    },
    "shop": {
     "files": 69,

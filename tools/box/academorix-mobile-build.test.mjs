@@ -5,7 +5,8 @@
 // network call; the poll ends on finished / errored / cancelled / timeout; the artifact path and sha256 are
 // recorded; the manifest proof reads a real `bundletool dump manifest` (1.18.3) output correctly; a build and
 // --check run the same frozen offline install (the fake pnpm fails like pnpm 12.16.1 offline without
-// --config.minimum-release-age=0), and --check reads no token. The last test
+// --config.minimum-release-age=0), and --check then proves EXPO_TOKEN is present and non-empty without printing,
+// logging or keeping it (a sentinel value is searched for everywhere). The last test
 // mutates the tool once per rule and shows the matching check fails, so every rule bites.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
@@ -535,6 +536,16 @@ function leaks(r) {
     if (env && env !== allowed) found.push(`${env} in the environment of ${tool}`);
   }
   return found;
+}
+// sentinelHits(r): every place the fake token's value (a sentinel) shows up: stdout, stderr, the tool's log, the
+// fakes' log and every file left anywhere under this run's folder (state, work root, store, tools, HOME).
+function sentinelHits(r) {
+  const hits = [];
+  const places = { stdout: r.stdout ?? "", stderr: r.stderr ?? "", log: r.log, fakeLog: r.fake };
+  for (const f of filesUnder(r.base)) places[f] = readFileSync(f, "utf8");
+  for (const [where, text] of Object.entries(places))
+    if (text.includes(SECRETS.expo)) hits.push(where);
+  return hits;
 }
 const proofOf = (r, ext = "aab", platform = "android", profile = "production") =>
   JSON.parse(readFileSync(`${artifactPath(r, ext, platform, profile)}.proof.json`, "utf8"));
@@ -1128,9 +1139,9 @@ test("a bundletool jar swapped after the preflight is caught before the proof", 
 });
 
 const CHECK_READY =
-  "academorix-mobile-build: ready: tools, folders, the store and the install are in place; EXPO_TOKEN was not read (a build reads it and stops if it is missing); nothing was built";
+  "academorix-mobile-build: ready: EXPO_TOKEN is present and non-empty in Infisical prod:/box/deploy (held in memory for the check, then dropped; never printed); tools, folders, the store and the install are in place; nothing was built";
 
-test("--check runs the build's own frozen offline install (same flags, its run folder) and never reads the token", () => {
+test("--check runs the build's own frozen offline install (same flags, its run folder), then proves EXPO_TOKEN is present", () => {
   const ok = run([SHA, "android", "production", "--check"]);
   assert.equal(ok.status, 0, ok.stderr);
   assert.ok(ok.stderr.includes(`${CHECK_READY}\n`), ok.stderr);
@@ -1149,14 +1160,30 @@ test("--check runs the build's own frozen offline install (same flags, its run f
     pnpm[0].split("\t")[3].replace(ok.base, "BASE"),
     "--check and a build run the same install",
   );
-  // no token: Infisical is never asked, nothing reaches EAS, nothing is downloaded or proved
-  assert.equal(tokenReads(ok), 0);
-  assert.equal(networkCalls(ok), 0);
+  // the token: one login and one read (prod, /box/deploy), only after the install, with HOME and TMPDIR in the run
+  // folder; nothing reaches EAS, nothing is downloaded or proved
+  assert.equal(calls(ok, "infisical-login").length, 1);
+  assert.equal(calls(ok, "infisical-secrets").length, 1);
+  assert.match(
+    calls(ok, "infisical-secrets")[0],
+    /secrets get EXPO_TOKEN --projectId=fake-project --env=prod --path=\/box\/deploy --plain --silent/,
+  );
+  const lines = ok.fake.split("\n");
+  assert.ok(
+    lines.findIndex((l) => l.startsWith("pnpm\t")) <
+      lines.findIndex((l) => l.startsWith("infisical-login\t")),
+    "the token is read only after the install passed",
+  );
+  for (const l of lines.filter((x) => x.startsWith("infisical-env ")))
+    assert.equal(
+      l,
+      `infisical-env home=${ok.work}/${SHA}-android-production.run/home tmp=${ok.work}/${SHA}-android-production.run/tmp update=true stdin=/dev/null`,
+    );
   for (const tool of ["eas", "curl", "java"]) assert.equal(calls(ok, tool).length, 0, tool);
   assert.match(
     ok.log,
     new RegExp(
-      `CHECK ready sha=${SHA} platform=android profile=production install=ok eas_cli=27\\.11\\.0 lock_sha256=${EAS_LOCK_SHA} secret=not-read`,
+      `CHECK ready sha=${SHA} platform=android profile=production install=ok eas_cli=27\\.11\\.0 lock_sha256=${EAS_LOCK_SHA} secret=EXPO_TOKEN present`,
     ),
   );
   assert.match(
@@ -1166,24 +1193,14 @@ test("--check runs the build's own frozen offline install (same flags, its run f
     ),
   );
   assert.doesNotMatch(ok.fake, /path-eas-called/);
+  // the value itself (a sentinel) is nowhere: not in stdout, stderr, the log, any file left behind, any argument
+  assert.deepEqual(sentinelHits(ok), []);
   assert.deepEqual(leaks(ok), []);
-  // the export and the run folder are removed; nothing is kept
+  // the export and the run folder (with Infisical's HOME) are removed; nothing is kept
   assert.deepEqual(readdirSync(ok.work), [".academorix-mobile-build.lock"]);
   assert.deepEqual(readdirSync(join(ok.state, "artifacts")), []);
 
-  // It does not even need the box identity or the secret: neither is read.
-  for (const opts of [
-    { identity: join(dir, "nope-check.env") },
-    { env: { FAKE_SECRET: "missing" } },
-    { env: { FAKE_LOGIN: "refused" } },
-  ]) {
-    const r = run([SHA, "android", "production", "--check"], opts);
-    assert.equal(r.status, 0, `${JSON.stringify(opts)}: ${r.stderr}`);
-    assert.equal(tokenReads(r), 0);
-    assert.deepEqual(leaks(r), []);
-  }
-
-  // A failed install fails --check, before any token, with the build's own message; nothing is kept.
+  // A failed install fails --check before any token is read, with the build's own message; nothing is kept.
   const bad = run([SHA, "android", "production", "--check"], { env: { FAKE_PNPM: "fail" } });
   assert.equal(bad.status, 1, bad.stderr);
   assert.match(bad.stderr, /pnpm install \(frozen, offline\) failed; nothing was built/);
@@ -1199,6 +1216,61 @@ test("--check runs the build's own frozen offline install (same flags, its run f
   assert.equal(badArgs.status, 2);
   assert.equal(networkCalls(badArgs), 0);
   assert.equal(calls(badArgs, "pnpm").length, 0);
+});
+
+test("--check fails closed when EXPO_TOKEN is missing, empty or unreadable, naming the secret only", () => {
+  for (const [what, opts, message] of [
+    [
+      "empty",
+      { env: { FAKE_SECRET: "empty" } },
+      /EXPO_TOKEN is missing or empty in Infisical prod:\/box\/deploy; nothing was built/,
+    ],
+    [
+      "missing",
+      { env: { FAKE_SECRET: "missing" } },
+      /EXPO_TOKEN could not be read from Infisical prod:\/box\/deploy; nothing was built/,
+    ],
+    [
+      "spaced",
+      { env: { FAKE_SECRET: "spaced" } },
+      /EXPO_TOKEN in Infisical prod:\/box\/deploy is not a single token/,
+    ],
+    [
+      "login refused",
+      { env: { FAKE_LOGIN: "refused" } },
+      /Infisical refused the box identity's login, so EXPO_TOKEN could not be read/,
+    ],
+    [
+      "no identity",
+      { identity: join(dir, "nope-check.env") },
+      /nope-check\.env missing or unreadable .*EXPO_TOKEN cannot be read/,
+    ],
+    [
+      "apport back on during the install",
+      { env: { FAKE_PNPM_PIPE_CORES: "yes" } },
+      /EXPO_TOKEN was not read: core dumps go to a crash handler/,
+    ],
+  ]) {
+    const r = run([SHA, "android", "production", "--check"], opts);
+    assert.equal(r.status, 1, `${what}: ${r.stderr}`);
+    assert.match(r.stderr, message, what);
+    assert.doesNotMatch(r.stderr, /ready:/, what);
+    assert.doesNotMatch(r.log, /CHECK ready/, what);
+    // the install ran first, then the read failed; nothing reached EAS
+    assert.equal(calls(r, "pnpm").length, 1, what);
+    for (const tool of ["eas", "curl", "java"])
+      assert.equal(calls(r, tool).length, 0, `${what}: ${tool}`);
+    // "missing" makes the fake Infisical print the value on its stderr: the tool discards it
+    assert.deepEqual(sentinelHits(r), [], what);
+    assert.deepEqual(leaks(r), [], what);
+    assert.deepEqual(readdirSync(r.work), [".academorix-mobile-build.lock"], what);
+  }
+  // no identity and a piped core pattern stop before Infisical is asked at all
+  for (const opts of [
+    { identity: join(dir, "nope-check.env") },
+    { env: { FAKE_PNPM_PIPE_CORES: "yes" } },
+  ])
+    assert.equal(tokenReads(run([SHA, "android", "production", "--check"], opts)), 0);
 });
 
 test("the offline install passes pnpm's supply-chain policy: without the flag pnpm stops with ERR_PNPM_NO_OFFLINE_META", () => {
@@ -1645,23 +1717,25 @@ test("runbook 4f step 3: the sudoers CHECK runs from /tmp (build cannot cd into 
   for (const cmd of all) assert.doesNotMatch(cmd, /^cd \/etc\/sudoers\.d\b/, cmd);
 });
 
-test("runbook 4f step 11: the CHECK names the lines --check really prints, and says the token is not read", () => {
+test("runbook 4f step 11: the CHECK names the last three lines --check really prints, the token line last", () => {
   const step11 = OWNER_BLOCK.slice(OWNER_BLOCK.indexOf("**Step 11."));
   const label = step11.split("\n").find((l) => l.startsWith("CHECK, expect "));
   assert.ok(label, "step 11 has a CHECK line");
   const expected = [...label.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
-  assert.ok(expected.includes(CHECK_READY), label);
-  assert.ok(
-    expected.some((l) => l.startsWith("academorix-mobile-build: install: ")),
-    label,
-  );
+  // the lockfile line, the install line and the token line, in that order
+  assert.equal(expected.length, 3, label);
+  assert.match(expected[0], /^academorix-mobile-build: eas-cli 27\.11\.0: installed tree matches /);
+  assert.match(expected[1], /^academorix-mobile-build: install: /);
+  assert.equal(expected[2], CHECK_READY);
   const check = run([SHA, "android", "production", "--check"], {
     env: { MOBILE_BUILD_EAS_LOCK_SHA256: "" },
   });
   assert.equal(check.status, 0, check.stderr);
-  for (const line of expected)
-    assert.ok(check.stderr.includes(`${line}\n`), `not printed: ${line}`);
-  assert.doesNotMatch(step11, /EXPO_TOKEN is present|is in Infisical \(held in memory/);
+  // the output ends with exactly those lines
+  assert.deepEqual(check.stderr.trimEnd().split("\n").slice(-3), expected);
+  assert.deepEqual(sentinelHits(check), []);
+  assert.match(step11, /reads `EXPO_TOKEN` into memory/);
+  assert.doesNotMatch(step11, /reads no token|was not read/);
 });
 
 test("runbook 4f first run: the development sha containing fbb0958792, android production, --min-version-code 44", () => {
@@ -1693,20 +1767,76 @@ const MUTANTS = [
     bites: (r) => leaks(r).length > 0,
   },
   {
-    rule: "--check stops after the install: no eas, no download",
+    rule: "--check stops after the token check: no eas, no download",
     edits: [
       [
-        'say "ready: tools, folders, the store and the install are in place; $SECRET_NAME was not read (a build reads it and stops if it is missing); nothing was built"\n  exit 0',
-        ":",
+        'tools, folders, the store and the install are in place; nothing was built"\n  exit 0',
+        'tools, folders, the store and the install are in place; nothing was built"\n  :',
       ],
     ],
     args: [SHA, "android", "production", "--check"],
-    bites: (r) => calls(r, "eas").length > 0 || networkCalls(r) > 0,
+    bites: (r) => calls(r, "eas").length > 0 || calls(r, "curl").length > 0,
   },
   {
-    rule: "--check never reads the token",
-    edits: [["  # --check ends here:", "  read_expo_token\n  # --check ends here:"]],
+    rule: "--check reads the token: a missing secret fails --check",
+    edits: [
+      [
+        '  read_expo_token\n  expo_token=""\n  unset expo_token\n  log "CHECK ready',
+        '  log "CHECK ready',
+      ],
+    ],
     args: [SHA, "android", "production", "--check"],
+    env: { FAKE_SECRET: "missing" },
+    bites: (r) => r.status === 0,
+  },
+  {
+    rule: "--check does not swallow a failed token read (empty secret)",
+    edits: [
+      ['  read_expo_token\n  expo_token=""\n', '  (read_expo_token) || :\n  expo_token=""\n'],
+    ],
+    args: [SHA, "android", "production", "--check"],
+    env: { FAKE_SECRET: "empty" },
+    bites: (r) => r.status === 0,
+  },
+  {
+    rule: "--check passes when the token is present",
+    edits: [['if [ -z "$expo_token" ]; then fail 1', 'if [ -n "$expo_token" ]; then fail 1']],
+    args: [SHA, "android", "production", "--check"],
+    bites: (r) => r.status !== 0 || !r.stderr.includes(`${CHECK_READY}\n`),
+  },
+  {
+    rule: "--check never prints the token's value (sentinel)",
+    edits: [
+      [
+        '  read_expo_token\n  expo_token=""\n',
+        '  read_expo_token\n  say "token: $expo_token"\n  expo_token=""\n',
+      ],
+    ],
+    args: [SHA, "android", "production", "--check"],
+    bites: (r) => sentinelHits(r).length > 0,
+  },
+  {
+    rule: "--check discards Infisical's error text (sentinel on a failed read)",
+    edits: [
+      [
+        '--path="$INF_PATH" --plain --silent --domain="$id_api" </dev/null 9>&- 2>/dev/null &',
+        '--path="$INF_PATH" --plain --silent --domain="$id_api" </dev/null 9>&- &',
+      ],
+    ],
+    args: [SHA, "android", "production", "--check"],
+    env: { FAKE_SECRET: "missing" },
+    bites: (r) => sentinelHits(r).length > 0,
+  },
+  {
+    rule: "--check reads the token only after the install passed",
+    edits: [
+      [
+        "# A build and --check run this same export and install (T15): the folders are the guarded ones above and go at exit.\n",
+        '[ -z "$check_only" ] || read_expo_token\n# A build and --check run this same export and install (T15): the folders are the guarded ones above and go at exit.\n',
+      ],
+    ],
+    args: [SHA, "android", "production", "--check"],
+    env: { FAKE_PNPM: "fail" },
     bites: (r) => tokenReads(r) > 0,
   },
   {

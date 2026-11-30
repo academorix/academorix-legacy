@@ -611,10 +611,11 @@ sudo -u academorix-deploy /usr/local/bin/academorix-mobile-build <sha> android p
 It checks the arguments against the hub (before any network call), exports the commit with
 `git archive` into `/work/tmp/mobile-build/`, installs it frozen and offline from the shared pnpm store
 (scripts off, hard links, `--config.minimum-release-age=0`: pnpm's supply-chain check needs registry metadata that
-is not there offline; CI's online install of every `development` / `main` commit runs that check, and the lockfile's
-integrity hashes still pin every tarball, see T15 in the tool's header), reads `EXPO_TOKEN` from Infisical through the box identity (as `encore-login`
-reads the Encore login), runs `eas build --no-wait`, polls `eas build:view` until the build finishes,
-errors, is cancelled or times out (90 minutes by default, `--timeout-min`), downloads the artifact to
+is not there offline; the commit must be on `development` or `main`, CI ran online installs on those branches' merge
+commits, an intermediate commit may not have had its own run, and the lockfile hash pins still hold, see T15 in the
+tool's header), reads `EXPO_TOKEN` from Infisical through the box identity (as `encore-login` reads the Encore
+login), runs `eas build --no-wait`, polls `eas build:view` until the build finishes, errors, is cancelled or times
+out (90 minutes by default, `--timeout-min`), downloads the artifact to
 `/work/state/idris-box/artifacts/<sha>-<platform>-<profile>-<buildId>.<aab|apk|ipa>` and, for an
 `.aab`, writes a bundletool manifest proof next to it (`.proof.json`, `.proof.txt`: package, version,
 every `uses-permission`, yes/no for each `FOREGROUND_SERVICE*` and for `AD_ID`, any `mediaPlayback`
@@ -625,10 +626,11 @@ Infisical). It builds only commits on the hub's `development` or `main`: EAS eva
 `app.config.ts` on the box, inside the process that holds the token. `--check` proves readiness without
 building: the arguments, that core dumps cannot reach a crash handler (no piped `core_pattern`), every
 tool and folder, that the installed eas-cli is exactly 27.11.0 and matches the lockfile committed at
-`tools/box/eas-cli/` (whose sha256 the tool pins), and then it runs the build's own export and frozen offline
-install, with the same flags, in its run folder (removed at the end): if the install fails, `--check` fails. It
-needs no token and reads none (no Infisical call); a build reads `EXPO_TOKEN` and stops before `eas` if it is
-missing or empty.
+`tools/box/eas-cli/` (whose sha256 the tool pins), then it runs the build's own export and frozen offline
+install, with the same flags, in its run folder (removed at the end): if the install fails, `--check` fails and no
+token is read. Last, it reads `EXPO_TOKEN` from Infisical into memory to prove it is present and non-empty, drops it at
+once and prints only its name (never the value, its length or any part of it); a missing, empty or malformed token
+fails `--check`, as it stops a build before `eas`.
 
 **npm audit of eas-cli 27.11.0 (accepted, CTO 29 Nov).** An online `npm audit` of the committed lockfile reports
 0 critical, 0 high, 14 moderate and 1 low, all transitive under eas-cli: glob 9.0.0-14.0.1 (GHSA-3g3m-2fjr-6pw4),
@@ -669,10 +671,10 @@ tool exports and its own arguments (trusted input), with scripts off. Re-audit o
    below: the owner pastes no commit id and no placeholder, and a file that is not exactly the reviewed one cannot be
    installed. Step 0 proves the three blobs are what `development` holds.
 
-   **Updating the tool (r4, 30 Nov).** The tool changed (the offline install passes pnpm's supply-chain check, and
-   `--check` now runs that install). Paste steps 0, 1 and 2 again: they put the new version into its own new file
-   beside the old one and switch the symlink. Steps 3 to 10 that already passed need nothing new (pasting them again
-   is harmless). Then step 11.
+   **Updating the tool (r5, 30 Nov).** The tool changed (r4: the offline install passes pnpm's supply-chain check, and
+   `--check` runs that install; r5: `--check` again proves `EXPO_TOKEN` is present, after the install). Paste steps 0, 1
+   and 2 again: they put the new version into its own new file beside the old one and switch the symlink. Steps 3 to
+   10 that already passed need nothing new (pasting them again is harmless). Then step 11.
 
 **Step 0. The reviewed files are on `development`**
 
@@ -681,7 +683,7 @@ Nothing is installed yet. If a line prints nothing, Lukas has not landed the bra
 CHECK, expect three lines `ok ... is on development`:
 
 ```bash
-cd /work/git/academorix.git && test "$(git rev-parse development:tools/box/academorix-mobile-build)" = e6f513cc6c6d9706a4088ba0b5afcfd6a8f0fcef && echo ok tool is on development
+cd /work/git/academorix.git && test "$(git rev-parse development:tools/box/academorix-mobile-build)" = b1a28c66807b1359946ed24b170a6f2d3bcfdcb8 && echo ok tool is on development
 ```
 
 ```bash
@@ -694,22 +696,22 @@ cd /work/git/academorix.git && test "$(git rev-parse development:tools/box/eas-c
 
 **Step 1. The tool, root-owned, in its own versioned file**
 
-The file name carries the first 12 characters of the tool's git blob id (`e6f513cc6c6d`), so a changed tool is a new file and the old one stays.
+The file name carries the first 12 characters of the tool's git blob id (`b1a28c66807b`), so a changed tool is a new file and the old one stays.
 
 Paste:
 
 ```bash
-cd /work/git/academorix.git && test ! -e /usr/local/lib/academorix-deploy/academorix-mobile-build-e6f513cc6c6d && git cat-file blob e6f513cc6c6d9706a4088ba0b5afcfd6a8f0fcef | sudo tee /usr/local/lib/academorix-deploy/academorix-mobile-build-e6f513cc6c6d >/dev/null
+cd /work/git/academorix.git && test ! -e /usr/local/lib/academorix-deploy/academorix-mobile-build-b1a28c66807b && git cat-file blob b1a28c66807b1359946ed24b170a6f2d3bcfdcb8 | sudo tee /usr/local/lib/academorix-deploy/academorix-mobile-build-b1a28c66807b >/dev/null
 ```
 
 ```bash
-cd /usr/local/lib/academorix-deploy && sudo chmod 0755 /usr/local/lib/academorix-deploy/academorix-mobile-build-e6f513cc6c6d
+cd /usr/local/lib/academorix-deploy && sudo chmod 0755 /usr/local/lib/academorix-deploy/academorix-mobile-build-b1a28c66807b
 ```
 
 CHECK, expect `ok root:root 755`:
 
 ```bash
-cd /work/git/academorix.git && git cat-file blob e6f513cc6c6d9706a4088ba0b5afcfd6a8f0fcef | cmp - /usr/local/lib/academorix-deploy/academorix-mobile-build-e6f513cc6c6d && stat -c "ok %U:%G %a" /usr/local/lib/academorix-deploy/academorix-mobile-build-e6f513cc6c6d
+cd /work/git/academorix.git && git cat-file blob b1a28c66807b1359946ed24b170a6f2d3bcfdcb8 | cmp - /usr/local/lib/academorix-deploy/academorix-mobile-build-b1a28c66807b && stat -c "ok %U:%G %a" /usr/local/lib/academorix-deploy/academorix-mobile-build-b1a28c66807b
 ```
 
 **Step 2. Switch the symlinks to that version**
@@ -717,14 +719,14 @@ cd /work/git/academorix.git && git cat-file blob e6f513cc6c6d9706a4088ba0b5afcfd
 Paste:
 
 ```bash
-cd /usr/local/lib/academorix-deploy && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build-e6f513cc6c6d /usr/local/lib/academorix-deploy/academorix-mobile-build
+cd /usr/local/lib/academorix-deploy && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build-b1a28c66807b /usr/local/lib/academorix-deploy/academorix-mobile-build
 ```
 
 ```bash
 cd /usr/local/bin && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build /usr/local/bin/academorix-mobile-build
 ```
 
-CHECK, expect `/usr/local/lib/academorix-deploy/academorix-mobile-build-e6f513cc6c6d`:
+CHECK, expect `/usr/local/lib/academorix-deploy/academorix-mobile-build-b1a28c66807b`:
 
 ```bash
 cd /usr/local/bin && readlink -f /usr/local/bin/academorix-mobile-build
@@ -928,9 +930,15 @@ cd /tmp && cat /proc/sys/kernel/core_pattern
 
 **Step 11. Readiness, nothing built**
 
-This is the last step and its own CHECK: it proves the arguments, core dumps, every tool and folder, eas-cli against the lockfile, and runs the same frozen offline install a build runs (offline, from the shared store, a minute or two). It reads no token and builds nothing. If the install fails, the output ends with `pnpm install (frozen, offline) failed; nothing was built`: send it to the CTO.
+This is the last step and its own CHECK: it proves the arguments, core dumps, every tool and folder, eas-cli against
+the lockfile, runs the same frozen offline install a build runs (offline, from the shared store, a minute or two),
+and then reads `EXPO_TOKEN` into memory to prove it is present and non-empty in Infisical `prod` `/box/deploy`, drops
+it at once and prints only its name. It builds nothing. If the install fails, the output ends with
+`pnpm install (frozen, offline) failed; nothing was built` (no token is read then); if the token is missing or empty,
+it ends with `EXPO_TOKEN is missing or empty in Infisical prod:/box/deploy; nothing was built` (or another line naming
+`EXPO_TOKEN`). In either case send the output to the CTO.
 
-CHECK, expect the last three lines: `academorix-mobile-build: eas-cli 27.11.0: installed tree matches the committed lockfile (sha256 75a69343f52246e0045cad4d3e9a6484953b6af964f76a9f057cf50c3753b4a6)`, `academorix-mobile-build: install: @academorix/mobile installed frozen and offline from the store, scripts off, as a build installs it` and `academorix-mobile-build: ready: tools, folders, the store and the install are in place; EXPO_TOKEN was not read (a build reads it and stops if it is missing); nothing was built`:
+CHECK, expect the last three lines: `academorix-mobile-build: eas-cli 27.11.0: installed tree matches the committed lockfile (sha256 75a69343f52246e0045cad4d3e9a6484953b6af964f76a9f057cf50c3753b4a6)`, `academorix-mobile-build: install: @academorix/mobile installed frozen and offline from the store, scripts off, as a build installs it` and `academorix-mobile-build: ready: EXPO_TOKEN is present and non-empty in Infisical prod:/box/deploy (held in memory for the check, then dropped; never printed); tools, folders, the store and the install are in place; nothing was built`:
 
 ```bash
 cd /tmp && sudo -u academorix-deploy /usr/local/bin/academorix-mobile-build fbb0958792 android production --check

@@ -15,14 +15,17 @@
 #                              27.11.0 and matches the lockfile committed on the hub's development or main, which in turn
 #                              has the sha256 this tool pins), then step 3 exactly as a build runs it (the export and the
 #                              same frozen, offline, scripts-off install with the same flags, in this run's folders,
-#                              removed at the end); a failed install fails --check. It needs no token and reads none:
-#                              no Infisical call, no eas, nothing built (a build reads EXPO_TOKEN and fails closed, T11)
+#                              removed at the end; a failed install fails --check and no token is read), then step 4
+#                              alone: EXPO_TOKEN is read from Infisical into memory to prove it is present and non-empty
+#                              and dropped at once (never printed, logged or written; only its name is shown); a missing,
+#                              empty or malformed one fails --check (T11); no eas, nothing built
 #
 # Steps: 1. check the arguments against the hub (no network); 2. preflight: core dumps (T6), tools, folders, free
 # inodes; 3. a fresh `git archive` of <sha> under /work/tmp/mobile-build/<sha>-<platform>-<profile>/ and a frozen,
-# offline, scripts-off install from the hard-link store (T15; --check stops here); 4. EXPO_TOKEN from Infisical (project of the box identity, environment
-# prod, folder /box/deploy); 5. `eas build --no-wait --json`, then `eas build:view` with backoff until FINISHED, ERRORED
-# or CANCELED (or the timeout); 6. the token is dropped; 7. the artifact is downloaded to
+# offline, scripts-off install from the hard-link store (T15); 4. EXPO_TOKEN from Infisical (project of the box
+# identity, environment prod, folder /box/deploy; --check proves it is there, drops it and stops here); 5. `eas build
+# --no-wait --json`, then `eas build:view` with backoff until FINISHED, ERRORED or CANCELED (or the timeout); 6. the
+# token is dropped; 7. the artifact is downloaded to
 # /work/state/idris-box/artifacts/<sha>-<platform>-<profile>-<buildId>.<aab|apk|ipa>; 8. for an .aab, bundletool
 # `dump manifest` (jar pinned by version and sha256) gives the proof, written next to the artifact as .proof.json and
 # .proof.txt; 9. the export is removed. One line per step goes to /work/state/idris-box/logs/mobile-build/.
@@ -49,14 +52,15 @@
 #      So the preflight refuses such a pattern (and an unreadable one) before any Infisical call, also for --check,
 #      printing the owner step that turns apport off, and read_expo_token checks again just before the read.
 #   T7 git tree: the export is a `git archive` outside the hub; nothing is written to the hub.
-#   T8 lifetime: read just before `eas build`, unset after the last eas call and on every exit path.
+#   T8 lifetime: read just before `eas build`, unset after the last eas call and on every exit path. --check reads it
+#      only after the install has passed, keeps it for the presence check alone and unsets it before printing anything.
 #   T9 injection: arguments are checked against strict patterns before use, the commit must be on the hub's
 #      development or main (so only reviewed config code runs beside the token), the profile against eas.json, the
 #      build id against the UUID shape, the artifact URL against https://*.expo.dev; every expansion is quoted.
 #   T10 copy guard: every folder this tool creates or removes is checked first (set, absolute, not /, $HOME or /work,
 #      no symlink, exactly <work root>/<full sha>-<platform>-<profile>[.run]).
 #   T11 fail closed: no identity, a refused login, a missing or empty EXPO_TOKEN all stop before eas runs, naming
-#      the secret only.
+#      the secret only; --check fails the same way, so owner step 11 proves the token is there.
 #   T12 no secret file on the box (CTO ruling) and no change to /usr/local or /etc: installing is an owner step.
 #   T13 tracing and environment: xtrace and verbose are switched off before anything runs; NODE_OPTIONS,
 #      NODE_PATH, BASH_ENV and ENV are unset; eas gets no stdin and not the lock's file descriptor.
@@ -80,14 +84,14 @@
 #      --offline and --ignore-scripts stay. pnpm (12.16.1, from packageManager) otherwise checks every lockfile entry
 #      against its minimum-release-age default before installing, which needs full registry metadata; the run's fresh
 #      HOME cache has none offline, so the first real run (fbb0958792, 30 Nov) stopped at the install with
-#      ERR_PNPM_NO_OFFLINE_META (nothing built, the token never read). Switching the check off here keeps the policy:
-#      (a) the commit must be on the hub's development or main (T9), and CI's ONLINE install of every commit pushed to
-#      those branches runs it: .github/workflows/ci.yml (on push: main, development; line 41) job verify calls
-#      ./.github/actions/setup at ci.yml:74, whose pnpm/action-setup at .github/actions/setup/action.yml:22 takes pnpm
-#      from package.json packageManager and whose `pnpm install --frozen-lockfile` at action.yml:148 runs online, with
-#      the exceptions the repository allows in pnpm-workspace.yaml (minimumReleaseAgeExclude); (b) the lockfile's
-#      integrity hashes still pin every tarball (pnpm takes each package from the store by that hash; offline, nothing
-#      the lockfile does not name can arrive). --check runs this same install, so a failing install shows up there.
+#      ERR_PNPM_NO_OFFLINE_META (nothing built, the token never read). Why switching the check off here is accepted:
+#      the commit must be on development or main; CI ran online installs on those branches' merge commits; an
+#      intermediate commit may not have had its own run; the lockfile hash pins still hold. (T9 enforces the branch
+#      rule. The online install is `pnpm install --frozen-lockfile` at .github/actions/setup/action.yml:148, with pnpm
+#      from packageManager through pnpm/action-setup at action.yml:22, called by job verify at
+#      .github/workflows/ci.yml:74 on push to main and development, ci.yml:41. The hash pins: pnpm takes each package
+#      from the store by its lockfile integrity hash, and offline nothing the lockfile does not name can arrive.)
+#      --check runs this same install, so a failing install shows up there.
 #
 # Owner steps (once):
 #   1. expo.dev, account academorix: robot user "box1-eas" with the Developer role, and its token (done 29 Nov).
@@ -729,12 +733,16 @@ if ! (cd -- "$export_dir" && umask 0002 && HOME="$run_dir/home" XDG_CACHE_HOME="
 fi
 
 if [ -n "$check_only" ]; then
-  # --check ends here: the same install as a build passed. It needs no token and reads none (no Infisical call);
-  # nothing goes to EAS. The export and the run folder are removed by cleanup at exit.
-  log "CHECK ready sha=$full_sha platform=$platform profile=$profile install=ok eas_cli=$EAS_CLI_VERSION lock_sha256=$eas_lock_sha secret=not-read"
+  # --check: the same install as a build passed; now step 4 alone. The secret is read into memory to prove it is
+  # present and non-empty (read_expo_token fails closed on a missing, empty or malformed value, T11), then dropped
+  # before anything is printed or logged: only its name is shown. Nothing goes to EAS; cleanup removes the folders.
+  read_expo_token
+  expo_token=""
+  unset expo_token
+  log "CHECK ready sha=$full_sha platform=$platform profile=$profile install=ok eas_cli=$EAS_CLI_VERSION lock_sha256=$eas_lock_sha secret=$SECRET_NAME present"
   say "eas-cli $EAS_CLI_VERSION: installed tree matches the committed lockfile (sha256 $eas_lock_sha)"
   say "install: @academorix/mobile installed frozen and offline from the store, scripts off, as a build installs it"
-  say "ready: tools, folders, the store and the install are in place; $SECRET_NAME was not read (a build reads it and stops if it is missing); nothing was built"
+  say "ready: $SECRET_NAME is present and non-empty in Infisical $INF_ENV:$INF_PATH (held in memory for the check, then dropped; never printed); tools, folders, the store and the install are in place; nothing was built"
   exit 0
 fi
 

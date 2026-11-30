@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1y1c6wh";
+export const SETTINGS_REGISTRY_FINGERPRINT = "yp66a8";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -380,6 +380,8 @@ export type SettingKey =
   | "skills.clips.retentionDays"
   | "skills.leaderboard.showNames"
   | "staff.officialPhoto.missing"
+  | "staff.photo.noticeAcknowledged"
+  | "staff.photo.requireAcknowledgement"
   | "stories.autoPublishScoreCards"
   | "studio.eventMaps.purge.enabled"
   | "studio.eventMaps.retentionMonths"
@@ -807,6 +809,8 @@ export interface SettingValues {
   "skills.clips.retentionDays": number;
   "skills.leaderboard.showNames": boolean;
   "staff.officialPhoto.missing": "warn" | "block";
+  "staff.photo.noticeAcknowledged": string;
+  "staff.photo.requireAcknowledgement": boolean;
   "stories.autoPublishScoreCards": boolean;
   "studio.eventMaps.purge.enabled": boolean;
   "studio.eventMaps.retentionMonths": number;
@@ -9212,6 +9216,46 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       }
     ]
   }),
+  "staff.photo.noticeAcknowledged": /* @__PURE__ */ formMeta("staff.photo.noticeAcknowledged", {
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "user"
+    ],
+    "keywords": [
+      "staff",
+      "photo",
+      "notice",
+      "acknowledge",
+      "2026-11-26"
+    ],
+    "page": "general",
+    "group": "staffPhotos",
+    "order": 3,
+    "customPage": "users-access",
+    "perTenantUser": true
+  }),
+  "staff.photo.requireAcknowledgement": /* @__PURE__ */ formMeta("staff.photo.requireAcknowledgement", {
+    "module": "tenancy",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "staff",
+      "photo",
+      "official photo",
+      "notice",
+      "acknowledge",
+      "families"
+    ],
+    "page": "general",
+    "group": "staffPhotos",
+    "order": 2,
+    "customPage": "users-access"
+  }),
   "stories.autoPublishScoreCards": /* @__PURE__ */ formMeta("stories.autoPublishScoreCards", {
     "module": "assistant",
     "type": "boolean",
@@ -11395,6 +11439,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.skills.leaderboard.showNames.description",
   "setting.staff.officialPhoto.missing",
   "setting.staff.officialPhoto.missing.description",
+  "setting.staff.photo.noticeAcknowledged",
+  "setting.staff.photo.noticeAcknowledged.description",
+  "setting.staff.photo.requireAcknowledgement",
+  "setting.staff.photo.requireAcknowledgement.description",
   "setting.stories.autoPublishScoreCards",
   "setting.stories.autoPublishScoreCards.description",
   "setting.studio.eventMaps.purge.enabled",

@@ -288,6 +288,54 @@ Academorix — the operating system for sports academies. Privacy https://academ
 }
 `;
 
+exports[`account-change email > ownership_owners_changed in ar (snapshot) 1`] = `
+{
+  "subject": "تغيّر مالكو أكاديمية يملكها حسابك",
+  "text": "الأمان
+
+
+تغيّر مالكو أكاديمية يملكها حسابك
+
+مرحباً Reem،
+
+إن كنت أنت، فلا داعي لأي إجراء. وإن لم تكن أنت، فأمّن حسابك الآن من الرابط أدناه.
+
+الوقت3 Oct 2026, 09:14 UTCالجهازChrome على macOSالمكانUnited Arab Emirates
+
+مراجعة إعدادات الأمان https://console.academorix.com/me/security
+
+لم أكن أنا https://auth.academorix.com/forgot-password — ابدأ الاستعادة لتأمين حسابك وتسجيل الخروج من كل الجلسات.
+
+تُرسَل تنبيهات الأمان دائماً لتعرف متى يتغيّر حسابك.
+
+Academorix — نظام تشغيل الأكاديميات الرياضية. الخصوصية https://academorix.com/ar/legal/privacy",
+}
+`;
+
+exports[`account-change email > ownership_owners_changed in en (snapshot) 1`] = `
+{
+  "subject": "The owners of an academy your account owns were changed",
+  "text": "Security
+
+
+The owners of an academy your account owns were changed
+
+Hi Reem,
+
+If this was you, there's nothing to do. If it wasn't, secure your account now with the link below.
+
+When3 Oct 2026, 09:14 UTCDeviceChrome on macOSPlaceUnited Arab Emirates
+
+Review your security settings https://console.academorix.com/me/security
+
+This wasn't me https://auth.academorix.com/forgot-password — start recovery to secure your account and sign out every session.
+
+Security alerts are always sent so you know when your account changes.
+
+Academorix — the operating system for sports academies. Privacy https://academorix.com/legal/privacy",
+}
+`;
+
 exports[`account-change email > ownership_received in ar (snapshot) 1`] = `
 {
   "subject": "أصبح حسابك مالكاً لأكاديمية أو مؤسسة",
@@ -319,6 +367,54 @@ exports[`account-change email > ownership_received in en (snapshot) 1`] = `
 
 
 Your account became the owner of an academy or organization
+
+Hi Reem,
+
+If this was you, there's nothing to do. If it wasn't, secure your account now with the link below.
+
+When3 Oct 2026, 09:14 UTCDeviceChrome on macOSPlaceUnited Arab Emirates
+
+Review your security settings https://console.academorix.com/me/security
+
+This wasn't me https://auth.academorix.com/forgot-password — start recovery to secure your account and sign out every session.
+
+Security alerts are always sent so you know when your account changes.
+
+Academorix — the operating system for sports academies. Privacy https://academorix.com/legal/privacy",
+}
+`;
+
+exports[`account-change email > ownership_removed in ar (snapshot) 1`] = `
+{
+  "subject": "لم يعد حسابك مالكاً لأكاديمية",
+  "text": "الأمان
+
+
+لم يعد حسابك مالكاً لأكاديمية
+
+مرحباً Reem،
+
+إن كنت أنت، فلا داعي لأي إجراء. وإن لم تكن أنت، فأمّن حسابك الآن من الرابط أدناه.
+
+الوقت3 Oct 2026, 09:14 UTCالجهازChrome على macOSالمكانUnited Arab Emirates
+
+مراجعة إعدادات الأمان https://console.academorix.com/me/security
+
+لم أكن أنا https://auth.academorix.com/forgot-password — ابدأ الاستعادة لتأمين حسابك وتسجيل الخروج من كل الجلسات.
+
+تُرسَل تنبيهات الأمان دائماً لتعرف متى يتغيّر حسابك.
+
+Academorix — نظام تشغيل الأكاديميات الرياضية. الخصوصية https://academorix.com/ar/legal/privacy",
+}
+`;
+
+exports[`account-change email > ownership_removed in en (snapshot) 1`] = `
+{
+  "subject": "Your account is no longer an owner of an academy",
+  "text": "Security
+
+
+Your account is no longer an owner of an academy
 
 Hi Reem,
 

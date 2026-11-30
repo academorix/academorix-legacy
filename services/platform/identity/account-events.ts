@@ -209,6 +209,27 @@ export const ACCOUNT_EVENTS = {
     by: { security: "dispatcher", audit: "caller" },
     wiredIn: ["ownership-change.ts"],
   },
+  // ACA-2774: an owner grant given or removed on iam's ordinary grant paths (api.ts, through
+  // ownership-change.ts): the person whose owner role was taken away, and every other owner of the
+  // academy when its owners change. iam writes the grant.given / grant.revoked audit line.
+  "ownership.removed": {
+    email: change("ownership_removed"),
+    push: true,
+    security: "ownership.removed",
+    audit: "grant.revoked",
+    trail: false,
+    by: { security: "dispatcher", audit: "caller" },
+    wiredIn: ["ownership-change.ts"],
+  },
+  "ownership.owners_changed": {
+    email: change("ownership_owners_changed"),
+    push: true,
+    security: "ownership.owners_changed",
+    audit: null,
+    trail: false,
+    by: { security: "dispatcher", audit: "caller" },
+    wiredIn: ["ownership-change.ts"],
+  },
 } as const satisfies Record<string, AccountEventSpec>;
 
 export type AccountEventKey = keyof typeof ACCOUNT_EVENTS;

@@ -30,6 +30,9 @@ export const ACCOUNT_CHANGES = [
   "ownership_offered",
   "ownership_handed_over",
   "ownership_received",
+  // ACA-2774: an owner role taken from the account, or the owners of an academy it owns changed
+  "ownership_removed",
+  "ownership_owners_changed",
 ] as const;
 export type AccountChange = (typeof ACCOUNT_CHANGES)[number];
 
@@ -103,6 +106,8 @@ const table: FullCopy<Words> = {
       ownership_handed_over:
         "Your account handed ownership of an academy or organization to someone else",
       ownership_received: "Your account became the owner of an academy or organization",
+      ownership_removed: "Your account is no longer an owner of an academy",
+      ownership_owners_changed: "The owners of an academy your account owns were changed",
     },
     preview: (line) => `${line} just now.`,
     eyebrow: "Security",
@@ -140,6 +145,8 @@ const table: FullCopy<Words> = {
       ownership_offered: "عرض حسابك ملكية أكاديمية أو مؤسسة على شخص آخر",
       ownership_handed_over: "سلّم حسابك ملكية أكاديمية أو مؤسسة إلى شخص آخر",
       ownership_received: "أصبح حسابك مالكاً لأكاديمية أو مؤسسة",
+      ownership_removed: "لم يعد حسابك مالكاً لأكاديمية",
+      ownership_owners_changed: "تغيّر مالكو أكاديمية يملكها حسابك",
     },
     preview: (line) => `${line} قبل قليل.`,
     eyebrow: "الأمان",
@@ -179,6 +186,9 @@ const table: FullCopy<Words> = {
       ownership_handed_over:
         "С вашей учётной записи владение академией или организацией передано другому человеку",
       ownership_received: "Ваша учётная запись стала владельцем академии или организации",
+      ownership_removed: "Ваша учётная запись больше не является владельцем академии",
+      ownership_owners_changed:
+        "Изменён состав владельцев академии, которой владеет ваша учётная запись",
     },
     preview: (line) => `${line} — только что.`,
     eyebrow: "Безопасность",
@@ -217,6 +227,8 @@ const table: FullCopy<Words> = {
       ownership_offered: "आपके खाते से किसी और को एक अकादमी या संगठन का स्वामित्व सौंपने की पेशकश की गई",
       ownership_handed_over: "आपके खाते से एक अकादमी या संगठन का स्वामित्व किसी और को सौंप दिया गया",
       ownership_received: "आपका खाता एक अकादमी या संगठन का स्वामी बन गया",
+      ownership_removed: "आपका खाता अब एक अकादमी का स्वामी नहीं है",
+      ownership_owners_changed: "आपके खाते के स्वामित्व वाली एक अकादमी के स्वामी बदल दिए गए",
     },
     preview: (line) => `${line} — अभी-अभी।`,
     eyebrow: "सुरक्षा",
@@ -255,6 +267,8 @@ const table: FullCopy<Words> = {
       ownership_handed_over:
         "آپ کے اکاؤنٹ سے ایک اکیڈمی یا تنظیم کی ملکیت کسی اور کو منتقل کر دی گئی",
       ownership_received: "آپ کا اکاؤنٹ ایک اکیڈمی یا تنظیم کا مالک بن گیا",
+      ownership_removed: "آپ کا اکاؤنٹ اب ایک اکیڈمی کا مالک نہیں ہے",
+      ownership_owners_changed: "آپ کے اکاؤنٹ کی ملکیت والی ایک اکیڈمی کے مالکان تبدیل کر دیے گئے",
     },
     preview: (line) => `${line} — ابھی ابھی۔`,
     eyebrow: "سیکیورٹی",
@@ -294,6 +308,8 @@ const table: FullCopy<Words> = {
       ownership_handed_over:
         "আপনার অ্যাকাউন্ট থেকে একটি একাডেমি বা প্রতিষ্ঠানের মালিকানা অন্য কাউকে হস্তান্তর করা হয়েছে",
       ownership_received: "আপনার অ্যাকাউন্ট একটি একাডেমি বা প্রতিষ্ঠানের মালিক হয়েছে",
+      ownership_removed: "আপনার অ্যাকাউন্ট আর একটি একাডেমির মালিক নয়",
+      ownership_owners_changed: "আপনার অ্যাকাউন্টের মালিকানাধীন একটি একাডেমির মালিক পরিবর্তন করা হয়েছে",
     },
     preview: (line) => `${line} — এইমাত্র।`,
     eyebrow: "নিরাপত্তা",
@@ -333,6 +349,8 @@ const table: FullCopy<Words> = {
       ownership_handed_over:
         "നിങ്ങളുടെ അക്കൗണ്ടിൽനിന്ന് ഒരു അക്കാദമിയുടെയോ സ്ഥാപനത്തിന്റെയോ ഉടമസ്ഥാവകാശം മറ്റൊരാൾക്ക് കൈമാറി",
       ownership_received: "നിങ്ങളുടെ അക്കൗണ്ട് ഒരു അക്കാദമിയുടെയോ സ്ഥാപനത്തിന്റെയോ ഉടമയായി",
+      ownership_removed: "നിങ്ങളുടെ അക്കൗണ്ട് ഇനി ഒരു അക്കാദമിയുടെ ഉടമയല്ല",
+      ownership_owners_changed: "നിങ്ങളുടെ അക്കൗണ്ട് ഉടമയായ ഒരു അക്കാദമിയുടെ ഉടമകളെ മാറ്റി",
     },
     preview: (line) => `${line} — ഇപ്പോൾ.`,
     eyebrow: "സുരക്ഷ",
@@ -372,6 +390,9 @@ const table: FullCopy<Words> = {
       ownership_handed_over:
         "Mula sa iyong account, naipasa sa ibang tao ang pagmamay-ari ng isang academy o organisasyon",
       ownership_received: "Naging may-ari ng isang academy o organisasyon ang iyong account",
+      ownership_removed: "Hindi na may-ari ng isang academy ang iyong account",
+      ownership_owners_changed:
+        "Binago ang mga may-ari ng isang academy na pag-aari ng iyong account",
     },
     preview: (line) => `${line} ngayon lang.`,
     eyebrow: "Seguridad",
@@ -411,6 +432,8 @@ const table: FullCopy<Words> = {
       ownership_offered: "از حساب شما مالکیت یک آکادمی یا سازمان به شخص دیگری پیشنهاد شد",
       ownership_handed_over: "از حساب شما مالکیت یک آکادمی یا سازمان به شخص دیگری واگذار شد",
       ownership_received: "حساب شما مالک یک آکادمی یا سازمان شد",
+      ownership_removed: "حساب شما دیگر مالک یک آکادمی نیست",
+      ownership_owners_changed: "مالکان آکادمی‌ای که حساب شما مالک آن است تغییر کردند",
     },
     preview: (line) => `${line} — همین حالا.`,
     eyebrow: "امنیت",
@@ -448,6 +471,8 @@ const table: FullCopy<Words> = {
       ownership_offered: "你的账户向他人提出转让一个学院或组织的所有权",
       ownership_handed_over: "你的账户已将一个学院或组织的所有权转让给他人",
       ownership_received: "你的账户已成为一个学院或组织的所有者",
+      ownership_removed: "你的账户已不再是一个学院的所有者",
+      ownership_owners_changed: "你的账户所拥有的一个学院的所有者已变更",
     },
     preview: (line) => `刚刚，${line}。`,
     eyebrow: "安全",
@@ -487,6 +512,9 @@ const table: FullCopy<Words> = {
         "Votre compte a transféré la propriété d'une académie ou d'une organisation à quelqu'un d'autre",
       ownership_received:
         "Votre compte est devenu propriétaire d'une académie ou d'une organisation",
+      ownership_removed: "Votre compte n'est plus propriétaire d'une académie",
+      ownership_owners_changed:
+        "Les propriétaires d'une académie dont votre compte est propriétaire ont changé",
     },
     preview: (line) => `${line} à l’instant.`,
     eyebrow: "Sécurité",
@@ -528,6 +556,9 @@ const table: FullCopy<Words> = {
       ownership_handed_over:
         "Desde tu cuenta se transfirió la propiedad de una academia u organización a otra persona",
       ownership_received: "Tu cuenta pasó a ser propietaria de una academia u organización",
+      ownership_removed: "Tu cuenta ya no es propietaria de una academia",
+      ownership_owners_changed:
+        "Cambiaron los propietarios de una academia de la que tu cuenta es propietaria",
     },
     preview: (line) => `${line} hace un momento.`,
     eyebrow: "Seguridad",
@@ -567,6 +598,9 @@ const table: FullCopy<Words> = {
       ownership_handed_over:
         "Sua conta transferiu a propriedade de uma academia ou organização para outra pessoa",
       ownership_received: "Sua conta se tornou proprietária de uma academia ou organização",
+      ownership_removed: "Sua conta não é mais proprietária de uma academia",
+      ownership_owners_changed:
+        "Os proprietários de uma academia da qual sua conta é proprietária foram alterados",
     },
     preview: (line) => `${line} agora há pouco.`,
     eyebrow: "Segurança",
@@ -606,6 +640,9 @@ const table: FullCopy<Words> = {
       ownership_handed_over:
         "Über Ihr Konto wurde die Inhaberschaft einer Akademie oder Organisation an jemand anderen übergeben",
       ownership_received: "Ihr Konto ist Inhaber einer Akademie oder Organisation geworden",
+      ownership_removed: "Ihr Konto ist nicht mehr Inhaber einer Akademie",
+      ownership_owners_changed:
+        "Die Inhaber einer Akademie, deren Inhaber Ihr Konto ist, wurden geändert",
     },
     preview: (line) => `${line} – gerade eben.`,
     eyebrow: "Sicherheit",
@@ -647,6 +684,8 @@ const table: FullCopy<Words> = {
       ownership_handed_over:
         "Hesabınızdan bir akademinin veya kuruluşun sahipliği başka birine devredildi",
       ownership_received: "Hesabınız bir akademinin veya kuruluşun sahibi oldu",
+      ownership_removed: "Hesabınız artık bir akademinin sahibi değil",
+      ownership_owners_changed: "Hesabınızın sahibi olduğu bir akademinin sahipleri değiştirildi",
     },
     preview: (line) => `${line} — az önce.`,
     eyebrow: "Güvenlik",

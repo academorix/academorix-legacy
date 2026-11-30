@@ -132,10 +132,14 @@ export const SECURITY_ACTIONS = [
   // counts only (sessions ended / moved, grants, invites and API keys revoked).
   "academy_access.ended",
   // ACA-2774: an ownership transfer on the accounts it touches (ownership-change.ts): offered by this
-  // account, handed over from it, received by it. The transfer's id only.
+  // account, handed over from it, received by it. The transfer's id only. An owner grant given or
+  // removed on the ordinary grant paths: received by, or removed from, this account, or the owners of
+  // an academy it owns changed. The grant's id and the change only.
   "ownership.offered",
   "ownership.handed_over",
   "ownership.received",
+  "ownership.removed",
+  "ownership.owners_changed",
 ] as const;
 export type SecurityAction = (typeof SECURITY_ACTIONS)[number];
 

@@ -35054,6 +35054,7 @@
   "lock.way.email": "Código por e-mail",
   "lock.passkeyNotUsedChoose": "A chave de acesso não foi usada. Tente de novo ou escolha outro método.",
   "lock.passkeyNotHere": "Este navegador não pode usar sua chave de acesso aqui. Escolha outro método.",
+  "lock.noOtherWayOperator": "Nenhum outro método está configurado nesta conta. Peça ajuda a outro operador.",
   "setting.security.idleLock.minutes": "Bloquear a tela após",
   "setting.security.idleLock.minutes.description": "Minutos sem atividade antes de a tela ser bloqueada. Um segundo fator a desbloqueia, sem desconectar ninguém.",
   "error.code.session_locked": "Esta sessão está bloqueada. Desbloqueie para continuar.",

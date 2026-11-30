@@ -35574,6 +35574,7 @@
   "lock.way.email": "Code by email",
   "lock.passkeyNotUsedChoose": "Passkey not used. Try it again or choose another way.",
   "lock.passkeyNotHere": "This browser can't use your passkey here. Choose another way.",
+  "lock.noOtherWayOperator": "No other way is set up on this account. Ask another operator for help.",
   "setting.security.idleLock.minutes": "Lock the screen after",
   "setting.security.idleLock.minutes.description": "Minutes without activity before the screen locks. A second factor unlocks it; nobody is signed out.",
   "error.code.session_locked": "This session is locked. Unlock it to continue.",

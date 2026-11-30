@@ -34276,6 +34276,7 @@
   "lock.way.email": "Code sa email",
   "lock.passkeyNotUsedChoose": "Hindi nagamit ang passkey. Subukan ulit o pumili ng ibang paraan.",
   "lock.passkeyNotHere": "Hindi magagamit ng browser na ito ang passkey mo rito. Pumili ng ibang paraan.",
+  "lock.noOtherWayOperator": "Walang ibang paraang naka-set up sa account na ito. Humingi ng tulong sa ibang operator.",
   "setting.security.idleLock.minutes": "I-lock ang screen pagkalipas ng",
   "setting.security.idleLock.minutes.description": "Ilang minutong walang aktibidad bago mag-lock ang screen. Ina-unlock ito ng pangalawang paraan ng pag-verify; walang masa-sign out.",
   "error.code.session_locked": "Naka-lock ang sesyong ito. I-unlock ito para magpatuloy.",

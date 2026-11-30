@@ -34276,6 +34276,7 @@
   "lock.way.email": "کد از طریق ایمیل",
   "lock.passkeyNotUsedChoose": "گذرکلید استفاده نشد. دوباره امتحان کنید یا روش دیگری انتخاب کنید.",
   "lock.passkeyNotHere": "این مرورگر نمی‌تواند اینجا از گذرکلید شما استفاده کند. روش دیگری انتخاب کنید.",
+  "lock.noOtherWayOperator": "روش دیگری برای این حساب تنظیم نشده است. از اپراتور دیگری کمک بخواهید.",
   "setting.security.idleLock.minutes": "قفل صفحه پس از",
   "setting.security.idleLock.minutes.description": "تعداد دقیقه‌های بی‌فعالیت پیش از قفل شدن صفحه. عامل دوم قفل را باز می‌کند و کسی خارج نمی‌شود.",
   "error.code.session_locked": "این جلسه قفل است. برای ادامه قفل را باز کنید.",

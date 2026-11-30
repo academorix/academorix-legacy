@@ -35574,6 +35574,7 @@
   "lock.way.email": "رمز عبر البريد الإلكتروني",
   "lock.passkeyNotUsedChoose": "لم يُستخدم مفتاح المرور. جرّبه مرة أخرى أو اختر طريقة أخرى.",
   "lock.passkeyNotHere": "لا يمكن لهذا المتصفح استخدام مفتاح المرور هنا. اختر طريقة أخرى.",
+  "lock.noOtherWayOperator": "لا توجد طريقة أخرى مُعدّة لهذا الحساب. اطلب المساعدة من مشغّل آخر.",
   "setting.security.idleLock.minutes": "قفل الشاشة بعد",
   "setting.security.idleLock.minutes.description": "عدد دقائق عدم النشاط قبل أن تُقفل الشاشة. تُفتح بخطوة التحقق الثانية، ولا يُسجَّل خروج أحد.",
   "error.code.session_locked": "هذه الجلسة مقفلة. افتح القفل للمتابعة.",

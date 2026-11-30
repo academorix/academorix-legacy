@@ -38,6 +38,7 @@ export {
 } from "./lock-store";
 export {
   createUnlockFlow,
+  hasFallback,
   isPasskeyNotUsed,
   otherWays,
   unlockNoticeOf,
@@ -46,6 +47,6 @@ export {
   type UnlockFactors,
   type UnlockMode,
 } from "./unlock-flow";
-export { unlockFactorsOf } from "./factors";
+export { unlockFactorsOf, type EmailWay } from "./factors";
 export { useUnlockActions } from "./use-unlock-actions";
 export { getPasskeyAssertion, passkeysUsableHere } from "./webauthn";

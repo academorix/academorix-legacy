@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNod
 
 import {
   createUnlockFlow,
+  hasFallback,
   type UnlockActions,
   type UnlockFactors,
   type UnlockFlow,
@@ -21,8 +22,11 @@ import {
  *     from a press (the primary button in passkey mode, or "Passkey" in the choice).
  *   - "Use another way" is always there. It opens the choice, which NAMES each way ("Passkey",
  *     "Authenticator app", "Backup code", "Code by email"), each with its own icon and its name in
- *     words, never a count. The emailed code is always offered; the server answers whether it may
- *     confirm (its refusal is shown in its own words).
+ *     words, never a count. The console always offers the emailed code and the server answers
+ *     whether it may confirm (its refusal is shown in its own words); Ops offers it only when the
+ *     server's factor answer says so (`factors.emailCode`, never for an operator: ACA-2901 f3).
+ *   - With no way but the passkey (an operator with no authenticator and no backup codes), the
+ *     app's `noOtherWay` line says who can help, never an empty choice.
  *   - A passkey prompt that ends without a passkey returns to the choice with one muted line; a
  *     browser failure that is not a cancel says why in plain words (passkey-failure.ts, ACA-2707).
  *   - `onCantUse` adds "Can't use any of these?" under the choice (Ops: operator recovery, ACA-2707).
@@ -75,6 +79,11 @@ export interface SecondFactorPanelProps {
   focusPrimary?: boolean;
   /** "Can't use any of these?": shown under the choice when given (Ops operator recovery). */
   onCantUse?: () => void;
+  /**
+   * Shown when no way but the passkey is left (Ops: "ask another operator", ACA-2901 f3). The
+   * console always lists the emailed code, so it never needs one.
+   */
+  noOtherWay?: string;
 }
 
 export function SecondFactorPanel({
@@ -85,6 +94,7 @@ export function SecondFactorPanel({
   submitLabel,
   focusPrimary = true,
   onCantUse,
+  noOtherWay,
 }: SecondFactorPanelProps) {
   const { t } = useI18n();
   const done = useRef(onDone);
@@ -101,6 +111,12 @@ export function SecondFactorPanel({
   const [code, setCode] = useState("");
   const ways = flow.ways();
   const choiceId = useId();
+  const noOtherWayLine =
+    noOtherWay && !hasFallback(factors) ? (
+      <p className="text-center text-sm text-muted" role="status">
+        {noOtherWay}
+      </p>
+    ) : null;
 
   const pick = (way: UnlockMode) => {
     setCode("");
@@ -119,23 +135,26 @@ export function SecondFactorPanel({
           </p>
         ) : null}
         <Notice notice={s.notice} />
-        <div aria-labelledby={choiceId} className="flex flex-col gap-2" role="group">
-          {ways.map((way, i) => (
-            <Button
-              key={way}
-              // The first way takes focus, so a keyboard lands on the choice, not behind it.
-              autoFocus={i === 0}
-              className="justify-start"
-              fullWidth
-              isDisabled={s.busy !== null}
-              variant="secondary"
-              onPress={() => pick(way)}
-            >
-              <WayIcon mode={way} />
-              {t(WAY_NAME_KEY[way])}
-            </Button>
-          ))}
-        </div>
+        {ways.length > 0 ? (
+          <div aria-labelledby={choiceId} className="flex flex-col gap-2" role="group">
+            {ways.map((way, i) => (
+              <Button
+                key={way}
+                // The first way takes focus, so a keyboard lands on the choice, not behind it.
+                autoFocus={i === 0}
+                className="justify-start"
+                fullWidth
+                isDisabled={s.busy !== null}
+                variant="secondary"
+                onPress={() => pick(way)}
+              >
+                <WayIcon mode={way} />
+                {t(WAY_NAME_KEY[way])}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+        {noOtherWayLine}
         {onCantUse ? (
           <div className="flex justify-center">
             <Button isDisabled={s.busy !== null} size="sm" variant="ghost" onPress={onCantUse}>
@@ -243,6 +262,7 @@ export function SecondFactorPanel({
         </p>
       ) : null}
 
+      {ways.length > 1 ? null : noOtherWayLine}
       {ways.length > 1 ? (
         <div className="flex justify-center">
           <Button

@@ -19,6 +19,8 @@ import {
   type MySecurityWire,
   type PolicyValues,
 } from "./security-status";
+import { emailCodeBarred, emailStepUpGate } from "./step-up";
+import { emailCodeOffered } from "./step-up-email-rule";
 
 /*
  * The member's own sign-in factors (spec 044 Requirements 6 + 7; L.37).
@@ -113,6 +115,15 @@ export const mySecurity = api(
           now: new Date(Math.max(Date.now(), graceStartedAt?.getTime() ?? 0)),
         }),
         hasPassword: row?.password === true,
+        // The same rule as the step-up endpoints; never for an operator (ACA-2901 f3).
+        emailCode: await emailCodeOffered(
+          {
+            operator: Boolean(a.operator),
+            barred: emailCodeBarred(a),
+            enrolled: factors.totp || factors.passkeys > 0,
+          },
+          () => emailStepUpGate.read(),
+        ),
       };
     }),
 );

@@ -6698,6 +6698,7 @@
   "lock.way.email": "邮件验证码",
   "lock.passkeyNotUsedChoose": "未使用通行密钥。请重试或选择其他方式。",
   "lock.passkeyNotHere": "此浏览器无法在这里使用你的通行密钥。请选择其他方式。",
+  "lock.noOtherWayOperator": "此账户未设置其他方式。请向其他运营人员求助。",
   "setting.security.idleLock.minutes": "闲置多久后锁屏",
   "setting.security.idleLock.minutes.description": "无操作多少分钟后屏幕自动锁定。使用第二重验证即可解锁，不会退出登录。",
   "error.code.session_locked": "此会话已锁定。请解锁后继续。",

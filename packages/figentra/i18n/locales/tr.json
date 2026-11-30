@@ -34276,6 +34276,7 @@
   "lock.way.email": "E-postayla kod",
   "lock.passkeyNotUsedChoose": "Geçiş anahtarı kullanılmadı. Tekrar deneyin veya başka bir yöntem seçin.",
   "lock.passkeyNotHere": "Bu tarayıcı geçiş anahtarınızı burada kullanamıyor. Başka bir yöntem seçin.",
+  "lock.noOtherWayOperator": "Bu hesapta başka bir yöntem ayarlanmamış. Başka bir operatörden yardım isteyin.",
   "setting.security.idleLock.minutes": "Ekranı şu süre sonra kilitle",
   "setting.security.idleLock.minutes.description": "Ekran kilitlenmeden önce etkinlik olmadan geçen dakika. İkinci doğrulama adımı kilidi açar; kimsenin oturumu kapanmaz.",
   "error.code.session_locked": "Bu oturum kilitli. Devam etmek için kilidi açın.",

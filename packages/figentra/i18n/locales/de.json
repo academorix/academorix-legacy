@@ -34276,6 +34276,7 @@
   "lock.way.email": "Code per E-Mail",
   "lock.passkeyNotUsedChoose": "Passkey nicht verwendet. Versuchen Sie es erneut oder wählen Sie eine andere Methode.",
   "lock.passkeyNotHere": "Dieser Browser kann Ihren Passkey hier nicht verwenden. Wählen Sie eine andere Methode.",
+  "lock.noOtherWayOperator": "Für dieses Konto ist keine andere Methode eingerichtet. Bitten Sie einen anderen Betreiber um Hilfe.",
   "setting.security.idleLock.minutes": "Bildschirm sperren nach",
   "setting.security.idleLock.minutes.description": "Minuten ohne Aktivität, bis sich der Bildschirm sperrt. Ein zweiter Faktor entsperrt ihn; niemand wird abgemeldet.",
   "error.code.session_locked": "Diese Sitzung ist gesperrt. Entsperren Sie sie, um fortzufahren.",

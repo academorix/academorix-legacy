@@ -136,7 +136,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Confirm by cost: dialog for irreversible, press-again for cheap discards, inline confirm for leaving dirty, Undo for reversible | [Confirming](#confirming-one-rule) |
 | MUST | Major changes ask for step-up confirmation | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
 | MUST | A locked session shows one lock screen that never prompts by itself; the page behind unmounts | [Lock screen](#lock-screen-console-and-ops) |
-| MUST | Every second step (the lock screen, every "Confirm it's you") offers "Use another way", naming each factor the account has (from the server), the code by email always among them; a passkey ends back on that choice; a failed passkey says why in plain words | [Lock screen](#lock-screen-console-and-ops) |
+| MUST | Every second step (the lock screen, every "Confirm it's you") offers "Use another way", naming each factor the account has (from the server), the code by email always among them on the console (on Ops only when the server's answer allows it, never for an operator); a passkey ends back on that choice; a failed passkey says why in plain words | [Lock screen](#lock-screen-console-and-ops) |
 | MUST | Reversible actions offer Undo in the toast; Undo names what it undoes | [5g.4](#5g4-actions) |
 | SHOULD | A toast with Undo pauses while hovered or focused | [5g.4](#5g4-actions) |
 | MUST | Key caps in menus, tooltips, search and the shortcuts sheet only, never on a button face | [Keyboard keys](#keyboard-keys) |
@@ -1140,14 +1140,19 @@ PIN lock (5f) is a different lock and keeps its own screen.
   press. **"Use another way"** is always there (ACA-2901): it opens the choice, which names each way the
   account has, one button each with its icon and its name in words, never a count ("2 other ways"):
   **Passkey** (when this browser can run one), **Authenticator app**, **Backup code** (only with unused
-  codes, made with either factor, a passkey too; ACA-2707) and, always, **Code by email**. Which factors
-  exist is the server's answer (`GET /identity/me/security`); whether the emailed code may confirm is the
-  server's answer when it is asked for, shown in its own words. A passkey this browser can't run opens on
-  the choice with one line saying so. Switching way, leaving the screen or unmounting aborts an open
-  passkey prompt (`AbortController`); the code field is never disabled while a prompt is open. One shared
-  piece draws it for the console and Ops: `SecondFactorPanel` in `@academorix/web-ui/lock` (the lock
-  screen and every "Confirm it's you"). The sign-in code step (console, realm hosts and Ops, before any
-  session) uses the same naming switch, `OtherWays`, with the ways the sign-in offers (ACA-2707).
+  codes, made with either factor, a passkey too; ACA-2707) and **Code by email**. Which factors exist is
+  the server's answer (`GET /identity/me/security`). The console always lists **Code by email**; whether it
+  may confirm is the server's answer when it is asked for, shown in its own words. Ops lists it only when
+  that same answer's `emailCode` is true, which it never is for an operator (ACA-2901 f3; the server
+  refuses the emailed code to operators), so Ops falls back to the authenticator or a backup code; never
+  decided from a role on the client. With no way but the passkey (an operator with no authenticator and no
+  backup codes) the choice shows one muted line instead of an empty list: "No other way is set up on this
+  account. Ask another operator for help." A passkey this browser can't run opens on the choice with one
+  line saying so. Switching way, leaving the screen or unmounting aborts an open passkey prompt
+  (`AbortController`); the code field is never disabled while a prompt is open. One shared piece draws it
+  for the console and Ops: `SecondFactorPanel` in `@academorix/web-ui/lock` (the lock screen and every
+  "Confirm it's you"). The sign-in code step (console, realm hosts and Ops, before any session) uses the
+  same naming switch, `OtherWays`, with the ways the sign-in offers (ACA-2707).
 - **MUST** A cancelled or timed-out passkey prompt is not an error and never a dead end: it returns to the
   choice with one muted line, "Passkey not used. Try it again or choose another way." (`NotAllowedError`,
   `AbortError` and a timeout all read this way). Other browser failures also return to the choice, with
@@ -4157,6 +4162,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 30 Nov 2026 | Ops never offers "Code by email" (ACA-2901 f3, CTO): Ops lists it only when the server's factor answer (`emailCode`) allows it, never for an operator; the console still always lists it; an operator with no other way sees "Ask another operator for help", never an empty choice ("Lock screen (console and Ops)") |
 | 30 Nov 2026 | Second step (ACA-2901, CTO): never a passkey by itself, "Use another way" on the lock screen and every console and Ops "Confirm it's you" names each factor (Passkey, Authenticator app, Backup code, Code by email, the last always), a passkey that ends returns to the choice; one shared `SecondFactorPanel` ("Lock screen (console and Ops)"); ACA-2707's fallbacks kept on top (a failed passkey in plain words, backup codes beside a passkey, Ops's "Can't use any of these?" under the choice) |
 | 29 Nov 2026 | Base components aligned with ADR 0052 (CTO follow-up, ACA-2857): the console copies the Stackra components it needs, one at a time, each with a `NOTICE` (ADR 0052 decision 3), and never depends on `@stackra/*` (decisions 2 and 4); section 2 "Base components" and section 3 step 2 rewritten, the rules-index rows, the stack table row and the sources-of-truth line agree, and the heading's anchor is now `#base-components-copied-one-at-a-time-console-adr-0052-decision-3`; ADR 0071 stays Proposed and taking Stackra as a dependency (path B) stays the owner's call |
 | 29 Nov 2026 | Owner-approved patterns (ACA-2856 to ACA-2860; one combined change, ACA-2858 carries it, with ACA-2857, ACA-2859 and ACA-2860): the desktop window chrome, with one title bar, tabs, History and the History menu, and Names hidden (section 4); DH-0090's "app tabs after launch" superseded by ACA-2858 (the hub record is outside this repository); Pinned and Recent in the rail, Back and Forward by surface and ⌘K Recent shared with the rail (5g.3); one context menu from the command registry (5g.4 "Context menus"); What's New and App updates (section 5); the toast, page-load and loop rules each gain one written exception (5e, 5g.5, 5g.8, 5g.11). CTO rulings of 29 Nov applied: (1) ⇧⌘N is Move to a new window, "Open schedule in a new window" has no key; (2) the sidebar toggle is ⌘B and `[` outside a field, everywhere; (3) rail items use ⌘ click and the context-menu order, ⌘↵ only in the History popover; (4) History is ⌘Y on macOS and Ctrl+H on Windows and Linux; (5) update thresholds are the latest version and the minimum supported version; (6) the desktop Update required page uses the `onboarding` drawing and writes "87%"; (7) "Clear history" in both places, no ellipsis, no confirmation, with an Undo toast; (8) pins are typed ids `{kind, id}`, never names, up to 12, planned for the ACA-2858 build; (9) the Desktop shell feel title-bar bullet points at Desktop window chrome and the ACA-2858 build rewrites the Tauri mechanism for Electron; (10) context menus are copied under ADR 0052, not a wrap of `@stackra/ui` (ADR 0071 is only Proposed), and the phone uses the platform's own menu; (11) Windows draws its own caption buttons, which are not mirrored in Arabic, and the macOS window buttons never move; (12) Back and Forward stay in every web top bar and History is desktop-only; (13) the rules-index links to 5f use `#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026` |

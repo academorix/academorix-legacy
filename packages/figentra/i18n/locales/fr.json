@@ -35079,6 +35079,7 @@
   "lock.way.email": "Code par e-mail",
   "lock.passkeyNotUsedChoose": "Clé d’accès non utilisée. Réessayez ou choisissez une autre méthode.",
   "lock.passkeyNotHere": "Ce navigateur ne peut pas utiliser votre clé d’accès ici. Choisissez une autre méthode.",
+  "lock.noOtherWayOperator": "Aucune autre méthode n’est configurée sur ce compte. Demandez de l’aide à un autre opérateur.",
   "setting.security.idleLock.minutes": "Verrouiller l’écran après",
   "setting.security.idleLock.minutes.description": "Minutes sans activité avant que l’écran se verrouille. Un second facteur le déverrouille, sans déconnecter personne.",
   "error.code.session_locked": "Cette session est verrouillée. Déverrouillez-la pour continuer.",

@@ -12,13 +12,13 @@
   "services": 45,
   "servicesWithClasses": 9,
   "entities": 399,
-  "fields": 4672,
-  "classed": 815,
+  "fields": 4673,
+  "classed": 816,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 730,
+   "internal": 731,
    "personal": 44,
    "special": 29,
    "secret": 6
@@ -1090,6 +1090,7 @@
     "DeadLetterRow": {
      "table": "inbound_dead_letters",
      "fields": {
+      "autoRepliedAt": "internal",
       "body": "special",
       "channel": "internal",
       "heldAt": "internal",

@@ -231,15 +231,16 @@ jobs:
             apps/mobile/.maestro/timing || true
           node apps/mobile/scripts/first-content-timing.mjs "$OUT/timing"
 
-      # Spec 050 task 9.1 adds the comparer and the reviewed baselines; until then this only notes it.
+      # Spec 050 task 9.1 (ACA-364): each journeys run ($OUT/<locale>/<udid>) is compared with the
+      # reviewed baselines of its device class (iPhone = phone-s, iPad = tablet-l), locale and the
+      # light theme. A device × locale with no baselines yet is noted and skipped; a person records
+      # them on a Mac (apps/mobile/.maestro/journeys/README.md § CI). Diffs land in $OUT/diffs.
       - name: Compare screenshots
         if: always() && (env.SUITE == 'smoke' || env.SUITE == 'full')
         run: |
-          if [ -f apps/mobile/scripts/compare-screenshots.mjs ] && [ -d apps/mobile/.maestro/baselines ]; then
-            node apps/mobile/scripts/compare-screenshots.mjs --screenshots "$OUT" --diffs "$OUT/diffs"
-          else
-            echo "::notice::No screenshot comparer or baselines yet (spec 050 task 9.1); skipped."
-          fi
+          locales=$([ "$SUITE" = "full" ] && echo "en ar" || echo "en")
+          node apps/mobile/scripts/compare-screenshot-runs.mjs --out "$OUT" --locales "$locales" \
+            --phone "$IPHONE_UDID" --tablet "$IPAD_UDID"
 
       - name: Upload reports, screenshots and diffs
         if: always()

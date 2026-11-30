@@ -79,6 +79,17 @@ display name does (edit `NAME:` in the flow).
   while the vault is not wired) are passed with `-e`. Reports, screenshots and diffs are uploaded.
   Suite `account-deletion` runs `../release/account-deletion-staging.yaml` instead (ACA-278: a
   throwaway account on staging is deleted and its sign-in refused; runbook §4c).
+- **Screenshot baselines (spec 050 tasks 9.1–9.2, ACA-364):** the `smoke` and `full` runs compare
+  every journey screenshot (`takeScreenshot: j1-01-home` …) with `../baselines/<device>/<locale>/<theme>/`
+  through `scripts/compare-screenshot-runs.mjs` (iPhone = `phone-s`, iPad = `tablet-l`, light theme;
+  1 % of unmasked pixels, masks in `../baselines/masks.json`). A device × locale with no reviewed
+  baselines yet is noted and skipped, so the first runs stay green. The first baselines (Phone S and
+  Tablet L × `en` / `ar` × light / dark, J1–J6) are recorded by a person on a Mac: run the journeys
+  into `<out>/<locale>/<udid>/` as the workflow does (dark through `scripts/a11y-appearance.sh --device
+  <udid> --dark -- maestro …`), look at every shot, then from `apps/mobile`
+  `node scripts/compare-screenshot-runs.mjs --out <out> --locales "en ar" --phone <udid> --tablet <udid>
+  --theme <light|dark> --update` and commit `../baselines/` in a pull request. `--update` is refused
+  when `CI` is set.
   Suite `device-qa` (ACA-75; runbook §4d) runs these journeys in English on the iPhone, then
   `../device-qa/` with the accessibility audits (XCUITest, Android ATF), the largest text size,
   the Arabic restart check and simulated Face ID; it replaces the device checklist as the gate.

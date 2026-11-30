@@ -10,10 +10,19 @@ import { idempotent, idempotencyActor } from "../../../lib/idempotency";
 import { profileOf } from "../agent/profile";
 import { recordAudit } from "../audit-publish";
 import { idempotencyStore } from "../cache";
+import {
+  academyCeiling,
+  briefConsentOn,
+  liveLinkedChannels,
+  personEligible,
+  recordOwnBriefConsent,
+} from "../consent-channels";
+import { mayGrant } from "../consent-channels-rule";
 import { AssistantBriefRunRow, AssistantBriefScheduleRow } from "../entities";
 import { callerIsMinorAthlete } from "../minors";
 import { getOrm } from "../orm";
 import { aiPermits } from "../permissions";
+import type { AssistantChannel } from "../security/channel-rules";
 import {
   BRIEF_CHANNEL_FLAG,
   BRIEF_EXTRA_CHANNELS,
@@ -42,6 +51,12 @@ import {
  * The member themself only: the academy and the user come from the session, never the body. With
  * `ai.morningBrief` off the brief is `available: false`, switching it on is refused and the runner
  * reads nothing in that academy. Changes are audited with the field names and counts only.
+ *
+ * The brief's switch is also the member's `morning_brief` consent (ACA-2755, threat CN): switching
+ * it on records a yes (only under the academy's ceiling, for a member AI is for); switching it off
+ * or the opt-out link records a no. The runner sends nothing without a current yes, whatever the
+ * schedule says. Each extra channel needs a live, verified link (email too) and passes the channel
+ * gate when the brief goes.
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -58,13 +73,6 @@ async function flagOn(a: Caller, key: string): Promise<boolean> {
     return false;
   }
 }
-
-/**
- * The channels the member has linked to the assistant here. The link store (ACA-2718, channel
- * linking) is not part of this branch, so no member can hold a WhatsApp or Telegram link yet and
- * both answer `not_linked`; email needs no link.
- */
-const NO_LINKS: ReadonlySet<BriefExtraChannel> = new Set();
 
 /** The signed-in member in their session's academy. */
 function member(): Caller {
@@ -90,7 +98,10 @@ async function channelOptionsFor(a: Caller) {
     telegram: false,
   };
   for (const c of BRIEF_EXTRA_CHANNELS) flags[c] = await flagOn(a, BRIEF_CHANNEL_FLAG[c]);
-  return channelAvailability(flags, NO_LINKS);
+  // The member's live links here (ACA-2755's store; ACA-2718 makes them). Unreadable = none.
+  const live = await liveLinkedChannels(a).catch((): Set<AssistantChannel> => new Set());
+  const linked = new Set(BRIEF_EXTRA_CHANNELS.filter((c) => live.has(c)));
+  return channelAvailability(flags, linked);
 }
 
 export interface BriefChannelOptionWire {
@@ -125,9 +136,11 @@ async function viewFor(a: Caller): Promise<MorningBriefWire> {
   const row = await withTenant(await getOrm(), a, (em) =>
     em.findOne(AssistantBriefScheduleRow, { userId: a.userID }),
   );
+  // On = a schedule AND the member's current yes (a no from the channel switches stops it too).
+  const consented = row ? await briefConsentOn(a.tenantID, a.userID) : false;
   return {
     available: await briefAvailableFor(a),
-    optedIn: !!row,
+    optedIn: !!row && consented,
     time: row ? formatBriefTime(row.localMinutes) : null,
     timeZone: row?.timeZone ?? null,
     channels: row ? [...row.channels] : [],
@@ -154,22 +167,29 @@ interface SetMorningBriefRequest {
   locale?: string | null;
 }
 
-/** Turn a member's brief off in their academy; true when there was one. */
+/**
+ * Turn a member's brief off in their academy: the schedule goes and a no is recorded (the
+ * member's own press, signed in). True when anything changed.
+ */
 export async function stopBriefFor(a: Caller, source: "settings" | "link"): Promise<boolean> {
-  const removed = await withTenant(await getOrm(), a, (em) =>
-    em.nativeDelete(AssistantBriefScheduleRow, { userId: a.userID }),
-  );
-  if (removed)
+  const changed = await withTenant(await getOrm(), a, async (em) => {
+    const removed = await em.nativeDelete(AssistantBriefScheduleRow, { userId: a.userID });
+    const withdrawn = await recordOwnBriefConsent(em, a, false, new Date());
+    await em.flush();
+    return removed > 0 || withdrawn;
+  });
+  if (changed)
     await recordAudit(a, a.tenantID, {
       action: "assistant.brief_opted_out",
       scopePath: a.grantedPaths[0]?.split(".")[0] ?? "academy",
       target: { type: "ai_workflow", id: "morning_brief", label: "morning_brief" },
       changes: [
         { field: "optedIn", after: false, class: "internal" },
+        { field: "consent", after: "off", class: "internal" },
         { field: "source", after: source, class: "internal" },
       ],
     });
-  return removed > 0;
+  return changed;
 }
 
 export const setMorningBrief = api(
@@ -193,6 +213,9 @@ export const setMorningBrief = api(
             return viewFor(a);
           }
           if (!(await briefAvailableFor(a)))
+            throw coded.failedPrecondition("assistant_brief_unavailable", BRIEF_UNAVAILABLE);
+          // A yes only under the academy's ceiling (AI on, ai.morningBrief), for a member AI is for.
+          if (mayGrant(await academyCeiling(a), "morning_brief", await personEligible(a)) !== null)
             throw coded.failedPrecondition("assistant_brief_unavailable", BRIEF_UNAVAILABLE);
           const parsed = parseBriefSchedule({
             time: req.time,
@@ -232,6 +255,8 @@ export const setMorningBrief = api(
                 createdAt: now,
                 ...fields,
               });
+            // The member's yes for the brief, in the same transaction as the schedule.
+            await recordOwnBriefConsent(em, a, true, now);
             await em.flush();
             return !row;
           });
@@ -241,6 +266,7 @@ export const setMorningBrief = api(
             target: { type: "ai_workflow", id: "morning_brief", label: "morning_brief" },
             changes: [
               { field: "time", after: formatBriefTime(s.minutes), class: "internal" },
+              { field: "consent", after: "on", class: "internal" },
               { field: "channels", after: s.channels.join(",") || "in_app", class: "internal" },
               { field: "locale", after: s.locale, class: "internal" },
             ],

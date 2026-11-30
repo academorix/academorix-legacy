@@ -12,6 +12,7 @@ import { authAs } from "../../../lib/synthetic-auth";
 import { profileOf } from "../agent/profile";
 import { systemPrompt } from "../capabilities";
 import { checkDraft } from "../checks";
+import { briefConsentOn, channelDelivery } from "../consent-channels";
 import { saveDraft } from "../drafts";
 import { AssistantBriefRunRow, AssistantBriefScheduleRow } from "../entities";
 import { callerIsMinorAthlete } from "../minors";
@@ -21,10 +22,10 @@ import { retentionWindowDays } from "../retention-window";
 import { readBriefFacts } from "./facts";
 import {
   BRIEF_CAPABILITY,
-  BRIEF_CHANNEL_FLAG,
   BRIEF_FLAG,
   BRIEF_MAX_OUTPUT_TOKENS,
   BRIEF_PURPOSE,
+  briefDeliveryChannels,
   briefDue,
   briefGate,
   briefHasContent,
@@ -49,18 +50,24 @@ import {
  *
  *   1. claim the day's run row (unique per academy × member × local date): a second look the same
  *      day finds it taken and sends nothing;
- *   2. the member's real AuthData from identity (`memberAuthData`, purpose `ai.brief.morning`):
+ *   2. the member's current yes for the brief (`morning_brief` consent, ACA-2755): none, or a no
+ *      from the settings card, the opt-out link or the channel switches → skipped before identity
+ *      is asked for anything;
+ *   3. the member's real AuthData from identity (`memberAuthData`, purpose `ai.brief.morning`):
  *      read-only, never written with; a member who left the academy has their schedule removed;
- *   3. still eligible: their role covers something, never an athlete under 18, their AI
+ *   4. still eligible: their role covers something, never an athlete under 18, their AI
  *      permissions allow scheduled briefs, AI on for the academy;
- *   4. the role's facts as the member (facts.ts: counts and consented first names); nothing to say
+ *   5. the role's facts as the member (facts.ts: counts and consented first names); nothing to say
  *      → no model call, nothing sent;
- *   5. one engine call as the member (kill switch, academy switch, cap, redaction, metered in
+ *   6. one engine call as the member (kill switch, academy switch, cap, redaction, metered in
  *      credits as `workflow.morning-brief`), the draft checks and the brief's own (no contact
  *      detail, not over-long): regenerated once, then held (nothing sent);
- *   6. the text kept as the member's AI draft and delivered: the inbox row and an email (when
- *      chosen and `ai.channels.email` is on) end with the brief's own opt-out link; the push says
- *      only that it is ready.
+ *   7. the text kept as the member's AI draft and delivered: the inbox row always; an email only
+ *      when chosen and the channel gate lets it through (`channelDelivery` with `brief: true`:
+ *      the academy's AI switch, `ai.channels.email` and `ai.morningBrief`, the member's live
+ *      email link and their yes for email and for the brief, the children rule, residency, the
+ *      link's call count) with no child withheld. Both end with the brief's own opt-out link; the
+ *      push says only that it is ready.
  *
  * The open review of member AuthData for scheduled jobs (AI addendum risk 7) applies to this
  * runner: the brief stays off in production until that review and the switch-on gates are done.
@@ -155,7 +162,6 @@ export async function runBriefFor(
   tenantId: string,
   schedule: BriefScheduleLike,
   date: string,
-  emailOn: boolean,
 ): Promise<BriefRunOutcome> {
   const runId = await claim(tenantId, schedule.userId, date);
   if (!runId) return { status: "already" };
@@ -164,6 +170,8 @@ export async function runBriefFor(
     return { status: "skipped", reason };
   };
   try {
+    // No current yes for the brief: nothing more is asked or read (ACA-2755).
+    if (!(await briefConsentOn(tenantId, schedule.userId))) return await skip("consent_missing");
     const { authData } = await identity.memberAuthData({
       tenantId,
       userId: schedule.userId,
@@ -187,7 +195,7 @@ export async function runBriefFor(
     });
     if (gate) return await skip(gate);
 
-    const facts = await readBriefFacts(a, sections, date, schedule.timeZone);
+    const { facts, namedAthleteIds } = await readBriefFacts(a, sections, date, schedule.timeZone);
     if (!briefHasContent(facts)) return await skip("nothing_to_say");
 
     const locale = asLocale(schedule.locale);
@@ -232,7 +240,25 @@ export async function runBriefFor(
     const token = newBriefStopToken();
     const stopUrl = briefStopUrl(envConfig().consoleUrl, token);
     if (!stopUrl) throw new Error("no console origin for the brief's opt-out link");
-    const email = emailOn && schedule.channels.includes("email");
+    // Email only through the channel gate, as the member, for the children the text names.
+    let emailGate: { allowed: boolean; withheld: number } | null = null;
+    if (schedule.channels.includes("email")) {
+      try {
+        const g = await channelDelivery(a, "email", {
+          brief: true,
+          athleteIds: namedAthleteIds,
+        });
+        emailGate = { allowed: g.allowed, withheld: g.allowed ? g.athletes.withheld : 0 };
+        if (!g.allowed) warn("ai morning brief email not sent", { reason: g.reason });
+        else if (g.athletes.withheld)
+          warn("ai morning brief email not sent", { reason: "children" });
+      } catch {
+        emailGate = { allowed: false, withheld: 0 };
+        warn("ai morning brief email not sent", { reason: "unreadable" });
+      }
+    }
+    const channels = briefDeliveryChannels(emailGate);
+    const email = channels.includes("email");
     // The token's hash is stored before anything is sent, so every link that goes out works.
     await settle(tenantId, runId, {
       status: "pending",
@@ -254,7 +280,6 @@ export async function runBriefFor(
       },
       { authData: authAs({ tenantID: tenantId, name: SYSTEM }) },
     );
-    const channels: BriefChannel[] = email ? ["in_app", "email"] : ["in_app"];
     await settle(tenantId, runId, {
       status: "sent",
       channels,
@@ -298,7 +323,6 @@ export async function runBriefsAt(now: Date): Promise<BriefSweepResult> {
       // Off (the default): nothing is read and no model is called for this academy.
       if (!schedules.length || !(await academyFlag(tenantId, BRIEF_FLAG))) continue;
       out.academies++;
-      const emailOn = await academyFlag(tenantId, BRIEF_CHANNEL_FLAG.email);
       for (const s of schedules) {
         let clock: { date: string; minutes: number };
         try {
@@ -307,7 +331,7 @@ export async function runBriefsAt(now: Date): Promise<BriefSweepResult> {
           continue; // a zone this runtime no longer knows: nothing is sent, the others go on
         }
         if (!briefDue(s.localMinutes, clock)) continue;
-        const r = await runBriefFor(tenantId, s, clock.date, emailOn);
+        const r = await runBriefFor(tenantId, s, clock.date);
         if (r.status === "sent") out.sent++;
         else if (r.status === "skipped") out.skipped++;
         else if (r.status === "failed") out.failed++;

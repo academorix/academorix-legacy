@@ -42,17 +42,25 @@ async function covered<T>(read: () => Promise<T>): Promise<T | null> {
   }
 }
 
+/** The facts, and the athletes they name (the channel gate's children rule reads them). */
+export interface BriefRead {
+  facts: BriefFacts;
+  /** The ids of the children named by first name in `facts`; never sent anywhere. */
+  namedAthleteIds: string[];
+}
+
 /** One person's brief facts for local day `date` in `tz`, for the sections their role covers. */
 export async function readBriefFacts(
   a: Caller,
   sections: readonly BriefSection[],
   date: string,
   tz: string,
-): Promise<BriefFacts> {
+): Promise<BriefRead> {
   const opts = { authData: a };
   const { from, to } = localDayBounds(date, tz);
   const want = new Set(sections);
   const raw: BriefFacts = { date };
+  const namedAthleteIds: string[] = [];
 
   if (want.has("unpaid_invoices")) {
     const r = await covered(() => commerce.adminInvoices({}, opts));
@@ -111,6 +119,7 @@ export async function readBriefFacts(
       const split = briefChildren(kids, allowed);
       const children: NonNullable<BriefFacts["children"]> = [];
       for (const { child, firstName } of split.named) {
+        namedAthleteIds.push(child.id);
         const ev = await covered(() =>
           scheduling.events(
             { from: from.toISOString(), to: to.toISOString(), view: "family", athleteId: child.id },
@@ -137,5 +146,5 @@ export async function readBriefFacts(
     if (r) raw.mySessionsToday = daySessionsOf(r.items, tz);
   }
 
-  return briefFacts(raw);
+  return { facts: briefFacts(raw), namedAthleteIds };
 }

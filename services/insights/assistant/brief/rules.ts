@@ -54,10 +54,17 @@ export const BRIEF_CHANNEL_FLAG: Readonly<Record<BriefExtraChannel, string>> = {
 };
 
 /**
- * The channels that need a link between the person and the assistant's account on that service
- * (ACA-2718). Without a live link nothing can be addressed there, so choosing one is refused.
+ * Every extra channel needs a live, verified link between the person and the assistant on that
+ * service (ACA-2755 `channelGate`; links are made by ACA-2718): email too, so a brief never goes
+ * to an address the person didn't prove to the assistant. Without one, choosing it is refused.
  */
-export const LINKED_CHANNELS: readonly BriefExtraChannel[] = ["whatsapp", "telegram"];
+export const LINKED_CHANNELS: readonly BriefExtraChannel[] = ["email", "whatsapp", "telegram"];
+
+/**
+ * The extra channels this build can carry a brief on. WhatsApp and Telegram wait for their
+ * adapters (ACA-2735, ACA-2737): until then a link there doesn't make them available.
+ */
+export const BRIEF_SENDABLE_CHANNELS: readonly BriefExtraChannel[] = ["email"];
 
 export type BriefLocale = "en" | "ar" | "ru";
 export const BRIEF_LOCALES: readonly BriefLocale[] = ["en", "ar", "ru"];
@@ -222,12 +229,14 @@ export function parseBriefSchedule(
 export type ChannelUnavailable = "flag_off" | "not_linked";
 
 /**
- * Each extra channel's availability: its academy ceiling must be on, and a linked channel needs
- * the person's live link. `linked` is the set of channels the person has linked here.
+ * Each extra channel's availability: its academy ceiling must be on, the person's live link there,
+ * and a channel this build can send on (`sendable`). `linked` is the set of channels the person
+ * has a live link on here. The consent records are the channel gate's, read when the brief goes.
  */
 export function channelAvailability(
   flags: Readonly<Record<BriefExtraChannel, boolean>>,
   linked: ReadonlySet<BriefExtraChannel>,
+  sendable: readonly BriefExtraChannel[] = BRIEF_SENDABLE_CHANNELS,
 ): Record<BriefExtraChannel, ChannelUnavailable | null> {
   const out: Record<BriefExtraChannel, ChannelUnavailable | null> = {
     email: null,
@@ -236,7 +245,8 @@ export function channelAvailability(
   };
   for (const c of BRIEF_EXTRA_CHANNELS) {
     if (!flags[c]) out[c] = "flag_off";
-    else if (LINKED_CHANNELS.includes(c) && !linked.has(c)) out[c] = "not_linked";
+    else if ((LINKED_CHANNELS.includes(c) && !linked.has(c)) || !sendable.includes(c))
+      out[c] = "not_linked";
   }
   return out;
 }
@@ -419,6 +429,7 @@ export function briefHasContent(f: BriefFacts): boolean {
 
 /** Why a run sent nothing (stored on the run row; a word, never text). */
 export type BriefSkipReason =
+  | "consent_missing"
   | "ai_off"
   | "minor"
   | "not_member"
@@ -443,6 +454,17 @@ export function briefGate(o: {
   if (!o.permitted) return "not_permitted";
   if (!o.aiOn) return "ai_off";
   return null;
+}
+
+/**
+ * Where one brief goes: the app's own copy always; email only when the channel gate
+ * (`channelDelivery` with `brief: true`) let it through and withheld no child, because the text
+ * names the children it was written with. `email` null: email was not chosen.
+ */
+export function briefDeliveryChannels(
+  email: { allowed: boolean; withheld: number } | null,
+): BriefChannel[] {
+  return email !== null && email.allowed && email.withheld === 0 ? ["in_app", "email"] : ["in_app"];
 }
 
 /**

@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import {
   BRIEF_CHANNELS,
+  BRIEF_SENDABLE_CHANNELS,
   BRIEF_CHILDREN_MAX,
   BRIEF_COUNT_MAX,
   BRIEF_READ_REPLY,
   BRIEF_STOP_REPLY,
   BRIEF_TEXT_MAX,
   BRIEF_WORDS,
+  LINKED_CHANNELS,
   briefChildren,
+  briefDeliveryChannels,
   briefDue,
   briefFacts,
   briefGate,
@@ -148,17 +151,50 @@ describe("the schedule from a request", () => {
     expect(BRIEF_CHANNELS).not.toContain("apple");
   });
 
-  it("a channel needs its academy ceiling, and WhatsApp / Telegram the person's link", () => {
+  it("a channel needs its academy ceiling and the person's live link, email too", () => {
     const allOn = { email: true, whatsapp: true, telegram: true };
+    expect(LINKED_CHANNELS).toEqual(["email", "whatsapp", "telegram"]);
     expect(channelAvailability(allOn, new Set())).toEqual({
+      email: "not_linked",
+      whatsapp: "not_linked",
+      telegram: "not_linked",
+    });
+    expect(channelAvailability(allOn, new Set(["email"]))).toMatchObject({ email: null });
+    expect(
+      channelAvailability({ email: false, whatsapp: true, telegram: true }, new Set(["email"])),
+    ).toMatchObject({ email: "flag_off" });
+  });
+
+  it("WhatsApp and Telegram stay closed, linked or not, until their adapters can send", () => {
+    const allOn = { email: true, whatsapp: true, telegram: true };
+    expect(BRIEF_SENDABLE_CHANNELS).toEqual(["email"]);
+    expect(channelAvailability(allOn, new Set(["email", "whatsapp", "telegram"]))).toEqual({
       email: null,
       whatsapp: "not_linked",
       telegram: "not_linked",
     });
-    expect(channelAvailability(allOn, new Set(["whatsapp"]))).toMatchObject({ whatsapp: null });
+    // Once an adapter sends (a later build adds it to the sendable list), its link opens it.
+    expect(channelAvailability(allOn, new Set(["telegram"]), ["email", "telegram"])).toEqual({
+      email: "not_linked",
+      whatsapp: "not_linked",
+      telegram: null,
+    });
     expect(
-      channelAvailability({ email: false, whatsapp: false, telegram: true }, new Set(["telegram"])),
+      channelAvailability(
+        { email: false, whatsapp: false, telegram: true },
+        new Set(["telegram"]),
+        ["telegram"],
+      ),
     ).toEqual({ email: "flag_off", whatsapp: "flag_off", telegram: null });
+  });
+});
+
+describe("where one brief goes", () => {
+  it("the app always; email only through the channel gate and with no child withheld", () => {
+    expect(briefDeliveryChannels(null)).toEqual(["in_app"]);
+    expect(briefDeliveryChannels({ allowed: true, withheld: 0 })).toEqual(["in_app", "email"]);
+    expect(briefDeliveryChannels({ allowed: false, withheld: 0 })).toEqual(["in_app"]);
+    expect(briefDeliveryChannels({ allowed: true, withheld: 1 })).toEqual(["in_app"]);
   });
 });
 

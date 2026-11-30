@@ -79,11 +79,15 @@ import type { AssistantChannel } from "./security/channel-rules";
  *   channelDelivery       THE gate before anything goes to (or is answered on) a channel: the
  *                         academy's ceiling, the person, the link, the consent, the brief, the
  *                         children (guardian AI consent, the rest counted), then residency
+ *   recordOwnBriefConsent the morning brief's own switch and opt-out page (ACA-2736) record the
+ *                         `morning_brief` consent here; `briefConsentOn` is the runner's read
+ *   liveLinkedChannels    the chat channels the caller has a live, verified link on
  *
  * The academy and the person are the session's (AGENTS.md rule 10): no endpoint takes a tenant or
  * a user id, and every read and write runs under RLS for the session's tenant. Consent records are
  * never edited (an UPDATE is refused by the database); a yes is only ever written by the person's
- * own PUT. Every change is audited with the channel and on / off only.
+ * own press: this PUT, or the morning brief's own switch (brief/api.ts, `recordOwnBriefConsent`).
+ * Every change is audited with the channel and on / off only.
  *
  * Erasure: links and consent records go with the member's account (member-erasure.ts), with the
  * academy (tenant erasure: both are tenant-owned tables) and with the member leaving the academy
@@ -693,6 +697,60 @@ export async function assertChannelDelivery(
       ? coded.resourceExhausted(v.code, v.message)
       : coded.failedPrecondition(v.code, v.message);
   return v.athletes;
+}
+
+// --- the morning brief's own switch (ACA-2736) ------------------------------------------------
+
+/**
+ * The morning brief's switch is the person's `morning_brief` consent. The brief's settings card
+ * and its signed-in opt-out page (brief/api.ts) are the member's own presses in Academorix, so
+ * they record here with source `settings`, in the caller's transaction, and only when the answer
+ * changes. The caller asks `mayGrant` before a yes (the database refuses a yes from any other
+ * source). True when a record was added.
+ */
+export async function recordOwnBriefConsent(
+  em: EntityManager,
+  a: { tenantID: string; userID: string },
+  granted: boolean,
+  at: Date,
+): Promise<boolean> {
+  const was = currentConsent(await recordsIn(em, a.userID), "morning_brief")?.granted === true;
+  if (was === granted) return false;
+  appendConsent(em, {
+    tenantId: a.tenantID,
+    userId: a.userID,
+    channel: "morning_brief",
+    granted,
+    source: "settings",
+    actorId: a.userID,
+    at,
+  });
+  return true;
+}
+
+/** Whether a member's latest `morning_brief` record in this academy says yes (none = no). */
+export async function briefConsentOn(tenantId: string, userId: string): Promise<boolean> {
+  return withTenant(
+    await getOrm(),
+    { tenantID: tenantId },
+    async (em) => currentConsent(await recordsIn(em, userId), "morning_brief")?.granted === true,
+  );
+}
+
+/** The chat channels the caller has a live, verified link on in their academy (RLS). */
+export async function liveLinkedChannels(
+  a: { tenantID: string; userID: string },
+  now = new Date(),
+): Promise<Set<AssistantChannel>> {
+  const rows = await withTenant(await getOrm(), { tenantID: a.tenantID }, (em) =>
+    em.find(AssistantChannelLinkRow, { userId: a.userID, revokedAt: null }),
+  );
+  const out = new Set<AssistantChannel>();
+  for (const r of rows) {
+    const s = linkOf(r);
+    if (s !== null && linkLive(s, now.getTime())) out.add(s.channel);
+  }
+  return out;
 }
 
 // --- erasure: the member leaving the academy --------------------------------------------------

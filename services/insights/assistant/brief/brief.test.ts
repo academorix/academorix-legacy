@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -8,7 +8,11 @@ import type { AuthData } from "../../../lib/auth-data";
 import { authAs, idem } from "../../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
 import { fakeAi } from "../../../platform/ai/fake-ai";
-import { AssistantBriefRunRow, AssistantBriefScheduleRow } from "../entities";
+import {
+  AssistantBriefRunRow,
+  AssistantBriefScheduleRow,
+  AssistantChannelLinkRow,
+} from "../entities";
 import { onAccountErased } from "../member-erasure";
 import { getOrm } from "../orm";
 import { BRIEF_CHANNEL_UNAVAILABLE, BRIEF_UNAVAILABLE } from "./api";
@@ -20,8 +24,11 @@ import { runBriefsAt } from "./runner";
  *
  *   - switch off (the default): unavailable, switching on refused, a stored schedule reads nothing
  *     and calls no model;
- *   - on: the member's own schedule (time, zone, language), validated by code; a channel whose
- *     academy ceiling is off, and WhatsApp / Telegram without the member's link, are refused;
+ *   - on: the member's own schedule (time, zone, language), validated by code, and a
+ *     `morning_brief` consent record (ACA-2755); a channel whose academy ceiling is off, email
+ *     without the member's live email link, and WhatsApp / Telegram (no adapter yet) are refused;
+ *   - the brief's consent: a no from the channel switches turns it off in the view, and the runner
+ *     skips the member as `consent_missing` before identity or any model is asked;
  *   - the runner claims one row per member and local day, only once their time has come; a member
  *     identity doesn't vouch for is skipped before any read or model call and their schedule goes;
  *   - the opt-out link: the member's own brief only, in their own academy; another member's
@@ -86,6 +93,33 @@ async function sentBrief(tenantID: string, userId: string, localDate: string): P
   });
   return token;
 }
+
+/** A live, verified email link for `userId` (as ACA-2718's linking would leave it). */
+async function linkEmail(tenantID: string, userId: string): Promise<void> {
+  await withTenant(await getOrm(), { tenantID }, async (em) => {
+    em.create(AssistantChannelLinkRow, {
+      id: newPublicId("aiChannelLink"),
+      tenantId: tenantID,
+      userId,
+      channel: "email",
+      senderHash: "0".repeat(64),
+      senderHint: "•••.com",
+      verifiedAt: new Date(),
+      createdAt: new Date(),
+      expiresAt: new Date(Date.now() + 90 * 86_400_000),
+      lastUsedAt: null,
+      revokedAt: null,
+      revokedReason: null,
+    });
+    await em.flush();
+  });
+}
+
+/** The member's `morning_brief` switch as the channel consents endpoint shows it. */
+const briefConsent = async (who: AuthData) =>
+  (await assistant.aiChannelConsents({ authData: who })).channels.find(
+    (c) => c.channel === "morning_brief",
+  );
 
 const stop = (who: AuthData, t: string, locale = "en") =>
   assistant.stopMorningBrief({ t, locale }, { authData: who });
@@ -185,9 +219,12 @@ describe("morning brief: switched on", () => {
     });
     // Another member doesn't see it as theirs.
     expect((await assistant.morningBrief({ authData: w.headCoach })).optedIn).toBe(false);
+    // Switching it on is the member's own yes for the brief (a consent record, from settings).
+    expect(await briefConsent(w.owner)).toMatchObject({ on: true, source: "settings" });
+    expect(await briefConsent(w.headCoach)).toMatchObject({ on: false, source: null });
   });
 
-  it("refuses a channel whose ceiling is off, and WhatsApp without the member's link", async () => {
+  it("refuses a channel whose ceiling is off, email without a live link, and WhatsApp", async () => {
     await expect(set(w.owner, { channels: ["email"] })).rejects.toMatchObject({
       code: "failed_precondition",
       message: BRIEF_CHANNEL_UNAVAILABLE,
@@ -197,6 +234,19 @@ describe("morning brief: switched on", () => {
       code: "failed_precondition",
     });
     await tenantFlag(w.tenantId, "ai.channels.email", true);
+    // The ceiling alone is not enough: the brief never goes to an address not linked to the assistant.
+    await expect(set(w.owner, { channels: ["email"] })).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: BRIEF_CHANNEL_UNAVAILABLE,
+    });
+    expect((await assistant.morningBrief({ authData: w.owner })).channelOptions).toContainEqual({
+      channel: "email",
+      available: false,
+      reason: "not_linked",
+    });
+    await linkEmail(w.tenantId, w.owner.userID ?? "");
+    // A link of another member opens nothing for this one.
+    await linkEmail(w.tenantId, w.coach.userID ?? "");
     expect(await set(w.owner, { channels: ["email"] })).toMatchObject({ channels: ["email"] });
     const view = await assistant.morningBrief({ authData: w.owner });
     expect(view.channelOptions).toContainEqual({ channel: "email", available: true, reason: null });
@@ -252,6 +302,8 @@ describe("morning brief: the opt-out link", () => {
       message: BRIEF_WORDS.ru.stopped,
     });
     expect((await assistant.morningBrief({ authData: w.coach })).optedIn).toBe(false);
+    // The press is a no for the brief in the consent records too.
+    expect(await briefConsent(w.coach)).toMatchObject({ on: false, source: "settings" });
     expect(await stop(w.coach, token)).toEqual({
       outcome: "already",
       message: BRIEF_WORDS.en.already,
@@ -282,5 +334,54 @@ describe("morning brief: tenant isolation and erasure", () => {
     await onAccountErased({ version: 1, userId: user });
     expect((await schedules(w.tenantId)).filter((s) => s.userId === user)).toHaveLength(0);
     expect((await runs(w.tenantId)).filter((r) => r.userId === user)).toHaveLength(0);
+  });
+});
+
+describe("morning brief: the member's consent", () => {
+  it("a no from the channel switches turns it off; the runner asks nothing without a yes", async () => {
+    const coach = w.coach.userID ?? "";
+    await set(w.coach);
+    expect((await assistant.morningBrief({ authData: w.coach })).optedIn).toBe(true);
+    await assistant.setAiChannelConsent(
+      { idempotencyKey: idem(), channel: "morning_brief", on: false },
+      { authData: w.coach },
+    );
+    // The schedule stays, but without a current yes the brief is off.
+    expect((await assistant.morningBrief({ authData: w.coach })).optedIn).toBe(false);
+    expect((await schedules(w.tenantId)).some((r) => r.userId === coach)).toBe(true);
+    const before = llm.sent().length;
+    // 07:30 in Dubai on 1 December: due for the coach.
+    await runBriefsAt(new Date("2026-12-01T03:30:00Z"));
+    const mine = (await runs(w.tenantId)).filter(
+      (r) => r.userId === coach && r.localDate === "2026-12-01",
+    );
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ status: "skipped", reason: "consent_missing", stopHash: null });
+    expect(llm.sent().length).toBe(before);
+    // Switching it on again in the brief's own settings is a new yes.
+    expect(await set(w.coach)).toMatchObject({ optedIn: true });
+    expect(await briefConsent(w.coach)).toMatchObject({ on: true, source: "settings" });
+  });
+
+  it("switching it on is refused while the academy's AI switch is off", async () => {
+    await ai.updateAiSettings(
+      { idempotencyKey: idem(), enabled: false, provider: "anthropic", monthlyCap: null },
+      { authData: w.owner },
+    );
+    try {
+      await expect(set(w.guardian)).rejects.toMatchObject({ code: "failed_precondition" });
+      expect(await briefConsent(w.guardian)).toMatchObject({ on: false });
+    } finally {
+      await ai.updateAiSettings(
+        {
+          idempotencyKey: idem(),
+          acceptedNotice: AI_NOTICE_VERSION,
+          enabled: true,
+          provider: "anthropic",
+          monthlyCap: null,
+        },
+        { authData: w.owner },
+      );
+    }
   });
 });

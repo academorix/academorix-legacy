@@ -401,6 +401,14 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "event-notice",
   },
   {
+    key: "account.ownership_transfer",
+    category: "account",
+    name: "Ownership offer",
+    description: "An academy or organization offered to you; your offer declined or withdrawn",
+    channels: ["in_app", "email"],
+    emailTemplate: "event-notice",
+  },
+  {
     key: "account.organization_break_glass",
     category: "account",
     name: "Break-glass sign-in",

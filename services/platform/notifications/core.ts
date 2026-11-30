@@ -1174,6 +1174,7 @@ export const NO_EMAIL_OVERRIDE: ReadonlySet<string> = new Set([
   "account.closure_update",
   "account.role_changed",
   "account.organization_member_changed",
+  "account.ownership_transfer",
   "account.requirement_requested",
   "payments.dispute_opened",
   "payments.invoice_voided",
@@ -1270,6 +1271,19 @@ export function eventNoticeOf(
       return d.change === "removed"
         ? { kind: "organization_removed", detail: null, path: "/", mandatory: true }
         : { kind: "organization_added", detail: role, path: "/", mandatory: true };
+    // ACA-2774: an ownership offer moved; words only (never a name). The console's Settings holds it.
+    case "account.ownership_transfer":
+      return {
+        kind:
+          d.stage === "declined"
+            ? "ownership_declined"
+            : d.stage === "cancelled"
+              ? "ownership_cancelled"
+              : "ownership_offered",
+        detail: null,
+        path: "/settings",
+        mandatory: true,
+      };
     case "account.requirement_requested":
       // The kind of document asked for (a system value), never the reviewer's reason.
       return {
@@ -1509,6 +1523,7 @@ export async function emailFor(
     case "account.closure_update":
     case "account.role_changed":
     case "account.organization_member_changed":
+    case "account.ownership_transfer":
     case "account.requirement_requested":
     case "payments.dispute_opened":
     case "payments.invoice_voided":

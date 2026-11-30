@@ -215,6 +215,7 @@ export type AuditTargetType =
   | "workforce_leave_balance"
   | "workforce_clock"
   | "workforce_handover"
+  | "workforce_status"
   // media day: an AI studio portrait job (services/coaching/mediaday)
   | "portrait"
   | "workforce_task"
@@ -405,6 +406,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   workforce_leave_balance: "Leave entitlement",
   workforce_clock: "Clock event",
   workforce_handover: "Shift handover",
+  workforce_status: "Staff status",
   portrait: "AI portrait",
   workforce_task: "Duty task",
   workforce_task_template: "Task template",
@@ -3060,6 +3062,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "scheduling",
     "workforce_handover",
     "delete",
+  ),
+  // Staff status (ACA-1837): the status word, its source and the choice of automatic status. Never a
+  // place, a session, a shift or a time of day.
+  "workforce_status.set": a("Staff status set", "scheduling", "workforce_status", "update"),
+  "workforce_status.cleared": a("Staff status cleared", "scheduling", "workforce_status", "update"),
+  "workforce_status.auto_changed": a(
+    "Automatic staff status switched",
+    "scheduling",
+    "workforce_status",
+    "update",
   ),
   // A member's account erased: their link on workforce records cleared (ids and counts only).
   "workforce_member.erased": a("Member's workforce records erased", "scheduling", "user", "delete"),

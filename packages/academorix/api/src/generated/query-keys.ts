@@ -2424,6 +2424,54 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  staffStatus: {
+    /** `POST /workforce/status/mine/clear` (workforce.clearMyStatus) */
+    clearMyStaffStatus: {
+      resource: "staffStatus",
+      op: "action",
+      method: "POST",
+      invalidates: ["staffStatus"],
+      idempotent: true,
+    },
+    /** `GET /workforce/status` (workforce.listStatus) */
+    staffStatusList: {
+      resource: "staffStatus",
+      op: "list",
+      method: "GET",
+    },
+    /** `GET /workforce/status/mine` (workforce.myStatus) */
+    myStaffStatus: {
+      resource: "staffStatus",
+      op: "list",
+      method: "GET",
+      key: ["staffStatus", "mine"],
+    },
+    /** `GET /workforce/status/reachable` (workforce.reachable) */
+    reachableStaff: {
+      resource: "staffStatus",
+      op: "list",
+      method: "GET",
+      key: ["staffStatus", "reachable"],
+    },
+    /** `PUT /workforce/status/mine/auto` (workforce.setMyAutoStatus) */
+    setMyAutoStaffStatus: {
+      resource: "staffStatus",
+      op: "action",
+      method: "PUT",
+      params: ["autoFromSchedule"],
+      invalidates: ["staffStatus"],
+      idempotent: true,
+    },
+    /** `PUT /workforce/status/mine` (workforce.setMyStatus) */
+    setMyStaffStatus: {
+      resource: "staffStatus",
+      op: "action",
+      method: "PUT",
+      params: ["until", "word"],
+      invalidates: ["staffStatus"],
+      idempotent: true,
+    },
+  },
   tenancy: {
     /** `POST /tenancy/staff/:staffId/assignments` (tenancy.assignStaff) */
     assignStaff: {
@@ -3848,6 +3896,11 @@ export const endpointKeys = {
   shares: {
     publicShare: (token: unknown) => endpointKey(endpointSpecs.shares.publicShare, { token }),
   },
+  staffStatus: {
+    staffStatusList: () => endpointKey(endpointSpecs.staffStatus.staffStatusList),
+    myStaffStatus: () => endpointKey(endpointSpecs.staffStatus.myStaffStatus),
+    reachableStaff: () => endpointKey(endpointSpecs.staffStatus.reachableStaff),
+  },
   tenancy: {
     closureCertificateLink: () => endpointKey(endpointSpecs.tenancy.closureCertificateLink),
     academyClosure: () => endpointKey(endpointSpecs.tenancy.academyClosure),
@@ -3978,6 +4031,7 @@ export const resourceRoots = {
   shares: ["shares"],
   staffAssignments: ["staffAssignments"],
   staffPhoto: ["staffPhoto"],
+  staffStatus: ["staffStatus"],
   tenancy: ["tenancy"],
   trials: ["trials"],
   verification: ["verification"],

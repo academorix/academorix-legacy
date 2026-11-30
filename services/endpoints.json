@@ -3026,5 +3026,59 @@
     "path": "/workforce/insight/period",
     "resource": "workforceBoard",
     "permission": "workforce.view"
+  },
+  "workforce.myStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/status/mine",
+    "resource": "staffStatus",
+    "permission": "workforce.self"
+  },
+  "workforce.setMyStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/workforce/status/mine",
+    "resource": "staffStatus",
+    "invalidates": ["staffStatus"],
+    "idempotent": true,
+    "permission": "workforce.self"
+  },
+  "workforce.clearMyStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/status/mine/clear",
+    "resource": "staffStatus",
+    "invalidates": ["staffStatus"],
+    "idempotent": true,
+    "permission": "workforce.self"
+  },
+  "workforce.setMyAutoStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/workforce/status/mine/auto",
+    "resource": "staffStatus",
+    "invalidates": ["staffStatus"],
+    "idempotent": true,
+    "permission": "workforce.self"
+  },
+  "workforce.listStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/status",
+    "resource": "staffStatus",
+    "permission": "workforce.view"
+  },
+  "workforce.reachable": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/status/reachable",
+    "resource": "staffStatus",
+    "permission": "workforce.status.view"
   }
 }

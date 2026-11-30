@@ -1848,6 +1848,16 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Staff status (ACA-1837, services/academy/workforce): a coach or staff member shows a status word
+   * (on the pitch, in a session, off today, at a tournament) that clears itself, optionally worked out
+   * from the schedule and the clock-in; families and the front desk read the WORD only, never a place.
+   * Server only so far (the screens wait for their board). OFF in every environment until a Platform
+   * Operator turns it on for one academy (the tenant override in the operator console's flag list);
+   * it is not in the owner's all-on list. The endpoints also need the `workforce` module and refuse
+   * with `workforce_status_off` while this flag is off, whatever a client shows.
+   */
+  "workforce.staffStatus": offEverywhere("Workforce: staff status word", true),
+  /**
    * The console's new shell (console revamp R1-04 to R1-15, docs/plans/console-revamp-2026-11-13.md
    * section 4): the new frame, rail, top bar, panel slot, account menu, Settings window and Activity.
    * On everywhere from day 1 (owner rule, 20 Nov: every feature ships enabled); an academy or a

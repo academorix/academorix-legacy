@@ -482,6 +482,7 @@ export * from "./workforce";
 export * from "./inspection-handshake";
 export * from "./workforce-handover";
 export * from "./staff-claims";
+export * from "./staff-status";
 export * from "./webhooks";
 export * from "./forms";
 

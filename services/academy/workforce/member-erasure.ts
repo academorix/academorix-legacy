@@ -12,8 +12,10 @@ import { getOrm } from "./orm";
  * One member's account erased (`identity.account-erased`, DPIA C8), in every academy that holds
  * workforce records about them (`workforce_tenants_of_user`, migration 1: tenant ids only):
  *
- *   DELETED    availability windows, leave entitlements, bound phones and presence challenges (a person's own
- *              preferences, allowances and keys: no history worth keeping once the person is gone).
+ *   DELETED    availability windows, leave entitlements, bound phones, presence challenges and the
+ *              person's staff status row (a person's own preferences, allowances, keys and the word
+ *              they showed with their automatic-status choice, ACA-1837: no history worth keeping
+ *              once the person is gone).
  *   PROOFS     a presence proof keeps its yes / no, time and device id; the person, the manager and the
  *              manager's reason are cleared.
  *   RELEASED   a live assignment: status `released`, person link cleared; a future shift left
@@ -44,6 +46,7 @@ import { getOrm } from "./orm";
 export interface WorkforceErasureCounts {
   availabilityDeleted: number;
   balancesDeleted: number;
+  statusDeleted: number;
   assignmentsReleased: number;
   shiftsReopened: number;
   swapsCancelled: number;
@@ -85,6 +88,11 @@ export async function eraseMemberIn(em: EntityManager, u: string): Promise<Workf
   const balancesDeleted = await count(
     em,
     `DELETE FROM workforce_leave_balances WHERE ${TENANT} AND staff_id = ?::uuid`,
+    [u],
+  );
+  const statusDeleted = await count(
+    em,
+    `DELETE FROM workforce_staff_status WHERE ${TENANT} AND staff_id = ?::uuid`,
     [u],
   );
   // Swaps first: an unfinished one that names the person is cancelled before the links go.
@@ -244,6 +252,7 @@ export async function eraseMemberIn(em: EntityManager, u: string): Promise<Workf
   return {
     availabilityDeleted,
     balancesDeleted,
+    statusDeleted,
     assignmentsReleased,
     shiftsReopened,
     swapsCancelled,
@@ -290,6 +299,7 @@ export async function onAccountErased(
             changes: [
               { field: "availabilityDeleted", after: done.availabilityDeleted, class: "internal" },
               { field: "balancesDeleted", after: done.balancesDeleted, class: "internal" },
+              { field: "statusDeleted", after: done.statusDeleted, class: "internal" },
               { field: "assignmentsReleased", after: done.assignmentsReleased, class: "internal" },
               { field: "shiftsReopened", after: done.shiftsReopened, class: "internal" },
               { field: "swapsCancelled", after: done.swapsCancelled, class: "internal" },

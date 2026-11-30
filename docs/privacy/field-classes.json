@@ -11,14 +11,14 @@
  "summary": {
   "services": 45,
   "servicesWithClasses": 9,
-  "entities": 405,
-  "fields": 4746,
-  "classed": 851,
+  "entities": 406,
+  "fields": 4756,
+  "classed": 861,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 8,
-   "internal": 764,
+   "internal": 774,
    "personal": 45,
    "special": 28,
    "secret": 6
@@ -661,6 +661,23 @@
       "updatedAt": "internal",
       "venueId": "internal",
       "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "StatusRow": {
+     "table": "workforce_staff_status",
+     "fields": {
+      "autoFromSchedule": "internal",
+      "clearsAt": "internal",
+      "createdAt": "internal",
+      "id": "internal",
+      "setAt": "internal",
+      "staffId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "version": "internal",
+      "word": "internal"
      },
      "missing": [],
      "unknown": []

@@ -17,6 +17,7 @@ export const WORKFORCE_TABLES = [
   "workforce_tasks",
   "workforce_task_templates",
   "workforce_handovers",
+  "workforce_staff_status",
   "workforce_clock_events",
   "workforce_swaps",
   "workforce_assignments",
@@ -60,6 +61,7 @@ export interface SeededAcademy {
   handoverId: string;
   /** The colleague's handover to the staff member (no shift, read by the staff member). */
   receivedHandoverId: string;
+  statusId: string;
 }
 
 /**
@@ -69,8 +71,9 @@ export interface SeededAcademy {
  * clock-in with a place result, a manager-entered clock-out with a reason, three duty tasks (one
  * given to the person, one on the future shift naming them, one on the past shift they ticked),
  * a shift template with one slot for the venue, an opening checklist template with its first line
- * applied to the future shift, and two handovers: the staff member's of the past shift to the
- * colleague, and the colleague's to the staff member.
+ * applied to the future shift, two handovers (the staff member's of the past shift to the
+ * colleague, and the colleague's to the staff member) and a live staff status (a session word that
+ * clears in an hour, with the automatic choice on).
  */
 export async function seedAcademy(
   orm: MikroORM,
@@ -99,6 +102,7 @@ export async function seedAcademy(
     checklistTaskId: randomUUID(),
     handoverId: randomUUID(),
     receivedHandoverId: randomUUID(),
+    statusId: randomUUID(),
   };
   const venue = randomUUID();
   await withTenant(orm, { tenantID: tenantId }, async (em) => {
@@ -218,6 +222,11 @@ export async function seedAcademy(
         staff,
         staff,
       ],
+    );
+    await em.execute(
+      `INSERT INTO workforce_staff_status (id, tenant_id, staff_id, word, set_at, clears_at, auto_from_schedule, created_at, updated_at)
+       VALUES (?::uuid, ?::uuid, ?::uuid, 'in_a_session', now(), now() + interval '1 hour', true, now(), now())`,
+      [ids.statusId, t, staff],
     );
   });
   return { tenantId, ...ids };

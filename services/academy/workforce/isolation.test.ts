@@ -43,6 +43,7 @@ describe("workforce tenant isolation", () => {
       workforce_tasks: 4,
       workforce_task_templates: 1,
       workforce_handovers: 2,
+      workforce_staff_status: 1,
       workforce_clock_events: 2,
       workforce_swaps: 1,
       workforce_assignments: 1,

@@ -827,6 +827,15 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "workforce_device_key_invalid",
   "workforce_device_key_in_use",
   "workforce_device_label_invalid",
+  // staff status (ACA-1837): the word a coach or staff member shows, cleared by itself
+  "workforce_status_off",
+  "workforce_status_invalid_word",
+  "workforce_status_needs_end",
+  "workforce_status_end_invalid",
+  "workforce_status_word_ends_by_itself",
+  // scheduling's staff status reads (internal, ACA-1837)
+  "scheduling_ask_for_at_most_200_people",
+  "scheduling_staff_window_invalid",
   // the staff transfer clash check (scheduling/staff-transfer-clashes.ts, ACA-448)
   "scheduling_effective_date_must_be_date",
   // paper consent forms (ACA-2584, CTO ruling FIG-88): staff never record a guardian's consent

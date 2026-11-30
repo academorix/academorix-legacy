@@ -1578,6 +1578,45 @@
           "hooks": [{ "name": "useClockWorkforceMutation", "call": "clockWorkforce" }]
         }
       }
+    },
+    "staff-status": {
+      "resources": ["staffStatus"],
+      "endpoints": {
+        "workforce.myStatus": {
+          "hooks": [
+            {
+              "name": "useMyStaffStatus",
+              "call": "myStaffStatus",
+              "refetchInterval": 60000,
+              "key": ["staffStatus", "mine"]
+            }
+          ]
+        },
+        "workforce.setMyStatus": {
+          "hooks": [{ "name": "useSetMyStaffStatusMutation", "call": "setMyStaffStatus" }]
+        },
+        "workforce.clearMyStatus": {
+          "hooks": [{ "name": "useClearMyStaffStatusMutation", "call": "clearMyStaffStatus" }]
+        },
+        "workforce.setMyAutoStatus": {
+          "hooks": [{ "name": "useSetMyAutoStaffStatusMutation", "call": "setMyAutoStaffStatus" }]
+        },
+        "workforce.listStatus": {
+          "hooks": [
+            { "name": "useStaffStatusList", "call": "staffStatusList", "refetchInterval": 60000 }
+          ]
+        },
+        "workforce.reachable": {
+          "hooks": [
+            {
+              "name": "useReachableStaff",
+              "call": "reachableStaff",
+              "refetchInterval": 60000,
+              "key": ["staffStatus", "reachable"]
+            }
+          ]
+        }
+      }
     }
   }
 }

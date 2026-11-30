@@ -308,6 +308,42 @@ describe("workforce migrations", () => {
       expect(row).toEqual({ to_next_shift: false });
     });
 
+    it("a staff status is one of four words, set with both its instants and clearing after it was set", async () => {
+      const status = (word: string | null, setAt: string | null, clearsAt: string | null) =>
+        inA(
+          `INSERT INTO workforce_staff_status (id, tenant_id, staff_id, word, set_at, clears_at, created_at, updated_at)
+           VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?::timestamptz, ?::timestamptz, now(), now())`,
+          [randomUUID(), t, userUuid(), word, setAt, clearsAt],
+        );
+      expect(
+        await refusal(status("on_the_venue", "2026-12-01T10:00Z", "2026-12-01T11:00Z")),
+      ).toMatch(/workforce_staff_status_word_chk/);
+      expect(await refusal(status("in_a_session", "2026-12-01T10:00Z", null))).toMatch(
+        /workforce_staff_status_shape_chk/,
+      );
+      expect(await refusal(status(null, "2026-12-01T10:00Z", "2026-12-01T11:00Z"))).toMatch(
+        /workforce_staff_status_shape_chk/,
+      );
+      expect(
+        await refusal(status("in_a_session", "2026-12-01T11:00Z", "2026-12-01T11:00Z")),
+      ).toMatch(/workforce_staff_status_shape_chk/);
+      expect(await refusal(status("in_a_session", "2026-12-01T10:00Z", "2026-12-01T11:00Z"))).toBe(
+        "ok",
+      );
+      // No word is allowed (a row that only holds the automatic choice).
+      expect(await refusal(status(null, null, null))).toBe("ok");
+    });
+
+    it("one status row per staff member and academy", async () => {
+      const again = () =>
+        inA(
+          `INSERT INTO workforce_staff_status (id, tenant_id, staff_id, created_at, updated_at)
+           VALUES (?::uuid, ?::uuid, ?::uuid, now(), now())`,
+          [randomUUID(), t, staff],
+        );
+      expect(await refusal(again())).toMatch(/workforce_staff_status_uq/);
+    });
+
     it("deleting a shift takes its assignments and swaps and keeps its clock events unlinked", async () => {
       // A staff member of its own: the beforeAll above already seeded staff, and the second seed
       // would repeat the 2026 annual balance (workforce_leave_balances_uq).
@@ -367,6 +403,36 @@ describe("workforce migrations", () => {
     });
   });
 
+  describe("workforce_status_expired_tenants (the status sweep lookup)", () => {
+    it("names the academies that hold a word past its end or an empty row, tenant ids only", async () => {
+      const a = newPublicId("tenant");
+      const b = newPublicId("tenant");
+      const c = newPublicId("tenant");
+      // `clears` is a SQL expression of this test's own (never input): null = a row with no word.
+      const put = (tenantId: string, word: string | null, clears: string | null, auto: boolean) =>
+        withTenant(orm, { tenantID: tenantId }, (em) =>
+          em.execute(
+            `INSERT INTO workforce_staff_status (id, tenant_id, staff_id, word, set_at, clears_at, auto_from_schedule, created_at, updated_at)
+             VALUES (?::uuid, ?::uuid, ?::uuid, ?, ${clears ? "now() - interval '3 hours'" : "NULL"}, ${clears ?? "NULL"}, ?, now(), now())`,
+            [randomUUID(), fromPublicId("tenant", tenantId), userUuid(), word, auto],
+          ),
+        );
+      await put(a, "in_a_session", "now() - interval '1 hour'", false);
+      await put(b, "in_a_session", "now() + interval '1 hour'", true);
+      await put(c, null, null, false);
+      const rows = await withGlobal(orm, (em) =>
+        em.execute<Record<string, string>[]>(
+          `SELECT workforce_status_expired_tenants(now() + interval '1 second')`,
+        ),
+      );
+      const names = rows.map((r) => r.workforce_status_expired_tenants);
+      expect(rows.every((r) => Object.keys(r).length === 1)).toBe(true);
+      expect(names).toContain(fromPublicId("tenant", a));
+      expect(names).toContain(fromPublicId("tenant", c));
+      expect(names).not.toContain(fromPublicId("tenant", b));
+    });
+  });
+
   describe("workforce_tenants_of_user (member erasure lookup)", () => {
     it("names every academy that holds a row about the person, tenant ids only", async () => {
       const staff = userUuid();
@@ -391,9 +457,9 @@ describe("workforce migrations", () => {
     });
 
     /*
-     * Migration 7 redefines the function: it must keep every union of migrations 2, 4 and 6, or a
-     * member whose only rows in an academy are a duty task, a bound phone or a presence record is
-     * never erased there. No seedAcademy here: it writes assignments, which would hide a dropped
+     * Migrations 7 and 9 redefine the function: the latest must keep every union of migrations 2,
+     * 4, 6 and 7, or a member whose only rows in an academy are a duty task, a bound phone, a
+     * presence record or a handover is never erased there. No seedAcademy here: it writes assignments, which would hide a dropped
      * union.
      */
     const lookupOf = (u: string) =>
@@ -457,6 +523,27 @@ describe("workforce migrations", () => {
       expect(await lookupOf(author)).toEqual([handover, readOnly].sort());
       expect(await lookupOf(recipient)).toEqual([handover]);
       expect(await lookupOf(reader)).toEqual([readOnly]);
+    });
+
+    it("names an academy where the person has only a staff status row (migration 9), keeping every earlier union", async () => {
+      const person = userUuid();
+      const status = await academyWith(
+        `INSERT INTO workforce_staff_status (id, tenant_id, staff_id, auto_from_schedule, created_at, updated_at)
+         VALUES (?::uuid, ?::uuid, ?::uuid, true, now(), now())`,
+        [person],
+      );
+      const task = await academyWith(
+        `INSERT INTO workforce_tasks (id, tenant_id, shift_id, staff_id, title, due_on, state, created_by, created_at, updated_at)
+         VALUES (?::uuid, ?::uuid, NULL, ?::uuid, 'Renew first aid', current_date, 'open', ?::uuid, now(), now())`,
+        [person, userUuid()],
+      );
+      const handover = await academyWith(
+        `INSERT INTO workforce_handovers (id, tenant_id, from_staff_id, to_next_shift, keys_returned, pickups_done, issue_reported, equipment_back, created_at, expires_at)
+         VALUES (?::uuid, ?::uuid, ?::uuid, true, true, true, false, true, now(), now() + interval '90 days')`,
+        [person],
+      );
+
+      expect(await lookupOf(person)).toEqual([status, task, handover].sort());
     });
 
     it("turns the bypass off before it returns: the next statement sees no rows", async () => {

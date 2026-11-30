@@ -925,6 +925,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason: "waits for a video provider that fits data residency",
   },
+  "workforce.staffStatus": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "server only (ACA-1837): off everywhere until the screens exist and a Platform Operator turns it on for an academy",
+    removal: "services/academy/workforce/README.md",
+  },
   "console.shell.v2": {
     owner: "build-lane",
     expires: "2026-12-04",

@@ -25,7 +25,7 @@ vi.mock("./audit-publish", async (orig) => {
 /*
  * ACA-1965, erasure: an academy's erasure (`due`) hard-deletes every workforce row of that academy
  * and only it; `requested` / `cancelled` change nothing; a redelivery is a no-op. A member's
- * account erasure removes their availability and balances, releases and cancels what is live,
+ * account erasure removes their availability, balances and staff status, releases and cancels what is live,
  * clears their link on what history keeps, in every academy, leaves other people's rows alone
  * and publishes one audit per academy; a redelivery changes nothing.
  */
@@ -119,11 +119,12 @@ describe("workforce member erasure", () => {
       const q = async <T>(sql: string, params: unknown[] = []) =>
         (await em.execute<T[]>(sql, params))[0];
       expect(
-        await q<{ a: number; b: number }>(
+        await q<{ a: number; b: number; c: number }>(
           `SELECT (SELECT count(*)::int FROM workforce_availability) AS a,
-                  (SELECT count(*)::int FROM workforce_leave_balances) AS b`,
+                  (SELECT count(*)::int FROM workforce_leave_balances) AS b,
+                  (SELECT count(*)::int FROM workforce_staff_status) AS c`,
         ),
-      ).toEqual({ a: 0, b: 0 });
+      ).toEqual({ a: 0, b: 0, c: 0 });
       expect(
         await q(
           `SELECT status, staff_id, assigned_by FROM workforce_assignments WHERE id = ?::uuid`,
@@ -225,6 +226,8 @@ describe("workforce member erasure", () => {
     const counts = await countsIn(orm, B.tenantId);
     expect(counts.workforce_availability).toBe(1);
     expect(counts.workforce_leave_balances).toBe(1);
+    // The status row is about the staff member, not the manager: it stays.
+    expect(counts.workforce_staff_status).toBe(1);
     await withTenant(orm, { tenantID: B.tenantId }, async (em) => {
       const [a] = await em.execute(
         `SELECT status, staff_id, assigned_by FROM workforce_assignments WHERE id = ?::uuid`,

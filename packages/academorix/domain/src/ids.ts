@@ -537,6 +537,8 @@ export const ID_PREFIX = {
   workforceClockEvent: "wck",
   /** Workforce: one shift handover note at the end of a shift (kept 90 days). */
   workforceHandover: "who",
+  /** Workforce: one staff member's status row (the word they show, and their automatic-status choice). */
+  workforceStatus: "wss",
   // --- Media day: AI studio portraits (services/coaching/mediaday; module flag `mediaday`) ---
   /** Media day: one portrait job (a reference photo and kit photos in, a portrait file out). */
   mediadayPortrait: "mdp",

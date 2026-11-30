@@ -28,6 +28,7 @@ import type {
   SwapState,
 } from "./rules";
 import type { ClockWord } from "./rules-clock";
+import type { StaffStatusSource, StaffStatusWord } from "@academorix/domain";
 
 /*
  * workforce's wire types: what the endpoints send, with public ids at the boundary and ISO
@@ -212,6 +213,54 @@ export interface PlanFindingWire {
   shiftId: string | null;
   value: number | null;
   limit: number | null;
+}
+
+/*
+ * Staff status (ACA-1837). A status is a WORD (a closed list), where it came from and when it clears;
+ * never a place, a session, a shift or a reason. `ReachableStaffWire` is all a family or the front
+ * desk is given: the person and the word.
+ */
+
+/** What is shown for one staff member now: their live word, else the one worked out for them. */
+export interface ShownStatusWire {
+  word: StaffStatusWord;
+  source: StaffStatusSource;
+  /** When it clears itself (ISO). */
+  clearsAt: string;
+}
+
+/** The staff member's own view: what they set, their automatic choice and what is shown for them. */
+export interface MyStatusWire {
+  /** The word they set, while it is live; null when none was set or it cleared itself. */
+  manual: { word: StaffStatusWord; setAt: string; clearsAt: string } | null;
+  /** They chose to have a status worked out from the schedule and the clock-in. */
+  autoFromSchedule: boolean;
+  shown: ShownStatusWire | null;
+}
+
+/** A manager's row: one staff member (`usr_…`) with the status shown for them. */
+export interface StaffStatusWire extends ShownStatusWire {
+  staffId: string;
+}
+
+export interface StatusListWire {
+  staff: StaffStatusWire[];
+  /** The instant it was worked out at (ISO). */
+  asOf: string;
+  /** True when more people held a status than one read returns. */
+  truncated: boolean;
+}
+
+/** All a family, the front desk or another staff member sees: who, and the word. */
+export interface ReachableStaffWire {
+  staffId: string;
+  word: StaffStatusWord;
+}
+
+export interface ReachableWire {
+  staff: ReachableStaffWire[];
+  asOf: string;
+  truncated: boolean;
 }
 
 const iso = (d: Date | null | undefined): string | null => d?.toISOString() ?? null;

@@ -83,6 +83,15 @@ endpoints). Server only, behind the `workforce` module flag.
   `workforce_handover_tenants_due`, deleted inside each academy's RLS context).
 - Error codes are `workforce_*` in `packages/academorix/domain/src/error-codes-academy-care.ts`
   (registered up front; a new one is added there with its first use).
+- Staff status (ACA-1837, `api-status.ts`): the person is `a.userID` (`selfCaller()`), never a request
+  field; every endpoint calls `assertModuleOn` then `assertStatusOn` (flag `workforce.staffStatus`, off
+  everywhere, refusal `workforce_status_off`) before `idempotent()`. A word is one of four closed
+  words, always stored with its clearing instant; reads ignore a word past it and `status-sweep.ts`
+  removes it. What a family or the front desk gets is `{ staffId, word }` and nothing else: never add
+  a field that could name a place, a session, a shift, a leave kind or a time of day to
+  `ReachableStaffWire`. Which staff a family member may see is scheduling's `familyCoaches` (the
+  caller's own person links), never a request field. Audit: `workforce_status.set | cleared |
+  auto_changed`.
 - Secrets: none.
 
 ## Known limits (decisions to confirm)
@@ -119,7 +128,7 @@ On `identity.account-erased`, in every academy with records about the person
 
 | Records | What happens |
 | --- | --- |
-| availability windows, leave entitlements | deleted |
+| availability windows, leave entitlements, the staff status row | deleted |
 | a live assignment | released, person link cleared; a future shift left with nobody goes back to `open` |
 | an unfinished swap or cover offer naming the person | cancelled; then both person links, the responder and the reason are cleared |
 | leave requests | a waiting one is cancelled; staff link and note cleared; the dates, kind, days and state stay as history |
@@ -148,5 +157,6 @@ row of every table.
 | Task templates and checklists (name, kind, venue, the lines) | `workforce_task_templates` | internal | the academy's own words, never a person or a child; `workforce.view` / `workforce.manage` holders (venue reach); the lines and name never in audit; kept on account erasure (no person in them), deleted on tenant erasure |
 | Hours to pay and the insight (worked, planned and overtime minutes per staff id; counts) | computed on read from `workforce_clock_events`, `workforce_shifts`, `workforce_tasks` | personal | never stored; `workforce.view` / `workforce.manage` holders in venue reach; minutes only, no rate or amount; the staff member reads their own hours at `GET /workforce/timesheet` |
 | Presence proof (ACA-1975): a yes / no, method, device id, purpose, subject, the server's time, what spent it; a manager's reason for a manual entry; challenges (random bytes, 60 s) | `workforce_presence_proofs`, `workforce_presence_challenges` | personal | the person's own phone answers; never a signature, a biometric value or a match result (the OS check stays on the phone); the yes / no is read by the clock and the inspection handshake through the contract; the reason is in the audit of a manual entry; erased as above |
+| Staff status: the word shown (on the pitch, in a session, off today, at a tournament), when it was set and when it clears, the choice of a status worked out from the schedule | `workforce_staff_status` | internal | the staff member, `workforce.view` holders and, as the WORD only, `workforce.status.view` holders (a family member: only the coaches of their own children's teams); never a place, session, shift, leave kind or reason; clears itself and is swept; deleted on account erasure; audit records ids and words |
 | Clock place check: at the venue yes / no and the distance in metres | `workforce_clock_events.at_venue`, `.distance_m` | personal | computed from a position read at the clock event only; the position itself is never stored, logged or audited; no trail, no biometrics; cleared on account erasure |
 | Shift handover: the four checks, the note, author / recipient / reader ids | `workforce_handovers` | personal | the author's words about the venue and shift (never a child's health: refused); author, recipient (or, sent with none, the venue's next-shift people) and `workforce.view` in venue reach; a recipient's erasure never widens it; never in audit (ids, checks, has-note only); kept 90 days; the author's erasure deletes it |

@@ -24,9 +24,10 @@ import {
   newPublicId,
   pageLimit,
   toPublicId,
+  tryFromPublicId,
 } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, type Header } from "encore.dev/api";
+import { api, APIError, ErrCode, type Header } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
 import type { ScopeNodeWire } from "../../../lib/contracts/tenancy";
@@ -34,6 +35,7 @@ import { guard, coded } from "../../../lib/errors";
 import { actorUserId, userActor, writeOp, type Tx } from "../op";
 import { holds, paymentsCaller, read, staff, type Caller } from "../shared";
 import type { ShopStockLevelWire, ShopStockMovementWire, ShopStockReason } from "../wire";
+import { namedNodeAnswer } from "./stock-scope";
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
@@ -175,7 +177,10 @@ export const movementWire = (r: MovementRow): ShopStockMovementWire => ({
   createdAt: new Date(r.created_at).toISOString(),
 });
 
-/** The academy's nodes by public id (names for the lists, paths for the grant checks). */
+/**
+ * The nodes the caller's context shows, by public id (names for the lists, paths for the grant
+ * checks): the subtrees of their grants plus those subtrees' ancestors, never the whole academy.
+ */
 export async function nodesById(): Promise<Map<string, ScopeNodeWire>> {
   const { scopes } = await tenancy.context();
   return new Map(scopes.map((s) => [s.id, s]));
@@ -184,15 +189,52 @@ export async function nodesById(): Promise<Map<string, ScopeNodeWire>> {
 const scopeNotFound = () =>
   coded.notFound("commerce_shop_stock_scope_not_found", "That branch is not in your academy");
 
-/** A node the caller may move stock at: in this academy, active, inside their `orders.manage`. */
-export function stockNode(
+/**
+ * The path of a live node of the caller's own academy, whether or not their grants reach it;
+ * `null` when the academy holds no live node with that id. The tenant comes from the session
+ * (RLS in tenancy), so another academy's node answers `null` exactly like a made-up id.
+ */
+export async function academyNodePath(scopeId: string): Promise<string | null> {
+  if (!tryFromPublicId("scope", scopeId)) return null;
+  try {
+    const n = await tenancy.resolveScope({ scopeId });
+    return n.status === "archived" ? null : n.path;
+  } catch (e) {
+    if (e instanceof APIError && e.code === ErrCode.NotFound) return null;
+    throw e;
+  }
+}
+
+/**
+ * The node a request names, inside the caller's `orders.manage` (ACA-1912): another academy's
+ * node answers not_found (never confirming it exists); a node of this academy outside the grant
+ * answers permission_denied. Only a node the context does not list is looked up.
+ */
+async function grantedNode(
   a: Caller,
   nodes: Map<string, ScopeNodeWire>,
   scopeId: string,
-): ScopeNodeWire {
-  const node = nodes.get(scopeId);
-  if (!node) throw scopeNotFound();
-  staff(a, "orders.manage", node.path);
+): Promise<ScopeNodeWire> {
+  const shown = nodes.get(scopeId);
+  const answer = namedNodeAnswer(shown, shown ? null : await academyNodePath(scopeId), (path) =>
+    holds(a, "orders.manage", path),
+  );
+  if (answer.kind === "not_found") throw scopeNotFound();
+  if (answer.kind === "permission_denied") {
+    staff(a, "orders.manage", answer.path);
+    // A node the context does not list is outside every grant: refused even if the check passed.
+    throw coded.permissionDenied("missing_permission", "missing permission orders.manage");
+  }
+  return answer.node;
+}
+
+/** A node the caller may move stock at: in this academy, active, inside their `orders.manage`. */
+export async function stockNode(
+  a: Caller,
+  nodes: Map<string, ScopeNodeWire>,
+  scopeId: string,
+): Promise<ScopeNodeWire> {
+  const node = await grantedNode(a, nodes, scopeId);
   if (node.status && node.status !== "active")
     throw coded.failedPrecondition(
       "commerce_shop_stock_scope_inactive",
@@ -203,18 +245,16 @@ export function stockNode(
 
 /**
  * The nodes a staff list covers: one node (checked against the caller's `orders.manage` grants;
- * an unknown node answers not_found) or, without one, every node inside those grants.
+ * another academy's node answers not_found, a node of this academy outside the grant
+ * permission_denied) or, without one, every node inside those grants.
  */
-export function visibleNodes(
+export async function visibleNodes(
   a: Caller,
   nodes: Map<string, ScopeNodeWire>,
   scopeId: string | undefined,
-): ScopeNodeWire[] {
+): Promise<ScopeNodeWire[]> {
   if (!scopeId) return [...nodes.values()].filter((n) => holds(a, "orders.manage", n.path));
-  const node = nodes.get(scopeId);
-  if (!node) throw scopeNotFound();
-  staff(a, "orders.manage", node.path);
-  return [node];
+  return [await grantedNode(a, nodes, scopeId)];
 }
 
 /** The kit product and the size a movement names ('' for a product without sizes). */
@@ -408,7 +448,7 @@ export const adminShopStock = api(
       const a = await paymentsCaller();
       staff(a, "orders.manage");
       const nodes = await nodesById();
-      const visible = visibleNodes(a, nodes, req.scopeId);
+      const visible = await visibleNodes(a, nodes, req.scopeId);
       if (!visible.length) return { levels: [] };
       const productUuid = req.productId ? fromPublicId("product", req.productId) : null;
       const rows = await read(a, (em) =>
@@ -463,7 +503,7 @@ export const moveShopStock = api(
           `Enter a whole number of items, up to ${MAX_STOCK_STEP}`,
         );
       const nodes = await nodesById();
-      const node = stockNode(a, nodes, req.scopeId);
+      const node = await stockNode(a, nodes, req.scopeId);
       const note = noteOf(req.note);
       return writeOp(
         userActor(a),
@@ -541,8 +581,8 @@ export const transferShopStock = api(
           "Choose two different branches to move stock between",
         );
       const nodes = await nodesById();
-      const from = stockNode(a, nodes, req.fromScopeId);
-      const to = stockNode(a, nodes, req.toScopeId);
+      const from = await stockNode(a, nodes, req.fromScopeId);
+      const to = await stockNode(a, nodes, req.toScopeId);
       const note = noteOf(req.note);
       return writeOp(
         userActor(a),
@@ -626,7 +666,7 @@ export const setShopStockLowAt = api(
           `Enter a whole number of items, up to ${MAX_STOCK_STEP}, or clear it`,
         );
       const nodes = await nodesById();
-      const node = stockNode(a, nodes, req.scopeId);
+      const node = await stockNode(a, nodes, req.scopeId);
       return writeOp(
         userActor(a),
         { op: "setShopStockLowAt", key: req.idempotencyKey, request: req },
@@ -672,7 +712,7 @@ export const adminShopStockMovements = api(
       const a = await paymentsCaller();
       staff(a, "orders.manage");
       const nodes = await nodesById();
-      const visible = visibleNodes(a, nodes, req.scopeId);
+      const visible = await visibleNodes(a, nodes, req.scopeId);
       if (!visible.length) return { movements: [], nextCursor: null };
       const limit = pageLimit(req.limit);
       const cursor = decodeCursor(req.cursor);

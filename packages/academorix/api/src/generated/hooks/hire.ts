@@ -7,7 +7,7 @@ import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } f
 import { endpointSpecs } from "../query-keys";
 
 /*
- * hire: hooks for 12 registry endpoint(s). Tenant and scope are never parameters
+ * hire: hooks for 19 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -15,9 +15,17 @@ type In<K extends keyof AcademorixClient> = AcademorixClient[K] extends (input: 
 type Out<K extends keyof AcademorixClient> = AcademorixClient[K] extends (...args: never[]) => Promise<infer R> ? R : never;
 const E = endpointSpecs.hire;
 
+/** `POST /facilities/hire/quotes/:quoteId/approve` (facilities.approvePackageQuote); the idempotency key is added here. Refreshes: hireQuotes, facilities, audit. */
+export const useApprovePackageQuoteMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.approvePackageQuote, (api, input: In<"approvePackageQuote">) => api.approvePackageQuote(input), options);
+
 /** `POST /facilities/hire/extras` (facilities.createHireExtra); the idempotency key is added here. Refreshes: hireExtras, facilities, audit. */
 export const useCreateHireExtraMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.createHireExtra, (api, input: In<"createHireExtra">) => api.createHireExtra(input), options);
+
+/** `POST /facilities/hire/packages` (facilities.createHirePackage); the idempotency key is added here. Refreshes: hirePackages, facilities, audit. */
+export const useCreateHirePackageMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createHirePackage, (api, input: In<"createHirePackage">) => api.createHirePackage(input), options);
 
 /** `POST /facilities/hire/quotes` (facilities.createHireQuote); the idempotency key is added here. Refreshes: hireQuotes, facilities, audit. */
 export const useCreateHireQuoteMutation = (options?: EndpointMutationOptions) =>
@@ -26,6 +34,10 @@ export const useCreateHireQuoteMutation = (options?: EndpointMutationOptions) =>
 /** `GET /facilities/hire/extras` (facilities.hireExtras). Idle while `enabled` is false. */
 export const useHireExtras = (enabled = true) =>
   useEndpointQuery(E.hireExtras, {}, (api) => api.hireExtras(), { enabled });
+
+/** `GET /facilities/hire/packages` (facilities.hirePackages). Idle while `enabled` is false. */
+export const useHirePackages = (enabled = true) =>
+  useEndpointQuery(E.hirePackages, {}, (api) => api.hirePackages(), { enabled });
 
 /** `GET /facilities/hire/quotes/:quoteId` (facilities.hireQuote). Never cached (gcTime 0). Pass null (or undefined) until ready. */
 export const useHireQuote = (quoteId: In<"hireQuote"> | null | undefined) =>
@@ -43,9 +55,17 @@ export const useHireTerms = (enabled = true) =>
 export const useReplaceHireQuoteMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.replaceHireQuote, (api, input: In<"replaceHireQuote">) => api.replaceHireQuote(input), options);
 
+/** `POST /facilities/hire/quotes/:quoteId/pay-link` (facilities.sendPackagePayLink); the idempotency key is added here. Refreshes: hireQuotes, facilities, audit. */
+export const useSendPackagePayLinkMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.sendPackagePayLink, (api, input: In<"sendPackagePayLink">) => api.sendPackagePayLink(input), options);
+
 /** `PUT /facilities/hire/extras/:extraId/active` (facilities.setHireExtraActive); the idempotency key is added here. Refreshes: hireExtras, facilities, audit. */
 export const useSetHireExtraActiveMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.setHireExtraActive, (api, input: In<"setHireExtraActive">) => api.setHireExtraActive(input), options);
+
+/** `PUT /facilities/hire/packages/:packageId/active` (facilities.setHirePackageActive); the idempotency key is added here. Refreshes: hirePackages, facilities, audit. */
+export const useSetHirePackageActiveMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.setHirePackageActive, (api, input: In<"setHirePackageActive">) => api.setHirePackageActive(input), options);
 
 /** `PUT /facilities/hire/quotes/:quoteId/status` (facilities.setHireQuoteStatus); the idempotency key is added here. Refreshes: hireQuotes, facilities, audit. */
 export const useSetHireQuoteStatusMutation = (options?: EndpointMutationOptions) =>
@@ -62,3 +82,11 @@ export const useSetHireTermsOffMutation = (options?: EndpointMutationOptions) =>
 /** `PUT /facilities/hire/extras/:extraId` (facilities.updateHireExtra); the idempotency key is added here. Refreshes: hireExtras, facilities, audit. */
 export const useUpdateHireExtraMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.updateHireExtra, (api, input: In<"updateHireExtra">) => api.updateHireExtra(input), options);
+
+/** `PUT /facilities/hire/packages/:packageId` (facilities.updateHirePackage); the idempotency key is added here. Refreshes: hirePackages, facilities, audit. */
+export const useUpdateHirePackageMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.updateHirePackage, (api, input: In<"updateHirePackage">) => api.updateHirePackage(input), options);
+
+/** `POST /facilities/hire/quotes/:quoteId/pay-link/withdraw` (facilities.withdrawPackagePayLink); the idempotency key is added here. Refreshes: hireQuotes, facilities, audit. */
+export const useWithdrawPackagePayLinkMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.withdrawPackagePayLink, (api, input: In<"withdrawPackagePayLink">) => api.withdrawPackagePayLink(input), options);

@@ -748,4 +748,10 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     schedule: "every 1m",
     service: "platform/website",
   },
+  {
+    name: "workforce-status-sweep",
+    title: "Workforce: clear staff status words past their end",
+    schedule: "every 10m",
+    service: "academy/workforce",
+  },
 ];

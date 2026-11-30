@@ -4542,6 +4542,13 @@ export namespace src {
 
     export type StaffPhotoStatus = "missing" | "pending" | "approved" | "rejected"
 
+    /**
+     * Where a shown status came from. Only "manual" is stored as a person's choice; the rest are worked out.
+     */
+    export type StaffStatusSource = "manual" | "schedule" | "clock"
+
+    export type StaffStatusWord = "on_the_pitch" | "in_a_session" | "off_today" | "at_a_tournament"
+
     export interface StarterInput {
         defaultLocale: SiteLocale
         /**

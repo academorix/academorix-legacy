@@ -1,5 +1,5 @@
 import type { Id } from "@academorix/domain";
-import { skipToken, useQuery } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery } from "@tanstack/react-query";
 
 import type { EndpointSpec } from "../endpoint-registry";
 import type { PutBytes } from "../files";
@@ -49,6 +49,9 @@ export const videoKeys = {
   calibration: (id: string) => endpointKeys.video.matchCalibration(id),
   moment: (id: string, tMs: number) => endpointKeys.video.matchMomentAt({ id, tMs }),
   jobs: () => endpointKeys.video.myVideoJobs(),
+  passMap: (id: string, fromMs: number | null, toMs: number | null) =>
+    ["video", "pass-map", id, fromMs, toMs] as const,
+  matchNote: (id: string) => ["video", "match-note", id] as const,
 };
 
 export {
@@ -189,6 +192,55 @@ export const useMatchMoment = (
   return useMatchMomentAt(id && at >= 0 ? { id, tMs: at } : null, enabled);
 };
 
+/**
+ * The pass map, patterns and quadrant chart of an analysed match (screens behind `video.passMap`;
+ * the team's coach). `range` narrows it to a spell of the match. Every video write refreshes it, so
+ * a correction on the review timeline shows at once.
+ */
+export const useVideoPassMap = (
+  id: Id<"videoMatch"> | undefined,
+  range: { fromMs?: number; toMs?: number } = {},
+  enabled = true,
+) => {
+  const api = useApi();
+  const fromMs = range.fromMs ?? null;
+  const toMs = range.toMs ?? null;
+  return useQuery({
+    queryKey: videoKeys.passMap(id ?? "", fromMs, toMs),
+    queryFn: () => {
+      if (!id) throw new Error("A pass map needs a match");
+      return api.videoPassMap({
+        id,
+        ...(fromMs === null ? {} : { fromMs }),
+        ...(toMs === null ? {} : { toMs }),
+      });
+    },
+    enabled: enabled && !!id,
+    placeholderData: (prev) => prev,
+    retry: false,
+  });
+};
+
+/** The match's spoken note, or none (screens behind `video.matchNote`; staff only). */
+export const useVideoMatchNote = (id: Id<"videoMatch"> | undefined, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: videoKeys.matchNote(id ?? ""),
+    queryFn: () => {
+      if (!id) throw new Error("A note needs a match");
+      return api.videoMatchNote(id);
+    },
+    enabled: enabled && !!id,
+    retry: false,
+  });
+};
+
+/** A five-minute signed link per press (not cached: it expires and every opening is audited). */
+export const usePlayVideoMatchNote = () => {
+  const api = useApi();
+  return useMutation({ mutationFn: (id: Id<"videoMatch">) => api.playVideoMatchNote(id) });
+};
+
 /** A video write: refreshes every "video" read, and the given roots too (once settled). */
 const videoWrite = (...roots: string[]): EndpointSpec => ({
   resource: "video",
@@ -209,7 +261,9 @@ function useVideoWrite<
     | "createVideoPlaylist"
     | "updateVideoPlaylist"
     | "deleteVideoPlaylist"
-    | "recomputeVideoMatch",
+    | "recomputeVideoMatch"
+    | "setVideoMatchNote"
+    | "removeVideoMatchNote",
 >(method: K, roots: readonly string[] = []) {
   return useEndpointMutation(
     videoWrite(...roots),
@@ -231,6 +285,12 @@ export const useRemoveVideoTagMark = () => useVideoWrite("removeVideoTagMark");
 export const useCreateVideoPlaylist = () => useVideoWrite("createVideoPlaylist");
 export const useUpdateVideoPlaylist = () => useVideoWrite("updateVideoPlaylist");
 export const useDeleteVideoPlaylist = () => useVideoWrite("deleteVideoPlaylist");
+/**
+ * Keep a recording (uploaded with the files purpose `match_note`) as the match's spoken note, or
+ * take the note away. Staff only (`video.matchNote`).
+ */
+export const useSetVideoMatchNote = () => useVideoWrite("setVideoMatchNote");
+export const useRemoveVideoMatchNote = () => useVideoWrite("removeVideoMatchNote");
 
 /**
  * Upload a recorded match (engine: `../video-upload.ts`): signed multipart upload, 3 parts at a

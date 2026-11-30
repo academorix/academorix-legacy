@@ -449,7 +449,7 @@ export const ownerSnapshot = api(
 
 // --- saved reports -------------------------------------------------------------------------------------
 
-const canSeeSaved = (a: AuthData, x: SavedReportRec) =>
+export const canSeeSaved = (a: AuthData, x: SavedReportRec) =>
   (x.ownerUserId === a.userID || x.shared) &&
   (!reportDefinition(x.reportKey as ReportKey).financeSensitive || can(a, "reports.finance", null));
 

@@ -11,6 +11,7 @@ import type {
   OutsideApprovalPressInput,
   RecordAiChannelProviderInput,
   SetAiChannelConsentInput,
+  UpdateAiQualityModesInput,
   AssistantDraftFeedbackInput,
   DeleteAssistantThreadInput,
   EditTermDraftInput,
@@ -94,6 +95,8 @@ export {
 
 export const assistantKeys = {
   aiSettings: endpointKeys.assistant.aiSettings(),
+  /** The Assistant's named modes, the academy's default and lock (ACA-1515). */
+  qualityModes: ["assistant", "quality-modes"] as const,
   /** The generated availability read's key (`useAssistantAvailability`): seed or refresh it here. */
   availability: endpointKeys.assistant.assistantAvailability(),
   /** Every saved-conversation read (list and detail), for a refresh after a chat turn. */
@@ -114,6 +117,36 @@ export const assistantKeys = {
   /** Ops: the outside assistant apps an operator blocked (ACA-2746). */
   operatorAiClientBlocks: ["assistant", "ai-clients", "blocks"] as const,
 };
+
+/**
+ * The Assistant's named modes (ACA-1515): the academy's default, its lock and what the caller may
+ * do. Pass `enabled = false` unless `features.qualityModes` is true (the server refuses then).
+ */
+export function useAiQualityModes(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.qualityModes,
+    queryFn: () => api.aiQualityModes(),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * Owners / admins set the academy's default mode and / or its lock (ACA-1515). Carries an
+ * idempotency key; the answer replaces the cached view, so the composer follows at once.
+ */
+export function useUpdateAiQualityModes() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<UpdateAiQualityModesInput, "idempotencyKey">) =>
+      api.updateAiQualityModes(withIdempotencyKey(input)),
+    onSuccess: (view) => {
+      qc.setQueryData(assistantKeys.qualityModes, view);
+    },
+  });
+}
 
 /** Platform operators: AI credits and provider cost per academy per month. */
 export const useAiOperatorSpend = (months = 3, enabled = true) =>

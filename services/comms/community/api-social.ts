@@ -5,6 +5,7 @@ import {
   communityCanComment,
   communityCommentState,
   communityRetention,
+  isCrestReaction,
   isWithin,
   screenCommunityText,
   summarizeCommunityReactions,
@@ -19,6 +20,7 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idemScope, idempotencyStore } from "./cache";
+import { requireCommunityCrestAdd } from "./crest-reaction";
 import { inAudience, requireMember, resolveAudience, run, type Ctx, type Em } from "./context";
 import { BlockRow, CommentRow, FollowRow, ReactionRow, RulesRow, type Comment } from "./entities";
 import { announce } from "./fanout";
@@ -272,7 +274,8 @@ export const deleteComment = api(
 
 /**
  * React to a post, a comment or a live session with one emoji; a second reaction replaces the
- * first; `emoji: null` removes it.
+ * first; `emoji: null` removes it. `emoji: ":crest:"` reacts with the academy's crest (ACA-1840):
+ * only while `comms.crestReaction` is on and the academy has a crest (`crest-reaction.ts`).
  */
 export const setReaction = api(
   { expose: true, auth: true, method: "PUT", path: "/community/reactions" },
@@ -285,8 +288,11 @@ export const setReaction = api(
     guard(async () => {
       const a = await gatedCaller();
       if (req.emoji !== null) {
-        const bad = validateCommunityReaction(req.emoji);
-        if (bad) throw APIError.invalidArgument(bad);
+        if (isCrestReaction(req.emoji)) await requireCommunityCrestAdd(a.tenantID);
+        else {
+          const bad = validateCommunityReaction(req.emoji);
+          if (bad) throw APIError.invalidArgument(bad);
+        }
       }
       const events: CommunityEvent[] = [];
       const out = await idempotent(

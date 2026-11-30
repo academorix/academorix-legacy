@@ -55,6 +55,15 @@
   the operator's `ai.routing.smallModel` makes it the small model (`routing.ts`). Cache markers
   and the reference block (`cachedContext`) are added by the engine (`assembleStep`); a product
   never sends `cacheControl` or other provider options (dropped by the allow-list).
+- Assistant quality as named modes (ACA-1515, `quality-modes.ts`): a person asks in Fast, Balanced
+  or Smart, never a model. A mode is only a request for a tier (`routing.ts` `QUALITY_MODE_TIER`:
+  fast / main / deep) on the Assistant's own answers (`QUALITY_MODE_CAPABILITIES`); the tier's model
+  still comes from the operator's flags and allow-lists. The engine decides the mode in `admit`
+  (before the provider, credit and limits): a mode the academy locked out is refused
+  (`ai_quality_mode_locked`), anything else is the academy's default or the allowed pick. Off by
+  default (`ai.assistant.qualityModes`, store-only) and in effect only while `ai.routing.smallModel`
+  is on; off, any mode sent is ignored. Never put a model id in a mode, a setting, an answer for the
+  apps or an audit `qualityMode` field.
 - Credits (ADR 0038, `ledger.ts`, `credits.ts`, `prices.ts`, `credits-api.ts`): every metered row
   stores its provider cost (`cost_micros`, `prices.ts`, price table stamped as `price_version`) and
   its share of the question's rounded credits (`credits`, only `ok` rows; the rows of one turn add
@@ -148,4 +157,6 @@
 | Monthly usage totals | `ai_usage_monthly` | internal | per capability / provider / outcome, no user ids (C7 fold after 13 months); RLS ENABLE+FORCE |
 | Tenant ids the retention job visits | `known_tenants` | internal | global by design (ids only); in the tenant-erasure list |
 | Accepted AI notice version | Settings Service `ai.noticeAccepted` | internal | written only by `PUT /ai/settings` (`writtenBy`); AI runs only while it is the current `AI_NOTICE_VERSION`; an older one reads as `noticeOutdated` in `GET /ai/settings` (D3) |
+| The Assistant's quality mode a call ran in (ACA-1515, migration 14) | `ai_usage.quality_mode` + `ai.generated` audit `qualityMode` | internal | a mode word (`fast`, `balanced`, `smart`) or null; never a model, prompt or person |
+| The academy's Assistant mode and its lock (ACA-1515) | Settings Service `ai.assistant.qualityMode` + `ai.assistant.qualityMode.locked` | internal | written only by `PUT /ai/quality-modes` (`writtenBy`, `settings.tenant.edit`, flag first); audited `ai_settings.changed` with mode words and a boolean |
 | Match video AI outside the US (ACA-1422) | Settings Service `ai.video.ask.outsideUs` + `ai.video.ask.outsideUs.wordingAccepted` | internal | an academy switch, off by default; written only by `PUT /ai/settings` (`writtenBy`), turning it on needs `acceptedVideoWording` = `VIDEO_OUTSIDE_US_WORDING_VERSION` (@academorix/domain; the console sends its own build's copy, so a console showing older words is refused); audited (`videoOutsideUs`, `videoWordingAccepted`); the assistant reads `POST /internal/ai/video-outside-us` |

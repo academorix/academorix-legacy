@@ -17,8 +17,39 @@
  * follow that flag: an image is never sent to a text-only model (image-input.ts).
  */
 import { MODEL_TIERS, type ModelTier, type TextModelTier } from "@academorix/api";
+import type { AssistantQualityMode } from "@academorix/domain";
 
 export { MODEL_TIERS, type ModelTier, type TextModelTier };
+
+/**
+ * Assistant quality as named modes (AI-L7, ACA-1515): the tier each mode runs on. A mode never
+ * names a model: the tier's model is still the operator's `ai.model.<tier>` (Bedrock) or the Claude
+ * API's main / small model, checked against the tier's allow-list. Smart asks for the deep tier,
+ * which the Claude API does not have (`anthropicTierFor`: main there).
+ */
+export const QUALITY_MODE_TIER: Readonly<Record<AssistantQualityMode, TextModelTier>> = {
+  fast: "fast",
+  balanced: "main",
+  smart: "deep",
+};
+
+/**
+ * The capabilities a quality mode applies to: the Assistant's own answers. Side tasks of the same
+ * question (the title, the help-or-records classifier) keep their own tier, and the web mode
+ * (`assistant.web`) always runs on main (C13).
+ */
+export const QUALITY_MODE_CAPABILITIES: readonly string[] = ["assistant.chat"];
+
+/** The tier a quality mode asks for on this capability; null when no mode applies to it. */
+export function qualityModeTier(
+  capability: string | null | undefined,
+  mode: AssistantQualityMode | null | undefined,
+): TextModelTier | null {
+  if (!mode) return null;
+  return QUALITY_MODE_CAPABILITIES.includes((capability ?? "").trim())
+    ? QUALITY_MODE_TIER[mode]
+    : null;
+}
 
 /**
  * Which tier each product capability runs on, on Bedrock (owner's final call, 28 Nov 2026):
@@ -60,6 +91,8 @@ export const TIER_MAP: Readonly<Record<string, TextModelTier>> = {
   "coach.player-summary": "fast",
   "coach.session-notes": "fast",
   "coach.assessment-wording": "fast",
+  // LV8 (ACA-1495): the Assistant words an off-peak price suggestion the server computed (one line, never a number).
+  "facilities.price-suggestion": "fast",
   "athlete.progress": "fast",
   "athlete.wearables": "fast",
   "video.match-summary": "fast",
@@ -107,11 +140,24 @@ export const bedrockCallTier = (
   capability: string | null | undefined,
   asked: unknown,
   hasImages: boolean,
-): ModelTier => (hasImages ? "vision" : bedrockTierFor(capability, asked));
+  /** The Assistant's quality mode (ACA-1515): on its capability it wins over the tier map. */
+  mode: AssistantQualityMode | null = null,
+): ModelTier =>
+  hasImages ? "vision" : (qualityModeTier(capability, mode) ?? bedrockTierFor(capability, asked));
 
 /** A Claude API call's tier: the product's own (main or fast; there is no deep Claude API model). */
 export const anthropicTierFor = (asked: unknown): TextModelTier =>
   tierOf(asked) === "fast" ? "fast" : "main";
+
+/**
+ * A Claude API call's tier with the Assistant's quality mode (ACA-1515): the mode's tier on its
+ * capability, else the product's own; deep (Smart) is main there.
+ */
+export const anthropicCallTier = (
+  capability: string | null | undefined,
+  asked: unknown,
+  mode: AssistantQualityMode | null = null,
+): TextModelTier => anthropicTierFor(qualityModeTier(capability, mode) ?? asked);
 
 /** Lowercase letters, digits, dots, dashes, colons (Claude API model ids). */
 const MODEL_ID = /^[a-z0-9][a-z0-9.:-]{2,99}$/;

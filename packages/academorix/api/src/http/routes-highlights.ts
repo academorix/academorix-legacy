@@ -8,6 +8,7 @@ import type {
   HighlightPlay,
   HighlightReelView,
   HighlightReview,
+  SeasonReelState,
 } from "../highlights";
 import type { HttpRoute } from "./routes";
 
@@ -66,5 +67,37 @@ export const HIGHLIGHT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
           c.enc.video_analysis.fixtureHighlightReels(fixtureId),
         )
       ).reels,
+  },
+  seasonReel: {
+    service: "video-analysis",
+    endpoint: "GET /video/season-reel/:athleteId",
+    impl: (c) => (athleteId) => wire<SeasonReelState>(c.enc.video_analysis.seasonReel(athleteId)),
+  },
+  agreeSeasonReel: {
+    service: "video-analysis",
+    endpoint: "POST /video/season-reel/:athleteId/agree",
+    impl: (c) => (i) =>
+      wire<SeasonReelState>(
+        c.enc.video_analysis.agreeSeasonReel(i.athleteId, {
+          idempotencyKey: i.idempotencyKey,
+          textVersion: i.textVersion,
+        }),
+      ),
+  },
+  remakeSeasonReel: {
+    service: "video-analysis",
+    endpoint: "POST /video/season-reel/:athleteId/make",
+    impl: (c) => (i) =>
+      wire<SeasonReelState>(
+        c.enc.video_analysis.remakeSeasonReel(i.athleteId, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
+  withdrawSeasonReel: {
+    service: "video-analysis",
+    endpoint: "POST /video/season-reel/:athleteId/withdraw",
+    impl: (c) => (i) =>
+      wire<SeasonReelState>(
+        c.enc.video_analysis.withdrawSeasonReel(i.athleteId, { idempotencyKey: i.idempotencyKey }),
+      ),
   },
 };

@@ -7048,5 +7048,9 @@
   "nav.item.workforce-tasks": "ഇന്നത്തെ ജോലികൾ",
   "nav.item.workforce-checklists": "തുറക്കലും അടയ്ക്കലും",
   "nav.item.workforce-templates": "ജോലി ടെംപ്ലേറ്റുകൾ",
-  "console.area.workforce": "തൊഴിൽശക്തി"
+  "console.area.workforce": "തൊഴിൽശക്തി",
+  "setting.community.quickReactions": "കമ്മ്യൂണിറ്റിയിലെ ക്വിക്ക് പ്രതികരണങ്ങൾ",
+  "setting.community.quickReactions.description": "പോസ്റ്റുകൾ, അഭിപ്രായങ്ങൾ, ലൈവ് സ്ട്രീമുകൾ എന്നിവയിൽ അംഗങ്ങൾ ആദ്യം ടാപ്പ് ചെയ്യുന്ന മൂന്ന് പ്രതികരണങ്ങൾ. മറ്റ് ഏത് ഇമോജിയും പിക്കറിൽ തന്നെ തുടരും.",
+  "setting.messaging.quickReactions": "സന്ദേശങ്ങളിലെ ക്വിക്ക് പ്രതികരണങ്ങൾ",
+  "setting.messaging.quickReactions.description": "ഒരു സന്ദേശത്തിന് താഴെ അംഗങ്ങൾ ആദ്യം ടാപ്പ് ചെയ്യുന്ന മൂന്ന് പ്രതികരണങ്ങൾ. മറ്റ് ഏത് ഇമോജിയും പിക്കറിൽ തന്നെ തുടരും."
 }

@@ -365,10 +365,61 @@ export interface TillReceipt extends TillMovement {
   academyName: string;
 }
 
+// --- the reception screen (L-C1, ACA-1452; `frontDesk.receptionScreen`) -------------------------
+
+/** A session on the lobby screen: never its title, notes, roster or a count of children. */
+export interface ReceptionScreenSession {
+  eventId: string;
+  teamName: string;
+  kind: "training" | "match" | "trial" | (string & {});
+  sportKey: string;
+  venue: string;
+  startsAt: string;
+  endsAt: string;
+  phase: "upcoming" | "arriving" | "live" | "finished" | (string & {});
+  cancelled: boolean;
+}
+
+/** Today's match on the lobby screen: counts and club names only (none for a team under 9). */
+export interface ReceptionScreenScore {
+  fixtureId: string;
+  teamName: string;
+  opponent: string | null;
+  sportKey: string;
+  startsAt: string;
+  status: string;
+  ours: number | null;
+  theirs: number | null;
+  scoresHidden: boolean;
+}
+
+/** A pinned announcement to families or members. */
+export interface ReceptionScreenNotice {
+  id: string;
+  title: string;
+  body: string;
+  translations: Readonly<Record<string, { title: string; body: string }>>;
+  publishedAt: string;
+}
+
+export interface ReceptionScreen {
+  date: IsoDate;
+  timeZone: string;
+  branchId: string | null;
+  sessions: readonly ReceptionScreenSession[];
+  scores: readonly ReceptionScreenScore[];
+  notices: readonly ReceptionScreenNotice[];
+}
+
 export interface FrontDeskApi {
   // reception
   /** `branchScopeId` narrows the sessions to one branch's subtree (a filter inside the grants). */
   receptionBoard(query?: { date?: IsoDate; branchScopeId?: Id<"scope"> }): Promise<ReceptionBoard>;
+  /**
+   * The reception screen's read (`frontDesk.receptionScreen`; desk roles and head coaches): today's
+   * sessions, scores and pinned notices, with no person on it. The screen waits for its board.
+   */
+  receptionScreen(query?: { branchScopeId?: Id<"scope"> }): Promise<ReceptionScreen>;
   /** Arrived / Checked in on safety's session timeline — never starts or ends a session. */
   deskCheckIn(input: DeskCheckInInput): Promise<ReceptionSession>;
   /** Pickup at the desk: safety's `verifyPickup` rules (unknown person ⇒ blocked + alert). */

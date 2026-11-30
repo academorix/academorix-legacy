@@ -661,6 +661,30 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/scheduling",
   },
   {
+    name: "showcase-handoffs",
+    title: "Showcase: take-down hand-offs",
+    schedule: "every 15m",
+    service: "comms/showcase",
+  },
+  {
+    name: "showcase-retention",
+    title: "Showcase: retention",
+    schedule: "40 3 * * *",
+    service: "comms/showcase",
+  },
+  {
+    name: "showcase-run-jobs",
+    title: "Showcase: render queued jobs",
+    schedule: "every 1m",
+    service: "comms/showcase",
+  },
+  {
+    name: "showcase-takedown",
+    title: "Showcase: take-down sweep",
+    schedule: "every 5m",
+    service: "comms/showcase",
+  },
+  {
     name: "skills-clip-retention",
     title: "Skills challenges: purge raw clips after the academy's retention (30 days at most)",
     schedule: "25 3 * * *",

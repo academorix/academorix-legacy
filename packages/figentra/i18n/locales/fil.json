@@ -9174,7 +9174,7 @@
   "console.commerce.orderCreate.quote.issuer": "Nag-issue",
   "console.commerce.orderCreate.quote.itemCol": "Item",
   "console.commerce.orderCreate.quote.missing": "Kulang ang entity: {fields}.",
-  "console.commerce.orderCreate.quote.noIssuer": "Walang invoicing entity para sa sangay na ito, kaya hindi ito naniningil ng VAT sa order na ito.",
+  "console.commerce.orderCreate.quote.noIssuer": "Walang invoicing entity para sa order na ito, kaya lalabas ang invoice nito nang walang VAT.",
   "console.commerce.orderCreate.quote.pricing": "Kinukuwenta ang presyo…",
   "console.commerce.orderCreate.quote.problems": "Ayusin bago gumawa",
   "console.commerce.orderCreate.quote.promo": "Promo",

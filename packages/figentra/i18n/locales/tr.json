@@ -9178,7 +9178,7 @@
   "console.commerce.orderCreate.quote.issuer": "Düzenleyen",
   "console.commerce.orderCreate.quote.itemCol": "Ürün",
   "console.commerce.orderCreate.quote.missing": "Kuruluşta eksik bilgi var: {fields}.",
-  "console.commerce.orderCreate.quote.noIssuer": "Bu şube için faturalayan kuruluş yok, bu yüzden bu siparişte KDV tahsil etmez.",
+  "console.commerce.orderCreate.quote.noIssuer": "Bu sipariş için faturalayan kuruluş yok, bu yüzden faturası KDV'siz gönderilir.",
   "console.commerce.orderCreate.quote.pricing": "Fiyatlandırılıyor…",
   "console.commerce.orderCreate.quote.problems": "Oluşturmadan önce düzeltin",
   "console.commerce.orderCreate.quote.promo": "Promosyon",

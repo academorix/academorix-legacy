@@ -9174,7 +9174,7 @@
   "console.commerce.orderCreate.quote.issuer": "صادرکننده",
   "console.commerce.orderCreate.quote.itemCol": "مورد",
   "console.commerce.orderCreate.quote.missing": "نهاد ناقص است: {fields}.",
-  "console.commerce.orderCreate.quote.noIssuer": "برای این شعبه نهاد صادرکنندهٔ صورتحساب وجود ندارد، بنابراین برای این سفارش مالیات بر ارزش افزوده دریافت نمی‌کند.",
+  "console.commerce.orderCreate.quote.noIssuer": "برای این سفارش نهاد صادرکنندهٔ صورتحساب وجود ندارد، بنابراین صورتحساب آن بدون مالیات بر ارزش افزوده صادر می‌شود.",
   "console.commerce.orderCreate.quote.pricing": "در حال قیمت‌گذاری…",
   "console.commerce.orderCreate.quote.problems": "پیش از ایجاد، رفع شود",
   "console.commerce.orderCreate.quote.promo": "کد تخفیف",

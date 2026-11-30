@@ -33,10 +33,10 @@ import { makeWorld, type World } from "../../../__tests__/test-world";
 
 const OFF = "module_off";
 const COMMERCE = [
-  "../actions/alerts.ts",
-  "../actions/api-admin.ts",
-  "../actions/api-family.ts",
-  "../actions/api-wallets.ts",
+  "../actions/alerts.action.ts",
+  "../actions/api-admin.action.ts",
+  "../actions/api-family.action.ts",
+  "../actions/api-wallets.action.ts",
 ].map((f) => join(__dirname, f));
 const as = (authData: AuthData) => ({ authData });
 const PERIOD = { from: "2026-11-01", to: "2026-11-30" };
@@ -132,12 +132,15 @@ describe("finance-ops gate: which endpoints it covers", () => {
     // Neither file calls the gate: each is open by name, so a new endpoint there fails the check.
     expect(
       endpointsGatedAs(
-        [join(__dirname, "../../../../../finance/src/modules/reporting/actions/journal.ts")],
+        [join(__dirname, "../../../../../finance/src/modules/reporting/actions/journal.action.ts")],
         "financeOps",
       ),
     ).toEqual([]);
     expect(
-      endpointsGatedAs([join(__dirname, "../../entitlements/actions/forecast.ts")], "financeOps"),
+      endpointsGatedAs(
+        [join(__dirname, "../../entitlements/actions/forecast.action.ts")],
+        "financeOps",
+      ),
     ).toEqual([]);
   });
 });

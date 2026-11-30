@@ -30,7 +30,7 @@ import { gate } from "../functions/gate.function";
  */
 
 const OFF = "module_off";
-const FILE = join(__dirname, "../actions/endpoints.ts");
+const FILE = join(__dirname, "../actions/endpoints.action.ts");
 const as = (authData: AuthData) => ({ authData });
 /** An academy-local day and time, as the wire's ISO instant. */
 const iso = (days: number, hhmm: string) => at(days, hhmm).toISOString();

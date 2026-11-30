@@ -33,14 +33,14 @@ import {
 
 const OFF = "module_off";
 const FILES = [
-  "../modules/campaigns/actions/api-automations.ts",
-  "../modules/campaigns/actions/api-campaigns.ts",
-  "../modules/consent/actions/api-consent.ts",
-  "../modules/marketing/actions/api-in-app.ts",
-  "../modules/campaigns/actions/api-library.ts",
-  "../modules/referrals/actions/api-referrals.ts",
-  "../modules/consent/actions/imports.ts",
-  "../modules/short_links/actions/short-links.ts",
+  "../modules/campaigns/actions/api-automations.action.ts",
+  "../modules/campaigns/actions/api-campaigns.action.ts",
+  "../modules/consent/actions/api-consent.action.ts",
+  "../modules/marketing/actions/api-in-app.action.ts",
+  "../modules/campaigns/actions/api-library.action.ts",
+  "../modules/referrals/actions/api-referrals.action.ts",
+  "../modules/consent/actions/imports.action.ts",
+  "../modules/short_links/actions/short-links.action.ts",
 ].map((f) => join(__dirname, f));
 
 /**

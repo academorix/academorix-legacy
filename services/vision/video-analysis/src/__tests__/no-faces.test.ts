@@ -106,14 +106,14 @@ describe("no face, crop, embedding, image or frame is stored or sent", () => {
   const migrations = files("../database/migrations", (n) => n.endsWith(".sql"));
   const shapes = [
     "../database/entities/entities.ts",
-    "../modules/highlights/functions/highlight-entities.ts",
-    "../modules/skills_challenges/functions/skills-entities.ts",
-    "../modules/trial_day/functions/trial-entities.ts",
-    "../modules/video_analysis/functions/wire.ts",
-    "../modules/video_analysis/functions/highlight-wire.ts",
-    "../modules/video_analysis/functions/skills-wire.ts",
-    "../modules/video_analysis/functions/trial-wire.ts",
-    "../modules/match_analysis/functions/operator-runs-wire.ts",
+    "../modules/highlights/functions/highlight-entities.function.ts",
+    "../modules/skills_challenges/functions/skills-entities.function.ts",
+    "../modules/trial_day/functions/trial-entities.function.ts",
+    "../modules/video_analysis/functions/wire.function.ts",
+    "../modules/video_analysis/functions/highlight-wire.function.ts",
+    "../modules/video_analysis/functions/skills-wire.function.ts",
+    "../modules/video_analysis/functions/trial-wire.function.ts",
+    "../modules/match_analysis/functions/operator-runs-wire.function.ts",
   ];
 
   it("reads every migration (so a new one is covered)", () => {

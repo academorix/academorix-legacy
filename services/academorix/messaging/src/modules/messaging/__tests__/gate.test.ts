@@ -179,7 +179,7 @@ describe("messaging gate: the module flag is off", () => {
   });
 
   it("every exposed handler (the stream too) starts at the gate, before any other work", () => {
-    const api = readFileSync(join(__dirname, "../actions/api.ts"), "utf8");
+    const api = readFileSync(join(__dirname, "../actions/api.action.ts"), "utf8");
     expect(api).not.toMatch(/\btenantCaller\(/);
     const parts = api.split(/export const (\w+) = api/).slice(1);
     let checked = 0;
@@ -201,7 +201,7 @@ describe("messaging gate: the module flag is off", () => {
     const flag = api.slice(api.indexOf("function threadFlag("));
     const firstInFlag = flag.search(/await |gatedCaller\(/);
     expect(flag.slice(firstInFlag, firstInFlag + 19)).toBe("await gatedCaller()");
-    const stream = readFileSync(join(__dirname, "../actions/stream.ts"), "utf8");
+    const stream = readFileSync(join(__dirname, "../actions/stream.action.ts"), "utf8");
     expect(stream).not.toMatch(/\btenantCaller\(/);
     expect(stream.indexOf("await gatedCaller()")).toBeLessThan(stream.indexOf("hub.open("));
   });

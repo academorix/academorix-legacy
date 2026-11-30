@@ -32,7 +32,7 @@ import { setTenantFlag } from "../../../__tests__/test-world";
  */
 
 const OFF = "module_off";
-const FILE = join(__dirname, "../../trial_day/actions/trial-day-api.ts");
+const FILE = join(__dirname, "../../trial_day/actions/trial-day-api.action.ts");
 const as = (authData: AuthData) => ({ authData });
 
 /** Switches `trials` for one academy as an operator would, then drops the gate's cached answers. */

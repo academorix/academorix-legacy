@@ -31,7 +31,7 @@ import { daysAgo, devWorld, type DevWorld } from "../../../__tests__/test-world"
 const OFF = "module_off";
 const as = (authData: AuthData) => ({ authData });
 const file = (name: string) => join(__dirname, name);
-const API = file("../actions/api.ts");
+const API = file("../actions/api.action.ts");
 
 /** Switches one module for one academy as an operator would, then drops the gate's cached answers. */
 async function setModule(tenantId: string, key: ModuleKey, value: boolean | null) {
@@ -68,7 +68,7 @@ interface ModuleCase {
 const CASES: ModuleCase[] = [
   {
     key: "goals",
-    files: [file("../actions/api-goals.ts"), API],
+    files: [file("../actions/api-goals.action.ts"), API],
     gated: [
       "athleteGoals",
       "checkInGoal",
@@ -98,7 +98,7 @@ const CASES: ModuleCase[] = [
   },
   {
     key: "performance",
-    files: [file("../actions/api-tests.ts"), API],
+    files: [file("../actions/api-tests.action.ts"), API],
     gated: [
       "athletePerformance",
       "normTable",
@@ -124,7 +124,11 @@ const CASES: ModuleCase[] = [
   },
   {
     key: "pathways",
-    files: [file("../actions/api-pathways.ts"), file("../actions/api-scouting.ts"), API],
+    files: [
+      file("../actions/api-pathways.action.ts"),
+      file("../actions/api-scouting.action.ts"),
+      API,
+    ],
     gated: [
       "addScoutingNote",
       "inviteProspectToTrial",
@@ -156,7 +160,7 @@ const CASES: ModuleCase[] = [
   },
   {
     key: "awards",
-    files: [file("../actions/api-awards.ts"), API],
+    files: [file("../actions/api-awards.action.ts"), API],
     gated: [
       "awardTemplates",
       "awards",
@@ -195,9 +199,9 @@ describe("development gates: every module's endpoints call the gate first", () =
     for (const key of keys)
       for (const name of open) expect(endpointsGatedAs([API], key)).not.toContain(name);
     for (const name of ["pbSuggestions", "decidePbSuggestion"])
-      expect(endpointsGatedAs([file("../actions/api-tests.ts")], "performance")).not.toContain(
-        name,
-      );
+      expect(
+        endpointsGatedAs([file("../actions/api-tests.action.ts")], "performance"),
+      ).not.toContain(name);
   });
 });
 

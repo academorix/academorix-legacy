@@ -24,7 +24,7 @@ import { gate } from "../functions/gate.function";
  */
 
 const OFF = "module_off";
-const API = join(__dirname, "../actions/api.ts");
+const API = join(__dirname, "../actions/api.action.ts");
 const as = (authData: AuthData) => ({ authData });
 
 /** Every payroll endpoint of finance/api.ts: each one calls `requireModule("payroll")`. */

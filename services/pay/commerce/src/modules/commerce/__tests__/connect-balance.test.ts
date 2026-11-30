@@ -236,8 +236,8 @@ describe("Stripe's payout words", () => {
 });
 
 describe("support sessions and logging (static)", () => {
-  const src = readFileSync(join(__dirname, "../actions/api-connect.ts"), "utf8");
-  const stripeSrc = readFileSync(join(__dirname, "../services/stripe.ts"), "utf8");
+  const src = readFileSync(join(__dirname, "../actions/api-connect.action.ts"), "utf8");
+  const stripeSrc = readFileSync(join(__dirname, "../services/stripe.service.ts"), "utf8");
 
   it("GET /commerce/admin/connect is not tagged financial: a support session reads the status (CN-15)", () => {
     const at = src.indexOf('path: "/commerce/admin/connect",');

@@ -19,7 +19,7 @@ describe("custom domains stay in the platform (PL-8k, ACA-1026)", () => {
   // Lead ruling 19 Nov: the Sites product is a client of tenancy's custom domains. The website
   // host file (carved into Sites in the move window) reads them through domain-lookup.ts only.
   it("site-host.ts never reads the domain tables or opens the lookup policy itself", () => {
-    const src = readFileSync(resolve(__dirname, "../services/site-host.ts"), "utf8");
+    const src = readFileSync(resolve(__dirname, "../services/site-host.service.ts"), "utf8");
     expect(src).not.toMatch(/\bcustom_domain(s|_index)\b/);
     expect(src).not.toContain("app.domain_lookup");
     expect(src).toContain('from "./domain-lookup"');

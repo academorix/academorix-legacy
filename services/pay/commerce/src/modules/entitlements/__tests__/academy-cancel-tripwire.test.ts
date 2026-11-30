@@ -17,7 +17,7 @@ import { describe, expect, it } from "vitest";
  * change fails here, in words, before it fails in a family's wallet.
  */
 
-const src = readFileSync(join(__dirname, "../listeners/consumption.ts"), "utf8");
+const src = readFileSync(join(__dirname, "../listeners/consumption.listener.ts"), "utf8");
 const lines = src.split("\n");
 
 const CALL = /settlePaygOnCancel\(\s*tx,\s*f\.booking_id,\s*"(\w+)",\s*"(\w+)"\s*\)/;

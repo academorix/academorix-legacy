@@ -31,7 +31,7 @@ import { gate } from "../functions/gate.function";
 
 const OFF = "module_off";
 const as = (authData: AuthData) => ({ authData });
-const HAND_WRITTEN = ["../actions/registry.ts", "../actions/views.ts"].map((f) =>
+const HAND_WRITTEN = ["../actions/registry.action.ts", "../actions/views.action.ts"].map((f) =>
   join(__dirname, f),
 );
 
@@ -66,7 +66,9 @@ describe("global IDs gate: which endpoints it covers", () => {
   });
 
   it("every generated endpoint gates right after the registry check and the session", () => {
-    const api = declaredEndpoints(join(__dirname, "../actions/api.ts")).filter((e) => e.exposed);
+    const api = declaredEndpoints(join(__dirname, "../actions/api.action.ts")).filter(
+      (e) => e.exposed,
+    );
     expect(api.map((e) => e.name).sort()).toEqual(GENERATED);
     const first =
       'registryGate(); const a = tenantCaller(); await gate.requireModule("globalIds", a.tenantID);';

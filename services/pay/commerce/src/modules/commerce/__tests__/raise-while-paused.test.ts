@@ -68,7 +68,7 @@ describe("the setting and the endpoint", () => {
   const read = (f: string) => readFileSync(join(__dirname, f), "utf8");
 
   it("is a tenant-scope boolean, default false, edited with settings.tenant.edit", () => {
-    const src = read("../../settings/functions/settings-definitions.ts");
+    const src = read("../../settings/functions/settings-definitions.function.ts");
     const at = src.indexOf(`"${RAISE_WHILE_PAUSED_KEY}"`);
     expect(at).toBeGreaterThan(-1);
     const block = src.slice(at, at + 400);
@@ -79,7 +79,7 @@ describe("the setting and the endpoint", () => {
   });
 
   it("the one-off invoice endpoint checks the rule right after the permission", () => {
-    const src = read("../../billing/actions/api-billing.ts");
+    const src = read("../../billing/actions/api-billing.action.ts");
     // The GET list endpoint shares the path, so start at the one-off endpoint's own declaration.
     const at = src.indexOf("export const issueOneOffInvoice = api(");
     expect(at).toBeGreaterThan(-1);
@@ -93,7 +93,7 @@ describe("the setting and the endpoint", () => {
 });
 
 describe("how the rule reads its inputs", () => {
-  const src = readFileSync(join(__dirname, "../functions/raise-while-paused.ts"), "utf8");
+  const src = readFileSync(join(__dirname, "../functions/raise-while-paused.function.ts"), "utf8");
 
   it("reads the setting straight from the Settings Service, never the cached copy", () => {
     expect(src).toContain("settings.tenantValuesInternal(");

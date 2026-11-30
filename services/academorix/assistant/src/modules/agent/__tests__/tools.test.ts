@@ -19,8 +19,8 @@ import { AGENT_TOOL_NAMES, PERSONA_TOOL_NAMES } from "../functions/names.functio
 const here = dirname(fileURLToPath(import.meta.url));
 const files = [
   ...serviceSources(here).filter((f) => f.includes("/src/modules/agent/")),
-  join(here, "../../assistant/functions/context.ts"),
-  join(here, "../../assistant/services/ai-access-log.ts"),
+  join(here, "../../assistant/functions/context.function.ts"),
+  join(here, "../../assistant/services/ai-access-log.service.ts"),
 ];
 
 const MESSAGING_ALLOWED = new Set(["messageContacts", "previewThread", "startThread"]);

@@ -135,7 +135,7 @@ const DESK_ORDERS = ["adminOrders", "adminOrder"];
 /** Exposed endpoints of the service whose path is about orders, refunds or returns. */
 function declaredGatedEndpoints(): { name: string; body: string }[] {
   const out: { name: string; body: string }[] = [];
-  for (const f of ["../actions/api-admin.ts", "../actions/api-family.ts"]) {
+  for (const f of ["../actions/api-admin.action.ts", "../actions/api-family.action.ts"]) {
     const src = readFileSync(join(__dirname, f), "utf8");
     const parts = src.split(/\nexport const (\w+) = api/).slice(1);
     for (let i = 0; i < parts.length; i += 2) {

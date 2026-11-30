@@ -27,8 +27,8 @@ import { buildTestWorld, idem, type TestWorld } from "../../../__tests__/testing
 
 const OFF = "module_off";
 const FILES = [
-  join(__dirname, "../actions/trials.ts"),
-  join(__dirname, "../actions/trial-video.ts"),
+  join(__dirname, "../actions/trials.action.ts"),
+  join(__dirname, "../actions/trial-video.action.ts"),
 ];
 const TRIAL_DAY = join(
   __dirname,

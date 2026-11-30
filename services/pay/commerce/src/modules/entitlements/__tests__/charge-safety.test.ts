@@ -546,10 +546,10 @@ describe("R3: a refunded pack takes back its unused credits", () => {
     // before the handler runs; a made-up session id has no row to record against (the call is
     // refused: "support access could not be recorded"). The rule is therefore pinned on the
     // handlers' own expressions, not by calling them with a fabricated session.
-    expect(readFileSync(join(__dirname, "../actions/extras.ts"), "utf8")).toMatch(
+    expect(readFileSync(join(__dirname, "../actions/extras.action.ts"), "utf8")).toMatch(
       /canDecide:\s*!a\.actingFor\s*&&\s*holds\(a,\s*"extras\.decide"\)/,
     );
-    expect(readFileSync(join(__dirname, "../actions/exceptions.ts"), "utf8")).toMatch(
+    expect(readFileSync(join(__dirname, "../actions/exceptions.action.ts"), "utf8")).toMatch(
       /canResolve:\s*!a\.actingFor\s*&&\s*holds\(a,\s*"entitlements\.adjust"\)/,
     );
   });

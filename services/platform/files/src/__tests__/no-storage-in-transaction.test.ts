@@ -18,14 +18,14 @@ import { describe, expect, it } from "vitest";
  */
 
 const FILES = [
-  "../modules/video/actions/video-upload.ts",
-  "../modules/video/actions/skill-clip.ts",
-  "../modules/video/actions/video-job-files.ts",
-  "../modules/files/listeners/erasure.ts",
+  "../modules/video/actions/video-upload.action.ts",
+  "../modules/video/actions/skill-clip.action.ts",
+  "../modules/video/actions/video-job-files.action.ts",
+  "../modules/files/listeners/erasure.listener.ts",
 ];
 
 /** Where the helpers above talk to the storage: they never open a transaction themselves. */
-const HELPER_FILES = ["../modules/video/services/video-storage.ts"];
+const HELPER_FILES = ["../modules/video/services/video-storage.service.ts"];
 
 const STORAGE_CALLS = [
   /\bstorage\.\w+\(/g,

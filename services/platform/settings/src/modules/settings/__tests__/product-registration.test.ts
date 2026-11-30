@@ -87,7 +87,7 @@ describe("products register their own settings (PL-8j)", () => {
   });
 
   it("imports each file from its own unit", () => {
-    const src = readFileSync(resolve(here, "../functions/definitions.ts"), "utf8");
+    const src = readFileSync(resolve(here, "../functions/definitions.function.ts"), "utf8");
     const imports = new Map<string, string>();
     for (const m of src.matchAll(/^import (\w+) from "(\.[^"]+)";$/gm))
       imports.set(m[1]!, resolve(here, m[2]!));

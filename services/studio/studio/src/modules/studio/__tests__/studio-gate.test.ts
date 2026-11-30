@@ -33,17 +33,17 @@ import { gate } from "../functions/gate.function";
 const OFF = "module_off";
 const as = (authData: AuthData) => ({ authData });
 const FILES = [
-  "../../ai/actions/ai.ts",
-  "../../boards/actions/boards.ts",
-  "../../library/actions/curricula.ts",
-  "../../library/actions/drills.ts",
-  "../../event_maps/actions/event-map.ts",
-  "../../planning/actions/formations.ts",
-  "../../planning/actions/lineups.ts",
-  "../../planning/actions/plans.ts",
-  "../../props/actions/props.ts",
-  "../../ai/actions/session-draft.ts",
-  "../../planning/actions/sessions.ts",
+  "../../ai/actions/ai.action.ts",
+  "../../boards/actions/boards.action.ts",
+  "../../library/actions/curricula.action.ts",
+  "../../library/actions/drills.action.ts",
+  "../../event_maps/actions/event-map.action.ts",
+  "../../planning/actions/formations.action.ts",
+  "../../planning/actions/lineups.action.ts",
+  "../../planning/actions/plans.action.ts",
+  "../../props/actions/props.action.ts",
+  "../../ai/actions/session-draft.action.ts",
+  "../../planning/actions/sessions.action.ts",
 ].map((f) => join(__dirname, f));
 const OPEN = ["athleteEventMap", "studioLineups"];
 
@@ -94,7 +94,7 @@ describe("studio gate: every endpoint is accounted for", () => {
   it("the live board handshake (studio-sync) calls its gate first", () => {
     const stream = join(
       __dirname,
-      "../../../../../studio-sync/src/modules/studio_sync/actions/stream.ts",
+      "../../../../../studio-sync/src/modules/studio_sync/actions/stream.action.ts",
     );
     expect(endpointsGatedAs([stream], "studio")).toEqual(["studioSync"]);
   });

@@ -38,7 +38,9 @@ import { setFootbarFetchForTests } from "../services/footbar-config.service";
 
 const OFF = "module_off";
 const as = (authData: AuthData) => ({ authData });
-const HAND_WRITTEN = ["../actions/connect.ts", "../actions/epts.ts"].map((f) => join(__dirname, f));
+const HAND_WRITTEN = ["../actions/connect.action.ts", "../actions/epts.action.ts"].map((f) =>
+  join(__dirname, f),
+);
 const noEvents: EventSource = async () => [];
 
 /** The generated endpoints (api.ts, `meta.module: "wearables"`). */
@@ -95,7 +97,9 @@ describe("wearables gate: which endpoints it covers", () => {
   });
 
   it("every generated endpoint gates right after the session: before prepare, the replay and the transaction", () => {
-    const api = declaredEndpoints(join(__dirname, "../actions/api.ts")).filter((e) => e.exposed);
+    const api = declaredEndpoints(join(__dirname, "../actions/api.action.ts")).filter(
+      (e) => e.exposed,
+    );
     expect(api.map((e) => e.name).sort()).toEqual(GENERATED);
     const first = 'const a = tenantCaller(); await gate.requireModule("wearables", a.tenantID);';
     for (const e of api) {

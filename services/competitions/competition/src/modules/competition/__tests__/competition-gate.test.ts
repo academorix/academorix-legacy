@@ -31,15 +31,15 @@ const OFF = "module_off";
 const as = (authData: AuthData) => ({ authData });
 const file = (name: string) => join(__dirname, name);
 const FILES = [
-  "../actions/api.ts",
-  "../actions/endpoints.ts",
-  "../../ladders/actions/ladders.ts",
-  "../../match_day/events/match-events.ts",
+  "../actions/api.action.ts",
+  "../actions/endpoints.action.ts",
+  "../../ladders/actions/ladders.action.ts",
+  "../../match_day/events/match-events.event.ts",
 ].map(file);
 const ALL = [
   ...FILES,
-  file("../actions/past-matches-import.ts"),
-  file("../actions/site-results.ts"),
+  file("../actions/past-matches-import.action.ts"),
+  file("../actions/site-results.action.ts"),
 ];
 const FIXTURE = "fix_01JGATEGATEGATEGATEGATEGA";
 
@@ -117,7 +117,7 @@ describe("competition gate: every endpoint is accounted for", () => {
         gated: true,
       });
     }
-    for (const e of declaredEndpoints(file("../actions/endpoints.ts")).filter((x) =>
+    for (const e of declaredEndpoints(file("../actions/endpoints.action.ts")).filter((x) =>
       VIA_MANAGE.includes(x.name),
     ))
       expect({ name: e.name, via: e.body.includes("manageCompetition(") }).toEqual({

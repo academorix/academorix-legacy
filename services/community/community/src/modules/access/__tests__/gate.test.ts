@@ -218,7 +218,7 @@ describe("community gate: the module flag", () => {
         expect(body.slice(first, first + 19)).toBe("await gatedCaller()");
       }
     }
-    const stream = readFileSync(join(__dirname, "../../realtime/actions/stream.ts"), "utf8");
+    const stream = readFileSync(join(__dirname, "../../realtime/actions/stream.action.ts"), "utf8");
     expect(stream.indexOf("await gatedCaller()")).toBeLessThan(stream.indexOf("hub.open("));
   });
 

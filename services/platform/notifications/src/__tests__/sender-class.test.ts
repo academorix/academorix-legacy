@@ -35,16 +35,25 @@ function sendEmailCalls(file: string, name = "sendEmail"): string[] {
 const CASES: { file: string; calls: RegExp[]; name?: string }[] = [
   {
     // core.ts: attemptOn (a delivery) and the notification digest batch.
-    file: "../modules/notifications/services/core.ts",
+    file: "../modules/notifications/services/core.service.ts",
     calls: [/sender:\s*n\.category === "account" \? "account" : "academy"/, /sender:\s*"academy"/],
   },
-  { file: "../modules/notifications/listeners/wiring.ts", calls: [/sender:\s*"academy"/] }, // report + weekly digest
-  { file: "../modules/notifications/listeners/lead-messages.ts", calls: [/sender:\s*"academy"/] },
-  { file: "../modules/notifications/actions/email-branding.ts", calls: [/sender:\s*"academy"/] }, // the branding test email
-  { file: "../modules/notifications/actions/marketing-bridge.ts", calls: [/sender:\s*"academy"/] }, // the marketing test send
+  { file: "../modules/notifications/listeners/wiring.listener.ts", calls: [/sender:\s*"academy"/] }, // report + weekly digest
+  {
+    file: "../modules/notifications/listeners/lead-messages.listener.ts",
+    calls: [/sender:\s*"academy"/],
+  },
+  {
+    file: "../modules/notifications/actions/email-branding.action.ts",
+    calls: [/sender:\s*"academy"/],
+  }, // the branding test email
+  {
+    file: "../modules/notifications/actions/marketing-bridge.action.ts",
+    calls: [/sender:\s*"academy"/],
+  }, // the marketing test send
   {
     // transactional.ts: the staff / founder door (account class: no sender) and the family door.
-    file: "../modules/notifications/actions/transactional.ts",
+    file: "../modules/notifications/actions/transactional.action.ts",
     calls: [/^\(req\)$/, /sender:\s*"academy"/],
   },
   // The family invite (academorix/people) goes through the internal transactional door.

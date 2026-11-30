@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  */
 
 const MONEY_ENDPOINTS: Record<string, string[]> = {
-  "../modules/commerce/actions/api-admin.ts": [
+  "../modules/commerce/actions/api-admin.action.ts": [
     "/commerce/admin/products",
     "/commerce/admin/orders",
     "/commerce/admin/orders/transition",
@@ -25,24 +25,24 @@ const MONEY_ENDPOINTS: Record<string, string[]> = {
     "/commerce/admin/discounts",
     "/commerce/admin/payment-plans",
   ],
-  "../modules/billing/actions/api-billing.ts": [
+  "../modules/billing/actions/api-billing.action.ts": [
     "/commerce/admin/invoices",
     "/commerce/admin/invoices/void",
     "/commerce/admin/invoices/:id/payments",
     "/commerce/admin/invoices/:id/credit-balance",
   ],
-  "../modules/commerce/actions/pay-links.ts": ["/commerce/invoices/:id/pay-link"],
-  "../modules/payment/actions/payment-reversal.ts": [
+  "../modules/commerce/actions/pay-links.action.ts": ["/commerce/invoices/:id/pay-link"],
+  "../modules/payment/actions/payment-reversal.action.ts": [
     "/commerce/admin/invoices/:id/payments/:paymentId/reverse",
   ],
-  "../modules/pricing/actions/price-book.ts": [
+  "../modules/pricing/actions/price-book.action.ts": [
     "/commerce/admin/pricing/versions",
     "/commerce/admin/pricing/rates",
     "/commerce/admin/pricing/credit-rules",
   ],
-  "../modules/pricing/actions/policies.ts": ["/commerce/admin/pricing/policies"],
-  "../modules/commerce/actions/api-family.ts": ["/commerce/pay"],
-  "../modules/commerce/actions/desk-card.ts": ["/commerce/admin/orders/:id/card-on-file"],
+  "../modules/pricing/actions/policies.action.ts": ["/commerce/admin/pricing/policies"],
+  "../modules/commerce/actions/api-family.action.ts": ["/commerce/pay"],
+  "../modules/commerce/actions/desk-card.action.ts": ["/commerce/admin/orders/:id/card-on-file"],
 };
 
 describe("money endpoints are tagged financial", () => {
@@ -68,24 +68,24 @@ describe("money endpoints are tagged financial", () => {
 
 /** Money audit J-L7: money coming in (and the reads it needs) stays open while an academy is read-only or suspended. */
 const KEEPS_RECEIVING: Record<string, string[]> = {
-  "../modules/commerce/actions/api-family.ts": [
+  "../modules/commerce/actions/api-family.action.ts": [
     "/commerce/pay",
     "/commerce/payment-quote",
     "/commerce/invoices",
   ],
-  "../modules/billing/actions/api-billing.ts": [
+  "../modules/billing/actions/api-billing.action.ts": [
     "/commerce/admin/invoices/:id/payments",
     "/commerce/family/invoices",
   ],
-  "../modules/commerce/actions/api-admin.ts": [
+  "../modules/commerce/actions/api-admin.action.ts": [
     "/commerce/admin/orders/:id/desk-payment",
     "/commerce/admin/refunds",
     "/commerce/admin/refunds/as-paid",
     "/commerce/admin/refunds/decide",
     "/commerce/admin/refunds/:id/paid-out",
   ],
-  "../modules/commerce/actions/pay-links.ts": ["/commerce/invoices/:id/pay-link"],
-  "../modules/commerce/actions/desk-card.ts": [
+  "../modules/commerce/actions/pay-links.action.ts": ["/commerce/invoices/:id/pay-link"],
+  "../modules/commerce/actions/desk-card.action.ts": [
     "/commerce/admin/orders/:id/saved-cards",
     "/commerce/admin/orders/:id/card-on-file",
   ],

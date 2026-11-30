@@ -9,7 +9,7 @@ export default defineConfig({
     alias: [{ find: /^@\//, replacement: fileURLToPath(new URL("./", import.meta.url)) }],
   },
   // Structure Wave D: workspace packages resolve to src/ through the `academorix-source` export condition.
-  // No `module` condition (see services/vite.config.ts): Vitest also hands these to Node.
+  // No `module` condition (see services/vitest.config.ts): Vitest also hands these to Node.
   ssr: { resolve: { conditions: ["academorix-source", "node", "development|production"] } },
   test: {
     include: [

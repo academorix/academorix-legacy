@@ -21,6 +21,10 @@
  * ACA-2894: an owner one of those people made in the last 90 days is not a different owner either
  * (`selfMadeOwners`, `iam_dsl_confirmer_self_made`), behind the `iam.ownerRank` flag; a confirmer
  * refusal is audited (`dsl_grant.confirm_refused`).
+ * ACA-2885 s2 (owner ruling 30 Nov): in a one-owner academy an Academorix Ops operator confirms
+ * instead (dsl-ops-confirm.ts); the guard counts that confirmation only while the academy still has
+ * one owner and the operator is on the roster (dsl-ops-roster.ts), and the wire says who and when
+ * (`confirmedByOps`, `confirmedAt`, the name Ops shows academies).
  *
  * Boundary: tenant and member from AuthData only; the confirmer is re-checked as an academy-wide
  * owner when the grant spends the confirmation; nothing here gives a role by itself.
@@ -63,6 +67,7 @@ import {
   lockAcademy,
   type ConfirmationRow,
 } from "./dsl-store";
+import { opsConfirmersOf, opsNamesOf } from "./dsl-ops-roster";
 import { getOrm } from "./orm";
 import { ownerRankOn } from "./owner-rank-flag";
 
@@ -87,7 +92,12 @@ export interface DslConfirmationWire {
   status: ConfirmationStatus;
   createdAt: string;
   expiresAt: string;
+  /** Who confirmed it: an owner's name, or the name Ops shows academies (`confirmedByOps`). */
   confirmedByName: string | null;
+  /** When it was confirmed (ISO), else null (ACA-2885 s2: the owner sees who and when). */
+  confirmedAt: string | null;
+  /** An Academorix Ops operator confirmed it (a one-owner academy, ACA-2885 s2). */
+  confirmedByOps: boolean;
   /** The caller may confirm it (an academy-wide owner, own session, not one of the people in it). */
   canConfirm: boolean;
 }
@@ -147,12 +157,16 @@ export async function guardDslGrant(
 ): Promise<GuardResult> {
   const facts = await dslFactsIn(em, input.subject, input.rootPath, input.now);
   const ownerGrants = input.selfMadeRule ? facts.ownerGrants : [];
+  // ACA-2885 s2: an Ops operator's confirmation counts in a one-owner academy (roster read only
+  // when a confirmed request names a confirmer who is not an owner).
+  const opsConfirmers = await opsConfirmersOf(facts.confirmations, facts.owners, input.now);
   const check = dslGrantCheck({
     ...input,
     nominations: facts.nominations,
     confirmations: facts.confirmations,
     owners: facts.owners,
     ownerGrants,
+    opsConfirmers,
   });
   if (check.kind === "clear") return check;
   if (check.kind === "confirmed") return check;
@@ -251,7 +265,7 @@ export async function refuseForConfirmation(
  * ACA-2894 rule on (`ownerGrants` read; empty while the flag is off), an owner one of them made in
  * the last 90 days. `selfMade` is that last group on its own, so a refusal can say why.
  */
-function excludedFor(
+export function excludedFor(
   row: ConfirmationRow,
   nominations: readonly NominationFact[],
   ownerGrants: readonly OwnerGrantFact[],
@@ -282,7 +296,12 @@ export async function openConfirmations(
   now: Date,
   /** ACA-2894 (`iam.ownerRank`, read by the caller): self-made owners can't confirm. */
   selfMadeRule: boolean,
-): Promise<{ rows: ConfirmationRow[]; canConfirm: Map<string, boolean> }> {
+): Promise<{
+  rows: ConfirmationRow[];
+  canConfirm: Map<string, boolean>;
+  /** ACA-2885 s2: confirmers who are Ops operators (not owners), with the name Ops shows academies. */
+  ops: Map<string, string>;
+}> {
   const rows = await em.execute<ConfirmationRow[]>(
     `SELECT ${CONF_COLS} FROM dsl_grant_confirmations
       WHERE status IN ('requested', 'confirmed') AND expires_at > ?
@@ -305,7 +324,11 @@ export async function openConfirmations(
           now,
         }) === null,
     );
-  return { rows, canConfirm };
+  const outside = rows.flatMap((r) => {
+    const by = confirmationFact(r).confirmedBy;
+    return by && !owners.has(by) ? [by] : [];
+  });
+  return { rows, canConfirm, ops: await opsNamesOf([...new Set(outside)]) };
 }
 
 /** A confirmation row on the wire. */
@@ -313,8 +336,11 @@ export function confirmationWire(
   r: ConfirmationRow,
   names: ReadonlyMap<string, string>,
   canConfirm: boolean,
+  /** ACA-2885 s2: Ops operators who confirmed (not owners), by user id, with their Ops name. */
+  ops: ReadonlyMap<string, string> = new Map(),
 ): DslConfirmationWire {
   const c = confirmationFact(r);
+  const opsName = c.confirmedBy ? ops.get(c.confirmedBy) : undefined;
   return {
     id: c.id,
     subjectUserId: c.subject,
@@ -326,7 +352,9 @@ export function confirmationWire(
     status: c.status,
     createdAt: new Date(r.created_at).toISOString(),
     expiresAt: new Date(r.expires_at).toISOString(),
-    confirmedByName: c.confirmedBy ? (names.get(c.confirmedBy) ?? FALLBACK_NAME) : null,
+    confirmedByName: c.confirmedBy ? (opsName ?? names.get(c.confirmedBy) ?? FALLBACK_NAME) : null,
+    confirmedAt: r.confirmed_at ? new Date(r.confirmed_at).toISOString() : null,
+    confirmedByOps: opsName !== undefined,
     canConfirm,
   };
 }

@@ -378,6 +378,22 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  operatorSafeguardingLeadConfirmations: {
+    service: "support",
+    endpoint: "GET /support/operator/tenants/:id/safeguarding-lead/confirmations",
+    impl: (c) => (id) => wire(c.enc.support.operatorSafeguardingLeadConfirmations(id)),
+  },
+  confirmOperatorSafeguardingLead: {
+    service: "support",
+    endpoint: "POST /support/operator/safeguarding-lead/confirmations/:confirmationId/confirm",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.operatorConfirmSafeguardingLead(i.confirmationId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
   operatorStarterPolicies: {
     service: "support",
     endpoint: "GET /support/operator/starter-policies",

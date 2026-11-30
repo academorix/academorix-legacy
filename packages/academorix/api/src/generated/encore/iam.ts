@@ -111,7 +111,21 @@ export namespace iam {
 
         createdAt: string
         expiresAt: string
+        /**
+         * Who confirmed it: an owner's name, or the name Ops shows academies (`confirmedByOps`).
+         */
         confirmedByName: string | null
+
+        /**
+         * When it was confirmed (ISO), else null (ACA-2885 s2: the owner sees who and when).
+         */
+        confirmedAt: string | null
+
+        /**
+         * An Academorix Ops operator confirmed it (a one-owner academy, ACA-2885 s2).
+         */
+        confirmedByOps: boolean
+
         /**
          * The caller may confirm it (an academy-wide owner, own session, not one of the people in it).
          */
@@ -243,6 +257,26 @@ export namespace iam {
      * What an offer is now. `expired`: still `pending` in storage, past its end.
      */
     export type NominationStatus = "pending" | "accepted" | "declined" | "cancelled" | "expired"
+
+    /**
+     * One Ops confirmation, with the academy it was for (read from the record, for the trail).
+     */
+    export interface OpsDslConfirmResult {
+        tenantId: string
+        confirmation: DslConfirmationWire
+    }
+
+    /**
+     * The academy's open requests as Ops sees them (`canConfirm`: this operator may confirm it now).
+     */
+    export interface OpsDslConfirmationsWire {
+        /**
+         * Academy-wide owners in force now: Ops confirms only when this is exactly 1.
+         */
+        ownerCount: number
+
+        confirmations: DslConfirmationWire[]
+    }
 
     /**
      * `GET /iam/safeguarding-lead`: what the requirements centre's drawer shows.

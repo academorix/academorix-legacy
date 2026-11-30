@@ -486,7 +486,12 @@ export const safeguardingLead = api(
           .map(({ userId, reason }) => ({ userId, name: nameOf(userId), reason }))
           .sort((x, y) => x.name.localeCompare(y.name)),
         confirmations: confirmations.rows.map((r) =>
-          confirmationWire(r, names, confirmations.canConfirm.get(r.id) ?? false),
+          confirmationWire(
+            r,
+            names,
+            confirmations.canConfirm.get(r.id) ?? false,
+            confirmations.ops,
+          ),
         ),
       };
     }),

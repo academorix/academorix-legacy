@@ -45,6 +45,13 @@
  * Out of scope (an open owner question): a one-person academy whose owner is the only adult. No
  * path here lets anyone name themself.
  *
+ * ACA-2885 s2 (owner ruling 30 Nov): in an academy with exactly ONE academy-wide owner there is no
+ * different owner to ask, so an Academorix Ops operator confirms instead (`opsConfirmRefusal`;
+ * endpoint dsl-ops-confirm.ts). Never someone in the grant or an owner of the academy, never with
+ * two or more owners (the different-owner rule stays), and the confirmation is usable only while the
+ * academy still has one owner and the operator is still on the roster (`usableConfirmation`'s
+ * `opsConfirmers`).
+ *
  * Purpose: the pure rules (self, round trip, one open offer per position, expiry, active staff,
  * already a lead, the 90-day confirmation, more time on a grant (B2), candidates, notice
  * recipients, the deputy, the training filter and replacing a holder).
@@ -448,6 +455,12 @@ export function usableConfirmation(input: {
   nominationId: string | null;
   owners: ReadonlySet<string>;
   excluded: ReadonlySet<string>;
+  /**
+   * ACA-2885 s2: confirmers who are Academorix Ops operators on the roster now (read by the caller
+   * only for confirmers who are not owners). Their confirmation counts only while the academy has
+   * exactly one owner; absent or empty, only an owner's counts.
+   */
+  opsConfirmers?: ReadonlySet<string>;
   now: Date;
 }): ConfirmationFact | null {
   return (
@@ -460,10 +473,115 @@ export function usableConfirmation(input: {
         c.via === input.via &&
         (input.via !== "nomination" || c.nominationId === input.nominationId) &&
         c.confirmedBy !== null &&
-        input.owners.has(c.confirmedBy) &&
+        confirmerCounts(c.confirmedBy, input.owners, input.opsConfirmers) &&
         !input.excluded.has(c.confirmedBy),
     ) ?? null
   );
+}
+
+/**
+ * Whether a confirmation by `confirmedBy` still counts: an academy-wide owner now, or (ACA-2885 s2)
+ * an Ops operator on the roster while the academy has exactly one owner, who is not that owner.
+ */
+export function confirmerCounts(
+  confirmedBy: string,
+  owners: ReadonlySet<string>,
+  opsConfirmers: ReadonlySet<string> | undefined,
+): boolean {
+  if (owners.has(confirmedBy)) return true;
+  return owners.size === 1 && (opsConfirmers?.has(confirmedBy) ?? false);
+}
+
+// --- ACA-2885 s2 (owner ruling 30 Nov): Academorix Ops confirms in a one-owner academy ----------
+
+/** Why an Ops operator may not confirm a request now, or null. */
+export type OpsConfirmRefusal = "in_grant" | "not_single_owner" | "closed";
+
+/** A request as the Ops rule reads it (`requestedBy`: who was refused). */
+export type OpsConfirmationFact = Pick<
+  ConfirmationFact,
+  "status" | "expiresAt" | "subject" | "grantor"
+> & { requestedBy: string };
+
+/**
+ * An Academorix Ops operator confirms a waiting `dsl` grant only in an academy with exactly ONE
+ * academy-wide owner (there is no different owner to ask). Checked in this order:
+ *
+ *   in_grant          the operator is the grantee, the giver, the person refused, someone excluded
+ *                     (whoever asked them, a self-made owner) or an owner of the academy: the owner
+ *                     never confirms their own change, whatever hat they wear;
+ *   not_single_owner  the academy has no owner, or two or more: the different-owner rule stays and
+ *                     Ops can't confirm there;
+ *   closed            the request is no longer waiting (confirmed, used or run out).
+ *
+ * Who may act as an operator (roster, step-up, reason) is checked before this, by the endpoint.
+ */
+export function opsConfirmRefusal(input: {
+  operator: string;
+  confirmation: OpsConfirmationFact;
+  owners: ReadonlySet<string>;
+  excluded: ReadonlySet<string>;
+  now: Date;
+}): OpsConfirmRefusal | null {
+  const c = input.confirmation;
+  if (
+    input.operator === c.subject ||
+    input.operator === c.grantor ||
+    input.operator === c.requestedBy ||
+    input.excluded.has(input.operator) ||
+    input.owners.has(input.operator)
+  )
+    return "in_grant";
+  if (input.owners.size !== 1) return "not_single_owner";
+  if (c.status !== "requested" || !confirmationOpen(c, input.now)) return "closed";
+  return null;
+}
+
+/** Why the operator gate refuses an Ops confirmation, or null (ACA-2885 s2). */
+export type OpsGateRefusal = "not_operator" | "step_up" | "reason";
+
+/**
+ * The operator gate of an Ops confirmation, in this order (dsl-ops-gate.ts throws the matching
+ * refusal): an Academorix Ops operator in their own session, never under support access
+ * (`not_operator`: answered as not found); a second factor proved in the step-up window (`step_up`,
+ * the shared operator rule, ACA-2707); a typed reason within `reasonMin`..`reasonMax` characters once
+ * trimmed (`reason`). `freshFactor` is lib/step-up.ts `hasFreshSecondFactor`, read by the caller.
+ */
+export function opsGateRefusal(input: {
+  operator: boolean;
+  underSupport: boolean;
+  freshFactor: boolean;
+  reason: string | null | undefined;
+  reasonMin: number;
+  reasonMax: number;
+}): OpsGateRefusal | null {
+  if (!input.operator || input.underSupport) return "not_operator";
+  if (!input.freshFactor) return "step_up";
+  const r = (input.reason ?? "").trim();
+  if (r.length < input.reasonMin || r.length > input.reasonMax) return "reason";
+  return null;
+}
+
+/**
+ * The confirmers of `confirmations` an Ops roster read must settle (ACA-2885 s2): confirmed, still
+ * open, by someone who is not an owner, in an academy with exactly one owner. Empty: no roster read.
+ */
+export function opsConfirmerCandidates(
+  confirmations: readonly ConfirmationFact[],
+  owners: ReadonlySet<string>,
+  now: Date,
+): string[] {
+  if (owners.size !== 1) return [];
+  const out = new Set<string>();
+  for (const c of confirmations)
+    if (
+      c.status === "confirmed" &&
+      confirmationOpen(c, now) &&
+      c.confirmedBy !== null &&
+      !owners.has(c.confirmedBy)
+    )
+      out.add(c.confirmedBy);
+  return [...out];
 }
 
 /** A request still waiting for an owner for the same grantee, giver and path (reused, not doubled). */
@@ -510,6 +628,8 @@ export function dslGrantCheck(input: {
   owners: ReadonlySet<string>;
   /** Academy-wide owner grants with their giver (ACA-2894); empty while the flag is off. */
   ownerGrants: readonly OwnerGrantFact[];
+  /** ACA-2885 s2: Ops operators whose confirmation counts in a one-owner academy. */
+  opsConfirmers?: ReadonlySet<string>;
   rootPath: string;
   now: Date;
 }): DslGrantCheck {

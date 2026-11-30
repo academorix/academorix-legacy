@@ -99,9 +99,24 @@ export interface SafeguardingLeadConfirmation {
   status: "requested" | "confirmed" | "used";
   createdAt: string;
   expiresAt: string;
+  /** Who confirmed it: an owner's name, or the name Academorix Ops shows academies. */
   confirmedByName: string | null;
+  /** When it was confirmed (ISO), else null. */
+  confirmedAt: string | null;
+  /** Academorix Ops confirmed it (an academy with one owner, ACA-2885 s2). */
+  confirmedByOps: boolean;
   /** The caller may confirm it (the server's answer). */
   canConfirm: boolean;
+}
+
+/**
+ * `GET /support/operator/tenants/:id/safeguarding-lead/confirmations` (Ops, ACA-2885 s2): the
+ * academy's open requests. Ops confirms only when `ownerCount` is 1; `canConfirm` is the server's
+ * answer for this operator.
+ */
+export interface OperatorSafeguardingLeadConfirmations {
+  ownerCount: number;
+  confirmations: SafeguardingLeadConfirmation[];
 }
 
 /** `GET /iam/safeguarding-lead`. */

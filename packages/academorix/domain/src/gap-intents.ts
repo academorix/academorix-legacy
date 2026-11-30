@@ -836,6 +836,8 @@ export function safeguardingLeadExpiredIntents(input: {
  * cancelled a request lately waits for another academy-wide owner (`confirm_needed`, to the owners
  * who may confirm it), then the person who was refused hears it was confirmed (`confirmed`) and
  * tries again. The grantee's name and a status word only; deduped per confirmation and recipient.
+ * ACA-2885 s2: in a one-owner academy Academorix Ops confirms instead (`by: "ops"`): the person
+ * refused and the owner hear that Academorix Ops confirmed it (never the operator's reason).
  */
 export function safeguardingLeadConfirmIntents(input: {
   confirmationId: string;
@@ -846,9 +848,12 @@ export function safeguardingLeadConfirmIntents(input: {
   recipientUserIds: readonly string[];
   /** True when the recipient answers on their own request page (an acceptance). */
   forNominee: boolean;
+  /** Who confirmed (`confirmed` only): an owner (the default) or Academorix Ops (ACA-2885 s2). */
+  by?: "owner" | "ops";
   at: Iso;
 }): NotificationIntent[] {
   const who = input.subjectName.trim() || "A staff member";
+  const confirmer = input.by === "ops" ? "Academorix Ops" : "An owner";
   const title =
     input.change === "confirm_needed"
       ? "Confirm a safeguarding lead"
@@ -856,7 +861,7 @@ export function safeguardingLeadConfirmIntents(input: {
   const body =
     input.change === "confirm_needed"
       ? `Another owner must confirm before ${who} gets the safeguarding lead role.`
-      : `An owner confirmed the safeguarding lead role for ${who}. Try again now.`;
+      : `${confirmer} confirmed the safeguarding lead role for ${who}. Try again now.`;
   return unique(input.recipientUserIds).map((recipientUserId) =>
     notificationIntent("account", "safeguarding_lead_nomination", {
       recipientUserId,

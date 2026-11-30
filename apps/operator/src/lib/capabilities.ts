@@ -21,6 +21,7 @@ export type OpsAction =
   | "reinstate"
   | "erasure"
   | "note"
+  | "safeguardingLead"
   | "website";
 
 const NEEDS: Readonly<Record<OpsAction, string>> = {
@@ -47,6 +48,9 @@ const NEEDS: Readonly<Record<OpsAction, string>> = {
   // Closing and erasing an academy whose agreement ended (ACA-2110), and its deletion confirmation.
   erasure: "support",
   note: "support",
+  // Confirming a safeguarding-lead change in a one-owner academy (ACA-2885 s2; the server also asks
+  // for a fresh second factor and a reason).
+  safeguardingLead: "support",
 };
 
 /** The capability an action needs. */

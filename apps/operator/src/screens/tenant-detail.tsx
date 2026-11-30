@@ -48,6 +48,7 @@ import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
 import { FoundingOfferSection } from "@/components/founding-offer";
 import { ModuleFlags } from "@/components/module-flags";
+import { SafeguardingLeadConfirmations } from "@/components/safeguarding-lead-confirmations";
 import { TypeModules } from "@/components/type-modules";
 import { canDo } from "@/lib/capabilities";
 import { creditAmountMinor } from "@/lib/credit-amount";
@@ -323,6 +324,8 @@ export function TenantDetailScreen() {
       </div>
 
       <FoundingOfferSection detail={d} />
+
+      <SafeguardingLeadConfirmations canAct={canDo(caps, "safeguardingLead")} tenantId={a.id} />
 
       <LiveMoney detail={d} />
 

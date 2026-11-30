@@ -195,6 +195,9 @@ export const PLATFORM_ERROR_CODES = [
   "iam_owner_change_needs_owner",
   "iam_dsl_confirmer_self_made",
   "iam_grant_more_time_refused",
+  // Academorix Ops confirms a dsl change in a one-owner academy (ACA-2885 s2)
+  "iam_dsl_ops_confirm_not_single_owner",
+  "iam_dsl_ops_confirmer_in_grant",
   // identity
   "identity_academy_can_have_active_keys_revoke",
   "identity_academy_not_found",

@@ -494,6 +494,13 @@ export const ROUTE_SERVES = {
     fits<Serves<Wire<"identity", "withdrawStaffEmailProposal">, Out<"withdrawStaffEmailProposal">>>(
       true,
     ),
+  trustThisDevice: fits<Serves<Wire<"identity", "trustThisDevice">, Out<"trustThisDevice">>>(true),
+  myTrustedDevices:
+    fits<Serves<Wire<"identity", "myTrustedDevices">, Out<"myTrustedDevices">>>(true),
+  forgetMyTrustedDevice:
+    fits<Serves<Wire<"identity", "forgetMyTrustedDevice">, Out<"forgetMyTrustedDevice">>>(true),
+  forgetMyTrustedDevices:
+    fits<Serves<Wire<"identity", "forgetMyTrustedDevices">, Out<"forgetMyTrustedDevices">>>(true),
   verificationBadges: fits<Serves<Wire<"verification", "badges">, Out<"verificationBadges">>>(true),
   submitOcrJob: fits<Serves<Wire<"ocr", "submitJob">, Out<"submitOcrJob">>>(true),
   ocrJob: fits<Serves<Wire<"ocr", "getJob">, Out<"ocrJob">>>(true),

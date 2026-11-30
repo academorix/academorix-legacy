@@ -892,6 +892,41 @@
     "invalidates": ["security"],
     "idempotent": true
   },
+  "identity.trustThisDevice": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/identity/me/trusted-devices",
+    "resource": "security",
+    "invalidates": ["security"],
+    "idempotent": true,
+    "sensitive": true
+  },
+  "identity.myTrustedDevices": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/identity/me/trusted-devices",
+    "resource": "security"
+  },
+  "identity.forgetMyTrustedDevice": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/identity/me/trusted-devices/:id",
+    "resource": "security",
+    "invalidates": ["security"],
+    "idempotent": true
+  },
+  "identity.forgetMyTrustedDevices": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/identity/me/trusted-devices",
+    "resource": "security",
+    "invalidates": ["security"],
+    "idempotent": true
+  },
   "identity.requestDataExport": {
     "expose": true,
     "auth": true,

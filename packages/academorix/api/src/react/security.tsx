@@ -25,6 +25,10 @@ import { endpointKeys } from "../generated/query-keys";
  *                                     (`staff.email.propose`); the member confirms it themselves
  *   useStaffEmailProposal(userId)     this academy's waiting proposal for a staff member
  *   useWithdrawStaffEmailProposal()   withdraw it
+ *   ACA-2770 (the list and forget are never behind identity.trustedDevices):
+ *   useMyTrustedDevices()             the member's trusted devices and the days the box may offer
+ *   useForgetMyTrustedDevice()        "Forget this device"
+ *   useForgetMyTrustedDevices()       "Forget all devices"
  */
 
 export {
@@ -32,10 +36,13 @@ export {
   useChangeMyEmailMutation as useChangeMyEmail,
   useChangeMyPasswordMutation as useChangeMyPassword,
   useConfirmMyEmailMutation as useConfirmMyEmail,
+  useForgetMyTrustedDeviceMutation as useForgetMyTrustedDevice,
+  useForgetMyTrustedDevicesMutation as useForgetMyTrustedDevices,
   useInfiniteAcademySignInsPage as useAcademySignIns,
   useInfiniteMySignInHistoryPage as useMySignInHistory,
   useMyEmailChange,
   useMySecurity,
+  useMyTrustedDevices,
   useProposeStaffEmailMutation as useProposeStaffEmail,
   useResetStaffSecondStepMutation as useResetStaffSecondStep,
   useStaffEmailProposal,
@@ -48,6 +55,7 @@ export const securityKeys = {
   history: endpointKeys.security.infiniteMySignInHistoryPage(),
   academy: endpointKeys.security.infiniteAcademySignInsPage(),
   emailChange: endpointKeys.security.myEmailChange(),
+  trustedDevices: endpointKeys.security.myTrustedDevices(),
 };
 
 /** After a factor changes (passkey added / removed, two-step on / off, new backup codes). */

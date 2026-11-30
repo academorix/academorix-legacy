@@ -599,6 +599,31 @@
             }
           ]
         },
+        "identity.myTrustedDevices": {
+          "hooks": [
+            {
+              "name": "useMyTrustedDevices",
+              "call": "myTrustedDevices",
+              "key": ["security", "trustedDevices"]
+            }
+          ]
+        },
+        "identity.forgetMyTrustedDevice": {
+          "hooks": [
+            {
+              "name": "useForgetMyTrustedDeviceMutation",
+              "call": "forgetMyTrustedDevice"
+            }
+          ]
+        },
+        "identity.forgetMyTrustedDevices": {
+          "hooks": [
+            {
+              "name": "useForgetMyTrustedDevicesMutation",
+              "call": "forgetMyTrustedDevices"
+            }
+          ]
+        },
         "identity.academySignIns": {
           "hooks": [
             {

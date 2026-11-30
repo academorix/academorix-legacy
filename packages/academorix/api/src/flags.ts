@@ -853,6 +853,25 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * "Don't ask again on this device" (ACA-2770, `services/platform/identity/trusted-devices.ts`,
+   * `trusted-device-plugin.ts`): a device the member trusted right after a sign-in with the authenticator app skips the
+   * second step of their next password sign-in there, never a step-up, for up to the realm policy's days
+   * (`security.trustedDevice.days`: off, 7, 14 or 30; an academy may only shorten it); never for operators, officials or
+   * a role an academy marks "always ask". A kill switch read per request by the identity service: off, or a store that
+   * cannot be read, and no device is trusted or used (the box is not offered; the trust and sign-in routes answer
+   * not_found); the list and "Forget" keep working. On in development and staging; OFF in production until the staging
+   * run of the box and the list; then a Platform Operator turns it on. Never in an all-on list. Global only: no academy
+   * or user can switch it.
+   */
+  "identity.trustedDevices": {
+    label: "Don't ask again on this device: trusted devices by realm policy",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Session tokens hardened (ACA-2783, `services/platform/identity/refresh-tokens.ts`): the phone and desktop apps trade
    * their session token for a ten-minute access JWT and a single-use rotating refresh token (`/identity/tokens/start`).
    * A kill switch read by the identity service (30 s cache): off, or a store that cannot be read, and the start is

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "ugpjan";
+export const SETTINGS_REGISTRY_FINGERPRINT = "jr5zgc";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -355,7 +355,6 @@ export type SettingKey =
   | "security.idleLock.minutes"
   | "security.password.breachCheck"
   | "security.password.minLength"
-  | "security.recovery.waitHours"
   | "security.session.maxAgeHours"
   | "security.signIn.absoluteHours"
   | "security.signIn.idleMinutes"
@@ -366,6 +365,8 @@ export type SettingKey =
   | "security.signIn.stepUpMinutes"
   | "security.signup.newAccountsPerHour"
   | "security.staff.requireVerifiedIdentity"
+  | "security.trustedDevice.alwaysAsk"
+  | "security.trustedDevice.days"
   | "security.turnstile.enforce"
   | "security.turnstile.nativeMagicLinksPerHour"
   | "signup.inviteOnly"
@@ -774,7 +775,6 @@ export interface SettingValues {
   "security.idleLock.minutes": number;
   "security.password.breachCheck": boolean;
   "security.password.minLength": number;
-  "security.recovery.waitHours": number;
   "security.session.maxAgeHours": number;
   "security.signIn.absoluteHours": number;
   "security.signIn.idleMinutes": number;
@@ -785,6 +785,8 @@ export interface SettingValues {
   "security.signIn.stepUpMinutes": number;
   "security.signup.newAccountsPerHour": number;
   "security.staff.requireVerifiedIdentity": boolean;
+  "security.trustedDevice.alwaysAsk": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
+  "security.trustedDevice.days": "off" | "7" | "14" | "30";
   "security.turnstile.enforce": boolean;
   "security.turnstile.nativeMagicLinksPerHour": number;
   "signup.inviteOnly": boolean;
@@ -8611,30 +8613,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "max": 128,
     "stricterOnly": "min"
   }),
-  "security.recovery.waitHours": /* @__PURE__ */ formMeta("security.recovery.waitHours", {
-    "module": "identity",
-    "type": "integer",
-    "default": 72,
-    "scopes": [
-      "platform",
-      "tenant"
-    ],
-    "keywords": [
-      "recovery",
-      "lost phone",
-      "passkey",
-      "second step",
-      "wait",
-      "security"
-    ],
-    "page": "security",
-    "group": "factor",
-    "order": 3,
-    "min": 72,
-    "max": 720,
-    "unit": "setting.unit.hours",
-    "stricterOnly": "max"
-  }),
   "security.session.maxAgeHours": /* @__PURE__ */ formMeta("security.session.maxAgeHours", {
     "module": "identity",
     "type": "integer",
@@ -8884,6 +8862,93 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "staffIdentity",
     "order": 1,
     "stricterOnly": "true"
+  }),
+  "security.trustedDevice.alwaysAsk": /* @__PURE__ */ formMeta("security.trustedDevice.alwaysAsk", {
+    "module": "identity",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "trusted device",
+      "always ask",
+      "2fa",
+      "two-factor"
+    ],
+    "page": "security",
+    "group": "trustedDevice",
+    "order": 2,
+    "options": [
+      {
+        "id": "owner",
+        "i18n": "setting.option.role.owner"
+      },
+      {
+        "id": "admin",
+        "i18n": "setting.option.role.admin"
+      },
+      {
+        "id": "branch_manager",
+        "i18n": "setting.option.role.branch_manager"
+      },
+      {
+        "id": "front_desk",
+        "i18n": "setting.option.role.front_desk"
+      },
+      {
+        "id": "finance",
+        "i18n": "setting.option.role.finance"
+      },
+      {
+        "id": "medical",
+        "i18n": "setting.option.role.medical"
+      },
+      {
+        "id": "coach",
+        "i18n": "setting.option.role.coach"
+      }
+    ],
+    "stricterOnly": "superset"
+  }),
+  "security.trustedDevice.days": /* @__PURE__ */ formMeta("security.trustedDevice.days", {
+    "module": "identity",
+    "type": "enum",
+    "default": "30",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "trusted device",
+      "remember device",
+      "don't ask again",
+      "2fa",
+      "two-factor"
+    ],
+    "page": "security",
+    "group": "trustedDevice",
+    "order": 1,
+    "options": [
+      {
+        "id": "off",
+        "i18n": "setting.option.trustedDeviceDays.off"
+      },
+      {
+        "id": "7",
+        "i18n": "setting.option.trustedDeviceDays.7"
+      },
+      {
+        "id": "14",
+        "i18n": "setting.option.trustedDeviceDays.14"
+      },
+      {
+        "id": "30",
+        "i18n": "setting.option.trustedDeviceDays.30"
+      }
+    ],
+    "stricterOnly": "rank"
   }),
   "security.turnstile.enforce": /* @__PURE__ */ formMeta("security.turnstile.enforce", {
     "module": "identity",
@@ -10913,6 +10978,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.timeFormat.h12",
   "setting.option.timeFormat.h24",
   "setting.option.timeFormat.locale",
+  "setting.option.trustedDeviceDays.14",
+  "setting.option.trustedDeviceDays.30",
+  "setting.option.trustedDeviceDays.7",
+  "setting.option.trustedDeviceDays.off",
   "setting.option.units.imperial",
   "setting.option.units.metric",
   "setting.option.verificationCountry.AE",
@@ -11073,8 +11142,6 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.password.breachCheck.description",
   "setting.security.password.minLength",
   "setting.security.password.minLength.description",
-  "setting.security.recovery.waitHours",
-  "setting.security.recovery.waitHours.description",
   "setting.security.session.maxAgeHours",
   "setting.security.session.maxAgeHours.description",
   "setting.security.signIn.absoluteHours",
@@ -11095,6 +11162,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.signup.newAccountsPerHour.description",
   "setting.security.staff.requireVerifiedIdentity",
   "setting.security.staff.requireVerifiedIdentity.description",
+  "setting.security.trustedDevice.alwaysAsk",
+  "setting.security.trustedDevice.alwaysAsk.description",
+  "setting.security.trustedDevice.days",
+  "setting.security.trustedDevice.days.description",
   "setting.security.turnstile.enforce",
   "setting.security.turnstile.enforce.description",
   "setting.security.turnstile.nativeMagicLinksPerHour",

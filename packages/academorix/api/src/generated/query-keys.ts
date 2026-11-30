@@ -2405,6 +2405,24 @@ export const endpointSpecs = {
       invalidates: ["security", "me"],
       idempotent: true,
     },
+    /** `DELETE /identity/me/trusted-devices/:id` (identity.forgetMyTrustedDevice) */
+    forgetMyTrustedDevice: {
+      resource: "security",
+      op: "delete",
+      method: "DELETE",
+      params: ["id", "cookie"],
+      invalidates: ["security"],
+      idempotent: true,
+    },
+    /** `DELETE /identity/me/trusted-devices` (identity.forgetMyTrustedDevices) */
+    forgetMyTrustedDevices: {
+      resource: "security",
+      op: "delete",
+      method: "DELETE",
+      params: ["cookie"],
+      invalidates: ["security"],
+      idempotent: true,
+    },
     /** `GET /identity/me/email/change` (identity.myEmailChange) */
     myEmailChange: {
       resource: "security",
@@ -2427,6 +2445,14 @@ export const endpointSpecs = {
       params: ["cursor", "limit"],
       paginated: "cursor",
       key: ["security", "history"],
+    },
+    /** `GET /identity/me/trusted-devices` (identity.myTrustedDevices) */
+    myTrustedDevices: {
+      resource: "security",
+      op: "list",
+      method: "GET",
+      params: ["cookie", "deviceToken"],
+      key: ["security", "trustedDevices"],
     },
     /** `POST /identity/staff/:userId/email/propose` (identity.proposeStaffEmail) */
     proposeStaffEmail: {
@@ -2453,6 +2479,15 @@ export const endpointSpecs = {
       method: "GET",
       params: ["userId"],
       key: ["security", "staffEmailProposal"],
+    },
+    /** `POST /identity/me/trusted-devices` (identity.trustThisDevice) */
+    trustThisDevice: {
+      resource: "security",
+      op: "create",
+      method: "POST",
+      invalidates: ["security"],
+      idempotent: true,
+      sensitive: true,
     },
     /** `POST /identity/email/undo` (identity.undoEmailChange) */
     undoEmailChange: {
@@ -3931,6 +3966,7 @@ export const endpointKeys = {
     mySecurity: () => endpointKey(endpointSpecs.security.mySecurity),
     mySignInHistoryPage: (params: object = {}) => endpointKey(endpointSpecs.security.mySignInHistoryPage, params),
     infiniteMySignInHistoryPage: (params: object = {}) => infiniteKey(endpointSpecs.security.mySignInHistoryPage, params),
+    myTrustedDevices: (params: object = {}) => endpointKey(endpointSpecs.security.myTrustedDevices, params),
     staffEmailProposal: (userId: unknown) => endpointKey(endpointSpecs.security.staffEmailProposal, { userId }),
   },
   shares: {

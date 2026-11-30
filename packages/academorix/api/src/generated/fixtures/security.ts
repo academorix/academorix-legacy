@@ -52,6 +52,18 @@ export const confirmMyEmailFixture: Res<identity.ServiceClient, "confirmMyEmail"
   sessionToken: "sessionToken",
 };
 
+/** `DELETE /identity/me/trusted-devices/:id` (identity.forgetMyTrustedDevice) */
+export const forgetMyTrustedDeviceFixture: Res<identity.ServiceClient, "forgetMyTrustedDevice"> = {
+  forgotten: false,
+  setCookie: "setCookie",
+};
+
+/** `DELETE /identity/me/trusted-devices` (identity.forgetMyTrustedDevices) */
+export const forgetMyTrustedDevicesFixture: Res<identity.ServiceClient, "forgetMyTrustedDevices"> = {
+  forgotten: 1,
+  setCookie: "setCookie",
+};
+
 /** `GET /identity/me/email/change` (identity.myEmailChange) */
 export const myEmailChangeFixture: Res<identity.ServiceClient, "myEmailChange"> = {
   pending: null,
@@ -89,6 +101,23 @@ export const mySignInHistoryFixture: Res<identity.ServiceClient, "mySignInHistor
   nextCursor: null,
 };
 
+/** `GET /identity/me/trusted-devices` (identity.myTrustedDevices) */
+export const myTrustedDevicesFixture: Res<identity.ServiceClient, "myTrustedDevices"> = {
+  devices: [
+    {
+      id: "id",
+      browser: "browser",
+      os: null,
+      client: "web",
+      createdAt: "createdAt",
+      lastUsedAt: null,
+      expiresAt: "expiresAt",
+      current: false,
+    },
+  ],
+  offerDays: 1,
+};
+
 /** `POST /identity/staff/:userId/email/propose` (identity.proposeStaffEmail) */
 export const proposeStaffEmailFixture: Res<identity.ServiceClient, "proposeStaffEmail"> = {
   userId: "userId",
@@ -104,6 +133,14 @@ export const resetStaffSecondStepFixture: Res<identity.ServiceClient, "resetStaf
 /** `GET /identity/staff/:userId/email/proposal` (identity.staffEmailProposal) */
 export const staffEmailProposalFixture: Res<identity.ServiceClient, "staffEmailProposal"> = {
   pending: null,
+};
+
+/** `POST /identity/me/trusted-devices` (identity.trustThisDevice) */
+export const trustThisDeviceFixture: Res<identity.ServiceClient, "trustThisDevice"> = {
+  expiresAt: "expiresAt",
+  days: 1,
+  setCookie: "setCookie",
+  deviceToken: "deviceToken",
 };
 
 /** `POST /identity/email/undo` (identity.undoEmailChange) */
@@ -124,12 +161,16 @@ export const securityFixtures = {
   "identity.changeMyEmail": { method: "POST", path: "/identity/me/email/change", response: changeMyEmailFixture },
   "identity.changeMyPassword": { method: "POST", path: "/identity/me/password", response: changeMyPasswordFixture },
   "identity.confirmMyEmail": { method: "POST", path: "/identity/me/email/confirm", response: confirmMyEmailFixture },
+  "identity.forgetMyTrustedDevice": { method: "DELETE", path: "/identity/me/trusted-devices/:id", response: forgetMyTrustedDeviceFixture },
+  "identity.forgetMyTrustedDevices": { method: "DELETE", path: "/identity/me/trusted-devices", response: forgetMyTrustedDevicesFixture },
   "identity.myEmailChange": { method: "GET", path: "/identity/me/email/change", response: myEmailChangeFixture },
   "identity.mySecurity": { method: "GET", path: "/identity/me/security", response: mySecurityFixture },
   "identity.mySignInHistory": { method: "GET", path: "/identity/me/security/history", response: mySignInHistoryFixture },
+  "identity.myTrustedDevices": { method: "GET", path: "/identity/me/trusted-devices", response: myTrustedDevicesFixture },
   "identity.proposeStaffEmail": { method: "POST", path: "/identity/staff/:userId/email/propose", response: proposeStaffEmailFixture },
   "identity.resetStaffSecondStep": { method: "POST", path: "/identity/staff/:userId/second-step/reset", response: resetStaffSecondStepFixture },
   "identity.staffEmailProposal": { method: "GET", path: "/identity/staff/:userId/email/proposal", response: staffEmailProposalFixture },
+  "identity.trustThisDevice": { method: "POST", path: "/identity/me/trusted-devices", response: trustThisDeviceFixture },
   "identity.undoEmailChange": { method: "POST", path: "/identity/email/undo", response: undoEmailChangeFixture },
   "identity.withdrawStaffEmailProposal": { method: "DELETE", path: "/identity/staff/:userId/email/proposal", response: withdrawStaffEmailProposalFixture },
 } as const;

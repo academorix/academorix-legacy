@@ -129,6 +129,36 @@ export interface StaffEmailProposalStatus {
   pending: { newEmail: string; proposedAt: string; expiresAt: string } | null;
 }
 
+/** A device the member trusted: the next password sign-in there skips the second step (ACA-2770). */
+export interface TrustedDevice {
+  id: string;
+  /** Coarse: "Chrome", "Academorix app". */
+  browser: string;
+  /** Coarse: "macOS", "iOS"; null when unknown. */
+  os: string | null;
+  client: "web" | "app";
+  createdAt: string;
+  lastUsedAt: string | null;
+  /** When it stops being trusted. */
+  expiresAt: string;
+  /** The device this request came from. */
+  current: boolean;
+}
+
+/** The member's trusted devices and how many days the policy offers now (0: never offered). */
+export interface MyTrustedDevices {
+  devices: TrustedDevice[];
+  offerDays: number;
+}
+
+/** What `trustThisDevice` answers (a browser's token is only in its cookie). */
+export interface TrustedThisDevice {
+  expiresAt: string;
+  days: number;
+  /** The phone app's token, for its secure storage; never for a browser. */
+  deviceToken?: string;
+}
+
 /** A sign-in by one of the active academy's members (row 12.33). */
 export interface AcademySignIn extends SignInEvent {
   /** The member (`usr_…`) and their display name. */
@@ -187,4 +217,16 @@ export interface SecurityApi {
   withdrawStaffEmailProposal(
     input: Idempotent & { userId: Id<"user"> },
   ): Promise<{ withdrawn: boolean }>;
+  /**
+   * `POST /identity/me/trusted-devices` — trust this device right after a sign-in with the
+   * authenticator app (ACA-2770, behind identity.trustedDevices). A browser gets an HttpOnly cookie;
+   * the phone app gets `deviceToken` for its secure storage.
+   */
+  trustThisDevice(input: Idempotent): Promise<TrustedThisDevice>;
+  /** `GET /identity/me/trusted-devices` — the member's trusted devices (ACA-2770). */
+  myTrustedDevices(input?: { deviceToken?: string }): Promise<MyTrustedDevices>;
+  /** `DELETE /identity/me/trusted-devices/:id` — "Forget this device" (ACA-2770). */
+  forgetMyTrustedDevice(input: Idempotent & { id: string }): Promise<{ forgotten: boolean }>;
+  /** `DELETE /identity/me/trusted-devices` — "Forget all devices" (ACA-2770). */
+  forgetMyTrustedDevices(input: Idempotent): Promise<{ forgotten: number }>;
 }

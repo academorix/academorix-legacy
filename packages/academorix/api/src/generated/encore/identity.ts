@@ -356,6 +356,8 @@ export namespace identity {
         userId: string
     }
 
+    export type DeviceClient = "web" | "app"
+
     export interface DiscoverWire {
         /**
          * `sso`: go to `startUrl`; `methods`: show the realm's other methods.
@@ -435,6 +437,16 @@ export namespace identity {
 
     export type FactorRequirementWire = "none" | "recommended" | "required"
 
+    export interface ForgetOneTrustedDeviceRequest {
+        idempotencyKey: string
+        cookie?: string
+    }
+
+    export interface ForgetTrustedDeviceRequest {
+        idempotencyKey: string
+        cookie?: string
+    }
+
     export interface ForgotPasswordRequest {
         email: string
         /**
@@ -450,6 +462,19 @@ export namespace identity {
 
     export interface ForgotPasswordResponse {
         status: "reset_sent"
+    }
+
+    export interface ForgottenTrustedDeviceWire {
+        forgotten: boolean
+        /**
+         * Clears this browser's cookie when the device forgotten was this one.
+         */
+        setCookie?: string
+    }
+
+    export interface ForgottenTrustedDevicesWire {
+        forgotten: number
+        setCookie?: string
     }
 
     export interface GroupRoleWire {
@@ -757,6 +782,22 @@ export namespace identity {
          * First time this device signed in to the account.
          */
         newDevice: boolean
+    }
+
+    export interface MyTrustedDevicesRequest {
+        cookie?: string
+        /**
+         * The phone app shows its own token so the list can say which row is this phone.
+         */
+        deviceToken?: string
+    }
+
+    export interface MyTrustedDevicesWire {
+        devices: TrustedDeviceWire[]
+        /**
+         * How many days the box offers this account now (0: the policy does not offer it).
+         */
+        offerDays: number
     }
 
     /**
@@ -1402,6 +1443,50 @@ export namespace identity {
         refreshExpiresAt: string
     }
 
+    export interface TrustThisDeviceRequest {
+        idempotencyKey: string
+    }
+
+    export interface TrustedDeviceWire {
+        id: string
+        /**
+         * Coarse: "Chrome", "Academorix app".
+         */
+        browser: string
+
+        /**
+         * Coarse: "macOS", "iOS"; null when unknown.
+         */
+        os: string | null
+
+        client: DeviceClient
+        createdAt: string
+        lastUsedAt: string | null
+        expiresAt: string
+        /**
+         * The device this request came from.
+         */
+        current: boolean
+    }
+
+    export interface TrustedThisDeviceWire {
+        /**
+         * When this device stops being trusted (ISO).
+         */
+        expiresAt: string
+
+        days: number
+        /**
+         * A browser's cookie (`__Host-`, HttpOnly): its script never sees the token.
+         */
+        setCookie?: string
+
+        /**
+         * The phone app's token, for its secure storage (never for a browser).
+         */
+        deviceToken?: string
+    }
+
     export interface UndoEmailChangeRequest {
         /**
          * The undo page's own key: a retried request answers what the first one did.
@@ -1470,6 +1555,8 @@ export namespace identity {
             this.exchangeCustomHostCode = this.exchangeCustomHostCode.bind(this)
             this.exchangeDesktop = this.exchangeDesktop.bind(this)
             this.exchangeRealmHostCodeApi = this.exchangeRealmHostCodeApi.bind(this)
+            this.forgetMyTrustedDevice = this.forgetMyTrustedDevice.bind(this)
+            this.forgetMyTrustedDevices = this.forgetMyTrustedDevices.bind(this)
             this.forgotPassword = this.forgotPassword.bind(this)
             this.getAcademySso = this.getAcademySso.bind(this)
             this.getAuthoritySso = this.getAuthoritySso.bind(this)
@@ -1487,6 +1574,7 @@ export namespace identity {
             this.mySecurityEvents = this.mySecurityEvents.bind(this)
             this.mySessionLock = this.mySessionLock.bind(this)
             this.mySignInHistory = this.mySignInHistory.bind(this)
+            this.myTrustedDevices = this.myTrustedDevices.bind(this)
             this.nativePasskeyOptions = this.nativePasskeyOptions.bind(this)
             this.nativePasskeySignInOptions = this.nativePasskeySignInOptions.bind(this)
             this.nativePasskeySignInVerify = this.nativePasskeySignInVerify.bind(this)
@@ -1537,6 +1625,7 @@ export namespace identity {
             this.testAcademySso = this.testAcademySso.bind(this)
             this.testAuthoritySso = this.testAuthoritySso.bind(this)
             this.testOrganizationSso = this.testOrganizationSso.bind(this)
+            this.trustThisDevice = this.trustThisDevice.bind(this)
             this.undoEmailChange = this.undoEmailChange.bind(this)
             this.withdrawStaffEmailProposal = this.withdrawStaffEmailProposal.bind(this)
         }
@@ -1938,6 +2027,48 @@ export namespace identity {
             return await resp.json() as ExchangeResponse
         }
 
+        /**
+         * `DELETE /identity/me/trusted-devices/:id` — "Forget this device".
+         */
+        public async forgetMyTrustedDevice(id: string, params: ForgetOneTrustedDeviceRequest): Promise<ForgottenTrustedDeviceWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                cookie:            params.cookie,
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/identity/me/trusted-devices/${encodeURIComponent(id)}`, undefined, {headers})
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as ForgottenTrustedDeviceWire
+            if (!BROWSER) {
+                rtn.setCookie = mustBeSet("Header `set-cookie`", resp.headers.getSetCookie()[0])
+            }
+            return rtn
+        }
+
+        /**
+         * `DELETE /identity/me/trusted-devices` — "Forget all devices".
+         */
+        public async forgetMyTrustedDevices(params: ForgetTrustedDeviceRequest): Promise<ForgottenTrustedDevicesWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                cookie:            params.cookie,
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/identity/me/trusted-devices`, undefined, {headers})
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as ForgottenTrustedDevicesWire
+            if (!BROWSER) {
+                rtn.setCookie = mustBeSet("Header `set-cookie`", resp.headers.getSetCookie()[0])
+            }
+            return rtn
+        }
+
         public async forgotPassword(params: ForgotPasswordRequest): Promise<ForgotPasswordResponse> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -2173,6 +2304,21 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/identity/me/security/history`, undefined, {query})
             return await resp.json() as SignInHistoryResponse
+        }
+
+        /**
+         * `GET /identity/me/trusted-devices` — see the header.
+         */
+        public async myTrustedDevices(params: MyTrustedDevicesRequest): Promise<MyTrustedDevicesWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                cookie:             params.cookie,
+                "x-trusted-device": params.deviceToken,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/me/trusted-devices`, undefined, {headers})
+            return await resp.json() as MyTrustedDevicesWire
         }
 
         /**
@@ -2977,6 +3123,26 @@ export namespace identity {
             return await resp.json() as {
     startUrl: string
 }
+        }
+
+        /**
+         * `POST /identity/me/trusted-devices` — see the header.
+         */
+        public async trustThisDevice(params: TrustThisDeviceRequest): Promise<TrustedThisDeviceWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/trusted-devices`, undefined, {headers})
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as TrustedThisDeviceWire
+            if (!BROWSER) {
+                rtn.setCookie = mustBeSet("Header `set-cookie`", resp.headers.getSetCookie()[0])
+            }
+            return rtn
         }
 
         /**

@@ -824,6 +824,34 @@ export const HTTP_ROUTES: HttpRoutes = {
         c.enc.identity.withdrawStaffEmailProposal(i.userId, { idempotencyKey: i.idempotencyKey }),
       ),
   },
+  // --- trusted devices (ACA-2770, services/platform/identity/trusted-devices.ts) -----------------
+  trustThisDevice: {
+    service: "identity",
+    endpoint: "POST /identity/me/trusted-devices",
+    impl: (c) => (i) => wire(c.enc.identity.trustThisDevice({ idempotencyKey: i.idempotencyKey })),
+  },
+  myTrustedDevices: {
+    service: "identity",
+    endpoint: "GET /identity/me/trusted-devices",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.myTrustedDevices(
+          i?.deviceToken !== undefined ? { deviceToken: i.deviceToken } : {},
+        ),
+      ),
+  },
+  forgetMyTrustedDevice: {
+    service: "identity",
+    endpoint: "DELETE /identity/me/trusted-devices/:id",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.forgetMyTrustedDevice(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  forgetMyTrustedDevices: {
+    service: "identity",
+    endpoint: "DELETE /identity/me/trusted-devices",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.forgetMyTrustedDevices({ idempotencyKey: i.idempotencyKey })),
+  },
   // --- account + business entities (services/platform/tenancy/account.ts) ------------------------
   account: {
     service: "tenancy",

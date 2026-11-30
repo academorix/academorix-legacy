@@ -9181,7 +9181,7 @@
   "console.commerce.orderCreate.quote.issuer": "ইস্যুকারী",
   "console.commerce.orderCreate.quote.itemCol": "আইটেম",
   "console.commerce.orderCreate.quote.missing": "এনটিটির তথ্য অনুপস্থিত: {fields}।",
-  "console.commerce.orderCreate.quote.noIssuer": "এই শাখার জন্য কোনো ইনভয়েসিং এনটিটি নেই, তাই এই অর্ডারে এটি ভ্যাট নেয় না।",
+  "console.commerce.orderCreate.quote.noIssuer": "এই অর্ডারের জন্য কোনো ইনভয়েসিং এনটিটি নেই, তাই এর ইনভয়েস ভ্যাট ছাড়াই যাবে।",
   "console.commerce.orderCreate.quote.pricing": "দাম নির্ধারণ চলছে…",
   "console.commerce.orderCreate.quote.problems": "তৈরি করার আগে ঠিক করুন",
   "console.commerce.orderCreate.quote.promo": "প্রোমো",

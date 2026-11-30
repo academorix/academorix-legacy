@@ -3524,7 +3524,7 @@
   "console.commerce.orderCreate.quote.issuer": "Émetteur",
   "console.commerce.orderCreate.quote.itemCol": "Article",
   "console.commerce.orderCreate.quote.missing": "L'entité est incomplète : {fields}.",
-  "console.commerce.orderCreate.quote.noIssuer": "Aucune entité de facturation pour ce site, il ne facture donc pas la TVA sur cette commande.",
+  "console.commerce.orderCreate.quote.noIssuer": "Aucune entité de facturation pour cette commande, sa facture est donc émise sans TVA.",
   "console.commerce.orderCreate.quote.pricing": "Calcul du prix…",
   "console.commerce.orderCreate.quote.problems": "À corriger avant de créer",
   "console.commerce.orderCreate.quote.promo": "Promo",

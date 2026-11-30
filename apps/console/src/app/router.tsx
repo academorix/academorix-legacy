@@ -257,6 +257,11 @@ const VenueCameras = named(
   () => import("@/components/dashboard/venue/cameras/venue-cameras-view"),
   "VenueCamerasView",
 );
+// The Vision home's camera part (ACA-2830, board VisionAddStream): behind venue.cameras.available + venue.cameras.
+const VisionHome = named(
+  () => import("@/components/dashboard/vision/vision-home-view"),
+  "VisionHomeView",
+);
 const VenueWall = named(
   () => import("@/components/dashboard/venue/wall/venue-wall-view"),
   "VenueWallView",
@@ -1236,6 +1241,10 @@ export const routes: RouteObject[] = [
           {
             path: "venue/cameras",
             element: page("nav.item.venue-cameras", <VenueCameras />, "list"),
+          },
+          {
+            path: "vision",
+            element: page("console.visionHome.title", <VisionHome />, "list"),
           },
           {
             path: "academy/facilities/venue-bench",

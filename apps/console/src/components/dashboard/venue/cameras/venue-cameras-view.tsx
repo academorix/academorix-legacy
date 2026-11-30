@@ -7,11 +7,14 @@ import {
   useVenues,
 } from "@academorix/api/react";
 import {
+  BroadcastSignal,
   CirclePause,
   CircleXmark,
   Display,
   LayoutHeaderCellsLarge,
   Pencil,
+  Plus,
+  Smartphone,
   TrashBin,
   TriangleExclamation,
   Video,
@@ -42,7 +45,11 @@ import {
   type ChipIcon,
   type StateChip,
 } from "./camera-words";
+import { AddCamera } from "./add-camera";
 import { PairRecorder } from "./pair-recorder";
+import { PhoneCamera } from "./phone-camera";
+import { StreamCamera } from "./stream-camera";
+import { cameraWay, phoneLine, wayWords, type CameraWay } from "./stream-words";
 
 /*
  * Venue → Cameras (ACA-2832, board VenueCameras): a venue's fixed cameras, the state of each (icon + word), the
@@ -50,8 +57,16 @@ import { PairRecorder } from "./pair-recorder";
  * "Pair a recorder" for owners and admins. Served by services/academy/facilities (`recorder-staff.ts`) behind
  * `venue.cameras.available` + `venue.cameras`: while either is off the server answers not_found and the page says
  * cameras are not switched on. Permissions are the server's answer (`canManage`), never recomputed here. The list
- * refreshes every 30 seconds. Adding a camera that sends its own stream or a phone is Cameras 1 (ACA-2830).
+ * refreshes every 30 seconds. "Add a camera" (ACA-2830, Cameras 1; board VenueCameraAdd) asks how the camera connects:
+ * a recorder, a camera that sends its own stream (an address and key shown once) or a phone on a tripod; those two
+ * show here as "Sends its own stream" / "Phone on a tripod" with no recorder.
  */
+
+const WAY_ICONS: Record<CameraWay, typeof Video> = {
+  recorder: Video,
+  own_stream: BroadcastSignal,
+  phone: Smartphone,
+};
 
 const ICONS: Record<ChipIcon, typeof Video> = {
   dot: Video,
@@ -69,6 +84,18 @@ export function VenueCamerasView() {
   const venueId = params.get("venue") ?? all[0]?.venueId ?? null;
   const q = useVenueCameras(venueId);
   const [pairing, setPairing] = useState(false);
+  // `?add=1` (Vision's "Add a stream", board VisionAddStream) opens "Add a camera" at once.
+  const [adding, setAddingState] = useState<"choose" | "own_stream" | "phone" | null>(
+    params.get("add") === "1" ? "choose" : null,
+  );
+  const setAdding = (next: "choose" | "own_stream" | "phone" | null) => {
+    setAddingState(next);
+    if (next === null && params.has("add")) {
+      const kept = new URLSearchParams(params);
+      kept.delete("add");
+      setParams(kept, { replace: true });
+    }
+  };
   const [editing, setEditing] = useState<VenueCameraView | null>(null);
   const remove = useRemoveVenueCamera();
   const unpair = useUnpairRecorder();
@@ -108,6 +135,7 @@ export function VenueCamerasView() {
   };
 
   const lineWords = (c: VenueCameraView): string => {
+    if (phoneLine(c) === "fromPhone") return t("console.venueCameras.line.fromPhone");
     const l = stateLine(c);
     const team = (name: string | null) => name ?? t("console.venueCameras.line.session");
     switch (l.key) {
@@ -125,6 +153,7 @@ export function VenueCamerasView() {
   };
 
   const recorderWords = (c: VenueCameraView): string => {
+    if (wayWords(c).key) return t("console.venueCameras.recorder.none");
     const r = data?.recorders.find((x) => x.id === c.recorderId);
     if (!r) return t("console.venueCameras.recorder.none");
     if (r.online) return t("console.venueCameras.recorder.online");
@@ -139,14 +168,17 @@ export function VenueCamerasView() {
       header: t("console.venueCameras.col.camera"),
       isPrimary: true,
       value: (c) => c.name,
-      cell: (c) => (
-        <span className="flex items-center gap-3">
-          <span className="grid size-8 shrink-0 place-items-center rounded-control bg-surface-secondary text-muted">
-            <Video aria-hidden className="size-4" />
+      cell: (c) => {
+        const WayIcon = WAY_ICONS[cameraWay(c.connection)];
+        return (
+          <span className="flex items-center gap-3">
+            <span className="grid size-8 shrink-0 place-items-center rounded-control bg-surface-secondary text-muted">
+              <WayIcon aria-hidden className="size-4" />
+            </span>
+            <span className="type-body font-medium text-foreground">{c.name}</span>
           </span>
-          <span className="type-body font-medium text-foreground">{c.name}</span>
-        </span>
-      ),
+        );
+      },
     },
     { id: "space", header: t("console.venueCameras.col.space"), value: (c) => c.spaceName },
     {
@@ -170,7 +202,13 @@ export function VenueCamerasView() {
       value: (c) => c.recorderName ?? "",
       cell: (c) => (
         <span className="flex flex-col">
-          <span className="type-body text-foreground">{c.recorderName ?? "—"}</span>
+          <span className="type-body text-foreground">
+            {wayWords(c).key === "ownStream"
+              ? t("console.venueCameras.way.ownStream")
+              : wayWords(c).key === "phone"
+                ? t("console.venueCameras.way.phone")
+                : (c.recorderName ?? "—")}
+          </span>
           <span className="type-small text-muted">{recorderWords(c)}</span>
         </span>
       ),
@@ -307,11 +345,24 @@ export function VenueCamerasView() {
     ) : null;
 
   const pairButton = data?.canManage ? (
-    <Button size="sm" variant="primary" onPress={() => setPairing(true)}>
+    <Button size="sm" variant="secondary" onPress={() => setPairing(true)}>
       <Display aria-hidden className="size-4" />
       {t("console.venueCameras.pair")}
     </Button>
   ) : null;
+  // The page's one primary action (board VenueCameras): "Add a camera" asks how it connects.
+  const addButton = data?.canManage ? (
+    <Button size="sm" variant="primary" onPress={() => setAdding("choose")}>
+      <Plus aria-hidden className="size-4" />
+      {t("console.venueCameras.add.button")}
+    </Button>
+  ) : null;
+  const pickWay = (way: CameraWay) => {
+    if (way === "recorder") {
+      setAdding(null);
+      setPairing(true);
+    } else setAdding(way);
+  };
 
   const lead = data ? leadNotice(data.cameras, data.recorders) : null;
 
@@ -321,6 +372,7 @@ export function VenueCamerasView() {
         <>
           {picker}
           {pairButton}
+          {addButton}
         </>
       }
       description={description}
@@ -356,9 +408,17 @@ export function VenueCamerasView() {
           csvFilename="venue-cameras"
           empty={{
             title: t("console.venueCameras.empty.title", { venue: data?.venueName ?? "" }),
-            description: t("console.venueCameras.empty.why"),
+            description: data?.canManage
+              ? t("console.venueCameras.empty.whyAdd")
+              : t("console.venueCameras.empty.why"),
             illustration: "primer-camera",
-            action: pairButton ?? undefined,
+            action:
+              addButton || pairButton ? (
+                <span className="flex flex-wrap justify-center gap-2">
+                  {addButton}
+                  {pairButton}
+                </span>
+              ) : undefined,
           }}
           getRowId={(c) => c.id}
           resource={resource}
@@ -378,6 +438,46 @@ export function VenueCamerasView() {
             venueId={data.venueId}
             venueName={data.venueName}
             onDone={() => setPairing(false)}
+          />
+        ) : null}
+      </OverlaySheet>
+      <OverlaySheet
+        ariaLabel={t("console.venueCameras.add.title")}
+        isOpen={adding === "choose"}
+        size="lg"
+        onOpenChange={(o) => !o && setAdding(null)}
+      >
+        {adding === "choose" && data ? (
+          <AddCamera venueName={data.venueName} onClose={() => setAdding(null)} onPick={pickWay} />
+        ) : null}
+      </OverlaySheet>
+      <OverlaySheet
+        ariaLabel={t("console.venueCameras.stream.title")}
+        isOpen={adding === "own_stream"}
+        size="lg"
+        onOpenChange={(o) => !o && setAdding(null)}
+      >
+        {adding === "own_stream" && data ? (
+          <StreamCamera
+            spaces={data.spaces}
+            venueId={data.venueId}
+            venueName={data.venueName}
+            onDone={() => setAdding(null)}
+          />
+        ) : null}
+      </OverlaySheet>
+      <OverlaySheet
+        ariaLabel={t("console.venueCameras.phone.title")}
+        isOpen={adding === "phone"}
+        size="lg"
+        onOpenChange={(o) => !o && setAdding(null)}
+      >
+        {adding === "phone" && data ? (
+          <PhoneCamera
+            spaces={data.spaces}
+            venueId={data.venueId}
+            venueName={data.venueName}
+            onDone={() => setAdding(null)}
           />
         ) : null}
       </OverlaySheet>

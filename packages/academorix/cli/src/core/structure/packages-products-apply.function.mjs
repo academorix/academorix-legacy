@@ -148,7 +148,8 @@ export function relativeLiteralEdits({ files, moves, map, exists, read, abs }) {
         if (resolveSpecifier(abs(file), s.spec)) taken.add(s.start);
     const list = [];
     const target = (lit) => {
-      const T = posix.normalize(posix.join(A, lit));
+      // a folder literal ends with a slash (`"../../x/"`): the folder is looked up without it
+      const T = posix.normalize(posix.join(A, lit)).replace(/(.)\/$/, "$1");
       return T.startsWith("..") ? undefined : T;
     };
     const rewrite = (lit, T) => {

@@ -323,7 +323,8 @@
       "__tests__/fixtures/gen/lib/gen-service/fixtures": "__tests__/fixtures/gen/gen-service"
     },
     "packages/oversight/api": {
-      "scripts/lib": "scripts/spec"
+      "scripts/lib": "scripts/spec",
+      "src/core/approvals": "src/core/approval-engine"
     }
   }
 }

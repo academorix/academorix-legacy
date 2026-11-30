@@ -494,3 +494,34 @@ test("makeMapper leaves a path alone that already sits below a folder that moved
   assert.equal(map("p/api/functions/x.mjs"), "p/api/functions/x.mjs");
   assert.equal(map("p/api"), "p/api/functions");
 });
+
+test("relativeLiteralEdits follows a folder literal that ends with a slash", () => {
+  const file = "packages/a/p/test/__tests__/t.ts";
+  const moved = "packages/a/p/__tests__/t.ts";
+  const text =
+    'const root = join(here, "../../../../");\nconst dir = join(here, "../../css/site/");\n';
+  const known = new Set([
+    ".",
+    "packages",
+    "packages/a",
+    "packages/a/p",
+    "packages/a/p/css",
+    "packages/a/p/css/site",
+    file,
+  ]);
+  const edits = relativeLiteralEdits({
+    files: [file],
+    moves: new Map([[file, moved]]),
+    map: (p) => (p === file ? moved : p),
+    exists: (p) => known.has(p),
+    read: () => text,
+    abs: (f) => f,
+  }).get(file);
+  let out = text;
+  for (const e of [...edits].sort((a, b) => b.start - a.start))
+    out = out.slice(0, e.start) + e.next + out.slice(e.start + e.length);
+  assert.equal(
+    out,
+    'const root = join(here, "../../../");\nconst dir = join(here, "../css/site/");\n',
+  );
+});

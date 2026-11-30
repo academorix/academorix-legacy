@@ -1635,7 +1635,7 @@
    "files": 235,
    "source": 127,
    "tests": 87,
-   "lines": 36453,
+   "lines": 36455,
    "database": null,
    "tables": []
   },
@@ -1960,10 +1960,10 @@
     "os:access"
    ],
    "shell": false,
-   "files": 107,
-   "source": 55,
-   "tests": 37,
-   "lines": 19566,
+   "files": 109,
+   "source": 56,
+   "tests": 38,
+   "lines": 19791,
    "database": "iam",
    "tables": [
     "custom_roles",
@@ -2233,7 +2233,7 @@
    "files": 163,
    "source": 84,
    "tests": 62,
-   "lines": 28387,
+   "lines": 28393,
    "database": "support",
    "tables": [
     "account_grants",
@@ -2266,10 +2266,10 @@
     "os:compliance-privacy"
    ],
    "shell": false,
-   "files": 404,
-   "source": 198,
-   "tests": 133,
-   "lines": 89646,
+   "files": 406,
+   "source": 199,
+   "tests": 134,
+   "lines": 90401,
    "database": "tenancy",
    "tables": [
     "academy_invites",
@@ -2486,7 +2486,7 @@
     "files": 7879,
     "source": 3968,
     "tests": 1595,
-    "lines": 1160780
+    "lines": 1161153
    },
    "care": {
     "files": 493,
@@ -2537,10 +2537,10 @@
     "lines": 0
    },
    "platform": {
-    "files": 4818,
-    "source": 2544,
-    "tests": 1352,
-    "lines": 699392
+    "files": 4822,
+    "source": 2546,
+    "tests": 1354,
+    "lines": 700007
    },
    "shop": {
     "files": 69,
@@ -2593,10 +2593,10 @@
   },
   "labels": {
    "billing": {
-    "files": 746,
-    "source": 365,
-    "tests": 248,
-    "lines": 166101
+    "files": 748,
+    "source": 366,
+    "tests": 249,
+    "lines": 166856
    },
    "notify": {
     "files": 452,
@@ -2605,10 +2605,10 @@
     "lines": 95754
    },
    "os:access": {
-    "files": 125,
-    "source": 66,
-    "tests": 39,
-    "lines": 21014
+    "files": 127,
+    "source": 67,
+    "tests": 40,
+    "lines": 21239
    },
    "os:analytics-reports": {
     "files": 62,
@@ -2629,10 +2629,10 @@
     "lines": 5452
    },
    "os:compliance-privacy": {
-    "files": 360,
-    "source": 175,
-    "tests": 112,
-    "lines": 79618
+    "files": 362,
+    "source": 176,
+    "tests": 113,
+    "lines": 80373
    },
    "os:devices": {
     "files": 73,
@@ -2698,7 +2698,7 @@
     "files": 188,
     "source": 100,
     "tests": 67,
-    "lines": 30985
+    "lines": 30991
    },
    "os:tasks-approvals": {
     "files": 61,
@@ -2707,16 +2707,16 @@
     "lines": 9820
    },
    "os:tenancy": {
-    "files": 360,
-    "source": 175,
-    "tests": 112,
-    "lines": 79618
+    "files": 362,
+    "source": 176,
+    "tests": 113,
+    "lines": 80373
    },
    "os:unknown": {
     "files": 14169,
     "source": 7354,
     "tests": 2837,
-    "lines": 2063057
+    "lines": 2063059
    },
    "os:verification": {
     "files": 58,
@@ -2760,7 +2760,7 @@
   "academorix": {
    "platform": {
     "links": 2424,
-    "sites": 3708
+    "sites": 3709
    },
    "unplaced": {
     "links": 98,
@@ -2825,8 +2825,8 @@
   },
   "platform": {
    "platform": {
-    "links": 2209,
-    "sites": 3497
+    "links": 2211,
+    "sites": 3500
    },
    "unplaced": {
     "links": 73,
@@ -136223,6 +136223,7 @@
     "recoverDemoSeed",
     "dunningSweep",
     "staffTransferSweep",
+    "staffPhotoLeaverCheck",
     "staffPhotoPurgeSweep"
    ],
    "toPaths": [
@@ -136949,7 +136950,8 @@
     41,
     42,
     43,
-    44
+    50,
+    51
    ],
    "from": "services/platform/tenancy",
    "to": "services/platform/tenancy",
@@ -136970,11 +136972,11 @@
     "recordAudit",
     "recordSystemAudit",
     "idempotencyStore",
+    "staffPhotoLeaverWatermark",
     "ScopeRow",
     "getOrm",
     "initialsOnlyOwners",
-    "staffPhotoNoticeReaders",
-    "noticePhotoDecided"
+    "staffPhotoNoticeReaders"
    ],
    "toPaths": [
     "services/platform/tenancy/audit-publish",

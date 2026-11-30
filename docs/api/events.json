@@ -4,7 +4,7 @@
  "totals": {
   "topics": 138,
   "subscriptions": 327,
-  "cronJobs": 156,
+  "cronJobs": 157,
   "services": 50
  },
  "topics": [
@@ -4550,6 +4550,13 @@
    "schedule": "*/10 * * * *",
    "every": null,
    "source": "services/platform/tenancy/requirements-adopt.ts"
+  },
+  {
+   "name": "tenancy-staff-photo-leaver-check",
+   "service": "tenancy",
+   "schedule": null,
+   "every": "15m",
+   "source": "services/platform/tenancy/jobs.ts"
   },
   {
    "name": "tenancy-staff-photo-purge",

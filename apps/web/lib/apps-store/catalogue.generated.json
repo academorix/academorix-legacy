@@ -1539,12 +1539,11 @@
       ],
       "requirements": {
         "plans": [
-          "starter",
           "pro",
           "business",
           "enterprise"
         ],
-        "minimumPlan": null,
+        "minimumPlan": "pro",
         "permission": "settings.tenant.edit"
       },
       "access": "notBuilt",
@@ -1623,12 +1622,11 @@
       ],
       "requirements": {
         "plans": [
-          "starter",
           "pro",
           "business",
           "enterprise"
         ],
-        "minimumPlan": null,
+        "minimumPlan": "pro",
         "permission": "settings.tenant.edit"
       },
       "access": "notBuilt",
@@ -4234,76 +4232,10 @@
       "pilotFlag": "apps.adsConnector.live",
       "availability": {
         "development": {
-          "status": "live",
-          "install": true,
-          "offers": [
-            {
-              "plan": "pro",
-              "offer": "price",
-              "line": "month",
-              "price": {
-                "key": "addon.ads_connector.pro",
-                "minor": {
-                  "AED": 19900,
-                  "SAR": 19900,
-                  "USD": 5600
-                }
-              }
-            },
-            {
-              "plan": "business",
-              "offer": "price",
-              "line": "month",
-              "price": {
-                "key": "addon.ads_connector.business",
-                "minor": {
-                  "AED": 16900,
-                  "SAR": 16900,
-                  "USD": 4800
-                }
-              }
-            },
-            {
-              "plan": "enterprise",
-              "offer": "included"
-            }
-          ]
+          "status": "coming"
         },
         "staging": {
-          "status": "live",
-          "install": true,
-          "offers": [
-            {
-              "plan": "pro",
-              "offer": "price",
-              "line": "month",
-              "price": {
-                "key": "addon.ads_connector.pro",
-                "minor": {
-                  "AED": 19900,
-                  "SAR": 19900,
-                  "USD": 5600
-                }
-              }
-            },
-            {
-              "plan": "business",
-              "offer": "price",
-              "line": "month",
-              "price": {
-                "key": "addon.ads_connector.business",
-                "minor": {
-                  "AED": 16900,
-                  "SAR": 16900,
-                  "USD": 4800
-                }
-              }
-            },
-            {
-              "plan": "enterprise",
-              "offer": "included"
-            }
-          ]
+          "status": "coming"
         },
         "production": {
           "status": "coming"
@@ -4342,7 +4274,7 @@
         ]
       },
       "screens": {
-        "none": "noConsoleScreen"
+        "none": "notBuilt"
       },
       "worksWith": [
         {

@@ -62,7 +62,8 @@ const l = {
  *   1. day-to-day work: people, sessions and registers, payments;
  *   2. the app for each role, then roles and signing in;
  *   3. setup done once (structure, seasons, settings, sports, staff records);
- *   4. safety, troubleshooting, then the AI and your-data pages;
+ *   4. safety and your data (the CTO's ruling, 30 Nov: /privacy-and-data/your-data is always in the
+ *      English corpus), troubleshooting, then the AI page;
  *   5. reference pages last: support access, where data is stored, cookies and analytics, and the
  *      Help Centre home (section cards only, whose words every section page repeats).
  * Every English article the filters keep has exactly one place here (help-corpus.test.ts checks
@@ -102,12 +103,14 @@ export const HELP_ARTICLE_PRIORITY: readonly string[] = [
   // 4. Safety, troubleshooting, the AI and your data.
   "/safety/incidents-and-emergencies",
   "/safety/consents-and-access-log",
+  // The CTO's ruling (30 Nov, ACA-2736): your data is always in the English corpus, so it sits
+  // above troubleshooting and a lower article is the one cut.
+  "/privacy-and-data/your-data",
   "/troubleshooting/messages-not-arriving",
   "/troubleshooting/missing-pages-or-data",
   "/troubleshooting/app-problems",
   "/troubleshooting/contact-support",
   "/privacy-and-data/ai",
-  "/privacy-and-data/your-data",
   // 5. Reference pages, the first to go.
   "/troubleshooting/support-access",
   "/privacy-and-data/where-data-is-stored",
@@ -123,7 +126,9 @@ export const HELP_ARTICLE_PRIORITY: readonly string[] = [
  */
 export const HELP_CORPUS_LEFT_OUT: Readonly<Record<HelpLocale, readonly string[]>> = {
   en: [
-    "/privacy-and-data/your-data",
+    "/troubleshooting/app-problems",
+    "/troubleshooting/contact-support",
+    "/privacy-and-data/ai",
     "/troubleshooting/support-access",
     "/privacy-and-data/where-data-is-stored",
     "/privacy-and-data/cookies-and-analytics",

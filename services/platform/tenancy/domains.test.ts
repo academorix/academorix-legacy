@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { isAuditAction } from "@academorix/audit";
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
-import { identity, notifications, tenancy } from "~encore/clients";
+import { iam, identity, notifications, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import type { CustomHostnames } from "./cloudflare";
@@ -757,6 +757,8 @@ describe("the daily check is careful (SI11, SI12, SI13, SI16)", () => {
     },
     remove: async () => {},
   });
+  // A member who holds settings.tenant.edit now: the attention notice goes to the holders only (SI14).
+  const HOLDER = toPublicId("user", "22222222-2222-4222-8222-222222222222");
   async function liveDomain(tag: string) {
     const A = await academy(tag);
     const host = `${testSlug(tag)}.example.test`;
@@ -957,7 +959,10 @@ describe("the daily check is careful (SI11, SI12, SI13, SI16)", () => {
     const send = vi
       .spyOn(notifications, "sendTransactionalEmail")
       .mockRejectedValue(new Error("mail down"));
-    // The member who added the domain has an address to write to.
+    // A holder of settings.tenant.edit has an address to write to (follow-ups 54 and 57).
+    const holders = vi
+      .spyOn(iam, "permissionHolders")
+      .mockResolvedValue({ holders: [{ userId: HOLDER, role: "owner" }] });
     const directory = vi.spyOn(identity, "userDirectory").mockImplementation(
       async (req) =>
         ({
@@ -990,6 +995,56 @@ describe("the daily check is careful (SI11, SI12, SI13, SI16)", () => {
     } finally {
       send.mockRestore();
       directory.mockRestore();
+      holders.mockRestore();
+    }
+  });
+
+  it("the attention notice goes to the holders of settings.tenant.edit only, never to a creator who lost it (follow-ups 54 and 57)", async () => {
+    const { tenant, uuid, host, d } = await liveDomain("hr");
+    const bad = fake({
+      txt: { [`_academorix.${host}`]: [d.txtValue] },
+      cname: { [host]: ["parking.registrar.example"] },
+    });
+    const asked: string[][] = [];
+    const directory = vi.spyOn(identity, "userDirectory").mockImplementation(async (req) => {
+      asked.push([...req.userIds]);
+      return {
+        users: req.userIds.map((userId) => ({
+          userId,
+          email: "holder@academy.example",
+          name: "H",
+        })),
+      } as never;
+    });
+    const send = vi
+      .spyOn(notifications, "sendTransactionalEmail")
+      .mockResolvedValue({ status: "sent" } as never);
+    // Nobody holds the right any more (the member who added the domain left): nobody is mailed, and the
+    // domain is not marked as notified, so the next look tries again.
+    const holders = vi.spyOn(iam, "permissionHolders").mockResolvedValue({ holders: [] });
+    try {
+      const t0 = new Date("2026-12-01T02:00:00Z");
+      expect(
+        (await checkLiveDomain(tenant, uuid, { resolver: bad, cloudflare: okCf([]), target }, t0))
+          ?.kind,
+      ).toBe("attention_new");
+      expect(asked).toEqual([]);
+      expect(send).not.toHaveBeenCalled();
+      expect((await rowOf(tenant, uuid)).attention_notified_at).toBeNull();
+      // A member who holds it now is the one told, and only them.
+      holders.mockResolvedValue({ holders: [{ userId: HOLDER, role: "admin" }] });
+      const t1 = new Date("2026-12-02T02:00:00Z");
+      expect(
+        (await checkLiveDomain(tenant, uuid, { resolver: bad, cloudflare: okCf([]), target }, t1))
+          ?.kind,
+      ).toBe("attention_still");
+      expect(asked).toEqual([[HOLDER]]);
+      expect(send).toHaveBeenCalledTimes(1);
+      expect((await rowOf(tenant, uuid)).attention_notified_at).not.toBeNull();
+    } finally {
+      send.mockRestore();
+      directory.mockRestore();
+      holders.mockRestore();
     }
   });
 
@@ -1000,6 +1055,9 @@ describe("the daily check is careful (SI11, SI12, SI13, SI16)", () => {
       cname: { [host]: ["parking.registrar.example"] },
     });
     const deps = { resolver: bad, cloudflare: okCf([]), target };
+    const holders = vi
+      .spyOn(iam, "permissionHolders")
+      .mockResolvedValue({ holders: [{ userId: HOLDER, role: "owner" }] });
     const directory = vi.spyOn(identity, "userDirectory").mockImplementation(
       async (req) =>
         ({
@@ -1044,6 +1102,7 @@ describe("the daily check is careful (SI11, SI12, SI13, SI16)", () => {
     } finally {
       send.mockRestore();
       directory.mockRestore();
+      holders.mockRestore();
     }
   });
 

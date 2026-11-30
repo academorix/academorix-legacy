@@ -287,6 +287,44 @@ const directory: PageDoc = {
         { key: "developer-api", name: "Developer API" },
       ],
     },
+    // What to do when a tool is not listed (CTO ruling, 30 Nov, ACA-2609 r3): each box is drawn only
+    // where it is true when the page renders (`hubReachItems`): Zapier and the developer API while
+    // their connection reads Live there, writing to us where the store's request slab is not served.
+    // Every claim here is the product's today: the webhook events (services/platform/webhooks
+    // `WEBHOOK_EVENTS`: invoices, registrations, attendance), its retries and delivery log, and the
+    // developer API's keys and requests meter with its plan from the price book.
+    {
+      _type: "integrationsReach",
+      _key: "reach",
+      anchor: "not-listed",
+      eyebrow: "Not in the list",
+      title: "A tool we do not list? You can still reach it",
+      titleMark: "You can still reach it",
+      items: [
+        {
+          icon: "bolt",
+          title: "Zapier and webhooks",
+          body: "Signed events on invoices, registrations and attendance go to Zapier or your own endpoint, with retries and a delivery log.",
+          statusOf: "zapier",
+        },
+        {
+          icon: "code",
+          title: "The developer API",
+          body: `Keys and a requests meter, to read your own data from your own tools. ${apiTerms()}`,
+          statusOf: "webhooks-api",
+          link: { label: "Developer tools", href: "/integrations/webhooks-api" },
+        },
+        {
+          icon: "checklist",
+          title: "Tell us which tool",
+          body: "Write to hello@academorix.com with the tool you need.",
+          link: {
+            label: "Suggest an integration",
+            href: "mailto:hello@academorix.com?subject=Integration%20request",
+          },
+        },
+      ],
+    },
     { _type: "integrationsRequest", _key: "request", anchor: "ask" },
   ],
 };

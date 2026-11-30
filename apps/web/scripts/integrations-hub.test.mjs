@@ -9,6 +9,8 @@
  * (UAE PASS keeps a named slot until the official kit file is in the repository); the motion is
  * transform only, held while paused or out of view and absent under reduced motion; every store link
  * follows the store's production switch; Marketing's "Works with" band takes the hub's tiles and status.
+ * r3 (CTO ruling, 30 Nov): every tile and card links the connection's own page, and the "not in the
+ * list" boxes (Zapier, the developer API, writing to us) are drawn only where each is true.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -36,10 +38,12 @@ const {
   OFFICIAL_MARK_SLOTS,
   hubConnections,
   hubCounts,
+  hubDetailHref,
   hubDrift,
   hubGateStatus,
   hubLines,
   hubPlace,
+  hubReachItems,
   hubStatus,
   hubStoreLinks,
   hubTile,
@@ -360,11 +364,17 @@ describe("integrations hub: the store's links", () => {
 describe("integrations hub: the page's words", () => {
   const doc = pageDoc(INTEGRATIONS_DOCS, "/integrations");
 
-  it("is the hero, the directory and the request slab, the hub first", () => {
+  it("is the hero, the directory, the not-in-the-list boxes and the request slab, the hub first", () => {
     assert.ok(doc, "the /integrations document");
     assert.deepEqual(
       doc.sections.map((s) => s._type),
-      ["integrationsHub", "integrationsWords", "integrationsApps", "integrationsRequest"],
+      [
+        "integrationsHub",
+        "integrationsWords",
+        "integrationsApps",
+        "integrationsReach",
+        "integrationsRequest",
+      ],
     );
   });
 
@@ -381,6 +391,7 @@ describe("integrations hub: the page's words", () => {
   it("has every word in Arabic and Russian", () => {
     const hub = doc.sections.find((s) => s._type === "integrationsHub");
     const apps = doc.sections.find((s) => s._type === "integrationsApps");
+    const reach = doc.sections.find((s) => s._type === "integrationsReach");
     const words = [
       hub.eyebrow,
       hub.summary,
@@ -398,6 +409,9 @@ describe("integrations hub: the page's words", () => {
       apps.lede,
       apps.inApp,
       ...apps.apps.map((a) => a.name),
+      reach.eyebrow,
+      reach.title,
+      ...reach.items.flatMap((i) => [i.title, i.body, ...(i.link ? [i.link.label] : [])]),
     ];
     for (const w of words) {
       assert.ok(AR.strings[w], `ar: ${w}`);
@@ -412,9 +426,15 @@ describe("integrations hub: the page's words", () => {
           assert.ok(dict.strings[k].includes(w), `${lang} keeps ${w} in "${k}"`);
   });
 
-  it("registers the three sections and mirrors them in the Studio schema", () => {
+  it("registers the four sections and mirrors them in the Studio schema", () => {
     const registry = read("components/land/sections/integrations/index.tsx");
-    for (const t of ["integrationsHub", "integrationsApps", "integrationsRequest"]) {
+    assert.match(registry, /integrationsReach: IntegrationsReachBlock,/);
+    for (const t of [
+      "integrationsHub",
+      "integrationsApps",
+      "integrationsReach",
+      "integrationsRequest",
+    ]) {
       assert.match(registry, new RegExp(`${t}: `));
       assert.match(
         read("../studio/schemaTypes/sections/land/integrations.ts"),
@@ -422,6 +442,96 @@ describe("integrations hub: the page's words", () => {
       );
       assert.match(read("lib/marketing/content/schema/land/integrations.ts"), new RegExp(`"${t}"`));
     }
+  });
+});
+
+describe("integrations hub r3: every tile links its provider's page", () => {
+  const view = read("components/land/sections/integrations/hub.tsx");
+  const route = read("app/[locale]/integrations/[slug]/page.tsx");
+
+  it("links /integrations/<slug>, a page the route builds for every connection", () => {
+    assert.match(route, /INTEGRATION_DIRECTORY\.map\(\(e\) => \(\{ slug: e\.slug \}\)\)/);
+    for (const c of hubConnections(dev)) {
+      assert.equal(hubDetailHref(c.slug), `/integrations/${c.slug}`);
+      assert.ok(slugs.includes(c.slug), `${c.slug} has its own page`);
+    }
+  });
+
+  it("makes every directory card the link, named by the provider and its status", () => {
+    assert.match(
+      view,
+      /<Link\s+aria-label=\{fill\(words\?\.cardLabel[\s\S]*?className="ih-cell"\s+href=\{localePath\(hubDetailHref\(c\.slug\), locale\)\}/,
+    );
+    assert.doesNotMatch(view, /<li key=\{c\.slug\} className="ih-cell">/, "the card is the link");
+  });
+
+  it("links each tile of the drawing for a pointer, out of the tab order", () => {
+    assert.match(
+      view,
+      /<Link\s+className="ih-tile-a"\s+href=\{localePath\(hubDetailHref\(c\.slug\), locale\)\}\s+tabIndex=\{-1\}\s*>/,
+    );
+    // the drawing stays decorative: the directory's cards are the keyboard's links
+    assert.match(read("components/land/sections/integrations/hub-stage.tsx"), /aria-hidden="true"/);
+  });
+});
+
+describe("integrations hub r3: the not-in-the-list boxes, only where true", () => {
+  const doc = pageDoc(INTEGRATIONS_DOCS, "/integrations");
+  const reach = doc.sections.find((s) => s._type === "integrationsReach");
+  const titles = (items) => items.map((i) => i.title);
+  const request = "https://apps.staging.academorix.com/#request";
+
+  it("carries Zapier, the developer API and writing to us, tied to their connections", () => {
+    assert.deepEqual(
+      reach.items.map((i) => i.statusOf ?? null),
+      ["zapier", "webhooks-api", null],
+    );
+    for (const i of reach.items) if (i.statusOf) assert.ok(slugs.includes(i.statusOf), i.statusOf);
+  });
+
+  it("claims only what the product does today", () => {
+    const words = JSON.stringify(reach);
+    assert.doesNotMatch(words, /private apps/i, "no private apps exist in the product");
+    assert.doesNotMatch(words, /because academies asked/i);
+    assert.doesNotMatch(words, /on the way/i, "no hand-written list of what is coming");
+    const events = read("../../services/platform/webhooks/domain.ts");
+    for (const t of ["invoice.issued", "athlete.registered", "attendance.submitted"])
+      assert.ok(events.includes(`"${t}"`), `${t} is a webhook event`);
+  });
+
+  it("shows a connection's box only while that connection reads Live where the page is served", () => {
+    assert.deepEqual(titles(hubReachItems(reach.items, dev, request)), [
+      "Zapier and webhooks",
+      "The developer API",
+    ]);
+    const apiOff = sourceIn("development", record([[addOnChip("developer_api"), "coming"]]));
+    assert.equal(hubStatus("webhooks-api", apiOff), "coming");
+    assert.deepEqual(titles(hubReachItems(reach.items, apiOff, request)), ["Zapier and webhooks"]);
+  });
+
+  it("offers writing to us only where the store's request slab is not served", () => {
+    const closed = hubStoreLinks("en", "en", {
+      appEnv: "production",
+      storeUrl: "https://apps.academorix.com",
+    });
+    assert.equal(closed.request, null);
+    assert.deepEqual(titles(hubReachItems(reach.items, prod, closed.request)), [
+      "Zapier and webhooks",
+      "The developer API",
+      "Tell us which tool",
+    ]);
+    assert.ok(
+      titles(hubReachItems(reach.items, prod, request)).every((t) => t !== "Tell us which tool"),
+    );
+  });
+
+  it("leaves a box out when the hub does not list its connection, and the section when none is true", () => {
+    assert.deepEqual(hubReachItems([{ title: "x", statusOf: "nobody" }], dev, null), []);
+    assert.deepEqual(hubReachItems([{ title: "ask" }], dev, request), []);
+    assert.match(
+      read("components/land/sections/integrations/hub.tsx"),
+      /if \(items\.length === 0\) return null;/,
+    );
   });
 });
 

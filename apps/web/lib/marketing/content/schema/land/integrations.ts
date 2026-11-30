@@ -114,7 +114,10 @@ export interface IntegrationsControlsSection extends SectionBase {
   shot: ProductShot;
 }
 
-/** `integrationsReach` — what to do when a tool is not listed: three boxes. */
+/**
+ * `integrationsReach` — what to do when a tool is not listed: up to three boxes, each drawn only where
+ * it is true (`hubReachItems` in lib/apps-store/hub.ts).
+ */
 export interface IntegrationsReachSection extends SectionBase {
   _type: "integrationsReach";
   title: string;
@@ -122,7 +125,11 @@ export interface IntegrationsReachSection extends SectionBase {
     title: string;
     body: string;
     icon: IconKey;
-    /** Show this provider's status chip (a catalogue slug); the status is the catalogue's. */
+    /**
+     * The connection (a catalogue slug) the box is true for: drawn, with that status chip, only while
+     * it reads Live where the page is served. A box with none (write to us) is drawn only where the
+     * store's request slab is not.
+     */
     statusOf?: string;
     link?: LinkRef;
   }[];

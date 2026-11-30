@@ -683,6 +683,11 @@ export const STRINGS: Record<string, string> = {
   "Email delivery": "إرسال البريد الإلكتروني",
   "Sign-in, every plan": "تسجيل الدخول، في كل الباقات",
   "Support desk": "مكتب الدعم",
+  // The hub's "not in the list" boxes, each drawn only where true (ACA-2609 r3). Drafted MSA.
+  "Keys and a requests meter, to read your own data from your own tools. Included from Business, with 100,000 requests a month.":
+    "مفاتيح وعداد للطلبات، لقراءة بياناتك من أدواتك الخاصة. مضمنة من باقة Business، مع 100,000 طلب شهرياً.",
+  "Write to hello@academorix.com with the tool you need.":
+    "اكتب إلى hello@academorix.com بالأداة التي تحتاجها.",
 };
 
 export const MARKS: Record<string, string> = {

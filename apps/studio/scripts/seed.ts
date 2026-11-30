@@ -372,6 +372,8 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // connection, by what it does", with the app each lives in) and `integrationsRequest` (the store's
   // request slab, in the store's words) replace the hero, directory, controls, reach, next and closing
   // sections; Marketing's "Works with" band says "Works with, not endorsed by" beside its partner tiles.
+  // r3 (CTO ruling, 30 Nov): `integrationsReach` ("Not in the list": Zapier, the developer API, writing
+  // to us) is back between the directory and the request slab, each box drawn only where it is true.
   // Deploy the Studio schema first (the three sections), then import this file with `--replace` (it
   // carries every language's twin). Diff page-integrations and page-product-marketing first:
   // `--replace` discards Studio edits made since the last import.

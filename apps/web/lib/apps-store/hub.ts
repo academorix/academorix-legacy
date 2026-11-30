@@ -2,7 +2,8 @@
  * The facts of the landing's integrations hub (ACA-2609; boards AppsStoreHub, AppsStoreHubDark and
  * AppsStoreHubPhone P1-P2; docs/standards/ui.md "The integrations hub"): every connection of the
  * integrations directory, the app of the store it lives in, its status, its tile and its place in the
- * drift-and-connect drawing, the legend's counts, and the store's links for the page. Pure, so the
+ * drift-and-connect drawing, the legend's counts, the store's links for the page, each connection's
+ * own page and the ways to reach an unlisted tool that are true where the page is served. Pure, so the
  * page and the tests read the same functions; every word is content.
  *
  * Status comes from the one status source the landing's Coming badges use and nothing else, read
@@ -390,4 +391,38 @@ export function partnerComing(
   const entry = INTEGRATION_DIRECTORY.find((e) => e.name.toLowerCase() === name.toLowerCase());
   if (!entry) return ownFlag === true;
   return hubStatus(entry.slug, source) !== "live";
+}
+
+/**
+ * A connection's own page on the landing, `/integrations/<slug>` (the route builds one for every
+ * connection of the directory). Every tile of the hub links there, so no provider page loses its
+ * internal link (CTO ruling, 30 Nov, ACA-2609 r3); the page's language is added by the caller.
+ */
+export function hubDetailHref(slug: string): string {
+  return `/integrations/${slug}`;
+}
+
+/** One way to reach a tool the directory does not list, as the page's words give it. */
+export interface HubReachItem {
+  /** A connection whose status decides whether the item is true where the page is served. */
+  statusOf?: string;
+}
+
+/**
+ * The ways to reach an unlisted tool that are true where the page is served (CTO ruling, 30 Nov,
+ * ACA-2609 r3): an item tied to a connection (Zapier and webhooks, the developer API) only while
+ * that connection reads Live there (`hubStatus`, the same one source as the tiles); the item with no
+ * connection (writing to us) only where the store's request slab is not served, so the page offers
+ * one way to ask, never two. An item whose connection the hub does not list is left out.
+ */
+export function hubReachItems<T extends HubReachItem>(
+  items: readonly T[],
+  source: HubSource,
+  storeRequest: string | null,
+): T[] {
+  return items.filter((item) =>
+    item.statusOf === undefined
+      ? storeRequest === null
+      : hubStatus(item.statusOf, source) === "live",
+  );
 }

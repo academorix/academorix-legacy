@@ -1877,7 +1877,7 @@ AppsStoreInstall, AppsStoreInstallPhone, light and dark):
 
 **The integrations hub** (boards AppsStoreHub, AppsStoreHubDark, AppsStoreHubPhone P1-P2 and Dark; the landing's
 Integrations page `/integrations`, ACA-2609) is the other way in. Every connection lives inside an app of the store,
-and the hub says which one. The page is three sections, in this order, then the footer:
+and the hub says which one. The page is four sections, in this order, then the footer:
 
 - **Hero** (`integrationsHub`): at the start the eyebrow with the count ("Integrations · 18 connections", the
   directory's count), the page's one `h1` with its marked words, the lede, **Book a demo** (the page's lime action)
@@ -1893,7 +1893,9 @@ and the hub says which one. The page is three sections, in this order, then the 
   typed in the body face (UAE PASS until the official kit file is in the repository, Zendesk, Freshdesk, Tawk.to).
   Under the tile its name (13 px semibold) and, for a Coming one, the small Coming chip. A **Live** connection hangs
   on a solid line with a lime dot; a **Coming** one on a dashed line, no dot. Lines and dots are one SVG behind the
-  tiles. The drawing is decorative (`aria-hidden`): the directory below is its text.
+  tiles. The drawing is decorative (`aria-hidden`): the directory below is its text. Each tile with its name is a
+  link to the connection's own page (`/integrations/<slug>`, `hubDetailHref`) for a pointer, out of the tab order
+  (`tabIndex -1`): the directory's card is the same link for a keyboard and a screen reader.
 - **Motion** (transform only): each tile drifts a few pixels on its own slow loop and each lime dot runs along its
   line and back. It moves only while the drawing is in view (the landing's one in-view rule, `useDemoInView`), and
   stops while the pointer or keyboard focus is on it, while the tab is hidden, and once the visitor presses **Pause
@@ -1914,7 +1916,18 @@ and the hub says which one. The page is three sections, in this order, then the 
   16 px gaps: one surface (`--radius-lg`, 1 px surface edge, no shadow, 18 px padding); a row with the 48 px tile (as
   above), the name (16 px semibold) with its category under it (13 px muted, the directory's category words) and the
   status chip at the inline end (Live or Coming, icon and word); then one muted line "In the app: <app>." with the
-  app's name. A card is not a link.
+  app's name. The whole card is the link to the connection's own page (`/integrations/<slug>`), so no provider page
+  loses its internal link (CTO ruling, 30 Nov); its name says the provider and its status ("Stripe, Live today").
+  States: the focus ring, a `--border` edge on hover, `--surface-secondary` and a 0.98 press (no press under reduced
+  motion).
+- **Not in the list** (`integrationsReach`, the LandIntegrations boxes: eyebrow, title with its marked words, then up
+  to three surface boxes in a row, one on phones, each a pictogram, a title, a muted line, the status chip where it
+  has a connection and a `More` link): **Zapier and webhooks**, **The developer API** and **Tell us which tool**.
+  Each box is drawn only where it is true when the page renders (`hubReachItems`): a box tied to a connection
+  (Zapier, Webhooks and API) only while that connection reads Live by the hub's status above; the writing box
+  (mailto) only where the store's request slab is not served, so the page offers one way to ask, never two. With
+  no box true, the section is left out. Its words claim only what the product does today (the webhook events, their
+  retries and delivery log, the API's keys and requests meter with its plan from the price book).
 - **Request slab** (`integrationsRequest`): the store's own lime closing slab with the store's words (eyebrow, title,
   body, "Request an app" as the block button), whose action is the store's home with `#request`, so the store opens
   its request dialog (ACA-2607). Where the store does not serve, the slab is left out.
@@ -4536,6 +4549,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 30 Nov 2026 | Second step (ACA-2901, CTO): never a passkey by itself, "Use another way" on the lock screen and every console and Ops "Confirm it's you" names each factor (Passkey, Authenticator app, Backup code, Code by email, the last always), a passkey that ends returns to the choice; one shared `SecondFactorPanel` ("Lock screen (console and Ops)"); ACA-2707's fallbacks kept on top (a failed passkey in plain words, backup codes beside a passkey, Ops's "Can't use any of these?" under the choice) |
 | 29 Nov 2026 | Base components aligned with ADR 0052 (CTO follow-up, ACA-2857): the console copies the Stackra components it needs, one at a time, each with a `NOTICE` (ADR 0052 decision 3), and never depends on `@stackra/*` (decisions 2 and 4); section 2 "Base components" and section 3 step 2 rewritten, the rules-index rows, the stack table row and the sources-of-truth line agree, and the heading's anchor is now `#base-components-copied-one-at-a-time-console-adr-0052-decision-3`; ADR 0071 stays Proposed and taking Stackra as a dependency (path B) stays the owner's call |
 | 29 Nov 2026 | Owner-approved patterns (ACA-2856 to ACA-2860; one combined change, ACA-2858 carries it, with ACA-2857, ACA-2859 and ACA-2860): the desktop window chrome, with one title bar, tabs, History and the History menu, and Names hidden (section 4); DH-0090's "app tabs after launch" superseded by ACA-2858 (the hub record is outside this repository); Pinned and Recent in the rail, Back and Forward by surface and ⌘K Recent shared with the rail (5g.3); one context menu from the command registry (5g.4 "Context menus"); What's New and App updates (section 5); the toast, page-load and loop rules each gain one written exception (5e, 5g.5, 5g.8, 5g.11). CTO rulings of 29 Nov applied: (1) ⇧⌘N is Move to a new window, "Open schedule in a new window" has no key; (2) the sidebar toggle is ⌘B and `[` outside a field, everywhere; (3) rail items use ⌘ click and the context-menu order, ⌘↵ only in the History popover; (4) History is ⌘Y on macOS and Ctrl+H on Windows and Linux; (5) update thresholds are the latest version and the minimum supported version; (6) the desktop Update required page uses the `onboarding` drawing and writes "87%"; (7) "Clear history" in both places, no ellipsis, no confirmation, with an Undo toast; (8) pins are typed ids `{kind, id}`, never names, up to 12, planned for the ACA-2858 build; (9) the Desktop shell feel title-bar bullet points at Desktop window chrome and the ACA-2858 build rewrites the Tauri mechanism for Electron; (10) context menus are copied under ADR 0052, not a wrap of `@stackra/ui` (ADR 0071 is only Proposed), and the phone uses the platform's own menu; (11) Windows draws its own caption buttons, which are not mirrored in Arabic, and the macOS window buttons never move; (12) Back and Forward stay in every web top bar and History is desktop-only; (13) the rules-index links to 5f use `#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026` |
+| 30 Nov 2026 | Integrations hub r3 (ACA-2609, CTO ruling): every hub tile and directory card links the connection's own page `/integrations/<slug>` (the drawing's tiles for a pointer, out of the tab order); "Not in the list" (`integrationsReach`) back as a fourth section, each box drawn only where true (Zapier and the developer API while Live, writing to us where the store's request slab is not served) (5 "The integrations hub") |
 | 30 Nov 2026 | Integrations hub (ACA-2609, boards AppsStoreHub v94): drift and connect around the 3D A with all 18 connections (solid tiles, a solid line and lime dot for Live, a dashed line and the Coming chip for Coming), transform-only motion that stops on hover, focus, off screen and under reduced motion, with a Pause animation button; status from the one source (the connection and its app); the directory "Every connection, by what it does" with "In the app"; the store's request slab; partner tiles for Marketing's "Works with" (5 "Apps store patterns") |
 | 30 Nov 2026 | Landing Apps page (ACA-2608, boards AppsStoreLanding and AppsStoreLandingPhone v94): the intro with the app shelf and its total from the price book, the three cards with catalogue fragments, the works-with strip and the store band, every store link under the store's switch and in the Product menu (5 "Landing Apps page") |
 | 29 Nov 2026 | Apps store request (ACA-2607, boards AppsStoreRequest v94): the empty search's result surface with the apps and plans tile and the category chips, the request dialog (560 centred, a bottom sheet on phones) with which tool, what it should do, the email to answer and the academy from the session with Remove, the lime Send, the sent line; opened from the empty search, the header, the footer, the slab and `#request` (5 "Apps store patterns") |

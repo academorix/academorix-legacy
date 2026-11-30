@@ -7,7 +7,10 @@
  *                          legend; beside it the drift-and-connect drawing of every connection around
  *                          the 3D A (decorative: the directory is its text) and its Pause button;
  *   `integrationsApps`     "Every connection, by what it does": one card per connection with its
- *                          category, status and the app it lives in;
+ *                          category, status and the app it lives in, linking the connection's own
+ *                          page `/integrations/<slug>` (so does its tile in the drawing);
+ *   `integrationsReach`    "A tool we do not list?": Zapier and webhooks, the developer API and
+ *                          writing to us, each only where it is true (`hubReachItems`);
  *   `integrationsRequest`  the store's lime request slab, in the store's own words, whose action opens
  *                          the store's request dialog; left out where the store does not serve.
  *
@@ -17,13 +20,14 @@
  * switches, so an app its switch holds back is Coming), its mark (`provider-marks.ts` only), its place
  * on the board and the counts. Nothing here installs or prices anything. Every word is content.
  */
-import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locale";
+import { DEFAULT_LOCALE, localePath, type Locale } from "@/lib/i18n/locale";
 import {
   getPage,
   type AnyDoc,
   type AppsStoreHomeSection,
   type IntegrationsAppsSection,
   type IntegrationsHubSection,
+  type IntegrationsReachSection,
   type IntegrationsRequestSection,
   type IntegrationsWordsSection,
 } from "@/lib/marketing/content";
@@ -33,9 +37,12 @@ import { storePageApps } from "@/lib/apps-store/catalogue";
 import {
   hubConnections,
   hubCounts,
+  hubDetailHref,
   hubDrift,
   hubLines,
   hubPlace,
+  hubReachItems,
+  hubStatus,
   hubStoreLinks,
   inDrawOrder,
   HUB_FIELD,
@@ -46,7 +53,9 @@ import { getStatusMap } from "@/lib/website/status";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
-import { Eyebrow, More, Section, Status, Title } from "../../kit/base";
+import Link from "@/components/land/kit/page-link";
+
+import { Eyebrow, More, Picto, Section, Status, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { PartnerTile } from "../../kit/partner-tile";
 import type { SectionProps } from "../types";
@@ -101,9 +110,11 @@ function StatusChip({
 function HubDrawing({
   connections,
   words,
+  locale,
 }: {
   connections: readonly HubConnection[];
   words: IntegrationsWordsSection | null;
+  locale: Locale;
 }) {
   // clockwise from the top, as the board places them (the phone grid reads the same order)
   const drawn = inDrawOrder(connections);
@@ -174,10 +185,18 @@ function HubDrawing({
           };
           return (
             <li key={c.slug} className={`ih-tile is-${c.status}`} style={at}>
-              <span className="ih-drift">
-                <PartnerTile art={c.tile} name={c.name} wide={c.wide} />
-              </span>
-              <b>{c.name}</b>
+              {/* the drawing is aria-hidden: a pointer opens the connection's page from its tile, a
+                  keyboard and a screen reader from its card in the directory (out of the tab order) */}
+              <Link
+                className="ih-tile-a"
+                href={localePath(hubDetailHref(c.slug), locale)}
+                tabIndex={-1}
+              >
+                <span className="ih-drift">
+                  <PartnerTile art={c.tile} name={c.name} wide={c.wide} />
+                </span>
+                <b>{c.name}</b>
+              </Link>
               {c.status === "coming" ? <StatusChip small status={c.status} words={words} /> : null}
             </li>
           );
@@ -260,7 +279,7 @@ export async function IntegrationsHub({
           </p>
         </div>
         <HubStage labels={{ pause: section.pause, play: section.play }}>
-          <HubDrawing connections={connections} words={words} />
+          <HubDrawing connections={connections} locale={locale} words={words} />
         </HubStage>
       </div>
     </Section>
@@ -298,18 +317,72 @@ export async function IntegrationsApps({
     >
       <ul className="ih-dir">
         {connections.map((c) => (
-          <li key={c.slug} className="ih-cell">
-            <span className="ih-cell-h">
-              <PartnerTile art={c.tile} name={c.name} size="sm" />
-              <span className="ih-cell-n">
-                <b>{c.name}</b>
-                <small>{categoryName(words, c.category)}</small>
+          <li key={c.slug}>
+            <Link
+              aria-label={fill(words?.cardLabel ?? "{name}", {
+                name: c.name,
+                status: (c.status === "live" ? words?.live : words?.coming) ?? "",
+              })}
+              className="ih-cell"
+              href={localePath(hubDetailHref(c.slug), locale)}
+            >
+              <span className="ih-cell-h">
+                <PartnerTile art={c.tile} name={c.name} size="sm" />
+                <span className="ih-cell-n">
+                  <b>{c.name}</b>
+                  <small>{categoryName(words, c.category)}</small>
+                </span>
+                <StatusChip small status={c.status} words={words} />
               </span>
-              <StatusChip small status={c.status} words={words} />
-            </span>
-            <p>{fill(section.inApp, { app: appName(c.app.key) })}</p>
+              <p>{fill(section.inApp, { app: appName(c.app.key) })}</p>
+            </Link>
           </li>
         ))}
+      </ul>
+    </Section>
+  );
+}
+
+/**
+ * `integrationsReach` — when a tool is not listed: Zapier and webhooks, the developer API, or write to
+ * us; each box only where it is true where the page is served (`hubReachItems`: a connection's box
+ * while that connection reads Live, the writing box where the store's request slab is not served).
+ * With none true, the section is left out.
+ */
+export async function IntegrationsReach({
+  section,
+  doc,
+  locale,
+}: {
+  section: IntegrationsReachSection;
+  doc: AnyDoc;
+  locale: Locale;
+}) {
+  const words = wordsOf(doc);
+  const source = await hubSourceNow();
+  const store = hubStoreLinks(locale, DEFAULT_LOCALE, storeBuild());
+  const items = hubReachItems(section.items, source, store.request);
+  if (items.length === 0) return null;
+  const anchor = section.anchor ?? section._key;
+  return (
+    <Section id={anchor} section={{ ...section, anchor }} tight>
+      <ul className="ig-three">
+        {items.map((item) => {
+          const status = item.statusOf ? hubStatus(item.statusOf, source) : null;
+          return (
+            <li key={item.title} className="ig-box">
+              <Picto icon={item.icon} />
+              <h3>{item.title}</h3>
+              <p>{item.body}</p>
+              {status ? <StatusChip small status={status} words={words} /> : null}
+              {item.link ? (
+                <More href={item.link.href} track="cta.integrations.reach">
+                  {item.link.label}
+                </More>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
     </Section>
   );
@@ -377,6 +450,14 @@ export function IntegrationsAppsBlock({
   site,
 }: SectionProps<IntegrationsAppsSection>) {
   return <IntegrationsApps doc={doc} locale={site.locale} section={section} />;
+}
+
+export function IntegrationsReachBlock({
+  section,
+  doc,
+  site,
+}: SectionProps<IntegrationsReachSection>) {
+  return <IntegrationsReach doc={doc} locale={site.locale} section={section} />;
 }
 
 export function IntegrationsRequestBlock({

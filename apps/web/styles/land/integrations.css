@@ -606,6 +606,9 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
   .ig-box {
     display: flex;
@@ -1855,6 +1858,16 @@
   .ih-tile b {
     font: 600 13px/1.2 var(--font-sans);
   }
+  /* a tile opens the connection's own page for a pointer (the drawing is aria-hidden, out of the tab
+     order: the directory's card is the keyboard's and the screen reader's link) */
+  .ih-tile-a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    color: inherit;
+    text-decoration: none;
+  }
   .ih-tile .ld-st {
     margin-top: -2px;
   }
@@ -1890,15 +1903,43 @@
     padding: 0;
     list-style: none;
   }
+  /* a card: the whole card is the link to the connection's own page */
   .ih-cell {
     display: flex;
     flex-direction: column;
     gap: 10px;
     min-width: 0;
+    height: 100%;
     padding: 18px;
     border-radius: var(--radius-lg);
     background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--separator);
+    color: inherit;
+    text-decoration: none;
+    transition:
+      background-color 140ms ease-out,
+      box-shadow 140ms ease-out;
+  }
+  .ih-cell:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .ih-cell:active {
+    background: var(--surface-secondary);
+    transform: scale(0.98);
+  }
+  @media (hover: hover) {
+    .ih-cell:hover {
+      box-shadow: inset 0 0 0 1px var(--border);
+    }
+    .ih-tile-a:hover b {
+      text-decoration: underline;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ih-cell:active {
+      transform: none;
+    }
   }
   .ih-cell-h {
     display: flex;

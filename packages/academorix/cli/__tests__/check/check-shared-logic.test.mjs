@@ -136,9 +136,34 @@ test("sites: Intl is allowed in apps/sites/sites/src/functions/intl.function.ts 
   assert.equal(sitesRoot({ "apps/sites/sites/src/functions/intl.function.ts": DAY }).code, 0);
   const lib = sitesRoot({ "apps/sites/sites/src/functions/offers.function.ts": DAY });
   assert.equal(lib.code, 1, lib.out);
-  assert.match(lib.out, /apps\/sites\/src\/functions\/offers\.ts: 1 intl site/);
+  assert.match(lib.out, /apps\/sites\/sites\/src\/functions\/offers\.function\.ts: 1 intl site/);
   const component = sitesRoot({ "apps/sites/sites/src/components/site/frame.tsx": DAY });
   assert.equal(component.code, 1, component.out);
   // Only the formatter's own file: an intl.ts in another folder is not it.
   assert.equal(sitesRoot({ "apps/sites/sites/components/intl.ts": DAY }).code, 1);
+});
+
+test("the integrations under packages/ are not read: their scripts run inside Shopify and WordPress", () => {
+  const root = mkdtempSync(join(tmpdir(), "shared-logic-integrations-"));
+  const files = {
+    "packages/integrations/shopify/academorix-app/assets/assets/app.js": DAY,
+    "packages/integrations/wordpress/src/core/widgets/assets/admin.js": DAY,
+    "packages/venue/venue/src/core/a.ts": DAY,
+  };
+  for (const [name, body] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, name)), { recursive: true });
+    writeFileSync(join(root, name), body);
+  }
+  const r = spawnSync(process.execPath, [script, join(root, "packages")], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      SHARED_LOGIC_ROOT: root,
+      SHARED_LOGIC_BASELINE: join(root, "baseline.json"),
+    },
+  });
+  const out = r.stderr + r.stdout;
+  assert.equal(r.status, 1, out);
+  assert.match(out, /packages\/venue\/venue\/src\/core\/a\.ts: 1 intl site/);
+  assert.doesNotMatch(out, /integrations/);
 });

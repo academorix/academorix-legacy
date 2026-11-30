@@ -10,7 +10,10 @@
  *                  `apps/sites/sites/src/functions/intl.function.ts`, the academy sites' one formatter (the sites are
  *                  library-free and write dates and money by lead decisions A1 and A2: en-GB
  *                  English, Latin digits, "AED 450.00"; CTO 27 Nov 2026). Everywhere else in the
- *                  sites formats through it.
+ *                  sites formats through it. Not read: the integrations (`packages/integrations/`),
+ *                  plain scripts that run inside Shopify and WordPress, where @academorix/i18n is
+ *                  not loaded; they sat in a root integrations/ folder this check never read until
+ *                  the owner placed them under packages/ (Window B).
  *   money-div-100  no `/ 100` on money. Money is integer minor units; a currency has 2 or 3
  *                  decimals (BHD, KWD, OMR, JOD), so `/ 100` is wrong for some. Display with
  *                  `formatMoney`, read typed text with `parseMinor` (`@academorix/logic`). A line
@@ -59,6 +62,8 @@ const SKIP_DIRS = new Set([
 const EXT = /\.(tsx|ts|jsx|mjs|js)$/;
 const EXEMPT_FILE = /(\.(test|spec)\.[cm]?[jt]sx?$)|(\.d\.[cm]?ts$)|(\.config\.[cm]?[jt]s$)/;
 const SHARED_HELPER_DIRS = ["packages/figentra/i18n/", "packages/academorix/domain/"];
+/** Folders a scanned root holds that this check does not read: code that ships into someone else's platform. */
+export const NOT_READ_DIRS = ["packages/integrations/"];
 /** A shared helper that is one file: the academy sites' formatter. */
 export const SHARED_HELPER_FILES = ["apps/sites/sites/src/functions/intl.function.ts"];
 
@@ -105,6 +110,7 @@ for (const dir of dirs) {
   if (!existsSync(dir)) continue;
   for (const file of walk(dir)) {
     const path = relative(repo, file);
+    if (NOT_READ_DIRS.some((d) => path.split(sep).join("/").startsWith(d))) continue;
     const sites = countSites(readFileSync(file, "utf8"));
     for (const rule of RULES) {
       const posix = path.split(sep).join("/");

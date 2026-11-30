@@ -17,6 +17,97 @@ import { fingerprintOf, keyMaterialOf } from "./deploy-retire-signature";
 import { readAll, serveDeployMigrations, type AuditLine } from "./deploy-migrations";
 import { getOrm } from "./orm";
 
+/**
+ * Every policy the config migrations create on the ledger tables (ACA-2630 r7): its table, its name, the one command it
+ * admits and the `app.deploy_ledger` modes it admits, sorted. The same list as deploy-ledger-rls.test.ts, which holds
+ * the migrations' SQL to it (and says why these platform tables carry no tenant policy); this file holds the migrated
+ * database to it. Sorted by table, then name.
+ */
+const LEDGER_POLICIES = [
+  {
+    table: "deploy_roll_retires",
+    name: "deploy_roll_retires_append",
+    command: "INSERT",
+    modes: ["retire"],
+  },
+  {
+    table: "deploy_roll_retires",
+    name: "deploy_roll_retires_read",
+    command: "SELECT",
+    modes: ["read", "retire", "write"],
+  },
+  {
+    table: "deploy_roll_trees",
+    name: "deploy_roll_trees_append",
+    command: "INSERT",
+    modes: ["write"],
+  },
+  {
+    table: "deploy_roll_trees",
+    name: "deploy_roll_trees_read",
+    command: "SELECT",
+    modes: ["read", "write"],
+  },
+  { table: "deploy_rolls", name: "deploy_rolls_append", command: "INSERT", modes: ["write"] },
+  { table: "deploy_rolls", name: "deploy_rolls_read", command: "SELECT", modes: ["read", "write"] },
+  {
+    table: "deploy_rolls",
+    name: "deploy_rolls_read_for_retire",
+    command: "SELECT",
+    modes: ["retire"],
+  },
+];
+
+/** One policy the migrated database holds on a ledger table (`pg_policies`), read in the shape of `LEDGER_POLICIES`. */
+interface HeldPolicy {
+  table: string;
+  name: string;
+  command: string;
+  /** The quoted words of the admitted command's expression, sorted, comma-joined: its modes. */
+  modes: string;
+  permissive: string;
+  /** The expression reads `current_setting('app.deploy_ledger', true)` once and nothing else (no tenant, no bypass, no OR). */
+  ledgerOnly: boolean;
+  /** The policy also carries the other command's clause (USING on an INSERT policy, WITH CHECK on a SELECT one). */
+  otherClause: boolean;
+}
+
+const byTableThenName = (a: HeldPolicy, b: HeldPolicy) =>
+  a.table === b.table ? (a.name < b.name ? -1 : 1) : a.table < b.table ? -1 : 1;
+
+/** Every policy the migrated database holds on these ledger tables (ACA-2630 r7), read through `pg_policies`. */
+async function ledgerPolicies(tables: readonly string[]): Promise<HeldPolicy[]> {
+  const rows = await db.queryAll<HeldPolicy>`
+    SELECT tablename AS table, policyname AS name, cmd AS command, permissive,
+           array_to_string(ARRAY(
+             SELECT m[1] FROM regexp_matches(coalesce(expr, ''), '''([a-z]+)''::text', 'g') AS r(m) ORDER BY 1
+           ), ',') AS modes,
+           ((SELECT count(*) FROM regexp_matches(coalesce(expr, ''), 'current_setting[(]', 'g')) = 1
+             AND coalesce(expr, '') LIKE '%current_setting(''app.deploy_ledger''::text, true)%'
+             AND coalesce(expr, '') !~* 'tenant_id|bypass_rls| OR ') AS "ledgerOnly",
+           other IS NOT NULL AS "otherClause"
+    FROM (
+      SELECT p.tablename, p.policyname, p.cmd, p.permissive,
+             CASE WHEN p.cmd = 'INSERT' THEN p.with_check ELSE p.qual END AS expr,
+             CASE WHEN p.cmd = 'INSERT' THEN p.qual ELSE p.with_check END AS other
+      FROM pg_policies p
+      WHERE p.schemaname = 'public' AND p.tablename IN ('deploy_rolls', 'deploy_roll_trees', 'deploy_roll_retires')
+    ) x`;
+  return rows.filter((r) => tables.includes(r.table)).sort(byTableThenName);
+}
+
+/** `LEDGER_POLICIES` on these tables as `ledgerPolicies` reads them: exactly these, permissive, keyed on the ledger only. */
+const expectedPolicies = (tables: readonly string[]): HeldPolicy[] =>
+  LEDGER_POLICIES.filter((p) => tables.includes(p.table))
+    .map((p) => ({
+      ...p,
+      modes: p.modes.join(","),
+      permissive: "PERMISSIVE",
+      ledgerOnly: true,
+      otherClause: false,
+    }))
+    .sort(byTableThenName);
+
 /*
  * `GET /internal/deploy/migrations` (ACA-2851) against the real test databases (encore test):
  * every database of the app answers with its migration versions and nothing else, and the
@@ -220,9 +311,14 @@ describe("deploy roll ledger (real database)", () => {
       expect(s.get(t)).toMatchObject({
         enabled: true,
         forced: true,
-        has_policy: true,
+        // RLS_STATE_SQL's has_policy means a policy on app.tenant_id (the tenant-table template). A platform table
+        // has none, by design: a tenant policy would be OR-ed with the ledger's and open it (deploy-ledger-rls.test.ts).
+        has_policy: false,
         has_tenant_id: false,
       });
+    expect(await ledgerPolicies(["deploy_rolls", "deploy_roll_trees"])).toEqual(
+      expectedPolicies(["deploy_rolls", "deploy_roll_trees"]),
+    );
   });
 });
 
@@ -686,8 +782,11 @@ describe("deploy roll retires (real database)", () => {
       expect(s.get(t.name)).toMatchObject({
         enabled: true,
         forced: true,
-        has_policy: true,
+        // No tenant policy on a platform table (see the ledger test above and deploy-ledger-rls.test.ts).
+        has_policy: false,
         has_tenant_id: false,
       });
+    const names = TABLES.map((x) => x.name);
+    expect(await ledgerPolicies(names)).toEqual(expectedPolicies(names));
   });
 });

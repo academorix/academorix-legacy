@@ -14,14 +14,32 @@
 // - `installSubscriberGuard()` runs in every test process under the Encore runtime
 //   (test-subscriptions.setup.ts). Before a topic's first publish in the process it imports that
 //   topic's subscriber modules, then checks each of them really registered a subscription. A
-//   module that fails to import, or registers nothing, is a loud failure: the publish throws AND
-//   the test fails in afterEach, so a caller that swallows publish errors cannot hide it.
+//   module that fails to import, or registers nothing, is an offender.
+//
+// Two modes (CTO, ACA-2934 r2), chosen by the ACA_2934_SUBSCRIBER_GUARD environment variable:
+//
+// - REPORT (the default: the fast gate, trains, CI): an offender is listed and warned about, and
+//   the publish goes on as before. Nothing fails. The list (topic, module, test file) is written
+//   to services/.test-subscriptions-report.json at the end of the run (git-ignored).
+// - FAIL (`ACA_2934_SUBSCRIBER_GUARD=fail`, set by the nightly full suite): the publish throws AND
+//   the test fails in afterEach, so a caller that swallows publish errors cannot hide it. The
+//   same list is written.
+//
+// docs/runbooks/ci.md §8b says how to flip the default to FAIL once the list is empty.
 //
 // Only the subscribers of topics a test actually publishes are loaded, not the whole app (loading
 // every subscriber module takes minutes; see lib/seed/coverage.test.ts), so every waiting style
 // (vi.waitFor, a sleep, a poll loop) is covered without a list anyone has to remember.
 // Plain TypeScript (erasable syntax only), like test-shards.ts, so vite.config.ts can import it.
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
@@ -237,6 +255,41 @@ export function subscriberMap(root: string): SubscriberMap {
   };
 }
 
+/** The environment variable that picks the guard's mode (`fail`; anything else is report). */
+export const GUARD_MODE_ENV = "ACA_2934_SUBSCRIBER_GUARD";
+
+/**
+ * How the guard treats an offender. `report` (the default) lists and warns and never fails a
+ * test; `fail` makes the publish throw and fails the test. See the file header.
+ */
+export type GuardMode = "report" | "fail";
+
+/**
+ * The guard's mode for this run: `fail` only when {@link GUARD_MODE_ENV} is `fail` (any case,
+ * surrounding spaces ignored), `report` otherwise, including when it is unset or misspelt.
+ *
+ * @param env - The environment to read; `process.env` by default.
+ * @returns The mode the setup file installs the guard with.
+ */
+export function guardMode(env: Record<string, string | undefined> = process.env): GuardMode {
+  return env[GUARD_MODE_ENV]?.trim().toLowerCase() === "fail" ? "fail" : "report";
+}
+
+/** Why a subscriber module is an offender. */
+export type GuardProblem = "import-failed" | "not-registered";
+
+/** One offender the guard found on a publish: a topic and one of its subscriber modules. */
+export interface GuardOffence {
+  /** The topic name that was published. */
+  topic: string;
+  /** Absolute path of the subscriber module. */
+  module: string;
+  /** `import-failed`: importing the module threw; `not-registered`: no subscription to the topic registered after the import. */
+  problem: GuardProblem;
+  /** The human message, as the publish error and the warning print it. */
+  message: string;
+}
+
 /**
  * The two classes of `encore.dev/pubsub` the guard patches. Typed loosely on purpose: the patched
  * members (`Subscription#startSubscribing`, `#topic`) are private in Encore's types, and the pure
@@ -249,11 +302,16 @@ export interface PubSubClasses {
 
 /** What `installSubscriberGuard` hands back to the setup file. */
 export interface SubscriberGuard {
+  /** The mode the guard was installed with. */
+  mode: GuardMode;
   /** Topic names with at least one subscription registered in this process. */
   registered: ReadonlySet<string>;
-  /** Guard failures not yet reported; `takeFailures()` empties the list. */
-  takeFailures(): string[];
-  /** Load (once) and check the subscribers of `topic`; rejects when they are broken. */
+  /** Offences not yet collected, one per broken subscriber module per publish; empties the list. */
+  takeFailures(): GuardOffence[];
+  /**
+   * Load (once) and check the subscribers of `topic`. Fail mode rejects when they are broken;
+   * report mode records the offences for `takeFailures()` and resolves.
+   */
   ensureSubscribers(topic: string): Promise<void>;
 }
 
@@ -263,25 +321,41 @@ type Marked = Record<symbol, SubscriberGuard | undefined>;
 type StartSubscribing = (this: { topic?: { name: string } }) => void;
 type Publish = (this: { name?: string }, msg: object) => Promise<string>;
 
+/** The one-line error a fail-mode publish throws for `found` (messages de-duplicated). */
+function guardError(found: GuardOffence[]): Error {
+  return new Error(
+    `ACA-2934 subscriber guard: ${[...new Set(found.map((o) => o.message))].join("; ")}`,
+  );
+}
+
 /**
  * Patch `Subscription` to record what registers in this process and `Topic.publish` to load and
  * check a topic's subscriber modules before its first publish. `load` imports one module (the
  * setup file passes `(m) => import(m)`). Installing twice in one process is a no-op that returns
- * the first guard. Every publish of a topic whose subscribers failed throws and is also queued
- * for `takeFailures()`, so a caller that swallows publish errors still fails its test.
+ * the first guard. Every publish of a topic whose subscribers are broken queues its offences for
+ * `takeFailures()`. In `fail` mode that publish also throws, so a caller that swallows publish
+ * errors still fails its test in afterEach; in `report` mode (the default) the publish goes on
+ * unchanged and nothing throws.
+ *
+ * @param classes - `encore.dev/pubsub` (or stand-ins with the same prototypes).
+ * @param byTopic - Topic name → subscriber modules, from {@link subscriberMap}.
+ * @param load - Imports one module.
+ * @param mode - `report` (default) or `fail`; see {@link guardMode}.
+ * @returns The guard installed in this process.
  */
 export function installSubscriberGuard(
   classes: PubSubClasses,
   byTopic: SubscribersByTopic,
   load: (module: string) => Promise<unknown>,
+  mode: GuardMode = "report",
 ): SubscriberGuard {
   const marked = classes.Topic.prototype as unknown as Marked;
   const existing = marked[INSTALLED];
   if (existing) return existing;
 
   const registered = new Set<string>();
-  const failures: string[] = [];
-  const problems = new Map<string, Promise<string[]>>();
+  const failures: GuardOffence[] = [];
+  const problems = new Map<string, Promise<GuardOffence[]>>();
 
   const subProto = classes.Subscription.prototype as unknown as {
     startSubscribing: StartSubscribing;
@@ -292,26 +366,35 @@ export function installSubscriberGuard(
     return startSubscribing.call(this);
   };
 
-  // The problems of one topic's subscribers, worked out once per process.
-  const problemsOf = (topic: string): Promise<string[]> => {
+  // The offences of one topic's subscribers, worked out once per process.
+  const problemsOf = (topic: string): Promise<GuardOffence[]> => {
     let p = problems.get(topic);
     if (!p) {
       p = (async () => {
-        const found: string[] = [];
+        const found: GuardOffence[] = [];
         const modules = byTopic[topic] ?? [];
         for (const m of modules) {
           try {
             await load(m);
           } catch (err) {
             const why = err instanceof Error ? err.message : String(err);
-            found.push(`topic "${topic}": importing subscriber module ${m} failed: ${why}`);
+            found.push({
+              topic,
+              module: m,
+              problem: "import-failed",
+              message: `topic "${topic}": importing subscriber module ${m} failed: ${why}`,
+            });
           }
         }
         if (modules.length > 0 && !registered.has(topic)) {
-          found.push(
+          const message =
             `topic "${topic}": no subscription registered in this test process after importing ` +
-              `${modules.join(", ")}; a message published now reaches nobody`,
-          );
+            `${modules.join(", ")}; a message published now reaches nobody`;
+          for (const m of modules) {
+            if (!found.some((o) => o.module === m)) {
+              found.push({ topic, module: m, problem: "not-registered", message });
+            }
+          }
         }
         return found;
       })();
@@ -327,20 +410,202 @@ export function installSubscriberGuard(
       const found = await problemsOf(this.name);
       if (found.length > 0) {
         failures.push(...found);
-        throw new Error(`ACA-2934 subscriber guard: ${found.join("; ")}`);
+        if (mode === "fail") throw guardError(found);
       }
     }
     return publish.call(this, msg);
   };
 
   const guard: SubscriberGuard = {
+    mode,
     registered,
     takeFailures: () => failures.splice(0, failures.length),
     ensureSubscribers: async (topic) => {
       const found = await problemsOf(topic);
-      if (found.length > 0) throw new Error(`ACA-2934 subscriber guard: ${found.join("; ")}`);
+      if (found.length === 0) return;
+      if (mode === "fail") throw guardError(found);
+      failures.push(...found);
     },
   };
   marked[INSTALLED] = guard;
   return guard;
+}
+
+/** The report the run writes, git-ignored, next to services/package.json. */
+export const REPORT_FILE = ".test-subscriptions-report.json";
+
+/** The per-test-file lines the test processes append to during a run; merged into REPORT_FILE at its end. */
+export const REPORT_PARTS_FILE = ".test-subscriptions-report.ndjson";
+
+/** One offender seen by one test file, as a test process records it. Paths are relative to services/. */
+export interface ReportEntry {
+  /** The topic name that was published. */
+  topic: string;
+  /** The subscriber module, relative to services/. */
+  module: string;
+  /** Why the module is an offender. */
+  problem: GuardProblem;
+  /** The test file whose run published the topic, relative to services/. */
+  testFile: string;
+  /** The guard's message. */
+  message: string;
+}
+
+/** One offender in the written report, with every test file that hit it. */
+export interface ReportOffender {
+  /** The topic name. */
+  topic: string;
+  /** The subscriber module, relative to services/. */
+  module: string;
+  /** Why the module is an offender. */
+  problem: GuardProblem;
+  /** The guard's message (the first one seen). */
+  message: string;
+  /** Every test file that published the topic while the module was broken, sorted. */
+  testFiles: string[];
+}
+
+/** The content of REPORT_FILE. */
+export interface SubscriberReport {
+  /** Always ACA-2934. */
+  issue: "ACA-2934";
+  /** The mode the run used. */
+  mode: GuardMode;
+  /** When the report was written (ISO 8601). */
+  generatedAt: string;
+  /** Every offender, sorted by topic then module; empty when the run found none. */
+  offenders: ReportOffender[];
+}
+
+/** `file` relative to `root`, with forward slashes. */
+export function relativeToRoot(root: string, file: string): string {
+  return path.relative(root, file).split(path.sep).join("/");
+}
+
+/**
+ * Turn a test file's offences into report entries: paths relative to `root`, one entry per
+ * topic, module and problem.
+ *
+ * @param root - services/.
+ * @param testFile - Absolute path of the test file the offences belong to.
+ * @param offences - What `takeFailures()` returned.
+ * @returns The entries, in first-seen order, without duplicates.
+ */
+export function reportEntries(
+  root: string,
+  testFile: string,
+  offences: GuardOffence[],
+): ReportEntry[] {
+  const seen = new Set<string>();
+  const out: ReportEntry[] = [];
+  for (const o of offences) {
+    const key = `${o.topic}\0${o.module}\0${o.problem}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      topic: o.topic,
+      module: relativeToRoot(root, o.module),
+      problem: o.problem,
+      testFile: relativeToRoot(root, testFile),
+      message: o.message,
+    });
+  }
+  return out;
+}
+
+/**
+ * Append entries to the run's parts file (one JSON line each). Test files run one after the
+ * other (vite.config.ts `fileParallelism: false`), and an append of a line is atomic anyway.
+ *
+ * @param root - services/.
+ * @param entries - From {@link reportEntries}.
+ */
+export function appendReportEntries(root: string, entries: ReportEntry[]): void {
+  if (entries.length === 0) return;
+  appendFileSync(
+    path.join(root, REPORT_PARTS_FILE),
+    entries.map((e) => `${JSON.stringify(e)}\n`).join(""),
+  );
+}
+
+/**
+ * Remove the report and the parts file of an earlier run (the global setup, at the run's start).
+ *
+ * @param root - services/.
+ */
+export function resetSubscriberReport(root: string): void {
+  rmSync(path.join(root, REPORT_FILE), { force: true });
+  rmSync(path.join(root, REPORT_PARTS_FILE), { force: true });
+}
+
+/**
+ * Merge the parts file into REPORT_FILE (the global teardown, at the run's end), then remove the
+ * parts file. The report is written even when there is no offender, so an empty `offenders` list
+ * is the proof the default can be flipped to fail (docs/runbooks/ci.md §8b).
+ *
+ * @param root - services/.
+ * @param mode - The run's mode, recorded in the report.
+ * @param now - The time to record; the current time by default.
+ * @returns The report written.
+ */
+export function writeSubscriberReport(
+  root: string,
+  mode: GuardMode,
+  now: Date = new Date(),
+): SubscriberReport {
+  const partsFile = path.join(root, REPORT_PARTS_FILE);
+  const byKey = new Map<string, ReportOffender>();
+  const lines = existsSync(partsFile) ? readFileSync(partsFile, "utf8").split("\n") : [];
+  for (const line of lines) {
+    if (line.trim() === "") continue;
+    const e = JSON.parse(line) as ReportEntry;
+    const key = `${e.topic}\0${e.module}\0${e.problem}`;
+    let offender = byKey.get(key);
+    if (!offender) {
+      offender = {
+        topic: e.topic,
+        module: e.module,
+        problem: e.problem,
+        message: e.message,
+        testFiles: [],
+      };
+      byKey.set(key, offender);
+    }
+    if (!offender.testFiles.includes(e.testFile)) offender.testFiles.push(e.testFile);
+  }
+  const offenders = [...byKey.values()]
+    .map((o) => ({ ...o, testFiles: [...o.testFiles].sort() }))
+    .sort((a, b) =>
+      a.topic === b.topic ? a.module.localeCompare(b.module) : a.topic.localeCompare(b.topic),
+    );
+  const report: SubscriberReport = {
+    issue: "ACA-2934",
+    mode,
+    generatedAt: now.toISOString(),
+    offenders,
+  };
+  writeFileSync(path.join(root, REPORT_FILE), `${JSON.stringify(report, null, 2)}\n`);
+  rmSync(partsFile, { force: true });
+  return report;
+}
+
+/**
+ * The end-of-run summary the global teardown prints: one line per offender, or a one-line all
+ * clear.
+ *
+ * @param report - From {@link writeSubscriberReport}.
+ * @returns The text to print.
+ */
+export function formatReportSummary(report: SubscriberReport): string {
+  const where = `services/${REPORT_FILE}`;
+  if (report.offenders.length === 0) {
+    return `ACA-2934 subscriber guard (${report.mode} mode): no offender; list written to ${where}`;
+  }
+  return [
+    `ACA-2934 subscriber guard (${report.mode} mode): ${report.offenders.length} offender(s); ` +
+      `list written to ${where}`,
+    ...report.offenders.map(
+      (o) => `- ${o.topic} | ${o.module} | ${o.problem} | ${o.testFiles.join(", ")}`,
+    ),
+  ].join("\n");
 }

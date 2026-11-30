@@ -39,9 +39,12 @@ export default defineConfig({
     testTimeout: 30_000,
     hookTimeout: 60_000,
     // ACA-2934: under `encore test`, a topic's subscriber modules are imported before its first
-    // publish in each test process, and one that fails to register fails the test
-    // (scripts/test-subscriptions.ts). The map is read from the source once, here.
+    // publish in each test process, and one that fails to register is an offender
+    // (scripts/test-subscriptions.ts). Report mode (default) lists offenders in
+    // .test-subscriptions-report.json and fails nothing; ACA_2934_SUBSCRIBER_GUARD=fail (the
+    // nightly) fails the test. The map is read from the source once, here.
     setupFiles: ["./scripts/test-subscriptions.setup.ts"],
+    globalSetup: ["./scripts/test-subscriptions.global.ts"],
     provide: {
       subscriberModules: process.env.ENCORE_RUNTIME_LIB
         ? subscriberMap(import.meta.dirname).byTopic

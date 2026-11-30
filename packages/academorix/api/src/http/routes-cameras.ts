@@ -2,7 +2,9 @@ import type { AcademorixClient } from "../client";
 import type { HttpRoute } from "./routes";
 
 /*
- * Venue cameras, the venue recorder and the coach live view (ACA-2832, ACA-2833; `../cameras`, services/academy/facilities `recorder-staff.ts`) —
+ * Venue cameras, the venue recorder, the coach live view and cameras that stream themselves (ACA-2832, ACA-2833,
+ * ACA-2830; `../cameras`, services/academy/facilities `recorder-staff.ts`, `stream-staff.ts`, `phone-device.ts`,
+ * `cameras-overview.ts`) —
  * spread into `HTTP_ROUTES`. Path ids go in the path only; the body is built field by field so nothing else is sent.
  * The contract's shapes are the endpoints' wire shapes (plain ids, the same unions), so each answer is returned as it
  * comes, with no conversion.
@@ -100,5 +102,81 @@ export const CAMERAS_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         idempotencyKey: i.idempotencyKey,
         on: i.on,
       }),
+  },
+  createStreamCamera: {
+    service: "facilities",
+    endpoint: "POST /facilities/venues/:venueId/stream-cameras",
+    impl: (c) => (i) =>
+      c.enc.facilities.createStreamCamera(i.venueId, {
+        idempotencyKey: i.idempotencyKey,
+        name: i.name,
+        spaceId: i.spaceId,
+      }),
+  },
+  streamCamera: {
+    service: "facilities",
+    endpoint: "GET /facilities/cameras/:cameraId/stream",
+    impl: (c) => (cameraId) => c.enc.facilities.streamCamera(cameraId),
+  },
+  showStreamKey: {
+    service: "facilities",
+    endpoint: "POST /facilities/cameras/:cameraId/stream-key",
+    impl: (c) => (i) =>
+      c.enc.facilities.showStreamKey(i.cameraId, {
+        idempotencyKey: i.idempotencyKey,
+        replace: i.replace,
+      }),
+  },
+  addStreamCamera: {
+    service: "facilities",
+    endpoint: "POST /facilities/cameras/:cameraId/stream/add",
+    impl: (c) => (i) =>
+      c.enc.facilities.addStreamCamera(i.cameraId, {
+        idempotencyKey: i.idempotencyKey,
+        version: i.version,
+        name: i.name,
+        spaceId: i.spaceId,
+      }),
+  },
+  createPhoneCode: {
+    service: "facilities",
+    endpoint: "POST /facilities/venues/:venueId/phone-codes",
+    impl: (c) => (i) =>
+      c.enc.facilities.createPhoneCode(i.venueId, { idempotencyKey: i.idempotencyKey }),
+  },
+  phoneCode: {
+    service: "facilities",
+    endpoint: "GET /facilities/phone-codes/:codeId",
+    impl: (c) => (codeId) => c.enc.facilities.phoneCode(codeId),
+  },
+  cancelPhoneCode: {
+    service: "facilities",
+    endpoint: "POST /facilities/phone-codes/:codeId/cancel",
+    impl: (c) => (i) =>
+      c.enc.facilities.cancelPhoneCode(i.codeId, { idempotencyKey: i.idempotencyKey }),
+  },
+  camerasOverview: {
+    service: "facilities",
+    endpoint: "GET /facilities/cameras/overview",
+    impl: (c) => () => c.enc.facilities.camerasOverview(),
+  },
+  // The phone's own calls: no session. The code once, then its credential in the X-Camera-Credential header.
+  pairPhone: {
+    service: "facilities",
+    endpoint: "POST /facilities/phone/pair",
+    impl: (c) => (i) =>
+      c.enc.facilities.pairPhone(
+        i.name === undefined ? { code: i.code } : { code: i.code, name: i.name },
+      ),
+  },
+  phoneState: {
+    service: "facilities",
+    endpoint: "POST /facilities/phone/state",
+    impl: (c) => (i) => c.enc.facilities.phoneState({ credential: i.credential }),
+  },
+  phoneRecord: {
+    service: "facilities",
+    endpoint: "POST /facilities/phone/record",
+    impl: (c) => (i) => c.enc.facilities.phoneRecord({ credential: i.credential, on: i.on }),
   },
 };

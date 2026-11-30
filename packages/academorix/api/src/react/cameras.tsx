@@ -9,10 +9,28 @@
  * The coach live view (ACA-2833): `useLiveViewCameras` refreshes every 30 seconds; a player opens a view with
  * `useOpenLiveView`, renews it every `renewAfterSeconds` with `useRenewLiveView` and ends it with `useEndLiveView`.
  * A view's ways (addresses, tickets) are never cached beyond the player, stored or shared.
+ *
+ * Cameras that stream themselves (ACA-2830): a new own-stream camera is polled every 3 seconds while it waits for its
+ * first picture, a phone code every 2 seconds while it waits for the phone, and the Vision home's overview every 30
+ * seconds. `useShowStreamKey` answers the addresses and key once: keep them in the dialog's state only (never in the
+ * query cache, storage or a log). The phone's hooks (`usePairPhone`, `useCheckPhoneState`, `usePhoneRecord`) send its
+ * credential, never a session; the Record screen asks `useCheckPhoneState` again every `pollSeconds` the server says
+ * (a POST read: the credential travels in a header, never in a URL).
  */
 
 export {
   useAddRecorderCamerasMutation as useAddRecorderCameras,
+  useAddStreamCameraMutation as useAddStreamCamera,
+  useCamerasOverview,
+  useCancelPhoneCodeMutation as useCancelPhoneCode,
+  useCreatePhoneCodeMutation as useCreatePhoneCode,
+  useCreateStreamCameraMutation as useCreateStreamCamera,
+  usePairPhoneMutation as usePairPhone,
+  usePhoneCode,
+  usePhoneRecordMutation as usePhoneRecord,
+  usePhoneStateMutation as useCheckPhoneState,
+  useShowStreamKeyMutation as useShowStreamKey,
+  useStreamCamera,
   useCancelRecorderCodeMutation as useCancelRecorderCode,
   useCreateRecorderCodeMutation as useCreateRecorderCode,
   useEndLiveViewMutation as useEndLiveView,

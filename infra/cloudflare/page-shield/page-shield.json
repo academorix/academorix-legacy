@@ -1,0 +1,22 @@
+{
+  "$schema-doc": "infra/cloudflare/README.md, wave f4. Page Shield is one setting per zone: academorix.com carries staging and production. Change a switch here, never in the dashboard.",
+  "zones": {
+    "academorix.online": {
+      "mode": "off",
+      "environments": ["staging-aws"]
+    },
+    "academorix.com": {
+      "mode": "off",
+      "environments": ["staging", "prod"]
+    }
+  },
+  "settings": {
+    "useCloudflareReportingEndpoint": true,
+    "useConnectionUrlPath": false
+  },
+  "alerts": {
+    "mode": "off",
+    "advanced": false,
+    "email": ["security@academorix.com"]
+  }
+}

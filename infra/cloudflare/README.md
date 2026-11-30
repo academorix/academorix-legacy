@@ -12,8 +12,9 @@ Cloudflare and what stays in Doha" (30 Nov 2026):
 | f1 | `turnstile.tf` | one Turnstile widget per environment for sign-in, sign-up and the public AI | Account > Turnstile > Edit |
 | f2 | `edge-guard/` (`edge-guard.json`, `edge-guard.mjs`) | rate limits and bot rules on the auth and public AI paths | Zone > Zone WAF > Edit + Zone > Zone > Read |
 | f3 | `browser-run/` (`browser-run.json`, `browser-run.mjs`) + `.github/workflows/browser-run.yml` | screenshots, live shots and smoke checks of our public pages from CI | Account > Browser Rendering > Edit |
+| f4 | `page-shield/` (`page-shield.json`, `page-shield.mjs`) | Page Shield: script monitoring on the public sites and an alert on any new third-party script | two jobs: Zone > Page Shield > Edit + Zone > Zone > Read; Account > Notifications > Edit |
 
-The later waves (Page Shield, Access) add their own files and rows here.
+The later wave (Access) adds its own files and rows here.
 
 ## Wave f1: Turnstile
 
@@ -72,10 +73,15 @@ terraform import -var-file=envs/staging.tfvars \
 | f1 | Account > Turnstile > Edit | the Academorix account only | revoke after the apply |
 | f2 | Zone > Zone WAF > Edit and Zone > Zone > Read | the zones `academorix.com` and `academorix.online` only | revoke after the apply |
 | f3 | Account > Browser Rendering > Edit | the Academorix account only | kept: a GitHub repository secret for the daily run; rotate yearly |
+| f4 (zone) | Zone > Page Shield > Edit and Zone > Zone > Read | the zones `academorix.com` and `academorix.online` only | revoke after the apply |
+| f4 (alerts) | Account > Notifications > Edit | the Academorix account only | revoke after the apply |
 
 The f1 token has no DNS, Workers, WAF, Access, R2 or Zone permission and no other account. The f2 token
 has no DNS, Workers, Turnstile, Access or account permission: Zone WAF writes the two rule phases, Zone
 Read finds the zone and its plan.
+The f4 zone token writes only the Page Shield setting (no WAF, DNS, Workers or account permission); the f4
+alerts token writes only notification policies (no zone permission). Each `--apply` names its `--part`, so one
+token is never asked to do the other's job.
 
 ### Switch on (after both keys are placed in that environment)
 
@@ -245,6 +251,104 @@ Until the token is placed, the job prints a notice and stops green: the workflow
 is the switch-off. Browser Run is billed by browser time on the Workers Paid plan (the daily run is 12
 snapshots).
 
+## Wave f4: Page Shield (client-side security on the public sites)
+
+Cloudflare watches the scripts our pages run and mails security when a new one appears. Resource monitoring
+makes Cloudflare add a `content-security-policy-report-only` header to a sample of HTML responses on the zone;
+the visitor's browser then reports each script it runs and each host those scripts connect to, and Cloudflare
+lists them (Security > Client-side security). Nothing is blocked and no page changes: the header is report-only
+and sits next to our own CSP. The alerts turn "a script nobody added" (a compromised tag, an injected
+dependency) into a mail the same hour.
+
+| File | What |
+| --- | --- |
+| `page-shield/page-shield.json` | the switch per zone, the two privacy settings, the alerts' switch and mailbox |
+| `page-shield/page-shield.mjs` | the plan (no network); `--diff` (read only) and `--apply`, each for one `--part`: `zone` or `alerts` |
+
+**Why a script, not Terraform.** As in f2: the setting is one per zone and `academorix.com` carries staging and
+production, so the switch is per zone in one reviewed file. The alerts are account notification policies; the
+script owns only those whose name starts with `academorix-page-shield--` and never changes another one.
+
+### What it covers (`page-shield.json`, `zones`)
+
+Monitoring is zone-wide: every proxied host of the zone is sampled.
+
+| Zone | Carries | Public sites on it |
+| --- | --- | --- |
+| `academorix.online` | `staging-aws` (test data only) | landing `academorix.online`, `www`; Help Centre `help`; console `app`, `auth`, `console` |
+| `academorix.com` | `staging` and `prod` | landing `academorix.com`, `www`, `staging`; Help Centre `help`, `docs`, `staging.help`; console `app`, `auth`, `console`, `staging.console`; academy sites |
+
+The test checks every landing, Help Centre and console route host in the apps' `wrangler.jsonc` against
+this table.
+
+### Alerts (`page-shield.json`, `alerts`)
+
+| Policy (`academorix-page-shield--…`) | Fires when | Needs |
+| --- | --- | --- |
+| `new-resources` | a new script appears (daily digest) | a Business or Enterprise zone |
+| `new-hosts` | a script loads from, or connects to, a host never seen before (hourly) | the same |
+| `new-max-length-resource-url` | a new script's URL is too long to check | the same |
+| `new-malicious-scripts`, `new-malicious-hosts`, `new-malicious-url`, `new-code-change-detections` | Cloudflare's classifiers flag a script, or a known script's code changes | Client-Side Security Advanced (`alerts.advanced`, false) |
+
+They mail `security@academorix.com` (a role mailbox; the config refuses any address that is not an
+`@academorix.com` mailbox). They are unscoped: they cover every zone of the Academorix account, which holds only
+our zones. On a mail: open Security > Client-side security, find the script and the page it first appeared on;
+if it is ours (a new release, a consented analytics tag), nothing to do; if not, treat it as a security incident
+(SEV2) and remove it from the page.
+
+### What Cloudflare keeps, and the privacy settings
+
+- **Kept by Cloudflare:** script URLs, the hosts they connect to, cookie names and attributes (not values), and
+  the page a script was first and last seen on. No form content, no response body.
+- **`useCloudflareReportingEndpoint: true`** (pinned): the browser's reports go to
+  `csp-reporting.cloudflare.com`, never through our Workers, our API or our logs.
+- **`useConnectionUrlPath: false`** (pinned): a connection is kept as its host only. A path could carry an id
+  or a code, so it is never analysed.
+- **Page URLs.** "First seen on" is a page URL. The landing and the Help Centre are public pages. The console's
+  pages (and academy sites on `academorix.com`) can carry record ids in the path, so the privacy step below
+  checks what Cloudflare keeps of a page URL before `academorix.com` goes on.
+
+### The switch
+
+| Key | Values | Today |
+| --- | --- | --- |
+| `zones.<zone>.mode` | `off` (monitoring disabled), `monitor` | `off` on both zones |
+| `alerts.mode` | `off` (policies written disabled), `on` | `off` |
+
+`academorix.com` carries production, so it stays `off` until the production approval (the test pins it, so that
+change is reviewed). Rollback is `off` and apply again; nothing else changes.
+
+### Apply (the CTO)
+
+```bash
+node infra/cloudflare/page-shield/page-shield.mjs                                  # the plan, no network
+export CLOUDFLARE_API_TOKEN=…   # the f4 zone token; from the CTO's own vault, never a file
+node infra/cloudflare/page-shield/page-shield.mjs --diff --part zone               # read only
+node infra/cloudflare/page-shield/page-shield.mjs --apply --part zone
+export CLOUDFLARE_API_TOKEN=…   # now the f4 alerts token
+export CLOUDFLARE_ACCOUNT_ID=…  # the Academorix account id (not the Figentra account)
+node infra/cloudflare/page-shield/page-shield.mjs --diff --part alerts             # read only
+node infra/cloudflare/page-shield/page-shield.mjs --apply --part alerts
+```
+
+With every switch `off`, the first apply writes the setting disabled and the policies disabled: inert. The
+alerts diff must show only `academorix-page-shield--…` names and "others kept" equal to the policies already
+there.
+
+### Switch on
+
+0. Privacy first (Cloudflare-first rule 4): visitors' browsers send Cloudflare reports (their address and
+   browser in transit, the page URL). Cloudflare's Page Shield row goes into the processor register and the
+   DPIA addendum (Layla, then counsel), and that review confirms what Cloudflare keeps of a page URL before
+   `academorix.com` goes on.
+1. Staging: `zones."academorix.online".mode` `monitor` and `alerts.mode` `on`, apply both parts. Load the
+   staging-aws landing, Help Centre and console; within a day Security > Client-side security lists their
+   scripts and the first `new-resources` mail arrives at security@.
+2. Production: `zones."academorix.com".mode` `monitor` through the production approval (the pinned test changes
+   with it), apply the zone part. The GCP staging hosts are on this zone and go on with it.
+3. Later, with Client-Side Security Advanced: `alerts.advanced` true; content security rules (an allowlist per
+   site, in log mode first) are a separate step, not this wave.
+
 ## Checks
 
 `node --test ci/scripts/infra-cloudflare.test.mjs` reads these files: one token per job, no secret output,
@@ -257,3 +361,7 @@ every other rule.
 `node --test ci/scripts/infra-cloudflare-browser-run.test.mjs` checks the f3 pages offline: our own public hosts
 only, no sign-in, cookie, header, script or query string can reach a request, a broken page fails, a 429 is
 retried, the token is never written, and the workflow is inert without its token and has no pull_request trigger.
+`node --test ci/scripts/infra-cloudflare-page-shield.test.mjs` checks f4 offline: the zone that carries production
+and the alerts ship `off`, reports go to Cloudflare's endpoint and connections are kept as hosts only, every
+public site host is on a configured zone, only our own notification policies are written, each job needs its
+own `--part`, the plan makes no network call and the token is never printed.

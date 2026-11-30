@@ -167,7 +167,13 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       },
       // Proposals (R1-32c, ACA-1015): every operator reads; roster `billing` writes and moves them
       // (the screen hides the controls, the server refuses).
-      { id: "proposals", to: "/proposals", labelKey: "ops.nav.proposals", icon: "prices" },
+      {
+        id: "proposals",
+        to: "/proposals",
+        labelKey: "ops.nav.proposals",
+        icon: "prices",
+        aboutKey: "ops.desc.proposals",
+      },
       {
         id: "payments",
         to: "/payments",
@@ -310,6 +316,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         to: "/step-up-policy",
         labelKey: "ops.nav.stepUpPolicy",
         icon: "settings",
+        aboutKey: "ops.desc.stepUpPolicy",
       },
       // Starter policies: every operator reads; `platform_config` writes (the screen hides the
       // controls, the server refuses anyway). Counsel approves outside Ops; another operator
@@ -373,7 +380,13 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       },
       // Incidents (R1-108d, ACA-1054): every operator reads platform incidents; `support`
       // declares them and posts updates (the screen hides the controls, the server refuses).
-      { id: "incidents", to: "/incidents", labelKey: "ops.nav.incidents", icon: "health" },
+      {
+        id: "incidents",
+        to: "/incidents",
+        labelKey: "ops.nav.incidents",
+        icon: "health",
+        aboutKey: "ops.desc.incidents",
+      },
       {
         id: "jobs",
         to: "/jobs",
@@ -468,6 +481,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         labelKey: "ops.nav.recoveryRequests",
         icon: "operators",
         cap: "platform_config",
+        aboutKey: "ops.recoveryRequests.desc",
       },
     ],
   },

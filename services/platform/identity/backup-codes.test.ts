@@ -206,8 +206,10 @@ describe("step-up with a backup code (POST /identity/me/step-up)", () => {
 });
 
 describe("Better Auth's backup-code routes answer with identity's codes", () => {
+  // A member WITH a password: an account with none reaches the two-factor routes only on the Ops
+  // roster (SI-3, operator-sign-in.ts), which refuses a member before this plugin is asked.
   it("new codes need a second factor proved in the last few minutes", async () => {
-    const who = await account("bcroute");
+    const who = await account("bcroute", true);
     await addPasskey(who.uuid);
     const old = await issueBackupCodes(who.uuid);
     const s = await plainSession(who.uuid);
@@ -226,7 +228,7 @@ describe("Better Auth's backup-code routes answer with identity's codes", () => 
   });
 
   it("a code that was proved too long ago is not fresh enough", async () => {
-    const who = await account("bcstale");
+    const who = await account("bcstale", true);
     await addPasskey(who.uuid);
     const s = await plainSession(who.uuid);
     await db.exec`UPDATE session SET "secondFactor" = 'passkey',

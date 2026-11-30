@@ -109,6 +109,8 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "downloads",
   "help",
   "id",
+  // The investor site: a host of ours kept out of the edge (docs/runbooks/edge.md), never an academy.
+  "investors",
   "login",
   "logout",
   "mail",

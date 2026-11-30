@@ -49,15 +49,18 @@ export async function appendRoll(
   roll: NewRoll,
 ): Promise<{ inserted: boolean; id: number; digest: string }> {
   return inLedgerTx("write", async (tx) => {
+    // JSON goes in as `${JSON.stringify(x)}::text::jsonb`, as identity's stores write it: a parameter
+    // typed jsonb takes the JS string as one JSON string value (jsonb_typeof 'string'), which the
+    // trees' array CHECK refuses and the guard's jsonb_array_elements read cannot open (22d r6).
     for (const [digest, files] of roll.trees)
       await tx.exec`
         INSERT INTO deploy_roll_trees (digest, files)
-        VALUES (${digest}, ${JSON.stringify(files)}::jsonb)
+        VALUES (${digest}, ${JSON.stringify(files)}::text::jsonb)
         ON CONFLICT (digest) DO NOTHING`;
     const row = await tx.queryRow<{ id: string; digest: string }>`
       INSERT INTO deploy_rolls (env, sha, deploy_id, writer, digest, databases)
       VALUES (${roll.env}, ${roll.sha}, ${roll.deployId}, ${roll.writer}, ${roll.digest},
-              ${JSON.stringify(roll.databases)}::jsonb)
+              ${JSON.stringify(roll.databases)}::text::jsonb)
       ON CONFLICT (deploy_id) DO NOTHING
       RETURNING id::text AS id, digest`;
     if (row) return { inserted: true, id: Number(row.id), digest: row.digest };

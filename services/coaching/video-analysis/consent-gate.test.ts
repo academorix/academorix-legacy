@@ -19,7 +19,7 @@ import { FAKE_CLOUD_RUN_TARGET, FakeCloudRunClient } from "./cloudrun-client";
 import { setCloudRunRuntimeForTests, type CloudRunRuntime } from "./cloudrun-config";
 import { VideoJobRow, VideoTrackIdentityRow } from "./entities";
 import { getOrm } from "./orm";
-import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+import { attestedFor, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 import { signWorkerCall } from "./worker-auth";
 
 /*
@@ -42,7 +42,14 @@ const accept: VideoAllowanceHook = {
 const as = () => ({ authData: w.coach });
 const setGlobal = (key: string, value: string | boolean | null) =>
   config.setFlagOverride(
-    { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
+    {
+      idempotencyKey: idem(),
+      layer: "global",
+      key,
+      value,
+      reason: "test",
+      ...attestedFor(key, value),
+    },
     { authData: w.operator },
   );
 const job = async (id: string) =>

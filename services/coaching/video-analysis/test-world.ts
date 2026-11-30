@@ -1,3 +1,4 @@
+import { attestationOf } from "@academorix/api";
 import { withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { ai, competition, config, development, safety } from "~encore/clients";
@@ -35,6 +36,18 @@ export const operatorAuth = (): AuthData => ({
   ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
   secondFactor: "totp",
 });
+
+/**
+ * What a global flag write adds so config accepts it (ACA-2587): switching an attestation flag on
+ * (`video.privacy.assessmentSigned`) names the version of the statement in force, as the Ops console
+ * does once the operator has confirmed it. Switching one off or back to its default, and every other
+ * flag, add nothing. The config guard itself is never bypassed: a suite that switches the signed
+ * assessment on goes through the same check an operator does.
+ */
+export function attestedFor(key: string, value: unknown): { attestedVersion?: string } {
+  const attestation = attestationOf(key);
+  return attestation && value === true ? { attestedVersion: attestation.version } : {};
+}
 
 export async function setTenantFlag(
   tenantId: string,

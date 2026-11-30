@@ -35,7 +35,7 @@ import { onConsentChanged } from "./internal";
 // Registers the kinds' loaders (the blur's among them) as the worker endpoint does.
 import "./kind-loaders";
 import { getOrm } from "./orm";
-import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+import { attestedFor, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 import { onTrialVideoConsentChanged } from "./trial-day-api";
 import { TrialVideoSessionRow } from "./trial-entities";
 import { signWorkerCall } from "./worker-auth";
@@ -67,7 +67,14 @@ const recording: VideoAllowanceHook = {
 const as = () => ({ authData: w.coach });
 const setGlobal = (key: string, value: string | boolean | null) =>
   config.setFlagOverride(
-    { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
+    {
+      idempotencyKey: idem(),
+      layer: "global",
+      key,
+      value,
+      reason: "test",
+      ...attestedFor(key, value),
+    },
     { authData: w.operator },
   );
 const inW = async <T>(fn: Parameters<typeof withTenant<T>>[2]) =>

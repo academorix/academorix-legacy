@@ -9,11 +9,18 @@ import { getOrm } from "./orm";
 import { idem, operatorAuth } from "./test-world";
 
 /*
- * ACA-2587: attestations record who, when and which version. `video.privacy.assessmentSigned` is
- * an attestation flag no other suite writes, so this file walks one switch through its life in
- * order: legacy (on before versioning, no record), attested, asked again after the version moved
- * on, attested again, withdrawn. Each step reads the flag the way the video bucket does
- * (`platformCapabilityFlag`) and the record the Ops console shows (`listFlagAttestations`).
+ * ACA-2587: attestations record who, when and which version. This file walks
+ * `video.privacy.assessmentSigned` through its life in order: refused without the version in force,
+ * attested, asked again after the version moved on, attested again, withdrawn. Each step reads the
+ * flag the way the video bucket does (`platformCapabilityFlag`) and the record the Ops console shows
+ * (`listFlagAttestations`).
+ *
+ * The video-analysis suites switch the same flag on and off through this API, with the version in
+ * force, and records are append-only, so nothing here assumes the table starts empty: every count
+ * is against the rows there when the step began, and a write's row is found by the id it returned.
+ * The legacy state (switched on before versioning, no record at all) can't exist once any suite has
+ * written a record, so it is proved where it is decided, without a database: `attestationStatus`
+ * and `attestedOverrides` in packages/academorix/api/src/attestations.test.ts.
  */
 
 const KEY = "video.privacy.assessmentSigned";
@@ -62,52 +69,49 @@ const rowsOf = async (): Promise<StoredRow[]> =>
     ),
   );
 
-describe("attestation flags record who, when and which version (ACA-2587)", () => {
-  it("an override switched on before versioning reads as legacy: on, with nobody named", async () => {
-    expect(await rowsOf()).toEqual([]);
-    // What a pre-versioning write left behind: the override row only.
-    await withGlobal(await getOrm(), (em) =>
-      em.execute(
-        `INSERT INTO flag_overrides_global (key, value, updated_by, updated_at)
-         VALUES (?, 'true'::jsonb, ?, now())
-         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
-        [KEY, fromPublicId("user", op.userID)],
-        "run",
-      ),
-    );
-    const s = await stateOf();
-    expect(s).toMatchObject({ status: "legacy", record: null, version: NOW });
-    expect(await flagOn()).toBe(true);
-  });
+/** The override as a write from before this API would leave it: the row only, no record. */
+const overridePastTheApi = async () =>
+  withGlobal(await getOrm(), (em) =>
+    em.execute(
+      `INSERT INTO flag_overrides_global (key, value, updated_by, updated_at)
+       VALUES (?, 'true'::jsonb, ?, now())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+      [KEY, fromPublicId("user", op.userID)],
+      "run",
+    ),
+  );
 
+describe("attestation flags record who, when and which version (ACA-2587)", () => {
   it("switching it on without the version confirmed is refused, and nothing is recorded", async () => {
+    const before = (await rowsOf()).length;
     const e = await setSwitch(true).then(
       () => null,
       (x: { code?: string; details?: unknown }) => x,
     );
     expect(e).toMatchObject({ code: "invalid_argument" });
     expect(errorCodeOf(e?.details)).toBe("config_attestation_version_required");
-    expect(await rowsOf()).toEqual([]);
+    expect(await rowsOf()).toHaveLength(before);
   });
 
   it("a version that is no longer in force is refused (the console reloads the statement)", async () => {
+    const before = (await rowsOf()).length;
     const e = await setSwitch(true, "1999-01-01").then(
       () => null,
       (x: { code?: string; details?: unknown }) => x,
     );
     expect(e).toMatchObject({ code: "failed_precondition" });
     expect(errorCodeOf(e?.details)).toBe("config_attestation_version_stale");
-    expect(await rowsOf()).toEqual([]);
+    expect(await rowsOf()).toHaveLength(before);
   });
 
   it("switching it on with the version in force records the operator, the time and the version", async () => {
+    const before = (await rowsOf()).length;
     const r = await setSwitch(true, NOW);
     expect(r.attestation).toMatchObject({ state: "attested", version: NOW });
     const rows = await rowsOf();
-    expect(rows).toHaveLength(1);
-    const [row] = rows;
+    expect(rows).toHaveLength(before + 1);
+    const row = rows.find((x) => x.id === r.attestation?.id);
     expect(row).toMatchObject({
-      id: r.attestation?.id,
       key: KEY,
       state: "attested",
       version: NOW,
@@ -192,15 +196,7 @@ describe("attestation flags record who, when and which version (ACA-2587)", () =
   });
 
   it("an override written past the API with no current record never reads on", async () => {
-    await withGlobal(await getOrm(), (em) =>
-      em.execute(
-        `INSERT INTO flag_overrides_global (key, value, updated_by, updated_at)
-         VALUES (?, 'true'::jsonb, ?, now())
-         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
-        [KEY, fromPublicId("user", op.userID)],
-        "run",
-      ),
-    );
+    await overridePastTheApi();
     // The newest record is the withdrawal: a switch flipped on behind it is not an attestation.
     expect((await stateOf()).status).toBe("stale");
     expect(await flagOn()).toBe(false);

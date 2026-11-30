@@ -18,7 +18,7 @@ import { FAKE_CLOUD_RUN_TARGET, FakeCloudRunClient } from "./cloudrun-client";
 import { setCloudRunRuntimeForTests } from "./cloudrun-config";
 import { VideoJobRow } from "./entities";
 import { getOrm } from "./orm";
-import { videoWorld, type VideoWorld } from "./test-world";
+import { attestedFor, videoWorld, type VideoWorld } from "./test-world";
 import { signWorkerCall } from "./worker-auth";
 
 const SECRET = "test-video-callback-secret-start-race";
@@ -59,6 +59,7 @@ const setFlag = (layer: "global" | "tenant", key: string, value: string | boolea
       key,
       value,
       reason: "test",
+      ...attestedFor(key, value),
     },
     { authData: w.operator },
   );

@@ -4,7 +4,17 @@
  * chat (behind `ai.publicHelp`). Each is a bucket with its own capabilities, output cap and
  * hourly limit, metered in `ai_platform_usage` (counts only). No tools, ever: a platform call
  * never reads or changes records. No Encore.
+ *
+ * ACA-2892 fix round (CTO, 30 Nov 2026): a platform call runs on the Claude API only, outside the
+ * provider decision (provider-policy.ts `resolveProvider`, where athlete data never reaches the
+ * Claude API unless the academy chose it). So no platform call may carry the athlete-data class:
+ * each capability states why its caller sends none (`PLATFORM_NO_ATHLETE_DATA`); any other is
+ * athlete data (`platformDataClass`, fails closed), and a system or prompt text holding an athlete
+ * or person record id is refused (`platformAthleteDataRefusal`) before anything is sent.
  */
+import { ID_PREFIX } from "@academorix/domain";
+
+import type { AiDataClass } from "./provider-policy";
 
 export const PLATFORM_BUCKETS = ["operator", "public"] as const;
 export type PlatformBucket = (typeof PLATFORM_BUCKETS)[number];
@@ -24,6 +34,76 @@ export const PLATFORM_MAX_PROMPT = 8_000;
 
 export const isPlatformBucket = (v: unknown): v is PlatformBucket =>
   typeof v === "string" && (PLATFORM_BUCKETS as readonly string[]).includes(v);
+
+/**
+ * Why each platform capability carries no athlete data, by construction of its caller. A
+ * capability is added here only with its reason, and only when its caller provably sends no
+ * athlete's or child's record (platform-rule.test.ts holds every `ai.generatePlatform` call site to
+ * this list).
+ */
+export const PLATFORM_NO_ATHLETE_DATA: Readonly<Record<string, string>> = {
+  "operator.ticket-triage":
+    "a support ticket's thread, as the academy's staff wrote it; refused with no model call when it holds a health, injury or safeguarding word or the academy has AI off; no record is read (support ai-assist.ts)",
+  "operator.academy-health":
+    "the academy's roll-up counts and integer minor units only (support ai-assist-rule.ts healthFacts)",
+  "operator.assistant":
+    "the operator's question and the academy's name, status and plan; refused on a health, injury or safeguarding word (support ops-assistant.ts)",
+  "public.help":
+    "a website visitor's question and the public Help Centre corpus; refused locally on a special-category word (insights assistant public-help.ts)",
+};
+
+/** A platform capability's data class: "none" only for a declared one, else athlete data (fails closed). */
+export function platformDataClass(capability: unknown): AiDataClass {
+  return typeof capability === "string" && Object.hasOwn(PLATFORM_NO_ATHLETE_DATA, capability)
+    ? "none"
+    : "athlete";
+}
+
+/** The id kinds that name an athlete, a person or their special-category records. */
+export const ATHLETE_ID_KINDS = [
+  "athlete",
+  "person",
+  "personLink",
+  "athleteStatusChange",
+  "injury",
+  "injuryEntry",
+  "incident",
+  "safeguardingCase",
+  "pickupAuthorisation",
+  "pickupCode",
+  "pickupEvent",
+  "dataConsent",
+  "consentEntry",
+  "highlightPerson",
+] as const satisfies readonly (keyof typeof ID_PREFIX)[];
+
+/** A public id of one of `ATHLETE_ID_KINDS` (`ath_` + 26 characters, …) anywhere in a text. */
+export const ATHLETE_RECORD_ID = new RegExp(
+  `(?<![0-9a-z])(?:${ATHLETE_ID_KINDS.map((k) => ID_PREFIX[k]).join("|")})_[0-9a-z]{26}(?![0-9a-z])`,
+  "i",
+);
+
+/** What the engine answers when a platform call would carry athlete data (nothing is sent). */
+export const PLATFORM_ATHLETE_DATA_REFUSED =
+  "This request can't use Academorix AI: a platform call never carries athlete data";
+
+/**
+ * Why a platform call is refused for carrying the athlete-data class, or null: its capability is
+ * not declared free of athlete data (`platformDataClass`), or its system or prompt text holds an
+ * athlete or person record id (`ATHLETE_RECORD_ID`). Checked by `ai.generatePlatform` after
+ * `platformRefusal` and before anything is spent or sent.
+ */
+export function platformAthleteDataRefusal(req: {
+  capability: unknown;
+  system: unknown;
+  prompt: unknown;
+}): string | null {
+  if (platformDataClass(req.capability) !== "none") return PLATFORM_ATHLETE_DATA_REFUSED;
+  for (const text of [req.system, req.prompt])
+    if (typeof text === "string" && ATHLETE_RECORD_ID.test(text))
+      return PLATFORM_ATHLETE_DATA_REFUSED;
+  return null;
+}
 
 /** Why a platform request is refused, or null. */
 export function platformRefusal(req: {

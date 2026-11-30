@@ -38,7 +38,7 @@ link and records the date read before this list is published.
 | Sentry | Crash and error reports | No personal data by design | EU, until the DSNs move to the self-hosted GlitchTip (section 2) **(repo)** | https://sentry.io/legal/dpa/ | Yes |
 | Better Stack | Status page | No academy data | eu-west-1 **(repo)** | https://betterstack.com/dpa | Yes |
 | Footbar | Wearables, only when a guardian consents | Athlete's session metrics | ACA-1088: to confirm | Footbar partner terms | No unless a guardian connects |
-| Anthropic | Academorix AI (Claude API), only when the academy turns it on: when the academy chooses it, for web search, or as the automatic fallback when Amazon Bedrock is unavailable, for academies on the default | Minimal prompt data (section 6 of the DPIA) | United States (`inference_geo` "us") **(repo)** | https://www.anthropic.com/legal/commercial-terms (DPA incorporated) | Off until the academy's admin turns it on |
+| Anthropic | Academorix AI (Claude API), only when the academy turns it on: when the academy chooses it, for web search, or as the automatic fallback when Amazon Bedrock is unavailable, for academies on the default and requests without athlete data only (ACA-2892) | Minimal prompt data (section 6 of the DPIA) | United States (`inference_geo` "us") **(repo)** | https://www.anthropic.com/legal/commercial-terms (DPA incorporated). Zero data retention: declined by Anthropic, 30 Nov 2026; standard API retention applies | Off until the academy's admin turns it on |
 | Amazon Web Services (Amazon Bedrock) | Academorix AI, the default provider, only when the academy turns AI on | As above | Stockholm, `eu-north-1`, in-region only **(repo)** | AWS service terms | Off until the academy's admin turns AI on (production default since 26 Nov, ACA-2391) |
 | Intercom | Support chat, only if chosen as `support.chat.provider` | User id, role, academy id and name, plan, locale | ACA-1088: to confirm (Intercom offers US, EU and Australia hosting; EU is closest to the UAE) | https://www.intercom.com/legal/data-processing-agreement | No (provider is `none` by default; Chatwoot is self-hosted) |
 
@@ -69,3 +69,10 @@ link and records the date read before this list is published.
    fallback when Amazon Bedrock is unavailable, for an academy that has not chosen a provider
    (`services/platform/ai/fallback.ts`; the switch `ai.fallback.crossProvider` stays on). The provider,
    data, location and terms cells are unchanged.
+7. Amendment 30 Nov 2026 (ACA-2892, CTO): Anthropic declined zero data retention on 30 Nov 2026, so the
+   Anthropic row's terms cell records "Zero data retention: declined by Anthropic, 30 Nov 2026; standard
+   API retention applies". Amazon Bedrock is the platform default in every environment, and a request
+   that carries athlete data never goes to the Claude API because Amazon Bedrock is off or failed: it
+   is refused unless the academy itself chose the Claude API. The automatic fallback in the Anthropic
+   row therefore covers requests without athlete data only. The provider, data and location cells are
+   unchanged.

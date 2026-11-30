@@ -140,16 +140,19 @@ export const aiProviderSwitchPlan = api(
         config.listFlagOverrides({ layer: "global" }),
         config.capabilityValues({ keys: EFFECTIVE_KEYS }),
       ]);
-      const current = switchFromOverrides(overrides);
-      const version = switchVersion(current);
-      const envName = appMeta().environment.name;
-      const environmentDefault = environmentDefaultProvider(envName);
-      const namesBedrock = noticeNamesBedrock(AI_NOTICE_VERSION);
-      const legalVersion = liveLegalVersion();
       const bedrockFlagOn = flagOnFromStore({
         on: values.on["ai.provider.bedrock"] === true,
         source: values.source,
       });
+      // Bedrock with no global override follows the environment's default (always on in staging
+      // and production, owner ruling 30 Nov 2026): the effective value read above.
+      const current = switchFromOverrides(overrides, bedrockFlagOn);
+      const version = switchVersion(current);
+      const envName = appMeta().environment.name;
+      // Bedrock in every environment since ACA-2892 (it no longer reads the environment name).
+      const environmentDefault = environmentDefaultProvider();
+      const namesBedrock = noticeNamesBedrock(AI_NOTICE_VERSION);
+      const legalVersion = liveLegalVersion();
       // As the engine decides it (api.ts `bedrockAllowed`), the AI route gate included.
       const bedrockAllowed =
         namesBedrock &&

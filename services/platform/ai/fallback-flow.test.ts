@@ -12,12 +12,15 @@ import { PROVIDER_FAILED } from "./api";
 import { AiUsageRow } from "./entities";
 import { fakeAi } from "./fake-ai";
 import { getOrm } from "./orm";
+import { ATHLETE_DATA_REFUSED } from "./provider-policy";
 
 /*
  * The engine's provider fallback (AI-D9, ACA-1388) through the real endpoint: a call whose
  * provider is overloaded runs once more on the other provider (Bedrock here, the REAL Mantle SDK
  * over its fake), metered as two rows; never for an academy that chose its provider, never on a
- * rate limit or a refusal, never while Bedrock is off. The pure rules are in fallback.test.ts.
+ * rate limit or a refusal, never while Bedrock is off. While Bedrock is off an athlete-data call
+ * of an academy on the platform default is refused before any provider (ACA-2892,
+ * athlete-data-route.test.ts). The pure rules are in fallback.test.ts.
  */
 
 // Bedrock is used only under a notice that names it (as in bedrock.test.ts).
@@ -164,11 +167,20 @@ describe("provider fallback (AI-D9)", () => {
     try {
       llm.scriptBedrock([]);
       llm.failNext(503);
-      const before = (await usage(D.tenantId)).length;
-      const err = await gen(D.coach).catch((e: unknown) => e);
+      // The academy that chose the Claude API runs there; its failure is final.
+      const before = (await usage(A.tenantId)).length;
+      const err = await gen(A.coach).catch((e: unknown) => e);
       expect(err).toMatchObject({ code: "unavailable", message: PROVIDER_FAILED });
       expect(llm.bedrockCalls()).toHaveLength(0);
-      expect((await usage(D.tenantId)).slice(before).map((x) => x.outcome)).toEqual(["error"]);
+      expect((await usage(A.tenantId)).slice(before).map((x) => x.outcome)).toEqual(["error"]);
+      // An academy on the platform default: its coach brief (athlete data) is refused before any
+      // provider is called (ACA-2892), so nothing is metered.
+      const beforeD = (await usage(D.tenantId)).length;
+      expect(await gen(D.coach).catch((e: unknown) => e)).toMatchObject({
+        code: "failed_precondition",
+        message: ATHLETE_DATA_REFUSED,
+      });
+      expect((await usage(D.tenantId)).length).toBe(beforeD);
     } finally {
       await globalFlag("ai.provider.bedrock", true);
     }

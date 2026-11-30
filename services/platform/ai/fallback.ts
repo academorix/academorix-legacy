@@ -1,6 +1,11 @@
 import { routeOf, routeRefusal } from "./bedrock-route-gate";
 import type { InferenceGeo } from "./inference-geo";
-import { providerOf, type AiProviderId } from "./provider-policy";
+import {
+  carriesAthleteData,
+  providerOf,
+  type AiDataClass,
+  type AiProviderId,
+} from "./provider-policy";
 
 /*
  * The engine's provider fallback (AI-D9, ACA-1388), as two pure decisions tested on their own:
@@ -31,6 +36,11 @@ import { providerOf, type AiProviderId } from "./provider-policy";
  * between Amazon Bedrock and the Claude API), the place the other provider would run in must be
  * named by the legal text in force (the AI route gate, bedrock-route-gate.ts), and the academy's AI
  * consent must hold (its switch on and the current AI notice accepted), read again for the move.
+ *
+ * Athlete data never falls back to the Claude API (ACA-2892, CTO 30 Nov 2026): Anthropic declined
+ * zero data retention, so a call that carries athlete data (provider-policy.ts `dataClassOf`; an
+ * unknown class counts) moves to the Claude API only for an academy that chose the Claude API
+ * itself. A call without athlete data keeps the fallback as above.
  */
 
 export type FallbackTrigger = "timeout" | "overload" | "server_error" | "throttle";
@@ -141,6 +151,11 @@ export interface FallbackInputs {
   bedrockRegion: string | null | undefined;
   /** Where the Claude API would run (`ai.anthropic.inferenceGeo` read through `inferenceGeo`). */
   inferenceGeo: InferenceGeo;
+  /**
+   * Whether the failed call carries athlete data (provider-policy.ts `dataClassOf`); absent or
+   * null = not known, read as "athlete" (fails closed).
+   */
+  dataClass?: AiDataClass | null;
 }
 
 /**
@@ -150,13 +165,16 @@ export interface FallbackInputs {
  * the one it turned down: data never goes to a provider or a country the academy did not choose
  * (provider-policy.ts). An academy that follows the platform default was told about both (the
  * notice names both before Bedrock is allowed). Like a first call, the move needs the academy's AI
- * consent and a place the legal text in force names for the other provider; else null.
+ * consent and a place the legal text in force names for the other provider; else null. A call that
+ * carries athlete data never moves to the Claude API unless the academy chose it (ACA-2892).
  */
 export function fallbackProvider(i: FallbackInputs): AiProviderId | null {
   if (!i.crossProvider || !i.bedrockAllowed || !i.academyConsent) return null;
   const other: AiProviderId = i.primary === "anthropic" ? "bedrock" : "anthropic";
   const chosen = providerOf(i.stored);
   if (chosen !== null && chosen !== other) return null;
+  if (other === "anthropic" && chosen !== "anthropic" && carriesAthleteData(i.dataClass))
+    return null;
   const route = routeOf(other, i.bedrockRegion, i.inferenceGeo);
   if (routeRefusal(route, i.legalVersion) !== null) return null;
   return other;

@@ -9,6 +9,7 @@ import {
   pendingMoves,
   staleReferences,
 } from "../../src/core/structure/functions/docs-apply.function.mjs";
+import { SKIP_PATTERNS } from "../../src/config/structure/docs-homes.config.mjs";
 import { buildDocsPlan } from "../../src/core/structure/functions/docs-plan.function.mjs";
 import {
   makeMapper,
@@ -318,5 +319,15 @@ test("a bare ./ or ../ (the start of a glob such as ./*) is not a reference", ()
   assert.equal(
     run(text, "docs/plans/p.md", { newFile: "apps/docs/src/internal/standards/p.md" }),
     text,
+  );
+});
+
+test("the replay records are never rewritten: they hold each step's exact text, old paths included", () => {
+  const record = "packages/academorix/cli/src/config/structure/codemods/replay/m1-replay.json";
+  assert.ok(SKIP_PATTERNS.some((re) => re.test(record)));
+  assert.ok(
+    !SKIP_PATTERNS.some((re) =>
+      re.test("packages/academorix/cli/src/config/structure/layout-rules.config.mjs"),
+    ),
   );
 });

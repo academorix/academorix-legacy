@@ -298,6 +298,7 @@ export const SKIP_PATTERNS = [
   /(^|\/)CHANGELOG\.md$/, // release records
   /^\.generated\/structure\//, // the committed plans of the structure moves
   /^packages\/academorix\/cli\/src\/config\/structure\/codemods\/move-plans\//, // plans of earlier moves
+  /^packages\/academorix\/cli\/src\/config\/structure\/codemods\/replay\//, // the replay records: each step's exact text, old paths on purpose
   /^\.agents\/skills\//, // third-party skill texts
   /(^|\/)SHA256SUMS$/,
   /\.(png|jpe?g|gif|webp|avif|svg|ico|icns|woff2?|ttf|otf|eot|pdf|zip|gz|tgz|mp3|mp4|mov|webm|wav|m4a|patch|lockb|wasm|glb|gltf|bin|riv|lottie|keystore|jks|p8|p12|der|xcf|psd|sketch|fig)$/i,

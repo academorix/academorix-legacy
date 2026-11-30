@@ -169,7 +169,7 @@ export function readTools(a: Caller): ReadTool[] {
       kind: "read",
       name: "billing_overview",
       description:
-        "The payer's wallet as they see it: each consented child's sessions left (allowance and credit lots with expiry), reservations with free-cancellation deadlines (each a booking handle), and recent invoices with lines, tax and amount due (each an invoice handle). Amounts are pre-formatted: quote them, never calculate.",
+        "The payer's wallet as they see it: each consented child's sessions left (allowance and pack sessions with expiry), reservations with free-cancellation deadlines (each a booking handle), and recent invoices with lines, tax and amount due (each an invoice handle). Amounts are pre-formatted: quote them, never calculate.",
       audiences: ["family"],
       input: none,
       run: async (_i, ctx) => {

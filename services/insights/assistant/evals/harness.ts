@@ -239,7 +239,7 @@ function tools(runs: unknown[], studio: boolean): AgentTool[] {
         const a = ctx.handles.get(athlete);
         if (!a) throw new Error("Unknown record: use a handle from a tool result.");
         return {
-          preview: { title: `Book ${a.label}?`, lines: ["Paid from credits"] },
+          preview: { title: `Book ${a.label}?`, lines: ["Paid from pack sessions"] },
           subject: { sessionId: `evt_${session}`, athleteId: a.id },
         };
       },

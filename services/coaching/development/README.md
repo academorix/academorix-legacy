@@ -150,4 +150,7 @@ Automatic grants have no issuing person (`issued_by` null, "Automatic").
 `exportCertificatesPdf` (`POST /development/awards/certificates/pdf`): live certificates as one
 printable PDF (one landscape page each, `pdf/certificates-pdf.tsx`, brand fonts), for award
 managers or the coaches of each award's team; at most 200, built in memory, audited as
-`award.certificates_exported` (count only).
+`award.certificates_exported` (count only). An academy with its own branding gets its letterhead
+at the head of each page (spec 057 V.19, ACA-2517): logo, name and a rule in its band colour,
+read from tenancy `brandingFor` through the invoice's `letterheadOf` / `letterheadLogo`; without
+branding, or when the read fails, the page keeps its plain academy name line.

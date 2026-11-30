@@ -53,6 +53,15 @@ To move a domain: add its registry entries, add the domain to `hooks.config.json
 replace the hand-written hooks with a re-export, and lower the query-key baseline
 (`node ci/scripts/check-query-keys.mjs packages/academorix/api/src --write`).
 
+What stays hand-written is listed in `src/react/hand-written-hooks.registry.ts` (ACA-183): one entry
+per site, with its file, hook, group and a one-line reason. G1 (target-scope parameters for a staff
+screen), G3 (writes the server takes no idempotency key for), G5 (composite client methods) and the
+runtime helpers are permanent exceptions. G2 (POST reads, STA-2942), G4 (reads of two client
+arguments, STA-2943) and G6 (runtime options a generated hook lacks, STA-2944) stay hand-written until
+their generator option lands in Window C. `hand-written-hooks.registry.test.ts` fails when a
+`src/react` declaration calls `useQuery` / `useMutation` itself without an entry, and when an entry
+names no such site: a hook that moves to the generator leaves the list in the same commit.
+
 The same stage writes the console's Refine map (`refine` in `hooks.config.json` →
 `apps/console/src/components/dashboard/refine/generated/data-map.ts`): per data resource, the registry
 endpoint and client method behind getList, getOne, create, update and deleteOne. The console's data

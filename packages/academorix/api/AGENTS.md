@@ -4,6 +4,9 @@
   Tenant and scope are never request parameters; they come from the session.
 - Writes go through the `use*` mutation hooks, which add the idempotency key and invalidate the
   affected queries.
+- A `src/react` hook that calls `useQuery` / `useMutation` itself is listed in
+  `src/react/hand-written-hooks.registry.ts` with its group and reason (its test fails otherwise).
+  Generate a hook when the generator covers it, and drop its entry in the same commit.
 - Import the Encore binding only through `./http`. Root code stays platform-neutral.
 - Do not hand-edit `src/generated/`. Everything there comes from `pnpm gen` (from the repo root: the
   Encore client, then the contract, then hooks, query keys, fixtures and the console's Refine map from

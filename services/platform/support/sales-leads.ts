@@ -43,7 +43,7 @@ import { logOperatorAction } from "./trail";
  *   POST   /support/operator/sales-leads/:id/invitation   send the academy invite (second factor)
  *
  * Who: operators on the roster with `support` (anything else answers not_found, like every operator
- * read). Global table, code-enforced (`sales_leads`, migration 12). The operator trail records ids
+ * read). Global table, code-enforced (`sales_leads`, migration 15). The operator trail records ids
  * and stage words only: never the contact's name, address or phone, nor the academy name.
  */
 

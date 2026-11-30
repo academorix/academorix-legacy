@@ -24,6 +24,7 @@ import {
   whenUnknownOf,
   type FlagReadResult,
   type FlagUnreadableSink,
+  type KillSwitch,
 } from "./flag-answer";
 
 /*
@@ -618,6 +619,9 @@ describe("rule 5: whenUnknown", () => {
  * (the catalogue row, an academy override, a member override) is a store answer, so an academy's
  * override OFF refuses. Config's answer is built below the way its moduleFlag builds it, from the
  * real layering, with the store readable. Only a real outage falls back.
+ * Stacked on round 4's kill switch: config's answer also carries the module's kill switch, read
+ * from the same global layer, and these tests run on an instance that has read it before (`ctx`),
+ * so an outage answers rule 3. A cold instance in an outage is rule 4's (refused).
  */
 
 /** An optional module, on by default everywhere, that an academy may switch off. */
@@ -637,15 +641,19 @@ const overridableOnKey = () => {
 
 type Layers = NonNullable<Parameters<typeof layerFlags>[2]>;
 
-/** Config's moduleFlag answer with its store readable: `on` is the layered value, from "store". */
+/**
+ * Config's moduleFlag answer with its store readable: `on` is the layered value, from "store", and
+ * the kill switch is read from the same global layer (killSwitchOf, as config's moduleFlag does).
+ */
 function storeAnswer(
   key: string,
   layers: Layers,
   env: AppEnv = "development",
-): () => Promise<{ on: boolean; source: "store" }> {
+): () => Promise<{ on: boolean; source: "store"; killSwitch: KillSwitch }> {
   const values = layerFlags(FLAG_CATALOGUE, env, layers);
   const on = Object.entries(values).find(([k]) => k === key)?.[1] === true;
-  return async () => ({ on, source: "store" });
+  const killSwitch = killSwitchOf(layers.global ?? {}, key);
+  return async () => ({ on, source: "store", killSwitch });
 }
 
 const NO_LAYERS: Layers = { global: {}, tenant: {}, user: {} };
@@ -658,7 +666,8 @@ describe("an academy's override reaches the gate as a store answer (22d round 4b
       const read = await readFlag(
         storeAnswer(key, { ...NO_LAYERS, tenant: { [key]: false } }, env),
       );
-      expect(read).toEqual({ ok: true, on: false, source: "store" });
+      // An academy's OFF is not the platform's: the kill switch stays clear.
+      expect(read).toEqual({ ok: true, on: false, source: "store", killSwitch: "clear" });
       expect({ env, on: moduleVerdict(key, TENANT, read, c) }).toEqual({ env, on: false });
       expect(c.log).not.toHaveBeenCalled();
     }
@@ -668,8 +677,13 @@ describe("an academy's override reaches the gate as a store answer (22d round 4b
     const key = overridableOnKey();
     const c = ctx();
     const read = await readFlag(storeAnswer(key, { ...NO_LAYERS, global: { [key]: false } }));
+    // The platform's stored OFF is the module's kill switch (rule 4).
+    expect(read).toEqual({ ok: true, on: false, source: "store", killSwitch: "engaged" });
     expect(moduleVerdict(key, TENANT, read, c)).toBe(false);
     expect(c.log).not.toHaveBeenCalled();
+    // Learned from the store answer: it holds through an outage for an academy with nothing known.
+    expect(c.memory.killSwitch(key)).toBe("engaged");
+    expect(moduleVerdict(key, OTHER, DOWN, c)).toBe(false);
   });
 
   it("a stored ON passes: the catalogue row alone, or an academy override ON", async () => {

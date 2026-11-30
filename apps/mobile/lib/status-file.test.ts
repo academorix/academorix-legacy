@@ -2,14 +2,19 @@
  * The phone's status-file model (ACA-2938, promotion #10): each state the edge can answer
  * (operational, incident, maintenance to come, maintenance under way, resolved), every unreadable
  * answer (network error, non-200, not JSON, wrong shape, stale, timeout), and the poller's rule:
- * foreground only, at most once a minute, nothing in the background.
+ * foreground only, at most once a minute, nothing in the background. And the r4 hold: maintenance
+ * under way on screen is kept through up to two failed reads in a row, and a failed read never
+ * creates a state.
  */
 import { STATUS_URL, type StatusFile } from "@academorix/domain";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   freshStatusFile,
+  holdStatusFile,
   readStatusFile,
+  STATUS_HOLD_EMPTY,
+  STATUS_HOLD_FAILED_READS,
   STATUS_MIN_INTERVAL_MS,
   STATUS_STALE_MS,
   startStatusPoller,
@@ -352,5 +357,117 @@ describe("startStatusPoller: foreground only, at most once a minute", () => {
     expect(files).toEqual([]);
     expect(unsubscribed).toBe(1);
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("holdStatusFile: maintenance under way rides out up to two failed reads (r4)", () => {
+  const running = RUNNING as unknown as StatusFile;
+  const incident = INCIDENT as unknown as StatusFile;
+  const planned = PLANNED as unknown as StatusFile;
+  const operational = raw() as unknown as StatusFile;
+
+  /** Folds a run of reads (null = failed) from nothing shown; returns what shows after each one. */
+  const run = (reads: Array<StatusFile | null>) => {
+    let hold = STATUS_HOLD_EMPTY;
+    return reads.map((r) => {
+      hold = holdStatusFile(hold, r);
+      return { view: statusView(hold.file, null).kind, failedReads: hold.failedReads };
+    });
+  };
+
+  it("holds for two failed reads", () => {
+    expect(STATUS_HOLD_FAILED_READS).toBe(2);
+  });
+
+  it("1 and 2 failed reads keep the maintenance screen", () => {
+    expect(run([running, null, null]).map((s) => s.view)).toEqual([
+      "maintenance",
+      "maintenance",
+      "maintenance",
+    ]);
+  });
+
+  it("a 3rd failed read in a row falls back to today's behaviour (nothing)", () => {
+    expect(run([running, null, null, null]).at(-1)).toEqual({ view: "none", failedReads: 0 });
+  });
+
+  it("failed reads after the fall-back create nothing", () => {
+    expect(
+      run([running, null, null, null, null, null])
+        .slice(3)
+        .map((s) => s.view),
+    ).toEqual(["none", "none", "none"]);
+  });
+
+  it("a good operational read clears it at once, even mid-hold", () => {
+    expect(run([running, null, operational]).at(-1)).toEqual({ view: "none", failedReads: 0 });
+    expect(run([running, operational]).at(-1)).toEqual({ view: "none", failedReads: 0 });
+  });
+
+  it("any good read replaces it at once (an incident, maintenance to come)", () => {
+    expect(run([running, null, incident]).at(-1)?.view).toBe("banner");
+    expect(run([running, null, planned]).at(-1)?.view).toBe("banner");
+  });
+
+  it("failed reads with nothing shown create nothing", () => {
+    expect(run([null, null, null]).map((s) => s.view)).toEqual(["none", "none", "none"]);
+    expect(run([operational, null, null]).map((s) => s.view)).toEqual(["none", "none", "none"]);
+  });
+
+  it("banners are never held: an incident or maintenance to come goes on the first failed read", () => {
+    expect(run([incident, null]).at(-1)).toEqual({ view: "none", failedReads: 0 });
+    expect(run([planned, null]).at(-1)).toEqual({ view: "none", failedReads: 0 });
+  });
+
+  it("the counter resets after a good read: two more failed reads are held again", () => {
+    const after = run([running, null, null, running, null, null, null]);
+    expect(after.map((s) => s.view)).toEqual([
+      "maintenance",
+      "maintenance",
+      "maintenance",
+      "maintenance",
+      "maintenance",
+      "maintenance",
+      "none",
+    ]);
+    expect(after[3]?.failedReads).toBe(0);
+  });
+
+  it("a held read keeps the window's end it showed", () => {
+    let hold = holdStatusFile(STATUS_HOLD_EMPTY, running);
+    hold = holdStatusFile(hold, null);
+    expect(statusView(hold.file, null)).toEqual({
+      kind: "maintenance",
+      until: iso(NOW + 3_600_000),
+    });
+  });
+
+  it("through the poller: a read a minute, the screen holds two minutes, then goes", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    try {
+      const reads: Array<StatusFile | null> = [running, null, null, null];
+      let hold = STATUS_HOLD_EMPTY;
+      const stop = startStatusPoller({
+        read: async () => (reads.length ? (reads.shift() ?? null) : null),
+        onFile: (f) => {
+          hold = holdStatusFile(hold, f);
+        },
+        subscribeForeground: () => () => undefined,
+        foreground: true,
+        now: () => Date.now(),
+        setTimer: (r, ms) => setTimeout(r, ms),
+        clearTimer: (t) => clearTimeout(t as ReturnType<typeof setTimeout>),
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(statusView(hold.file, null).kind).toBe("maintenance");
+      await vi.advanceTimersByTimeAsync(2 * STATUS_MIN_INTERVAL_MS);
+      expect(statusView(hold.file, null).kind).toBe("maintenance");
+      await vi.advanceTimersByTimeAsync(STATUS_MIN_INTERVAL_MS);
+      expect(statusView(hold.file, null).kind).toBe("none");
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -16,11 +16,16 @@ import {
  *   statusView         what the app shows: nothing (operational, unreadable, closed by the person),
  *                      the existing MaintenanceScreen (maintenance under way), or the feedback banner
  *                      (an incident, or maintenance to come) carrying the status page's title
+ *   holdStatusFile     the file the app acts on after each read: a good read replaces it at once;
+ *                      maintenance under way that is already showing is kept through up to
+ *                      STATUS_HOLD_FAILED_READS failed reads in a row (r4, hold the last good state)
  *   startStatusPoller  reads while the app is in the foreground only, at most once a minute, and
  *                      stops in the background
  *
  * Never a false outage: anything this file cannot read shows exactly what the app showed before
- * the status file existed (nothing). The banner's words are the report's title as the operator
+ * the status file existed (nothing). The one exception only KEEPS a state: the maintenance screen
+ * already on show stays through a short run of failed reads, so one dropped read in a window does
+ * not flash the app back on; a failed read never creates a state. The banner's words are the report's title as the operator
  * posted it on the status page (the owner-approved templates, docs/runbooks/status-page-templates.md);
  * the app adds no words of its own.
  */
@@ -100,6 +105,43 @@ export function statusView(file: StatusFile | null, dismissed: string | null): S
     url: banner.url,
     dismissKey: banner.dismissKey,
   };
+}
+
+/**
+ * How many failed reads in a row keep maintenance under way on screen (about two minutes at one
+ * read a minute). The next failed read falls back to today's behaviour (nothing).
+ */
+export const STATUS_HOLD_FAILED_READS = 2;
+
+/** The file the app acts on, and how many failed reads in a row it has been kept through. */
+export interface StatusHold {
+  readonly file: StatusFile | null;
+  readonly failedReads: number;
+}
+
+/** Nothing shown, no failed reads counted: where the app starts. */
+export const STATUS_HOLD_EMPTY: StatusHold = { file: null, failedReads: 0 };
+
+/** Whether the file shows the maintenance screen (maintenance under way). */
+function isMaintenanceUnderWay(file: StatusFile | null): boolean {
+  return file?.state === "maintenance" && file.phase === "running";
+}
+
+/**
+ * The file the app acts on after one read (`read` null = a failed read).
+ *
+ *   a good read (any state)                 replaces what is shown at once; the count goes to 0
+ *   a failed read, maintenance under way    kept, while the failed reads in a row stay within
+ *     showing                               STATUS_HOLD_FAILED_READS
+ *   a failed read past that                 nothing (today's behaviour); the count goes to 0
+ *   a failed read, anything else showing    nothing (incidents and banners are never held)
+ *   a failed read, nothing showing          nothing: a failed read never creates a state
+ */
+export function holdStatusFile(prev: StatusHold, read: StatusFile | null): StatusHold {
+  if (read) return { file: read, failedReads: 0 };
+  if (isMaintenanceUnderWay(prev.file) && prev.failedReads < STATUS_HOLD_FAILED_READS)
+    return { file: prev.file, failedReads: prev.failedReads + 1 };
+  return STATUS_HOLD_EMPTY;
 }
 
 /** One read of the status file. Every failure is null (unreadable), never a throw. */

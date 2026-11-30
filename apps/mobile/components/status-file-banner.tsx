@@ -8,7 +8,9 @@ import { BannerBar } from "@/components/ui/banner-bar";
 import { consoleUrl } from "@/lib/console-url";
 import { useI18n } from "@/lib/i18n";
 import {
+  holdStatusFile,
   readStatusFile,
+  STATUS_HOLD_EMPTY,
   startStatusPoller,
   statusView,
   type StatusFetch,
@@ -25,7 +27,9 @@ import {
  *   incident / maintenance  <StatusFileBanner>: the existing feedback banner (BannerBar) with the
  *   to come                 status page's title (the owner-approved template text the operator
  *                           posted), "System status" to the report, and a close control
- *   anything unreadable     nothing: the app behaves exactly as it did before
+ *   anything unreadable     nothing: the app behaves exactly as it did before, except that
+ *                           maintenance under way already on screen is kept through up to two
+ *                           failed reads in a row (lib/status-file.ts `holdStatusFile`)
  *
  * The banner's visual is the existing feedback banner until the status banner board is approved
  * (ACA-2938 "board needed"). A closed banner stays closed for this app run, for that report and
@@ -46,14 +50,15 @@ const subscribeForeground = (onChange: (foreground: boolean) => void) => {
 
 /** The status file's view for the root stack, and closing the banner. */
 export function useStatusFile(): { view: StatusView; dismiss: (key: string) => void } {
-  const [file, setFile] = useState<StatusFile | null>(null);
+  const [hold, setHold] = useState(STATUS_HOLD_EMPTY);
   const [dismissed, setDismissed] = useState<string | null>(dismissedKey);
 
   useEffect(
     () =>
       startStatusPoller({
         read: () => readStatusFile({ fetch: statusFetch, url: STATUS_FILE_URL, now: Date.now }),
-        onFile: setFile,
+        // A good read replaces what shows; maintenance under way rides out a short run of failed reads.
+        onFile: (file: StatusFile | null) => setHold((prev) => holdStatusFile(prev, file)),
         subscribeForeground,
         // "unknown" at a cold start is the foreground (iOS reports it before the first change).
         foreground: AppState.currentState !== "background" && AppState.currentState !== "inactive",
@@ -69,7 +74,7 @@ export function useStatusFile(): { view: StatusView; dismiss: (key: string) => v
     setDismissed(key);
   }, []);
 
-  return { view: statusView(file, dismissed), dismiss };
+  return { view: statusView(hold.file, dismissed), dismiss };
 }
 
 /** The banner for an incident or maintenance to come; nothing for any other view. */

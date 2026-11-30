@@ -260,8 +260,9 @@ describe("organizations", () => {
       ).rejects.toMatchObject({ code: "already_exists" });
     });
 
-    it("refuses an owner with chosen academies and a foreign academy", async () => {
+    it("refuses an owner by an add (ACA-2774: only a transfer) and a foreign academy", async () => {
       const p = await person("bad-reach");
+      // The owner role is never given by an add, whatever its reach (org-ownership-transfer.ts).
       await expect(
         tenancy.addOrganizationMember(
           {
@@ -274,7 +275,7 @@ describe("organizations", () => {
           },
           { authData: owner.auth },
         ),
-      ).rejects.toMatchObject({ code: "invalid_argument" });
+      ).rejects.toMatchObject({ code: "permission_denied" });
       await expect(
         tenancy.addOrganizationMember(
           {

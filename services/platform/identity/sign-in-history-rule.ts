@@ -4,7 +4,7 @@ import { countryCode } from "./account-events";
 
 /*
  * The personal sign-in history (ACA-2771; BL 12.10): the pure rules. One row per sign-in and per
- * refused password try of the account (`sign_in_events`, migrations 16 and 47), kept 90 days: the
+ * refused password try of the account (`sign_in_events`, migrations 16 and 51), kept 90 days: the
  * time, the coarse device label ("Chrome", "macOS"), how it was made (a method word), the edge's
  * country (an ISO code: never a city or an IP address) and the outcome. Only the person reads it
  * (`GET /identity/me/security/history`); an academy's `audit.view` staff read their own members'

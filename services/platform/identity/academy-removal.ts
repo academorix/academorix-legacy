@@ -17,7 +17,7 @@
  *                                                   only way into the academy
  *
  * Every path runs `endAccess`, in this order, each step a no-op the second time:
- *   1. the membership becomes `removed` (or `left`) with who, when and why (migration 49): every
+ *   1. the membership becomes `removed` (or `left`) with who, when and why (migration 44): every
  *      membership read filters `status = 'active'`, so from this statement on the authHandler gives
  *      the person no tenant there, `switchTenant` answers not_found and their API keys are refused;
  *   2. every grant in the academy and every pending staff invite to or from them is revoked (iam);

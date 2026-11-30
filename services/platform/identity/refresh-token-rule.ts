@@ -18,7 +18,7 @@ import { createHash, randomBytes } from "node:crypto";
  *   - a family unused for longer than its idle window ends (members: 14 days on the phone, 24 hours
  *     on the web and in the desktop app, never longer than the strictest academy session lifetime);
  *   - every way a session ends (sign out, sign out everywhere, a password change, a recovery, an
- *     erase) ends its families too (migration 44's trigger).
+ *     erase) ends its families too (migration 48's trigger).
  * An app version that only knows the session token never calls /tokens/start: its session stays
  * unbound and keeps working exactly as before, until it ends; then it is asked to sign in.
  *

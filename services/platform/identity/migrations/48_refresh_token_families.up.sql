@@ -3,8 +3,8 @@
 -- refresh spends the token and issues the next one of the same FAMILY (refresh-tokens.ts, rules in
 -- refresh-token-rule.ts).
 --
--- Numbered 44: 42 is left to the self-serve member recovery of wave 2 (ACA-2768) and 43 is the staff
--- second-step reset (ACA-2767). The migration check refuses only duplicates.
+-- Numbered 48 in the one identity sequence of the identity stack on train 22d (ACA-2763), renumbered
+-- once in wave order above train 22d's 41 (44 on the w5 line).
 --
 -- Global by design, like "session" (credentials are not tenant data): every read and write is by the
 -- token's hash or by a session id the server already holds, never by a client-supplied tenant.

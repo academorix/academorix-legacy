@@ -1,6 +1,8 @@
 -- ACA-2770: "Don't ask again on this device", a trusted-device record we own (trusted-devices.ts; the
--- rules and the threat model in trusted-device-rule.ts). Numbered 48: 42 is left to the self-serve
--- member recovery (ACA-2768); 47 is the change-email table (ACA-2771).
+-- rules and the threat model in trusted-device-rule.ts).
+-- Numbered 52 in the one identity sequence of the identity stack on train 22d (ACA-2763), renumbered
+-- once in wave order above train 22d's 41 (48 on the w8 line).
+-- 51 is the change-email table (ACA-2771).
 --
 -- trusted_devices: one row per account and device the person chose to trust after proving their
 -- authenticator app at sign-in. The device holds an opaque random token: a browser in a `__Host-`

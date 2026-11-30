@@ -4,8 +4,9 @@
 -- POST /identity/me/session/rotate refuses a marked one (`session_rotation_due`) until the client swaps
 -- the token. The rotation clears the mark in the same write.
 --
--- Numbered 45: 42 is left to the self-serve member recovery (ACA-2768), 43 is the staff second-step
--- reset (ACA-2767), 44 the refresh-token families (ACA-2783).
+-- Numbered 49 in the one identity sequence of the identity stack on train 22d (ACA-2763), renumbered
+-- once in wave order above train 22d's 41 (45 on the w6 line).
+-- 48 is the refresh-token families (ACA-2783).
 --
 -- A flag on Better Auth's own "session" table (global by design, like the table). Set only by
 -- identity; never input. No personal data.

@@ -1,7 +1,8 @@
 -- ACA-2773 D2: a removal by the academy is not undone by the person's organization.
 --
--- Numbered 50: 49 is the membership end record on this line; 43..48 are on the later identity wave
--- branches and 39, 40 and 42 on other lines. 50 is free on every line (the check refuses duplicates).
+-- Numbered 45 in the one identity sequence of the identity stack on train 22d (ACA-2763), renumbered
+-- once in wave order above train 22d's 41 (50 on the w2 line).
+-- 44 is the membership end record.
 --
 -- Before this, an organization's sync (every single sign-on sign-in with a role, every SCIM
 -- recompute, an organization role or reach change) called addMembership, which made an ended

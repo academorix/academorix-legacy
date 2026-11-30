@@ -11,7 +11,7 @@
  *                      SCIM DELETE, or the last mapped single sign-on group removed) and they hold no
  *                      grant the academy gave directly.
  *
- * Who ended it (`memberships.ended_via`, migration 50):
+ * Who ended it (`memberships.ended_via`, migration 45):
  *   - `academy`        the academy itself: "Remove from academy" or "Leave this academy". An
  *                      organization's sync (single sign-on, SCIM, an organization role change) never
  *                      makes such a membership active again; only the academy does, by inviting the
@@ -23,13 +23,13 @@
 import { toPublicId, tryFromPublicId } from "@academorix/db";
 import { notificationIntent, type NotificationIntent } from "@academorix/domain";
 
-/** Why a membership ended; also the `memberships.end_cause` column (migration 49). */
+/** Why a membership ended; also the `memberships.end_cause` column (migration 44). */
 export type EndCause = "removed" | "left" | "deprovisioned";
 
 /** Every cause, in the order the migration's CHECK lists them. */
 export const END_CAUSES: readonly EndCause[] = ["removed", "left", "deprovisioned"];
 
-/** Who ended a membership; also the `memberships.ended_via` column (migration 50). */
+/** Who ended a membership; also the `memberships.ended_via` column (migration 45). */
 export type EndVia = "academy" | "organization";
 
 /** Every way, in the order the migration's CHECK lists them. */

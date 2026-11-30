@@ -1,5 +1,7 @@
 -- ACA-2772: a security email and an audit event for every account change (account-change.ts,
--- account-events.ts). Numbered 46: 42 is left to the self-serve member recovery (ACA-2768).
+-- account-events.ts).
+-- Numbered 50 in the one identity sequence of the identity stack on train 22d (ACA-2763), renumbered
+-- once in wave order above train 22d's 41 (46 on the w7 line).
 --
 -- 1. account_changes: one row per account change already told (security event, audit rows, the
 --    email, the push, the operator trail), keyed by a SHA-256 of the account, the event and the

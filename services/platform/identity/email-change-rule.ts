@@ -7,7 +7,7 @@ import { ROLE_ONLY_HOLDERS } from "@academorix/iam";
  * Change email (ACA-2771): the pure rules, no Encore and no storage, so every rule is unit-tested
  * directly. The endpoints are email-change.ts (the person's own change and the undo) and
  * email-change-proposal.ts (an owner or admin proposes a staff member's new address); the table is
- * migration 47.
+ * migration 51.
  *
  * Threat model (stated before the code, HIGH):
  *   - a stolen session moves the account to the attacker's address, then resets the password there:

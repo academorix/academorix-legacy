@@ -1,8 +1,7 @@
 -- ACA-2773: removing someone ends their access now; leaving an academy; deprovisioning ends sessions.
 --
--- Numbered 49: the identity wave branches stacked after this one carry 43..48 (staff factor reset,
--- refresh token families, session rotation, account changes, sign-in history, trusted devices), and
--- 39, 40 and 42 are taken on other lines. 49 is free on every line (the check refuses duplicates).
+-- Numbered 44 in the one identity sequence of the identity stack on train 22d (ACA-2763), renumbered
+-- once in wave order above train 22d's 41 (49 on the w2 line).
 --
 -- An academy membership now records how it ended. `status` stays free text (active | pending |
 -- suspended | left | removed); every membership read filters status = 'active', so an ended row is

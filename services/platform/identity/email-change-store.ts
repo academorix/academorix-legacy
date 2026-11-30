@@ -13,7 +13,7 @@ import { forgetAllDevicesIn } from "./trusted-device-store";
  * email-change-proposal.ts), Better Auth's account-creation hook (better-auth.ts) and the sign-up
  * gate (signup-gate.ts). No Better Auth import here, so the hook can read it without a cycle.
  *
- * An address is HELD while a confirmed change's undo window is open (migration 47): it was this
+ * An address is HELD while a confirmed change's undo window is open (migration 51): it was this
  * account's address a few days ago and "This wasn't me" must be able to put it back, so no other
  * account may be created with it or move to it until the window closes.
  */
@@ -130,7 +130,7 @@ export async function changeByUndoHash(
 
 /**
  * Forget the account's trusted devices (ACA-2770, trusted-device-store.ts): identity's own records
- * and any Better Auth "trust this device" row left from before migration 48, so the next sign-in on
+ * and any Better Auth "trust this device" row left from before migration 52, so the next sign-in on
  * every device asks for the second step again. Inside the change's transaction.
  */
 export async function forgetTrustedDevices(tx: Transaction, userUuid: string): Promise<number> {

@@ -1,10 +1,8 @@
 -- ACA-2768: a member who lost every second factor recovers by themself, after a wait
 -- (member-recovery.ts; the rules and the threat model in member-recovery-rule.ts).
 --
--- Numbered 51, the next free identity number on the hub: 42 (held for this issue by migration 43's
--- header) is now train 22d's desktop sign-in migration on the r2 lines, and 44..50 are taken by the
--- later identity waves (44..48 on w5..w9, 49 and 50 on w2). A lower number would be skipped by Encore
--- wherever a later wave's migration is already applied.
+-- Numbered 47 in the one identity sequence of the identity stack on train 22d (ACA-2763): every
+-- identity wave's migration renumbered once, in wave order, above train 22d's 41 (51 on the w4 line).
 --
 -- member_recovery_codes: the emailed six-digit code that proves the mailbox, in the browser that
 -- asked. Only a keyed hash of the code (HMAC under the server secret, verify-email-code.ts) and the

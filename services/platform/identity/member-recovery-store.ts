@@ -3,7 +3,7 @@ import { warn } from "encore.dev/log";
 import { db } from "./db";
 
 /*
- * The one read of member recovery (ACA-2768, migration 51) that the auth handler's factor
+ * The one read of member recovery (ACA-2768, migration 47) that the auth handler's factor
  * enforcement (factor-enforcement.ts) and `GET /identity/me/security` (security.ts) need. Apart from
  * member-recovery.ts, which reaches other services' clients, so the auth handler's imports stay
  * small and acyclic.

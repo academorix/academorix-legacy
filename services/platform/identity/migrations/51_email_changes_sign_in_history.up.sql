@@ -1,6 +1,7 @@
 -- ACA-2771: change email (a code to the new address; the old one told, with a 7-day undo), an owner or
--- admin's proposed change for a staff member, and the personal sign-in history. Numbered 47: 42 is
--- left to the self-serve member recovery (ACA-2768); 46 is the account-change table (ACA-2772).
+-- admin's proposed change for a staff member, and the personal sign-in history.
+-- Numbered 51 in the one identity sequence of the identity stack on train 22d (ACA-2763), renumbered
+-- once in wave order above train 22d's 41 (47 on the w7 line). 50 is the account-change table (ACA-2772).
 --
 -- 1. email_changes: one row per change of an account's address, from the request to the end of its
 --    undo window (email-change.ts, email-change-proposal.ts; rules in email-change-rule.ts).

@@ -187,7 +187,7 @@ export async function graceStart(
 
 /**
  * When the enrolment window of an academy's reset of this member closes (ACA-2767,
- * `memberships.factor_reset_enrol_until`, migration 43); null when there is none. Read through the
+ * `memberships.factor_reset_enrol_until`, migration 46); null when there is none. Read through the
  * member's own key of the memberships RLS policy.
  */
 export async function resetEnrolUntilOf(userID: string, tenantID: string): Promise<Date | null> {

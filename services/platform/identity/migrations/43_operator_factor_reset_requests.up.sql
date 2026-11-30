@@ -1,9 +1,8 @@
 -- ACA-2707 wave 0: "Reset second step" on the Ops roster takes two operators, and an operator may
 -- withdraw their own pending recovery request.
 --
--- Numbered 41, not 39: train 22d carries identity 36_sso_step_up and 37_sso_domain_lapse (auth realm
--- r5) and moves the lockout migrations to 38 / 39, so the desktop sign-in migration of this wave
--- is expected to move to 40 there. 41 is free on both lines (the migration check refuses only duplicates).
+-- Numbered 43 in the one identity sequence of the identity stack on train 22d (ACA-2763), renumbered
+-- once in wave order above train 22d's 41 (41 on the wave 0 line).
 --
 -- operator_factor_reset_requests: an operator holding `roster` asks for another roster member's
 -- second factors to be cleared, with a reason. Nothing changes by asking: ANOTHER operator holding

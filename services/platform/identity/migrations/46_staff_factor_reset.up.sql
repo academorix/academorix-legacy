@@ -1,8 +1,7 @@
 -- ACA-2767: an academy owner or admin resets a staff member's second step (staff-factor-reset.ts).
 --
--- Numbered 43: 41 is the operator factor reset of this line, 42 is left to the self-serve member
--- recovery of the same wave (ACA-2768), and train 22d moves the lockout migrations to 38 / 39 (see 41's
--- header). The migration check refuses only duplicates.
+-- Numbered 46 in the one identity sequence of the identity stack on train 22d (ACA-2763), renumbered
+-- once in wave order above train 22d's 41 (43 on the w4 line).
 --
 -- The reset itself deletes the member's passkeys, authenticator, backup codes, code lockout and
 -- sessions (global account tables, as the operator reset does). What it leaves on the membership of

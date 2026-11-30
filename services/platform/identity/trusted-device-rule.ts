@@ -41,7 +41,7 @@ import {
  *       sign-in with the authenticator app made, within ten minutes of it, once per session, never
  *       from a backup code or a step-up; an account keeps at most ten (the oldest goes).
  *   T9  Better Auth's own trust cookie is retired: its body flag is cleared before the two-factor
- *       routes run, and its rows were deleted (migration 48) and are deleted with ours.
+ *       routes run, and its rows were deleted (migration 52) and are deleted with ours.
  */
 
 export {

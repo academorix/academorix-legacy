@@ -428,6 +428,9 @@ export const createVideoPlaylist = api(
             createdAt: now,
             updatedAt: now,
           });
+          // The playlist row first: the entities carry plain ids, not relations, so one flush may
+          // insert the items before their playlist and break video_playlist_items_playlist_id_fkey.
+          await em.flush();
           ids.forEach((markId, position) =>
             em.create(VideoPlaylistItemRow, {
               id: newPublicId("videoPlaylistItem"),

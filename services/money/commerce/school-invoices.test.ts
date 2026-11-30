@@ -34,7 +34,17 @@ const newAthlete = async (who: AuthData, first: string) =>
           dateOfBirth: "2016-04-02",
           gender: "male",
         },
-        guardians: [],
+        // A pupil is under 18, and an athlete under 18 needs a guardian (athlete-drafts' minor rule).
+        guardians: [
+          {
+            firstName: "Mona",
+            lastName: `Parent${letters()}`,
+            email: `parent.${letters()}@example.com`,
+            phone: "+971 50 111 2222",
+            relationship: "mother",
+            communication: { channels: ["email"], language: "en" },
+          },
+        ],
         documents: [],
         enrollment: null,
         membership: null,

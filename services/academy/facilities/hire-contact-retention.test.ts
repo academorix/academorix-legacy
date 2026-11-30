@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/d
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-import { auditRecorded } from "../../platform/audit/events";
+import { auditRecorded, type AuditRecordedV1 } from "../../platform/audit/events";
 import { CLEARED_EMAIL, CLEARED_NAME } from "./hire-contact-retention-rule";
 import { noteHirerTenant, purgeHirerContacts } from "./hire-contact-retention";
 import { getOrm } from "./orm";
@@ -29,12 +29,19 @@ const HIRER = {
   phone: "+971 50 000 0000",
 };
 
-/** Every audit line published while this file runs (the real publish still runs). */
-const published = vi.spyOn(auditRecorded, "publish");
+/*
+ * Every audit line published while this file runs (the real publish still runs). Kept in a list of the file's own:
+ * Vitest clears a spy's calls before each test (`clearMocks` is on by default since Vitest 4), and these tests read
+ * lines an earlier test's run published.
+ */
+const published: AuditRecordedV1[] = [];
+const realPublish = auditRecorded.publish.bind(auditRecorded);
+vi.spyOn(auditRecorded, "publish").mockImplementation((m) => {
+  published.push(m);
+  return realPublish(m);
+});
 const clearedLines = (tenantId: string) =>
-  published.mock.calls
-    .map(([e]) => e)
-    .filter((e) => e.action === "hire.contacts_cleared" && e.tenantId === tenantId);
+  published.filter((e) => e.action === "hire.contacts_cleared" && e.tenantId === tenantId);
 
 /** The one row a lookup by id answers; a missing row fails the test here. */
 function only<T>(rows: T[]): T {

@@ -1,5 +1,5 @@
 import type { NotificationTemplate } from "@academorix/api";
-import type { EmailCopy, EmailLocale, EmailTemplateName } from "@academorix/emails";
+import type { EmailLocale, EmailTemplateName, FullCopy } from "@academorix/emails";
 import {
   STAFF_PUSH_COPY,
   type AnnouncementPersona,
@@ -7,6 +7,7 @@ import {
 } from "@academorix/domain";
 
 import { inLocale } from "./family-copy";
+import { STAFF_COPY_MORE } from "./staff-copy-languages";
 
 /**
  * The template catalog (console Settings → Notifications, `GET /admin/notifications/settings`).
@@ -657,11 +658,13 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
  * Staff push copy per language (spec 054 Requirement 10.3, row 15.12): kind-only — no child's
  * name, no medical detail, no amount. English is the domain's `STAFF_PUSH_COPY` (the text stored
  * on the inbox row); push, SMS and WhatsApp send the recipient's language, and the `staff-task`
- * email carries the same words. An academy's published override (2.47) still wins.
+ * email carries the same words. An academy's published override (2.47) still wins. All fifteen
+ * languages: en / ar / ru here, the twelve others from `staff-copy-languages.ts` (LANG-L04).
  */
-export const STAFF_TEMPLATE_COPY: EmailCopy<
+export const STAFF_TEMPLATE_COPY: FullCopy<
   Partial<Record<StaffNotificationKind, { title: string; body: string }>>
 > = {
+  ...STAFF_COPY_MORE,
   en: STAFF_PUSH_COPY,
   ar: {
     approval_requested: { title: "مطلوب اعتماد", body: "هناك طلب بانتظار قرارك." },

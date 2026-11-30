@@ -28,6 +28,10 @@ paths:
     - ci/scripts/check-rtl.mjs
     - tools/scripts/heroui-pro-install.mjs
     - ci/scripts/temporary-debts.mjs
+    - apps/console/worker/set-cookie.ts
+    - ci/scripts/check-pressables.mjs
+    - ci/scripts/check-shared-logic.mjs
+    - ci/scripts/check-state-illustrations.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build]

@@ -1,0 +1,48 @@
+# runway.yaml (version 2): Oversight on the phone and the tablet, as it is TODAY.
+# Purpose: apps/oversight-mobile, one Expo app for inspectors and officials, on sample data (REMAINING-TASKS 21.6).
+# Scope: apps/oversight-mobile.
+# Owner: oversight (proposed; no CODEOWNERS file exists)
+# Secrets: none
+# yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
+version: 2
+unit: oversight-mobile
+kind: expo-app
+product: oversight
+owner:
+  lane: oversight
+
+paths:
+  own: [apps/oversight-mobile]
+  extra:
+    - pnpm-lock.yaml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
+    - ci/scripts/check-rtl.mjs
+
+ci:
+  stages: [typecheck, lint, test, format]
+
+environments:
+  dev:
+    trigger: none; no eas.json and no workflow builds or submits it yet, a person runs it locally (expo start / expo run)
+    target: none
+    data: none
+    approval: none
+
+health:
+  today: none; the app is not deployed.
+
+legacy:
+  checks:
+    - pnpm --filter @academorix/oversight-mobile typecheck
+    - pnpm --filter @academorix/oversight-mobile lint
+    - pnpm --filter @academorix/oversight-mobile test
+    - pnpm --filter @academorix/oversight-mobile format:check
+  deploy:
+    by: manual
+    manual: none; not built for a store yet (no eas.json)
+  triggers:
+    - apps/oversight-mobile/**
+
+notes:
+  - "Added 30 Nov 2026 so every deployable folder has a unit (rule R3). It runs on sample data only; when it gets an EAS project, this file gains its channels and the account expo."

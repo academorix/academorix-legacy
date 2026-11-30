@@ -34,6 +34,8 @@ paths:
     - .github/actions/**
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
+    - infra/platform/config/betterstack.json
+    - workers/video-analysis/tests/match-data-spec-football.json
     - "!**/*.md"
 
 ci:

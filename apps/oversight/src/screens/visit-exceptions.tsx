@@ -12,9 +12,8 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { EntityLink } from "@/components/entity-link";
 import { InspectionsTabs } from "@/components/inspections-tabs";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip, PageHeader, PageShell } from "@academorix/console-kit";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
-import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import {
   ResourceTable,
   type ResourceColumn,

@@ -1,11 +1,19 @@
-// Local copy: to be replaced by the shared UI kit after launch (see apps/console/src/components/dashboard/drawer/record-pager.tsx, where the console writes the same Tooltip + Button pair in place)
-import { Button, Kbd, Tooltip } from "@heroui/react";
-import type { ComponentProps, ReactNode, Ref } from "react";
-
 /*
  * An icon-only button (docs/standards/ui.md 5g.1: "icon-only buttons have a name and a matching
  * tooltip"): the HeroUI button named by `label`, with the same words in a tooltip and the
- * shortcut beside them when it has one. Every icon-only button of the app is this.
+ * shortcut beside them when it has one. Every icon-only button of a console is this.
+ * Moved from apps/oversight/src/components/kit-console/icon-button.tsx (ACA-1292).
+ */
+import { Button, Kbd, Tooltip } from "@heroui/react";
+import type { ComponentProps, ReactNode, Ref } from "react";
+
+/**
+ * An icon-only button with its name in a tooltip.
+ *
+ * @param props.label - the accessible name and the tooltip's words
+ * @param props.shortcut - a single key that also presses it, shown in the tooltip ("J")
+ * @param props.placement - where the tooltip opens (below by default)
+ * @param props.children - the icon
  */
 export function IconButton({
   label,

@@ -8,6 +8,7 @@ architecture), Expo Router with native tabs, HeroUI Native and Uniwind, MapLibre
 | Piece | Where | Milestone |
 | --- | --- | --- |
 | Workspace, shell, providers, theme, fonts per script, session gate, the sample officials' sign-in | `app/_layout.tsx`, `app/index.tsx`, `app/sign-in.tsx`, `lib/` | M0 (the part M4 needs) |
+| The biometric lock: Face ID, Touch ID, the fingerprint or the passcode when the app opens on a kept session and after a short time away; nothing shows while locked or in the app switcher (flag `oversight-mobile.biometricUnlock`, off in production) | `components/session-lock.tsx`, `lib/session-lock.ts`, `lib/device/biometrics.ts`, `lib/flags.ts` | M0 (ACA-1325) |
 | Tablet panes: Today, Academies and the Map split from 600 wide | `components/split-view.tsx`, `lib/layout.ts` | M4 |
 | The map: academies by band and today's visits in order, with a list beside it | `components/oversight-map.tsx`, `app/(tabs)/map` | M4 |
 | Arabic right to left: the language sheet, the reload that mirrors, Arabic and Cyrillic type | `app/language.tsx`, `lib/i18n.tsx`, `lib/typography.ts` | M4 |
@@ -29,8 +30,20 @@ npx expo run:android    # the Android emulator
 The data is the Oversight sample world (`@academorix/oversight-api/fixture`), the same as the web
 demo; nothing is kept on the phone between launches.
 
+## Flags
+
+`lib/flags.ts`. A part that touches signing in, a session or what the phone keeps ships off in
+production and on in development and staging. A build names its environment with
+`EXPO_PUBLIC_APP_ENV` (unset reads as production) and forces a flag with `EXPO_PUBLIC_FLAGS_ON` /
+`EXPO_PUBLIC_FLAGS_OFF` (comma lists of keys; off wins).
+
+| Flag | What it switches | Production |
+| --- | --- | --- |
+| `oversight-mobile.biometricUnlock` | The biometric lock (board OversightSignInStates, frames 5 and 6) | off |
+
 ## Checks
 
-`pnpm typecheck`, `pnpm test` (layout, languages, terms, map, visits, academies, catalogue keys),
+`pnpm typecheck`, `pnpm test` (layout, languages, terms, map, visits, academies, catalogue keys,
+flags, the lock),
 `pnpm lint` (oxlint, the adapter rule and the right-to-left rule). `node scripts/people-art.mjs`
 regenerates the drawn characters from `apps/oversight/public/people`.

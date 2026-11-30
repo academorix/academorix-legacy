@@ -31,7 +31,7 @@ import { useSearchParams } from "react-router";
 
 import { AcademiesSwitch } from "@/components/academies-switch";
 import { LoadError, BandChip, LicenceChip, useSafetyText } from "@/components/kit";
-import { IconButton } from "@/components/kit-console/icon-button";
+import { IconButton } from "@academorix/console-kit";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import {
   LazyOversightMap,

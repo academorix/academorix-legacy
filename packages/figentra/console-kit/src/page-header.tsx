@@ -1,9 +1,3 @@
-// Local copy: to be replaced by the shared UI kit after launch (see apps/console/src/components/dashboard/ui.tsx and apps/console/src/components/dashboard/layout/page-shell.tsx)
-import { clsx } from "clsx";
-import type { ReactNode } from "react";
-
-import { InlineHelp, type InlineHelpContent } from "./inline-help";
-
 /*
  * The page frame and the page's one header (docs/standards/ui.md 5g.2: "One PageShell frame per
  * page ... one PageHeader"; page widths: document 720, list up to 1600).
@@ -11,11 +5,23 @@ import { InlineHelp, type InlineHelpContent } from "./inline-help";
  *   document  a record's detail, a form, a report to read: one centred column, 720 px
  *   list      tables, card grids, dashboards: the full work area, up to 1600 px
  *
- * The console's third frame, `canvas`, is the map workspace here and has its own shell.
+ * The Academorix console's own shell (with its `canvas` frame and Refine wiring) stays in the
+ * console. Moved from apps/oversight/src/components/kit-console/page-header.tsx (ACA-1292).
  */
+import { clsx } from "clsx";
+import type { ReactNode } from "react";
+
+import { InlineHelp, type InlineHelpContent } from "./inline-help";
 
 export type PageShellVariant = "document" | "list";
 
+/**
+ * The frame of one page.
+ *
+ * @param props.variant - `document` (one 720 px column) or `list` (up to 1600 px)
+ * @param props.className - extra classes
+ * @param props.children - the page
+ */
 export function PageShell({
   variant,
   className,
@@ -39,7 +45,15 @@ export function PageShell({
   );
 }
 
-/** Page title row: the title in the authority's heading face, a description, actions. */
+/**
+ * The page's title row: the title in the heading face, a description, actions.
+ *
+ * @param props.title - the page title
+ * @param props.count - a figure right after the title (the register's total), already formatted
+ * @param props.description - a line under the title
+ * @param props.actions - buttons at the end of the row; ONE primary
+ * @param props.help - an info button beside the title that explains the page
+ */
 export function PageHeader({
   title,
   count,

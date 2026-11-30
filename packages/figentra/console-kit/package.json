@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Product-neutral console parts shared by the web consoles (console, Oversight, Ops): list order for record pagers, media queries, and (moving in one part at a time) the table, filter, header and state parts. HeroUI v3 + HeroUI Pro with @academorix/theming tokens; no routing, no product API, no product words (text comes through props).",
+  "description": "Product-neutral console parts shared by the web consoles (console, Oversight, Ops): list order and the record pager, media queries, icon buttons, empty states, status chips, inline help, the page frame and headers, and (moving in one part at a time) the table, filter and state parts. HeroUI v3 + HeroUI Pro with @academorix/theming tokens; no routing, no product API, no product words (text comes through props and ConsoleKitProvider).",
   "main": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
   "exports": {
@@ -20,13 +20,22 @@
     "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../ci/scripts/check-rtl.mjs src",
     "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
-    "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
+    "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check .",
+    "postinstall": "node ../../../tools/scripts/heroui-pro-install.mjs @heroui-pro/react"
   },
   "peerDependencies": {
+    "@gravity-ui/icons": "catalog:",
+    "@heroui-pro/react": "catalog:",
+    "@heroui/react": "catalog:",
+    "clsx": "catalog:",
     "react": "catalog:"
   },
   "devDependencies": {
+    "@gravity-ui/icons": "catalog:",
+    "@heroui-pro/react": "catalog:",
+    "@heroui/react": "catalog:",
     "@types/react": "catalog:",
+    "clsx": "catalog:",
     "react": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",

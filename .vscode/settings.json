@@ -138,8 +138,8 @@
   // Stackra core's five root groups: the root shows the folders plus package.json, .oxlintrc.jsonc,
   // lefthook.yml, AGENTS.md and README.md. Academorix adds its own root files to those groups.
   "explorer.fileNesting.patterns": {
-    // Workspace, package manager and toolchain.
-    "package.json": "pnpm-workspace.yaml, pnpm-lock.yaml, .pnpmfile.mjs, turbo.jsonc, knip.jsonc, .npmrc, mise.toml, .node-version, runway.yaml",
+    // Workspace, package manager, toolchain, dependency updates (renovate) and the base build config.
+    "package.json": "pnpm-workspace.yaml, pnpm-lock.yaml, .pnpmfile.mjs, turbo.jsonc, knip.jsonc, .npmrc, mise.toml, .node-version, runway.yaml, renovate.json5, tsconfig.base.json",
     // Lint, format, editor, git and scanner rules.
     ".oxlintrc.jsonc": ".oxfmtrc.jsonc, .editorconfig, .markdownlint.yaml, .gitattributes, .gitignore, .gitmodules, .gitleaks.toml, .gitleaksignore, osv-scanner.toml, .easignore",
     // Git hooks with the commit, spelling and merge rules around them.

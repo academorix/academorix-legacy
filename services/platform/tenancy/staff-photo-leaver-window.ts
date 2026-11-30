@@ -8,8 +8,11 @@
  * lost it) the window reaches back past the last full reconciliation of the purge sweep
  * (`tenancy-staff-photo-purge`, every 6 hours), which already compared every row with iam.
  *
+ * Who stays (`byStanding`) is iam's answer alone: a current member's photo is never taken down.
+ * Each run logs one line of counts (`leaverCheckLog`), never a name or an id (CTO, ACA-2935 r2).
+ *
  * Purpose: keep the check cheap, idempotent and gap-free; tested without a database.
- * Boundary: times and public ids only.
+ * Boundary: times and public ids in; counts only out to the log.
  * Runtime: any (no Encore import).
  * Governing contract: Linear ACA-2935 (CTO freeze promotion #4, privacy).
  */
@@ -78,4 +81,59 @@ export function changesByAcademy(
  */
 export function nextWatermark(window: LeaverWindow, failed: number): string | null {
   return failed === 0 ? window.until.toISOString() : null;
+}
+
+/**
+ * Split people by iam's answer now (`activeStaff`): `stay` hold a staff role here now, `gone` do
+ * not. Only `gone` ever has a photo taken down, so a current member (a leaving date still in the
+ * future, or no leaving date at all: iam counts both as active) is never in it. Each person once,
+ * in the order given.
+ *
+ * @param userIds - the people looked at (public user ids).
+ * @param staff - those of them iam says hold a staff role here now.
+ */
+export function byStanding(
+  userIds: readonly string[],
+  staff: ReadonlySet<string>,
+): { stay: string[]; gone: string[] } {
+  const ids = [...new Set(userIds)];
+  return { stay: ids.filter((u) => staff.has(u)), gone: ids.filter((u) => !staff.has(u)) };
+}
+
+/**
+ * What one run of the leaver check did: counts and a flag, nothing else. A type (not an interface)
+ * so it is a log `FieldsObject` as it stands.
+ */
+export type LeaverCheckCounts = {
+  /** Academies checked. */
+  academies: number;
+  /** Photos taken down because the person holds no staff role there now. */
+  left: number;
+  /** Photos shown again because the person is staff there again (within 30 days). */
+  back: number;
+  /** Academies whose check failed (the watermark then stays, and the next run reads again). */
+  failed: number;
+  /** Whether iam had more changes than one answer holds, so every academy was reconciled in full. */
+  full: boolean;
+};
+
+/** The fields of the leaver check's run log, and only these (CTO ruling: counts only). */
+export const LEAVER_CHECK_LOG_FIELDS = ["academies", "left", "back", "failed", "full"] as const;
+
+/**
+ * The leaver check's one log line per run: counts only, never a name or an id (no academy, person,
+ * staff record or file). Built from a fixed list of fields, so anything else on the object passed
+ * in (an id that slipped onto it) never reaches the log.
+ *
+ * @param c - the run's counts.
+ */
+export function leaverCheckLog(c: LeaverCheckCounts): LeaverCheckCounts {
+  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  return {
+    academies: n(c.academies),
+    left: n(c.left),
+    back: n(c.back),
+    failed: n(c.failed),
+    full: c.full === true,
+  };
 }

@@ -59,7 +59,9 @@
   (`tenancy-staff-photo-purge`, schedule in the global `staff_photo_purge_schedule`). A lost event
   or a grant that ended by its date is caught within 15 minutes by `tenancy-staff-photo-leaver-check`
   (ACA-2935: only people whose grants changed since its watermark, from `iam.staffStandingChanges`;
-  a repair raises `consistency.staff_photo_leavers_repaired`, counts only). No face
+  a repair raises `consistency.staff_photo_leavers_repaired`, counts only; a current member, with a
+  leaving date in the future or none, is never taken down; each run logs one line of counts,
+  `leaverCheckLog`, never a name or an id, not even the academy's). No face
   detection, recognition or matching, ever.
   - "Staff" is iam's answer (`iam.activeStaff`: built-in or custom role, dates applied), never
     `holdsStaffRole(a.grants)`; "the only reviewer" counts every holder `iam.effectiveHolders`

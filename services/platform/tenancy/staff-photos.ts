@@ -10,7 +10,7 @@ import {
 import { fromPublicId, toPublicId, tryFromPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
-import { error, warn } from "encore.dev/log";
+import { error, info as logInfo, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { getAuthData } from "~encore/auth";
 import { files, iam, identity, settings } from "~encore/clients";
@@ -39,7 +39,13 @@ import {
 import { ScopeRow } from "./entities";
 import { getOrm } from "./orm";
 import { noticePhotoDecided, noticePhotoWaiting } from "./staff-photo-notices";
-import { changesByAcademy, leaverWindow, nextWatermark } from "./staff-photo-leaver-window";
+import {
+  byStanding,
+  changesByAcademy,
+  leaverCheckLog,
+  leaverWindow,
+  nextWatermark,
+} from "./staff-photo-leaver-window";
 import { gate } from "./gate";
 
 /*
@@ -1377,8 +1383,11 @@ async function applyMembership(
   userIds: readonly string[],
   staff: ReadonlySet<string>,
 ): Promise<{ left: number; back: number }> {
-  const stay = userIds.filter((u) => staff.has(u)).map((u) => fromPublicId("user", u));
-  const gone = userIds.filter((u) => !staff.has(u)).map((u) => fromPublicId("user", u));
+  // Only people iam says hold no staff role here now are taken down (`byStanding`): a current
+  // member, whose leaving date is in the future or who has none, is never in `gone` (ACA-2935 r2).
+  const split = byStanding(userIds, staff);
+  const stay = split.stay.map((u) => fromPublicId("user", u));
+  const gone = split.gone.map((u) => fromPublicId("user", u));
   const out = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const back = stay.length
       ? await em.execute<{ staff_id: string }[]>(
@@ -1483,8 +1492,9 @@ async function allTenantIds(): Promise<string[]> {
 }
 
 /**
- * Reconcile these academies in full (`reconcile`), one at a time; a failure in one is logged
- * (ids only) and counted, never stops the rest.
+ * Reconcile these academies in full (`reconcile`), one at a time; a failure in one is counted,
+ * never stops the rest. The leaver check's fallback runs this too, so its log carries no academy
+ * id and no error text (CTO, ACA-2935 r2: counts only); callers report the `failed` count.
  */
 async function reconcileAcademies(
   tenantIds: readonly string[],
@@ -1497,12 +1507,9 @@ async function reconcileAcademies(
       out.erased += r.erased;
       out.left += r.left;
       out.back += r.back;
-    } catch (e) {
+    } catch {
       out.failed++;
-      error("staff photo reconciliation failed for a tenant", {
-        tenantId,
-        reason: e instanceof Error ? e.message : String(e),
-      });
+      error("staff photo reconciliation failed for an academy; counted, retried next run");
     }
   }
   return out;
@@ -1537,10 +1544,9 @@ const LEAVER_CHECK = "leaver-check";
 async function leaverWatermark(): Promise<string | null> {
   try {
     return (await staffPhotoLeaverWatermark.get({ job: LEAVER_CHECK }))?.at ?? null;
-  } catch (e) {
-    warn("staff photo leaver check: watermark unreadable, reading the fallback window", {
-      reason: e instanceof Error ? e.message : String(e),
-    });
+  } catch {
+    // No error text: the run's log is counts only (ACA-2935 r2).
+    warn("staff photo leaver check: watermark unreadable, reading the fallback window");
     return null;
   }
 }
@@ -1549,10 +1555,8 @@ async function leaverWatermark(): Promise<string | null> {
 async function keepLeaverWatermark(at: string): Promise<void> {
   try {
     await staffPhotoLeaverWatermark.set({ job: LEAVER_CHECK }, { at });
-  } catch (e) {
-    warn("staff photo leaver check: watermark not kept", {
-      reason: e instanceof Error ? e.message : String(e),
-    });
+  } catch {
+    warn("staff photo leaver check: watermark not kept");
   }
 }
 
@@ -1577,18 +1581,12 @@ async function checkLeaversIn(
   if (!rows.length) return { left: 0, back: 0 };
   const ids = rows.map((r) => toPublicId("user", r.user_id));
   const r = await applyMembership(tenantId, ids, await staffNow(ids, system(tenantId)));
-  if (r.left > 0) {
-    // Ids and counts only in the log; the alert carries counts only.
-    warn("staff photos were still shown for people who left; taken down", {
-      tenantId,
-      left: r.left,
-    });
-    await recordSystemAudit(tenantId, SYSTEM, staffPhotoLeaverRepairAudit(r.left, 0));
-  }
+  // No log here: the run logs its counts once (`leaverCheckLog`); the alert carries counts only.
+  if (r.left > 0) await recordSystemAudit(tenantId, SYSTEM, staffPhotoLeaverRepairAudit(r.left, 0));
   return r;
 }
 
-/** What one run of the leaver check did (counts only). */
+/** What one run of the leaver check did (counts only; the shape of `LeaverCheckCounts`). */
 export interface StaffPhotoLeaverCheckWire {
   /** Academies checked. */
   academies: number;
@@ -1609,8 +1607,9 @@ export interface StaffPhotoLeaverCheckWire {
  * a photo row cost an `activeStaff` call. A leaver whose `grant-changed` event was lost, or whose
  * grant ended by its date, is taken down within one run. When iam has more changes than one answer
  * holds (a bulk import), every academy is reconciled in full instead. The watermark moves only when
- * every academy was checked. Exported for tests: `since` replaces the watermark (and none is kept),
- * `tenantIds` narrows the academies.
+ * every academy was checked. Each run that reads a window logs one line of counts
+ * (`leaverCheckLog`), never a name or an id. Exported for tests: `since` replaces the watermark (and
+ * none is kept), `tenantIds` narrows the academies.
  */
 export async function checkStaffPhotoLeavers(
   now = new Date(),
@@ -1640,17 +1639,18 @@ export async function checkStaffPhotoLeavers(
         out.academies++;
         out.left += r.left;
         out.back += r.back;
-      } catch (e) {
+      } catch {
+        // Counted, never named: the run's log carries the count (ACA-2935 r2).
         out.failed++;
-        error("staff photo leaver check failed for a tenant", {
-          tenantId,
-          reason: e instanceof Error ? e.message : String(e),
-        });
       }
     }
   }
   const next = testRun ? null : nextWatermark(w, out.failed);
   if (next) await keepLeaverWatermark(next);
+  // One line per run, counts only: never a name or an id (CTO, ACA-2935 r2).
+  const line = "staff photo leaver check ran";
+  if (out.left > 0 || out.failed > 0) warn(line, leaverCheckLog(out));
+  else logInfo(line, leaverCheckLog(out));
   return out;
 }
 

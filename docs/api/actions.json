@@ -90605,7 +90605,7 @@
    },
    "output": {
     "type": "RequirementsWire",
-    "hash": "e6b2004ff790"
+    "hash": "e295d23fae7d"
    },
    "source": "services/platform/tenancy/requirements.ts"
   },
@@ -94456,7 +94456,9 @@
     "settings.tenant.view"
    ],
    "permissionSource": "literal",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "settings.tenant.edit"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L0",
@@ -94478,7 +94480,7 @@
    },
    "output": {
     "type": "RequirementsWire",
-    "hash": "e6b2004ff790"
+    "hash": "e295d23fae7d"
    },
    "source": "services/platform/tenancy/requirements.ts"
   },
@@ -101809,7 +101811,7 @@
    },
    "output": {
     "type": "RequirementsWire",
-    "hash": "e6b2004ff790"
+    "hash": "e295d23fae7d"
    },
    "source": "services/platform/tenancy/requirements.ts"
   },

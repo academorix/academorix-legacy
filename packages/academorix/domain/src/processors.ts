@@ -139,7 +139,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     personalData: ["the same as Anthropic"],
     status: "off",
     turnedOnBy: "academy",
-    note: "The default AI provider since 26 Nov 2026 (ACA-2391), off until the academy turns AI on; the same recorded exception as Anthropic. Processing stays in eu-north-1 (Stockholm), and Amazon Bedrock does not pass inputs or outputs to the model maker. For an academy that has not chosen a provider, a call without athlete data that Amazon Bedrock cannot answer (a timeout, an overload or a server error) is tried once on Anthropic; a call with athlete data never is (ACA-2892).",
+    note: "The default AI provider since 26 Nov 2026 (ACA-2391), off until the academy turns AI on; the same recorded exception as Anthropic. Processing stays in eu-north-1 (Stockholm), and Amazon Bedrock does not pass inputs or outputs to the model maker. For an academy that has not chosen a provider, a call without athlete data that Amazon Bedrock cannot answer (a timeout, an overload or a server error) is tried once on Anthropic; a call with athlete data never is (ACA-2892). The provider is always on in staging and production (owner ruling, 30 Nov 2026): no academy or user override turns it off; an operator's global off is the incident kill switch, and then a request with athlete data is refused.",
     evidence:
       "services/platform/ai/bedrock-policy.ts, services/platform/ai/fallback.ts, services/platform/ai/bedrock-route-gate.ts, services/platform/ai/provider-policy.ts",
     regionKey: "bedrock",

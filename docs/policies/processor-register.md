@@ -43,6 +43,11 @@ does not receive inputs or outputs, is the platform default; a request that carr
 only when the academy itself chooses it in Settings → AI, and is refused otherwise, never sent there as a fallback
 (ACA-2892, `services/platform/ai/provider-policy.ts`).
 
+**Amazon Bedrock, always on in staging and production (owner ruling, 30 Nov 2026, via the CTO).** `ai.provider.bedrock`
+defaults to on there; no academy or user override can turn it off. An operator's global off is the incident kill switch
+only (audited); while it is off, a request that carries athlete data is refused. An operator's route to the Claude API
+(platform default or per-capability override) carries requests without athlete data only.
+
 <!-- processor-register:start -->
 
 | Name | Purpose | Where | Personal data | Status |

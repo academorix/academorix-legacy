@@ -25557,6 +25557,7 @@
   "ops.detail.dialog.reinstate.body": "يمكن للأعضاء تسجيل الدخول والعمل مجددًا.",
   "ops.detail.dialog.reinstate.confirm": "إعادة التفعيل",
   "ops.flags.allPlans": "كل الخطط",
+  "ops.flags.bedrockAlwaysOn": "يعمل دائمًا في بيئتَي الاختبار والإنتاج؛ والإيقاف على مستوى المنصة للحوادث فقط.",
   "ops.flags.col.default": "الافتراضي",
   "ops.flags.col.flag": "الميزة",
   "ops.flags.col.kind": "النوع",

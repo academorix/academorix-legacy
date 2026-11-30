@@ -1595,18 +1595,21 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Amazon Bedrock (Z.ai GLM-5 in eu-north-1, the Converse API) as the second AI provider. Owner
-   * decisions 2026-11-11 / 2026-11-12: Academorix AI launches on the Claude API (Anthropic);
-   * Bedrock runs GLM-5 only. Off everywhere: Bedrock is hidden and refused (Settings → AI offers
-   * no choice, saving "bedrock" is refused, `ai.provider.default` and `ai.provider.byCapability`
-   * are ignored, and an academy stored as "bedrock" runs on the Claude API). A Platform Operator
-   * turns it on globally. Academies can't override it.
+   * Amazon Bedrock (eu-north-1) as an AI provider, the platform default where it is on (ACA-2892).
+   * Owner ruling, 30 Nov 2026 (via the CTO): ALWAYS ON in staging and production; off in
+   * development (no key in CI). No academy or user can turn it off (not overridable: a tenant or
+   * user write is refused, and a stored tenant or user value is ignored when read). The only off
+   * switch is a Platform Operator's GLOBAL override, kept as the incident kill switch (audited);
+   * off, it fails closed: a call with athlete data is refused (`ai_athlete_data_needs_bedrock`)
+   * unless the academy chose the Claude API itself, Bedrock is hidden and refused, and
+   * `ai.provider.default` / `ai.provider.byCapability` are ignored. Read from the flag store only:
+   * when the store can't be read, Bedrock reads as off (provider-policy.ts `flagOnFromStore`).
    */
   "ai.provider.bedrock": {
     label: "Academorix AI: Amazon Bedrock provider",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: false, production: false },
+    default: { development: false, staging: true, production: true },
     tenantOverridable: false,
     userOverridable: false,
   },

@@ -863,6 +863,8 @@ export const PLATFORM_ERROR_CODES = [
   "ai_claude_route_refused",
   "ai_route_legal_version_unknown",
   "ai_provider_switch_only",
+  // ai.provider.bedrock is never set for one academy or user (owner ruling 30 Nov 2026, ACA-2892)
+  "ai_bedrock_platform_only",
   "ai_cap_must_be_whole_number_from_0",
   "ai_cost_must_be_whole_micro_dollars",
   "ai_credits_paused",

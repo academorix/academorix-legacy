@@ -809,8 +809,9 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   },
   "ai.provider.bedrock": {
     owner: "ai",
-    expires: "2027-03-31",
-    reason: "second AI provider, off until an operator turns it on",
+    permanent: true,
+    reason:
+      "always on in staging and production (owner, 30 Nov 2026, ACA-2892); a global off is the incident kill switch only",
   },
   "tenancy.signup.regionPicker": {
     owner: "platform",

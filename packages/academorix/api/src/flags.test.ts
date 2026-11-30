@@ -32,7 +32,9 @@ import {
   PILOT_OFF_MODULES,
   resolveAppEnv,
   WEB_SEARCH_SEED_DOMAINS,
+  layerFlags,
 } from "./flags";
+import { FLAG_META } from "./flags.meta";
 
 /**
  * The AI flags on in production from day 1 (owner decision 2026-11-25, "enable all ai day 1",
@@ -322,14 +324,43 @@ describe("Claude API inference location (owner decision: US)", () => {
   });
 });
 
-describe("Bedrock provider flag (the Claude API at launch)", () => {
-  it("is off everywhere and only an operator can turn it on (globally)", () => {
-    for (const env of ["development", "staging", "production"] as const)
-      expect(defaultFlags(env)["ai.provider.bedrock"]).toBe(false);
-    expect(overrideRefusal(FLAG_CATALOGUE, "ai.provider.bedrock", "global", true)).toBeNull();
-    expect(overrideRefusal(FLAG_CATALOGUE, "ai.provider.bedrock", "tenant", true)).toBe(
-      "not_overridable",
-    );
+describe("Bedrock provider flag (owner ruling 30 Nov 2026: always on in staging and production)", () => {
+  const KEY = "ai.provider.bedrock";
+
+  it("is on in staging and production and off in development (no key in CI)", () => {
+    expect(defaultFlags("development")[KEY]).toBe(false);
+    expect(defaultFlags("staging")[KEY]).toBe(true);
+    expect(defaultFlags("production")[KEY]).toBe(true);
+    expect(FLAG_META[KEY]).toMatchObject({ permanent: true });
+  });
+
+  it("no academy or user can turn it off: the write is refused at both layers", () => {
+    expect(FLAG_CATALOGUE[KEY]).toMatchObject({ tenantOverridable: false, userOverridable: false });
+    for (const value of [false, true, null])
+      for (const layer of ["tenant", "user"] as const)
+        expect(
+          overrideRefusal(FLAG_CATALOGUE, KEY, layer, value),
+          `${layer} ${String(value)}`,
+        ).toBe("not_overridable");
+  });
+
+  it("a stored tenant or user OFF is ignored when read", () => {
+    for (const env of ["staging", "production"] as const) {
+      const v = layerFlags(FLAG_CATALOGUE, env, {
+        tenant: { [KEY]: false },
+        user: { [KEY]: false },
+      });
+      expect(v[KEY], env).toBe(true);
+    }
+  });
+
+  it("the only off switch is the operator's global override (the incident kill switch)", () => {
+    expect(overrideRefusal(FLAG_CATALOGUE, KEY, "global", false)).toBeNull();
+    for (const env of ["staging", "production"] as const)
+      expect(layerFlags(FLAG_CATALOGUE, env, { global: { [KEY]: false } })[KEY], env).toBe(false);
+    // An operator can switch it on in development (a global override).
+    expect(overrideRefusal(FLAG_CATALOGUE, KEY, "global", true)).toBeNull();
+    expect(layerFlags(FLAG_CATALOGUE, "development", { global: { [KEY]: true } })[KEY]).toBe(true);
   });
 
   it("defaults to Amazon Bedrock (ACA-2892), the tier defaults in eu-north-1, and no per-capability override (safe)", () => {
@@ -811,7 +842,6 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     for (const key of [
       "tenancy.signup.regionPicker",
       "ai.anthropic.globalAssessed",
-      "ai.provider.bedrock",
       "billing.packs.video",
       "branding.import.contextDev",
       "marketing.crm.twenty",

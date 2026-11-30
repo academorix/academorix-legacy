@@ -21600,6 +21600,7 @@
   "ops.detail.dialog.reinstate.body": "Mitglieder können sich wieder anmelden und arbeiten.",
   "ops.detail.dialog.reinstate.confirm": "Freischalten",
   "ops.flags.allPlans": "Alle Tarife",
+  "ops.flags.bedrockAlwaysOn": "In Staging und Produktion immer an; globales Ausschalten nur bei Störungen.",
   "ops.flags.col.default": "Standard",
   "ops.flags.col.flag": "Flag",
   "ops.flags.col.kind": "Art",

@@ -2,8 +2,11 @@
  * Which provider a call actually runs on: decided here, in one pure function, so it is tested
  * without a database, a flag service or a provider. Owner decision 2026-11-11: Academorix AI
  * launches on the Claude API (Anthropic). Amazon Bedrock (Mantle Chat Completions, Z.ai GLM-5) is
- * a second provider behind the operator-only flag `ai.provider.bedrock` (off): while off, Bedrock
- * is hidden and refused everywhere, whatever any other flag or academy says.
+ * a second provider behind the operator-only flag `ai.provider.bedrock`: while off, Bedrock is
+ * hidden and refused everywhere, whatever any other flag or academy says. Owner ruling, 30 Nov 2026
+ * (ACA-2892): the flag is always on in staging and production (catalogue default), no academy or
+ * user can override it, and an operator's global off is the incident kill switch, which fails
+ * closed (athlete data refused, below).
  *
  * ACA-2892 (CTO, 30 Nov 2026): Anthropic declined zero data retention, so a Claude API call runs
  * under Anthropic's standard API retention, while on Amazon Bedrock (eu-north-1) the model maker

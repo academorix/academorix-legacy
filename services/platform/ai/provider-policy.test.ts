@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { BEDROCK_MODEL_ID, FLAG_CATALOGUE } from "@academorix/api";
+import { BEDROCK_MODEL_ID, FLAG_CATALOGUE, layerFlags } from "@academorix/api";
 
 import {
   BEDROCK_AREAS,
@@ -477,6 +477,54 @@ describe("an operator's route never sends athlete data to the Claude API (ACA-28
     expect(providerShown({ stored: "default", ...off, capability: "coach.brief" })).toBe(
       "anthropic",
     );
+  });
+});
+
+describe("Bedrock is always on in staging and production; a global off is the kill switch (owner ruling 30 Nov 2026)", () => {
+  const KEY = "ai.provider.bedrock";
+  /** `ai.provider.bedrock` as the engine reads it (api.ts `bedrockFlagOn`), from given layers. */
+  const bedrockOn = (
+    env: "development" | "staging" | "production",
+    layers: Parameters<typeof layerFlags>[2] = {},
+    source: "store" | "defaults" = "store",
+  ) => flagOnFromStore({ on: layerFlags(FLAG_CATALOGUE, env, layers)[KEY] === true, source });
+
+  it("is on in staging and production with nothing stored, and a stored academy or user OFF changes nothing", () => {
+    for (const env of ["staging", "production"] as const) {
+      expect(bedrockOn(env), env).toBe(true);
+      expect(bedrockOn(env, { tenant: { [KEY]: false }, user: { [KEY]: false } }), env).toBe(true);
+    }
+    expect(bedrockOn("development")).toBe(false);
+  });
+
+  it("a global OFF refuses athlete-data AI (fails closed), and so does an unreadable store", () => {
+    for (const env of ["staging", "production"] as const)
+      for (const allowed of [
+        bedrockOn(env, { global: { [KEY]: false } }),
+        bedrockOn(env, {}, "defaults"),
+      ]) {
+        expect(allowed, env).toBe(false);
+        expect(
+          resolveProvider({
+            stored: "default",
+            bedrockAllowed: allowed,
+            platformDefault: "bedrock",
+            capability: "coach.brief",
+            dataClass: "athlete",
+          }),
+        ).toEqual({ provider: null, source: "athlete_data_refused" });
+      }
+  });
+
+  it("with it on, an academy on the platform default runs athlete data on Bedrock", () => {
+    expect(
+      resolveProvider({
+        stored: "default",
+        bedrockAllowed: bedrockOn("production"),
+        platformDefault: defaultProviderFrom(null),
+        capability: "coach.brief",
+      }),
+    ).toEqual({ provider: "bedrock", source: "platform" });
   });
 });
 

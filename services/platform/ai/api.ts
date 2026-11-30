@@ -179,7 +179,9 @@ export async function platformAiOn(): Promise<boolean> {
 
 /**
  * Owner decision 2026-11-11: Academorix AI launches on the Claude API (Anthropic). Amazon Bedrock
- * may be used or chosen only while the operator-only `ai.provider.bedrock` flag is on (off) AND
+ * may be used or chosen only while the operator-only `ai.provider.bedrock` flag is on (always on
+ * in staging and production since the owner's ruling of 30 Nov 2026; a global off is the incident
+ * kill switch) AND
  * the current AI notice names Bedrock (provider-policy.ts `noticeNamesBedrock`): until the notice
  * and the guardians' consent say Bedrock in the EU, the flag has no effect and saving "bedrock"
  * is refused. Every provider decision (calls, Settings → AI, a save) goes through here.

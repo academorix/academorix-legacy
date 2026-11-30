@@ -1,0 +1,46 @@
+---
+title: Publish an organisation hub
+description: Give an organisation with several academies one page that lists each academy's website.
+product: sites
+section: website
+status: none
+appliesTo: [console, site]
+updated: 2026-11-30
+sources:
+  - "apps/console/src/components/website/org-hub.tsx"
+  - "apps/console/src/components/website/hub-domain.tsx"
+permission: none
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+An organisation that runs several academies can publish a hub: one page that lists its academies and
+links to each website. Only the organisation's owners and admins can change it.
+
+## Publish the hub
+
+1. Open the Website editor and choose **Edit the hub** on the hub's row.
+2. Check the **Hub address**. It uses your organisation's name.
+3. Read **Academies on the hub**. Only academies in your reach with a published website can be listed.
+4. Choose **Preview**, then **Publish the hub**.
+
+The hub shows each academy's name, sports and link, nothing else.
+
+## One academy or none yet
+
+- With one academy, the hub address forwards to its website.
+- With no published website yet, publish one first. The hub can then list it.
+- When a second academy publishes its website, the hub page appears by itself.
+
+## Use your own domain for the hub
+
+The hub can have its own domain too, with the Own domain add-on. Under **Address**, choose
+**Add a domain**, then add the two DNS records it shows, as for an academy's own domain.
+
+## Related
+
+- [Use your own domain](/sites/website/use-your-own-domain)
+- [Publish your website](/sites/website/publish-your-website)

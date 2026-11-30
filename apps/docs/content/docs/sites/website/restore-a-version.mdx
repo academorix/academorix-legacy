@@ -1,0 +1,45 @@
+---
+title: Restore an earlier version
+description: Compare a published version with what is live, and copy it back into your draft.
+product: sites
+section: website
+status: none
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/console/src/components/website/history.tsx"
+permission: site.content.edit
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+Every publish keeps a version of your website for 12 months, up to the last 50. **Version history**
+lists them with who published each one and when.
+
+## Compare a version
+
+1. In the editor, open **History**.
+2. Choose a version under **Versions**. The one visitors see is marked **Live now**.
+3. Choose **Differences** to see only what changed, or **Everything**.
+
+## Restore it as your draft
+
+1. Choose **Restore as draft**.
+2. If your draft has unpublished changes, read **Replace your draft?** and confirm, or choose **Keep my draft**.
+
+Restoring copies the version into your draft. The live website doesn't change until you publish. You
+can undo the restore for 10 minutes.
+
+## What can't come back
+
+A version may name things that are gone. Records it showed that are archived or gone are left out.
+A picture a family withdrew stays off, so its section shows the text alone. Brand changes are not
+part of a version.
+
+## Related
+
+- [Publish your website](/sites/website/publish-your-website)
+- [Edit pages and sections](/sites/website/edit-pages-and-sections)

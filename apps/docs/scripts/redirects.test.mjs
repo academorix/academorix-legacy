@@ -22,7 +22,7 @@ const root = resolve(app, "../..");
 const content = join(app, "content", "docs");
 const LANGS = ["en", "ar", "ru"];
 /** Tabs that arrived after the URL move: new addresses, so no redirect row (ACA-2680 item 4). */
-const ADDED_AFTER_MOVE = ["developers"];
+const ADDED_AFTER_MOVE = ["developers", "sites"];
 /**
  * Sections and articles written after the URL move inside a tab that moved (docs phase 1): new
  * addresses that never had an old one, so no redirect row. A section lists its folder; a page in a

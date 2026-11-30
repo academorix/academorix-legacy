@@ -26,3 +26,25 @@ export const ROLE_ONLY_HOLDERS: readonly string[] = ["owner", "admin"];
 export function isRoleOnlyPermission(permission: string): boolean {
   return ROLE_ONLY_PERMISSIONS.some((p) => p === permission);
 }
+
+/*
+ * Owner-only permissions (ACA-2774): held only through the owner role, which itself moves only
+ * through an accepted ownership transfer (services/platform/iam ownership-transfer.ts). Like a
+ * role-only permission it is never a grant of its own (grants.ts `validateGrant`, and dropped at
+ * resolve), never in a custom role (custom-roles-core.ts) and never reaches an API key (api-keys.ts):
+ * otherwise anyone who may give grants (an admin) could give themself the right to hand the academy
+ * over or close it.
+ */
+export const OWNER_ONLY_PERMISSIONS: readonly AcademorixPermission[] = [
+  "settings.ownership.transfer",
+];
+
+/** Whether `permission` is held only through the owner role. */
+export function isOwnerOnlyPermission(permission: string): boolean {
+  return OWNER_ONLY_PERMISSIONS.some((p) => p === permission);
+}
+
+/** Whether `permission` comes only with a built-in role (role-only or owner-only). */
+export function isRoleBoundPermission(permission: string): boolean {
+  return isRoleOnlyPermission(permission) || isOwnerOnlyPermission(permission);
+}

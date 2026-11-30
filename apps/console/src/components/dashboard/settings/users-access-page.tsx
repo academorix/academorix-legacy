@@ -895,6 +895,11 @@ function GrantDrawer({
   const id = "iam-grant-form";
   // The business type's roles only (row 2.49: a gym has no head coach); the server enforces it.
   const businessType = useAdminStructure().data?.tenant.businessType ?? "academy";
+  // ACA-2774: only an owner gives the owner role (a co-owner); iam refuses anyone else. Hidden from
+  // an admin, who would only be refused; an owner grant being edited keeps its role listed.
+  const canGiveOwner = useCan("settings.ownership.transfer", null);
+  const offerRole = (r: string) => r !== "owner" || canGiveOwner || grant?.role === "owner";
+  const roleKeys = STAFF_ROLE_KEYS.filter((r) => offerRole(r) && roleAllowedFor(businessType, r));
 
   const fields: FormField<FormValues>[] = [
     {
@@ -903,7 +908,7 @@ function GrantDrawer({
       kind: "select",
       required: true,
       options: [
-        ...STAFF_ROLE_KEYS.filter((r) => roleAllowedFor(businessType, r)).map((r) => ({
+        ...roleKeys.map((r) => ({
           id: r as string,
           label: ACADEMORIX_ROLES[r].label,
         })),

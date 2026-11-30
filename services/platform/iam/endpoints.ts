@@ -29,7 +29,7 @@ import { raw } from "@mikro-orm/core";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
-import { GrantRow } from "./entities";
+import { GrantRow, type Grant } from "./entities";
 import {
   bumpVersion,
   grantWire,
@@ -46,7 +46,62 @@ import { loadCustomRole, refuseAbove } from "./custom-roles";
 import { assertStaffLoginRoom } from "./founder";
 import { assertGuestMayHoldAcademyGrant } from "./org-guest-grants";
 import { getOrm } from "./orm";
+import {
+  grantInForce,
+  ownerGrantEditProblem,
+  ownerGrantGiveProblem,
+  ownerGrantRevokeProblem,
+  ownersAt,
+  type GrantFact,
+  type OwnerGrantRefusal,
+} from "./ownership-grants";
 import { rebaseParams, rebaseSql } from "../../lib/ltree";
+
+/*
+ * ACA-2774: the owner role is guarded on every grant path (ownership-grants.ts). Only an owner gives
+ * it (a co-owner), edits it or takes it away; it never ends by a date or narrows by a condition; the
+ * academy's last owner is never removed (ownership is handed over with a transfer,
+ * ownership-transfer.ts); the owner-only permission is never a grant of its own. Before, an admin
+ * (who holds iam.grants.manage) could give themself the owner role or take the owner's away.
+ */
+const OWNER_GRANT_REFUSALS: Record<OwnerGrantRefusal, () => Error> = {
+  owner_by_transfer_only: () =>
+    coded.failedPrecondition(
+      "iam_owner_by_transfer_only",
+      "the right to hand the academy over comes only with the owner role",
+    ),
+  owner_change_needs_owner: () =>
+    coded.permissionDenied(
+      "iam_owner_change_needs_owner",
+      "only an owner can change or remove an owner's access",
+    ),
+  owner_never_ends: () =>
+    coded.invalidArgument(
+      "iam_owner_never_ends",
+      "the owner role has no end date or conditions: hand ownership over instead",
+    ),
+  last_owner: () =>
+    coded.failedPrecondition(
+      "iam_last_owner",
+      "an academy needs an owner: hand ownership over before removing this one",
+    ),
+};
+
+/** A grant row as the ownership rules read it. */
+function factOfRow(g: Grant): GrantFact {
+  return {
+    id: g.id,
+    subjectUserId: g.subjectUserId,
+    role: g.role ?? null,
+    permission: g.permission ?? null,
+    scopeId: g.scopeId,
+    scopePath: g.scopePath,
+    originAccountId: g.originAccountId ?? null,
+    startsAt: g.startsAt ?? null,
+    expiresAt: g.expiresAt ?? null,
+    revokedAt: g.revokedAt ?? null,
+  };
+}
 
 interface ListGrantsRequest {
   subjectUserId?: Query<"subjectUserId">;
@@ -145,6 +200,16 @@ export const createGrant = api(
           "give exactly one of role or permission",
         );
       const scope = await tenancy.resolveScope({ scopeId: req.scopeId });
+      // ACA-2774: the owner role is given only by an owner (a co-owner), never an admin; the
+      // owner-only permission never as a grant of its own.
+      const ownerProblem = ownerGrantGiveProblem({
+        role: req.role ?? null,
+        permission: req.permission ?? null,
+        callerOwns: can(a, "settings.ownership.transfer", scope.path),
+        expiresAt: req.expiresAt ?? null,
+        conditions: req.conditions ?? [],
+      });
+      if (ownerProblem) throw OWNER_GRANT_REFUSALS[ownerProblem]();
       requirePermission(a, "iam.grants.manage", scope.path);
       // The business type sets the grantable roles (row 2.49, as on invites): a gym has no
       // head coach. The tenant comes from AuthData, never the request.
@@ -289,6 +354,18 @@ export const updateGrant = api(
       );
       if (!held) throw coded.notFound("iam_grant_not_found", "grant not found");
       requirePermission(a, "iam.grants.manage", held.scopePath);
+      const editProblem = ownerGrantEditProblem({
+        role: held.role ?? null,
+        callerOwns: can(a, "settings.ownership.transfer", held.scopePath),
+        expiresAt:
+          req.expiresAt === undefined
+            ? (held.expiresAt ?? null)
+            : req.expiresAt
+              ? new Date(req.expiresAt)
+              : null,
+        conditions: req.conditions ?? held.conditions,
+      });
+      if (editProblem) throw OWNER_GRANT_REFUSALS[editProblem]();
       return idempotent(
         idempotencyStore,
         {
@@ -376,11 +453,39 @@ export const revokeGrant = api(
     guard(async () => {
       const a = tenantCaller();
       const orm = await getOrm();
+      const root = await tenancy.rootScope();
       const { g, changed } = await withScope(orm, a, async (em) => {
         const gInner = await em.findOne(GrantRow, { id: id as never });
         if (!gInner) throw coded.notFound("iam_grant_not_found", "grant not found");
         requirePermission(a, "iam.grants.manage", gInner.scopePath);
         if (gInner.revokedAt) return { g: gInner, changed: false };
+        if (gInner.role === "owner") {
+          // ACA-2774: only an owner takes an owner grant away, and never the academy's last one.
+          const now = new Date();
+          const owners = (
+            await em.find(
+              GrantRow,
+              { role: "owner", revokedAt: null },
+              { filters: { scope: false } },
+            )
+          ).map(factOfRow);
+          const self = factOfRow(gInner);
+          const problem = ownerGrantRevokeProblem({
+            role: self.role,
+            onRoot: self.scopeId === root.id,
+            callerOwns: can(a, "settings.ownership.transfer", self.scopePath),
+            owners: ownersAt(owners, root.id, now),
+            holderId: self.subjectUserId,
+            holderOwnsOtherwise: owners.some(
+              (o) =>
+                o.id !== self.id &&
+                o.subjectUserId === self.subjectUserId &&
+                o.scopeId === root.id &&
+                grantInForce(o, now),
+            ),
+          });
+          if (problem) throw OWNER_GRANT_REFUSALS[problem]();
+        }
         gInner.revokedAt = new Date();
         gInner.revokedBy = a.userID as never;
         gInner.updatedAt = gInner.revokedAt;

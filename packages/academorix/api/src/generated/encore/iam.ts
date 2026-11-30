@@ -57,6 +57,49 @@ export namespace iam {
         updatedAt: string
     }
 
+    /**
+     * A staff member who may be asked now (the server's answer; the console never works it out).
+     */
+    export interface DslCandidateWire {
+        userId: string
+        name: string
+    }
+
+    /**
+     * One offer, as owners and admins see it. Names come from identity per request, never stored.
+     */
+    export interface DslNominationWire {
+        /**
+         * `dsn_…`
+         */
+        id: string
+
+        nomineeUserId: string
+        nomineeName: string
+        nominatedByUserId: string
+        nominatedByName: string
+        /**
+         * pending | accepted | declined | cancelled | expired
+         */
+        status: NominationStatus
+
+        createdAt: string
+        expiresAt: string
+        decidedAt: string | null
+    }
+
+    /**
+     * One offer, as the person asked sees it.
+     */
+    export interface DslOfferWire {
+        id: string
+        nominatedByName: string
+        status: NominationStatus
+        createdAt: string
+        expiresAt: string
+        decidedAt: string | null
+    }
+
     export interface GrantWire {
         id: string
         subjectUserId: string
@@ -102,6 +145,31 @@ export namespace iam {
         includeRevoked?: boolean
         cursor?: string
         limit?: number
+    }
+
+    /**
+     * What an offer is now. `expired`: still `pending` in storage, past its end.
+     */
+    export type NominationStatus = "pending" | "accepted" | "declined" | "cancelled" | "expired"
+
+    /**
+     * `GET /iam/safeguarding-lead`: what the requirements centre's drawer shows.
+     */
+    export interface SafeguardingLeadWire {
+        /**
+         * The caller may ask someone (an owner or admin in their own session).
+         */
+        canNominate: boolean
+
+        /**
+         * The academy's open offer, if any (one at a time).
+         */
+        open: DslNominationWire | null
+
+        /**
+         * Who may be asked now; empty unless `canNominate`.
+         */
+        candidates: DslCandidateWire[]
     }
 
     export interface StaffImportResultWire {
@@ -181,23 +249,49 @@ export namespace iam {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.acceptSafeguardingLead = this.acceptSafeguardingLead.bind(this)
             this.acceptStaffInvite = this.acceptStaffInvite.bind(this)
+            this.cancelSafeguardingLeadNomination = this.cancelSafeguardingLeadNomination.bind(this)
             this.check = this.check.bind(this)
             this.createCustomRole = this.createCustomRole.bind(this)
             this.createGrant = this.createGrant.bind(this)
             this.createStaffInvite = this.createStaffInvite.bind(this)
+            this.declineSafeguardingLead = this.declineSafeguardingLead.bind(this)
             this.deleteCustomRole = this.deleteCustomRole.bind(this)
             this.exchangeStaffInvite = this.exchangeStaffInvite.bind(this)
             this.getGrant = this.getGrant.bind(this)
             this.importStaffInvites = this.importStaffInvites.bind(this)
             this.listCustomRoles = this.listCustomRoles.bind(this)
             this.listGrants = this.listGrants.bind(this)
+            this.mySafeguardingLeadOffer = this.mySafeguardingLeadOffer.bind(this)
+            this.nominateSafeguardingLead = this.nominateSafeguardingLead.bind(this)
             this.pendingStaffInvite = this.pendingStaffInvite.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.revokeStaffInvite = this.revokeStaffInvite.bind(this)
+            this.safeguardingLead = this.safeguardingLead.bind(this)
             this.staffInvites = this.staffInvites.bind(this)
             this.updateCustomRole = this.updateCustomRole.bind(this)
             this.updateGrant = this.updateGrant.bind(this)
+        }
+
+        /**
+         * Accept: the person asked, in their own session, with a second factor proved in the last few
+         * minutes (lib/step-up.ts; a support session never has one). They must still be active staff, the
+         * person who asked must still manage access, and the role must not travel back up the chain. They
+         * receive the `dsl` grant on the academy root (unless they already hold it), which puts them on
+         * the safeguarding lead rota.
+         */
+        public async acceptSafeguardingLead(nominationId: string, params: {
+    idempotencyKey: string
+}): Promise<DslOfferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/safeguarding-lead/offer/${encodeURIComponent(nominationId)}/accept`, undefined, {headers})
+            return await resp.json() as DslOfferWire
         }
 
         /**
@@ -226,6 +320,23 @@ export namespace iam {
     role: string
     active: boolean
 }
+        }
+
+        /**
+         * Cancel an open offer: the person who asked, or any other owner or admin (`iam.grants.manage`
+         * on the root). An offer already answered or run out can't be cancelled.
+         */
+        public async cancelSafeguardingLeadNomination(nominationId: string, params: {
+    idempotencyKey: string
+}): Promise<DslNominationWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/iam/safeguarding-lead/nominations/${encodeURIComponent(nominationId)}/cancel`, undefined, {headers})
+            return await resp.json() as DslNominationWire
         }
 
         /**
@@ -319,6 +430,22 @@ export namespace iam {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/iam/invites`, JSON.stringify(body), {headers})
             return await resp.json() as StaffInviteWire
+        }
+
+        /**
+         * Decline: the person asked. Nothing is given; owners and admins are told so they can ask again.
+         */
+        public async declineSafeguardingLead(nominationId: string, params: {
+    idempotencyKey: string
+}): Promise<DslOfferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/safeguarding-lead/offer/${encodeURIComponent(nominationId)}/decline`, undefined, {headers})
+            return await resp.json() as DslOfferWire
         }
 
         /**
@@ -427,6 +554,43 @@ export namespace iam {
         }
 
         /**
+         * The caller's own latest offer in the active academy (open first), or null.
+         */
+        public async mySafeguardingLeadOffer(): Promise<{
+    offer: DslOfferWire | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/iam/safeguarding-lead/offer`)
+            return await resp.json() as {
+    offer: DslOfferWire | null
+}
+        }
+
+        /**
+         * Ask another active staff member to be the safeguarding lead. Nothing is given until they
+         * accept. Refused: the caller themself, a round trip, an open offer already in the academy, someone
+         * who is not active staff, someone who is already a lead, and any support session.
+         */
+        public async nominateSafeguardingLead(params: {
+    idempotencyKey: string
+    nomineeUserId: string
+}): Promise<DslNominationWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                nomineeUserId: params.nomineeUserId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/safeguarding-lead/nominations`, JSON.stringify(body), {headers})
+            return await resp.json() as DslNominationWire
+        }
+
+        /**
          * `GET /iam/invites/pending` — whether this browser holds an opened invite (the httpOnly cookie
          * from `exchange`), and its academy's public name. No sign-in; nothing about the invitee leaves.
          */
@@ -472,6 +636,17 @@ export namespace iam {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/iam/invites/${encodeURIComponent(inviteId)}/revoke`, undefined, {headers})
             return await resp.json() as StaffInviteWire
+        }
+
+        /**
+         * The drawer's answer: the academy's open offer, whether the caller may ask, and who may be asked
+         * now (active staff who are not the caller, not already a lead, and not upstream of the caller).
+         * Owners and admins (`iam.grants.view` on the root).
+         */
+        public async safeguardingLead(): Promise<SafeguardingLeadWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/iam/safeguarding-lead`)
+            return await resp.json() as SafeguardingLeadWire
         }
 
         /**

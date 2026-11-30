@@ -83,7 +83,7 @@ description = "test fixture lines of the lane branches (sites: widget and image 
 targetRules = ["generic-api-key"]
 regexTarget = "line"
 regexes = [
-  # services/platform/identity/__tests__/operator-sign-in.test.ts:245 (console-revamp): the test password, in no seed or environment
+  # services/platform/identity/src/modules/operator/__tests__/operator-sign-in.test.ts:245 (console-revamp): the test password, in no seed or environment
   '''^\s*const password = "Correct-horse-battery-7-staple";\s*$''',
   # apps/console/scripts/website-connect.test.mjs:43: the key prefix the connect screen shows
   '''^\s*keyPrefix: "pk_live_ae1_7Gq2",\s*$''',

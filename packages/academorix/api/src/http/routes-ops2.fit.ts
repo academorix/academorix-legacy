@@ -172,6 +172,13 @@ export const OPS2_ROUTE_SERVES = {
     fits<Serves<Wire<"assistant", "setConnectorStaffSwitch">, Out<"setConnectorStaffSwitch">>>(
       true,
     ),
+  outsideApprovals:
+    fits<Serves<Wire<"assistant", "outsideApprovals">, Out<"outsideApprovals">>>(true),
+  outsideApproval: fits<Serves<Wire<"assistant", "outsideApproval">, Out<"outsideApproval">>>(true),
+  approveOutsideApproval:
+    fits<Serves<Wire<"assistant", "approveOutsideApproval">, Out<"approveOutsideApproval">>>(true),
+  declineOutsideApproval:
+    fits<Serves<Wire<"assistant", "declineOutsideApproval">, Out<"declineOutsideApproval">>>(true),
   // A guide's steps are the wire's flat strings; the contract narrows them to the domain's
   // GuidePlan (route ids, step kinds), so the rest of each saved guide is checked here.
   savedGuides:

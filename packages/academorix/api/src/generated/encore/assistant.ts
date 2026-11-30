@@ -8,6 +8,7 @@
 
 import { makeRecord, StreamInOut, BaseClient, type CallParameters } from "./base";
 import type { agent } from "./agent";
+import type { approvals } from "./approvals";
 import type { connectors } from "./connectors";
 import type { src } from "./src";
 import type { stories } from "./stories";
@@ -1308,6 +1309,7 @@ export namespace assistant {
             this.aiHints = this.aiHints.bind(this)
             this.aiPermissions = this.aiPermissions.bind(this)
             this.approveMatchReport = this.approveMatchReport.bind(this)
+            this.approveOutsideApproval = this.approveOutsideApproval.bind(this)
             this.approveStoryDraft = this.approveStoryDraft.bind(this)
             this.assistantAvailability = this.assistantAvailability.bind(this)
             this.assistantChat = this.assistantChat.bind(this)
@@ -1327,6 +1329,7 @@ export namespace assistant {
             this.connectorStaffSwitch = this.connectorStaffSwitch.bind(this)
             this.createConnectorGrant = this.createConnectorGrant.bind(this)
             this.createStoryDraft = this.createStoryDraft.bind(this)
+            this.declineOutsideApproval = this.declineOutsideApproval.bind(this)
             this.deleteAssistantThread = this.deleteAssistantThread.bind(this)
             this.discardMatchReport = this.discardMatchReport.bind(this)
             this.discardStoryDraft = this.discardStoryDraft.bind(this)
@@ -1337,6 +1340,8 @@ export namespace assistant {
             this.mcp = this.mcp.bind(this)
             this.myAssistantJobs = this.myAssistantJobs.bind(this)
             this.operatorPlatformGuides = this.operatorPlatformGuides.bind(this)
+            this.outsideApproval = this.outsideApproval.bind(this)
+            this.outsideApprovals = this.outsideApprovals.bind(this)
             this.platformGuides = this.platformGuides.bind(this)
             this.publicHelp = this.publicHelp.bind(this)
             this.publicHelpStatus = this.publicHelpStatus.bind(this)
@@ -1472,6 +1477,16 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/match-reports/${encodeURIComponent(id)}/approve`, JSON.stringify(body), {headers})
             return await resp.json() as MatchReportWire
+        }
+
+        public async approveOutsideApproval(id: string, params: approvals.OutsideApprovalPressRequest): Promise<{
+    approval: approvals.OutsideApprovalWire
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/approvals/requests/${encodeURIComponent(id)}/approve`, JSON.stringify(params))
+            return await resp.json() as {
+    approval: approvals.OutsideApprovalWire
+}
         }
 
         public async approveStoryDraft(id: string, params: {
@@ -1763,6 +1778,16 @@ export namespace assistant {
             return await resp.json() as stories.StoryDraftWire
         }
 
+        public async declineOutsideApproval(id: string, params: approvals.OutsideApprovalDeclineRequest): Promise<{
+    approval: approvals.OutsideApprovalWire
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/approvals/requests/${encodeURIComponent(id)}/decline`, JSON.stringify(params))
+            return await resp.json() as {
+    approval: approvals.OutsideApprovalWire
+}
+        }
+
         /**
          * DELETE /assistant/threads/:id — the owner deletes their thread and its messages.
          */
@@ -1912,6 +1937,26 @@ export namespace assistant {
             return await resp.json() as {
     tours: walkthroughs.PlatformTourRecord[]
     canEdit: boolean
+}
+        }
+
+        public async outsideApproval(id: string): Promise<{
+    approval: approvals.OutsideApprovalWire
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/approvals/requests/${encodeURIComponent(id)}`)
+            return await resp.json() as {
+    approval: approvals.OutsideApprovalWire
+}
+        }
+
+        public async outsideApprovals(): Promise<{
+    approvals: approvals.OutsideApprovalWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/approvals/requests`)
+            return await resp.json() as {
+    approvals: approvals.OutsideApprovalWire[]
 }
         }
 

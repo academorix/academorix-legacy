@@ -8,6 +8,8 @@ import type {
   AiAssistantChannel,
   AiHints,
   CreateConnectorGrantInput,
+  OutsideApprovalDeclineInput,
+  OutsideApprovalPressInput,
   RecordAiChannelProviderInput,
   SetAiChannelConsentInput,
   SetAcademyAiFeaturesInput,
@@ -73,6 +75,9 @@ export const assistantKeys = {
   /** Outside assistants: the consent preview and the caller's Connected apps. */
   /** Every consent preview (any client), for a refresh after a grant. */
   connectorConsents: ["assistant", "connectors", "consent"] as const,
+  /** Writes outside assistants asked for, waiting on the caller (ACA-2723): the list and one card. */
+  outsideApprovals: ["assistant", "approvals", "outside"] as const,
+  outsideApproval: (id: string) => ["assistant", "approvals", "outside", id] as const,
   connectorConsent: (client: string) => ["assistant", "connectors", "consent", client] as const,
   connectorGrants: ["assistant", "connectors", "grants"] as const,
   /** Where AI data goes (ACA-2747): the academy admin's view. */
@@ -551,6 +556,65 @@ export function useRevokeConnectorGrant() {
   return useMutation({
     mutationFn: (id: string) => api.revokeConnectorGrant({ id }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: assistantKeys.connectorGrants }),
+  });
+}
+
+/**
+ * Writes an outside assistant asked for, still waiting on the caller (ACA-2723,
+ * `ai.approvals.outside`; not_found while off, permission_denied off a first-party session). Read
+ * again every 15 s while shown: a card lives ten minutes at most. Never kept once unused.
+ */
+export function useOutsideApprovals(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.outsideApprovals,
+    queryFn: () => api.outsideApprovals(),
+    enabled,
+    staleTime: 0,
+    gcTime: 0,
+    refetchInterval: 15_000,
+  });
+}
+
+/** One of the caller's own approvals in any state (the page the push opens); not_found otherwise. */
+export function useOutsideApproval(id: string | null, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.outsideApproval(id ?? ""),
+    queryFn: () => api.outsideApproval({ id: id ?? "" }),
+    enabled: enabled && !!id,
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+/**
+ * Approve exactly the card shown (its `previewHash`). No idempotency key on purpose: a second
+ * press answers the fixed words. A refusal (`failed_precondition`, or `step_up_required`) is the
+ * server's; the list and the card are read again whatever the answer.
+ */
+export function useApproveOutsideApproval() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: OutsideApprovalPressInput) => api.approveOutsideApproval(input),
+    onSettled: (_out, _err, input) => {
+      void qc.invalidateQueries({ queryKey: assistantKeys.outsideApprovals, exact: true });
+      void qc.invalidateQueries({ queryKey: assistantKeys.outsideApproval(input.id) });
+    },
+  });
+}
+
+/** Decline: the assistant's confirmation is dropped, so nothing it holds can run. */
+export function useDeclineOutsideApproval() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: OutsideApprovalDeclineInput) => api.declineOutsideApproval(input),
+    onSettled: (_out, _err, input) => {
+      void qc.invalidateQueries({ queryKey: assistantKeys.outsideApprovals, exact: true });
+      void qc.invalidateQueries({ queryKey: assistantKeys.outsideApproval(input.id) });
+    },
   });
 }
 

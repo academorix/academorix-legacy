@@ -617,6 +617,25 @@ export interface AssistantApi extends AiCreditsApi {
   /** Turn staff outside assistants on or off for the academy: its owner only; audited. */
   setConnectorStaffSwitch(input: SetConnectorStaffSwitchInput): Promise<ConnectorStaffSwitch>;
   /**
+   * Writes an outside assistant asked for and the person still has to approve (ACA-2723,
+   * `ai.approvals.outside`; not_found while off): the caller's own, still waiting, newest first.
+   * Read only from the person's own first-party session (permission_denied otherwise).
+   */
+  outsideApprovals(): Promise<{ approvals: readonly OutsideApproval[] }>;
+  /** One of the caller's own approvals in any state (opened from the push); not_found otherwise. */
+  outsideApproval(input: { id: string }): Promise<{ approval: OutsideApproval }>;
+  /**
+   * Approve exactly the card the person saw (`previewHash` of the read). Never from the session
+   * that asked. Every refusal answers the same fixed words (failed_precondition); where the
+   * academy's sign-in policy marks writes it may answer `step_up_required` (confirm it's you, then
+   * press again). No idempotency key on purpose: a second press answers the fixed words.
+   */
+  approveOutsideApproval(input: OutsideApprovalPressInput): Promise<{ approval: OutsideApproval }>;
+  /** Decline: the assistant's confirmation is dropped, so nothing it holds can run. */
+  declineOutsideApproval(
+    input: OutsideApprovalDeclineInput,
+  ): Promise<{ approval: OutsideApproval }>;
+  /**
    * The academy's saved AI guides for one app (`ai.guides`; not_found while off), each narrowed to
    * the caller by the server (steps they may not take are dropped; `stale` = anchors gone).
    */
@@ -857,6 +876,50 @@ export interface SetAiChannelConsentInput {
   idempotencyKey: string;
   channel: AiConsentChannel;
   on: boolean;
+}
+
+/** Where an approval press came from: the list or page (card) or the "waiting" push (push). */
+export type OutsideApprovalVia = "card" | "push";
+
+/** The server-built card of a write an outside assistant asked for (never written by the model). */
+export interface OutsideApprovalPreview {
+  title: string;
+  lines: readonly string[];
+  /** What the write charges, in integer minor units (show it with `formatMoney`); null = nothing. */
+  amount: Money | null;
+}
+
+/** A write an outside assistant asked for, waiting on (or decided by) the person (ACA-2723). */
+export interface OutsideApproval {
+  id: string;
+  /** The write the assistant asked for (book_session, cancel_booking, …). */
+  tool: string;
+  /** Where it was asked: mcp (an outside assistant). */
+  channel: string;
+  /** The outside app's name, as the person connected it. */
+  clientName: string | null;
+  /** The card; null once decided or expired. */
+  preview: OutsideApprovalPreview | null;
+  /** What the press sends back; null once decided or expired. */
+  previewHash: string | null;
+  state: "pending" | "approved" | "declined" | "expired";
+  /** The academy's sign-in policy may ask the person to confirm it's them at the press (a hint). */
+  needsStepUp: boolean;
+  createdAt: Iso;
+  expiresAt: Iso;
+  decidedAt: Iso | null;
+}
+
+export interface OutsideApprovalPressInput {
+  id: string;
+  /** The hash of the card the person saw (`previewHash` of the read). */
+  previewHash: string;
+  via?: OutsideApprovalVia;
+}
+
+export interface OutsideApprovalDeclineInput {
+  id: string;
+  via?: OutsideApprovalVia;
 }
 
 export interface CreateConnectorGrantInput {

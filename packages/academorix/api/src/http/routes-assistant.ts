@@ -404,6 +404,33 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     impl: (c) => (i) =>
       wire(c.enc.assistant.setConnectorStaffSwitch({ idempotencyKey: i.idempotencyKey, on: i.on })),
   },
+  outsideApprovals: {
+    service: "assistant",
+    endpoint: "GET /assistant/approvals/requests",
+    impl: (c) => () => wire(c.enc.assistant.outsideApprovals()),
+  },
+  outsideApproval: {
+    service: "assistant",
+    endpoint: "GET /assistant/approvals/requests/:id",
+    impl: (c) => (i) => wire(c.enc.assistant.outsideApproval(i.id)),
+  },
+  approveOutsideApproval: {
+    service: "assistant",
+    endpoint: "POST /assistant/approvals/requests/:id/approve",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.approveOutsideApproval(i.id, {
+          previewHash: i.previewHash,
+          ...(i.via !== undefined ? { via: i.via } : {}),
+        }),
+      ),
+  },
+  declineOutsideApproval: {
+    service: "assistant",
+    endpoint: "POST /assistant/approvals/requests/:id/decline",
+    impl: (c) => (i) =>
+      wire(c.enc.assistant.declineOutsideApproval(i.id, i.via !== undefined ? { via: i.via } : {})),
+  },
   savedGuides: {
     service: "assistant",
     endpoint: "GET /assistant/guides",

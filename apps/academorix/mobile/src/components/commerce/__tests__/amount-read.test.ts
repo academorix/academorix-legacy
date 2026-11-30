@@ -58,6 +58,7 @@ describe("the amount as read, before sending", () => {
 
 describe("the unit tests run in verify (F58)", () => {
   it("apps/academorix/mobile has a test script and the root verify runs turbo test", () => {
+    // The root verify runs `academorix verify` since the tools move (ACA-2841); its default steps end with the turbo run.
     const pkg = JSON.parse(
       readFileSync(resolve(__dirname, "..", "..", "..", "..", "package.json"), "utf8"),
     ) as {
@@ -70,6 +71,15 @@ describe("the unit tests run in verify (F58)", () => {
         "utf8",
       ),
     ) as { scripts: Record<string, string> };
-    expect(root.scripts.verify).toContain("turbo run lint typecheck test build");
+    expect(root.scripts.verify).toBe("pnpm academorix verify");
+    const verify = readFileSync(
+      resolve(
+        __dirname,
+        ...Array.from({ length: 7 }, () => ".."),
+        "packages/academorix/cli/src/core/commands/verify/default.command.mjs",
+      ),
+      "utf8",
+    );
+    expect(verify).toContain('argv: ["turbo", "run", "lint", "typecheck", "test", "build"]');
   });
 });

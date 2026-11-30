@@ -4,10 +4,10 @@
  "totals": {
   "services": 48,
   "sourceFiles": 2147,
-  "sourceLines": 444200,
-  "testFiles": 1263,
-  "testLines": 283261,
-  "endpoints": 2493
+  "sourceLines": 444547,
+  "testFiles": 1265,
+  "testLines": 284045,
+  "endpoints": 2494
  },
  "casts": {
   "services": {
@@ -203,17 +203,17 @@
   "can": 433,
   "coded": 4206,
   "defineEndpoint": 0,
-  "fromPublicId": 1739,
-  "guard": 2130,
+  "fromPublicId": 1740,
+  "guard": 2131,
   "idempotent": 653,
   "recordAudit": 568,
   "recordSystemAudit": 79,
   "requirePermission": 350,
   "tenantCaller": 1106,
-  "withTenant": 1776
+  "withTenant": 1780
  },
  "handlers": {
-  "endpoints": 2493,
+  "endpoints": 2494,
   "unmeasured": 2,
   "median": 32,
   "p90": 88,
@@ -231,8 +231,8 @@
    },
    {
     "key": "people.decideRegistration",
-    "lines": 327,
-    "source": "services/academy/people/crm/registrations.ts:716"
+    "lines": 314,
+    "source": "services/academy/people/crm/registrations.ts:717"
    },
    {
     "key": "competition.importPastMatches",
@@ -316,7 +316,7 @@
   },
   "migrations.test.ts": {
    "files": 44,
-   "lines": 2853,
+   "lines": 2860,
    "sharedLines": 641,
    "sharedShare": 28
   },
@@ -509,8 +509,8 @@
    }
   },
   "commerce": {
-   "sourceLines": 42097,
-   "testLines": 24544,
+   "sourceLines": 42100,
+   "testLines": 24858,
    "casts": {
     "asAny": 1,
     "asNever": 309,
@@ -1118,8 +1118,8 @@
    }
   },
   "people": {
-   "sourceLines": 20819,
-   "testLines": 11391,
+   "sourceLines": 21152,
+   "testLines": 11861,
    "casts": {
     "asAny": 1,
     "asNever": 419,
@@ -1130,20 +1130,20 @@
     "can": 74,
     "coded": 248,
     "defineEndpoint": 0,
-    "fromPublicId": 114,
-    "guard": 130,
+    "fromPublicId": 115,
+    "guard": 131,
     "idempotent": 63,
     "recordAudit": 56,
     "recordSystemAudit": 10,
     "requirePermission": 40,
     "tenantCaller": 111,
-    "withTenant": 163
+    "withTenant": 167
    },
    "handlers": {
-    "endpoints": 135,
+    "endpoints": 136,
     "median": 51,
     "p90": 104,
-    "max": 327
+    "max": 314
    }
   },
   "person-registry": {
@@ -1466,7 +1466,7 @@
    }
   },
   "support": {
-   "sourceLines": 12741,
+   "sourceLines": 12752,
    "testLines": 6679,
    "casts": {
     "asAny": 0,

@@ -149,11 +149,18 @@ export const OutputRow = defineEntity({
     destination: p.text().nullable(),
     publishedAt: ts().nullable(),
     publishedBy: publicIdRef("user").nullable(),
-    /** The community post made from it (public id), while it stands. */
+    /**
+     * The community post made from it (public id). Kept after a take-down removes the post, so the
+     * sweep can still ask whether that post is under review (requirement 6.6).
+     */
     communityPostId: p.text().nullable(),
     /** A closed word (`ShowcaseTakedownReason`). */
     takedownReason: p.text().nullable(),
     takenDownAt: ts().nullable(),
+    /** Held for a review (requirement 6.6): kept, hidden, with its objects, until it closes. */
+    reviewHeldAt: ts().nullable(),
+    /** When the last review hold was released; the 30-day window runs from here (CD-19). */
+    reviewClosedAt: ts().nullable(),
     createdAt: ts(),
     updatedAt: ts(),
     version: p.integer(),
@@ -185,7 +192,7 @@ export const HandoffRow = defineEntity({
     id: publicIdPk("showcaseHandoff"),
     ...tenantColumns(),
     outputId: publicIdRef("showcaseOutput"),
-    /** community_remove | files_hide */
+    /** community_remove | files_hide | files_hold | files_release */
     kind: p.text(),
     attempts: p.integer(),
     nextAt: ts(),

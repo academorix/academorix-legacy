@@ -1,5 +1,6 @@
 import {
   isShowcaseDestination,
+  showcaseOutputExpired,
   isShowcaseFormat,
   isShowcaseVideoFormat,
   showcaseAthleteRefusals,
@@ -13,7 +14,29 @@ import {
  * whether an output may be shown now, why a sweep takes an output down, and whether a chosen
  * community audience fits every picture's own. Callers pass what they read (the library's listed
  * file ids, the roster's facts, the posts that still stand).
+ *
+ * A take-down is final, so the sweep never acts on an answer it didn't get: every list another
+ * service answers up to a cap is asked in chunks under that cap (`inChunks`), and an athlete a
+ * capped roster leaves out is unknown, never "archived".
  */
+
+/** The most ids one call to files or community answers for (`libraryMediaShown`, posts standing). */
+export const SHOWCASE_ASK_MAX = 500;
+
+/**
+ * Ask for every id, in chunks of at most `size`, and merge the answers. A chunk that fails fails
+ * the whole ask (the caller turns that into "no answer"); nothing past a cap is ever read as gone.
+ */
+export async function inChunks<R>(
+  ids: readonly string[],
+  ask: (chunk: string[]) => Promise<readonly R[]>,
+  size = SHOWCASE_ASK_MAX,
+): Promise<R[]> {
+  const unique = [...new Set(ids)];
+  const out: R[] = [];
+  for (let i = 0; i < unique.length; i += size) out.push(...(await ask(unique.slice(i, i + size))));
+  return out;
+}
 
 /** What a rule reads of an output. */
 export interface OutputFacts {
@@ -34,6 +57,11 @@ export interface Carried {
 export interface RosterFacts {
   ok: boolean;
   facts: ReadonlyMap<string, ShowcaseAthleteFacts>;
+  /**
+   * The list people answered stopped at its cap: an athlete missing from it is not known to be
+   * gone (archived, erased), so the sweep takes nothing down for them on this answer.
+   */
+  capped?: boolean;
 }
 
 const isVideo = (format: string) => isShowcaseFormat(format) && isShowcaseVideoFormat(format);
@@ -83,6 +111,7 @@ export function takedownReason(
     for (const c of carried) {
       if (c.kind !== "athlete") continue;
       const f = roster.facts.get(c.refId);
+      if (!f && roster.capped) continue;
       if (!f || f.status !== "active") return "athlete_archived";
       if (showcaseAthleteRefusals(f, { video, destination }).length > 0) return "consent_withdrawn";
     }
@@ -90,6 +119,55 @@ export function takedownReason(
   if (o.state === "published" && o.communityPostId && standing && !standing.has(o.communityPostId))
     return "post_removed";
   return null;
+}
+
+/**
+ * Is this queued or rendering job to be taken down (requirement 6.2)? A picture the library no
+ * longer lists, or an athlete whose consent is gone. With no roster answer, or an athlete a capped
+ * roster leaves out, the athlete part takes nothing down (a take-down is final).
+ */
+export function jobTakenDown(
+  job: { format: string; fileIds: readonly string[]; athleteIds: readonly string[] },
+  listed: ReadonlySet<string>,
+  roster: RosterFacts,
+): boolean {
+  if (!job.fileIds.every((id) => listed.has(id))) return true;
+  if (!roster.ok) return false;
+  const video = isVideo(job.format);
+  return job.athleteIds.some((a) => {
+    const f = roster.facts.get(a);
+    if (!f && roster.capped) return false;
+    return showcaseAthleteRefusals(f, { video, destination: "community" }).length > 0;
+  });
+}
+
+/**
+ * The review hold a taken-down output needs now (requirement 6.6, spec 055 CD-19): held while the
+ * community post made from it is under an open report, a child-safety hold or an escalation to the
+ * safeguarding lead; released when that closes. `null` when nothing changes.
+ */
+export function reviewHoldChange(held: boolean, underReview: boolean): "hold" | "release" | null {
+  if (underReview && !held) return "hold";
+  if (!underReview && held) return "release";
+  return null;
+}
+
+/**
+ * Is a taken-down output's row due for deletion (requirement 9.1)? Never while it is held for a
+ * review; once the review closes, 30 days from the close (closing starts the window, CD-19),
+ * otherwise 30 days from the take-down.
+ */
+export function takenDownExpired(
+  o: {
+    takenDownAt: Date | null | undefined;
+    reviewHeldAt: Date | null | undefined;
+    reviewClosedAt: Date | null | undefined;
+  },
+  now: Date,
+): boolean {
+  if (o.reviewHeldAt) return false;
+  const from = o.reviewClosedAt ?? o.takenDownAt;
+  return from !== null && from !== undefined && showcaseOutputExpired(from, now);
 }
 
 /**

@@ -12,11 +12,18 @@ import type { AuthData } from "../../lib/auth-data";
  *
  * A failed read answers `ok: false`: every athlete is then unknown, so every check that needs
  * them refuses (fail closed). The take-down sweep skips a run on `ok: false` instead (a take-down
- * is final, so it never acts on an answer it didn't get).
+ * is final, so it never acts on an answer it didn't get). People answers at most
+ * `PEOPLE_ATHLETE_FACTS_CAP` athletes: a list that reaches it is `capped`, and an athlete missing
+ * from it is unknown (still refused by every check, never taken down as archived).
  */
+
+/** people.athleteFacts answers at most this many athletes (services/academy/people/internal.ts). */
+export const PEOPLE_ATHLETE_FACTS_CAP = 5000;
 
 export interface Roster {
   ok: boolean;
+  /** The list stopped at people's cap: someone missing from it is not known to be gone. */
+  capped: boolean;
   facts: Map<string, ShowcaseAthleteFacts>;
   /** athlete id → the node the athlete belongs to (a goal photo's audience). */
   nodes: Map<string, string>;
@@ -54,6 +61,7 @@ export async function readRoster(as?: { authData: AuthData }): Promise<Roster> {
     }
     return {
       ok: true,
+      capped: athletes.length >= PEOPLE_ATHLETE_FACTS_CAP,
       facts,
       nodes,
       people: athletes.map((x) => ({
@@ -66,6 +74,6 @@ export async function readRoster(as?: { authData: AuthData }): Promise<Roster> {
     warn("showcase: the roster could not be read; every athlete counts as unknown", {
       error: e instanceof Error ? e.name : "unknown",
     });
-    return { ok: false, facts: new Map(), nodes: new Map(), people: [] };
+    return { ok: false, capped: false, facts: new Map(), nodes: new Map(), people: [] };
   }
 }

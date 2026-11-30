@@ -9,7 +9,7 @@ ADR 0073 the placement and the renderer. This file says how the build keeps each
 | --- | --- | --- |
 | Rules | `packages/academorix/domain/src/showcase.ts` | formats, kinds, layouts, the per-destination consent check, the name check, job states, output naming, download, retention, allowance |
 | Service | `services/comms/showcase` | pieces, pictures, render queue, worker, still renderer, outputs, publish, download, take-down, retention, erasure |
-| Files | `services/platform/files` | purpose `showcase_output` (private, signed only through Showcase); `showcaseLibrary`, `libraryMediaShown`, `libraryMediaContent`, `takeDownShowcaseOutputs`, `copyShowcaseOutput` |
+| Files | `services/platform/files` | purpose `showcase_output` (private, signed only through Showcase); `showcaseLibrary`, `libraryMediaShown`, `libraryMediaContent`, `takeDownShowcaseOutputs`, `holdShowcaseOutputs`, `copyShowcaseOutput` |
 | Community | `services/comms/community/showcase-bridge.ts` | a photo's tags and audience, removing a post made from an output, which posts still stand |
 | Development | `services/coaching/development/media-library.ts` | the athlete a goal photo belongs to |
 | API | `packages/academorix/api` `showcase.ts`, `http/routes-showcase.ts`, `react/showcase.tsx` | the contract, the routes, the hooks |
@@ -29,7 +29,7 @@ All tables are tenant-owned, RLS ENABLE + FORCE (migration 1). No byte, URL or n
 - `outputs`: one per file (a photo set: one per slide); file id, state (`ready` · `published` · `taken_down`),
   athlete count, destination, the community post id, the take-down reason.
 - `showcase_output_sources`: every picture and every athlete an output carries; the take-down reads it.
-- `handoffs`: what a take-down still owes (files hide, community removal), retried every 15 minutes.
+- `handoffs`: what a take-down still owes (files hide, community removal, a review hold or its release), retried every 15 minutes.
 
 Database functions (bypass on for one statement, ids only): `showcase_claim_job(per_tenant)`,
 `showcase_tenants()`, `showcase_tenants_of_user(uid)`.
@@ -87,6 +87,19 @@ every copy (`takeDownShowcaseOutputs`, objects deleted after `files.media.takedo
 post through its removal path. A failed hand-off is retried every 15 minutes. Owners and admins get the fixed
 sentence; the audit records the reason code and ids. A sweep that can't read the library acts on nothing that run.
 
+Nothing past a cap is read as gone: files and community answer at most 500 ids a call, so every list (library items,
+posts standing, posts under review) is asked in chunks of 500 and one failed chunk fails the run; people answers at
+most 5,000 athletes, so an athlete missing from a list that reached the cap is unknown, never `athlete_archived`.
+
+Review hold (requirement 6.6, spec 055 CD-19): the sweep asks community which posts made from taken-down outputs are
+under review (`showcasePostsUnderReview`: an open report, a child-safety hold, an escalation to the safeguarding lead
+no decision has closed; removed or not). Such an output is held: `review_held_at` is set (retention never deletes the
+row) and the `files_hold` hand-off has files keep the objects of its file and every copy out of the `media_takedown`
+cleanup (`holdShowcaseOutputs`). When the review closes, `files_release` lets them go `files.media.takedownDays` from
+the close and the row goes 30 days after it. Community not answering changes no hold and deletes no row that run. The
+post id stays on the output after the post's removal for this. A safeguarding case reaches an output through the post
+it was escalated from; an output never published has no post, report or case that can point at it.
+
 ## Permissions, flag, audit, notices, retention
 
 - `showcase.edit` (owners and admins through `*`; a marketing role if the academy makes one) and restricted
@@ -96,7 +109,8 @@ sentence; the audit records the reason code and ids. A sweep that can't read the
 - Audit: `showcase_piece.*`, `showcase_render.*`, `showcase_output.published|downloaded|taken_down` with ids,
   formats, destinations, reason codes and counts only.
 - Notices (staff category, fixed sentences, ids only): render ready, render failed, piece taken down.
-- Retention (daily): unpublished outputs 30 days, taken-down output rows 30 days after, drafts 180 days untouched.
+- Retention (daily): unpublished outputs 30 days, taken-down output rows 30 days after (never while held for a
+  review; 30 days after the review closes), drafts 180 days untouched.
 - Erasure: tenant erasure deletes every table; member erasure clears who made, changed, queued or published.
 
 ## Console (requirement 8)

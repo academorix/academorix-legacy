@@ -84,6 +84,8 @@ export const FIELD_CLASSES = defineFieldClasses({
     communityPostId: "internal",
     takedownReason: "internal",
     takenDownAt: "internal",
+    reviewHeldAt: "internal",
+    reviewClosedAt: "internal",
     createdAt: "internal",
     updatedAt: "internal",
     version: "internal",

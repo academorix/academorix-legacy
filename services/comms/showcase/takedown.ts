@@ -1,10 +1,5 @@
 import { newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
-import {
-  isShowcaseFormat,
-  isShowcaseVideoFormat,
-  showcaseAthleteRefusals,
-  type ShowcaseTakedownReason,
-} from "@academorix/domain";
+import type { ShowcaseTakedownReason } from "@academorix/domain";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
@@ -23,15 +18,17 @@ import {
 import { pid } from "./ids";
 import {
   hideOutputFiles,
+  holdOutputFiles,
   listedItems,
   notify,
+  postsUnderReview,
   publishers,
   removeCommunityPost,
   standingPosts,
 } from "./media";
 import { getOrm } from "./orm";
 import { readRoster } from "./roster";
-import { takedownReason } from "./rules";
+import { jobTakenDown, reviewHoldChange, takedownReason } from "./rules";
 
 /*
  * Take-down reaches every rendered output (spec 059 requirement 6), within 5 minutes:
@@ -51,7 +48,16 @@ import { takedownReason } from "./rules";
  * Driven by `safety.consent-changed` and `people.athlete-updated` at once, and by a sweep every 5
  * minutes for everything else (a library take-down, a lost event). A sweep that can't read the
  * library acts on nothing that run (a take-down is final, so it never acts on an answer it didn't
- * get); reads keep failing closed meanwhile. A failed hand-off is retried every 15 minutes.
+ * get); reads keep failing closed meanwhile. Every list is asked in chunks under the other
+ * service's cap, and an athlete a capped roster leaves out is unknown, not archived: nothing past
+ * a cap is ever read as gone. A failed hand-off is retried every 15 minutes.
+ *
+ * Review hold (requirement 6.6, spec 055 CD-19): a taken-down output whose community post is under
+ * an open report, a child-safety hold or an escalation to the safeguarding lead is kept, hidden —
+ * its row here (retention skips it) and its objects in files with every copy made from them
+ * (`files_hold`) — until the review closes; the release (`files_release`) starts the 30-day window
+ * again from the close. A safeguarding case reaches an output through that post: an output never
+ * published has no route by which a case or a review can point at it.
  */
 
 export interface SweepResult {
@@ -63,6 +69,12 @@ export interface SweepResult {
 const HANDOFF_RETRY_MS = 15 * 60_000;
 
 export async function sweepTenant(tenantId: string): Promise<SweepResult> {
+  const out = await takeDownTenant(tenantId);
+  await reviewHolds(tenantId);
+  return out;
+}
+
+async function takeDownTenant(tenantId: string): Promise<SweepResult> {
   const orm = await getOrm();
   const as = { authData: systemAuth(tenantId) };
   const t = { tenantID: tenantId };
@@ -98,16 +110,17 @@ export async function sweepTenant(tenantId: string): Promise<SweepResult> {
     const r = takedownReason(o, mine, listed, roster, standing);
     if (r) down.set(o.id, r);
   }
-  const jobsDown = state.jobs.filter((j) => {
-    if (!j.spec.sources.every((s) => listed.has(s.fileId))) return true;
-    if (!roster.ok) return false;
-    const video = isShowcaseFormat(j.format) && isShowcaseVideoFormat(j.format);
-    return j.spec.athleteIds.some(
-      (a) =>
-        showcaseAthleteRefusals(roster.facts.get(a), { video, destination: "community" }).length >
-        0,
-    );
-  });
+  const jobsDown = state.jobs.filter((j) =>
+    jobTakenDown(
+      {
+        format: j.format,
+        fileIds: j.spec.sources.map((s) => s.fileId),
+        athleteIds: j.spec.athleteIds,
+      },
+      listed,
+      roster,
+    ),
+  );
   const picturesDown = state.pictures.filter((p) => !listed.has(p.fileId));
   if (down.size === 0 && jobsDown.length === 0 && picturesDown.length === 0) return out;
 
@@ -193,13 +206,87 @@ export async function sweepTenant(tenantId: string): Promise<SweepResult> {
   return out;
 }
 
-/** Run the hand-offs due for one academy. A failure waits 15 minutes and is tried again. */
+/**
+ * Hold or release taken-down outputs whose community post's review opened or closed
+ * (requirement 6.6). Community not answering changes nothing this run (no hold is dropped on an
+ * answer it didn't get); the next sweep asks again. Returns how many outputs changed.
+ */
+export async function reviewHolds(tenantId: string): Promise<number> {
+  const orm = await getOrm();
+  const as = { authData: systemAuth(tenantId) };
+  const t = { tenantID: tenantId };
+  const outputs = await withTenant(orm, t, (em) =>
+    em.find(OutputRow, { state: "taken_down", communityPostId: { $ne: null } }),
+  );
+  if (outputs.length === 0) return 0;
+  const review = await postsUnderReview(
+    outputs.map((o) => o.communityPostId ?? ""),
+    as,
+  );
+  if (!review) return 0;
+  const changes = new Map<string, "hold" | "release">();
+  for (const o of outputs) {
+    const c = reviewHoldChange(!!o.reviewHeldAt, review.has(o.communityPostId ?? ""));
+    if (c) changes.set(o.id, c);
+  }
+  if (changes.size === 0) return 0;
+  const now = new Date();
+  const changed = await withTenant(orm, t, async (em) => {
+    const rows = await em.find(OutputRow, {
+      id: { $in: [...changes.keys()].map((id) => pid("showcaseOutput", id)) },
+      state: "taken_down",
+    });
+    let n = 0;
+    for (const o of rows) {
+      const c = changes.get(o.id);
+      if (!c || reviewHoldChange(!!o.reviewHeldAt, c === "hold") !== c) continue;
+      const kind = c === "hold" ? "files_hold" : "files_release";
+      const opposite = c === "hold" ? "files_release" : "files_hold";
+      // A hand-off of the other kind still waiting is superseded by this one.
+      const stale = await em.find(HandoffRow, { outputId: o.id, kind: opposite, doneAt: null });
+      for (const h of stale) h.doneAt = now;
+      if (c === "hold") o.reviewHeldAt = now;
+      else {
+        o.reviewHeldAt = null;
+        o.reviewClosedAt = now;
+      }
+      o.updatedAt = now;
+      o.version += 1;
+      const open = await em.findOne(HandoffRow, { outputId: o.id, kind, doneAt: null });
+      if (!open)
+        em.create(HandoffRow, {
+          id: newPublicId("showcaseHandoff"),
+          tenantId: pid("tenant", tenantId),
+          outputId: o.id,
+          kind,
+          attempts: 0,
+          nextAt: now,
+          doneAt: null,
+          createdAt: now,
+        });
+      n += 1;
+    }
+    await em.flush();
+    return n;
+  });
+  if (changed > 0) await runHandoffs(tenantId);
+  return changed;
+}
+
+/**
+ * Run the hand-offs due for one academy, oldest first (a hold lands after the hide it follows).
+ * A failure waits 15 minutes and is tried again.
+ */
 export async function runHandoffs(tenantId: string): Promise<{ done: number; waiting: number }> {
   const orm = await getOrm();
   const as = { authData: systemAuth(tenantId) };
   const t = { tenantID: tenantId };
   const due = await withTenant(orm, t, (em) =>
-    em.find(HandoffRow, { doneAt: null, nextAt: { $lte: new Date() } }, { limit: 200 }),
+    em.find(
+      HandoffRow,
+      { doneAt: null, nextAt: { $lte: new Date() } },
+      { limit: 200, orderBy: { createdAt: "asc" } },
+    ),
   );
   let done = 0;
   let waiting = 0;
@@ -209,6 +296,8 @@ export async function runHandoffs(tenantId: string): Promise<{ done: number; wai
     try {
       if (h.kind === "files_hide")
         await hideOutputFiles([h.outputId], output?.takedownReason ?? "source_taken_down", as);
+      else if (h.kind === "files_hold" || h.kind === "files_release")
+        await holdOutputFiles([h.outputId], h.kind === "files_hold", as);
       else if (output?.communityPostId)
         await removeCommunityPost(output.communityPostId, output.publishedBy ?? null, as);
     } catch (e) {
@@ -220,15 +309,11 @@ export async function runHandoffs(tenantId: string): Promise<{ done: number; wai
     }
     await withTenant(orm, t, async (em) => {
       const row = await em.findOne(HandoffRow, { id: h.id });
-      if (!row) return;
+      if (!row || row.doneAt) return;
       const now = new Date();
-      if (ok) {
-        row.doneAt = now;
-        if (row.kind === "community_remove") {
-          const o = await em.findOne(OutputRow, { id: row.outputId });
-          if (o) o.communityPostId = null;
-        }
-      } else {
+      // The post id stays on the output after its removal: the review hold asks about it.
+      if (ok) row.doneAt = now;
+      else {
         row.attempts += 1;
         row.nextAt = new Date(now.getTime() + HANDOFF_RETRY_MS);
       }

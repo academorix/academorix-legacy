@@ -34,6 +34,11 @@ recommendations the lead or owner may change later as a setting or a small chang
   one `MediaPicker`. SC-2 v1 reads the three library purposes only: the academy crest and the
   stylised figure are not offered as pictures yet (the brand's type and volt draw the frame).
 - `docs/policies/dpia-showcase-addendum.md`: the draft for the owner's signature (SC-9).
+- Requirement 6.6's review hold (SC-13, spec 055 CD-19), after the ACA-2483 verification: a taken-down output
+  whose community post is under an open report, a child-safety hold or an escalation is kept, hidden, with its
+  objects in files (`holdShowcaseOutputs`) until the review closes; closing starts the 30-day window. Lists asked
+  of files and community go in chunks under their 500 cap, and an athlete missing from people's capped list is
+  unknown, so no take-down acts on an answer cut at a cap.
 
 ## What waits
 

@@ -225,7 +225,7 @@ export const outputWire = (o: OutputEntity, url: string | null): OutputWire => (
   downloadable: o.state !== "taken_down" && o.athleteCount === 0 && o.noAthletesConfirmed,
   destination: o.destination ?? null,
   publishedAt: iso(o.publishedAt),
-  communityPostId: o.communityPostId ?? null,
+  communityPostId: o.state === "taken_down" ? null : (o.communityPostId ?? null),
   takedownReason: o.takedownReason ?? null,
   takenDownAt: iso(o.takenDownAt),
   createdAt: o.createdAt.toISOString(),

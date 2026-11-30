@@ -1,11 +1,22 @@
 import type { ShowcaseAthleteFacts } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { audienceFits, outputShowable, takedownReason, type OutputFacts } from "./rules";
+import {
+  audienceFits,
+  inChunks,
+  jobTakenDown,
+  outputShowable,
+  reviewHoldChange,
+  SHOWCASE_ASK_MAX,
+  takedownReason,
+  takenDownExpired,
+  type OutputFacts,
+} from "./rules";
 
 /*
  * Showcase's service rules: an output is shown only while every picture is listed and everyone in
- * it still consents; the sweep's reasons; the audience never wider than a picture's own.
+ * it still consents; the sweep's reasons, never from an answer cut at another service's cap; the
+ * review hold; the audience never wider than a picture's own.
  */
 
 const yes: ShowcaseAthleteFacts = {
@@ -115,5 +126,128 @@ describe("audienceFits", () => {
   it("refuses a wider audience", () => {
     expect(audienceFits("acad.branch1", audiences)).toBe(false);
     expect(audienceFits("acad", audiences)).toBe(false);
+  });
+});
+
+/** A stand-in for files' `libraryMediaShown`: lists every id it is asked for, but reads at most 500. */
+const cappedLibrary = (calls: number[]) => async (chunk: string[]) => {
+  calls.push(chunk.length);
+  return chunk.slice(0, 500).map((fileId) => ({ fileId }));
+};
+
+describe("inChunks (more than 500 files)", () => {
+  const ids = Array.from({ length: 1234 }, (_, i) => `fil_${i}`);
+
+  it("asks under the cap and reads every id back, so none past 500 counts as unlisted", async () => {
+    const calls: number[] = [];
+    const items = await inChunks(ids, cappedLibrary(calls));
+    expect(calls).toEqual([500, 500, 234]);
+    expect(calls.every((n) => n <= SHOWCASE_ASK_MAX)).toBe(true);
+    const listedAll = new Set(items.map((i) => i.fileId));
+    expect(listedAll.size).toBe(1234);
+    const late = [
+      { kind: "file", refId: "fil_1200" },
+      { kind: "athlete", refId: "ath_1" },
+    ];
+    expect(takedownReason(out, late, listedAll, roster({ ath_1: yes }), null)).toBe(null);
+    expect(
+      jobTakenDown(
+        { format: "collage", fileIds: ["fil_0", "fil_777", "fil_1233"], athleteIds: ["ath_1"] },
+        listedAll,
+        roster({ ath_1: yes }),
+      ),
+    ).toBe(false);
+  });
+
+  it("asks each id once", async () => {
+    const calls: number[] = [];
+    await inChunks([...ids, ...ids], cappedLibrary(calls));
+    expect(calls.reduce((a, b) => a + b, 0)).toBe(1234);
+  });
+
+  it("fails the whole ask when one chunk fails (the sweep then acts on nothing)", async () => {
+    let n = 0;
+    await expect(
+      inChunks(ids, async (chunk) => {
+        n += 1;
+        if (n === 2) throw new Error("unavailable");
+        return chunk;
+      }),
+    ).rejects.toThrow("unavailable");
+  });
+
+  it("asks nothing for no ids", async () => {
+    const calls: number[] = [];
+    expect(await inChunks([], cappedLibrary(calls))).toEqual([]);
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("a roster cut at people's cap", () => {
+  const capped = { ...roster({}), capped: true };
+
+  it("takes nothing down for an athlete the capped list leaves out", () => {
+    expect(takedownReason(out, carried, listed, capped, null)).toBe(null);
+    expect(
+      jobTakenDown(
+        { format: "collage", fileIds: ["fil_a"], athleteIds: ["ath_1"] },
+        listed,
+        capped,
+      ),
+    ).toBe(false);
+  });
+
+  it("still acts on an athlete it does list", () => {
+    const some = { ...roster({ ath_1: { ...yes, status: "archived" } }), capped: true };
+    expect(takedownReason(out, carried, listed, some, null)).toBe("athlete_archived");
+  });
+
+  it("still takes a job down for a picture no longer listed", () => {
+    expect(
+      jobTakenDown({ format: "collage", fileIds: ["fil_x"], athleteIds: [] }, listed, capped),
+    ).toBe(true);
+  });
+
+  it("an uncapped roster missing the athlete still means archived or erased", () => {
+    expect(takedownReason(out, carried, listed, roster({}), null)).toBe("athlete_archived");
+    expect(
+      jobTakenDown(
+        { format: "collage", fileIds: ["fil_a"], athleteIds: ["ath_1"] },
+        listed,
+        roster({}),
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("review hold (requirement 6.6)", () => {
+  it("holds when a review opens and releases when it closes", () => {
+    expect(reviewHoldChange(false, true)).toBe("hold");
+    expect(reviewHoldChange(true, false)).toBe("release");
+    expect(reviewHoldChange(true, true)).toBe(null);
+    expect(reviewHoldChange(false, false)).toBe(null);
+  });
+
+  const day = 86_400_000;
+  const takenDownAt = new Date("2026-10-01T00:00:00Z");
+
+  it("never deletes a held output's row", () => {
+    const now = new Date(takenDownAt.getTime() + 400 * day);
+    expect(
+      takenDownExpired({ takenDownAt, reviewHeldAt: takenDownAt, reviewClosedAt: null }, now),
+    ).toBe(false);
+  });
+
+  it("runs the 30 days from the close once released", () => {
+    const reviewClosedAt = new Date(takenDownAt.getTime() + 60 * day);
+    const o = { takenDownAt, reviewHeldAt: null, reviewClosedAt };
+    expect(takenDownExpired(o, new Date(reviewClosedAt.getTime() + 29 * day))).toBe(false);
+    expect(takenDownExpired(o, new Date(reviewClosedAt.getTime() + 30 * day))).toBe(true);
+  });
+
+  it("runs the 30 days from the take-down when never held", () => {
+    const o = { takenDownAt, reviewHeldAt: null, reviewClosedAt: null };
+    expect(takenDownExpired(o, new Date(takenDownAt.getTime() + 29 * day))).toBe(false);
+    expect(takenDownExpired(o, new Date(takenDownAt.getTime() + 30 * day))).toBe(true);
   });
 });

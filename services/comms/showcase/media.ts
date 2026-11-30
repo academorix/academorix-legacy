@@ -3,6 +3,7 @@ import { warn } from "encore.dev/log";
 import { community, development, files, iam, notifications } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { inChunks } from "./rules";
 
 /*
  * Every call Showcase makes to another service, in one place. No bytes are kept here and no URL
@@ -11,10 +12,15 @@ import type { AuthData } from "../../lib/auth-data";
  *
  *   files        the library as Showcase may read it (`showcase.edit`, no `media.manage`), which
  *                items are still listed (consent and take-down), a derived copy's bytes for the
- *                worker, storing and signing outputs, hiding outputs (a take-down), and the
+ *                worker, storing and signing outputs, hiding outputs (a take-down), holding a
+ *                hidden output's objects past their window while a review is open, and the
  *                community copy of an output
  *   community    the athletes a community photo is tagged with and its post's audience, the post
- *                made from an output (its own gates), its removal on a take-down, whether it stands
+ *                made from an output (its own gates), its removal on a take-down, whether it
+ *                stands, and whether it is under review (spec 055 CD-19)
+ *
+ * Files and community answer at most 500 ids a call: every list here is asked in chunks under
+ * that (`inChunks`), so an id past the cap is never read as "not listed" or "not standing".
  *   development  the athlete a goal check-in photo belongs to
  *   iam, notifications   who is told, and the fixed sentences
  */
@@ -40,7 +46,10 @@ export async function listedItems(
 ): Promise<Map<string, ListedItem> | null> {
   if (fileIds.length === 0) return new Map();
   try {
-    const { items } = await files.libraryMediaShown({ fileIds: [...new Set(fileIds)] }, as);
+    const items = await inChunks(fileIds, async (chunk) => {
+      const r = await files.libraryMediaShown({ fileIds: chunk }, as);
+      return r.items;
+    });
     return new Map(items.map((i) => [i.fileId, i]));
   } catch (e) {
     warn("showcase: the media library check failed", { error: errName(e) });
@@ -153,6 +162,16 @@ export async function hideOutputFiles(outputIds: readonly string[], reason: stri
   await files.takeDownShowcaseOutputs({ outputIds: [...outputIds], reason }, as);
 }
 
+/**
+ * Hold (or release) the objects of taken-down outputs and every copy made from them while a review
+ * is open (requirement 6.6): files keeps them past `files.media.takedownDays` until released, and
+ * a release starts the window again from the close (spec 055 CD-19).
+ */
+export async function holdOutputFiles(outputIds: readonly string[], held: boolean, as: As) {
+  if (outputIds.length === 0) return;
+  await files.holdShowcaseOutputs({ outputIds: [...outputIds], held }, as);
+}
+
 /** The community copy of an output, uploaded as the caller, remembering its source. */
 export async function copyForCommunity(fileId: string, outputId: string): Promise<string> {
   const r = await files.copyShowcaseOutput({ fileId, outputId });
@@ -192,10 +211,35 @@ export async function standingPosts(
 ): Promise<Set<string> | null> {
   if (postIds.length === 0) return new Set();
   try {
-    const r = await community.showcasePostsStanding({ postIds: [...postIds] }, as);
-    return new Set(r.postIds);
+    const ids = await inChunks(postIds, async (chunk) => {
+      const r = await community.showcasePostsStanding({ postIds: chunk }, as);
+      return r.postIds;
+    });
+    return new Set(ids);
   } catch (e) {
     warn("showcase: the community post check failed", { error: errName(e) });
+    return null;
+  }
+}
+
+/**
+ * Which of these community posts are under review now (an open report, a child-safety hold or an
+ * escalation no decision has closed), removed or not. A failed call answers `null`: no hold is
+ * changed and no row is deleted on that answer.
+ */
+export async function postsUnderReview(
+  postIds: readonly string[],
+  as: As,
+): Promise<Set<string> | null> {
+  if (postIds.length === 0) return new Set();
+  try {
+    const ids = await inChunks(postIds, async (chunk) => {
+      const r = await community.showcasePostsUnderReview({ postIds: chunk }, as);
+      return r.postIds;
+    });
+    return new Set(ids);
+  } catch (e) {
+    warn("showcase: the community review check failed", { error: errName(e) });
     return null;
   }
 }

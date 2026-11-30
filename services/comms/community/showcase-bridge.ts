@@ -21,6 +21,12 @@ import { reviewOf, underReview } from "./review";
  *                          removal path (requirement 6.4), kept for retention like any removal
  *   showcasePostsStanding  which posts made from Showcase outputs still stand: a post removed,
  *                          held, reported or escalated takes the output down (requirement 6.3)
+ *   showcasePostsUnderReview  which of those posts are under review (an open report, a
+ *                          child-safety hold, an escalation no decision closed), removed or not:
+ *                          the output taken down with it is kept, hidden, with its objects, until
+ *                          the review closes (requirement 6.6, CD-19)
+ *
+ * Each answers at most 500 ids a call; Showcase asks in chunks under that.
  */
 
 const MAX = 500;
@@ -116,6 +122,38 @@ export const showcasePostsStanding = api(
           standing.push(p.id);
         }
         return { postIds: standing };
+      });
+    }),
+);
+
+/**
+ * The posts among `postIds` under review now, removed or not (requirement 6.6). Ids only back.
+ *
+ * @param req.postIds - community post ids (`cpo_…`); at most 500 are read.
+ * @returns the ids of those under an open report, a child-safety hold or an open escalation.
+ */
+export const showcasePostsUnderReview = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/community/showcase-posts/under-review",
+  },
+  async (req: { postIds: string[] }): Promise<{ postIds: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.postIds.slice(0, MAX).map(postIdOf))].filter(
+        (x): x is NonNullable<typeof x> => x !== null,
+      );
+      if (ids.length === 0) return { postIds: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const posts = await em.find(PostRow, { id: { $in: ids } });
+        const held: string[] = [];
+        for (const p of posts) {
+          const review = await reviewOf(em, "post", fromPublicId("communityPost", p.id));
+          if (underReview(review, p.holdReason ?? null)) held.push(p.id);
+        }
+        return { postIds: held };
       });
     }),
 );

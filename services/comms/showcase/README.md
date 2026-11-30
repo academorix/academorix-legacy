@@ -13,8 +13,8 @@ picture is taken down or a consent changes.
 | `checks.ts` | the check of a piece at each moment (consent, names, pictures, destinations) |
 | `renderer.ts` | the renderer seam and the still renderer (sharp) |
 | `worker.ts` | the worker: claim, check again, render, store, settle |
-| `takedown.ts` | the take-down: events, the 5-minute sweep, hand-offs |
-| `retention.ts` | drafts, unpublished and taken-down outputs |
+| `takedown.ts` | the take-down: events, the 5-minute sweep, hand-offs, the review hold |
+| `retention.ts` | drafts, unpublished and taken-down outputs (never a held one) |
 | `roster.ts`, `media.ts` | the live reads of people, safety, files, community, development |
 
 Behind the `showcase` module flag: off in production until the video renderer is wired (SC-1)

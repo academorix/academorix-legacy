@@ -617,6 +617,19 @@ export const ID_PREFIX = {
   workforceTaskTemplate: "wtt",
   /** Import: one run of an import that wrote rows, so it can be undone (the ids it created, by table). */
   importBatch: "imb",
+  // --- Showcase: the academy's studio (services/comms/showcase; module flag `showcase`) ---
+  /** Showcase: one Piece (a layered design: pictures, words, formats, destinations). */
+  showcasePiece: "shp",
+  /** Showcase: one picture a Piece uses (a media library item, by id). */
+  showcaseSource: "shs",
+  /** Showcase: one render job (one format of one Piece, in one language). */
+  showcaseJob: "shj",
+  /** Showcase: one rendered output (a `showcase_output` file). */
+  showcaseOutput: "sho",
+  /** Showcase: one picture or athlete an output carries (`showcase_output_sources`). */
+  showcaseOutputSource: "sos",
+  /** Showcase: one hand-off still owed after a take-down (community removal, files hide). */
+  showcaseHandoff: "shh",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

@@ -127,9 +127,10 @@ const STAGING_ONLY = new Set([
  * The modules off by default in production. The owner's ruling of 28 Nov 2026 ("all on now",
  * FIG-88) changes this expected set: the seventeen modules D2 (ACA-2011, 21 Nov 2026) cut for the
  * Oryx pilot are on again, and only community, globalIds, wearables and workforce stay off, with
- * mediaday (AI portraits of children: waits for its privacy assessment).
+ * mediaday (AI portraits of children: waits for its privacy assessment) and showcase (new pictures
+ * of children: waits for its video renderer and DPIA addendum, spec 059).
  */
-const PILOT_OFF_SET = ["community", "globalIds", "mediaday", "wearables", "workforce"];
+const PILOT_OFF_SET = ["community", "globalIds", "mediaday", "showcase", "wearables", "workforce"];
 /** The seventeen modules the owner switched on on 28 Nov 2026 ("all on now", FIG-88). */
 const ALL_ON_2026_11_28: readonly ModuleKey[] = [
   "awards",

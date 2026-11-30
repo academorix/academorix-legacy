@@ -507,7 +507,7 @@ function HelpHome({
 
       {chat?.enabled ? (
         <p className="type-caption border-t border-separator pt-3 text-muted">
-          {t("support.chat.privacy.chatwoot")}
+          {t("support.chat.privacy.zohoDesk")}
         </p>
       ) : null}
     </div>

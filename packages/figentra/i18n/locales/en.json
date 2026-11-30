@@ -27104,7 +27104,7 @@
   "setting.support.chatwoot.baseUrl.description": "The self-hosted Chatwoot, like https://desk.figentra.com.",
   "setting.support.chatwoot.websiteToken": "Chatwoot website token",
   "setting.support.chatwoot.websiteToken.description": "The website inbox's public token, from Chatwoot › Settings › Inboxes › Configuration.",
-  "support.chat.privacy.chatwoot": "Chat runs on Academorix's own servers, hosted on Google Cloud in Doha, Qatar. It receives your user id, role, academy and its plan, your language and the conversation, plus the browser and IP address details any website receives. Never your email, phone or anyone's child.",
+  "support.chat.privacy.zohoDesk": "Support runs on Zoho Desk, hosted in Zoho's data centre in the United States.",
   "support.mobile.chat.title": "Support chat",
   "support.mobile.chat.updateApp": "Update the app from the store to use the support chat.",
   "support.mobile.chat.unavailable": "The support chat isn't available right now.",

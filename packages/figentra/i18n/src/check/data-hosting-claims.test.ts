@@ -247,7 +247,6 @@ const HOSTING_KEYS = [
   "console.trialVideo.uploadHelp",
   "console.skills.howNote",
   "mobile.skills.howNote",
-  "support.chat.privacy.chatwoot",
   "setting.option.chatProvider.chatwoot",
   "dataRegion.storedIn",
   "dataRegion.chipLabel",
@@ -379,5 +378,53 @@ describe("the Help Centre and the assistant's help corpora say Doha, not the UAE
     expect(text.length).toBeGreaterThan(1000);
     const offenders = text.split("\n").filter((line) => claims("en", prose(line)));
     expect(offenders).toEqual([]);
+  });
+});
+
+/**
+ * The help panel's support privacy line (ACA-2872 r5, CTO 30 Nov 2026). Chatwoot was cancelled on
+ * 29 Nov; support runs on Zoho Desk, in Zoho's data centre in the United States (ACA-2838 tracks
+ * the sub-processor record). The line names that provider and that place, never Doha (where the
+ * academy's data is hosted, not where support runs), and the key no longer names Chatwoot.
+ */
+describe("the support privacy line names Zoho Desk in the United States (ACA-2872 r5)", () => {
+  const KEY = "support.chat.privacy.zohoDesk";
+  const OLD_KEY = "support.chat.privacy.chatwoot";
+  const dir = join(ROOT, "packages/figentra/i18n/locales");
+
+  it("en, ar and ru name Zoho Desk and the United States", () => {
+    expect(CATALOGS.en[KEY]).toBe(
+      "Support runs on Zoho Desk, hosted in Zoho's data centre in the United States.",
+    );
+    expect(CATALOGS.ar[KEY]).toContain("Zoho Desk");
+    expect(CATALOGS.ar[KEY]).toContain("الولايات المتحدة");
+    expect(CATALOGS.ru[KEY]).toContain("Zoho Desk");
+    expect(CATALOGS.ru[KEY]).toContain("США");
+  });
+
+  it("the line makes no Doha, cloud-host or Chatwoot claim in any language", () => {
+    for (const lang of ["en", "ar", "ru"] as const)
+      expect(String(CATALOGS[lang][KEY]), lang).not.toMatch(
+        /Doha|الدوحة|Дох|Qatar|قطر|Катар|Google|Chatwoot/i,
+      );
+  });
+
+  it("no catalogue keeps the Chatwoot privacy key", () => {
+    const keeping = readdirSync(dir)
+      .filter((f) => f.endsWith(".json"))
+      .filter((f) => {
+        const catalogue: Record<string, unknown> = JSON.parse(readFileSync(join(dir, f), "utf8"));
+        return Object.hasOwn(catalogue, OLD_KEY);
+      });
+    expect(keeping).toEqual([]);
+  });
+
+  it("the console help panel renders the renamed key", () => {
+    const panel = readFileSync(
+      join(ROOT, "apps/console/src/components/help/help-panel.tsx"),
+      "utf8",
+    );
+    expect(panel).toContain(`t("${KEY}")`);
+    expect(panel).not.toContain(OLD_KEY);
   });
 });

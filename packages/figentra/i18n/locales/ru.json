@@ -27104,7 +27104,7 @@
   "setting.support.chatwoot.baseUrl.description": "Собственный сервер Chatwoot, например https://desk.figentra.com.",
   "setting.support.chatwoot.websiteToken": "Токен сайта Chatwoot",
   "setting.support.chatwoot.websiteToken.description": "Публичный токен входящего канала сайта: Chatwoot › Настройки › Входящие › Конфигурация.",
-  "support.chat.privacy.chatwoot": "Чат работает на собственных серверах Academorix, размещённых в Google Cloud в Дохе, Катар. Он получает ваш id пользователя, роль, академию и её тариф, язык и переписку, а также сведения о браузере и IP-адресе, которые получает любой сайт. Никогда — вашу почту, телефон или данные чьего-либо ребёнка.",
+  "support.chat.privacy.zohoDesk": "Поддержка работает на Zoho Desk, в центре обработки данных Zoho в США.",
   "support.mobile.chat.title": "Чат поддержки",
   "support.mobile.chat.updateApp": "Обновите приложение в магазине, чтобы пользоваться чатом поддержки.",
   "support.mobile.chat.unavailable": "Чат поддержки сейчас недоступен.",

@@ -21,7 +21,8 @@ import {
   TABLES,
 } from "../functions/table.function.ts";
 
-const appsDir = join(import.meta.dirname, "..", "..", "..");
+/** The repository root: this file is workers/platform/edge/src/__tests__/. */
+const repoRoot = join(import.meta.dirname, "..", "..", "..", "..", "..");
 
 /** JSONC → JSON: comments out (strings respected), trailing commas out. */
 function parseJsonc(text: string): any {
@@ -43,22 +44,22 @@ function parseJsonc(text: string): any {
 }
 
 const wrangler = (dir: string) =>
-  parseJsonc(readFileSync(join(appsDir, dir, "wrangler.jsonc"), "utf8"));
-const edge = wrangler("edge");
+  parseJsonc(readFileSync(join(repoRoot, dir, "wrangler.jsonc"), "utf8"));
+const edge = wrangler("workers/platform/edge");
 const edgeConfig = (e: EdgeEnv) => (e === "production" ? edge : edge.env[e]);
 
-/** Each app's folder, and which wrangler block is its staging / production Worker on academorix.com. */
+/** Each app's folder (repository-relative), and which wrangler block is its staging / production Worker on academorix.com. */
 const APP_DIRS: Record<AppKey, { dir: string; production: string | null; staging: string | null }> =
   {
-    console: { dir: "console", production: "", staging: "staging" },
-    docs: { dir: "docs", production: "", staging: "staging" },
-    ops: { dir: "operator", production: "", staging: "staging" },
-    web: { dir: "web", production: "", staging: "staging" },
-    sites: { dir: "sites", production: "", staging: "staging" },
+    console: { dir: "apps/academorix/console", production: "", staging: "staging" },
+    docs: { dir: "apps/academorix/docs", production: "", staging: "staging" },
+    ops: { dir: "apps/academorix/ops", production: "", staging: "staging" },
+    web: { dir: "apps/academorix/landing", production: "", staging: "staging" },
+    sites: { dir: "apps/sites/sites", production: "", staging: "staging" },
     // Oversight is "Beta, by invitation": no production Worker behind the edge (owner 29 Nov). Its staging
     // Worker is the one the staging edge binds; its demo address is not on the edge in any environment.
-    oversight: { dir: "oversight", production: null, staging: "staging" },
-    pitch: { dir: "pitch", production: "", staging: null },
+    oversight: { dir: "apps/oversight/oversight", production: null, staging: "staging" },
+    pitch: { dir: "apps/academorix/pitch", production: "", staging: null },
   };
 const block = (key: AppKey, e: EdgeEnv) => {
   const which = APP_DIRS[key][e];
@@ -673,8 +674,8 @@ test("edge logging is off in every wrangler block: no log keeps a full URL (?cod
   }
 });
 
-test("the edge app folder is on disk where the tests look", () => {
-  assert.ok(readdirSync(appsDir).includes("edge"));
+test("the edge worker folder is on disk where the tests look", () => {
+  assert.ok(readdirSync(join(repoRoot, "workers", "platform")).includes("edge"));
 });
 
 // --- ACA-2140: the Ops console only on hosts Cloudflare Access covers ------------------------------
@@ -750,7 +751,7 @@ for (const e of EDGE_ENVS) {
 }
 
 test("the operator Worker has no workers.dev address and no preview URLs in any environment, and routes only Access-covered hosts", () => {
-  const w = wrangler("operator");
+  const w = wrangler("apps/academorix/ops");
   const blocks: [string, any][] = [
     ["(top level)", w],
     ...Object.entries((w.env ?? {}) as Record<string, any>),
@@ -770,7 +771,7 @@ test("the operator Worker has no workers.dev address and no preview URLs in any 
 });
 
 test("ACA-2141: the operator Worker verifies the Access token in every environment that has a public host; only dev (no address) is off", () => {
-  const w = wrangler("operator");
+  const w = wrangler("apps/academorix/ops");
   assert.equal(w.vars.ACCESS_MODE, "enforce", "production");
   for (const [name, b] of Object.entries((w.env ?? {}) as Record<string, any>))
     assert.equal(b.vars.ACCESS_MODE, name === "dev" ? "off" : "enforce", name);

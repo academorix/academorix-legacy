@@ -19,13 +19,13 @@
  * Runtime: `encore test` (vitest inside Encore: Postgres, pub/sub, cache).
  * Governing contract: Linear ACA-2886; skill security-tenancy-isolation-test.
  */
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { iam, identity, safety, tenancy } from "~encore/clients";
+import { iam, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, refusalCode, testSlug } from "../../lib/testing";
-import { recordSafeguardingTraining, recordStaffWithoutTraining } from "./dsl-testing";
+import { newMember, recordSafeguardingTraining, recordStaffWithoutTraining } from "./dsl-testing";
 import { getOrm } from "./orm";
 
 async function provision(label: string) {
@@ -52,13 +52,7 @@ type Training = "in_date" | "ran_out" | "none";
 
 /** A real member holding `role` on the root, with their safeguarding training as asked. */
 async function staff(A: Academy, role: string, training: Training = "in_date"): Promise<Person> {
-  const userId = newPublicId("user");
-  await identity.addMembership({
-    userId,
-    tenantId: A.tenantId,
-    personas: [],
-    requireVerified: false,
-  });
+  const userId = await newMember(A.tenantId);
   await iam.createGrant(
     { idempotencyKey: idem(), subjectUserId: userId, role, scopeId: A.rootScopeId },
     { authData: A.owner },

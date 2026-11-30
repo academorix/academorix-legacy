@@ -35,6 +35,8 @@ Whether DPA Annex C and Privacy §8 must name UAE PASS (and the other sign-in pr
 As of the catalogue date in `PROCESSOR_CATALOGUE_AS_OF`, with the rows added since. "Not yet confirmed" means the
 region was not traced; nothing is invented.
 
+<!-- TODO(v1.0.3): align with the signed-off v1.0.3 wording: approved AI providers (AWS; Anthropic; Google when added) in the EU or the US, with consent. -->
+
 <!-- processor-register:start -->
 
 | Name | Purpose | Where | Personal data | Status |

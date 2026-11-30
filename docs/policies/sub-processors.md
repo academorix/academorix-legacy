@@ -42,6 +42,8 @@ link and records the date read before this list is published.
 | Amazon Web Services (Amazon Bedrock) | Academorix AI, the default provider, only when the academy turns AI on | As above | Stockholm, `eu-north-1`, in-region only **(repo)** | AWS service terms | Off until the academy's admin turns AI on (production default since 26 Nov, ACA-2391) |
 | Intercom | Support chat, only if chosen as `support.chat.provider` | User id, role, academy id and name, plan, locale | ACA-1088: to confirm (Intercom offers US, EU and Australia hosting; EU is closest to the UAE) | https://www.intercom.com/legal/data-processing-agreement | No (provider is `none` by default; Chatwoot is self-hosted) |
 
+<!-- TODO(v1.0.3): align with the signed-off v1.0.3 wording: approved AI providers (AWS; Anthropic; Google when added) in the EU or the US, with consent. -->
+
 ## 2. Not sub-processors
 
 | Service | Why |
@@ -60,11 +62,10 @@ link and records the date read before this list is published.
 5. Amendment 30 Nov 2026 (ACA-2872 r7, owner-approved): the Amazon Web Services (Bedrock) row named no
    model from then on (it said "GLM-5") and no longer made Bedrock wait for an operator to switch to
    it. The provider, purpose, location and terms cells were unchanged then.
-6. Amendment 30 Nov 2026 (ACA-2872, legal v1.0.2, owner-approved through the CTO): the Amazon Bedrock row
+6. Amendment 30 Nov 2026 (ACA-2872, owner-approved through the CTO): the Amazon Bedrock row
    says what is true since 26 Nov (ACA-2391): Amazon Bedrock is the default AI provider, and its Pilot
    cell says it is off until the academy's admin turns AI on (no longer "flag off"). The Anthropic row
    names the three cases it is used in: the academy chooses it, a web search, or the automatic
    fallback when Amazon Bedrock is unavailable, for an academy that has not chosen a provider
    (`services/platform/ai/fallback.ts`; the switch `ai.fallback.crossProvider` stays on). The provider,
-   data, location and terms cells are unchanged. Legal v1.0.2 (`docs/legal/v1.0.2`, Privacy §8 and
-   §10, DPA Annex C) says the same.
+   data, location and terms cells are unchanged.

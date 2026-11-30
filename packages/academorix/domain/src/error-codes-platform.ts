@@ -499,6 +499,10 @@ export const PLATFORM_ERROR_CODES = [
   "support_owner_not_found",
   "support_reason_is_required",
   "support_reason_must_be_characters",
+  // maintenance mode (ACA-2928, support maintenance-switch-rule.ts)
+  "support_maintenance_end_time_required",
+  "support_maintenance_end_time_must_be_in_the_future",
+  "support_maintenance_end_time_at_most_8_hours",
   "support_request_not_found",
   "support_roster_is_changed_by_operator",
   "support_scope_must_be_account_or_academy",

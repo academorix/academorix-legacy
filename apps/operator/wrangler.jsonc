@@ -26,6 +26,12 @@
   // Infisical (tools/scripts/secrets/sync-to-worker.sh operator <env> [wrangler-env]). Missing = 503, never open.
   "vars": { "API_ORIGIN": "https://api.academorix.com", "ACCESS_MODE": "enforce" },
   "routes": [{ "pattern": "ops.academorix.com", "custom_domain": true }],
+  // ACA-2928: the maintenance switch, the SAME KV namespace as the edge Worker's MAINTENANCE in this
+  // environment (apps/edge/wrangler.jsonc; a test pins it). PLACEHOLDER id until it is created:
+  // docs/runbooks/incident.md, "Maintenance mode". No Cloudflare token: the Worker writes through it.
+  "kv_namespaces": [
+    { "binding": "MAINTENANCE", "id": "ACA-2928-PLACEHOLDER-production-maintenance-kv-id" },
+  ],
   "env": {
     // Staging (Encore Cloud staging): staging.ops.academorix.com, behind Access.
     "staging": {
@@ -35,6 +41,10 @@
       "preview_urls": false,
       "vars": { "API_ORIGIN": "https://staging.api.academorix.com", "ACCESS_MODE": "enforce" },
       "routes": [{ "pattern": "staging.ops.academorix.com", "custom_domain": true }],
+      // ACA-2928: the staging edge's MAINTENANCE namespace (wrangler does not inherit it). PLACEHOLDER id.
+      "kv_namespaces": [
+        { "binding": "MAINTENANCE", "id": "ACA-2928-PLACEHOLDER-staging-maintenance-kv-id" },
+      ],
     },
     // staging-aws (UAE): the production host map on academorix.online (owner direction
     // 2026-11-13; docs/runbooks/review-loop.md). Deployed only once the repository variable

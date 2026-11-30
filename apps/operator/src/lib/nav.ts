@@ -275,6 +275,16 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       // Incidents (R1-108d, ACA-1054): every operator reads platform incidents; `support`
       // declares them and posts updates (the screen hides the controls, the server refuses).
       { id: "incidents", to: "/incidents", labelKey: "ops.nav.incidents", icon: "health" },
+      // Maintenance (ACA-2928): the edge switch that puts the console, Ops and Oversight behind the
+      // outage page. `support` (the incident responders) switches it; the Worker and the API refuse
+      // anyone else. Its path stays reachable at the edge while maintenance is on.
+      {
+        id: "maintenance",
+        to: "/maintenance",
+        labelKey: "ops.nav.maintenance",
+        icon: "health",
+        cap: "support",
+      },
       { id: "jobs", to: "/jobs", labelKey: "ops.nav.jobs", icon: "jobs" },
     ],
   },

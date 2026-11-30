@@ -116,3 +116,64 @@ that fails (carries `userId` and `error` only). Find the cause in identity (Enco
 for `erase-deleted-accounts`; typical: identity's database, or publishing `account-erased` failed),
 fix and deploy, then check that a later run set `erased_at` for that user and no new alert came. Step
 6 above applies: past day 30, tell the privacy lead.
+
+## 5. Maintenance mode (ACA-2928)
+
+While maintenance is on, the edge Worker answers the approved outage page (the academy-sites outage
+page: 15 languages, right to left where needed, "Try again" and a link to `status.academorix.com`) with
+`503`, `Retry-After: 60`, `Cache-Control: no-store` and `X-Robots-Tag: noindex` for: `console.`,
+`auth.`, `go.`, every `<slug>.academorix.com` academy host, custom hostnames that reach the console,
+`ops.` and Oversight. Never switched: `academorix.com` / `www.`, `apps.`, `help.`, `status.`, `api.`,
+`assets.`, `downloads.`, the pitch deck and the academy websites (`*.sites.academorix.com`,
+`*.academorix.site`, `*-sites-staging.academorix.com`), which keep their own outage page. On Ops,
+`/maintenance`, `/sign-in`, `/api/*` and the built files keep working so an operator can turn it off.
+
+**Who turns it on, and how.** The on-call operator (roster `support`), in **Ops > Platform >
+Maintenance** (`ops.academorix.com/maintenance`): an end time at most 8 hours away, a reason (10 to 500
+characters), "Confirm it's you". It ends by itself at the end time; "Turn off maintenance" ends it
+sooner. It is in the operator trail (Ops > Change history, `maintenance.*`). If the API is down at that
+moment, the switch is still written for the person Cloudflare Access let in, and its trail row is
+added when the API answers again (the page says so).
+
+**Automatic.** The edge Worker's cron checks `API_ORIGIN/health` every minute (5 s timeout). After 3
+failed checks in a row it turns maintenance on; the first healthy check turns it off. A manual "on"
+always wins; turning manual off never ends an automatic one while the API is still failing.
+
+**Where it lives.** One KV namespace per environment, bound as `MAINTENANCE` to the edge Worker and the
+Ops Worker (the same id in `apps/edge/wrangler.jsonc` and `apps/operator/wrangler.jsonc`): keys
+`maintenance:manual` (Ops), `maintenance:auto` (the cron) and `maintenance:journal:*` (switches waiting
+for the operator trail). The edge reads it at most once per 15 seconds per isolate; a KV failure keeps
+the last answer, or "off". Code: `apps/edge/src/maintenance.ts`, `apps/operator/worker/maintenance.ts`,
+`services/platform/support/maintenance-switch.ts`.
+
+**One-time setup (Lukas, before the first deploy of this change).** Creating a namespace is a
+Cloudflare write; run from `apps/edge` with the Academorix account:
+
+```bash
+cd apps/edge
+pnpm exec wrangler kv namespace create academorix-maintenance-staging
+pnpm exec wrangler kv namespace create academorix-maintenance
+```
+
+Each prints an `id`. Put the staging id in place of `ACA-2928-PLACEHOLDER-staging-maintenance-kv-id`
+and the production id in place of `ACA-2928-PLACEHOLDER-production-maintenance-kv-id`, in BOTH
+`apps/edge/wrangler.jsonc` (top level = production, `env.staging`) and `apps/operator/wrangler.jsonc`
+(top level = production, `env.staging`). `src/maintenance.test.ts` fails if the two files disagree. A
+deploy with a placeholder id fails, so this comes first.
+
+**Deploy.** The edge and operator Workers deploy through CI (`frontends.yml`) after the change lands,
+staging first; production through the GitHub Environment approval. Until the edge owns the production
+console routes (ACA-2088 step 4; `apps/edge/src/owned.ts` `production` is empty), the switch has no
+effect in production: the console's own route still serves those hosts.
+
+**Emergency without Ops.** With the namespace id and a Cloudflare login, a person can write the switch
+by hand (it is plain JSON):
+
+```bash
+cd apps/edge
+pnpm exec wrangler kv key put --namespace-id <id> maintenance:manual \
+  '{"on":true,"until":"<ISO end time>","reason":"<why>","by":"<name>","at":"<ISO now>","audited":false}'
+pnpm exec wrangler kv key delete --namespace-id <id> maintenance:manual   # off
+```
+
+Record it in the incident's issue: a hand write never reaches the operator trail.

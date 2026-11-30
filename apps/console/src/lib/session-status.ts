@@ -18,6 +18,34 @@ export function sessionStatus(i: {
   return i.meFailed ? "ready" : "loading";
 }
 
+/** Codes of a real answer from the server (a 4xx): the session read was answered, not lost. */
+const ANSWER_CODES: ReadonlySet<string> = new Set([
+  "invalid_argument",
+  "failed_precondition",
+  "permission_denied",
+  "unauthenticated",
+  "not_found",
+  "already_exists",
+  "aborted",
+  "out_of_range",
+]);
+
+/**
+ * ACA-2928: the session read (`me`) failed for want of an answer — no connection, a timeout, a 5xx
+ * (the API is down or in maintenance) — so no role is known. The route gate then shows the
+ * can't-reach state, never "Your role can't see …": only a real answer (a 4xx, such as
+ * permission_denied) is a statement about the role. Fail closed either way: no page content shows.
+ */
+export function sessionUnreachable(i: { hasMe: boolean; meError: unknown }): boolean {
+  if (i.hasMe || i.meError === null || i.meError === undefined) return false;
+  if (typeof i.meError !== "object") return true;
+  const e = i.meError as { code?: unknown; status?: unknown; statusCode?: unknown };
+  const status =
+    typeof e.statusCode === "number" ? e.statusCode : typeof e.status === "number" ? e.status : 0;
+  if (status >= 400 && status < 500) return false;
+  return !(typeof e.code === "string" && ANSWER_CODES.has(e.code));
+}
+
 /**
  * Whether this `me` may hold a console session. Console staff do — including one whose academy
  * requires a second factor and whose grace period is over (`factorEnrolmentDue`): the server

@@ -46,6 +46,7 @@ import {
   onUnauthenticated,
   roleless,
   sessionStatus,
+  sessionUnreachable,
 } from "./session-status";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember } from "./remote-config";
@@ -142,6 +143,13 @@ interface ConsoleSession {
   status: ConsoleStatus;
   me: Me | null;
   ended: SessionEnd;
+  /**
+   * ACA-2928: the session read failed without an answer (no connection, a 5xx): the error, else
+   * null. The route gate shows the can't-reach state for it instead of a role message.
+   */
+  unreachable: unknown;
+  /** Reads the session again (the can't-reach state's "Try again"). */
+  retrySession(): void;
   signIn(input: ConsoleSignIn): Promise<SignInResult>;
   /** Answers a `two_factor` result with a code from the authenticator or a backup code. */
   completeTwoFactor(input: {
@@ -526,17 +534,36 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     if (status === "ready") setSignedInHint();
   }, [status]);
 
+  const unreachable = sessionUnreachable({ hasMe: me !== null, meError: meQuery.error })
+    ? meQuery.error
+    : null;
+  const { refetch: refetchMe } = meQuery;
+  const retrySession = useCallback(() => void refetchMe(), [refetchMe]);
+
   const value = useMemo<ConsoleSession>(
     () => ({
       status,
       me: holdsConsoleSession(me) || (me && roleless(path)) ? me : null,
       ended,
+      unreachable,
+      retrySession,
       signIn,
       completeTwoFactor,
       completeDesktopSignIn,
       signOut,
     }),
-    [status, me, path, ended, signIn, completeTwoFactor, completeDesktopSignIn, signOut],
+    [
+      status,
+      me,
+      path,
+      ended,
+      unreachable,
+      retrySession,
+      signIn,
+      completeTwoFactor,
+      completeDesktopSignIn,
+      signOut,
+    ],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

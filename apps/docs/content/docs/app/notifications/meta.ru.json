@@ -1,4 +1,4 @@
 {
   "title": "Уведомления",
-  "pages": ["notifications"]
+  "pages": ["notifications", "quiet-hours-and-digest"]
 }

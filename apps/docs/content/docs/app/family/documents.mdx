@@ -1,0 +1,56 @@
+---
+title: Sign a form or upload a document
+description: Sign the forms your academy sends, and add documents such as an ID or a school letter for your child.
+product: app
+section: family
+status: documents
+appliesTo: [app]
+updated: 2026-11-30
+sources:
+  - "apps/mobile/app/documents/index.tsx"
+  - "apps/mobile/app/documents/new.tsx"
+  - "apps/mobile/app/documents/sign/[id].tsx"
+  - "apps/mobile/components/athlete-profile/documents-section.tsx"
+  - "services/care/documents/README.md"
+permission: none
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["parent"]} />
+
+Your academy may ask you to sign forms, such as a waiver, and to send documents for your child.
+Files you add stay private: only you, your child's other guardians and the academy's staff who check
+documents can open them.
+
+## Sign a form
+
+1. Open the form from **Forms to sign**, or from the notice the app shows you.
+2. Read it.
+3. Type **Your full name** and draw your **Signature**.
+4. Confirm that you have read the form and agree on your child's behalf.
+5. Choose **Sign**.
+
+Your signature is tied to exactly the text you read, and it can't be changed afterwards. If you don't
+agree, decline the form and talk to your academy. Any one of your child's guardians can sign.
+
+## Add a document
+
+1. Open your child's profile and choose **Add document**.
+2. Choose the **Type** and give a **Document name**.
+3. Optionally add the **Document number**. Only its last four characters are shown after saving.
+4. Add the **Issued** and **Expires** days, if it has them.
+5. Add a **Photo or scan**, then choose **Save document**.
+
+The academy checks the document. It may still ask to see the original at the front desk.
+
+## When a document is returned or expires
+
+If the academy returns a document, the app shows why. Choose **Replace document** and send a new copy
+that is in date. You are reminded before a document expires.
+
+## Related
+
+- [Verify family documents](/care/overview/verify-documents)
+- [Collect e-signatures on forms](/care/overview/collect-signatures)

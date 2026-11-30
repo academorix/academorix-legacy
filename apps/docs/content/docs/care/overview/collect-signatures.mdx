@@ -1,0 +1,53 @@
+---
+title: Collect e-signatures on forms
+description: Write a form once as a template, send it to families to sign in the app, and follow each request.
+product: care
+section: overview
+status: documents
+appliesTo: [console, app]
+updated: 2026-11-30
+sources:
+  - "apps/console/src/components/dashboard/care/documents-view.tsx"
+  - "apps/console/src/components/dashboard/care/signature-trail-model.ts"
+  - "services/care/documents/signatures.ts"
+  - "services/care/documents/templates.ts"
+permission: documents.signatures.send
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+Families sign waivers and consent forms in the app. You write each form once as a template, then
+send it to the athletes who need it. A signed copy never changes. Your academy may use other words.
+
+## Write a template
+
+1. Open **People → Documents & forms** and go to **Templates**.
+2. Choose **New template**.
+3. Choose the **Kind**, then write the **Title** and the **Text**. Insert a field to fill in the
+   athlete's or the academy's name when a guardian signs.
+4. Choose **Create**.
+
+Editing the title or text later saves a new version. Copies already signed keep their own version.
+
+## Send a form for signature
+
+1. Go to **Signatures** and choose **Send for signature**.
+2. Choose the form and the **Athletes**.
+3. Optionally set **Sign by (optional)**.
+4. Choose **Send**.
+
+Each athlete's guardians get the form in the app. Any one of them can sign it.
+
+## Follow a request
+
+**Signature requests** shows each form's status: sent, waiting, signed, declined, expired or
+cancelled. Open a signed request to see who signed, when, and the document's fingerprint. To stop a
+request, choose **Cancel request**; the family can no longer sign it.
+
+## Related
+
+- [Verify family documents](/care/overview/verify-documents)
+- [Sign a form or upload a document](/app/family/documents)

@@ -125,14 +125,13 @@
     },
     "care/consents/consents-and-access-log.mdx": {
       "sentence-length": 1,
-      "bold-label": 2
+      "bold-label": 1
     },
     "care/incidents/incidents-and-emergencies.ar.mdx": {
       "bold-label": 4
     },
     "care/incidents/incidents-and-emergencies.mdx": {
-      "bold-label": 3,
-      "terminology-line": 1
+      "bold-label": 2
     },
     "care/overview/who-can-see-what.ar.mdx": {
       "bold-label": 5
@@ -170,8 +169,7 @@
       "bold-label": 3
     },
     "desk/reception/check-in-and-pickup.mdx": {
-      "bold-label": 3,
-      "terminology-line": 1
+      "bold-label": 3
     },
     "index.mdx": {
       "bold-label": 2,

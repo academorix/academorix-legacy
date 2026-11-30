@@ -1,0 +1,51 @@
+---
+title: Follow a return-to-play plan
+description: Move an athlete through the return-to-play stages after a suspected concussion, and record the clinician's clearance.
+product: care
+section: incidents
+status: incidents
+appliesTo: [console, app]
+updated: 2026-11-30
+sources:
+  - "apps/console/src/components/dashboard/safety/incidents-view.tsx"
+  - "apps/mobile/app/safety/incident/[id].tsx"
+  - "services/care/safety/rtp-notices.ts"
+  - "services/care/safety/README.md"
+permission: safety.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["coach", "medical", "admin"]} />
+
+A report marked **Suspected concussion** starts a return-to-play plan. The athlete stays out of
+contact play until the plan is complete. Your academy may use other words.
+
+## Move to the next stage
+
+1. Open the incident, in **Health & safeguarding → Incidents & injuries** or in the app.
+2. Check the **Return-to-play plan**: each stage shows as completed, current or not started.
+3. When the athlete has been free of symptoms at this stage, choose **Advance stage** and confirm.
+
+A stage may have a waiting time. Until it ends, the plan says it can't advance yet, and why. If
+another coach already moved the plan, refresh to see the latest stage.
+
+## Record the clinician's clearance
+
+Full contact needs written clearance from a clinician.
+
+1. Open the incident in the console and choose **Record medical clearance**.
+2. Enter the **Clinician** who signed it and the **Clearance reference**. The letter itself stays
+   on file at your academy.
+3. Save the clearance.
+
+## What happens next
+
+At each stage, the people around the athlete are told. On the last stage, the athlete is cleared to
+play, and their guardians and their teams' coaches are told.
+
+## Related
+
+- [Report an incident](/care/incidents/report-an-incident)
+- [Record an injury and clear an athlete](/care/incidents/injuries-and-clearances)

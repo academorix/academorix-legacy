@@ -1,4 +1,13 @@
 {
   "title": "Ресепшен",
-  "pages": ["check-in-and-pickup"]
+  "pages": [
+    "check-in-and-pickup",
+    "check-in-at-reception",
+    "release-at-pickup",
+    "check-in-station",
+    "visitors-and-day-passes",
+    "desk-payments",
+    "approvals",
+    "desktop-app"
+  ]
 }

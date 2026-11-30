@@ -106,6 +106,51 @@ developers:gen`, never the generated pages.
 | Academorix / Attendance: Take a register | `academorix/attendance/take-a-register.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
 | Academorix / Attendance: Confirm or send back a register | `academorix/attendance/confirm-a-register.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
 | Academorix / Attendance: Correct a mark | `academorix/attendance/correct-a-mark.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Get the app: Finish your child's checklist | `app/get-the-app/family-checklist.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Family: Pay an invoice in the app | `app/family/pay-an-invoice.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Family: Save a card and turn on autopay | `app/family/payment-methods.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Family: Ask for a refund | `app/family/ask-for-a-refund.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Family: Choose who can collect your child | `app/family/pickup-people.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Family: Follow your child's session | `app/family/live-tracker.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Family: Keep your child's medical card up to date | `app/family/medical-card.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Family: Give or withdraw a consent | `app/family/consents.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Family: See who viewed your child's data | `app/family/who-viewed.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Family: Sign a form or upload a document | `app/family/documents.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Family: Sign off an incident report | `app/family/sign-off-an-incident.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Family: Share your child's record with another academy | `app/family/academorix-id.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Athlete: Set a goal and track it | `app/athlete/set-a-goal.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Coach: Run a session safely from the app | `app/coach/session-safety.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Coach: Work the front desk from the app | `app/coach/desk-in-the-app.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Coach: Decide requests from the app | `app/coach/decide-in-the-app.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Coach: Claim back an expense | `app/coach/submit-an-expense.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Notifications: Set quiet hours, a daily digest or a pause | `app/notifications/quiet-hours-and-digest.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| App / Troubleshooting: My payment didn't go through | `app/troubleshooting/payment-problems.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Desk / Reception: Check athletes in at reception | `desk/reception/check-in-at-reception.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Desk / Reception: Release a child at pickup | `desk/reception/release-at-pickup.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Desk / Reception: Set up the check-in station | `desk/reception/check-in-station.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Desk / Reception: Log a visitor or sell a day pass | `desk/reception/visitors-and-day-passes.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Desk / Reception: Run the till and take payments at the desk | `desk/reception/desk-payments.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Desk / Reception: Decide approvals | `desk/reception/approvals.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Desk / Reception: Use the desktop app | `desk/reception/desktop-app.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Care / Overview: Keep an athlete's medical profile | `care/overview/medical-profiles.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Care / Overview: Track staff credentials | `care/overview/staff-credentials.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Care / Overview: Verify family documents | `care/overview/verify-documents.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Care / Overview: Collect e-signatures on forms | `care/overview/collect-signatures.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Care / Incidents: Report an incident | `care/incidents/report-an-incident.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Care / Incidents: Follow a return-to-play plan | `care/incidents/return-to-play.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Care / Incidents: Record an injury and clear an athlete | `care/incidents/injuries-and-clearances.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Care / Incidents: Send an emergency alert and run the roll-call | `care/incidents/emergency-alerts.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Care / Safeguarding: Work a safeguarding case | `care/safeguarding/work-a-case.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Care / Consents: Check which consents are missing | `care/consents/consent-report.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Care / Consents: Read the access log | `care/consents/read-the-access-log.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Pay / Invoices: Issue a one-off invoice | `pay/invoices/issue-an-invoice.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Pay / Invoices: Send a reminder or void an invoice | `pay/invoices/remind-or-void.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Pay / Invoices: Split an invoice into instalments | `pay/invoices/payment-plans.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Pay / Taking payments: Record a payment | `pay/taking-payments/record-a-payment.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Pay / Taking payments: Set up card payments and payouts | `pay/taking-payments/set-up-academorix-pay.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Pay / Refunds: Issue a refund | `pay/refunds/issue-a-refund.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Pay / Refunds: Approve a refund | `pay/refunds/approve-a-refund.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Pay / Memberships: Pause, freeze, change or cancel a membership | `pay/memberships/change-a-membership.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
 | Desk / Reception: Check-in, pickup and ratios | `desk/reception/check-in-and-pickup.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Academorix / Schedule: Bookings and session credits | `academorix/schedule/bookings-and-credits.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Competitions / Fixtures: Competitions and matches | `competitions/fixtures/competitions-and-matches.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |

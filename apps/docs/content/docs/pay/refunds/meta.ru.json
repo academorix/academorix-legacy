@@ -1,4 +1,4 @@
 {
   "title": "Возвраты",
-  "pages": ["refunds"]
+  "pages": ["refunds", "issue-a-refund", "approve-a-refund"]
 }

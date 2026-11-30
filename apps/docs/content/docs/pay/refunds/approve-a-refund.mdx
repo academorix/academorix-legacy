@@ -1,0 +1,47 @@
+---
+title: Approve a refund
+description: Decide the refunds families ask for and the staff refunds over your academy's limit.
+product: pay
+section: refunds
+status: payments
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/console/src/components/dashboard/commerce/refunds-view.tsx"
+  - "services/academy/front-desk/approvals.ts"
+permission: invoices.refund
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["finance", "owner", "admin"]} />
+
+A refund a family asks for in the app always waits for staff. A staff refund **Over threshold** waits
+for a second person. **Refunds** shows these first, oldest first.
+
+## Approve or decline
+
+1. Open **Commerce → Refunds**. The count says how many refunds are waiting, and their value.
+2. Check each request: the payer, the order or invoice, the amount, where the money goes and the
+   reason.
+3. Choose **Approve** and confirm the amount. Or choose **Decline** and write a note.
+
+You can't approve a refund you asked for yourself. To decide several at once, select them and choose
+**Approve**; your own requests are skipped.
+
+## What happens next
+
+- To a card: the money goes back to the card. This can't be undone.
+- To a wallet: the amount is added as credit. This can't be undone.
+- By hand: no money moves until someone pays it out and chooses **Mark paid out**.
+
+If a card refund fails, the row says it is waiting for you. Approving it then adds the amount to the
+family's wallet instead.
+
+Refunds also appear in **Front desk → Approvals** for staff who can decide them.
+
+## Related
+
+- [Issue a refund](/pay/refunds/issue-a-refund)
+- [Decide approvals](/desk/reception/approvals)

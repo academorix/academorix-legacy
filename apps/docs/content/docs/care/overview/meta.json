@@ -1,4 +1,10 @@
 {
   "title": "Overview",
-  "pages": ["who-can-see-what"]
+  "pages": [
+    "who-can-see-what",
+    "medical-profiles",
+    "staff-credentials",
+    "verify-documents",
+    "collect-signatures"
+  ]
 }

@@ -1,0 +1,51 @@
+---
+title: Split an invoice into instalments
+description: Set up a payment plan on an open invoice, choose autopay, and follow overdue invoices.
+product: pay
+section: invoices
+status: invoices
+appliesTo: [console, app]
+updated: 2026-11-30
+sources:
+  - "apps/console/src/components/dashboard/commerce/payment-plans-view.tsx"
+  - "apps/console/src/components/dashboard/commerce/invoice-plan.tsx"
+permission: payment_plans.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["finance", "owner", "admin"]} />
+
+A payment plan splits what is due on an open invoice into instalments, every month or every two
+weeks.
+
+## Create a plan
+
+1. Open **Commerce → Payment plans** and choose **New plan**.
+2. Choose the **Open invoice**.
+3. Set the number of **Instalments** and how often: **Every** **Month** or **Two weeks**.
+4. Choose when the **First due** instalment is. It can't be in the past.
+5. Turn on **Autopay with the saved card** if the family agreed to it.
+6. If you have one, enter a **Promo code (optional)**. It comes off the invoice before it is split.
+7. Check the schedule preview, then choose **Create plan**.
+
+On the invoice, the schedule shows each instalment as scheduled, paid, overdue or card failed.
+
+## Follow overdue invoices
+
+**Dunning** lists invoices past their due date, with their reminder stage and the next step. A
+failed autopay payment follows the same schedule of reminders and card retries.
+
+## Cancel a plan
+
+Choose **Cancel plan**. Unpaid instalments are dropped, and the invoice balance falls due as normal.
+Paid instalments stay paid.
+
+If your academy can't use instalment plans yet, the page says so. Take money in pieces by recording
+part payments on the invoice instead.
+
+## Related
+
+- [Invoices and payment plans](/pay/invoices/invoices)
+- [Record a payment](/pay/taking-payments/record-a-payment)

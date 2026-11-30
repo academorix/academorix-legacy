@@ -1,4 +1,17 @@
 {
   "title": "Family",
-  "pages": ["families"]
+  "pages": [
+    "families",
+    "pay-an-invoice",
+    "payment-methods",
+    "ask-for-a-refund",
+    "pickup-people",
+    "live-tracker",
+    "medical-card",
+    "consents",
+    "who-viewed",
+    "documents",
+    "sign-off-an-incident",
+    "academorix-id"
+  ]
 }

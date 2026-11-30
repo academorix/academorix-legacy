@@ -1,0 +1,63 @@
+---
+title: Send an emergency alert and run the roll-call
+description: Tell everyone at the affected sessions about severe weather, lightning, a closure or a security problem, and see who is safe.
+product: care
+section: incidents
+status: emergency
+appliesTo: [console, app]
+updated: 2026-11-30
+sources:
+  - "apps/console/src/components/dashboard/safety/emergency-view.tsx"
+  - "apps/mobile/app/safety/roll-call/[id].tsx"
+  - "apps/mobile/app/safety/alerts.tsx"
+  - "services/care/safety/emergency-delivery.ts"
+  - "services/care/safety/emergency-cancel.ts"
+permission: safety.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin", "frontDesk"]} />
+
+<Callout type="error" title="If someone is in danger right now">
+  Call the emergency services first. Then send the alert.
+</Callout>
+
+An emergency alert goes out as a push to the guardians and staff at the sessions you choose. Each
+person confirms they are safe, or that they need help. Your academy may use other words.
+
+## Send an alert
+
+1. Open **Health & safeguarding → Emergency alerts** and choose **New alert**.
+2. Choose the **Kind**: **Severe weather**, **Lightning**, **Facility closure**, **Security** or
+   **Other**.
+3. Give it a short **Title**. In the **Message**, say what is happening and what families should
+   do, in 500 characters at most.
+4. Under **Affected sessions**, choose the sessions. You can pick sessions in the next two days.
+5. To call them off, turn on **Also cancel these sessions**. The title is recorded as the reason.
+6. Check the number of **Recipients**, then choose **Send alert**.
+
+## Run the roll-call
+
+The open alert updates live. Its **Roll-call** shows each person as **Safe**, **Needs help**,
+**Waiting** or **Not delivered**.
+
+- Contact the people who need help first.
+- If the alert could not reach someone, phone them or reach them another way.
+- If sending stalls, choose **Send to the rest**. If nobody was told, choose **Send again** or
+  **Discard**.
+
+Coaches at the affected sessions see the same roll-call in the app.
+
+## Close the alert
+
+1. Tick each person you reached another way.
+2. Choose **Close alert** and confirm.
+
+Closing stops new answers. The roll-call is kept under **Past alerts**.
+
+## Related
+
+- [Incidents and emergencies](/care/incidents/incidents-and-emergencies)
+- [Report an incident](/care/incidents/report-an-incident)

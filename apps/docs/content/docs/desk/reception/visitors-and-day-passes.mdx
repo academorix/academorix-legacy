@@ -1,0 +1,56 @@
+---
+title: Log a visitor or sell a day pass
+description: Sign visitors in and out with a badge and an escort, and sell day passes at the desk.
+product: desk
+section: reception
+status: frontDesk
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/console/src/components/dashboard/front-desk/visitors-view.tsx"
+  - "apps/console/src/components/dashboard/front-desk/desk-scan.tsx"
+  - "services/academy/front-desk/visitors.ts"
+  - "services/academy/front-desk/passes.ts"
+permission: visitors.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["frontDesk"]} />
+
+**Visitors & day passes** shows who is on site, who they are with and why. The log keeps names only,
+never phone or ID numbers. A visitor's name is removed 30 days after they sign out.
+Your academy may use other words.
+
+## Log a visitor
+
+1. Open **Front desk → Visitors & day passes** and choose **Log visitor**.
+2. Enter the visitor's **Name** and, if they have one, their **Company**.
+3. Fill in **Here to see** and **Going to**.
+4. Turn on **Goes where children are** if they will be near sessions, changing rooms or a pool deck.
+5. Choose a **Staff escort**. Leave it empty only if the visitor waits at reception.
+6. Choose **Sign in**. The visitor gets the next free badge number.
+
+A visitor near children without an escort is flagged on **Reception** and on this page. Choose
+**Assign escort** to fix it. When they leave, choose **Sign out**; the badge is free again.
+
+## Sell a day pass
+
+1. Choose **Sell day pass**.
+2. Choose the **Venue** and the day it is **Valid on**. You see how many passes are left.
+3. Under **Holders**, write one name per line. Each name gets a pass.
+4. Under **Charge to**, choose a walk-in who pays at the desk, or a family account.
+5. Choose **Sell**.
+
+The sale is one order, invoiced at once. Collect the payment on the order.
+
+## Let a pass holder in
+
+Scan the pass, or type its code, in **Scan a pass or member card**, then choose **Let in**. A pass
+works once, on its own day.
+
+## Related
+
+- [Check athletes in at reception](/desk/reception/check-in-at-reception)
+- [Run the till and take payments at the desk](/desk/reception/desk-payments)

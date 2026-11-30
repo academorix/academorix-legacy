@@ -1,4 +1,10 @@
 {
   "title": "الحوادث",
-  "pages": ["incidents-and-emergencies"]
+  "pages": [
+    "incidents-and-emergencies",
+    "report-an-incident",
+    "return-to-play",
+    "injuries-and-clearances",
+    "emergency-alerts"
+  ]
 }

@@ -1,0 +1,64 @@
+---
+title: Work the front desk from the app
+description: Check athletes in, release children at pickup and take payments from the Desk tab in staff mode.
+product: app
+section: coach
+status: frontDesk
+appliesTo: [app]
+updated: 2026-11-30
+sources:
+  - "apps/mobile/app/staff/(desk)/index.tsx"
+  - "apps/mobile/app/staff/(desk)/walk-in.tsx"
+  - "apps/mobile/app/staff/(desk)/pickup.tsx"
+  - "apps/mobile/app/staff/(desk)/payment.tsx"
+permission: reception.checkin
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["frontDesk", "staff"]} />
+
+In staff mode, the **Desk** tab is the front desk on a phone or tablet. What you see depends on
+your role. On a shared desk, your academy may turn some actions off.
+Your academy may use other words.
+
+## Check athletes in
+
+1. Open **Desk**. Today's sessions show with the athletes expected.
+2. Check in each athlete, or choose **Check in all** for a team and confirm.
+3. To find someone who walked in, search by **Name or phone**: a name, or the last 4 or more digits
+   of a phone.
+
+With no connection, check-ins are kept on the device and sent when you are back online. If the
+academy refused any, they show under **Check-ins the academy refused**. Choose **Try all again**.
+
+## Release a child
+
+1. Open pickup on the **Desk** tab and choose the **Session**.
+2. Scan the collector's code with **Scan QR code**, or type the 6-digit **Pickup code** and choose
+   **Verify code**.
+3. When the check passes, use **Slide to release**.
+
+A release is never saved for later: it needs a connection. If the check fails, keep the child with
+you. The pickup lead and the guardians are alerted.
+
+## Take a payment
+
+1. If your till is closed, choose **Open your till**, enter the float and choose **Open till**.
+2. Search under **Find the payer**.
+3. Choose the open invoice and **Take payment**.
+4. Choose **Cash**, **Card terminal** or **Card on file**, and confirm.
+
+Payments need a connection. You can also start a product order for the payer.
+
+## End your shift
+
+Choose **End shift**. You are signed out of the device. Anything not sent yet is offered for sending
+first.
+
+## Related
+
+- [Check athletes in at reception](/desk/reception/check-in-at-reception)
+- [Release a child at pickup](/desk/reception/release-at-pickup)
+- [The app for coaches and staff](/app/coach/coaches)

@@ -1,0 +1,56 @@
+---
+title: Work a safeguarding case
+description: The designated safeguarding lead triages a concern, records each decision and closes or refers the case.
+product: care
+section: safeguarding
+status: safeguarding
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/console/src/components/dashboard/safety/safeguarding-view.tsx"
+  - "apps/console/src/components/dashboard/safety/safeguarding-model.ts"
+  - "services/care/safety/README.md"
+  - "services/care/safety/case-notices.ts"
+permission: safeguarding.cases.manage
+shots: []
+review: pending
+assistant: false
+---
+
+Every concern raised in your academy opens a case for the designated safeguarding lead rota. Only
+the people on the rota, and the readers they add to a case, can open it. Owners and admins
+can't read cases.
+
+## Triage a new case
+
+1. Open **Health & safeguarding → Safeguarding cases**. The **Queue** lists open cases, with
+   **Triage overdue** on any that passed their deadline.
+2. Choose a case. Read the **Summary** and who raised it.
+3. Under **Record an update**, choose the next status: **Triage**, **Investigating**,
+   **Referred** or **Closed**.
+4. Under **Assign to**, choose who owns the case.
+5. Write a **Note**: what happened, what you decided and why. To refer or close a case, record who
+   it went to or the outcome, in at least 10 characters.
+6. Save the update.
+
+The deadline to triage depends on the **Severity**: **Immediate risk**, **High**, **Medium** or
+**Low**. The page shows the hours for each.
+
+## Add a reader
+
+1. In the case, go to **Readers**.
+2. Under **Add a reader**, choose the person, then choose **Add reader**.
+
+The rota can always read the case. A reader you add can read this case only.
+
+## Keep the record safe
+
+- Notes can't be edited or deleted. Add a new note to correct one.
+- The person who raised the concern can't read the case back.
+- Reads of a case are recorded, but they are not shown in the family's access log.
+- Notifications about a case never name the child or describe what happened.
+
+## Related
+
+- [Raising a safeguarding concern](/care/safeguarding/raising-a-concern)
+- [What staff can and can't see](/care/overview/who-can-see-what)

@@ -164,6 +164,8 @@ export type AuditTargetType =
   | "venue_camera"
   // The venue recorder (ACA-2832): a recorder and its pairing codes; never a code or a credential
   | "venue_recorder"
+  // A session's recording, filed as its match video or set aside (ACA-2832): ids, words and counts only
+  | "camera_session_video"
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
@@ -364,6 +366,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   hire_quote: "Hire quote",
   venue_camera: "Venue camera",
   venue_recorder: "Venue recorder",
+  camera_session_video: "Session recording",
   lineup: "Lineup",
   studio_formation: "Formation",
   studio_prop: "Studio prop",
@@ -1870,6 +1873,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "venue_camera",
     "update",
   ),
+  // A coach marks the pitch a camera sees (camera-pitch.ts): the mark count and the share word only.
+  "camera.pitch_marked": a("Camera pitch marked", "facilities", "venue_camera", "update"),
+  // A session's recording reached its final answer (session-videos.ts): ids, the state and reason
+  // words and the file count only; never a frame or a name.
+  "camera.session_video_decided": a(
+    "Session recording filed or set aside",
+    "facilities",
+    "camera_session_video",
+    "transition",
+  ),
   "recorder.code_created": a(
     "Recorder pairing code made",
     "facilities",
@@ -2584,6 +2597,29 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // (video-analysis sample-purge.ts): ids and counts only — never a value, a name or a board's content.
   "video_match.sample_purged": a(
     "Sample video results removed from progress and Coach Studio",
+    "development",
+    "video_match",
+    "delete",
+  ),
+  // A session recording filed as the match's video (session-video.ts): ids, the file count, the
+  // size and the runner word only.
+  "video_match.filed_from_session": a(
+    "Match video filed from a session recording",
+    "development",
+    "video_match",
+    "transition",
+  ),
+  // The data platform (ADR 0080): the period count, the recompute's outcome word and the tracking
+  // file's deletion reason word only; never a number about a player or a name.
+  "video_match.periods_set": a("Match video periods set", "development", "video_match", "update"),
+  "video_match.recomputed": a(
+    "Match video numbers recomputed",
+    "development",
+    "video_match",
+    "transition",
+  ),
+  "video_match.tracking_file_deleted": a(
+    "Match video tracking file deleted",
     "development",
     "video_match",
     "delete",

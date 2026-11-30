@@ -820,15 +820,17 @@ export const CAPABILITY_FLAGS = {
    * are cleared and set-up is due for 24 hours. A kill switch read per request by the identity
    * service: off, or a store that cannot be read, and the start and code routes answer not_found as if
    * they did not exist and no request completes or is shortened (cancelling and stopping still work).
-   * On in development and staging; OFF in production until the waiting and cancel pages have their
-   * boards (ACA-2786 item 2) and the staging run, when a Platform Operator turns it on. Global only:
-   * no academy or user can switch it.
+   * On in development only. OFF in staging AND production until the cancel page those links open
+   * (`/recover/cancel#t=…`, design-first: ACA-2786 item 2) and the waiting page exist: without it
+   * every "This wasn't me" link would be dead, and staging holds real pilot accounts. Then staging
+   * first (its Playwright run), and production when a Platform Operator turns it on. Global only: no
+   * academy or user can switch it.
    */
   "identity.memberRecovery": {
     label: "Members recover a lost second step after a wait",
     kind: "capability",
     type: "boolean",
-    default: { development: true, staging: true, production: false },
+    default: { development: true, staging: false, production: false },
     tenantOverridable: false,
     userOverridable: false,
   },

@@ -356,7 +356,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "platform",
     expires: "2027-03-31",
     reason:
-      "member self-serve recovery: on in development and staging, off in production until the waiting and cancel pages have their boards (ACA-2786 item 2) and the staging run; then a kept kill switch",
+      "member self-serve recovery: on in development only; off in staging and production until the cancel page its links open and the waiting page exist (ACA-2786 item 2), then staging (its Playwright run) and production; then a kept kill switch",
     removal: "services/platform/identity/README.md (Member self-serve recovery)",
   },
   "collaboration.liveBoards": {

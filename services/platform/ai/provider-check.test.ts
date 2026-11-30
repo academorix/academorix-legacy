@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { ai, config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { overrideRateLimitClock } from "../../lib/rate-limit";
 import { authAs, idem } from "../../lib/testing";
 import { opsWorld } from "../../academy/scheduling/test-world";
 import { AI_PLATFORM_OFF } from "./api";
@@ -35,6 +36,10 @@ const failure = async (p: Promise<unknown>) => {
 };
 
 describe("Check now (the academy's provider check)", () => {
+  /** An exact minute boundary: the pinned rate-limit clock's window start. */
+  const WINDOW_START = Date.UTC(2026, 0, 1, 12, 0, 0);
+  afterEach(() => overrideRateLimitClock(null));
+
   it("only owners / admins: a coach is refused", async () => {
     const X = await opsWorld("aichkperm");
     expect(await failure(check(X.headCoach))).toMatch(/^permission_denied: /);
@@ -54,9 +59,17 @@ describe("Check now (the academy's provider check)", () => {
 
   it("once a minute per academy; a retry with the same key answers the first result", async () => {
     const X = await opsWorld("aichkrate");
+    // The limit counts fixed one-minute windows (lib/rate-limit.ts `rateLimitKey`), so on the wall
+    // clock a first check at :59.8 and the next at :00.3 land in two windows and the second is let
+    // through (ACA-2912: the ACA-2892 test track, 14:51:59.838 then 14:52:00.283). The handler
+    // counts at `rateLimitNow()`, so the test pins that clock, as the station lookup does
+    // (ACA-2172). The limit itself is untouched.
+    let now = WINDOW_START;
+    overrideRateLimitClock(() => now);
     const key = idem();
     const first = await check(X.owner, key);
     expect(await check(X.owner, key)).toEqual(first);
+    now = WINDOW_START + 59_999; // still the same window, however long the calls took
     expect(await failure(check(X.owner))).toMatch(/^resource_exhausted: /);
   });
 

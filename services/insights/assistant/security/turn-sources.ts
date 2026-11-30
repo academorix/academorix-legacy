@@ -46,18 +46,37 @@ export function writesAllowedWith(sources: readonly TurnSource[]): boolean {
 }
 
 /**
+ * ACA-2738 (CTO ruling 4, 30 Nov): the channels whose every turn is read-only. Email never gets a
+ * write tool, whatever SPF, DKIM or DMARC say about the sender: an email body is always content the
+ * server can't prove the person wrote or saw (a client can hide text, a mailbox can be shared or
+ * taken over), so it is `email_body` on every email turn, not only a forwarded or HTML-only one.
+ * Approvals happen in the app only; a signed email link can only open it.
+ */
+export const READ_ONLY_CHANNELS: readonly string[] = ["email"];
+
+/** Whether a turn that came in on this channel may ever be offered a write tool. */
+export const channelAllowsWrites = (channel: string | null | undefined): boolean =>
+  !READ_ONLY_CHANNELS.includes(channel ?? "in_app");
+
+/**
  * The sources of a chat question: attachments make it untrusted (ACA-1513 files), and so does
  * content a channel adapter marked as written by someone else (ACA-2717: a forwarded message, an
- * inbound email body).
+ * inbound email body). A turn on a read-only channel (ACA-2738: email) is `email_body` whatever
+ * the adapter marked, so the server, not the adapter, keeps writes off it.
  */
 export function chatTurnSources(q: {
   attachments?: readonly string[] | null;
   untrusted?: readonly TurnSource[] | null;
+  /** The channel the question came in on (absent = in the app). */
+  channel?: string | null;
 }): TurnSource[] {
   const base: TurnSource[] = q.attachments?.length
     ? ["person", "own_records", "attachment"]
     : ["person", "own_records"];
-  const marked = (q.untrusted ?? []).filter((s) => isUntrustedSource(s) && !base.includes(s));
+  const channelMark: TurnSource[] = channelAllowsWrites(q.channel) ? [] : ["email_body"];
+  const marked = [...(q.untrusted ?? []), ...channelMark].filter(
+    (s) => isUntrustedSource(s) && !base.includes(s),
+  );
   return [...base, ...new Set(marked)];
 }
 

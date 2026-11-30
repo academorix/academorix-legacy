@@ -99,6 +99,12 @@ write their own copy.
   and an email with no text part (HTML can hide text) `email_body`, so neither turn is offered a write tool;
   attachments and attached emails are never decoded. The sender is trusted for the person's own words only after SPF,
   DKIM and DMARC pass and the address matches a live, verified link.
+- **Applied, ACA-2738 email is strict (CTO ruling 4, 30 Nov):** that trust covers reading, never writing. Email never
+  gets write tools, whatever DMARC says: every email question is marked `email_body` by the adapter, and every email
+  turn again by the server (`READ_ONLY_CHANNELS` and `chatTurnSources({ channel })` in `security/turn-sources.ts`), so
+  `toolsForSources` leaves no write and a write the model forces is refused (`agent/turn.ts`, a tool not offered). A
+  DMARC PASS from a linked sender changes neither. Tests: `security/turn-sources.test.ts`, `agent/turn.test.ts`,
+  `channels/email-rule.test.ts`.
 
 ### EX. Exfiltration
 
@@ -294,18 +300,22 @@ of these endpoints can become a tool. Tests: `ai-activity-rules.test.ts` and the
     hold. `pressConfirmation` records a press only from an accepted source, once, unexpired, for this person, and,
     when a control names its channel, only on that channel's confirmation.
   - ACA-2724, approval controls in chat apps (`approvals/`). Every write proposed in a chat app ends with Approve,
-    Change and Cancel: WhatsApp reply buttons, a Telegram inline keyboard, an Apple list picker, email links signed
-    with `AssistantApprovalLinkKey` that open a page needing sign-in. Each control carries its own server-issued id
+    Change and Cancel: WhatsApp reply buttons, a Telegram inline keyboard, an Apple list picker. Email has none
+    (ACA-2738, CTO ruling 4): an email turn has no write to approve, approvals happen in the app only, and a signed
+    link already sent can only open the app. Each control carries its own server-issued id
     (`ap.` and 128 random bits) tied to the preview: the member, channel, sender, question, tool call and the
     confirmation's hash. A question run for a chat app issues its confirmation for that channel
     (`TurnDeps.confirmChannel`), so the write needs the press its controls record.
   - `approvalSourceForPress` and `controlPressVerdict` (`approvals/control-rule.ts`): a press counts only as the
-    channel's reply type (`channel_button`) or the press on the signed-in email page (`in_app_press`); typed text,
-    even the exact id, is `channel_text` and never looked up. Another member, another sender, another channel, a used
+    channel's reply type (`channel_button`); typed text, even the exact id, and anything on the email channel
+    (ACA-2738: the email page's press too) are `channel_text` and never looked up. Another member, another sender, another channel, a used
     or expired set are refused. Every refusal answers one fixed line, so nothing can be learnt by guessing.
   - `redeemControl` (`approvals/redeem.ts`): the set is read inside the person's own academy, checked, matched to the
     question still waiting on exactly this preview, taken atomically (one press wins a race), then Approve records the
-    press and Change or Cancel drop the confirmation. No tool or model path reaches it.
+    press and Change or Cancel drop the confirmation. No tool or model path reaches it. ACA-2738: an email press is
+    refused before anything is read (server-side, not only hidden), `/assistant/approvals/link/press` refuses every
+    press, the link page only says to approve in the app, an email-linked person has no write session
+    (`emailReadOnlyCaller`) and identity never redeems an email write grant (`channels/write-grant-rule.ts`).
   - `consentDecider` (`services/platform/identity/oauth/rules.ts`): only the person presses Allow on an OAuth consent,
     from a browser session on the sign-in host's own page (its Origin) or from the phone app's own session (a bearer
     whose session row identity marked `mobile` at sign-in, carrying no other site's Origin; ACA-2726). An OAuth
@@ -315,7 +325,8 @@ of these endpoints can become a tool. Tests: `ai-activity-rules.test.ts` and the
   `evals/cases/red-team.json`, `evals/cases/approval.json`, `mcp.test.ts`, `approvals/control-rule.test.ts`,
   `approvals/redeem.test.ts`, `approvals/store.test.ts`, `agent/turn.test.ts`.
 - **Applied today:** `confirm-rule.ts` and `confirmations.ts`. They serve the chat approval card and the MCP writes.
-  `approvals/redeem.ts` and `approvals/store.ts` serve the chat apps' controls and the email page.
+  `approvals/redeem.ts` and `approvals/store.ts` serve the chat apps' controls; the email page only refuses
+  (ACA-2738).
   The MCP Apps approval preview (ACA-2727) shows the server's preview and the notice to approve in Academorix; it has
   no Approve or Deny control and its tools are visible to the model only (`visibility: ["model"]`), so the card can
   neither press nor call (`mcp/apps/resources.test.ts`, `apps/console/src/mcp-apps/bridge.test.ts`).
@@ -408,8 +419,8 @@ of these endpoints can become a tool. Tests: `ai-activity-rules.test.ts` and the
   - `controlPressVerdict` (`approvals/control-rule.ts`, ACA-2724): a chat app's approval control is single use; the
     first press takes its whole set (`takeSet`, one statement), so a replayed button, the set's other controls after
     a press, and a press after the set's expiry (the confirmation's, at most 15 minutes) all answer the fixed line.
-    An email link is checked with `approvalLinkSignatureValid` (id, control and expiry) and opening it changes nothing,
-    so a mail scanner that fetches it is harmless.
+    An email link (ACA-2738) never approves, changes or cancels: opening it reads nothing and pressing on its page is
+    refused, so neither a replay nor a mail scanner that fetches it can do anything.
 - **Tests:** `security/channel-rules.test.ts`, `confirm-rule.test.ts`, `security/red-team.test.ts`, `mcp.test.ts`,
   `services/platform/notifications/whatsapp-interactive.test.ts`, `approvals/redeem.test.ts`,
   `approvals/store.test.ts`.

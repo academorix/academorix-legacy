@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest";
 import { pressAllowed } from "../confirm-rule";
 import { approvalSourceAccepted, type AcceptedApprovalSource } from "../security/approval-source";
 import type { AssistantChannel } from "../security/channel-rules";
-import { CONTROL_TTL_MS, newControlId, type ControlOutcome } from "./control-rule";
+import {
+  confirmationHash,
+  CONTROL_TTL_MS,
+  controlIdHash,
+  newControlId,
+  senderHash,
+  type ControlOutcome,
+} from "./control-rule";
 import { signApprovalLink } from "./link-signature";
 import {
   issueControls,
@@ -23,8 +30,9 @@ import { APPROVAL_WORDS } from "./words";
  * ACA-2724: issuing and redeeming approval controls end to end over an in-memory store that keeps
  * the academy boundary (as RLS does). The HIGH set: replay and reuse, typed-text approval,
  * self-approval (no source a model can produce counts), another member and another academy,
- * another sender and channel, expiry, a race, an edited email link, a preview that can't travel,
- * and every decision audited.
+ * another sender and channel, expiry, a race, a preview that can't travel, and every decision
+ * audited. ACA-2738: email is strict, so no email controls are issued and an email link, however
+ * well signed, never approves, changes or cancels.
  */
 
 interface Caller {
@@ -199,12 +207,6 @@ function idsOf(issued: Issued): { approve: string; change: string; cancel: strin
   return { approve: by("approve"), change: by("change"), cancel: by("cancel") };
 }
 
-function signatureOf(issued: Issued, action: string): string {
-  if (issued.form.channel !== "email") return "";
-  const url = new URL(issued.form.email.links.find((l) => l.action === action)?.url ?? "");
-  return url.searchParams.get("s") ?? "";
-}
-
 async function issue(
   w: ReturnType<typeof world>,
   c: Caller,
@@ -225,6 +227,32 @@ const button = (id: string, over: Partial<RedeemPress> = {}): RedeemPress => ({
   ...over,
 });
 
+/**
+ * ACA-2738: email no longer issues controls, so a set stored for email (as one issued before the
+ * strict rule would be) is written straight into the store, its question paused on it.
+ */
+async function emailSet(w: ReturnType<typeof world>, c: Caller) {
+  const { turnId, token } = w.pause(c, "email");
+  const ids = { approve: newControlId(), change: newControlId(), cancel: newControlId() };
+  const expiresAt = w.deps.now() + CONTROL_TTL_MS;
+  const set = await w.deps.insertSet(c, {
+    channel: "email",
+    senderHash: senderHash("email", "maya@example.com"),
+    turnId,
+    toolCallId: "call_0",
+    tool: "book_session",
+    confirmationHash: confirmationHash(token),
+    approveHash: controlIdHash(ids.approve),
+    changeHash: controlIdHash(ids.change),
+    cancelHash: controlIdHash(ids.cancel),
+    locale: "en",
+    preview: { title: "Book U12 training", lines: ["Saturday 10:00"], amount: null },
+    createdAt: w.deps.now(),
+    expiresAt,
+  });
+  return { set, ids, token, expiresAt };
+}
+
 describe("issueControls", () => {
   const chatApps: AssistantChannel[] = ["whatsapp", "telegram", "apple"];
   it.each(chatApps)(
@@ -243,33 +271,13 @@ describe("issueControls", () => {
     },
   );
 
-  it("email: signed links to the academy's own host, one per control", async () => {
-    const w = world();
-    const { out, ids } = await issue(w, A, "email");
-    expect(out.form.channel).toBe("email");
-    if (out.form.channel !== "email") return;
-    for (const l of out.form.email.links) {
-      const url = new URL(l.url);
-      expect(url.origin).toBe("https://falcons.academorix.com");
-      expect(url.pathname).toBe("/ai/approve");
-      expect(url.searchParams.get("s")).toBe(
-        signApprovalLink(KEY, ids[l.action], l.action, out.expiresAt),
-      );
+  it("ACA-2738: email never gets controls, with or without a link key: approve in the app", async () => {
+    for (const linkKey of [KEY, null]) {
+      const w = world({ linkKey });
+      const out = await issueControls(w.deps, A, w.input(A, "email"));
+      expect(out).toEqual({ kind: "in_app", text: APPROVAL_WORDS.en.inApp, reason: "no_link" });
+      expect(w.sets.size).toBe(0);
     }
-  });
-
-  it("email without a link key or an https origin offers no links: approve in the app", async () => {
-    const w = world({ linkKey: null });
-    const out = await issueControls(w.deps, A, w.input(A, "email"));
-    expect(out).toMatchObject({ kind: "in_app", reason: "no_link", text: APPROVAL_WORDS.en.inApp });
-    const w2 = world();
-    const out2 = await issueControls(
-      w2.deps,
-      A,
-      w2.input(A, "email", { emailBase: "http://evil.example" }),
-    );
-    expect(out2).toMatchObject({ kind: "in_app", reason: "no_link" });
-    expect(w.sets.size + w2.sets.size).toBe(0);
   });
 
   it("a preview carrying special-category words never goes to a chat app", async () => {
@@ -547,74 +555,70 @@ describe("redeemControl: adversarial (HIGH set)", () => {
     expect(malformed.reply).toBe(APPROVAL_WORDS.en.expired);
   });
 
-  it("email: an edited link (another control's signature) is refused", async () => {
+  it("ACA-2738: an email link never approves, changes or cancels, even correctly signed", async () => {
+    // A set stored for email (as before ACA-2738), its question paused on this very preview, and
+    // links signed with the real key: every press is refused before anything is read.
     const w = world();
-    const { ids, out } = await issue(w, A, "email");
-    const link = (id: string, s: string): RedeemPress => ({
-      channel: "email",
-      kind: "link",
-      presentedId: id,
-      signature: s,
-    });
-    expect(
-      await redeemControl(w.deps, A, link(ids.approve, signatureOf(out, "cancel"))),
-    ).toMatchObject({ kind: "refused", reason: "unknown" });
-    expect(await redeemControl(w.deps, A, link(ids.approve, ""))).toMatchObject({
-      kind: "refused",
-    });
-    expect(
-      await redeemControl(w.deps, A, link(ids.approve, signatureOf(out, "approve"))),
-    ).toMatchObject({ kind: "approved" });
-  });
-
-  it("email: opening a link as another signed-in member is refused", async () => {
-    const w = world();
-    const { ids, out } = await issue(w, A, "email");
-    expect(
-      await redeemControl(w.deps, A2, {
+    const { set, ids, token, expiresAt } = await emailSet(w, A);
+    for (const action of ["approve", "change", "cancel"] as const) {
+      const r = await redeemControl(w.deps, A, {
         channel: "email",
         kind: "link",
-        presentedId: ids.approve,
-        signature: signatureOf(out, "approve"),
-      }),
-    ).toMatchObject({ reason: "wrong_person" });
+        presentedId: ids[action],
+        signature: signApprovalLink(KEY, ids[action], action, expiresAt),
+      });
+      expect(r).toEqual({ kind: "refused", reason: "typed_text", reply: APPROVAL_WORDS.en.inApp });
+    }
+    expect(w.sets.get(set)?.usedAt).toBeNull(); // nothing taken
+    expect(w.confirmations.get(w.k(A, token))?.pressedBy).toBeNull(); // nothing pressed
+    expect(w.dropped).toEqual([]); // nothing dropped
+    expect(w.published).toEqual([]); // no decision reaches the email adapter
+    expect(w.audits).toEqual([]);
+  });
+
+  it("ACA-2738: an email press of any kind, from anyone, is refused the same way", async () => {
+    const w = world();
+    const { ids, expiresAt } = await emailSet(w, A);
+    for (const who of [A, A2, B])
+      for (const kind of ["link", "button", "text"] as const)
+        expect(
+          await redeemControl(w.deps, who, {
+            channel: "email",
+            kind,
+            presentedId: ids.approve,
+            signature: signApprovalLink(KEY, ids.approve, "approve", expiresAt),
+          }),
+        ).toMatchObject({ kind: "refused", reply: APPROVAL_WORDS.en.inApp });
+    expect(w.published).toEqual([]);
   });
 });
 
 describe("viewLink (the email page)", () => {
-  it("shows the preview and the link's control, and changes nothing", async () => {
+  it("ACA-2738: only says to approve in the app, reads nothing and changes nothing", async () => {
     const w = world();
-    const { ids, out, input } = await issue(w, A, "email");
-    const v = await viewLink(w.deps, A, { id: ids.change, signature: signatureOf(out, "change") });
-    expect(v).toMatchObject({
-      state: "open",
-      action: "change",
-      preview: { title: "Book U12 training" },
+    const { set, ids, token, expiresAt } = await emailSet(w, A);
+    const reads: string[] = [];
+    const deps = {
+      ...w.deps,
+      findSet: async (c: Caller, h: string) => {
+        reads.push(h);
+        return w.deps.findSet(c, h);
+      },
+    };
+    for (const action of ["approve", "change", "cancel"] as const)
+      expect(
+        await viewLink(deps, A, {
+          id: ids[action],
+          signature: signApprovalLink(KEY, ids[action], action, expiresAt),
+        }),
+      ).toEqual({ state: "closed", message: APPROVAL_WORDS.en.inApp });
+    expect(await viewLink(deps, A, { id: "x", signature: "y", locale: "ar" })).toEqual({
+      state: "closed",
+      message: APPROVAL_WORDS.ar.inApp,
     });
-    expect(w.sets.get(out.setId)?.usedAt).toBeNull();
-    expect(w.confirmations.get(w.k(A, input.confirmationToken))?.pressedBy).toBeNull();
+    expect(reads).toEqual([]);
+    expect(w.sets.get(set)?.usedAt).toBeNull();
+    expect(w.confirmations.get(w.k(A, token))?.pressedBy).toBeNull();
     expect(w.audits).toHaveLength(0);
-  });
-
-  it("is closed for a used set, another member, or a bad signature", async () => {
-    const w = world();
-    const { ids, out } = await issue(w, A, "email");
-    const s = signatureOf(out, "approve");
-    expect(await viewLink(w.deps, A2, { id: ids.approve, signature: s })).toEqual({
-      state: "closed",
-      message: APPROVAL_WORDS.en.expired,
-    });
-    expect(await viewLink(w.deps, A, { id: ids.approve, signature: "x" })).toMatchObject({
-      state: "closed",
-    });
-    await redeemControl(w.deps, A, {
-      channel: "email",
-      kind: "link",
-      presentedId: ids.approve,
-      signature: s,
-    });
-    expect(await viewLink(w.deps, A, { id: ids.approve, signature: s })).toMatchObject({
-      state: "closed",
-    });
   });
 });

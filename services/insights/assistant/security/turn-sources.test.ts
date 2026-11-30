@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  channelAllowsWrites,
   chatTurnSources,
   isUntrustedSource,
   toolsForSources,
@@ -52,6 +53,26 @@ describe("untrusted content and write tools", () => {
     expect(writesAllowedWith(chatTurnSources({ attachments: [] }))).toBe(true);
     expect(writesAllowedWith(chatTurnSources({}))).toBe(true);
     expect(writesAllowedWith(chatTurnSources({ attachments: null }))).toBe(true);
+  });
+
+  it("ACA-2738: an email-channel turn is offered no write tool, whatever the adapter marked", () => {
+    expect(channelAllowsWrites("email")).toBe(false);
+    for (const c of [undefined, null, "in_app", "whatsapp", "telegram", "apple"])
+      expect(channelAllowsWrites(c), String(c)).toBe(true);
+    // The adapter marked nothing (a plain, DMARC-passing email from the linked address): still no write.
+    const sources = chatTurnSources({ channel: "email" });
+    expect(sources).toContain("email_body");
+    expect(writesAllowedWith(sources)).toBe(false);
+    expect(toolsForSources(tools, sources).map((t) => t.name)).toEqual(["children", "open_record"]);
+    expect(writesAllowedWith(chatTurnSources({ channel: "email", untrusted: [] }))).toBe(false);
+    // Marked twice (the adapter and the channel) is one mark.
+    expect(chatTurnSources({ channel: "email", untrusted: ["email_body"] })).toEqual([
+      "person",
+      "own_records",
+      "email_body",
+    ]);
+    // Other channels keep their rule: writes only with nothing untrusted.
+    expect(writesAllowedWith(chatTurnSources({ channel: "telegram" }))).toBe(true);
   });
 
   it("never mutates the tool list it was given", () => {

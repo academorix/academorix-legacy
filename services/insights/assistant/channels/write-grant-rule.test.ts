@@ -129,6 +129,19 @@ describe("redeemVerdict", () => {
     expect(verdict({ confirmation: pressed({ channel: "telegram" }) })).toBeNull();
     expect(verdict({ confirmation: pressed({ channel: "chat" }) })).toBeNull();
   });
+
+  it("ACA-2738: never a write session for an email turn, even with every other check passing", () => {
+    // A DMARC-passing email from the linked address, a stepped-up email link, a confirmation
+    // pressed from the email page: identity still gets nothing.
+    for (const pressedBy of ["in_app_press", "channel_button"] as const)
+      expect(
+        verdict({
+          grant: grant({ channel: "email" }),
+          link: link({ channel: "email" }),
+          confirmation: pressed({ channel: "email", pressedBy }),
+        }),
+      ).toBeNull();
+  });
 });
 
 describe("grant ids", () => {

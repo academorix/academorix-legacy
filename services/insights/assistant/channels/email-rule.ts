@@ -7,32 +7,18 @@ import {
 } from "@academorix/domain";
 import { emailLocale, type Academy, type AssistantAnswerEmailProps } from "@academorix/emails";
 
-import type { IssueResult } from "../approvals/redeem";
-import type { ApprovalEmail } from "../approvals/render";
 import { approvalWords } from "../approvals/words";
 import { replayVerdict } from "../security/channel-rules";
 import {
-  approvalRequestOf,
   channelLocale,
-  type ApprovalRequest,
   type ChannelAdapter,
   type InboundMessage,
   type ReplyPart,
   type UntrustedSource,
 } from "./adapter";
-import {
-  APPROVAL_NOT_OPEN,
-  APPROVAL_NOT_OPEN_CODE,
-  partOutcome,
-  WRITE_SESSION_UNAVAILABLE,
-  WRITE_SESSION_UNAVAILABLE_CODE,
-  type ChannelReply,
-  type LinkedCaller,
-  type TurnOutcomeWord,
-  type TurnRecord,
-} from "./brain";
+import type { ChannelReply, LinkedCaller, TurnOutcomeWord, TurnRecord } from "./brain";
 import { heldReasons } from "./fallback";
-import { STEP_UP_REQUIRED_CODE, type ReplyLocale } from "./link-rule";
+import type { ReplyLocale } from "./link-rule";
 
 /*
  * ACA-2738 — the Academorix Assistant by email. Pure: no Encore import (the internal endpoint the
@@ -64,18 +50,21 @@ import { STEP_UP_REQUIRED_CODE, type ReplyLocale } from "./link-rule";
  * own words: the text/plain part (else the HTML part as text), cut at the first quoted reply ("On …
  * wrote:", an Outlook header block, "-----Original Message-----"), without `>` lines or the
  * signature; the subject only when the body says nothing. Quoted text from others never reaches the
- * model. A forwarded message is kept but marks the turn untrusted (`inbound_forwarded`,
- * `email_body`: no write tool), and so does an email with no text part (HTML can hide text a person
- * never saw). Attachments are never decoded or read (the reply says so); a message/rfc822 part is an
+ * model. Attachments are never decoded or read (the reply says so); a message/rfc822 part is an
  * attachment too. A reply email never approves: the adapter only ever hands the brain a question,
  * never an approval, a press or an answer to an ask.
  *
- * Approvals are the ACA-2724 email controls: three signed, single-use links (Approve, Change,
- * Cancel) to the signed-in page (`/ai/approve`); opening one changes nothing, the press on the page
- * runs it once as the signed-in member, and the decision comes back on `assistant-approval-decided`
- * (`handleEmailDecision`): the question resumes as the linked person (Approve in the write session,
- * which still needs a step-up in the last ten minutes; Change and Cancel as a decline) and the
- * outcome is mailed back.
+ * ACA-2738, email is strict (CTO ruling 4, 30 Nov). Email never gets write tools, whatever DMARC
+ * says: every email body is untrusted (`email_body` on every question here, and the server marks
+ * every email turn so again, security/turn-sources.ts `chatTurnSources`), so the agent is offered
+ * no write and a write the model forces is refused as a tool it was not offered. The linked person
+ * on email is read-only (`emailReadOnlyCaller`: no write session, no press, no approval controls),
+ * and identity never issues a write session for an email grant (channels/write-grant-rule.ts).
+ * Approvals happen in the app only: an approval part becomes the "approve it in the app" line, no
+ * link in an email approves, changes or cancels (approvals/redeem.ts refuses an email press before
+ * reading anything, and the page an old link opens only says to approve in the app), and a decision
+ * published for email resumes nothing (`handleEmailDecision`). A forwarded message is still marked
+ * `inbound_forwarded` as well.
  *
  * Outbound: the agent's answer goes through the channel kit (`channelForm("email")`, children by
  * first name only, guides and drafts stay in the app) after the fallback checks over the model's
@@ -573,9 +562,9 @@ const cutTo = (s: string, max: number): string => {
 
 /**
  * The question an email asks the brain, or null when it asks nothing: the person's own words (the
- * subject only when the body is empty), a forwarded message after them (untrusted), cut to
- * `EMAIL_MAX_QUESTION`. Content someone else may have written marks the turn: a forward
- * (`inbound_forwarded` and `email_body`) or text read out of HTML (`email_body`).
+ * subject only when the body is empty), a forwarded message after them, cut to `EMAIL_MAX_QUESTION`.
+ * ACA-2738: every email body is untrusted (`email_body`), DMARC or not, so an email turn is never
+ * offered a write tool; a forward is `inbound_forwarded` as well.
  */
 export function emailQuestion(
   e: Pick<ReceivedEmail, "own" | "forwarded" | "subject" | "htmlOnly">,
@@ -586,27 +575,23 @@ export function emailQuestion(
   const lead = own || (forwarded ? "" : subject);
   const text = [lead, forwarded].filter(Boolean).join("\n\n").trim();
   if (!text) return null;
-  const untrusted = new Set<UntrustedSource>();
-  if (forwarded) {
-    untrusted.add("inbound_forwarded");
-    untrusted.add("email_body");
-  }
-  if (e.htmlOnly) untrusted.add("email_body");
-  return { text: cutTo(text, EMAIL_MAX_QUESTION), untrusted: [...untrusted] };
+  const untrusted: UntrustedSource[] = forwarded
+    ? ["inbound_forwarded", "email_body"]
+    : ["email_body"];
+  return { text: cutTo(text, EMAIL_MAX_QUESTION), untrusted };
 }
 
 // --- the adapter ----------------------------------------------------------------------------------
 
 /**
  * What the adapter renders, in order. Joined into one email by `emailReplyProps`: the agent's text
- * and blocks become the answer through the channel kit; a server line goes as it is; drawn
- * approval controls go as the ACA-2724 email form drew them (the preview and three links).
+ * and blocks become the answer through the channel kit; a server line goes as it is. ACA-2738: there
+ * are no approval controls in an email (an approval is the "approve it in the app" line).
  */
 export type EmailPiece =
   | { kind: "text"; text: string }
   | { kind: "blocks"; blocks: readonly ChannelBlock[] }
-  | { kind: "line"; text: string }
-  | { kind: "approval"; email: ApprovalEmail };
+  | { kind: "line"; text: string };
 
 const askLines = (part: ReplyPart): string =>
   [part.question ?? "", ...(part.options ?? []).map((o) => `- ${o.label}`)]
@@ -626,7 +611,7 @@ export function emailPieces(part: ReplyPart, locale?: string): EmailPiece[] {
       return text ? [{ kind: "line", text }] : [];
     }
     case "approval":
-      // Without drawn controls the write is approved in the app, never by a reply here.
+      // ACA-2738: a write is approved in the app only, never by a reply or a link here.
       return [{ kind: "line", text: approvalWords(locale).inApp }];
     case "ui":
       return [{ kind: "line", text: CHANNEL_COPY[formLocale(locale)].openApp }];
@@ -637,14 +622,6 @@ export function emailPieces(part: ReplyPart, locale?: string): EmailPiece[] {
   }
 }
 
-/** The ACA-2724 controls issued for one approval as email pieces. */
-export function controlPieces(issued: IssueResult, locale?: string): EmailPiece[] {
-  if (issued.kind === "controls" && issued.form.channel === "email")
-    return [{ kind: "approval", email: issued.form.email }];
-  if (issued.kind === "in_app") return [{ kind: "line", text: issued.text }];
-  return [{ kind: "line", text: approvalWords(locale).inApp }];
-}
-
 export const emailAdapter: ChannelAdapter<ReceivedEmail, EmailPiece> = {
   channel: "email",
   sender: (e) => e.from,
@@ -652,18 +629,34 @@ export const emailAdapter: ChannelAdapter<ReceivedEmail, EmailPiece> = {
     if (!e.from) return null;
     const q = emailQuestion(e);
     if (!q) return null;
-    // Only ever a question: a reply email never approves, presses or answers an ask.
+    // Only ever a question, and always untrusted (ACA-2738): a reply email never approves,
+    // presses or answers an ask, and its turn is never offered a write.
     return {
       kind: "ask",
       protocol: 2,
       text: q.text,
       ...(e.locale ? { locale: e.locale } : {}),
-      ...(q.untrusted.length ? { untrusted: q.untrusted } : {}),
+      untrusted: q.untrusted,
     };
   },
   render: (part, raw) => emailPieces(part, raw?.locale),
-  renderControls: (issued, raw) => controlPieces(issued, raw?.locale),
+  // ACA-2738: no `renderControls`: an email never carries approval controls.
 };
+
+/**
+ * ACA-2738: the linked person as the email channel sees them, read-only whatever the link and the
+ * sender's DMARC: no write session (`forWrite` is null, so a resumed approval runs nothing), no
+ * press recorded from email, and no approval controls (an approval is the in-app line).
+ */
+export function emailReadOnlyCaller(caller: LinkedCaller): LinkedCaller {
+  const read: LinkedCaller = {
+    ...caller,
+    press: async () => false,
+    forWrite: async () => null,
+  };
+  delete read.controls;
+  return read;
+}
 
 // --- the reply email ------------------------------------------------------------------------------
 
@@ -748,13 +741,7 @@ export function emailReplyProps(
     else if (p.kind === "blocks") blocks = [...blocks, ...p.blocks];
     else {
       flush();
-      if (p.kind === "line") line(p.text);
-      else {
-        paragraphs.push(
-          ...[p.email.title, ...p.email.lines, p.email.amount ?? "", p.email.intro].filter(Boolean),
-        );
-        actions.push(...p.email.links.map((l) => ({ label: l.label, url: l.url })));
-      }
+      line(p.text);
     }
   }
   flush();
@@ -840,16 +827,7 @@ export async function handleEmailInbound(
   return done(reply.outcome, sent ? 1 : 0);
 }
 
-// --- a decision on the signed-in page ---------------------------------------------------------------
-
-/** The linked person an email address belongs to (channels/link.ts `resolveLinkedSender`). */
-export interface EmailPerson {
-  tenantId: string;
-  userId: string;
-  caller: LinkedCaller;
-  /** The token of the person's own paused question's approval, or null when nothing waits. */
-  pendingToken(turnId: string): Promise<string | null>;
-}
+// --- a decision published for email ------------------------------------------------------------
 
 /** The decision as `assistant-approval-decided` carries it (ids only). */
 export interface EmailDecision {
@@ -862,91 +840,24 @@ export interface EmailDecision {
 }
 
 export interface EmailDecisionDeps {
-  /** The address and language the controls were mailed to, taken once (null: none kept). */
-  takeReplyTo(d: EmailDecision): Promise<{ address: string; locale: ReplyLocale } | null>;
-  /** The live, verified email link's person for an address, or null. */
-  person(address: string): Promise<EmailPerson | null>;
-  send(to: string, email: AssistantAnswerEmailProps, idempotencyKey: string): Promise<boolean>;
-  openUrl(): string;
   record?(r: TurnRecord): void;
 }
 
-export type EmailDecisionOutcome = "not_email" | "no_reply_to" | "not_linked" | TurnOutcomeWord;
+export type EmailDecisionOutcome = "not_email" | "refused";
 
 /**
- * One press on the signed-in page, for a question that was asked by email: the question resumes as
- * the linked person and the outcome is mailed to the address the controls went to. The decision's
- * academy and person must be the link's; the gate is asked again; Approve runs in the write session,
- * which needs a step-up in the last ten minutes (else the step-up line is sent and nothing is
- * written); Change and Cancel resume as a decline.
+ * ACA-2738: a decision published for a question asked by email resumes nothing. Since the strict
+ * rule no email press is ever redeemed (approvals/redeem.ts), so none should be published; if one
+ * is (an old message, a replay, a forged event), it is refused here too: no gate, no step-up, no
+ * write session, no decline, no email. Approvals happen in the app only.
  */
 export async function handleEmailDecision(
   deps: EmailDecisionDeps,
   d: EmailDecision,
-  signal: AbortSignal = new AbortController().signal,
 ): Promise<{ outcome: EmailDecisionOutcome; sent: number }> {
   if (d.channel !== "email") return { outcome: "not_email", sent: 0 };
-  const to = await deps.takeReplyTo(d).catch(() => null);
-  if (!to) return { outcome: "no_reply_to", sent: 0 };
-  const p = await deps.person(to.address).catch(() => null);
-  if (!p || p.tenantId !== d.tenantId || p.userId !== d.userId)
-    return { outcome: "not_linked", sent: 0 };
-  const parts: ReplyPart[] = [];
-  const emit = async (part: ReplyPart) => {
-    parts.push(part);
-  };
-  const say = (code: string, message: string) => parts.push({ t: "error", code, message });
-  const settle = async (outcome: TurnOutcomeWord) => {
-    deps.record?.({ channel: "email", outcome });
-    const out: EmailPiece[] = [];
-    for (const part of parts) out.push(...(await piecesFor(part, p.caller, to)));
-    const props = emailReplyProps({ outcome, out }, { locale: to.locale, openUrl: deps.openUrl() });
-    if (!props) return { outcome, sent: 0 };
-    const sent = await deps
-      .send(to.address, props, `assistant-email-decision:${d.setId}`)
-      .catch(() => false);
-    return { outcome, sent: sent ? 1 : 0 };
-  };
-  const gate = await p.caller.gate();
-  if (!gate.allowed) {
-    say(gate.code, gate.message);
-    return settle("refused");
-  }
-  const token = await p.pendingToken(d.turnId).catch(() => null);
-  if (!token) {
-    say(APPROVAL_NOT_OPEN_CODE, APPROVAL_NOT_OPEN);
-    return settle("refused");
-  }
-  if (d.outcome === "approved") {
-    const before = p.caller.stepUp ? await p.caller.stepUp("write", to.locale) : null;
-    if (before !== null) {
-      say(STEP_UP_REQUIRED_CODE, before);
-      return settle("step_up");
-    }
-    const writer = p.caller.forWrite ? await p.caller.forWrite(token) : p.caller;
-    if (!writer) {
-      say(WRITE_SESSION_UNAVAILABLE_CODE, WRITE_SESSION_UNAVAILABLE);
-      return settle("refused");
-    }
-    await writer.session(emit).resume({ t: "approve", turnId: d.turnId, token }, signal);
-  } else await p.caller.session(emit).resume({ t: "deny", turnId: d.turnId, token }, signal);
-  const last = [...parts]
-    .reverse()
-    .map(partOutcome)
-    .find((o) => o !== null);
-  return settle(last ?? "answered");
-}
-
-/** One reply part of a resumed question as email pieces (a new approval drawn as links again). */
-async function piecesFor(
-  part: ReplyPart,
-  caller: LinkedCaller,
-  to: { address: string; locale: ReplyLocale },
-): Promise<EmailPiece[]> {
-  const req: ApprovalRequest | null = approvalRequestOf(part);
-  if (req && caller.controls)
-    return controlPieces(await caller.controls.issue(req, to.address, to.locale), to.locale);
-  return emailPieces(part, to.locale);
+  deps.record?.({ channel: "email", outcome: "refused" });
+  return { outcome: "refused", sent: 0 };
 }
 
 // --- a fake sender for tests ------------------------------------------------------------------------

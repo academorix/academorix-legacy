@@ -206,14 +206,22 @@
   here without a library: the text/plain part (else HTML as text), attachments and attached emails counted and never
   decoded (the reply says they weren't read). Only the person's own words reach the model: the body cut at the first
   quoted reply, without `>` lines or the signature, the subject only when the body is empty; quoted text from others
-  never reaches it. A forward is kept but marks the turn `inbound_forwarded` + `email_body`, and an HTML-only email
-  `email_body` (no write tool on either). The adapter only ever hands the brain a question: a reply email never
-  approves. Approvals are the ACA-2724 email controls (three signed single-use links to `/ai/approve` on the console,
-  `linkedControls(…, { emailBase })`); the address goes to `assistant/email-reply` (tenant, user, question; the paused
-  question's 15 minutes) only while one waits, and the page's press comes back on `assistant-approval-decided`
-  (`_emailDecisions` → `handleEmailDecision`): taken once, the link's person must be the decision's, THE gate again,
-  Approve needs the link's write step-up (else the step-up line is mailed and nothing is written) and runs in the write
-  session, Change / Cancel decline; the outcome is mailed back. Never log an address, subject, body or message id.
+  never reaches it. The adapter only ever hands the brain a question: a reply email never approves.
+  **Email is strict (ACA-2738, CTO ruling 4, 30 Nov): email never gets write tools, whatever DMARC says.** Every email
+  body is untrusted: the adapter marks every question `email_body` (a forward `inbound_forwarded` too), and the server
+  marks every email turn again (`security/turn-sources.ts` `READ_ONLY_CHANNELS`, `chatTurnSources({ channel })`), so
+  the agent is offered no write tool and a write the model forces is refused as a tool it was not offered. The linked
+  person on email is read-only (`emailReadOnlyCaller`: no write session, no press, no approval controls), and identity
+  never gets a write session for an email grant (`channels/write-grant-rule.ts` `redeemVerdict`). Approvals happen in
+  the app only: an approval part is the "approve it in the app" line and the email's button only opens the console;
+  no email carries the ACA-2724 controls (`issueControls` answers in-app for email). A signed link already sent can
+  only open the app: `/assistant/approvals/link/view` answers the in-app line and reads no set, and
+  `/assistant/approvals/link/press` and `redeemControl` refuse an email press server-side before anything is read,
+  taken, pressed, dropped or published (`approvalSourceForPress("email", …)` is `channel_text`). A decision published
+  for email resumes nothing (`handleEmailDecision` answers `refused`, sends nothing). `assistant/email-reply` is no
+  longer written. Never log an address, subject, body or message id. Tests: `channels/email-rule.test.ts`,
+  `security/turn-sources.test.ts`, `agent/turn.test.ts`, `approvals/redeem.test.ts`, `approvals/control-rule.test.ts`,
+  `channels/write-grant-rule.test.ts`.
   Email is not in `BRIEF_SENDABLE_CHANNELS` because of this adapter: the brief's email is the member's own sign-in
   address through notifications (ACA-2736).
 - Apple Messages for Business (ACA-2739, `channels/apple-rule.ts` pure / `channels/apple.ts` Encore,
@@ -412,7 +420,7 @@
 | Pending channel links and step-ups (ACA-2718): channel, sender SHA-256 + hint, sign-in token SHA-256, the confirming member's id and session academy, code SHA-256 over the request id, tries | cache `assistant/link-request`, `link-token`, `link-owner`, `link-step-up` (`channels/link-pending.ts`) | internal | ten minutes, single use (taken atomically); never the token, the code or the number; dropped on account erasure |
 | Assistant email (ACA-2738, `channels/email*.ts`): an inbound email (sender address, subject, body, attachments) | memory only, per request | personal | read once in the request SES's notification arrives in: the address is compared with the link (its SHA-256) and used for the one reply; only the person's own words become the question (a forward is kept, untrusted); attachments are counted, never decoded; nothing logged, audited or stored; SES keeps no copy (an SNS-only receipt rule) |
 | Inbound emails seen (ACA-2738): SES's message id | cache `assistant/email-inbound/:message` (`channels/email.ts`) | internal | two hours; no address, subject or text |
-| Email approval reply-to (ACA-2738): the address the approval links went to and the reader's language, by academy, person and paused question | cache `assistant/email-reply/:tenant/:user/:turn` (`channels/email.ts`) | personal | only while a question waits on an emailed approval (15 minutes), taken once when the signed-in page is pressed; the only place the email channel holds an address |
+| Email approval reply-to (ACA-2738): retired by the strict email rule (CTO ruling 4, 30 Nov) | cache `assistant/email-reply/:tenant/:user/:turn` (declared in `cache.ts`, no longer written) | personal | nothing is written: email carries no approval controls, so no address is held for a decision; any old entry expires within 15 minutes |
 | Apple Messages for Business (ACA-2739, `channels/apple*.ts`): an inbound message (Apple's opaque id for the person, text, language hint) | memory only, per request | personal | read once in the request the MSP's webhook arrives in; the opaque id is the sender looked up in the link (as its SHA-256) and the conversation the reply goes to; attachments counted, never fetched; never logged, audited or sent to analytics |
 | Apple messages seen (ACA-2739): the MSP's message id | cache `assistant/apple-message/:message` (`channels/apple.ts`) | internal | ten minutes; no opaque id, conversation or text |
 | Channel transcripts (ACA-2755): a saved conversation held on a chat channel | `assistant_threads.channel` + `assistant_messages` | personal | the member only; 90 days at most whatever the working-copy window (`thread-retention.ts`); erased with the account and the academy |

@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { confirmationApproved, type StoredConfirmation } from "../confirm-rule";
 import type { AssistantChannel } from "../security/channel-rules";
+import { channelAllowsWrites } from "../security/turn-sources";
 import { stepUpNeed, type LinkActivity } from "./link-rule";
 
 /*
@@ -68,7 +69,8 @@ export const grantIdShaped = (grantId: unknown): grantId is string =>
  * another academy or person, the link is gone or is not the grant's (another person, another
  * channel), the link needs a step-up for a write now (idle 12 hours, or no step-up in the last ten
  * minutes), or the confirmation is gone, expired, on another channel or not pressed from an accepted
- * source.
+ * source. ACA-2738: never for a read-only channel (email), whatever else holds: identity never
+ * issues a write session for a turn that came in by email.
  */
 export function redeemVerdict(x: {
   grant: WriteGrant | null | undefined;
@@ -79,6 +81,7 @@ export function redeemVerdict(x: {
 }): RedeemedGrant | null {
   const { grant, ask, link, confirmation, now } = x;
   if (!grant || grant.expiresAt < now) return null;
+  if (!channelAllowsWrites(grant.channel)) return null;
   if (grant.tenantId !== ask.tenantId || grant.userId !== ask.userId) return null;
   if (!link || link.id !== grant.linkId || link.userId !== grant.userId) return null;
   if (link.channel !== grant.channel) return null;

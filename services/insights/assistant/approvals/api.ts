@@ -8,7 +8,8 @@ import { tenantCaller } from "../../../lib/authz";
 import { coded, guard } from "../../../lib/errors";
 import { AssistantApprovalSetRow } from "../entities";
 import { getOrm } from "../orm";
-import { redeemApprovalControl, viewApprovalLink } from "./store";
+import { viewApprovalLink } from "./store";
+import { approvalWords } from "./words";
 
 /*
  * The signed-in page an email approval link opens (ACA-2724; `/ai/approve?c=<id>&s=<signature>` on
@@ -17,6 +18,11 @@ import { redeemApprovalControl, viewApprovalLink } from "./store";
  * member's. Reading the link changes nothing (a mail scanner opening it is harmless); only the
  * press on the page runs the control, once. A link that is expired, used, edited, another member's
  * or for a switched-off channel answers the same fixed words.
+ *
+ * ACA-2738 (CTO ruling 4, 30 Nov): email is strict. An email link only opens the app: the view
+ * answers "approve this change in the app" and reads no set, and the press is refused here, on the
+ * server, before anything is read (approvals/redeem.ts refuses an email press too). The endpoints
+ * stay so a link already in someone's inbox lands on that message, not an error.
  */
 
 export interface ApprovalPreviewWire {
@@ -96,25 +102,16 @@ export const approvalLinkView = api(
 );
 
 /**
- * `POST /assistant/approvals/link/press` — the press on the page: runs the link's control once
- * (Approve records the person's approval on the paused question's confirmation; Change and Cancel
- * drop it), audits it and hands the decision to the email adapter. A second press answers the
- * fixed message.
+ * `POST /assistant/approvals/link/press` — ACA-2738: always refused. An email link never approves,
+ * changes or cancels anything; nothing is read, taken, pressed, dropped, audited or published. The
+ * answer says to approve in the app.
  */
 export const approvalLinkPress = api(
   { expose: true, auth: true, method: "POST", path: "/assistant/approvals/link/press" },
   async (req: ApprovalLinkRequest): Promise<ApprovalLinkPressResponse> =>
     guard(async () => {
-      const a = member();
-      const r = await redeemApprovalControl(a, {
-        channel: "email",
-        kind: "link",
-        presentedId: bounded(req.c, 64),
-        signature: bounded(req.s, 64),
-        senderId: null,
-        locale: req.locale ?? null,
-      });
-      return { outcome: r.kind, message: r.reply };
+      member(); // still a signed-in member only: the answer is the same for everyone
+      return { outcome: "refused", message: approvalWords(req.locale).inApp };
     }),
 );
 

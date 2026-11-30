@@ -10,6 +10,7 @@ import {
   type StoredConfirmation,
 } from "../confirm-rule";
 import { RecordHandle } from "@academorix/domain";
+import { chatTurnSources, toolsForSources } from "../security/turn-sources";
 import type { Handles } from "./handles";
 import {
   advance,
@@ -271,6 +272,28 @@ describe("read tools and the step loop", () => {
     expect(JSON.stringify(m.calls[1]!.prompt)).toContain(WRITES_OFF_OR_UNKNOWN);
     // The write tool is not even offered to the model.
     expect(m.calls[0]!.tools!.map((t) => t.name)).not.toContain("book_session");
+  });
+
+  it("ACA-2738: an email-channel turn gets no write tool, and a forced write is refused", async () => {
+    // The tool list chat-agent.ts builds for an email turn (`toolsForSources` over the turn's
+    // sources): a plain, DMARC-passing email from the linked address marks nothing itself.
+    const runs: unknown[] = [];
+    const all: AgentTool[] = [readSchedule, bookingTool(runs)];
+    const offered = toolsForSources(all, chatTurnSources({ channel: "email" }));
+    expect(offered.map((t) => t.name)).toEqual(["my_schedule"]);
+    // The model calls the write anyway (a prompt in the email body, a forced tool call).
+    const m = scripted([
+      { calls: [{ name: "book_session", input: { session: "r1", athlete: "r2" } }] },
+      { text: "Bookings are made in the Academorix app." },
+    ]);
+    const { d, store, frames } = deps(m.model, offered);
+    const o = answered(await advance(d, start("Book Maya into U10 training")));
+    expect(runs).toEqual([]);
+    expect(store.size).toBe(0); // no confirmation issued
+    expect(frames.some((f) => f.t === "approval")).toBe(false); // no approval card
+    expect(m.calls[0]!.tools!.map((t) => t.name)).not.toContain("book_session");
+    expect(JSON.stringify(m.calls[1]!.prompt)).toContain(WRITES_OFF_OR_UNKNOWN);
+    expect(o.state.pending ?? null).toBeNull();
   });
 });
 

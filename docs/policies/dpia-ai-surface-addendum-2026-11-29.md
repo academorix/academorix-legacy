@@ -375,8 +375,9 @@ People email the assistant and get answers by email (ACA-2738).
 
 - **What is sent:** Inbound: the sender's address, subject and the message text. Quoted text from others is
   treated as untrusted. Attachments are ignored. Outbound: a reply in the brand email kit, built as in R4 (first
-  names, counts, amounts, times). A write is never approved by email: an approval is a signed single-use link that
-  needs sign-in, and a reply never approves. The turn goes to the model provider as in R4.
+  names, counts, amounts, times). A write is never approved by email and an email turn is never offered a write
+  (ACA-2738, CTO ruling 4, 30 Nov): approvals happen in the app only, a link in an email only opens the app, and a
+  reply never approves. The turn goes to the model provider as in R4.
 - **To whom:** The inbound mail provider and the outbound one, and the mailboxes between (the person's own mail
   provider, and any relay). ACA-2738 names "the existing SES path" for inbound; the reply-by-email note
   (`docs/policies/reply-by-email-privacy-note.md`) uses Resend. Which provider receives assistant mail is
@@ -390,13 +391,13 @@ People email the assistant and get answers by email (ACA-2738).
   person's mailbox keeps it as long as the person does.
 - **Control in code, built today:** `security/turn-sources.ts` (an email body is an untrusted source: that turn
   is offered no write tool); `security/exfiltration-rules.ts` (`contactDetailsIn`); `security/channel-rules.ts`
-  (`linkedSender`, `replayVerdict`); `security/approval-source.ts` (typed text and a reply never approve). The
-  signed approval links of ACA-2724 (`services/insights/assistant/approvals/link-signature.ts`, key
-  `AssistantApprovalLinkKey`, a name only): each link opens a page that needs sign-in as the member it was sent to,
-  opening it changes nothing, and only the press runs the link's control, once.
+  (`linkedSender`, `replayVerdict`); `security/approval-source.ts` (typed text and a reply never approve). Email is
+  strict (ACA-2738): every email turn is read-only whatever DMARC says (`READ_ONLY_CHANNELS`), no email carries
+  approval controls, and the page an old ACA-2724 link opens only says to approve in the app; its press is refused
+  on the server.
 - **Control in code, built by the issue named:** ACA-2738 (the sender must be a linked, verified address, and
-  DKIM and SPF must pass; the brand email kit; approvals are signed single-use links that need sign-in; attachments
-  ignored). ACA-2755, ACA-2747 as in R4.
+  DKIM and SPF must pass; the brand email kit; no write by email, approvals in the app only; attachments ignored).
+  ACA-2755, ACA-2747 as in R4.
 - **Built (ACA-2738, 30 Nov 2026, behind the flag):** `services/insights/assistant/channels/email.ts` and
   `channels/email-rule.ts`. Inbound is Amazon SES (the existing SES path, `email.ses.region`): a receipt rule for the
   assistant's address publishes each email to an SNS topic, the one SES webhook verifies SNS's signature, certificate
@@ -404,10 +405,11 @@ People email the assistant and get answers by email (ACA-2738).
   provider). An email is answered only when SPF, DKIM **and DMARC** pass (DMARC is where a spoof of a linked address
   stops: it ties the passing domain to the From address) and the spam and virus scans did not fail; an unauthenticated
   email is never answered. One human sender only (no auto-replies, lists, bounces; never the assistant's own address).
-  Only the person's own words reach the model: quoted replies and the signature are cut, a forward is kept but its turn
-  gets no write tool, an HTML-only email gets none either, attachments are counted and never opened. A reply email
-  never approves; approvals are the ACA-2724 signed links to the signed-in page, and the outcome is mailed back after
-  the press (the address is held in the cache only while that question waits, 15 minutes at most). Replies go through
+  Only the person's own words reach the model: quoted replies and the signature are cut, a forward is kept,
+  attachments are counted and never opened. **Email is strict (CTO ruling 4, 30 Nov):** no email turn gets a write
+  tool, whatever DMARC says (every email body is untrusted); a reply email never approves; approvals happen in the
+  app only, no email carries approval links, and a link already sent can only open the app (its page's press is
+  refused on the server). No address is held for an approval. Replies go through
   the existing outbound provider (Resend today) in the brand email kit. Nothing logs, audits or stores an address, a
   subject or a body. The address and topic are configuration (`email.assistantInbound`, empty = off everywhere).
 - **Flag:** `ai.channels.email`: OFF in production.

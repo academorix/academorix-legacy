@@ -7,8 +7,12 @@ import type { AssistantChannel } from "../security/channel-rules";
  * Approval controls in every chat channel (ACA-2724; threats SA and RP,
  * docs/security/threat-model-ai-surface.md). Every write the assistant proposes in a chat app ends
  * with three controls, Approve, Change and Cancel, drawn as the channel allows (render.ts):
- * WhatsApp reply buttons, a Telegram inline keyboard, an Apple list picker, signed email links
- * that need sign-in.
+ * WhatsApp reply buttons, a Telegram inline keyboard, an Apple list picker.
+ *
+ * ACA-2738 (CTO ruling 4, 30 Nov): email is strict. An email turn is offered no write, so it never
+ * has a preview to approve, and an email link never approves, changes or cancels anything: a press
+ * on the email channel counts as typed text (`approvalSourceForPress`), so every email press is
+ * refused before a set is even read. Approvals happen in the app only; an email link only opens it.
  *
  * Each control carries its own server-issued id (`ap.` + 128 random bits). The three ids of one
  * preview form a set: the set is bound to the person (academy + member), the channel, the sender
@@ -28,7 +32,10 @@ export type ControlAction = "approve" | "change" | "cancel";
 /** The three controls, in the order every channel draws them. */
 export const CONTROL_ACTIONS: readonly ControlAction[] = ["approve", "change", "cancel"];
 
-/** The channels approval controls are drawn in (the in-app chat has its own approval card). */
+/**
+ * The channels a control set may be stored for (the in-app chat has its own approval card). Email
+ * stays readable here so a set stored before ACA-2738 is still recognised, and refused.
+ */
 export const CONTROL_CHANNELS: readonly AssistantChannel[] = [
   "whatsapp",
   "telegram",
@@ -101,7 +108,7 @@ export function newControlIds(random: (n: number) => Buffer = randomBytes): Cont
  * - `button`: the channel's own reply type: a WhatsApp reply button or list row, a Telegram
  *   callback query, an Apple list-picker pick (the adapter reads it from the reply fields, never
  *   from the text);
- * - `link`: the press on the signed-in page an email link opened;
+ * - `link`: the press on the signed-in page an email link opened. Never an approval (ACA-2738);
  * - `text`: anything the person (or anyone) typed. Never an approval.
  */
 export type PressKind = "button" | "link" | "text";
@@ -109,7 +116,8 @@ export type PressKind = "button" | "link" | "text";
 /** The approval source a press counts as (security/approval-source.ts), or a refused one. */
 export function approvalSourceForPress(channel: AssistantChannel, kind: PressKind): ApprovalSource {
   if (kind === "text") return "channel_text";
-  if (channel === "email") return kind === "link" ? "in_app_press" : "channel_text";
+  // ACA-2738: nothing that arrives by email, or from a link in one, approves.
+  if (channel === "email") return "channel_text";
   return kind === "button" ? "channel_button" : "channel_text";
 }
 

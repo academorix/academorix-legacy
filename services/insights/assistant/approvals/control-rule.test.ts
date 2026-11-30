@@ -100,11 +100,13 @@ describe("control ids", () => {
 });
 
 describe("approval sources (threat SA)", () => {
-  it("a channel button or the signed-in page press is accepted; typed text never", () => {
+  it("a channel button is accepted; typed text and anything from an email never", () => {
     expect(approvalSourceForPress("whatsapp", "button")).toBe("channel_button");
     expect(approvalSourceForPress("telegram", "button")).toBe("channel_button");
     expect(approvalSourceForPress("apple", "button")).toBe("channel_button");
-    expect(approvalSourceForPress("email", "link")).toBe("in_app_press");
+    // ACA-2738: an email link only opens the app; its press is never an approval source.
+    expect(approvalSourceForPress("email", "link")).toBe("channel_text");
+    expect(approvalSourceAccepted(approvalSourceForPress("email", "link"))).toBe(false);
     const channels: AssistantChannel[] = ["whatsapp", "telegram", "apple", "email"];
     for (const c of channels)
       expect(approvalSourceAccepted(approvalSourceForPress(c, "text"))).toBe(false);
@@ -176,14 +178,17 @@ describe("controlPressVerdict", () => {
     });
   });
 
-  it("email: the signed-in member is the check, no sender id needed", () => {
+  it("ACA-2738: an email press is refused before the set is read, whatever control it is", () => {
     const e = set({ channel: "email", senderHash: senderHash("email", "a@b.c") });
-    expect(
-      controlPressVerdict(e, press({ channel: "email", kind: "link", senderId: null }), NOW),
-    ).toMatchObject({ ok: true, source: "in_app_press" });
-    expect(
-      controlPressVerdict(e, press({ channel: "email", kind: "button", senderId: null }), NOW),
-    ).toMatchObject({ reason: "typed_text" });
+    for (const presentedId of [ids.approve, ids.change, ids.cancel])
+      for (const kind of ["link", "button", "text"] as const)
+        expect(
+          controlPressVerdict(
+            e,
+            press({ channel: "email", kind, presentedId, senderId: null }),
+            NOW,
+          ),
+        ).toEqual({ ok: false, reason: "typed_text" });
   });
 
   it("maps each control to the id it was pressed with and its outcome", () => {

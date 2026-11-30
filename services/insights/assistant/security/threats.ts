@@ -274,9 +274,10 @@ export const THREATS: readonly Threat[] = [
     controls: [
       { module: "security/channel-rules", export: "replayVerdict" },
       { module: "confirm-rule", export: "confirmationMatches" },
-      // ACA-2724: a chat app's approval control is single use; an email link is signed.
+      // ACA-2724: a chat app's approval control is single use. ACA-2738: an email link never
+      // redeems (redeemControl refuses an email press before anything is read).
       { module: "approvals/control-rule", export: "controlPressVerdict" },
-      { module: "approvals/link-signature", export: "approvalLinkSignatureValid" },
+      { module: "approvals/redeem", export: "redeemControl" },
     ],
     tests: [
       "security/channel-rules.test.ts",

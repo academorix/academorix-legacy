@@ -17,7 +17,7 @@ import {
   type PressRefusal,
   type StoredControlSet,
 } from "./control-rule";
-import { approvalLinkSignatureValid, signApprovalLink } from "./link-signature";
+import { approvalLinkSignatureValid } from "./link-signature";
 import {
   approvalControlsForm,
   previewText,
@@ -48,6 +48,12 @@ import { approvalWords } from "./words";
  *     confirmation;
  *  7. the decision is audited and published (ids only), and the fixed reply goes back.
  * Every refusal answers `expired` (typed text answers `typed`), whatever the reason.
+ *
+ * ACA-2738 (CTO ruling 4, 30 Nov): email is strict. No controls are issued for email (an email turn
+ * has no write to approve; a write is approved in the app), an email link's press is refused before
+ * anything is read, taken, pressed, dropped or published, and the page an email link opens shows
+ * only "approve it in the app". Server-side, not only hidden: `redeemControl` refuses it whatever
+ * the link carries.
  */
 
 export interface ApprovalPerson {
@@ -150,13 +156,13 @@ export interface IssueInput {
   confirmationExpiresAt: number;
   preview: ControlPreview;
   locale?: string | null;
-  /** email: the academy's own origin the links open. */
+  /** Unused since ACA-2738 (email carries no controls); kept so callers compile unchanged. */
   emailBase?: string | null;
 }
 
 export type IssueResult =
   | { kind: "controls"; setId: string; expiresAt: number; form: ApprovalControlsForm }
-  /** No controls: approve in the app (`text`), e.g. a held preview or no email link key. */
+  /** No controls: approve in the app (`text`), e.g. a held preview, or email (ACA-2738). */
   | { kind: "in_app"; text: string; reason: "held" | "no_link" | "expired" | "invalid" };
 
 const MAX_LINES = 8;
@@ -190,6 +196,8 @@ export async function issueControls<C>(
     text: words.inApp,
     reason,
   });
+  // ACA-2738: email never carries approval controls; the write is approved in the app.
+  if (input.channel === "email") return inApp("no_link");
   if (
     !CONTROL_CHANNELS.includes(input.channel) ||
     !input.senderId.trim() ||
@@ -207,20 +215,7 @@ export async function issueControls<C>(
   // Medical, safeguarding and contact details never travel to a chat app: approve in the app.
   if (deps.heldReasons(previewText(preview, words, locale)).length) return inApp("held");
   const ids: ControlIds = newControlIds(deps.random);
-  let email: { base: string; signatures: Record<ControlAction, string> } | null = null;
-  if (input.channel === "email") {
-    const key = deps.linkKey();
-    if (!key || !input.emailBase) return inApp("no_link");
-    email = {
-      base: input.emailBase,
-      signatures: {
-        approve: signApprovalLink(key, ids.approve, "approve", expiresAt),
-        change: signApprovalLink(key, ids.change, "change", expiresAt),
-        cancel: signApprovalLink(key, ids.cancel, "cancel", expiresAt),
-      },
-    };
-  }
-  const form = approvalControlsForm(input.channel, preview, ids, { locale, email });
+  const form = approvalControlsForm(input.channel, preview, ids, { locale, email: null });
   if (!form) return inApp("no_link");
   const setId = await deps.insertSet(caller, {
     channel: input.channel,
@@ -343,6 +338,10 @@ export async function redeemControl<C>(
     };
   };
 
+  // ACA-2738: an email link never approves, changes or cancels: refused before anything is read.
+  if (press.channel === "email")
+    return { kind: "refused", reason: "typed_text", reply: refusedWords.inApp };
+
   const checked = await checkedSet(deps, caller, press);
   if (!checked.ok) return refuse(checked.reason, checked.set);
   const { set, action, source } = checked;
@@ -408,27 +407,14 @@ export type LinkView =
   | { state: "closed"; message: string };
 
 /**
- * What the signed-in page an email link opens shows: the preview and the one control the link is,
- * or the fixed closed message. Reads only (a mail scanner opening the link changes nothing).
+ * What the signed-in page an email link opens shows. ACA-2738: always the closed message "approve
+ * this change in the app", read from nothing (the link only opens the app; nothing on the page can
+ * approve, change or cancel). Reads only (a mail scanner opening the link changes nothing).
  */
 export async function viewLink<C>(
-  deps: ApprovalDeps<C>,
-  caller: C,
+  _deps: ApprovalDeps<C>,
+  _caller: C,
   link: { id: unknown; signature: unknown; locale?: string | null },
 ): Promise<LinkView> {
-  const checked = await checkedSet(deps, caller, {
-    channel: "email",
-    kind: "link",
-    presentedId: link.id,
-    signature: link.signature,
-    locale: link.locale ?? null,
-  });
-  if (!checked.ok || !checked.set.preview)
-    return { state: "closed", message: approvalWords(link.locale).expired };
-  return {
-    state: "open",
-    action: checked.action,
-    preview: checked.set.preview,
-    expiresAt: checked.set.expiresAt,
-  };
+  return { state: "closed", message: approvalWords(link.locale).inApp };
 }

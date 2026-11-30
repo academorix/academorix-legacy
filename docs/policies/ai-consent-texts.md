@@ -1298,7 +1298,7 @@ Cursor or Codex. Data is stored in Qatar (Doha), as the first-use family consent
   with the guardian's AI yes, and otherwise counted.
 - "It is not used to train AI models" stands only as far as the live A1 line does: the providers' no-training terms are
   on file in writing first (question 7 of `docs/policies/dpia-ai-us-inference-addendum-2026-11-25.md`).
-- Nothing a person types approves a change: only a button, a confirmation in the app or a signed link.
+- Nothing a person types approves a change: only a button or a confirmation in the app. Nothing in an email approves (ACA-2738).
 - A square bracket is a blank or a note to confirm. A blank is filled at display time from the provider record the academy has (the region
   check, ACA-2747) and from the provider's confirmed terms (ACA-1088). **A text with a blank is never shown.** The
   blanks: `[Meta's processing location]`, `[Telegram's processing location]`, `[the messaging service provider]`,
@@ -1402,7 +1402,7 @@ academy's switch (D8).
 - What is sent: the emails you send to the assistant, its replies and your email address. A reply holds only what your role in the academy allows, such as counts, amounts, times and session names, and a child's first name only if their guardian has said yes to AI for that child. Never medical, safeguarding or message records, and never a date of birth or contact details. Attachments are ignored.
 - To whom: [the mail provider] receives your emails in [the mail provider's processing location], and Resend sends the replies. A model provider writes the replies: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Your data itself stays stored in Qatar (Doha). It is not used to train AI models. Email is not end-to-end encrypted, and copies can sit in several mailboxes outside our control.
 - How long: we keep only the text of the conversation, for 90 days, and then delete it. We do not keep the email's headers, quoted history or attachments. [the mail provider] deletes each email after we have read it [confirm: ACA-2738, ACA-1088]. Resend may keep a copy of each reply under its own terms, which we cannot delete. Your own mailbox keeps what it keeps.
-- Your control: reply STOP or unlink in the Academorix app at any time. A reply never approves a change: to approve, open the single-use link we send, which asks you to sign in.
+- Your control: reply STOP or unlink in the Academorix app at any time. A reply never approves a change, and nothing in an email does: you approve changes in the Academorix app only.
 - Checkbox: I have read this and agree to use the Academorix Assistant by email
 - Button: Agree and add · Cancel
 
@@ -1412,7 +1412,7 @@ academy's switch (D8).
 - ما يُرسَل: رسائل البريد التي ترسلها إلى المساعد وردوده وعنوان بريدك الإلكتروني. لا يتضمن الرد إلا ما يسمح به دورك في الأكاديمية، مثل الأعداد والمبالغ والمواعيد وأسماء الحصص، والاسم الأول للطفل فقط إذا وافق وليّ أمره على الذكاء الاصطناعي لهذا الطفل. لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية أو الرسائل، ولا تاريخ الميلاد ولا بيانات التواصل. وتُتجاهل المرفقات.
 - إلى من: يستقبل [مزوّد البريد] رسائلك في [موقع معالجة مزوّد البريد]، وترسل Resend الردود. ويكتب الردود مزوّد نموذج: واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقلت Academorix إليه. وتبقى بياناتك نفسها مخزّنة في قطر (الدوحة). ولا تُستخدم لتدريب نماذج الذكاء الاصطناعي. والبريد الإلكتروني غير مشفّر من طرف إلى طرف، وقد تبقى نسخ منه في صناديق بريد عدة خارج سيطرتنا.
 - المدة: لا نحتفظ إلا بنص المحادثة، ٩٠ يوماً ثم نحذفه. ولا نحتفظ برؤوس الرسائل ولا بالنص المقتبس ولا بالمرفقات. ويحذف [مزوّد البريد] كل رسالة بعد أن نقرأها [يُؤكَّد: ACA-2738 وACA-1088]. وقد تحتفظ Resend بنسخة من كل رد وفق شروطها، ولا نستطيع حذفها. أما صندوق بريدك فيحتفظ بما يحتفظ به.
-- تحكّمك: ردّ بكلمة STOP أو ألغِ الربط من تطبيق Academorix في أي وقت. والرد لا يوافق على أي تغيير: للموافقة افتح الرابط ذا الاستخدام الواحد الذي نرسله، وسيطلب منك تسجيل الدخول.
+- تحكّمك: ردّ بكلمة STOP أو ألغِ الربط من تطبيق Academorix في أي وقت. والرد لا يوافق على أي تغيير، ولا شيء في البريد يوافق عليه: توافق على التغييرات في تطبيق Academorix فقط.
 - مربع الاختيار: قرأتُ هذا وأوافق على استخدام مساعد Academorix عبر البريد الإلكتروني
 - الزر: الموافقة والإضافة · إلغاء
 
@@ -1422,7 +1422,7 @@ academy's switch (D8).
 - Что передаётся: письма, которые вы отправляете помощнику, его ответы и ваш адрес электронной почты. В ответе только то, что разрешает ваша роль в академии: например, количества, суммы, время и названия занятий, а имя ребёнка — только если его опекун разрешил ИИ для этого ребёнка. Никогда — медицинские записи, записи о защите детей и сообщения, а также дата рождения и контактные данные. Вложения игнорируются.
 - Кому: [почтовый поставщик] получает ваши письма и обрабатывает их в [место обработки у почтового поставщика], а ответы отправляет Resend. Ответы пишет поставщик модели: Claude API компании Anthropic в США или, если Academorix перейдёт на него, Amazon Bedrock в ЕС (Швеция). Сами ваши данные хранятся в Катаре (Доха). Данные не используются для обучения моделей ИИ. Электронная почта не имеет сквозного шифрования, и копии могут лежать в нескольких почтовых ящиках вне нашего контроля.
 - Как долго: мы храним только текст переписки, 90 дней, затем удаляем. Заголовки писем, цитируемую историю и вложения мы не храним. [почтовый поставщик] удаляет каждое письмо после того, как мы его прочитали [проверить: ACA-2738, ACA-1088]. Resend может хранить копию каждого ответа по собственным условиям, и удалить её мы не можем. Ваш почтовый ящик хранит то, что хранит.
-- Ваш контроль: ответьте STOP или отключите связь в приложении Academorix в любой момент. Ответ ничего не подтверждает: чтобы подтвердить изменение, откройте одноразовую ссылку, которую мы пришлём, — потребуется войти в аккаунт.
+- Ваш контроль: ответьте STOP или отключите связь в приложении Academorix в любой момент. Ответ ничего не подтверждает, и ничто в письме не подтверждает изменение: изменения подтверждаются только в приложении Academorix.
 - Флажок: Я прочитал(а) это и согласен(на) использовать помощника Academorix по электронной почте
 - Кнопка: Согласиться и добавить · Отмена
 

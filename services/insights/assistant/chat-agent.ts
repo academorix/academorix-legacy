@@ -1108,8 +1108,9 @@ export function agentSession(
             locale,
             profile,
             writes:
-              writesAllowedWith(chatTurnSources({ attachments, untrusted: extras.untrusted })) &&
-              (await agentWrites(a, profile, personas)),
+              writesAllowedWith(
+                chatTurnSources({ attachments, untrusted: extras.untrusted, channel: chatChannel }),
+              ) && (await agentWrites(a, profile, personas)),
             personas: personasOn(personas),
             roleSet: await roleSetOn(a),
             help,

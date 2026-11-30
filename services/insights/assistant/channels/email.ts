@@ -7,21 +7,18 @@ import { notifications } from "~encore/clients";
 import { envConfig } from "../../../lib/env-config";
 import { assertFakesAllowed } from "../../../lib/provider-mode";
 import { assistantApprovalDecided } from "../approvals/events";
-import { approvalWords } from "../approvals/words";
-import { emailInbound, emailReplies } from "../cache";
-import { pendingApprovalOf } from "../chat-agent";
-import { runChannelMessage, type ChannelPorts, type ControlPorts } from "./brain";
+import { emailInbound } from "../cache";
+import { runChannelMessage, type ChannelPorts } from "./brain";
 import {
   emailAdapter,
+  emailReadOnlyCaller,
   handleEmailDecision,
   handleEmailInbound,
   type EmailDecisionDeps,
   type EmailInboundDeps,
   type EmailInboundOutcome,
-  type EmailPerson,
 } from "./email-rule";
-import { channelLinkPorts, resolveLinkedSender, type LinkedSender } from "./link";
-import { linkedControls } from "./ports";
+import { channelLinkPorts, resolveLinkedSender } from "./link";
 import { logTurn } from "./turn-log";
 
 /*
@@ -35,22 +32,24 @@ import { logTurn } from "./turn-log";
  *                                                     one human sender, fresh and once, then the brain
  *                                                     (`runChannelMessage`) with the shared linking
  *                                                     ports, and one reply email.
- *   subscription `assistant-approval-decided`         a press on the signed-in page for a question
- *                                                     asked by email: resume it as the linked person
- *                                                     and mail the outcome back.
+ *   subscription `assistant-approval-decided`         ACA-2738: a decision published for email
+ *                                                     resumes nothing (refused, nothing sent).
  *
  * Configuration, not a secret: `email.assistantInbound` (lib/env-config.ts: the address people write
  * to and the SNS topic SES's receipt rule publishes to; "" = off, the owner sets them per environment
  * once SES receiving is set up, docs/runbooks/integrations-and-secrets.md). Replies go through
  * notifications (`sendTransactionalEmail`, Resend or SES as `email.provider` says) with the
- * assistant's address as Reply-To. The approval links' key is the existing `AssistantApprovalLinkKey`
- * (approvals/store.ts); unset, an approval says to approve in the app.
+ * assistant's address as Reply-To.
+ *
+ * ACA-2738, email is strict (CTO ruling 4, 30 Nov): the linked person is read-only here
+ * (`emailReadOnlyCaller`: no write session, no press, no approval controls), every email turn is
+ * untrusted (no write tool is offered), an approval says to approve in the app, and no link in an
+ * email approves, changes or cancels anything (approvals/redeem.ts, approvals/api.ts).
  *
  * The academy's switch is `ai.channels.email` (OFF in production), read by THE gate for the linked
- * person's academy; this file reads no tenant, no academy and no person: the link does. The address
- * is held only while a question waits on an emailed approval (`assistant/email-reply`, the paused
- * question's 15 minutes, taken once), so the decision can be mailed back; never logged, audited or
- * stored anywhere else. Never logs an address, a subject, a body or a message id.
+ * person's academy; this file reads no tenant, no academy and no person: the link does. An address
+ * is never kept (the `assistant/email-reply` keyspace is no longer written), logged, audited or
+ * stored. Never logs an address, a subject, a body or a message id.
  */
 
 /** Sends one reply email (live: notifications; tests: `fakeAssistantMailer`). */
@@ -101,39 +100,14 @@ export function emailMissing(): string[] {
   return address() ? [] : ["email.assistantInbound.address"];
 }
 
-/**
- * The approval controls for an email-linked person: the ACA-2724 signed links to the signed-in page
- * on the console, and the address kept for the decision (taken once when the page is pressed).
- * When the address can't be kept the approval says to approve in the app.
- */
-function emailControls(p: LinkedSender, to: string): ControlPorts {
-  const inner = linkedControls("email", p.auth, { emailBase: envConfig().consoleUrl });
-  return {
-    ...inner,
-    issue: async (req, senderId, locale) => {
-      const issued = await inner.issue(req, senderId, locale);
-      if (issued.kind !== "controls") return issued;
-      const kept = await emailReplies
-        .set({ tenant: p.tenantId, user: p.userId, turn: req.turnId }, { address: to, locale })
-        .then(
-          () => true,
-          () => false,
-        );
-      return kept
-        ? issued
-        : { kind: "in_app", text: approvalWords(locale).inApp, reason: "no_link" };
-    },
-  };
-}
-
-/** The linking ports with the email approval controls for a linked sender. */
+/** The linking ports, the linked sender read-only on email (ACA-2738). */
 function emailPorts(): ChannelPorts {
   const base = channelLinkPorts();
   return {
     ...base,
     resolve: async (channel, senderId) => {
       const p = await resolveLinkedSender(channel, senderId);
-      return p ? { ...p.caller, controls: emailControls(p, senderId) } : null;
+      return p ? emailReadOnlyCaller(p.caller) : null;
     },
   };
 }
@@ -153,27 +127,8 @@ export const emailInboundDeps: EmailInboundDeps = {
   openUrl: () => envConfig().consoleUrl,
 };
 
-/** The linked person for an address, with the email controls and their paused question's token. */
-async function emailPerson(to: string): Promise<EmailPerson | null> {
-  const p = await resolveLinkedSender("email", to);
-  if (!p) return null;
-  return {
-    tenantId: p.tenantId,
-    userId: p.userId,
-    caller: { ...p.caller, controls: emailControls(p, to) },
-    pendingToken: async (turnId) => (await pendingApprovalOf(p.auth, turnId))?.token ?? null,
-  };
-}
-
 /** The decision handler's dependencies (exported for the Encore tests). */
 export const emailDecisionDeps: EmailDecisionDeps = {
-  takeReplyTo: async (d) =>
-    (await emailReplies
-      .getAndDelete({ tenant: d.tenantId, user: d.userId, turn: d.turnId })
-      .catch(() => undefined)) ?? null,
-  person: emailPerson,
-  send: (to, email, key) => mailer().send(to, email, key),
-  openUrl: () => envConfig().consoleUrl,
   record: logTurn,
 };
 
@@ -210,7 +165,7 @@ export const receiveAssistantEmail = api(
   },
 );
 
-/** A press on the signed-in page for a question asked by email: resume it, mail the outcome. */
+/** ACA-2738: a decision published for email resumes nothing (refused, nothing sent). */
 export const _emailDecisions = new Subscription(
   assistantApprovalDecided,
   "assistant-email-decisions",
@@ -219,6 +174,7 @@ export const _emailDecisions = new Subscription(
       if (e.channel !== "email") return;
       try {
         await handleEmailDecision(emailDecisionDeps, e);
+        warn("assistant email decision refused", { outcome: "refused" });
       } catch (err) {
         warn("assistant email decision failed", {
           error: err instanceof Error ? err.name : "unknown",

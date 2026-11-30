@@ -9,12 +9,15 @@ import {
   type StoredSetRow,
 } from "../approvals/redeem";
 import type { ChatInFrame } from "../chat-dispatch";
+import { approvalWords } from "../approvals/words";
+import { chatTurnSources, writesAllowedWith } from "../security/turn-sources";
 import { acceptInbound, type ReplyPart } from "./adapter";
 import {
   runChannelMessage,
   type ChannelPorts,
   type ControlPorts,
   type LinkedCaller,
+  type TurnExtras,
   type TurnSession,
 } from "./brain";
 import {
@@ -24,6 +27,7 @@ import {
   emailAdapter,
   emailAuthenticated,
   emailQuestion,
+  emailReadOnlyCaller,
   emailReplyProps,
   fakeAssistantMailer,
   handleEmailDecision,
@@ -33,9 +37,7 @@ import {
   singleAddress,
   splitEmailText,
   type EmailDecision,
-  type EmailDecisionDeps,
   type EmailInboundDeps,
-  type EmailPerson,
   type ReceivedEmail,
 } from "./email-rule";
 
@@ -46,10 +48,11 @@ import {
  * DMARC must pass and an unauthenticated email is never answered; one human sender (no loops); the
  * MIME read without a library (plain over HTML, quoted-printable and base64, charsets, attachments
  * counted and never read); the person's own words only (quoted replies, `>` lines and the signature
- * cut; a forward kept and untrusted; HTML-only untrusted); a reply email never approves; the
- * linking reply; approvals as three signed links with no token in them; the model's words checked;
- * the decision on the signed-in page resumed as the linked person, Approve in the write session
- * behind a step-up.
+ * cut; a forward kept and marked); a reply email never approves; the linking reply; the model's
+ * words checked. ACA-2738 (email is strict, CTO ruling 4): every email turn is untrusted, DMARC PASS
+ * from the linked address included, so it is offered no write; the linked person is read-only on
+ * email (no write session, no press, no controls); an approval is the "approve it in the app" line
+ * with no link; a decision published for email resumes nothing.
  */
 
 const NOW = Date.parse("2026-11-30T10:00:00Z");
@@ -339,16 +342,16 @@ describe("emailQuestion", () => {
   it("asks the person's own words; the subject only when the body says nothing", () => {
     expect(emailQuestion({ ...base, own: "How many sessions?", subject: "Re: x" })).toEqual({
       text: "How many sessions?",
-      untrusted: [],
+      untrusted: ["email_body"],
     });
     expect(emailQuestion({ ...base, subject: "Re: Fees due this month?" })).toEqual({
       text: "Fees due this month?",
-      untrusted: [],
+      untrusted: ["email_body"],
     });
     expect(emailQuestion({ ...base, subject: "Re:" })).toBeNull();
   });
 
-  it("a forward or an HTML-only email marks the turn untrusted (no write tool)", () => {
+  it("ACA-2738: every email is untrusted (no write tool); a forward is marked as one too", () => {
     expect(emailQuestion({ ...base, own: "Explain", forwarded: "Pay now" })).toEqual({
       text: "Explain\n\nPay now",
       untrusted: ["inbound_forwarded", "email_body"],
@@ -356,6 +359,7 @@ describe("emailQuestion", () => {
     expect(emailQuestion({ ...base, own: "Hi", htmlOnly: true })?.untrusted).toEqual([
       "email_body",
     ]);
+    expect(emailQuestion({ ...base, own: "Book Saturday" })?.untrusted).toEqual(["email_body"]);
   });
 
   it("cuts a long question", () => {
@@ -370,6 +374,13 @@ describe("emailAdapter", () => {
       const accepted = acceptInbound(emailAdapter, read(plain(body)));
       expect(accepted).toMatchObject({ ok: true, message: { kind: "ask", text: body } });
     }
+  });
+
+  it("ACA-2738: a plain email from an authenticated sender is still untrusted, and draws no controls", () => {
+    const e = read(plain("Book Saturday for Maya"));
+    expect(emailAuthenticated(e.verdicts)).toBe(true);
+    expect(emailAdapter.parse(e)).toMatchObject({ kind: "ask", untrusted: ["email_body"] });
+    expect(emailAdapter.renderControls).toBeUndefined();
   });
 
   it("names the sender by its address and nothing else; no sender, no message", () => {
@@ -478,6 +489,7 @@ function linkedWorld() {
   const w = controlsWorld();
   const log = {
     started: [] as ChatInFrame[],
+    extras: [] as (TurnExtras | undefined)[],
     resumed: [] as { f: ChatInFrame; writer: boolean }[],
     stepUps: [] as string[],
     kept: [] as { address: string; turnId: string }[],
@@ -487,8 +499,9 @@ function linkedWorld() {
   const session =
     (writer: boolean) =>
     (emit: (part: ReplyPart) => Promise<void>): TurnSession => ({
-      async startTurn(f) {
+      async startTurn(f, _signal, extras) {
         log.started.push(f);
+        log.extras.push(extras);
         const turnId = `turn-${++turn}`;
         w.pending.set(turnId, { token: TOKEN, toolCallId: "call_0" });
         await emit({
@@ -552,7 +565,8 @@ function linkedWorld() {
   };
   const ports: ChannelPorts = {
     control: async (_c, _s, text) => (text.trim().toUpperCase() === "STOP" ? "Stopped." : null),
-    resolve: async (_channel, senderId) => (senderId === ME ? caller : null),
+    // As channels/email.ts: the linked person is read-only on email.
+    resolve: async (_channel, senderId) => (senderId === ME ? emailReadOnlyCaller(caller) : null),
     unlinked: async () => ({
       text: "Open https://auth.x.test/link#r=AbCdEf0123456789012345678901234567890123456 to link this address.",
       outcome: "unlinked",
@@ -572,19 +586,7 @@ function linkedWorld() {
     send: mailer.send,
     openUrl: () => "https://console.x.test",
   };
-  const person: EmailPerson = {
-    tenantId: PERSON.tenant,
-    userId: PERSON.user,
-    caller,
-    pendingToken: async (turnId) => (state.pending ? (w.pending.get(turnId)?.token ?? null) : null),
-  };
-  const decisionDeps = (to: string | null = ME): EmailDecisionDeps => ({
-    takeReplyTo: async () => (to ? { address: to, locale: "en" } : null),
-    person: async (address) => (address === ME ? person : null),
-    send: mailer.send,
-    openUrl: () => "https://console.x.test",
-  });
-  return { w, log, state, deps, mailer, decisionDeps };
+  return { w, log, state, deps, mailer, caller };
 }
 
 // --- one received email --------------------------------------------------------------------------
@@ -645,18 +647,41 @@ describe("handleEmailInbound", () => {
     expect(x.log.started).toHaveLength(0);
   });
 
-  it("a write is offered as three signed links to the signed-in page, never the token", async () => {
+  it("ACA-2738: a DMARC-passing email from the linked address is a read-only turn", async () => {
+    const x = linkedWorld();
+    await handleEmailInbound(x.deps, { message: ses(plain("Book Saturday for Maya")) });
+    expect(x.log.extras).toEqual([{ untrusted: ["email_body"] }]);
+    // The tool list chat-agent.ts builds for it has no write (security/turn-sources.ts).
+    const sources = chatTurnSources({ untrusted: x.log.extras[0]?.untrusted, channel: "email" });
+    expect(writesAllowedWith(sources)).toBe(false);
+    // Even with the adapter's mark taken away, the channel alone keeps writes off.
+    expect(writesAllowedWith(chatTurnSources({ channel: "email" }))).toBe(false);
+  });
+
+  it("ACA-2738: an approval is the 'approve it in the app' line: no link, no token, nothing kept", async () => {
     const x = linkedWorld();
     const r = await handleEmailInbound(x.deps, { message: ses(plain("Book Saturday for Maya")) });
     expect(r).toEqual({ outcome: "paused", sent: 1 });
     const mail = x.mailer.sent[0]?.email;
-    expect(mail?.actions.map((a) => a.label)).toEqual(["Approve", "Change", "Cancel"]);
-    for (const a of mail?.actions ?? [])
-      expect(a.url).toMatch(/^https:\/\/console\.x\.test\/ai\/approve\?c=[^&]+&s=[^&]+$/);
+    expect(mail?.actions).toEqual([]);
+    expect(JSON.stringify(mail)).not.toContain("/ai/approve");
     expect(JSON.stringify(mail)).not.toContain(TOKEN);
-    expect(JSON.stringify(mail?.paragraphs)).toContain("Book U12 training");
-    expect(x.log.kept).toEqual([{ address: ME, turnId: "turn-1" }]);
-    expect(x.w.sets.size).toBe(1);
+    expect(mail?.paragraphs).toContain(approvalWords("en").inApp);
+    expect(mail?.openUrl).toBe("https://console.x.test"); // the button only opens the app
+    expect(x.log.kept).toEqual([]); // no controls issued, no address kept
+    expect(x.w.sets.size).toBe(0);
+  });
+
+  it("ACA-2738: the linked person on email has no write session, no press and no controls", async () => {
+    const x = linkedWorld();
+    const ro = emailReadOnlyCaller(x.caller);
+    expect(ro.controls).toBeUndefined();
+    expect(await ro.forWrite?.(TOKEN)).toBeNull();
+    expect(await ro.press(TOKEN, "in_app_press")).toBe(false);
+    expect(await ro.press(TOKEN, "channel_button")).toBe(false);
+    // The rest is the person's own read session, unchanged.
+    expect(ro.session).toBe(x.caller.session);
+    expect(ro.gate).toBe(x.caller.gate);
   });
 
   it("a reply email saying Approve is a new question, never an approval", async () => {
@@ -694,9 +719,9 @@ describe("handleEmailInbound", () => {
   });
 });
 
-// --- the decision on the signed-in page ---------------------------------------------------------------
+// --- a decision published for email ----------------------------------------------------------------
 
-describe("handleEmailDecision", () => {
+describe("handleEmailDecision (ACA-2738: refused)", () => {
   const decision = (over: Partial<EmailDecision> = {}): EmailDecision => ({
     tenantId: PERSON.tenant,
     userId: PERSON.user,
@@ -707,84 +732,29 @@ describe("handleEmailDecision", () => {
     ...over,
   });
 
-  async function paused() {
+  it("Approve, Change and Cancel resume nothing, write nothing and send nothing", async () => {
     const x = linkedWorld();
     await handleEmailInbound(x.deps, { message: ses(plain("Book Saturday for Maya")) });
     x.mailer.sent.length = 0;
-    return x;
-  }
-
-  it("Approve resumes the question in the write session and mails the outcome back", async () => {
-    const x = await paused();
-    const r = await handleEmailDecision(x.decisionDeps(), decision());
-    expect(r).toEqual({ outcome: "answered", sent: 1 });
-    expect(x.log.resumed).toEqual([
-      { f: { t: "approve", turnId: "turn-1", token: TOKEN }, writer: true },
+    const recorded: unknown[] = [];
+    for (const outcome of ["approved", "change", "cancelled"] as const)
+      expect(
+        await handleEmailDecision({ record: (r) => recorded.push(r) }, decision({ outcome })),
+      ).toEqual({ outcome: "refused", sent: 0 });
+    expect(x.log.resumed).toEqual([]);
+    expect(x.log.stepUps).not.toContain("write");
+    expect(x.mailer.sent).toEqual([]);
+    expect(recorded).toEqual([
+      { channel: "email", outcome: "refused" },
+      { channel: "email", outcome: "refused" },
+      { channel: "email", outcome: "refused" },
     ]);
-    expect(x.log.stepUps).toContain("write");
-    expect(x.mailer.sent[0]?.to).toBe(ME);
-    expect(x.mailer.sent[0]?.key).toBe("assistant-email-decision:set_1");
-    expect(JSON.stringify(x.mailer.sent[0]?.email.paragraphs)).toContain("Booked.");
   });
 
-  it("Change and Cancel resume as a decline in the read session", async () => {
-    for (const outcome of ["change", "cancelled"] as const) {
-      const x = await paused();
-      await handleEmailDecision(x.decisionDeps(), decision({ outcome }));
-      expect(x.log.resumed).toEqual([
-        { f: { t: "deny", turnId: "turn-1", token: TOKEN }, writer: false },
-      ]);
-    }
-  });
-
-  it("Approve without a step-up in the last ten minutes writes nothing and mails the step-up", async () => {
-    const x = await paused();
-    x.state.needStepUp = true;
-    expect(await handleEmailDecision(x.decisionDeps(), decision())).toEqual({
-      outcome: "step_up",
-      sent: 1,
-    });
-    expect(x.log.resumed).toHaveLength(0);
-    expect(x.mailer.sent[0]?.email.openUrl).toBe("https://auth.x.test/step-up#s=xyz");
-  });
-
-  it("nothing for another channel, no kept address, another person, or a closed gate", async () => {
-    const x = await paused();
-    expect(await handleEmailDecision(x.decisionDeps(), decision({ channel: "telegram" }))).toEqual({
+  it("another channel's decision is not this handler's", async () => {
+    expect(await handleEmailDecision({}, decision({ channel: "telegram" }))).toEqual({
       outcome: "not_email",
       sent: 0,
     });
-    expect(await handleEmailDecision(x.decisionDeps(null), decision())).toEqual({
-      outcome: "no_reply_to",
-      sent: 0,
-    });
-    expect(await handleEmailDecision(x.decisionDeps(), decision({ userId: "usr_b" }))).toEqual({
-      outcome: "not_linked",
-      sent: 0,
-    });
-    expect(await handleEmailDecision(x.decisionDeps(), decision({ tenantId: "ten_b" }))).toEqual({
-      outcome: "not_linked",
-      sent: 0,
-    });
-    expect(await handleEmailDecision(x.decisionDeps("other@x.example"), decision())).toEqual({
-      outcome: "not_linked",
-      sent: 0,
-    });
-    x.state.gateOpen = false;
-    expect(await handleEmailDecision(x.decisionDeps(), decision())).toEqual({
-      outcome: "refused",
-      sent: 1,
-    });
-    expect(x.log.resumed).toHaveLength(0);
-  });
-
-  it("a question no longer waiting answers the fixed line and resumes nothing", async () => {
-    const x = await paused();
-    x.state.pending = false;
-    expect(await handleEmailDecision(x.decisionDeps(), decision())).toEqual({
-      outcome: "refused",
-      sent: 1,
-    });
-    expect(x.log.resumed).toHaveLength(0);
   });
 });

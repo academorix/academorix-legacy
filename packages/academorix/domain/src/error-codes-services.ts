@@ -1087,6 +1087,7 @@ export const SERVICE_ERROR_CODES = [
   "assistant_attachment_consent",
   "assistant_attachment_web",
   "assistant_attachments_unavailable",
+  "assistant_confirmation_unavailable",
   // added for the AI phase 4 branch (video, skills, stories, guides, connectors, credits)
   "assistant_add_photo_or_clip",
   "assistant_add_result",

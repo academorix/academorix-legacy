@@ -23,7 +23,9 @@ import {
 } from "./agent/tools/billing";
 import {
   canonicalArgs,
+  CONFIRM_UNAVAILABLE,
   consumeConfirmation,
+  isConfirmationUnavailable,
   issueConfirmation,
   type ConfirmedWrite,
 } from "./confirmations";
@@ -198,6 +200,20 @@ const arg = (args: Record<string, unknown>, k: string): string | undefined => {
   return typeof v === "string" && v.trim() ? v.trim() : undefined;
 };
 
+/** The preview's first line when the client sent a token that did not confirm (ACA-2893). */
+export const TOKEN_NOT_ACCEPTED =
+  "That confirmationToken was not accepted: it expired, was already used, or was for other details. Nothing has changed.";
+
+/**
+ * ACA-2893: the confirmation store could not hold or check the token (the strict cache is full,
+ * or a read failed). A tool error the client can retry; never a preview, never a write.
+ */
+const confirmUnavailable = (): ToolResult => ({
+  content: [{ type: "text", text: CONFIRM_UNAVAILABLE }],
+  isError: true,
+  structuredContent: { code: "assistant_confirmation_unavailable", retryable: true },
+});
+
 async function askToConfirm(
   a: AuthData & { tenantID: string; userID: string },
   tool: ToolName,
@@ -206,15 +222,25 @@ async function askToConfirm(
   preview: string,
   structured: unknown,
 ): Promise<ToolResult> {
+  // ACA-2893: a store that refuses the token throws here, before any preview is shown (a
+  // preview whose token was never stored could not be confirmed).
   const { token } = await issueConfirmation(a, {
     channel: "mcp",
     tool,
     args: canonicalArgs(args),
     subject: canonicalArgs(subject),
   });
+  // A token the client sent that did not confirm (expired, used, other details) is said, never
+  // silently replaced by a fresh preview.
+  const sent = arg(args, "confirmationToken") !== undefined;
   return text(
-    `${preview}\n\nNothing has changed yet. Ask the person to confirm, then call ${tool} again with the same arguments and confirmationToken "${token}". The token works once, for 15 minutes.`,
-    { preview: structured, confirmationToken: token, needsConfirmation: true },
+    `${sent ? `${TOKEN_NOT_ACCEPTED}\n\n` : ""}${preview}\n\nNothing has changed yet. Ask the person to confirm, then call ${tool} again with the same arguments and confirmationToken "${token}". The token works once, for 15 minutes.`,
+    {
+      preview: structured,
+      confirmationToken: token,
+      needsConfirmation: true,
+      ...(sent ? { tokenNotAccepted: true } : {}),
+    },
   );
 }
 
@@ -446,7 +472,9 @@ export async function handleMcp(
           result = await callTool(caller, name, args);
         } catch (e) {
           if (e instanceof RpcError) throw e;
-          result = toolError(e instanceof Error ? e.message : "The request failed");
+          result = isConfirmationUnavailable(e)
+            ? confirmUnavailable()
+            : toolError(e instanceof Error ? e.message : "The request failed");
         }
         break;
       }

@@ -1,4 +1,12 @@
 /**
+ * @file error-codes-platform.ts
+ * @description Purpose: the stable error codes of the platform services and the shared guards.
+ * Boundary: data only; spread into ERROR_CODES (error-codes.ts); the console words each code in
+ * the i18n catalogues (`error.code.<code>`).
+ * Runtime: any (services, apps, tests).
+ * Governing contract: backlog K1 (stable error codes).
+ */
+/*
  * Stable error codes: platform services (services/platform/**) and the shared guards in services/lib
  * (backlog K1). Spread into ERROR_CODES (error-codes.ts). Codes are never renamed once a client
  * reads them. Each starts with its service. A code that ends in a bare kind (for example
@@ -182,6 +190,20 @@ export const PLATFORM_ERROR_CODES = [
   "iam_dsl_nomination_closed",
   "iam_dsl_nomination_expired",
   "iam_dsl_support_session",
+  // the 90-day owner confirmation (ACA-2885)
+  "iam_dsl_confirm_required",
+  "iam_dsl_confirmation_not_found",
+  "iam_dsl_confirmation_closed",
+  "iam_dsl_confirmer_not_allowed",
+  // the safeguarding lead drawer: in-date training only (ACA-2886)
+  "iam_dsl_training_required",
+  // owner rank and the self-made confirmer (ACA-2894); a restricted grant's end never moved later
+  "iam_owner_change_needs_owner",
+  "iam_dsl_confirmer_self_made",
+  "iam_grant_more_time_refused",
+  // Academorix Ops confirms a dsl change in a one-owner academy (ACA-2885 s2)
+  "iam_dsl_ops_confirm_not_single_owner",
+  "iam_dsl_ops_confirmer_in_grant",
   // identity
   "identity_academy_can_have_active_keys_revoke",
   "identity_academy_not_found",

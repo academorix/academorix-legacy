@@ -12,7 +12,8 @@
  * (`#terms`, `#safeguarding_lead`): the row is scrolled to and focused, and an agreement that is to
  * do opens its acceptance dialog. The safeguarding lead row (ACA-2881) opens its own drawer
  * (`?item=safeguarding-lead`, board section C) to ask a staff member, offered only on the server's
- * `canNominate` (`GET /iam/safeguarding-lead`); while a request waits, the row says who was asked
+ * `canNominate` (`GET /iam/safeguarding-lead`); ACA-2886: a finished row names the lead and deputy
+ * and offers Change (the same drawer); while a request waits, the row says who was asked
  * and until when, and the drawer shows it with Cancel.
  */
 import type { GoLiveRequirements } from "@academorix/api";
@@ -101,9 +102,16 @@ function CentreBody({ page, onReload }: { page: GoLiveRequirements; onReload: ()
       leadQ.data
         ? {
             canNominate: leadQ.data.canNominate,
-            open: leadQ.data.open
-              ? { nomineeName: leadQ.data.open.nomineeName, expiresAt: leadQ.data.open.expiresAt }
-              : null,
+            // ACA-2886: the lead's request and the deputy's may wait side by side.
+            open: [leadQ.data.open, leadQ.data.openDeputy].flatMap((r) =>
+              r
+                ? [{ nomineeName: r.nomineeName, expiresAt: r.expiresAt, position: r.position }]
+                : [],
+            ),
+            current: {
+              lead: leadQ.data.current.lead?.name ?? null,
+              deputy: leadQ.data.current.deputy?.name ?? null,
+            },
           }
         : null,
     [leadQ.data],
@@ -284,17 +292,37 @@ function CentreRowView({
           ) : null}
         </div>
         {line ? <p className="type-caption text-muted">{line}</p> : null}
-        {row.leadRequest ? (
-          <p className="type-caption flex items-start gap-1.5" data-testid={`waiting-${row.key}`}>
-            <Hourglass aria-hidden className="mt-0.5 size-3.5 shrink-0 text-muted" />
-            <span>
-              {t("console.setup.requirements.lead.rowWaiting", {
-                name: row.leadRequest.nomineeName,
-                date: formatDate(row.leadRequest.expiresAt),
-              })}
-            </span>
+        {row.leadHolders?.lead ? (
+          <p className="type-caption" data-testid={`holders-${row.key}`}>
+            {row.leadHolders.deputy
+              ? t("console.setup.requirements.lead.rowNamedWithDeputy", {
+                  name: row.leadHolders.lead,
+                  deputy: row.leadHolders.deputy,
+                })
+              : t("console.setup.requirements.lead.rowNamed", { name: row.leadHolders.lead })}
+          </p>
+        ) : row.leadHolders?.deputy ? (
+          <p className="type-caption" data-testid={`holders-${row.key}`}>
+            {t("console.setup.requirements.lead.rowDeputy", { deputy: row.leadHolders.deputy })}
           </p>
         ) : null}
+        {row.leadRequests.map((r) => (
+          <p
+            key={r.position}
+            className="type-caption flex items-start gap-1.5"
+            data-testid={`waiting-${row.key}-${r.position}`}
+          >
+            <Hourglass aria-hidden className="mt-0.5 size-3.5 shrink-0 text-muted" />
+            <span>
+              {t(
+                r.position === "deputy"
+                  ? "console.setup.requirements.lead.rowWaitingDeputy"
+                  : "console.setup.requirements.lead.rowWaiting",
+                { name: r.nomineeName, date: formatDate(r.expiresAt) },
+              )}
+            </span>
+          </p>
+        ))}
         {row.item?.reason ? (
           <p className="type-small" dir="auto">
             {t("console.setup.requirements.centre.reviewerNote", { note: row.item.reason })}
@@ -348,7 +376,9 @@ function CentreRowView({
             aria-label={t(
               row.action.pending
                 ? "console.setup.requirements.lead.seeRequestOf"
-                : "console.setup.requirements.lead.nameOf",
+                : row.action.change
+                  ? "console.setup.requirements.lead.changeOf"
+                  : "console.setup.requirements.lead.nameOf",
               { item: name },
             )}
             data-testid={`name-${row.key}`}
@@ -359,7 +389,9 @@ function CentreRowView({
             {t(
               row.action.pending
                 ? "console.setup.requirements.lead.seeRequest"
-                : "console.setup.requirements.lead.name",
+                : row.action.change
+                  ? "console.setup.requirements.lead.change"
+                  : "console.setup.requirements.lead.name",
             )}
           </Button>
         ) : row.action?.kind === "link" ? (

@@ -6,6 +6,7 @@ import { config, marketing, people } from "~encore/clients";
 import {
   buildTestWorld,
   letters,
+  recipientMarketingConsent,
   untilSafetyKnowsGuardian,
   type TestWorld,
 } from "../../academy/people/testing";
@@ -203,19 +204,9 @@ beforeAll(async () => {
     { idempotencyKey: idem(), athleteId: kid.athlete.id, consents: { photo: true, medical: true } },
     { authData: asMona },
   );
-  const s = await marketing.marketingSettings({ authData: A.owner });
-  await marketing.recordMarketingConsent(
-    {
-      idempotencyKey: idem(),
-      userId: guardian,
-      channels: ["email"],
-      value: "opt_in",
-      source: "console_staff",
-      textVersion: s.consentTextVersion,
-      evidence: "Paper form",
-    },
-    { authData: A.owner },
-  );
+  // Her email opt-in is her own answer too: staff can never record a marketing opt-in (ACA-2584,
+  // marketing_staff_cannot_record_opt_in). She ticks it herself against the current consent text.
+  await recipientMarketingConsent(A, guardian, ["email"]);
 });
 
 afterAll(() => setMetaAdsFetchForTests(null));

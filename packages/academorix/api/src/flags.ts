@@ -892,6 +892,25 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * A guardian helps a minor back into their own login (ACA-2776, `services/academy/people/own-login-help.ts`,
+   * `services/platform/identity/athlete-login-help.ts`): an active guardian with parental authority, after a fresh
+   * step-up, ends the athlete's sessions, may remove their passkeys and sends a new sign-in invite to the address or
+   * verified number the athlete's own account already holds (typed to confirm, never a new one). Refused from 18 and
+   * after the handover; every co-guardian is told, the athlete is told on next sign-in, audited and in the family's
+   * access log. A kill switch read per request by people and identity: off, or a store that cannot be read, and the
+   * endpoint answers not_found. On in development and staging; OFF in production until the family app's flow has its
+   * board (ACA-2786 item 3) and the staging run; then a Platform Operator turns it on. Never in an all-on list.
+   * Global only.
+   */
+  "identity.guardianLoginHelp": {
+    label: "A guardian helps a minor back into their own login",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Ownership transfer (ACA-2774, `services/platform/iam/ownership-transfer.ts`,
    * `services/platform/tenancy/org-ownership-transfer.ts`): an owner offers an academy or an organization to an admin
    * with a verified address, who accepts from their own session; both confirm with a strong step-up; the offer lapses

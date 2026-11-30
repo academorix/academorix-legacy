@@ -380,6 +380,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "an athlete's own login (13+ by the academy's rule, a guardian's yes for a minor) and the 18th-birthday handover: on in development and staging, off in production until the handover notices and screens have their board (ACA-2786) and the staging run; then a kept kill switch",
     removal: "services/academy/people/README.md (Own login and the 18th-birthday handover)",
   },
+  "identity.guardianLoginHelp": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "a guardian helps a minor back into their own login (sessions ended, passkeys removed, a new sign-in invite to the account's own address or verified number): on in development and staging, off in production until the family app's flow has its board (ACA-2786 item 3) and the staging run; then a kept kill switch",
+    removal: "services/academy/people/README.md (A guardian helps a minor back into their login)",
+  },
   "identity.ownershipTransfer": {
     owner: "platform",
     expires: "2027-03-31",

@@ -11337,7 +11337,7 @@
   "console.settings.organization.noEntities": "Aucune entité ici",
   "console.settings.organization.noEntitiesWhy": "Ajoutez l’entité juridique qui facture et rémunère le personnel pour cette partie de l’académie.",
   "console.settings.organization.ownersOnly": "Seuls les propriétaires et les administrateurs peuvent voir l’organisation.",
-  "console.settings.organization.region": "Région des données",
+  "console.settings.organization.academyRegion": "Région de l’académie",
   "console.settings.organization.registeredAddress": "Siège social",
   "console.settings.organization.requestVerification": "Demander la vérification",
   "console.settings.organization.restore": "Restaurer",

@@ -24682,7 +24682,7 @@
   "console.signup.academy.regionSoonNote": "{region} را لازم دارید؟ به‌زودی می‌آید. به رابط Academorix خود بگویید تا وقتی باز شد خبرتان کنیم.",
   "console.signup.academy.error.region": "هنوز نمی‌توان در آن منطقه آکادمی ایجاد کرد. منطقه دیگری انتخاب کنید.",
   "console.settings.privacy.regionTitle": "داده‌های شما کجا نگه‌داری می‌شود",
-  "console.settings.organization.region": "منطقه داده",
+  "console.settings.organization.academyRegion": "منطقه آکادمی",
   "console.settings.organization.allRegions": "همه منطقه‌ها",
   "ops.tenants.col.region": "منطقه داده",
   "ops.tenants.allRegions": "همه منطقه‌ها",

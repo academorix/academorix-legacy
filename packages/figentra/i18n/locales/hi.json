@@ -26933,7 +26933,7 @@
   "console.signup.academy.regionSoonNote": "क्या आपको {region} चाहिए? यह जल्द आ रहा है। अपने Academorix संपर्क को बताइए, खुलने पर हम आपको सूचित करेंगे।",
   "console.signup.academy.error.region": "उस क्षेत्र में अभी अकादमी नहीं बनाई जा सकती। कोई दूसरा क्षेत्र चुनें।",
   "console.settings.privacy.regionTitle": "आपका डेटा कहाँ स्टोर है",
-  "console.settings.organization.region": "डेटा क्षेत्र",
+  "console.settings.organization.academyRegion": "अकादमी का क्षेत्र",
   "console.settings.organization.allRegions": "सभी क्षेत्र",
   "ops.tenants.col.region": "डेटा क्षेत्र",
   "ops.tenants.allRegions": "सभी क्षेत्र",

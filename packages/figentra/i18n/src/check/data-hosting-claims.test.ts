@@ -151,6 +151,7 @@ const HOSTING_KEYS = [
   "dataRegion.storedIn",
   "dataRegion.chipLabel",
   "dataRegion.helpLink",
+  "dataRegion.personalDataHostedIn",
   "console.signup.academy.region",
   "console.signup.academy.regionHint",
   "console.website.widgets.usage.how.hosting",

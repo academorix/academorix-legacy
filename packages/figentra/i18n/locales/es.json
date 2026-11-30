@@ -32207,7 +32207,7 @@
   "console.signup.academy.regionSoonNote": "¿Necesitas {region}? Estará disponible pronto. Díselo a tu contacto de Academorix y te avisaremos cuando se abra.",
   "console.signup.academy.error.region": "Todavía no se pueden crear academias en esa región. Elige otra región.",
   "console.settings.privacy.regionTitle": "Dónde se guardan tus datos",
-  "console.settings.organization.region": "Región de datos",
+  "console.settings.organization.academyRegion": "Región de la academia",
   "console.settings.organization.allRegions": "Todas las regiones",
   "ops.tenants.col.region": "Región de datos",
   "ops.tenants.allRegions": "Todas las regiones",

@@ -24682,7 +24682,7 @@
   "console.signup.academy.regionSoonNote": "{region} দরকার? এটি শিগগিরই আসছে। আপনার Academorix যোগাযোগকারীকে জানান, চালু হলে আমরা আপনাকে জানাব।",
   "console.signup.academy.error.region": "এই অঞ্চলে এখনো একাডেমি তৈরি করা যায় না। অন্য একটি অঞ্চল বেছে নিন।",
   "console.settings.privacy.regionTitle": "আপনার ডেটা কোথায় সংরক্ষিত",
-  "console.settings.organization.region": "ডেটা অঞ্চল",
+  "console.settings.organization.academyRegion": "একাডেমির অঞ্চল",
   "console.settings.organization.allRegions": "সব অঞ্চল",
   "ops.tenants.col.region": "ডেটা অঞ্চল",
   "ops.tenants.allRegions": "সব অঞ্চল",

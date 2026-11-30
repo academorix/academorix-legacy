@@ -24686,7 +24686,7 @@
   "console.signup.academy.regionSoonNote": "{region} bölgesine mi ihtiyacınız var? Yakında geliyor. Academorix yetkilinize söyleyin, açıldığında size haber verelim.",
   "console.signup.academy.error.region": "Akademiler henüz bu bölgede oluşturulamıyor. Başka bir bölge seçin.",
   "console.settings.privacy.regionTitle": "Verileriniz nerede saklanıyor",
-  "console.settings.organization.region": "Veri bölgesi",
+  "console.settings.organization.academyRegion": "Akademi bölgesi",
   "console.settings.organization.allRegions": "Tüm bölgeler",
   "console.video.processedIn.eu": "AB’deki güvenli sunucularda analiz edildi",
   "console.video.processedIn.us": "ABD’deki güvenli sunucularda analiz edildi",

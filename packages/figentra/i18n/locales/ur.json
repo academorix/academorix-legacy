@@ -26933,7 +26933,7 @@
   "console.signup.academy.regionSoonNote": "کیا آپ کو {region} چاہیے؟ یہ جلد آ رہا ہے۔ اپنے Academorix رابطہ کار کو بتائیں، کھلنے پر ہم آپ کو اطلاع دیں گے۔",
   "console.signup.academy.error.region": "اس خطے میں ابھی اکیڈمیاں نہیں بنائی جا سکتیں۔ کوئی دوسرا خطہ منتخب کریں۔",
   "console.settings.privacy.regionTitle": "آپ کا ڈیٹا کہاں محفوظ ہے",
-  "console.settings.organization.region": "ڈیٹا کا خطہ",
+  "console.settings.organization.academyRegion": "اکیڈمی کا خطہ",
   "console.settings.organization.allRegions": "تمام خطے",
   "ops.tenants.col.region": "ڈیٹا ریجن",
   "ops.tenants.allRegions": "تمام ریجن",

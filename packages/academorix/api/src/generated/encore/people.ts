@@ -23,6 +23,14 @@ export namespace people {
          */
         dateOfBirth?: string
 
+        /**
+         * ACA-2550: the guardian's "I am 18 or older and can act for this child" (`GUARDIAN_ATTESTATION_TEXT`,
+         * both ticked, and the text version shown). When the acceptance claims a guardian link: required
+         * while `people.guardianAttestation` is on, stored as evidence whenever valid. An own login that
+         * claims no guardian link is never asked.
+         */
+        guardianAttestation?: GuardianAttestationWire | null
+
         idempotencyKey: string
     }
 
@@ -774,6 +782,15 @@ export namespace people {
          * What the athlete shares with them: [] | ["payments"] | ["everything"].
          */
         shared: string[]
+    }
+
+    /**
+     * What a request may carry (every field optional on the wire; the domain rule judges it).
+     */
+    export interface GuardianAttestationWire {
+        adult?: boolean
+        authority?: boolean
+        version?: string
     }
 
     export interface GuardianDraftWire {
@@ -2321,7 +2338,8 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                dateOfBirth: params.dateOfBirth,
+                dateOfBirth:         params.dateOfBirth,
+                guardianAttestation: params.guardianAttestation,
             }
 
             // Now make the actual call to the API
@@ -4127,6 +4145,13 @@ export namespace people {
         version: number
         answers: { [key: string]: any }
     } | null
+
+    /**
+     * ACA-2550: the guardian's "I am 18 or older and can act for this child" (`GUARDIAN_ATTESTATION_TEXT`,
+     * both ticked, and the text version shown). Required while `people.guardianAttestation` is on;
+     * stored as evidence whenever valid.
+     */
+    guardianAttestation?: GuardianAttestationWire | null
 }): Promise<{
     id: string
 }> {
@@ -4137,17 +4162,18 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                acceptTerms:      params.acceptTerms,
-                athleteId:        params.athleteId,
-                child:            params.child,
-                form:             params.form,
-                guardian:         params.guardian,
-                marketingConsent: params.marketingConsent,
-                message:          params.message,
-                preferredTeamId:  params.preferredTeamId,
-                referralCode:     params.referralCode,
-                sportKey:         params.sportKey,
-                windowId:         params.windowId,
+                acceptTerms:         params.acceptTerms,
+                athleteId:           params.athleteId,
+                child:               params.child,
+                form:                params.form,
+                guardian:            params.guardian,
+                guardianAttestation: params.guardianAttestation,
+                marketingConsent:    params.marketingConsent,
+                message:             params.message,
+                preferredTeamId:     params.preferredTeamId,
+                referralCode:        params.referralCode,
+                sportKey:            params.sportKey,
+                windowId:            params.windowId,
             }
 
             // Now make the actual call to the API
@@ -4168,17 +4194,18 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                acceptTerms:      params.acceptTerms,
-                athleteId:        params.athleteId,
-                child:            params.child,
-                form:             params.form,
-                guardian:         params.guardian,
-                marketingConsent: params.marketingConsent,
-                message:          params.message,
-                preferredTeamId:  params.preferredTeamId,
-                referralCode:     params.referralCode,
-                sportKey:         params.sportKey,
-                windowId:         params.windowId,
+                acceptTerms:         params.acceptTerms,
+                athleteId:           params.athleteId,
+                child:               params.child,
+                form:                params.form,
+                guardian:            params.guardian,
+                guardianAttestation: params.guardianAttestation,
+                marketingConsent:    params.marketingConsent,
+                message:             params.message,
+                preferredTeamId:     params.preferredTeamId,
+                referralCode:        params.referralCode,
+                sportKey:            params.sportKey,
+                windowId:            params.windowId,
             }
 
             // Now make the actual call to the API

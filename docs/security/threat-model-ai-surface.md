@@ -292,7 +292,12 @@ write their own copy.
   (`pnpm api:mcp-manifest`) and the tool table (`pnpm ai:tool-table`) hold only eligible rows and refuse to generate
   otherwise; `generatedToolRefusal` runs on every use. No generated tool is on: `ai.tools.generated` is off in
   production and every academy's own list (`ai.tools.generated.on`) starts empty.
-- **Must apply:** ACA-2719 (manifest: only eligible rows), ACA-2722, ACA-2731, ACA-2736.
+  The hand-written role tool set (ACA-2722): no input argument crosses a line or names a tenant, academy or scope
+  (`agent/tools/role-inputs.ts`, checked by `agent/tools/role-set.test.ts`); no answer field is named for a never
+  line; attendance is never broken down by athlete or coach; a lead is named by its contact's first name only; no
+  write reaches Messages; register_lead never records a consent or a date of birth. `ai.tools.roleSet` and
+  `ai.personas.frontdesk` are off in production.
+- **Must apply:** ACA-2719 (manifest: only eligible rows), ACA-2731, ACA-2736.
 
 ## 3. Field classes the tools may return
 

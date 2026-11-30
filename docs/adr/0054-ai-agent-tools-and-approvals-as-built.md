@@ -68,3 +68,35 @@ only with the person's single-use approval token, re-checked inside the write an
 - **Open:** a generated write that no existing act permission fits (most of them) has no AI permission, so it is
   offered only while `ai.permissions` is off; which permission governs such acts is the owner's call. The transport
   (`tools/list` and `tools/call` on the MCP server module) is ACA-2725.
+
+## As built (ACA-2722, 30 Nov 2026): the hand-written role tool set
+
+- **Which tools:** the plan's table by role (`agent/tools/names.ts` `ROLE_TOOL_SET`). Owner / admin: today_overview,
+  academy_trends, attendance_report, trials_pipeline, athlete_lookup, venue_occupancy, credentials_expiring,
+  help_search, draft_report_writeup. Front desk: todays_sessions, trials_today, checkin_list, venue_bookings,
+  book_trial, register_lead. Finance: overdue_invoices, unusual_invoices, payment_status, revenue_summary,
+  send_payment_reminder. Coach: my_schedule, session_details, my_teams, team_goals, missed_sessions, mark_attendance,
+  draft_session_plan, send_guardian_note. Guardian: the five MCP billing tools plus family_week and child_progress.
+  The fourteen new ones (`ROLE_SET_TOOL_NAMES`) live in `agent/tools/{owner-desk,frontdesk,finance-desk,
+  attendance-mark}.ts`, each with its pure rule file (`*-rule.ts`) and its input schema (`role-inputs.ts`).
+- **Compose, never restate:** each tool calls the owning service's own endpoint as the caller (scheduling board,
+  people leads and trial sessions, front desk station board, reports snapshot / attendance / finance, tenancy staff,
+  commerce invoices, attendance `markAthlete`); the service decides who may read or write. The rule files only decide
+  what reaches the model.
+- **Off by default:** `ai.tools.roleSet` (kill switch R-6) and the new persona `ai.personas.frontdesk` are off in every
+  environment and in no all-on list; a tool is offered only with the switch on, its persona's own flag on and the
+  caller's grants giving that persona, then narrowed by the person's AI permissions and the request cap like every
+  other tool. The front desk's writes have their own act permission, `leads.act` (Read only removes it).
+- **Children and names:** a child without an AI "yes" is only counted (athlete_lookup, payment_status, mark_attendance
+  re-checks at the press). People appear by first name only; a lead is its contact's first name, never the child;
+  no date of birth, email, phone, note, reason or credential date ever reaches the model. register_lead takes no
+  date of birth and always saves `marketingConsent: false`. attendance_report never breaks down by athlete or coach.
+- **Writes:** book_trial, register_lead and mark_attendance return a server-built card and run only with a
+  `ConfirmedWrite` for exactly that tool and subject, with the token's Idempotency-Key (one per athlete for marks), so
+  a replay writes once and the model can never approve its own write.
+- **Fixed on the way:** the reports snapshot's rates are 0-1 ratios; academy_trends sent them unscaled (87% read as 1).
+- **Tests:** `agent/tools/role-set.test.ts` (registry, safety lines, tenant arguments, minimisation, money, SA / RP),
+  `agent/role-set-offer.test.ts` and `agent/tools/role-set-world.test.ts` (under `encore test`: offering by role,
+  switch and persona off, grant revoked, writes off, AI permissions; tenant isolation, self-approval, replay, consent
+  missing), `evals/role-tools.test.ts` with `evals/cases/role-tools.json` (a golden case per tool of every role, with
+  planted names that must never reach the model).

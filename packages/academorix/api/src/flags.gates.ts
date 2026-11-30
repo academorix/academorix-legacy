@@ -335,10 +335,23 @@ export const MODULE_SERVER_GATES = {
     paths: ["academy/people/rosters.ts", "academy/people/placements.ts"],
     core: CORE.rosters,
   },
+  // The board, slots, invitations, attendance, decisions, conversion and trial-day video; the
+  // request guardian's own trial video consent (ACA-2584) stays open while trials is off.
   trials: {
     gate: "server",
     paths: ["academy/people/trials", "coaching/video-analysis/trial-day-api.ts"],
     calls: ["trialDayCaller"],
+    open: {
+      // CTO ruling 30 Nov: a guardian can always see and withdraw consent.
+      myTrialVideoConsents:
+        "A guardian's own trial video consents: a privacy right, readable whatever is off.",
+      // CTO ruling 30 Nov: a guardian can always see and withdraw consent.
+      setMyTrialVideoConsent:
+        "A guardian confirms or withdraws trial video consent: never refused by a module switch.",
+      // CTO ruling 30 Nov: a guardian can always see and withdraw consent.
+      trialVideoPaperFormFileUrl:
+        "The guardian's own signed paper form: they can always see what they consented to.",
+    },
   },
   // CRM only: `placements.ts` places an athlete on a team and is `rosters`; the lead unsubscribe
   // link (crm/lead-unsubscribe.ts) is a privacy right and stays open.

@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { MODULE_SERVER_GATES } from "@academorix/api";
 import { newPublicId } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { config, video_analysis } from "~encore/clients";
+import { config, people, video_analysis } from "~encore/clients";
 
 import { buildTestWorld, type TestWorld } from "../../academy/people/testing";
 import type { AuthData } from "../../lib/auth-data";
@@ -25,7 +26,9 @@ import { setTenantFlag } from "./test-world";
  * Trial-day video belongs to the trials module (ACA-2583): with `trials` off for an academy, every
  * trial-day endpoint refuses with `module_off` before the video capability checks and before it
  * reads or writes anything, even with `video.analysis` and `video.trialDay` on. With the module on,
- * the capabilities decide as before (trial-day.test.ts).
+ * the capabilities decide as before (trial-day.test.ts). The request guardian's own trial video
+ * consent (people's trial-video.ts, ACA-2584) is in the same module's paths but open on purpose
+ * (the map's `open` for `trials`): it keeps answering while trials is off.
  */
 
 const OFF = "module_off";
@@ -38,6 +41,23 @@ async function setModule(tenantId: string, value: boolean | null) {
     authData: gateTestOperator,
   });
   gate.reset();
+}
+
+/**
+ * The trials endpoints OPEN ON PURPOSE (the map's `open` for `trials`): the request guardian's own
+ * trial video consent (ACA-2584), never refused by the module switch.
+ */
+function openCalls(): Record<string, (a: AuthData) => Promise<unknown>> {
+  const candidateId = newPublicId("trialCandidate");
+  return {
+    // CTO ruling 30 Nov: a guardian can always see and withdraw consent.
+    myTrialVideoConsents: (a) => people.myTrialVideoConsents(as(a)),
+    // CTO ruling 30 Nov: a guardian can always see and withdraw consent.
+    setMyTrialVideoConsent: (a) =>
+      people.setMyTrialVideoConsent({ idempotencyKey: idem(), candidateId, granted: false }, as(a)),
+    // CTO ruling 30 Nov: a guardian can always see and withdraw consent.
+    trialVideoPaperFormFileUrl: (a) => people.trialVideoPaperFormFileUrl({ candidateId }, as(a)),
+  };
 }
 
 /** Every trial-day endpoint, with a well-typed request (the gate answers first). */
@@ -97,6 +117,16 @@ describe("trial-day gate: the trials module is off", () => {
     // trialDayCaller is the map's `calls` for `trials`: each endpoint counts through it
     expect(endpointsGatedAs([FILE], "trials")).toEqual(Object.keys(calls()).sort());
     expect(endpointsGatedAs(moduleFiles("trials"), "trials")).toEqual(moduleEndpoints("trials"));
+    // the guardian's own consent endpoints are the map's open-on-purpose list for `trials`: in the
+    // module's paths, not gated, and so not in moduleEndpoints
+    const open = Object.keys(openCalls()).sort();
+    expect(Object.keys(MODULE_SERVER_GATES.trials.open).sort()).toEqual(open);
+    const trialsPaths = moduleFiles("trials").flatMap((f) => exposedEndpoints([f]));
+    for (const name of open) {
+      expect(trialsPaths).toContain(name);
+      expect(endpointsGatedAs(moduleFiles("trials"), "trials")).not.toContain(name);
+      expect(moduleEndpoints("trials")).not.toContain(name);
+    }
     for (const e of declaredEndpoints(FILE).filter((x) => x.exposed))
       expect({ name: e.name, gated: e.body.includes("await trialDayCaller()") }).toEqual({
         name: e.name,
@@ -114,6 +144,18 @@ describe("trial-day gate: the trials module is off", () => {
         expect({ name, c: await outcomeOf(call(who)) }).toEqual({ name, c: OFF });
       }
     }
+  });
+
+  // CTO ruling 30 Nov: a guardian can always see and withdraw consent.
+  it("the guardian's own trial video consent endpoints still answer (open on purpose)", async () => {
+    const guardian = w.guardianAuth(newPublicId("user"));
+    for (const who of [guardian, w.owner, w.frontDesk]) {
+      for (const [name, call] of Object.entries(openCalls())) {
+        expect({ name, c: await outcomeOf(call(who)) }).not.toEqual({ name, c: OFF });
+      }
+    }
+    // video.trialDay is on here, so a guardian with no trial request reads an empty list
+    expect(await people.myTrialVideoConsents(as(guardian))).toMatchObject({ items: [] });
   });
 });
 

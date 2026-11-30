@@ -1223,6 +1223,24 @@ export namespace identity {
         updatedAt: string
     }
 
+    export interface WasntMeRequest {
+        idempotencyKey: string
+        /**
+         * The token from the notice's link. A credential: never logged.
+         */
+        token: string
+    }
+
+    /**
+     * The answer of `POST /identity/me/wasnt-me`.
+     */
+    export interface WasntMeResponse {
+        /**
+         * How many sessions ended (this one included).
+         */
+        sessionsEnded: number
+    }
+
     /**
      * What the confirm did:
      * requested             the account is marked for deletion (or already was): sessions ended;
@@ -2656,6 +2674,9 @@ export namespace identity {
 }
         }
 
+        /**
+         * `POST /identity/me/wasnt-me`: end every session of the caller from a notice's link (see the header).
+         */
         public async wasntMe(params: WasntMeRequest): Promise<WasntMeResponse> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({

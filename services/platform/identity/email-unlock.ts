@@ -34,7 +34,7 @@ import { recordSecurityEvent } from "./security-events-store";
  *      factor `email_code`, the surface (idle lock or step-up), and the IP and user agent as salted
  *      hashes (`ipHash` / `uaHash`). Ids and words only;
  *   2. mints a signed, single-use, time-limited "This wasn't me" link (email-unlock-rule.ts); the
- *      server keeps only the SHA-256 of its random id (`wasnt_me_links`, migration 53);
+ *      server keeps only the SHA-256 of its random id (`wasnt_me_links`, migration 42);
  *   3. mails the member (`email-unlocked`, Academorix-framed like every security mail) with the
  *      link, when the address is verified;
  *   4. puts the same notice in the member's inbox in the active academy (`account.email_unlock`,

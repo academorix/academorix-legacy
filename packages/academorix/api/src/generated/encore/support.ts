@@ -270,9 +270,10 @@ export namespace support {
     }
 
     export interface DraftWrite {
+        subject?: string | null
         body: string
         /**
-         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -280,10 +281,9 @@ export namespace support {
     }
 
     export interface DraftWrite {
-        subject?: string | null
         body: string
         /**
-         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -470,6 +470,38 @@ export namespace support {
          * Newest first, 1–200 (default 50).
          */
         limit?: number
+    }
+
+    /**
+     * The decision the Ops Worker writes to the edge's switch.
+     */
+    export interface MaintenanceDecisionWire {
+        on: boolean
+        /**
+         * ISO end time when on; null when off.
+         */
+        until: string | null
+
+        reason: string
+        /**
+         * The operator's name as the trail shows it.
+         */
+        byName: string
+
+        at: string
+    }
+
+    /**
+     * One journal entry as the Ops Worker sends it (apps/operator/worker/maintenance.ts).
+     */
+    export interface MaintenanceJournalEntry {
+        kind: "auto" | "manual" | "expired"
+        on: boolean
+        at: string
+        by?: string
+        reason?: string
+        until?: string
+        streak?: number
     }
 
     /**
@@ -2368,6 +2400,8 @@ export namespace support {
             this.operatorJobs = this.operatorJobs.bind(this)
             this.operatorLeads = this.operatorLeads.bind(this)
             this.operatorLiveReleases = this.operatorLiveReleases.bind(this)
+            this.operatorMaintenanceJournal = this.operatorMaintenanceJournal.bind(this)
+            this.operatorMaintenanceSwitch = this.operatorMaintenanceSwitch.bind(this)
             this.operatorNotificationCopy = this.operatorNotificationCopy.bind(this)
             this.operatorNotificationCopyOne = this.operatorNotificationCopyOne.bind(this)
             this.operatorPayments = this.operatorPayments.bind(this)
@@ -3459,6 +3493,41 @@ export namespace support {
             return await resp.json() as {
     sources: OperatorLiveReleaseSourceWire[]
 }
+        }
+
+        public async operatorMaintenanceJournal(params: {
+    entries: MaintenanceJournalEntry[]
+}): Promise<{
+    recorded: number
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/maintenance-switch/journal`, JSON.stringify(params))
+            return await resp.json() as {
+    recorded: number
+}
+        }
+
+        public async operatorMaintenanceSwitch(params: {
+    idempotencyKey: string
+    on: boolean
+    until?: string | null
+    reason: string
+}): Promise<MaintenanceDecisionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                on:     params.on,
+                reason: params.reason,
+                until:  params.until,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/maintenance-switch`, JSON.stringify(body), {headers})
+            return await resp.json() as MaintenanceDecisionWire
         }
 
         public async operatorNotificationCopy(): Promise<OperatorCopyOverviewWire> {

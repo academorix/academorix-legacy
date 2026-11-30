@@ -57,6 +57,8 @@ async function setGlobalMessages(value: boolean | null) {
 interface Academy {
   w: CareWorld;
   threadId: string;
+  /** When the coach's "Hello" had been sent (epoch ms): every reply is received after it. */
+  seededAt: number;
 }
 
 async function academy(label: string): Promise<Academy> {
@@ -68,17 +70,21 @@ async function academy(label: string): Promise<Academy> {
       as(w.headCoach),
     )
   ).id;
-  return { w, threadId };
+  return { w, threadId, seededAt: Date.now() };
 }
 
-/** A guardian's reply as notifications publishes it; `at` seconds after a fixed time. */
+/**
+ * A guardian's reply as notifications publishes it, received `at` seconds after the first second
+ * that follows the coach's "Hello". The thread is ordered by received time (ACA-2889), so a reply
+ * stamped before the thread's first message would rightly sort ahead of it.
+ */
 const reply = (a: Academy, text: string, at = 0, dedupeKey = `whatsapp:${idem()}`) => ({
   version: 1 as const,
   dedupeKey,
   tenantId: a.w.tenantId,
   senderUserId: a.w.guardian.userID,
   text,
-  occurredAt: new Date(Date.now() - 60_000 + at * 1000).toISOString(),
+  occurredAt: new Date(a.seededAt + (1 + at) * 1000).toISOString(),
 });
 
 /** The thread's messages (id and body), oldest first. */

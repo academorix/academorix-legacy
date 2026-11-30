@@ -1921,7 +1921,10 @@
       box-shadow 140ms ease-out,
       transform 140ms ease-out;
   }
-  .ih-cell:focus-visible {
+  /* the tile's link is out of the tab order, but a focus that lands on it (a script, a pointer's
+     focus) shows the card's ring */
+  .ih-cell:focus-visible,
+  .ih-tile-a:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }

@@ -87,7 +87,7 @@ import {
   type NewThreadMessage,
   type ThreadStore,
 } from "./thread-turns";
-import { HELP_FLAG, helpCorpus, wantsHelp } from "./help";
+import { HELP_FLAG, helpContext, wantsHelp } from "./help";
 import { threadsFlag, threadStore } from "./threads";
 import { modelTitle, TITLE_CAPABILITY, titleRequest, wantsModelTitle } from "./title";
 
@@ -131,8 +131,16 @@ interface TurnMeta {
   newThreadQuestion?: string | null;
   /** The stored question's message id: the turn's messages are tagged with its athletes (C9). */
   questionId?: string | null;
-  /** The public help corpus goes with every step of this question (item 7, `ai.helpDocs`). */
+  /**
+   * The public help goes with every step of this question (item 7, `ai.helpDocs`): the sections
+   * relevant to `helpQuery` (ACA-2879, help-retrieval.ts), never the whole corpus.
+   */
   help?: boolean;
+  /**
+   * The question the help is retrieved for (as the person typed it, already in the messages of
+   * this turn). A turn saved before ACA-2879 has none and gets the head of the help instead.
+   */
+  helpQuery?: string;
   /** The page the question was asked on (a route path), only to choose its tools (ACA-2131). */
   route?: string | null;
   /**
@@ -584,6 +592,8 @@ export function agentSession(
     const video = await videoSummariesOn(a);
     const videoAsk = await videoAskOn(a);
     let last = { id: "", model: "" };
+    // ACA-2879: only the help relevant to the question, the same text on every step of it.
+    const helpText = meta.help ? helpContext(s.locale, meta.helpQuery ?? "") : null;
     const model = remoteModel({
       open: () => openStep(a),
       capability: CAPABILITY,
@@ -591,7 +601,7 @@ export function agentSession(
       stepsUsed: s.steps,
       contextRecords: () => s.records,
       conversationId: conversationOf(meta.threadId),
-      ...(meta.help ? { cachedContext: helpCorpus(s.locale) } : {}),
+      ...(helpText ? { cachedContext: helpText } : {}),
       ...(meta.attachments?.length ? { attachments: meta.attachments } : {}),
       onStepDone: (d) => {
         last = { id: d.id, model: d.model };
@@ -1027,7 +1037,7 @@ export function agentSession(
           threadId: open?.threadId ?? null,
           newThreadQuestion: open && created ? question : null,
           questionId: open ? questionId : null,
-          ...(help ? { help: true } : {}),
+          ...(help ? { help: true, helpQuery: question } : {}),
           route: f.context?.route?.trim() || null,
           ...(threadSample ? { threadSample: true } : {}),
           ...(attachments.length ? { attachments } : {}),

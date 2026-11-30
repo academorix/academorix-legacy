@@ -74,6 +74,8 @@ const NOT_READ = [
   `${CLI}/__tests__/ci/no-chatwoot-in-code.test.mjs`,
   // the cast baseline's re-key test feeds the tool the paths of the layout before the move, on purpose
   `${CLI}/__tests__/check/cast-baseline.test.mjs`,
+  // the legal generator writes the v1.0 header production served with the frozen v1.0 text, old paths and all (36066facf5)
+  `${CLI}/src/core/scripts/gen/legal-v1.script.mjs`,
 ];
 /** Files whose text is never read for references. */
 const BINARY =

@@ -30,10 +30,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 2439,
-   "source": 1787,
-   "tests": 534,
-   "lines": 431843,
+   "files": 2467,
+   "source": 1800,
+   "tests": 549,
+   "lines": 437408,
    "database": null,
    "tables": []
   },
@@ -734,7 +734,7 @@
    "files": 114,
    "source": 35,
    "tests": 36,
-   "lines": 9588,
+   "lines": 9598,
    "database": null,
    "tables": []
   },
@@ -1635,10 +1635,10 @@
     "os:pricing"
    ],
    "shell": false,
-   "files": 327,
-   "source": 156,
-   "tests": 111,
-   "lines": 73918,
+   "files": 329,
+   "source": 157,
+   "tests": 112,
+   "lines": 74122,
    "database": "commerce",
    "tables": [
     "attendance_marks",
@@ -2452,10 +2452,10 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 7752,
-    "source": 3888,
-    "tests": 1554,
-    "lines": 1142248
+    "files": 7776,
+    "source": 3898,
+    "tests": 1568,
+    "lines": 1147172
    },
    "care": {
     "files": 476,
@@ -2473,13 +2473,13 @@
     "files": 157,
     "source": 117,
     "tests": 29,
-    "lines": 26468
+    "lines": 26470
    },
    "desk": {
     "files": 338,
     "source": 134,
     "tests": 61,
-    "lines": 32638
+    "lines": 32650
    },
    "id": {
     "files": 39,
@@ -2506,10 +2506,10 @@
     "lines": 0
    },
    "platform": {
-    "files": 4609,
-    "source": 2435,
-    "tests": 1273,
-    "lines": 649495
+    "files": 4615,
+    "source": 2439,
+    "tests": 1275,
+    "lines": 650337
    },
    "shop": {
     "files": 69,
@@ -2527,7 +2527,7 @@
     "files": 742,
     "source": 393,
     "tests": 112,
-    "lines": 135942
+    "lines": 135941
    },
    "studio": {
     "files": 313,
@@ -2562,10 +2562,10 @@
   },
   "labels": {
    "billing": {
-    "files": 735,
-    "source": 358,
-    "tests": 245,
-    "lines": 163688
+    "files": 737,
+    "source": 359,
+    "tests": 246,
+    "lines": 163892
    },
    "notify": {
     "files": 424,
@@ -2640,10 +2640,10 @@
     "lines": 64018
    },
    "os:pricing": {
-    "files": 288,
-    "source": 131,
-    "tests": 99,
-    "lines": 66895
+    "files": 290,
+    "source": 132,
+    "tests": 100,
+    "lines": 67099
    },
    "os:scheduling-calendar": {
     "files": 252,
@@ -2682,10 +2682,10 @@
     "lines": 77392
    },
    "os:unknown": {
-    "files": 13946,
-    "source": 7223,
-    "tests": 2759,
-    "lines": 2023664
+    "files": 13974,
+    "source": 7236,
+    "tests": 2774,
+    "lines": 2029216
    },
    "os:verification": {
     "files": 58,
@@ -2715,7 +2715,7 @@
     "files": 716,
     "source": 402,
     "tests": 226,
-    "lines": 149936
+    "lines": 149959
    },
    "ui": {
     "files": 144,
@@ -2728,16 +2728,16 @@
  "matrix": {
   "academorix": {
    "platform": {
-    "links": 2343,
-    "sites": 3594
+    "links": 2344,
+    "sites": 3595
    },
    "unplaced": {
     "links": 97,
     "sites": 105
    },
    "academorix": {
-    "links": 1726,
-    "sites": 2380
+    "links": 1730,
+    "sites": 2384
    },
    "care": {
     "links": 116,
@@ -43750,15 +43750,15 @@
     31,
     32,
     33,
-    243,
-    321,
-    323,
-    371,
+    242,
+    320,
+    322,
+    370,
+    392,
     393,
     394,
-    395,
-    404,
-    405
+    403,
+    404
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -43814,10 +43814,10 @@
    "line": 147,
    "lines": [
     147,
-    571,
-    576,
-    579,
-    582
+    570,
+    575,
+    578,
+    581
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -43841,9 +43841,9 @@
    "line": 161,
    "lines": [
     161,
-    632,
-    636,
-    639
+    631,
+    635,
+    638
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -43869,7 +43869,7 @@
    "line": 176,
    "lines": [
     176,
-    553
+    552
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -43890,17 +43890,17 @@
   },
   {
    "path": "apps/console/src/app/router.tsx",
-   "line": 248,
+   "line": 247,
    "lines": [
-    248,
-    252,
-    256,
-    260,
-    264,
-    273,
-    277,
-    280,
-    282
+    247,
+    251,
+    255,
+    259,
+    263,
+    272,
+    276,
+    279,
+    281
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -43923,9 +43923,9 @@
   },
   {
    "path": "apps/console/src/app/router.tsx",
-   "line": 289,
+   "line": 288,
    "lines": [
-    289
+    288
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -43945,10 +43945,10 @@
   },
   {
    "path": "apps/console/src/app/router.tsx",
-   "line": 336,
+   "line": 335,
    "lines": [
-    336,
-    339
+    335,
+    338
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -43968,12 +43968,12 @@
   },
   {
    "path": "apps/console/src/app/router.tsx",
-   "line": 430,
+   "line": 429,
    "lines": [
-    430,
-    432,
-    436,
-    447
+    429,
+    431,
+    435,
+    446
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -43996,11 +43996,11 @@
   },
   {
    "path": "apps/console/src/app/router.tsx",
-   "line": 505,
+   "line": 504,
    "lines": [
-    505,
-    666,
-    669
+    504,
+    665,
+    668
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -44022,18 +44022,18 @@
   },
   {
    "path": "apps/console/src/app/router.tsx",
-   "line": 521,
+   "line": 520,
    "lines": [
+    520,
     521,
     522,
     523,
     524,
-    525,
-    584,
-    587,
-    589,
-    591,
-    595
+    583,
+    586,
+    588,
+    590,
+    594
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -44056,10 +44056,10 @@
   },
   {
    "path": "apps/console/src/app/router.tsx",
-   "line": 569,
+   "line": 568,
    "lines": [
-    569,
-    662
+    568,
+    661
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -44080,15 +44080,15 @@
   },
   {
    "path": "apps/console/src/app/router.tsx",
-   "line": 600,
+   "line": 599,
    "lines": [
-    600,
-    608,
-    611,
-    615,
-    619,
-    622,
-    626
+    599,
+    607,
+    610,
+    614,
+    618,
+    621,
+    625
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -44111,12 +44111,12 @@
   },
   {
    "path": "apps/console/src/app/router.tsx",
-   "line": 656,
+   "line": 655,
    "lines": [
+    655,
     656,
     657,
-    658,
-    659
+    658
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -44641,6 +44641,47 @@
     "apps/console/src/components/dashboard/apps/get-apps",
     "apps/console/src/components/dashboard/assistant",
     "apps/console/src/components/dashboard/families/families-to-chase"
+   ]
+  },
+  {
+   "path": "apps/console/src/components/dashboard/analytics/home-parts.tsx",
+   "line": 9,
+   "lines": [
+    9,
+    10,
+    11,
+    12,
+    14,
+    15,
+    16,
+    24
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "FitSegment",
+    "AiAction",
+    "AiMark",
+    "useI18n",
+    "useIsKiosk",
+    "ErrorNote",
+    "Panel",
+    "SkeletonBlock"
+   ],
+   "toPaths": [
+    "apps/console/src/components/dashboard/layout/fit-segment",
+    "apps/console/src/components/platform/ai-action",
+    "apps/console/src/components/platform/ai-mark",
+    "apps/console/src/lib/i18n"
    ]
   },
   {
@@ -46074,17 +46115,17 @@
   },
   {
    "path": "apps/console/src/components/dashboard/athletes-view.tsx",
-   "line": 44,
+   "line": 43,
    "lines": [
+    43,
     44,
     45,
     46,
     47,
-    48,
     75,
     76,
     78,
-    80,
+    79,
     119,
     120,
     121
@@ -46101,14 +46142,14 @@
     "os:unknown"
    ],
    "names": [
-    "ActionButton",
     "ActionMenu",
     "placeActions",
     "toBulkActions",
     "toRowActions",
     "useActionRunner",
     "useDeclareActions",
-    "ActionDef"
+    "ActionDef",
+    "SHORTCUTS"
    ],
    "toPaths": [
     "apps/console/src/components/platform/actions",
@@ -47129,8 +47170,8 @@
     45,
     46,
     47,
-    49,
-    50
+    50,
+    51
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -47898,7 +47939,8 @@
    "lines": [
     26,
     27,
-    28
+    28,
+    29
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -47916,31 +47958,33 @@
     "FileScanChip",
     "fileScanHelpKey",
     "useFileScan",
+    "formatDateTime",
     "useI18n",
     "useT"
    ],
    "toPaths": [
     "apps/console/src/components/platform/external-link",
     "apps/console/src/components/platform/files/file-scan",
+    "apps/console/src/components/dashboard/format",
     "apps/console/src/lib/i18n"
    ]
   },
   {
    "path": "apps/console/src/components/dashboard/care/messages-view.tsx",
-   "line": 50,
+   "line": 51,
    "lines": [
-    50,
     51,
     52,
     53,
     54,
     55,
     56,
-    63,
-    66,
-    67,
+    57,
+    64,
+    65,
     68,
-    97
+    69,
+    70
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -49902,14 +49946,14 @@
     "os:unknown"
    ],
    "names": [
+    "Figure",
     "notify",
     "AiDraftLabel",
     "EmptyState",
     "useT",
     "formatDate",
     "PageShell",
-    "Pictogram",
-    "ErrorNote"
+    "Pictogram"
    ],
    "toPaths": [
     "apps/console/src/components/platform",
@@ -50667,7 +50711,8 @@
    "path": "apps/console/src/components/dashboard/competition/match-panel-score.tsx",
    "line": 4,
    "lines": [
-    4
+    4,
+    5
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -50681,9 +50726,11 @@
     "os:unknown"
    ],
    "names": [
+    "Figure",
     "useT"
    ],
    "toPaths": [
+    "apps/console/src/components/platform/figure",
     "apps/console/src/lib/i18n"
    ]
   },
@@ -52253,18 +52300,19 @@
   },
   {
    "path": "apps/console/src/components/dashboard/enrollment/leads-view.tsx",
-   "line": 26,
+   "line": 35,
    "lines": [
-    26,
-    27,
-    29,
-    31,
-    32,
-    33,
-    34,
     35,
     36,
-    39
+    38,
+    40,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    74
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -52284,8 +52332,8 @@
     "KpiStrip",
     "MetricKpi",
     "errorMessage",
-    "runWithToast",
-    "OverlayForm"
+    "ResourcePageHeader",
+    "runWithToast"
    ],
    "toPaths": [
     "apps/console/src/lib/i18n",
@@ -52340,14 +52388,15 @@
     1,
     2,
     3,
-    35,
-    36,
-    47,
-    58,
-    65,
-    66,
-    67,
-    68
+    4,
+    5,
+    48,
+    51,
+    54,
+    55,
+    63,
+    64,
+    65
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -52365,23 +52414,23 @@
     "AttentionChip",
     "EligibilityChip",
     "Notice",
-    "ResourceKpis",
+    "EmptyState",
+    "SelectedMark",
     "FileScanChip",
-    "fileScanHelpKey",
-    "useFileScan"
+    "fileScanHelpKey"
    ],
    "toPaths": [
     "apps/console/src/components/platform/page-states",
     "apps/console/src/components/platform",
-    "apps/console/src/components/platform/files/file-scan",
-    "apps/console/src/components/platform/actions"
+    "apps/console/src/components/platform/empty-state",
+    "apps/console/src/components/platform/selected-mark"
    ]
   },
   {
    "path": "apps/console/src/components/dashboard/enrollment/registrations-view.tsx",
-   "line": 38,
+   "line": 52,
    "lines": [
-    38
+    52
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -52404,9 +52453,9 @@
   },
   {
    "path": "apps/console/src/components/dashboard/enrollment/registrations-view.tsx",
-   "line": 76,
+   "line": 68,
    "lines": [
-    76
+    68
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -53305,20 +53354,20 @@
   },
   {
    "path": "apps/console/src/components/dashboard/finance-ops/overview-view.tsx",
-   "line": 18,
+   "line": 38,
    "lines": [
-    18,
-    19,
-    20,
-    21,
-    22,
-    25,
-    26,
-    27,
-    28,
-    30,
-    31,
-    36
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    51,
+    52
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -53333,19 +53382,19 @@
    ],
    "names": [
     "SummaryTable",
+    "AiAction",
+    "AiMark",
     "InlineDisclosure",
-    "StatusChip",
-    "notify",
-    "useT",
-    "KpiStrip",
-    "MetricKpi",
-    "ModuleChip"
+    "FillMeter",
+    "INVOICE_LIST_CAP",
+    "ListCutNote",
+    "listCut"
    ],
    "toPaths": [
     "apps/console/src/components/platform",
-    "apps/console/src/components/platform/disclosure-section",
-    "apps/console/src/components/platform/status",
-    "apps/console/src/components/platform/notify"
+    "apps/console/src/components/platform/ai-action",
+    "apps/console/src/components/platform/ai-mark",
+    "apps/console/src/components/platform/disclosure-section"
    ]
   },
   {
@@ -53509,20 +53558,20 @@
   },
   {
    "path": "apps/console/src/components/dashboard/finance-view.tsx",
-   "line": 21,
+   "line": 20,
    "lines": [
+    20,
     21,
     22,
     23,
     24,
     25,
     26,
-    27,
-    37,
+    35,
+    36,
     38,
-    40,
-    41,
-    42
+    39,
+    40
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -53550,6 +53599,30 @@
     "apps/console/src/components/platform/status",
     "apps/console/src/components/platform/guide-anchor",
     "apps/console/src/components/platform/list-cut"
+   ]
+  },
+  {
+   "path": "apps/console/src/components/dashboard/finance-view.tsx",
+   "line": 55,
+   "lines": [
+    55
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "showcase",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "RoleAvatar"
+   ],
+   "toPaths": [
+    "apps/console/src/components/dashboard/role-avatar"
    ]
   },
   {
@@ -55677,9 +55750,10 @@
    "lines": [
     35,
     36,
-    38,
+    37,
     39,
-    40
+    40,
+    41
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -55693,20 +55767,20 @@
     "os:unknown"
    ],
    "names": [
+    "formatDate",
     "useI18n",
     "useT",
     "notify",
     "ProgressTabs",
     "ProgressStep",
     "EnumCombobox",
-    "ErrorNote",
-    "PageHeader"
+    "ErrorNote"
    ],
    "toPaths": [
+    "apps/console/src/components/dashboard/format",
     "apps/console/src/lib/i18n",
     "apps/console/src/components/platform/notify",
-    "apps/console/src/components/dashboard/drawer",
-    "apps/console/src/components/dashboard/pickers"
+    "apps/console/src/components/dashboard/drawer"
    ]
   },
   {
@@ -56947,7 +57021,8 @@
     15,
     16,
     18,
-    19
+    19,
+    20
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -56966,6 +57041,7 @@
     "StatusChip",
     "useI18n",
     "ConfirmDialog",
+    "formatDate",
     "SettingsRow",
     "SettingsRows"
    ],
@@ -57912,20 +57988,20 @@
   },
   {
    "path": "apps/console/src/components/dashboard/registers/registers-view.tsx",
-   "line": 8,
+   "line": 9,
    "lines": [
-    8,
     9,
     10,
     11,
     12,
+    13,
+    14,
     15,
-    16,
-    17,
     18,
     19,
     20,
-    21
+    21,
+    23
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -57943,34 +58019,34 @@
     "useDeclareActions",
     "ActionDef",
     "EmptyState",
+    "FillMeter",
+    "SelectedMark",
     "FocusModeButton",
-    "FocusModeShell",
-    "registerFocus",
-    "useIsTeamScoped"
+    "FocusModeShell"
    ],
    "toPaths": [
     "apps/console/src/components/platform/actions",
     "apps/console/src/components/platform/empty-state",
-    "apps/console/src/components/platform/focus-mode",
-    "apps/console/src/lib/access"
+    "apps/console/src/components/platform/fill-meter",
+    "apps/console/src/components/platform/selected-mark"
    ]
   },
   {
    "path": "apps/console/src/components/dashboard/registers/session-register.tsx",
-   "line": 24,
+   "line": 31,
    "lines": [
-    24,
-    25,
-    26,
-    27,
-    28,
-    29,
-    30,
     31,
+    32,
     33,
+    34,
+    35,
     36,
     37,
-    38
+    38,
+    45,
+    46,
+    47,
+    49
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -58002,9 +58078,9 @@
   },
   {
    "path": "apps/console/src/components/dashboard/registers/session-register.tsx",
-   "line": 45,
+   "line": 55,
    "lines": [
-    45
+    55
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -60276,17 +60352,18 @@
   },
   {
    "path": "apps/console/src/components/dashboard/schedule/schedule-page.tsx",
-   "line": 28,
+   "line": 29,
    "lines": [
-    28,
     29,
     30,
-    32,
-    34,
+    31,
+    33,
     35,
     36,
     37,
-    38
+    38,
+    39,
+    40
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -60307,7 +60384,7 @@
     "useAllowed",
     "useMediaQuery",
     "ALL",
-    "DateNav"
+    "formatDayRange"
    ],
    "toPaths": [
     "apps/console/src/components/platform",
@@ -60467,7 +60544,8 @@
     "os:unknown"
    ],
    "names": [
-    "formatInZone"
+    "formatInZone",
+    "formatZoneName"
    ],
    "toPaths": [
     "apps/console/src/components/dashboard/datetime"
@@ -65089,11 +65167,12 @@
    "line": 1,
    "lines": [
     1,
-    21,
     22,
-    24,
+    23,
     25,
-    26
+    33,
+    34,
+    35
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -65111,10 +65190,10 @@
     "useOptimisticCachePatch",
     "useI18n",
     "errorMessage",
-    "formatShortDate",
-    "formatTimeRange",
-    "ToneChip",
-    "ChipTone"
+    "STAGE_BOARD",
+    "STAGE_BODY",
+    "STAGE_CARD",
+    "STAGE_COLUMN"
    ],
    "toPaths": [
     "apps/console/src/components/platform/notify",
@@ -65235,16 +65314,16 @@
    "lines": [
     1,
     2,
-    25,
-    26,
-    27,
-    29,
-    36,
-    37,
-    38,
-    39,
-    40,
-    41
+    44,
+    45,
+    46,
+    48,
+    51,
+    58,
+    59,
+    60,
+    61,
+    62
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -65263,9 +65342,9 @@
     "useIsTeamScoped",
     "notify",
     "useT",
+    "FillMeter",
     "errorMessage",
-    "DrawerFacts",
-    "DrawerSection"
+    "ResourcePageHeader"
    ],
    "toPaths": [
     "apps/console/src/components/platform/empty-state",
@@ -65276,9 +65355,33 @@
   },
   {
    "path": "apps/console/src/components/dashboard/trials/trials-view.tsx",
-   "line": 52,
+   "line": 50,
    "lines": [
-    52
+    50
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "care",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "useCareCan"
+   ],
+   "toPaths": [
+    "apps/console/src/components/dashboard/care/kit"
+   ]
+  },
+  {
+   "path": "apps/console/src/components/dashboard/trials/trials-view.tsx",
+   "line": 74,
+   "lines": [
+    74
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -67310,7 +67413,7 @@
    ],
    "names": [
     "Pictogram",
-    "ShortcutKbd",
+    "ShortcutTip",
     "SpotIllustration",
     "SpotName",
     "invokeShell",
@@ -67318,7 +67421,7 @@
    ],
    "toPaths": [
     "apps/console/src/components/dashboard/pictogram",
-    "apps/console/src/components/platform/command-center/shortcut-kbd",
+    "apps/console/src/components/platform/command-center/shortcut-tip",
     "apps/console/src/components/dashboard/spot-illustration",
     "apps/console/src/lib/desktop-env"
    ]
@@ -67813,7 +67916,8 @@
     50,
     51,
     52,
-    59
+    53,
+    60
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -67830,6 +67934,7 @@
     "EnumCombobox",
     "AiMark",
     "InlineHelp",
+    "formatDate",
     "useI18n",
     "academyToday"
    ],
@@ -67837,7 +67942,7 @@
     "apps/console/src/components/dashboard/pickers",
     "apps/console/src/components/platform/ai-mark",
     "apps/console/src/components/platform/inline-help",
-    "apps/console/src/lib/i18n"
+    "apps/console/src/components/dashboard/format"
    ]
   },
   {
@@ -72734,14 +72839,14 @@
     "os:unknown"
    ],
    "names": [
-    "ShortcutKbd",
+    "ShortcutTip",
     "ariaKeyShortcuts",
     "SHORTCUTS",
     "useShortcut",
     "useT"
    ],
    "toPaths": [
-    "apps/console/src/components/platform/command-center/shortcut-kbd",
+    "apps/console/src/components/platform/command-center/shortcut-tip",
     "apps/console/src/components/platform/command-center/shortcuts",
     "apps/console/src/components/platform/command-center/use-shortcut",
     "apps/console/src/lib/i18n"
@@ -74627,7 +74732,8 @@
    "path": "apps/console/src/lib/i18n.tsx",
    "line": 14,
    "lines": [
-    14
+    14,
+    15
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -74641,10 +74747,13 @@
     "os:unknown"
    ],
    "names": [
-    "BOOT_ACADEMY"
+    "BOOT_ACADEMY",
+    "deviceLanguages",
+    "formatRegion"
    ],
    "toPaths": [
-    "apps/console/src/lib/boot-academy"
+    "apps/console/src/lib/boot-academy",
+    "apps/console/src/lib/format-region"
    ]
   },
   {
@@ -75235,9 +75344,9 @@
   },
   {
    "path": "apps/console/src/routes/me-security.tsx",
-   "line": 73,
+   "line": 74,
    "lines": [
-    73
+    74
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -134349,7 +134458,7 @@
    "linksIn": 1207,
    "sitesIn": 1393,
    "shellIn": 0,
-   "kernelOut": 2343,
+   "kernelOut": 2344,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-care.ts:105",

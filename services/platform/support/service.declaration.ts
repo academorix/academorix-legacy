@@ -260,6 +260,10 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "operatorConfirmSafeguardingLead", file: "./safeguarding-lead-ops" },
       // the handler ends in a helper call that opens its own transaction (read(a, ...), writeOp(...)) instead of one withTenant: routingOf(...)
       { export: "supportRouting", file: "./routing" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "operatorStatusNoticePreview", file: "./status-notice" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "operatorStatusNoticeSend", file: "./status-notice" },
       // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)
       { export: "testOutbox", file: "./test-outbox" },
       // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)

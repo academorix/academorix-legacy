@@ -6952,5 +6952,6 @@
   "nav.item.workforce-tasks": "今日任务",
   "nav.item.workforce-checklists": "开场与闭场",
   "nav.item.workforce-templates": "任务模板",
-  "console.area.workforce": "员工管理"
+  "console.area.workforce": "员工管理",
+  "support.help.systemStatus": "系统状态"
 }

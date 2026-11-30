@@ -37,6 +37,7 @@ import { useLocation, useNavigate } from "react-router";
 import { AiMark } from "@/components/ai-mark";
 import { LanguageMenu, ThemeSegment } from "@/components/preferences";
 import { PageActionsSlot } from "@/components/page-actions";
+import { STATUS_URL } from "@academorix/domain";
 import { Wordmark } from "@academorix/web-ui";
 import { sessionLock } from "@/lib/backend";
 import { useI18n } from "@/lib/i18n";
@@ -157,6 +158,18 @@ function NavPanel({ caps, onSignOut }: { caps: readonly string[]; onSignOut: () 
             </p>
           </div>
         )}
+        {/* ACA-2938: the public status page, one shared address (STATUS_URL). */}
+        <Button
+          fullWidth={!rail}
+          isIconOnly={rail}
+          aria-label={t("support.help.systemStatus")}
+          size="sm"
+          variant="tertiary"
+          onPress={() => void window.open(STATUS_URL, "_blank", "noopener")}
+        >
+          <Pulse aria-hidden className="size-4" />
+          {rail ? null : t("support.help.systemStatus")}
+        </Button>
         <Button
           fullWidth={!rail}
           isIconOnly={rail}

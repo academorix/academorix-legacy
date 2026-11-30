@@ -177,3 +177,55 @@ pnpm exec wrangler kv key delete --namespace-id <id> maintenance:manual   # off
 ```
 
 Record it in the incident's issue: a hand write never reaches the operator trail.
+
+## 6. Status in the product (ACA-2938)
+
+Better Stack stays the one place incidents live. The product shows only a small signal; there is no
+incident console for academies.
+
+**"System status" link.** In the console (account menu, Help panel, command palette), the phone app
+(Help & support) and Ops (foot of the sidebar). It opens `status.academorix.com`: one shared address,
+`STATUS_URL` in `packages/academorix/domain/src/status-file.ts`. The label is `support.help.systemStatus`
+in all 15 languages.
+
+**The status file.** The edge Worker's cron (every minute, beside the maintenance health check) reads the
+status page's **public** feed (`STATUS_FEED_URL`, `https://status.academorix.com/feed.rss`; no Better
+Stack token anywhere, no client token) and keeps one small answer in KV (the `MAINTENANCE` namespace, key
+`status:file`): `state` (`operational`, `incident`, `maintenance`), the maintenance `phase` (`planned`,
+`running`), the report's `title`, `start`, `url` and public `id`. The edge answers it itself at
+`GET /_status.json` on the console's hosts, Ops and Oversight, so it works with the API down and while
+maintenance is on (`Cache-Control: public, max-age=30`). Code: `apps/edge/src/status-feed.ts`,
+`apps/edge/src/status.ts`; the reader side is `status-file.ts` in `@academorix/domain`.
+
+- A report is open from its newest update until that update is the approved **Resolved** or
+  **Maintenance complete** text (`status-page-templates.md`, English or Arabic). Post those texts as they
+  are: a resolve with other words leaves the banner up until the report has been quiet for 24 hours.
+- An incident with no update for 24 hours, maintenance under way with none for 24 hours, and maintenance
+  to come older than 14 days are not shown.
+- If the feed cannot be read for 15 minutes, the file says `operational`: the banner never shows on a guess.
+- Staging reads the production feed until a staging status page exists (no staging page today).
+- Check it: `curl -s https://staging.console.academorix.com/_status.json` (the edge answers with
+  `X-Academorix-Edge: status`).
+
+**The banner.** Not drawn yet: the incident and maintenance states of the app strip (console) and the
+phone app's banner need a board first (ACA-2938, "board needed"). The data and the reader
+(`statusBanner`, dismissed per report and state) are ready for it.
+
+**Email to academies (SEV1, SEV2, planned maintenance).** In **Ops > Platform > Status email**
+(`ops.academorix.com/status-email`), roster `support`:
+
+1. Choose the incident (an open Ops incident of severity critical = SEV1 or major = SEV2) or the
+   maintenance (its status page reference, e.g. `maintenance/1140656`), the text (Investigating,
+   Identified, Monitoring, Resolved; Scheduled maintenance, Maintenance completed), the service (the
+   annex's approved names only) and its times (UAE time is written for you), and all academies or the
+   ones named.
+2. **Preview.** The server fills the approved texts, English then Arabic, and says how many academies
+   it reaches. Nothing is sent.
+3. Get the owner's approval of this email (each send needs one until an email template is approved), then
+   **Send** with where the owner approved it, a reason and "Confirm it's you".
+
+It goes to the owners and admins of each academy (never families), one email per person, through the
+notifications service's email path and rate limit. One send per text per incident or maintenance; a
+second is refused. The operator trail (`status_notice.sent`) keeps counts only: academies, people, sent,
+not sent, skipped. Code: `services/platform/support/status-notice*.ts`,
+`services/platform/notifications/status-notice*.ts`, `apps/operator/src/screens/status-notice.tsx`.

@@ -9,7 +9,9 @@ import {
   ListCheck,
   Moon,
   Plus,
+  Pulse,
 } from "@gravity-ui/icons";
+import { STATUS_URL } from "@academorix/domain";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
 
@@ -214,6 +216,14 @@ export function useBuiltInCommands({
       group: "help",
       icon: <CircleQuestion aria-hidden className={icon} />,
       run: () => window.dispatchEvent(new Event(OPEN_HELP_EVENT)),
+    });
+    // ACA-2938: the public status page.
+    out.push({
+      id: "help.systemStatus",
+      title: t("support.help.systemStatus"),
+      group: "help",
+      icon: <Pulse aria-hidden className={icon} />,
+      run: () => void window.open(STATUS_URL, "_blank", "noopener"),
     });
     if (onOpenShortcuts)
       out.push({

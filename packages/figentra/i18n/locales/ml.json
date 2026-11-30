@@ -6965,5 +6965,6 @@
   "nav.item.workforce-tasks": "ഇന്നത്തെ ജോലികൾ",
   "nav.item.workforce-checklists": "തുറക്കലും അടയ്ക്കലും",
   "nav.item.workforce-templates": "ജോലി ടെംപ്ലേറ്റുകൾ",
-  "console.area.workforce": "തൊഴിൽശക്തി"
+  "console.area.workforce": "തൊഴിൽശക്തി",
+  "support.help.systemStatus": "സിസ്റ്റം നില"
 }

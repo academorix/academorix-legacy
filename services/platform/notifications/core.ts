@@ -1818,7 +1818,7 @@ export function fallbackHopsFor(
 }
 
 /** The email provider this environment sends through (envConfig), as a rate-limit key. */
-const emailProviderKey = (): ProviderKey =>
+export const emailProviderKey = (): ProviderKey =>
   envConfig().email.provider === "ses" ? "ses" : "resend";
 
 /** An SMS provider's rate-limit key (null: not paced). */
@@ -1829,7 +1829,7 @@ const smsProviderKey = (p: string): ProviderKey | null =>
  * One provider call inside the provider's limit (rate-limits.ts): wait for its token, send, and
  * let a "too many requests" / server-error answer pause the provider for the sends after it.
  */
-async function limited<T extends { status: string; error?: string }>(
+export async function limited<T extends { status: string; error?: string }>(
   p: ProviderKey,
   send: () => Promise<T>,
 ): Promise<T> {

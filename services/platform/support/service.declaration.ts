@@ -126,6 +126,10 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "expirySweep", file: "./internal" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "operatorActionCount", file: "./internal" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "operatorMaintenanceJournal", file: "./maintenance-switch" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "operatorMaintenanceSwitch", file: "./maintenance-switch" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()
       { export: "operatorTenant", file: "./operator-console" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()

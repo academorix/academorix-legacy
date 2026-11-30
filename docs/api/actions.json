@@ -1667,6 +1667,7 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
+    "assertAcademyResidency",
     "assertImageConsent",
     "assertMonthlyBudget",
     "assertRouteApproved"
@@ -1719,7 +1720,8 @@
    "guards": [
     "assertMonthlyBudget",
     "assertPublicDailyCap",
-    "assertRouteApproved"
+    "assertRouteApproved",
+    "assertTenantResidency"
    ],
    "roleGates": [],
    "risk": "L4",
@@ -1737,8 +1739,8 @@
    },
    "input": {
     "type": "PlatformGenerateRequest",
-    "fields": 6,
-    "hash": "0fca682b26ac"
+    "fields": 7,
+    "hash": "158cef112718"
    },
    "output": {
     "type": "PlatformGenerateResult",
@@ -2355,6 +2357,7 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
+    "assertAcademyResidency",
     "assertMonthlyBudget",
     "assertRouteApproved"
    ],
@@ -2404,6 +2407,7 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
+    "assertAcademyResidency",
     "assertMonthlyBudget",
     "assertRouteApproved"
    ],
@@ -2453,6 +2457,7 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
+    "assertAcademyResidency",
     "assertImageConsent",
     "assertMonthlyBudget",
     "assertRouteApproved"

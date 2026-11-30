@@ -2751,7 +2751,7 @@
     ],
     "name": "GenerateResult"
    },
-   "source": "services/platform/ai/api.ts:1364"
+   "source": "services/platform/ai/api.ts:1376"
   },
   {
    "service": "ai",
@@ -3466,7 +3466,7 @@
     ],
     "name": "ModelCheckWire"
    },
-   "source": "services/platform/ai/api.ts:2126"
+   "source": "services/platform/ai/api.ts:2138"
   },
   {
    "service": "ai",
@@ -3564,7 +3564,7 @@
     ],
     "name": "ProviderHealthWire"
    },
-   "source": "services/platform/ai/api.ts:2190"
+   "source": "services/platform/ai/api.ts:2202"
   },
   {
    "service": "ai",
@@ -3965,7 +3965,7 @@
     ],
     "name": "AiProviderCheckWire"
    },
-   "source": "services/platform/ai/api.ts:2078"
+   "source": "services/platform/ai/api.ts:2090"
   },
   {
    "service": "ai",
@@ -4183,7 +4183,7 @@
     ],
     "name": "AiSettingsWire"
    },
-   "source": "services/platform/ai/api.ts:1801"
+   "source": "services/platform/ai/api.ts:1813"
   },
   {
    "service": "ai",
@@ -4470,7 +4470,7 @@
     ],
     "name": "AiSettingsWire"
    },
-   "source": "services/platform/ai/api.ts:1832"
+   "source": "services/platform/ai/api.ts:1844"
   },
   {
    "service": "ai",
@@ -4701,7 +4701,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/ai/api.ts:1543"
+   "source": "services/platform/ai/api.ts:1555"
   },
   {
    "service": "ai",
@@ -4739,7 +4739,7 @@
      "on"
     ]
    },
-   "source": "services/platform/ai/api.ts:1458"
+   "source": "services/platform/ai/api.ts:1470"
   },
   {
    "service": "ai",
@@ -4881,7 +4881,7 @@
      "message"
     ]
    },
-   "source": "services/platform/ai/api.ts:1431"
+   "source": "services/platform/ai/api.ts:1443"
   },
   {
    "service": "ai",
@@ -5361,6 +5361,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "tenantId",
+     "wireName": "tenantId",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -5391,7 +5400,7 @@
     ],
     "name": "PlatformGenerateResult"
    },
-   "source": "services/platform/ai/platform-generate.ts:88"
+   "source": "services/platform/ai/platform-generate.ts:98"
   },
   {
    "service": "ai",
@@ -5442,7 +5451,7 @@
     ],
     "name": "ProviderFeaturesResult"
    },
-   "source": "services/platform/ai/api.ts:1503"
+   "source": "services/platform/ai/api.ts:1515"
   },
   {
    "service": "ai",
@@ -6128,7 +6137,7 @@
      "on"
     ]
    },
-   "source": "services/platform/ai/api.ts:1475"
+   "source": "services/platform/ai/api.ts:1487"
   },
   {
    "service": "ai",
@@ -362481,7 +362490,7 @@
     ],
     "name": "AcademyAiHealthWire"
    },
-   "source": "services/platform/support/ai-assist.ts:112"
+   "source": "services/platform/support/ai-assist.ts:114"
   },
   {
    "service": "support",

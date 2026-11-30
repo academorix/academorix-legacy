@@ -2477,7 +2477,8 @@ export namespace identity {
 
         /**
          * `POST /identity/me/step-up/code` — email a 6-digit code to the member's own address, for
-         * `stepUp({ code })` to accept for 10 minutes. See the header above for the rules. An operator is
+         * `stepUp({ code })` to accept for 10 minutes. See the header above for the rules (a member with a
+         * factor only while `identity.emailStepUpForEnrolled` is on). An operator is
          * refused (permission_denied: an operator confirms with the authenticator or a passkey), and so is
          * a caller whose realm's second factor is due or who is an authority principal
          * (`step_up_authenticator_required`).

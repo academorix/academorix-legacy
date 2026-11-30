@@ -413,9 +413,12 @@ engineStrict: false
 # package with a script fails the install with ERR_PNPM_IGNORED_BUILDS). true = allowed, false = denied on purpose.
 # The three licensed UI packages are false: their installers need a token or keyring and fail the whole install on Linux, so each app runs them
 # itself (tools/scripts/heroui-pro-install.mjs, apps/mobile/scripts/uniwind-pro-install.mjs), only where they can work.
+# lefthook is false: its only script is a postinstall that runs `lefthook install` with no guard, which re-pointed the build box's
+# shared hub hooks (ACA-2864). The binary comes from its platform package and needs no build; `prepare` (tools/scripts/git-hooks.mjs
+# install) installs the hooks, and skips that on a shared hub or with ACADEMORIX_SKIP_HOOK_INSTALL=1.
 allowBuilds:
   esbuild: true
-  lefthook: true
+  lefthook: false
   workerd: true
   "@sentry/cli": true
   "@shopify/react-native-skia": true

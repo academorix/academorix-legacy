@@ -5,7 +5,8 @@
  * docs/standards/ui.md "Request an app"). One dialog per store page, drawn by the request slab.
  *
  * Ways in: the empty search's "Request an app" (`openStoreRequest(name)`: the tool is filled with what
- * was typed), every link to `#request` (the header's, the footer's, the slab's; a click opens the
+ * was typed), an app page's "Ask for it" while paid apps can't be charged (`StoreAskButton`: the tool
+ * is filled with the app's name), every link to `#request` (the header's, the footer's, the slab's; a click opens the
  * dialog without moving the page) and an address that arrives with `#request` (the landing's Apps page
  * and the integrations hub). A library `Modal` (React Aria): the scrim, the page behind inert, Escape
  * and Cancel close it, focus returns to what opened it; centred 560 wide, a bottom sheet on phones.
@@ -60,6 +61,39 @@ import { FieldNote, RetryIcon, StateTile } from "../../kit/form-states";
 /** Opens the page's request dialog; `tool` fills "Which tool?" (the empty search's typed name). */
 export function openStoreRequest(tool?: string): void {
   window.dispatchEvent(new CustomEvent(STORE_REQUEST_EVENT, { detail: { tool: tool ?? "" } }));
+}
+
+/**
+ * An app page's "Ask for it" (docs/standards/ui.md "App page parts" item 3): while paid apps can't be
+ * charged the price card offers this in the Add button's place. A lime block button, named "Ask for
+ * <app>" for a screen reader, that opens the page's request dialog with the app's name in "Which
+ * tool?". It never hands off to the console and carries no price or plan.
+ */
+export function StoreAskButton({
+  tool,
+  label,
+  named,
+}: {
+  /** The app's name in the page's language, the dialog's "Which tool?". */
+  tool: string;
+  /** "Ask for it". */
+  label: string;
+  /** "Ask for <app>". */
+  named: string;
+}) {
+  return (
+    // states: a HeroUI Button, which carries its own hover, press and focus ring
+    <Button
+      fullWidth
+      aria-label={named}
+      data-cta="cta.store.app.ask"
+      data-volt=""
+      variant="primary"
+      onPress={() => openStoreRequest(tool)}
+    >
+      {label}
+    </Button>
+  );
 }
 
 /** The tool a request event carries, or "" (read without trusting the event's shape). */

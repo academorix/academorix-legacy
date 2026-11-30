@@ -263,6 +263,10 @@ export const STRINGS: Record<string, string> = {
     "В счёте за 1-е число, вместе с первым неполным месяцем.",
   "On the person's own device": "На устройстве самого человека",
   "Opens your console.": "Откроется ваша консоль.",
+  "Paid apps are coming soon. You can't add this one to your academy yet.":
+    "Платные приложения скоро появятся. Пока это приложение нельзя добавить в вашу академию.",
+  "Ask for it": "Запросить",
+  "Ask for {name}": "Запросить {name}",
   "Pictures of {name}": "Изображения {name}",
   "Previous picture": "Предыдущее изображение",
   Questions: "Вопросы",

@@ -261,12 +261,37 @@ describe("the decision", () => {
     expect(ADD_ON_BILLING_READY).toBe(false);
   });
 
-  it("the store shows Install only on a Live or Beta app with a price", () => {
-    expect(storeShowsInstall("live", price(2_900))).toBe(true);
-    expect(storeShowsInstall("beta", price(2_900))).toBe(true);
-    expect(storeShowsInstall("coming", price(2_900))).toBe(false);
-    expect(storeShowsInstall(null, price(2_900))).toBe(false);
-    expect(storeShowsInstall("live", { kind: "unpriced" })).toBe(false);
+  it("the store shows Install only on a Live or Beta app with a price, once billing is ready", () => {
+    expect(storeShowsInstall("live", price(2_900), true)).toBe(true);
+    expect(storeShowsInstall("beta", price(2_900), true)).toBe(true);
+    expect(storeShowsInstall("coming", price(2_900), true)).toBe(false);
+    expect(storeShowsInstall(null, price(2_900), true)).toBe(false);
+    expect(storeShowsInstall("live", { kind: "unpriced" }, true)).toBe(false);
+    expect(storeShowsInstall("live", { kind: "included" }, true)).toBe(false);
+  });
+
+  it("while paid apps can't be charged the store shows no Install, as the drawer refuses (r3)", () => {
+    const statuses: Parameters<typeof storeShowsInstall>[0][] = ["live", "beta", "coming", null];
+    for (const status of statuses) {
+      expect(storeShowsInstall(status, price(2_900), false)).toBe(false);
+      expect(storeShowsInstall(status, price(2_900, "year"), false)).toBe(false);
+    }
+    // The default reads the one switch the console's drawer reads: off today, so no Install.
+    expect(storeShowsInstall("live", price(2_900))).toBe(ADD_ON_BILLING_READY);
+    expect(storeShowsInstall("live", price(2_900))).toBe(false);
+    // Whenever the store would offer an Install, the drawer would not refuse it as billing_pending.
+    for (const billingReady of [true, false]) {
+      const shown = storeShowsInstall("live", price(2_900), billingReady);
+      const decision = installDecision({
+        status: "live",
+        offer: price(2_900),
+        running: false,
+        canManage: true,
+        isStaff: true,
+        billingReady,
+      });
+      expect(shown).toBe(decision.kind === "install");
+    }
   });
 });
 

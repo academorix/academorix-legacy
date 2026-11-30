@@ -358,7 +358,9 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // ACA-2607: the request dialog and the empty search's category chips (board AppsStoreRequest, v94);
   // the slab's action moves from the hello@ mail link to "#request". Deploy the Studio schema first,
   // then import this file with `--replace` (it carries the Arabic and Russian twins); it supersedes
-  // change-apps-store-a5-app.ndjson.
+  // change-apps-store-a5-app.ndjson. r3 (ACA-2605, CTO ruling, 30 Nov): the app page's price card
+  // gains "soon", "ask" and "askNamed" (while paid apps can't be charged it says they are coming and
+  // offers Ask for it in place of Add).
   "change-apps-store-a5-request.ndjson": ["page-apps-store"],
   // ACA-2608: the landing's Apps page becomes a short overview (board AppsStoreLanding, v94): one
   // `appsLanding` section (the intro with the app shelf, three cards, the store band) replaces the

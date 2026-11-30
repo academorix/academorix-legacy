@@ -276,6 +276,15 @@ export interface AppsStoreAppPageWords {
     includedOn: string;
     /** "On the invoice of the 1st, with the first partial month." (the server computes it). */
     invoice: string;
+    /**
+     * While paid apps can't be charged (`ADD_ON_BILLING_READY` off), in the button's place: "Paid
+     * apps are coming soon. You can't add this one to your academy yet."
+     */
+    soon: string;
+    /** Under it, the button that opens the request dialog with the app's name: "Ask for it". */
+    ask: string;
+    /** `{name}`: its name for a screen reader: "Ask for {name}". */
+    askNamed: string;
   };
   gallery: {
     /** `{name}`: the scroller's name for a screen reader: "Pictures of {name}". */

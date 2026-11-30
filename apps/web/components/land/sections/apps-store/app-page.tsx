@@ -21,6 +21,9 @@
  * the words the install drawer shows) and who processes its data. The price card only displays the
  * price book's amount and hands off to the console's install drawer with the app's id; the store
  * never computes a first partial month. A Coming app has no price card and no price anywhere.
+ * While paid apps can't be charged (`ADD_ON_BILLING_READY` off: the drawer refuses them as
+ * `billing_pending`) the card keeps the amount but offers no Add and no invoice line: it says plainly
+ * that paid apps are coming and offers Ask for it, the page's request dialog with the app's name.
  *
  * Public and read only: no session, no tenant, nothing written.
  */
@@ -93,6 +96,7 @@ import { StoreFooter, StoreHeader, StoreRequestSlab, storeCategoryHref } from ".
 import { FIRST_PLAN, makeStoreKit } from "./kit";
 import { PlanVariants, StoreFragment, WorksWith, type PlanVariant } from "./parts";
 import { StorePlan, StorePlanPicker } from "./plan";
+import { StoreAskButton } from "./request-dialog";
 import {
   StoreHeaderSearch,
   StoreSearchBrowse,
@@ -207,7 +211,7 @@ export async function AppsStoreApp({
           );
           return {
             plan: line.plan,
-            text: `${amount} ${per} ${line.install ?? ""}`,
+            text: `${amount} ${per} ${line.install ?? (line.ask ? "ask" : "")}`,
             node: (
               <>
                 <p className="as-ap-amount">
@@ -231,6 +235,18 @@ export async function AppsStoreApp({
                       <strong>{page.price.opens}</strong> {page.price.who}
                     </p>
                   </>
+                ) : line.ask ? (
+                  <>
+                    <p className="as-ap-soon">
+                      <CircleInfo aria-hidden="true" className="as-ap-soon-ico" />
+                      <span>{page.price.soon}</span>
+                    </p>
+                    <StoreAskButton
+                      label={page.price.ask}
+                      named={fill(page.price.askNamed, { name })}
+                      tool={name}
+                    />
+                  </>
                 ) : null}
               </>
             ),
@@ -248,7 +264,8 @@ export async function AppsStoreApp({
         };
       })
     : [];
-  const priced = card ? card.plans.some((p) => p.price !== null) : false;
+  // The invoice line only where a priced plan can be charged (never while paid apps are coming).
+  const priced = card ? card.invoice : false;
   const cardNote = card
     ? [
         card.includedOn.length > 0

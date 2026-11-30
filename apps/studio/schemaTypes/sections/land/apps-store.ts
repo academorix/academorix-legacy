@@ -357,6 +357,20 @@ export const appsStoreHome = defineSection(
               required: true,
               description: "The invoice line; the server computes the first partial month.",
             }),
+            str("soon", {
+              required: true,
+              description:
+                "While paid apps can't be charged, in the button's place: \"Paid apps are coming soon. You can't add this one to your academy yet.\"",
+            }),
+            str("ask", {
+              required: true,
+              description:
+                'The button that opens the request dialog with the app\'s name: "Ask for it".',
+            }),
+            str("askNamed", {
+              required: true,
+              description: 'For screen readers: "Ask for {name}".',
+            }),
           ],
           { required: true },
         ),

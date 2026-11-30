@@ -346,6 +346,9 @@ const HOME: AppsStoreHomeSection = {
       who: "An owner adds it; staff ask an owner, with the price.",
       includedOn: "Included on {plans}.",
       invoice: "On the invoice of the 1st, with the first partial month.",
+      soon: "Paid apps are coming soon. You can't add this one to your academy yet.",
+      ask: "Ask for it",
+      askNamed: "Ask for {name}",
     },
     gallery: {
       label: "Pictures of {name}",

@@ -7661,6 +7661,9 @@ export type AppPagePrice = {
   who: string;
   includedOn: string;
   invoice: string;
+  soon: string;
+  ask: string;
+  askNamed: string;
 };
 
 export type Per = {

@@ -1304,6 +1304,22 @@
     color: var(--foreground);
     font-weight: 600;
   }
+  /* while paid apps can't be charged: the plain coming line in the Add button's place (r3) */
+  .as-ap-soon {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    color: var(--foreground);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .as-ap-soon-ico {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-block-start: 0.25em;
+  }
 
   /* the gallery: one frame and a part of the next, a lime bar before each caption */
   .as-ap-band {

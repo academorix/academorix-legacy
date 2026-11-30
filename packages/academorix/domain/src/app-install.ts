@@ -293,9 +293,18 @@ export function installDecision(input: {
   return input.canManage ? { kind: "install" } : { kind: "request" };
 }
 
-/** Whether the store may show an Install for an add-on on a plan: Live or Beta, and priced. */
-export function storeShowsInstall(status: AddOnStoreStatus | null, offer: InstallOffer): boolean {
-  return (status === "live" || status === "beta") && offer.kind === "price";
+/**
+ * Whether the store may show an Install for an add-on on a plan: Live or Beta, priced, and only
+ * while a paid app can be charged (`billingReady`, `ADD_ON_BILLING_READY` by default). The store
+ * never offers what the console's drawer refuses: with billing not ready the drawer refuses every
+ * paid app as `billing_pending`, so the store shows no Install (CTO ruling, 30 Nov; ACA-2605 r3).
+ */
+export function storeShowsInstall(
+  status: AddOnStoreStatus | null,
+  offer: InstallOffer,
+  billingReady: boolean = ADD_ON_BILLING_READY,
+): boolean {
+  return billingReady && (status === "live" || status === "beta") && offer.kind === "price";
 }
 
 // ── what it reads and changes ───────────────────────────────────────────────────────────────

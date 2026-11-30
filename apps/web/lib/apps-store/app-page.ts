@@ -14,11 +14,21 @@
  * the plan and what the person may do. A Coming app has no price card and no price anywhere on its
  * page; an add-on no plan prices (a contract on every plan) has no page, as it has no card.
  *
+ * The store never offers what the console refuses (CTO ruling, 30 Nov; r3): while a paid app can't be
+ * charged (`ADD_ON_BILLING_READY` off, so the drawer refuses it as `billing_pending`) no plan gets a
+ * hand-off and the card promises no invoice; a plan that would have one says that paid apps are
+ * coming and asks instead (`ask`, the page's request dialog with the app's name).
+ *
  * Nothing here ranks an app: related apps are the category's in the store's order, never by
  * popularity, and no rating, review count or install count exists to show.
  */
 import type { AppEnv } from "@academorix/api";
-import { installOffer, storeShowsInstall, type AppStoreCategoryId } from "@academorix/domain";
+import {
+  ADD_ON_BILLING_READY,
+  installOffer,
+  storeShowsInstall,
+  type AppStoreCategoryId,
+} from "@academorix/domain";
 
 import {
   storeFact,
@@ -56,6 +66,11 @@ export interface PriceCardPlan {
   fact: StoreFact | null;
   /** The hand-off to the console's install drawer (the app id only), or null: no button. */
   install: string | null;
+  /**
+   * Whether the plan offers "Ask for it" in the button's place: the app would get the hand-off on
+   * this plan but paid apps can't be charged yet (`ADD_ON_BILLING_READY` off). Never with `install`.
+   */
+  ask: boolean;
 }
 
 /** One row of "Price by plan": the price book's answer for each plan, never a guessed amount. */
@@ -79,8 +94,12 @@ export interface AppShot {
 /** Everything an app page states, from the catalogue. */
 export interface AppPageModel {
   app: ListedApp;
-  /** The price card, per plan; null for a Coming app (its status chip stands there instead). */
-  priceCard: { plans: PriceCardPlan[]; includedOn: AcademyPlanId[] } | null;
+  /**
+   * The price card, per plan; null for a Coming app (its status chip stands there instead).
+   * `invoice`: whether the card and "Before you add it" carry the invoice line (a priced plan, and
+   * paid apps can be charged).
+   */
+  priceCard: { plans: PriceCardPlan[]; includedOn: AcademyPlanId[]; invoice: boolean } | null;
   /** Price by plan; null for a Coming app (no price anywhere on its page). */
   planRows: PlanRow[] | null;
   /** Up to three listed apps of the same category, in the store's order. */
@@ -93,21 +112,32 @@ export function displayAmount(parts: PriceLineParts): string | null {
 }
 
 /**
- * The hand-off of an add-on on a plan: only where the store may show an Install (Live or Beta where
- * the page is served, priced on that plan by the price book, and something the console's drawer can
- * add), with the id only. A connection, a Coming app, a plan that includes it or does not sell it,
- * an unpriced plan and a build with no console origin get none.
+ * Whether an add-on is one the console's drawer would add on a plan once paid apps can be charged:
+ * Live or Beta where the page is served, priced on that plan by the price book, and something the
+ * drawer can add. A connection, a Coming app, a plan that includes it or does not sell it and an
+ * unpriced plan are not.
+ */
+function drawerSells(entry: StoreAppEntry, source: StoreFactSource, plan: AcademyPlanId): boolean {
+  if (entry.ref.kind !== "addOn") return false;
+  const at = source.availability;
+  if (at.status === "coming" || !at.install) return false;
+  return storeShowsInstall(at.status, installOffer(entry.ref.id, plan), true);
+}
+
+/**
+ * The hand-off of an add-on on a plan: only where the store may show an Install (the drawer sells it
+ * on that plan, and paid apps can be charged: `billingReady`, `ADD_ON_BILLING_READY` by default),
+ * with the id only. A connection, a Coming app, a plan that includes it or does not sell it, an
+ * unpriced plan, a build with no console origin and any paid app while billing is not ready get none.
  */
 export function appInstallHref(
   entry: StoreAppEntry,
   source: StoreFactSource,
   plan: AcademyPlanId,
   consoleOrigin?: string,
+  billingReady: boolean = ADD_ON_BILLING_READY,
 ): string | null {
-  if (entry.ref.kind !== "addOn") return null;
-  const at = source.availability;
-  if (at.status === "coming" || !at.install) return null;
-  if (!storeShowsInstall(at.status, installOffer(entry.ref.id, plan))) return null;
+  if (!billingReady || !drawerSells(entry, source, plan)) return null;
   return storeInstallHref(entry.id, consoleOrigin);
 }
 
@@ -117,6 +147,7 @@ export function priceCardPlan(
   source: StoreFactSource,
   plan: AcademyPlanId,
   consoleOrigin?: string,
+  billingReady: boolean = ADD_ON_BILLING_READY,
 ): PriceCardPlan {
   const fact = storeFact(source, plan);
   const amount = fact?.kind === "price" ? displayAmount(fact.parts) : null;
@@ -125,7 +156,8 @@ export function priceCardPlan(
     plan,
     price,
     fact: price ? null : fact,
-    install: price ? appInstallHref(entry, source, plan, consoleOrigin) : null,
+    install: price ? appInstallHref(entry, source, plan, consoleOrigin, billingReady) : null,
+    ask: price !== null && !billingReady && drawerSells(entry, source, plan),
   };
 }
 
@@ -174,6 +206,7 @@ export function storeAppPage({
   id,
   env,
   consoleOrigin,
+  billingReady = ADD_ON_BILLING_READY,
 }: {
   /** Every app of the catalogue (`storePageApps` with the Ops record). */
   apps: readonly StoreAppEntry[];
@@ -182,21 +215,28 @@ export function storeAppPage({
   env: AppEnv;
   /** The console's origin (`NEXT_PUBLIC_CONSOLE_URL`); the build's own when left out. */
   consoleOrigin?: string;
+  /** Whether a paid app can be charged; the switch the console's drawer reads when left out. */
+  billingReady?: boolean;
 }): AppPageModel | null {
   const listed = storeListedApps(apps, env);
   const app = listed.find((a) => a.entry.id === id);
   if (!app) return null;
   const rows = planRows(app.source);
+  const plans =
+    rows === null
+      ? null
+      : ACADEMY_PLAN_IDS.map((plan) =>
+          priceCardPlan(app.entry, app.source, plan, consoleOrigin, billingReady),
+        );
   return {
     app,
     priceCard:
-      rows === null
+      plans === null
         ? null
         : {
-            plans: ACADEMY_PLAN_IDS.map((plan) =>
-              priceCardPlan(app.entry, app.source, plan, consoleOrigin),
-            ),
+            plans,
             includedOn: includedOn(app.source),
+            invoice: billingReady && plans.some((p) => p.price !== null),
           },
     planRows: rows,
     related: relatedApps(listed, app.entry.category, id),

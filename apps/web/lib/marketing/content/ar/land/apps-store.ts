@@ -257,6 +257,10 @@ export const STRINGS: Record<string, string> = {
     "على فاتورة اليوم الأول من الشهر، مع الشهر الجزئي الأول.",
   "On the person's own device": "على جهاز الشخص نفسه",
   "Opens your console.": "يفتح لوحة التحكم.",
+  "Paid apps are coming soon. You can't add this one to your academy yet.":
+    "التطبيقات المدفوعة قادمة قريبًا. لا يمكنك إضافة هذا التطبيق إلى أكاديميتك بعد.",
+  "Ask for it": "اطلبه",
+  "Ask for {name}": "اطلب {name}",
   "Pictures of {name}": "صور {name}",
   "Previous picture": "الصورة السابقة",
   Questions: "أسئلة",

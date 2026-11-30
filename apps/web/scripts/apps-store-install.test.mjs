@@ -1,6 +1,7 @@
 /**
  * The store's Install (ACA-2606, board AppsStore F4): the link opens the console's app drawer with
- * the app's id and nothing else, only a priced Live or Beta add-on shows one, and the status the
+ * the app's id and nothing else, only a priced Live or Beta add-on shows one and only while paid apps
+ * can be charged (`ADD_ON_BILLING_READY`, the switch the console's drawer reads; r3), and the status the
  * console's server reads (`addOnStoreStatus` in `@academorix/domain`) is the one the store and the
  * landing's Coming badges show (`addOnStatus`), for every add-on, Ops chip value, environment and
  * pilot switch, and the server reads the very switch the catalogue names for each app.
@@ -19,6 +20,7 @@ const { addOnStatus, addOnKey, pilotFlagOn, pilotSwitchOf, pricedOn, storeShelve
 const { ADDON_OF, ADDON_SLUGS, addOnChipKey } =
   await import("../lib/marketing/content/docs/land/addons-prices.ts");
 const {
+  ADD_ON_BILLING_READY,
   APPS_STORE_IN_PRODUCTION: DOMAIN_IN_PRODUCTION,
   ADD_ON_STATUS_SLUG,
   ADD_ON_DATA_ACCESS,
@@ -141,7 +143,7 @@ describe("one status source: the console's server says what the store says", () 
   });
 });
 
-describe("only a priced Live or Beta add-on shows an Install", () => {
+describe("only a priced Live or Beta add-on shows an Install, once billing is ready", () => {
   it("a Coming add-on (its Ops chip off) never shows one, on any plan", () => {
     const record = new Map(
       IDS.flatMap((id) => {
@@ -152,17 +154,31 @@ describe("only a priced Live or Beta add-on shows an Install", () => {
     const shelves = storeShelves(record, { env: "development" });
     for (const plan of ACADEMY_PLAN_IDS)
       for (const { addOn } of pricedOn(shelves.addOns, plan))
-        assert.equal(storeShowsInstall(addOn.status, installOffer(addOn.id, plan)), true);
+        assert.equal(storeShowsInstall(addOn.status, installOffer(addOn.id, plan), true), true);
     for (const entry of shelves.coming)
       if (entry.kind === "addOn")
         for (const plan of ACADEMY_PLAN_IDS)
-          assert.equal(storeShowsInstall(entry.status, installOffer(entry.id, plan)), false);
+          assert.equal(storeShowsInstall(entry.status, installOffer(entry.id, plan), true), false);
   });
 
   it("an unpriced add-on (contract or price on request) shows none", () => {
-    assert.equal(storeShowsInstall("live", installOffer("sms_sender_ae", "pro")), false);
-    assert.equal(storeShowsInstall("live", installOffer("own_domain", "business")), false);
-    assert.equal(storeShowsInstall("live", installOffer("own_domain", "pro")), true);
+    assert.equal(storeShowsInstall("live", installOffer("sms_sender_ae", "pro"), true), false);
+    assert.equal(storeShowsInstall("live", installOffer("own_domain", "business"), true), false);
+    assert.equal(storeShowsInstall("live", installOffer("own_domain", "pro"), true), true);
+  });
+
+  it("while paid apps can't be charged no add-on shows an Install, on any shelf, plan or environment", () => {
+    // The switch the console's drawer reads: off, it refuses every paid app as billing_pending.
+    assert.equal(ADD_ON_BILLING_READY, false);
+    for (const env of ENVS) {
+      const shelves = storeShelves(new Map(), { env });
+      for (const plan of ACADEMY_PLAN_IDS)
+        for (const { addOn } of pricedOn(shelves.addOns, plan)) {
+          assert.equal(storeShowsInstall(addOn.status, installOffer(addOn.id, plan), false), false);
+          // the default is the switch itself, so the store follows it with no other change
+          assert.equal(storeShowsInstall(addOn.status, installOffer(addOn.id, plan)), false);
+        }
+    }
   });
 
   it("the home draws the Install through the shared rule and the id-only link", () => {
@@ -172,6 +188,18 @@ describe("only a priced Live or Beta add-on shows an Install", () => {
     );
     assert.match(home, /storeShowsInstall\(addOn\.status, installOffer\(addOn\.id, plan\)\)/);
     assert.match(home, /storeInstallHref\(addOnKey\(addOn\.id\)\)/);
+  });
+
+  it("a shelf card with no Install on any plan has no foot, so the whole card links to its page", () => {
+    const home = readFileSync(
+      new URL("../components/land/sections/apps-store/home.tsx", import.meta.url),
+      "utf8",
+    );
+    assert.match(
+      home,
+      /const foot = handOff\.some\(\(v\) => v\.node\) \? <PlanVariants variants=\{handOff\} \/> : undefined;/,
+    );
+    assert.match(home, /card\(app, addOn\.status, foot\)/);
   });
 });
 

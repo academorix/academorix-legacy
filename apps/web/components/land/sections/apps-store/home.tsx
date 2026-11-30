@@ -156,7 +156,10 @@ export async function AppsStoreHome({
     const app = appById.get(addOnKey(addOn.id));
     if (!app) return [];
     const name = appName(app);
-    // The Install hands off to the console's drawer with the app's id only (ACA-2606), per plan.
+    // The Install hands off to the console's drawer with the app's id only (ACA-2606), per plan, and
+    // only while paid apps can be charged (`storeShowsInstall` reads ADD_ON_BILLING_READY): the store
+    // never offers what the console refuses. With no Install on any plan the card has no foot, so the
+    // whole card links to its page where one exists.
     const handOff = ACADEMY_PLAN_IDS.map((plan): PlanVariant => {
       const install = storeShowsInstall(addOn.status, installOffer(addOn.id, plan))
         ? storeInstallHref(addOnKey(addOn.id))
@@ -176,7 +179,8 @@ export async function AppsStoreHome({
         ) : null,
       };
     });
-    return [{ key: app.id, node: card(app, addOn.status, <PlanVariants variants={handOff} />) }];
+    const foot = handOff.some((v) => v.node) ? <PlanVariants variants={handOff} /> : undefined;
+    return [{ key: app.id, node: card(app, addOn.status, foot) }];
   });
 
   const comingCards = shelves.coming.flatMap((entry) => {

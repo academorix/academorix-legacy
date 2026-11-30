@@ -1730,6 +1730,44 @@ catalogue's. An add-on no plan prices (a contract on every plan) has no page, as
     page. Nothing on the page is sticky: the side column is often taller than the screen.
 12. The lime **request slab** and the store's **footer**.
 
+#### Request an app
+
+The request (boards AppsStoreRequest, AppsStoreRequestDark, AppsStoreRequestPhone and Dark, ACA-2607) is the store's
+one way to ask for a tool it does not list. It replaces the old email to the team: what the person sends goes to the
+support service, never to a mail link.
+
+- **Where it opens.** From an **empty search** (option 1 of the brief): under "Results for <query>" one surface (the
+  card surface, `rounded-surface`, 1 px separator edge, 40 px padding, 24 on phones) with the store's **apps and
+  plans tile** at 200 px (the "Apps and plans" unit pictogram of the brand set on the app tile frame, decorative; 96
+  px over the words on phones), "No app works with <query> yet" as the result's heading, one muted line, then
+  **Request an app** (secondary, paper-plane icon) and "See all <n> apps" (ghost, arrow). Under the surface "Or
+  browse by category": the seven categories as outlined chips, each a link to its page. The same dialog opens from
+  the header's and the footer's "Request an app" and from the lime **request slab** that closes every store page,
+  and from any address ending in `#request` (the landing's Apps page and the integrations hub link there). Only the
+  empty search fills the tool with what was typed; the other ways open it empty.
+- **The dialog.** A centred dialog, 560 wide, over the scrim (the landing's `Modal`, as the add-on "Tell me when it is
+  ready" dialog: a public form of three fields on the website; signed-in apps keep "never a form in a modal", 5g.5).
+  On phones (below 640 px) it is a bottom sheet with a 20 px top corner, full width. Head: "Request an app" in the
+  display face (upright, no capitals, in Arabic), one muted line ("We read every request and write back when it is
+  planned."), Close. Body, one column, 16 px apart: **Which tool?** (one line, filled from the search), **What should
+  it do?** (three lines), **Your email, to answer** (`type="email"`, left to right in Arabic) with its hint "Used
+  only to answer this request." All three are required, so no label carries a mark (5g.6).
+- **The academy row.** Only for a signed-in member with an active academy: a soft row (`--surface-secondary`, the
+  field corner) with the home icon, "Academy, from your session: **<academy>**" and **Remove** (a quiet small
+  button). The name is the session's (`GET /identity/me` through the store's own route); the request never carries a
+  tenant id: the server takes the academy from the session, and Remove only sends "without the academy". Signed out,
+  the row is not drawn and nothing about a session is asked. A signed-in member's email field starts with their
+  account's address, which they may change.
+- **Foot.** Cancel (secondary) and **Send the request** (the lime primary, paper-plane icon, 44 px), at the inline end.
+  Sending keeps the button's size with the spinner in its place; the fields are checked when they lose focus and all
+  together on Send, each error under its field (5g.6). A refusal from the server is one danger line under the fields
+  ("Too many requests from this network. Try again in a few minutes.", "Your request did not go through. Try
+  again."), the button then reads "Try again"; what was typed is kept.
+- **Sent.** The dialog's body becomes the landing's thank-you line (`StateTile` ok, the same height): "Request sent"
+  and "We will write to <email> when it is planned." with Close as the only action. Nothing counts down.
+- **What is never there.** No child's name, birth date or health detail is asked; no partner mark is drawn; the typed
+  words never reach analytics (the open is counted as `cta.store.request`, without a property).
+
 ### App install hand-off (Apps store, ACA-2606)
 
 The Apps store (apps.academorix.com) never installs anything itself. Its **Install** is a plain link to
@@ -4392,6 +4430,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 30 Nov 2026 | Second step (ACA-2901, CTO): never a passkey by itself, "Use another way" on the lock screen and every console and Ops "Confirm it's you" names each factor (Passkey, Authenticator app, Backup code, Code by email, the last always), a passkey that ends returns to the choice; one shared `SecondFactorPanel` ("Lock screen (console and Ops)"); ACA-2707's fallbacks kept on top (a failed passkey in plain words, backup codes beside a passkey, Ops's "Can't use any of these?" under the choice) |
 | 29 Nov 2026 | Base components aligned with ADR 0052 (CTO follow-up, ACA-2857): the console copies the Stackra components it needs, one at a time, each with a `NOTICE` (ADR 0052 decision 3), and never depends on `@stackra/*` (decisions 2 and 4); section 2 "Base components" and section 3 step 2 rewritten, the rules-index rows, the stack table row and the sources-of-truth line agree, and the heading's anchor is now `#base-components-copied-one-at-a-time-console-adr-0052-decision-3`; ADR 0071 stays Proposed and taking Stackra as a dependency (path B) stays the owner's call |
 | 29 Nov 2026 | Owner-approved patterns (ACA-2856 to ACA-2860; one combined change, ACA-2858 carries it, with ACA-2857, ACA-2859 and ACA-2860): the desktop window chrome, with one title bar, tabs, History and the History menu, and Names hidden (section 4); DH-0090's "app tabs after launch" superseded by ACA-2858 (the hub record is outside this repository); Pinned and Recent in the rail, Back and Forward by surface and ⌘K Recent shared with the rail (5g.3); one context menu from the command registry (5g.4 "Context menus"); What's New and App updates (section 5); the toast, page-load and loop rules each gain one written exception (5e, 5g.5, 5g.8, 5g.11). CTO rulings of 29 Nov applied: (1) ⇧⌘N is Move to a new window, "Open schedule in a new window" has no key; (2) the sidebar toggle is ⌘B and `[` outside a field, everywhere; (3) rail items use ⌘ click and the context-menu order, ⌘↵ only in the History popover; (4) History is ⌘Y on macOS and Ctrl+H on Windows and Linux; (5) update thresholds are the latest version and the minimum supported version; (6) the desktop Update required page uses the `onboarding` drawing and writes "87%"; (7) "Clear history" in both places, no ellipsis, no confirmation, with an Undo toast; (8) pins are typed ids `{kind, id}`, never names, up to 12, planned for the ACA-2858 build; (9) the Desktop shell feel title-bar bullet points at Desktop window chrome and the ACA-2858 build rewrites the Tauri mechanism for Electron; (10) context menus are copied under ADR 0052, not a wrap of `@stackra/ui` (ADR 0071 is only Proposed), and the phone uses the platform's own menu; (11) Windows draws its own caption buttons, which are not mirrored in Arabic, and the macOS window buttons never move; (12) Back and Forward stay in every web top bar and History is desktop-only; (13) the rules-index links to 5f use `#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026` |
+| 29 Nov 2026 | Apps store request (ACA-2607, boards AppsStoreRequest v94): the empty search's result surface with the apps and plans tile and the category chips, the request dialog (560 centred, a bottom sheet on phones) with which tool, what it should do, the email to answer and the academy from the session with Remove, the lime Send, the sent line; opened from the empty search, the header, the footer, the slab and `#request` (5 "Apps store patterns") |
 | 29 Nov 2026 | Apps store app page (ACA-2605, boards AppsStoreApp v94, example Own domain): header and breadcrumb, head with the fact chips, the price card (price book amount for the chosen plan, Add to your academy with the id only, no price card on a Coming app, no partial-month amount in the store), gallery (poster, fragments, captured screenshots per language and theme), reads / changes / never, if you remove it, questions, an empty reviews row with no numbers, related apps, and the side column with price by plan, works with, who processes its data and before you add it; a store card with an Install links its name to the page (5 "Apps store patterns") |
 | 29 Nov 2026 | Apps store category page (ACA-2604, boards AppsStoreCategory v94): header with the category menu and search, breadcrumb, banner with fact chips, the works-with chips, price segment and sort picker, the card stage, also useful, the rules panel; category cards link to their page (5 "Apps store patterns") |
 | 29 Nov 2026 | Apps store patterns (ACA-2603, CTO ruling 1, boards AppsStore* v94): the app icon tile (one family of 25, `--radius-app-tile` 22.5 %, bars from 40 px), the works-with item and strip, the store app card, spotlight and category card, the app page parts, and the integrations hub beside the install hand-off (5 "Apps store patterns"; Radius roles) |

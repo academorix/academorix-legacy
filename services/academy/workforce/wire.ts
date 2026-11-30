@@ -6,7 +6,15 @@ import type {
   LeaveRequestEntity,
   ShiftEntity,
   SwapEntity,
+  TaskEntity,
+  TaskTemplateEntity,
+  TemplateEntity,
+  TemplateSlotEntity,
 } from "./entities";
+import type { WorkforceTaskState, WorkforceTaskWire } from "../../lib/contracts/workforce";
+import type { PlanFindingKind, PlanSeverity } from "./rules-plan";
+import type { ChecklistKind, TaskTemplateKind } from "./rules-task-templates";
+import type { TemplateCredential } from "./rules-templates";
 import type {
   AssignmentStatus,
   AvailabilityKind,
@@ -43,6 +51,12 @@ export interface ShiftWire {
   createdAt: string;
   updatedAt: string;
   version: number;
+  /** When the rota was published to the people on it; null while a draft. */
+  publishedAt: string | null;
+  publishedBy: string | null;
+  /** The template slot this shift was generated from, and which seat of it; else null. */
+  templateSlotId: string | null;
+  templateSeat: number | null;
 }
 
 export interface AssignmentWire {
@@ -138,7 +152,65 @@ export interface ClockEventWire {
   flags: ClockWord[];
   reason: string | null;
   enteredBy: string | null;
+  /** The presence proof that backed a phone event (ACA-1975); null without one. Never a signature or anything biometric. */
+  proof: ClockEventProofWire | null;
   createdAt: string;
+}
+
+/** A clock event's presence proof: the bound phone's signed yes, its device id and when the server recorded it. */
+export interface ClockEventProofWire {
+  proofId: string;
+  deviceId: string | null;
+  verified: boolean;
+  at: string;
+}
+
+function clockProofWire(v: Record<string, unknown> | null | undefined): ClockEventProofWire | null {
+  if (!v || typeof v.proofId !== "string" || typeof v.at !== "string") return null;
+  return {
+    proofId: v.proofId,
+    deviceId: typeof v.deviceId === "string" ? v.deviceId : null,
+    verified: v.verified === true,
+    at: v.at,
+  };
+}
+
+export interface TemplateSlotWire {
+  id: string;
+  templateId: string;
+  /** 0 (Sunday) to 6, in the academy's zone. */
+  weekday: number;
+  /** Local minute of the day the slot starts (0..1439) and ends (1..1440). */
+  startMinute: number;
+  endMinute: number;
+  role: string;
+  requiredStaff: number;
+  requiredCredential: TemplateCredential | null;
+  offSite: boolean;
+  remoteAllowed: boolean;
+}
+
+export interface TemplateWire {
+  id: string;
+  name: string;
+  venueId: string;
+  note: string | null;
+  archivedAt: string | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  version: number;
+  slots: TemplateSlotWire[];
+}
+
+/** One thing the plan check found: ids, closed words and numbers only (never a name or free text). */
+export interface PlanFindingWire {
+  kind: PlanFindingKind;
+  severity: PlanSeverity;
+  staffId: string | null;
+  shiftId: string | null;
+  value: number | null;
+  limit: number | null;
 }
 
 const iso = (d: Date | null | undefined): string | null => d?.toISOString() ?? null;
@@ -157,6 +229,10 @@ export const shiftWire = (r: ShiftEntity): ShiftWire => ({
   createdAt: r.createdAt.toISOString(),
   updatedAt: r.updatedAt.toISOString(),
   version: r.version,
+  publishedAt: iso(r.publishedAt),
+  publishedBy: (r.publishedBy as string | null) ?? null,
+  templateSlotId: (r.templateSlotId as string | null) ?? null,
+  templateSeat: r.templateSeat ?? null,
 });
 
 export const assignmentWire = (r: AssignmentEntity): AssignmentWire => ({
@@ -241,5 +317,104 @@ export const clockEventWire = (r: ClockEventEntity): ClockEventWire => ({
   flags: [...r.flags] as ClockWord[],
   reason: r.reason ?? null,
   enteredBy: (r.enteredBy as string | null) ?? null,
+  proof: clockProofWire(r.proof),
   createdAt: r.createdAt.toISOString(),
 });
+
+/** A duty task as the contract shapes it (`WorkforceTaskWire`, version 1). */
+export const taskWire = (r: TaskEntity): WorkforceTaskWire => ({
+  id: r.id as string,
+  shiftId: (r.shiftId as string | null) ?? null,
+  staffId: (r.staffId as string | null) ?? null,
+  title: r.title,
+  dueOn: r.dueOn,
+  state: r.state as WorkforceTaskState,
+  doneBy: (r.doneBy as string | null) ?? null,
+  doneAt: iso(r.doneAt),
+  createdBy: r.createdBy as string,
+  createdAt: r.createdAt.toISOString(),
+  updatedAt: r.updatedAt.toISOString(),
+});
+
+export const templateSlotWire = (r: TemplateSlotEntity): TemplateSlotWire => ({
+  id: r.id as string,
+  templateId: r.templateId as string,
+  weekday: r.weekday,
+  startMinute: r.startMinute,
+  endMinute: r.endMinute,
+  role: r.role,
+  requiredStaff: r.requiredStaff,
+  requiredCredential: (r.requiredCredential ?? null) as TemplateCredential | null,
+  offSite: r.offSite,
+  remoteAllowed: r.remoteAllowed,
+});
+
+export const templateWire = (
+  r: TemplateEntity,
+  slots: readonly TemplateSlotEntity[],
+): TemplateWire => ({
+  id: r.id as string,
+  name: r.name,
+  venueId: r.venueId as string,
+  note: r.note ?? null,
+  archivedAt: iso(r.archivedAt),
+  createdBy: r.createdBy as string,
+  createdAt: r.createdAt.toISOString(),
+  updatedAt: r.updatedAt.toISOString(),
+  version: r.version,
+  slots: [...slots]
+    .sort(
+      (a, b) => a.weekday - b.weekday || a.startMinute - b.startMinute || a.id.localeCompare(b.id),
+    )
+    .map(templateSlotWire),
+});
+
+/** A task template (ACA-937): the academy's own name and lines; never a person or a child. */
+export interface TaskTemplateWire {
+  id: string;
+  name: string;
+  kind: TaskTemplateKind;
+  /** The venue (`res_…`); always set on an opening or closing checklist. */
+  venueId: string | null;
+  /** The task lines, in order (1 to 30). */
+  items: string[];
+  archivedAt: string | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  version: number;
+}
+
+export const taskTemplateWire = (r: TaskTemplateEntity): TaskTemplateWire => ({
+  id: r.id as string,
+  name: r.name,
+  kind: r.kind as TaskTemplateKind,
+  venueId: (r.venueId as string | null) ?? null,
+  items: [...r.items],
+  archivedAt: iso(r.archivedAt),
+  createdBy: r.createdBy as string,
+  createdAt: r.createdAt.toISOString(),
+  updatedAt: r.updatedAt.toISOString(),
+  version: r.version,
+});
+
+/** One opening or closing checklist: a template's lines on one shift, with their progress. */
+export interface ChecklistWire {
+  shiftId: string;
+  venueId: string;
+  /** The shift's role (the academy's word). */
+  role: string;
+  startsAt: string;
+  endsAt: string;
+  templateId: string;
+  /** The template's name; null when it can't be read. */
+  templateName: string | null;
+  checklist: ChecklistKind;
+  /** Live lines. */
+  total: number;
+  done: number;
+  /** Every live line is done. */
+  complete: boolean;
+  /** The live lines, in template order. */
+  tasks: WorkforceTaskWire[];
+}

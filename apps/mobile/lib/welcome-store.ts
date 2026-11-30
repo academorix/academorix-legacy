@@ -19,6 +19,25 @@ export async function markWelcomeSeen(): Promise<void> {
 }
 
 /*
+ * The first-open opening (ACA-2835) plays once per install, before the welcome slides. Marked when
+ * it starts (a closed app never replays it) and when a link skips it; like the welcome flag, not
+ * per user, never cleared by sign-out, gone with the app.
+ */
+export const OPENING_SEEN_KEY = "academorix.opening.seen";
+
+export async function hasSeenOpening(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(OPENING_SEEN_KEY)) === "1";
+  } catch {
+    return true; // storage unreadable: go straight to the welcome
+  }
+}
+
+export async function markOpeningSeen(): Promise<void> {
+  await AsyncStorage.setItem(OPENING_SEEN_KEY, "1").catch(() => undefined);
+}
+
+/*
  * The academy hint for the welcome (spec 057 V.32): the public workspace slug a link opened the
  * welcome with (`…/welcome?workspace=<slug>` or `?academy=<slug>`), kept on the device so the
  * carousel stays branded if the app is closed before sign-in. Only a public slug, never a

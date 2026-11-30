@@ -6,8 +6,11 @@
 #   tools/scripts/full-checks.sh                 static checks + tools tests + secret scan
 #   tools/scripts/full-checks.sh static          the repository, catalogue and generator checks
 #   tools/scripts/full-checks.sh tools           the tools' own tests
-#   tools/scripts/full-checks.sh secrets         gitleaks over the train's own history and tree
-#                                                (ci/scripts/secret-scan.sh train, .gitleaks.toml)
+#   tools/scripts/full-checks.sh secrets         gitleaks over every train commit, canary first
+#                                                (tools/scripts/scan-train-commits.sh), then the train's own
+#                                                history and tree (ci/scripts/secret-scan.sh train), both scanners
+#                                                and their rules taken from the base (SECRETS_BASE, 40-hex), never
+#                                                from the train
 #   tools/scripts/full-checks.sh pilot           the two pilot specs (tests/e2e/pilot); needs `encore run`
 #                                                seeded on API_URL and ACADEMORIX_DEMO_PASSWORD. Run it as
 #                                                full-checks.yml does, clear of e2e's ports and databases:
@@ -18,13 +21,21 @@
 #
 # Every check runs even when an earlier one failed; the summary names each failed one and the exit
 # code is 1 when any failed. Needs a workspace install (pnpm install); `gen:client:check` also needs
-# the Encore CLI, `secrets` the gitleaks binary (mise.toml pins the version).
+# the Encore CLI, `secrets` the gitleaks binary (mise.toml pins the version; GITLEAKS=<absolute path>, else the base's
+# pin through mise outside the checkout).
 # Not here: format, lint, typecheck, unit tests and builds (ci.yml), the Encore suite (backend.yml),
 # the other Playwright projects (e2e.yml).
 set -uo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-cd "$root"
+# The box-green step runs the BASE's copy of this script from a temp folder (a train cannot edit the gate it is judged
+# by), with FULL_CHECKS_ROOT naming the checkout and GITLEAKS the installed gitleaks binary (an absolute path outside
+# the checkout, never a shim: the scanners never let the checkout's mise config pick it):
+#   base=<40-hex>; t="$(mktemp -d)"
+#   GIT_NO_REPLACE_OBJECTS=1 git cat-file blob "$base:tools/scripts/full-checks.sh" >"$t/full-checks.sh"
+#   FULL_CHECKS_ROOT="$PWD" SECRETS_BASE="$base" GITLEAKS=<absolute path to the gitleaks binary> \
+#     bash "$t/full-checks.sh" secrets
+root="${FULL_CHECKS_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+cd "$root" || exit 1
 
 failed=()
 passed=0
@@ -100,12 +111,52 @@ tools_tests() {
   run "merge:tools:test" pnpm merge:tools:test
 }
 
+# The base's copy of a scanner (git cat-file blob <base>:<path>, replace refs ignored) into <dest>; fails (and says why)
+# when <base> is not one 40-hex sha or has no such file.
+base_copy() {
+  local base="$1" path="$2" dest="$3"
+  if [ "${#base}" -ne 40 ] || [ -n "${base//[0-9a-f]/}" ]; then
+    echo "secrets: SECRETS_BASE must start with the base's 40-hex commit sha (got '${base}'): the scanners are run from the base, never the train" >&2
+    return 1
+  fi
+  if ! GIT_NO_REPLACE_OBJECTS=1 git cat-file -e "$base:$path" 2>/dev/null; then
+    echo "secrets: the base $base has no $path: the first train that brings it is the owner's call (read it, then run it by hand)" >&2
+    return 1
+  fi
+  GIT_NO_REPLACE_OBJECTS=1 git cat-file blob "$base:$path" >"$dest"
+}
+
 secret_scan() {
-  # The train's OWN history (HEAD's commits on none of origin/development, origin/main) and the tree
-  # HEAD tracks, never another branch (ACA-2237: CI's checkout fetches every branch, and one fixture
-  # on another lane's branch turned every train red). The every-ref scan is secrets-all-refs.yml,
-  # nightly and by hand. Findings name file, line, rule and commit; the value is redacted.
-  run "gitleaks (the train's own history and tree)" bash ci/scripts/secret-scan.sh train
+  # Every train commit on its own, canary first (CTO hook ruling 28 Nov, ACA-2654; never skipped): a token made at run
+  # time must be flagged, else the scanner is broken and this fails; then each commit HEAD has on none of the bases
+  # is scanned with gitleaks, patch and message, with the first base's .gitleaks.toml and .gitleaksignore. The bases
+  # come ONLY from SECRETS_BASE, as immutable 40-hex shas (a branch ref can be moved to the tip, emptying the range):
+  # without it this step fails, so the box-green step passes the base's sha and full-checks.yml resolves it from the
+  # fresh checkout. Both scanners run as the FIRST base has them (git cat-file blob <base>:<path> into a temp folder),
+  # never the train's copy, so a train that edits a scanner is still judged by the base's; and a train's change to a
+  # rule, scanner, hook or gate file is printed as REVIEW and exits 4 until the owner lists its sha in
+  # SECRETS_REVIEW_OK. The box-green gate runs this function, so a commit whose hook was bypassed is caught here while
+  # GitHub Actions is skipped. Output names shas and rule ids only.
+  local base="" work
+  read -r base _ <<<"${SECRETS_BASE:-}"
+  work="$(mktemp -d "${TMPDIR:-/tmp}/full-checks-secrets.XXXXXX")" || exit 1
+  if base_copy "$base" tools/scripts/scan-train-commits.sh "$work/scan-train-commits.sh"; then
+    run "gitleaks per train commit (canary first; the base's scanner)" bash "$work/scan-train-commits.sh"
+  else
+    echo "FAIL  gitleaks per train commit (canary first; the base's scanner)"
+    failed+=("gitleaks per train commit (canary first; the base's scanner)")
+  fi
+  # The train's OWN history (HEAD's commits on none of the bases) and the tree HEAD tracks, never another branch
+  # (ACA-2237: CI's checkout fetches every branch, and one fixture on another lane's branch turned every train red).
+  # The every-ref scan is secrets-all-refs.yml, nightly and by hand. Findings name file, line, rule and commit; the
+  # value is redacted.
+  if base_copy "$base" ci/scripts/secret-scan.sh "$work/secret-scan.sh"; then
+    run "gitleaks (the train's own history and tree; the base's scanner)" bash "$work/secret-scan.sh" train
+  else
+    echo "FAIL  gitleaks (the train's own history and tree; the base's scanner)"
+    failed+=("gitleaks (the train's own history and tree; the base's scanner)")
+  fi
+  rm -rf "$work"
   # The scan's own test, with gitleaks required: a scope change that lets another branch in again,
   # or a key inside the range out, fails here.
   if command -v node >/dev/null 2>&1; then

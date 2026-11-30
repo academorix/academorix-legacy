@@ -7,6 +7,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { createAthleteFlow, type CreateAthleteRequest } from "./athletes";
 import { idempotencyStore } from "./cache";
 import type { CreateAthleteResultWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Quick-add (spec 052, docs/specs/052-athlete-invite/plan.md): the shortest staff path to a
@@ -56,6 +57,7 @@ export const quickAddAthlete = api(
   async (req: QuickAddRequest): Promise<CreateAthleteResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       const guardian = quickAddGuardian(req);
       if (!isEmail(guardian.email))
         throw coded.invalidArgument("people_enter_valid_email", "Enter a valid email");

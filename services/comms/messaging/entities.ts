@@ -1,3 +1,9 @@
+/**
+ * messaging's MikroORM entities: threads, their members, messages and what hangs off a message
+ * (hidden marks, reports, edits, reactions, first reads, link previews), and the inbound replies
+ * held while the `messages` module is closed (ACA-2889). Every table is tenant-owned (RLS ENABLE +
+ * FORCE, migrations/); `tenantFilters()` scopes every query to the academy of the transaction.
+ */
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
@@ -175,6 +181,35 @@ export const LinkRow = defineEntity({
   },
 });
 
+/**
+ * An inbound reply held while the `messages` module was closed for the academy (ACA-2889, see
+ * migration 9 and inbound-replay.ts). `id` is the id it takes as a message when it is replayed;
+ * `body` is cleared once it is (the message row is then the evidence); `providerMessageId` stays
+ * until `retainUntil`, so a redelivery is never appended twice. Never read by an endpoint.
+ */
+export const DeadLetterRow = defineEntity({
+  name: "DeadLetterRow",
+  tableName: "inbound_dead_letters",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("message"),
+    ...tenantColumns(),
+    /** The channel the reply came in on (`whatsapp`). */
+    channel: p.text(),
+    /** The provider's message id as the inbound event carries it (`whatsapp:<id or hash>`). */
+    providerMessageId: p.text(),
+    /** The sender's direct thread chosen when the reply arrived. */
+    threadId: publicIdRef("thread").nullable(),
+    senderUserId: publicIdRef("user"),
+    /** The reply's text until it is replayed, then null. */
+    body: p.text().nullable(),
+    receivedAt: ts(),
+    heldAt: ts(),
+    replayedAt: ts().nullable(),
+    retainUntil: ts(),
+  },
+});
+
 export const ENTITIES = [
   ThreadRow,
   MemberRow,
@@ -185,8 +220,10 @@ export const ENTITIES = [
   ReactionRow,
   MessageReadRow,
   LinkRow,
+  DeadLetterRow,
 ];
 export type Thread = InferEntity<typeof ThreadRow>;
 export type Member = InferEntity<typeof MemberRow>;
 export type Message = InferEntity<typeof MessageRow>;
 export type Link = InferEntity<typeof LinkRow>;
+export type DeadLetter = InferEntity<typeof DeadLetterRow>;

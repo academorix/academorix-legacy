@@ -34,6 +34,7 @@ import { fill, fillNodes } from "@/lib/marketing/copy";
 import { SmartLink } from "../../util/smart-link";
 import { CountryFlag } from "../../kit/country-flag";
 import { Honeypot } from "../../util/honeypot";
+import { LegalSpan, LegalText } from "../../util/legal-lang";
 import { FieldMessage, LabelText, Picker } from "./pickers";
 import { FIELD_ORDER, type Errors, type Field, type Values } from "./values";
 
@@ -338,10 +339,14 @@ export function DemoFields({
             <Checkbox.Control className="mt-0.5">
               <Checkbox.Indicator />
             </Checkbox.Control>
-            {demo.consent}
+            <LegalText>{demo.consent}</LegalText>
           </Checkbox.Content>
         </Checkbox>
-        {errors.consent ? <FieldMessage>{errors.consent}</FieldMessage> : null}
+        {errors.consent ? (
+          <FieldMessage>
+            <LegalText>{errors.consent}</LegalText>
+          </FieldMessage>
+        ) : null}
       </div>
 
       {booking.marketing ? (
@@ -385,7 +390,7 @@ export function DemoFields({
 
       <p className="ld-fine flex items-start gap-2.5 border-t border-separator pt-4 text-muted">
         <CountryFlag className="mt-0.5" code="QA" label={booking.flag} size="sm" />
-        <span>
+        <LegalSpan>
           {privacyBefore}
           <SmartLink
             className="rounded-[2px] text-link underline underline-offset-3 hover:text-foreground active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -394,7 +399,7 @@ export function DemoFields({
             {booking.privacyLink.label}
           </SmartLink>
           {privacyAfter}
-        </span>
+        </LegalSpan>
       </p>
     </Form>
   );

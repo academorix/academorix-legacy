@@ -1,4 +1,5 @@
-# First run: the welcome carousel shows once, before sign-in, and not again after it is left.
+# First run: the opening, then the welcome carousel, once, before sign-in, and not again after it
+# is left.
 appId: app.academorix.mobile
 ---
 - launchApp:
@@ -9,6 +10,19 @@ appId: app.academorix.mobile
       visible: "http://.*:8082"
     commands:
       - tapOn: "http://.*:8082"
+# ACA-2835: the first-open opening plays once per install before page 1; tap to skip it when it
+# is still up (it hands over by itself after about four seconds).
+- extendedWaitUntil:
+    visible:
+      id: "welcome.opening|welcome.screen"
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: "welcome.opening.skip"
+    commands:
+      - tapOn:
+          id: "welcome.opening.skip"
 - extendedWaitUntil:
     visible:
       id: "welcome.screen"
@@ -48,3 +62,5 @@ appId: app.academorix.mobile
     timeout: 60000
 - assertNotVisible:
     id: "welcome.screen"
+- assertNotVisible:
+    id: "welcome.opening"

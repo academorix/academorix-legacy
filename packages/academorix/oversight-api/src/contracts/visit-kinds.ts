@@ -165,8 +165,8 @@ export const INSPECTION_ASSUMPTIONS = {
   presenceLockDefault: false,
   /** 2. Offline start: a batch of single-use challenges travels with the pack (`VisitPack.challenges`). */
   offlineStart: "pre_issued_challenges",
-  /** 2. How many single-use challenges a pack carries. */
-  preIssuedChallenges: 6,
+  /** 2. How many single-use challenges a pack carries, per purpose (CTO 26 Nov: at most five of each). */
+  preIssuedChallenges: { start: 5, evidence: 5, close: 2 },
   /** 3. Severity comes from the pack; the inspector may only raise it. */
   severity: "raise_only",
   /** 4. An immediate measure from an incident: taken by the duty officer, for a fixed time, with a second person within 24 hours (the defaults of the settings `immediateMeasureHours` and `immediateMeasureSecondPersonHours`). */

@@ -18,6 +18,9 @@
 import { PRICE_TOKEN } from "../prices/tokens";
 import { ROLLOUT_TOKEN } from "../regions/rollout";
 
+import { legalWordsOf, type ReviewRecords } from "./legal-text";
+import { isPinnedDoc } from "./legal-pin";
+
 export interface Dictionary {
   /** English text → translation. Map a brand name or code to itself to mark it as final. */
   strings: Readonly<Record<string, string>>;
@@ -61,14 +64,16 @@ export function conflicts(parts: readonly DictionaryPart[]): string[] {
 
 /**
  * Whether a document in `locale` is a legal draft: a legal document whose translation into that
- * locale is not approved as final (`translationFinal`). A draft carries the notice and `noindex`
- * (English prevails). Shared by the loader, the seed and `draftDoc`.
+ * locale is not approved as final (`translationFinal`), or whose locale has no native review
+ * recorded (`legalWordsOf` "approved": fail closed, CTO rulings of 29 Nov 2026). A draft carries the
+ * notice and `noindex` (English prevails). Shared by the loader, the seed and `draftDoc`.
  */
 export function isLegalDraft(
   doc: { _type: string; translationFinal?: readonly string[] },
   locale: string,
 ): boolean {
-  return doc._type === "legal" && !(doc.translationFinal ?? []).includes(locale);
+  if (doc._type !== "legal") return false;
+  return !(doc.translationFinal ?? []).includes(locale) || legalWordsOf(locale) === "approved";
 }
 
 /** A dictionary with no entries: everything stays in English. */
@@ -80,15 +85,21 @@ export const NO_TRANSLATION: Dictionary = { strings: {}, marks: {} };
  * is shown in full English, never a mix of an older translation and the new English text: it gets
  * `NO_TRANSLATION`, and stays a draft (notice, `noindex`, see `isLegalDraft`). Shared by
  * `draftDoc`, the loader's on-demand languages and the seed (ACA-2108).
+ *
+ * Fail closed (CTO rulings of 29 Nov 2026, ACA-2837): every pinned legal page (`./legal-pin.ts`)
+ * gets `NO_TRANSLATION` too in a language with no native review recorded (`legalWordsOf`
+ * "approved", read from `@academorix/i18n`'s review records, or `records` in a test), whatever
+ * `translationFinal` says.
  */
 export function dictionaryFor(
-  doc: { _type: string; translationFinal?: readonly string[] },
+  doc: { _type: string; slug?: string; translationFinal?: readonly string[] },
   dict: Dictionary,
   locale: string,
+  records?: ReviewRecords,
 ): Dictionary {
-  return doc._type === "legal" && doc.translationFinal && !doc.translationFinal.includes(locale)
-    ? NO_TRANSLATION
-    : dict;
+  if (doc._type === "legal" && doc.translationFinal && !doc.translationFinal.includes(locale))
+    return NO_TRANSLATION;
+  return isPinnedDoc(doc) && legalWordsOf(locale, records) === "approved" ? NO_TRANSLATION : dict;
 }
 
 /**
@@ -141,6 +152,8 @@ export const TECHNICAL_KEYS: ReadonlySet<string> = new Set([
   // A product shot's picture and a library photo's id (`ProductShot.src`, `PhotoRef.photo`).
   "src",
   "photo",
+  // Text kept in its own language on every page (the press paragraph in English and Arabic).
+  "verbatim",
 ]);
 
 /** Translated only when the value is prose, not an identifier (`"owner"` stays, `"Owner"` is looked up). */

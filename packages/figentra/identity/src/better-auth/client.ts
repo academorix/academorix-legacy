@@ -133,8 +133,23 @@ function mapError(e: {
   code?: string;
   message?: string;
   details?: unknown;
+  organization?: unknown;
+  sso?: unknown;
 }): IdentityError {
   const code = (e.code ?? "").toUpperCase();
+  // Identity's organization rule (org-sso-sign-in.ts): the organization signs in only through its
+  // single sign-on; the answer names it and its connection so the page can say which way to use.
+  if (code === "ORGANIZATION_SSO_REQUIRED")
+    return new IdentityError("sso_required", e.message, e.code, {
+      name: typeof e.organization === "string" ? e.organization : "",
+      sso: typeof e.sso === "string" && e.sso.trim() ? e.sso : null,
+    });
+  // Option A (FIG-88): a guest may not hold an owner or admin role in such an organization.
+  if (code === "ORGANIZATION_GUEST_ROLE_REFUSED")
+    return new IdentityError("guest_role_refused", e.message, e.code, {
+      name: typeof e.organization === "string" ? e.organization : "",
+      sso: null,
+    });
   let c: IdentityErrorCode = "unknown";
   if (e.status === 429) c = "rate_limited";
   // Our own services' stable code (`details.fields`), whatever the coarse status.
@@ -238,6 +253,8 @@ export function fromBetterAuthClient(
       expiresAt: str(s["expiresAt"]),
       token: opts.bearer ? await opts.bearer.get() : null,
       twoFactorEnabled: u["twoFactorEnabled"] === true,
+      signInMethod: str(s["signInMethod"]),
+      signedInAt: str(s["createdAt"]),
     };
   }
 
@@ -405,6 +422,18 @@ export function fromBetterAuthClient(
     authorizeCustomHost: (input) =>
       api<{ code: string; expiresAt: string }>("/identity/custom-host/authorize", input),
 
+    // Single sign-on (identity sso.ts): a redirect address, built here and never fetched.
+    ssoStartUrl({ connection, host }) {
+      const q = new URLSearchParams({ connection, return: host });
+      return `${opts.apiBaseURL.replace(/\/$/, "")}/public/sso/start?${q.toString()}`;
+    },
+
+    // A Better Auth plugin route (identity sso-redeem.ts): its answer sets the session cookie.
+    async redeemSso(code) {
+      const r = await api<{ returnHost?: unknown }>("/auth/sso/redeem", { code });
+      return { returnHost: typeof r.returnHost === "string" && r.returnHost ? r.returnHost : null };
+    },
+
     // No Idempotency-Key: each call mints a fresh code (identity desktop-sign-in.ts).
     authorizeDesktop: (input) =>
       api<{ code: string; expiresAt: string }>("/identity/desktop/authorize", input),
@@ -496,12 +525,12 @@ export function fromBetterAuthClient(
           { challenge: start.challenge, response, ...(input?.name ? { name: input.name } : {}) },
           { "idempotency-key": idempotencyKey() },
         );
-        return toPasskey(pk);
+        return { ...toPasskey(pk), backupCodes: codesOf(pk) };
       }
       const pk = await unwrap(
         ba.passkey.addPasskey(input?.name ? { name: input.name } : undefined),
       );
-      return toPasskey(pk ?? {});
+      return { ...toPasskey(pk ?? {}), backupCodes: codesOf(pk ?? {}) };
     },
 
     async listPasskeys() {
@@ -544,6 +573,15 @@ export function fromBetterAuthClient(
 
 const idempotencyKey = () =>
   `idem_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+
+/**
+ * The backup codes identity puts on an enrolment's answer (ACA-2707,
+ * services/platform/identity/backup-codes-plugin.ts); none when it issued none.
+ */
+function codesOf(r: Loose): readonly string[] {
+  const codes = r["backupCodes"];
+  return Array.isArray(codes) ? codes.filter((c): c is string => typeof c === "string") : [];
+}
 
 function toPasskey(r: Loose): PasskeySummary {
   const dt = r["deviceType"];

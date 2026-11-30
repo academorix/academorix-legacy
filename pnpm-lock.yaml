@@ -902,12 +902,18 @@ importers:
       '@academorix/brand':
         specifier: workspace:^
         version: link:../../packages/academorix/brand
+      '@academorix/chunk-reload':
+        specifier: workspace:^
+        version: link:../../packages/figentra/chunk-reload
       '@academorix/collaboration':
         specifier: workspace:^
         version: link:../../packages/figentra/collaboration
       '@academorix/console-kit':
         specifier: workspace:^
         version: link:../../packages/figentra/console-kit
+      '@academorix/console-notice':
+        specifier: workspace:^
+        version: link:../../packages/academorix/console-notice
       '@academorix/domain':
         specifier: workspace:^
         version: link:../../packages/academorix/domain
@@ -1158,6 +1164,12 @@ importers:
       '@academorix/brand':
         specifier: workspace:^
         version: link:../../packages/academorix/brand
+      '@academorix/chunk-reload':
+        specifier: workspace:^
+        version: link:../../packages/figentra/chunk-reload
+      '@academorix/console-notice':
+        specifier: workspace:^
+        version: link:../../packages/academorix/console-notice
       '@academorix/theming':
         specifier: workspace:^
         version: link:../../packages/figentra/theming
@@ -1568,6 +1580,12 @@ importers:
       '@academorix/brand':
         specifier: workspace:^
         version: link:../../packages/academorix/brand
+      '@academorix/chunk-reload':
+        specifier: workspace:^
+        version: link:../../packages/figentra/chunk-reload
+      '@academorix/console-notice':
+        specifier: workspace:^
+        version: link:../../packages/academorix/console-notice
       '@academorix/domain':
         specifier: workspace:^
         version: link:../../packages/academorix/domain
@@ -1674,9 +1692,15 @@ importers:
       '@academorix/brand':
         specifier: workspace:^
         version: link:../../packages/academorix/brand
+      '@academorix/chunk-reload':
+        specifier: workspace:^
+        version: link:../../packages/figentra/chunk-reload
       '@academorix/console-kit':
         specifier: workspace:^
         version: link:../../packages/figentra/console-kit
+      '@academorix/console-notice':
+        specifier: workspace:^
+        version: link:../../packages/academorix/console-notice
       '@academorix/i18n':
         specifier: workspace:^
         version: link:../../packages/figentra/i18n
@@ -1710,6 +1734,9 @@ importers:
       '@heroui/styles':
         specifier: 'catalog:'
         version: 3.2.8(tailwindcss@4.3.5)
+      '@sentry/react':
+        specifier: 'catalog:'
+        version: 11.13.0(react-router@8.5.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.107.1(@types/react@19.3.0)(react@19.3.1)
@@ -1934,6 +1961,12 @@ importers:
       '@academorix/brand':
         specifier: workspace:^
         version: link:../../packages/academorix/brand
+      '@academorix/chunk-reload':
+        specifier: workspace:^
+        version: link:../../packages/figentra/chunk-reload
+      '@academorix/console-notice':
+        specifier: workspace:^
+        version: link:../../packages/academorix/console-notice
       '@academorix/domain':
         specifier: workspace:^
         version: link:../../packages/academorix/domain
@@ -2029,6 +2062,12 @@ importers:
       '@academorix/brand':
         specifier: workspace:^
         version: link:../../packages/academorix/brand
+      '@academorix/chunk-reload':
+        specifier: workspace:^
+        version: link:../../packages/figentra/chunk-reload
+      '@academorix/console-notice':
+        specifier: workspace:^
+        version: link:../../packages/academorix/console-notice
       '@academorix/domain':
         specifier: workspace:^
         version: link:../../packages/academorix/domain
@@ -2248,6 +2287,21 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
+
+  packages/academorix/console-notice:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 20.19.43
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.0(@types/node@20.19.43)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
 
   packages/academorix/domain:
     dependencies:
@@ -2585,6 +2639,24 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.0(@types/node@20.19.43)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+
+  packages/figentra/chunk-reload:
+    devDependencies:
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.0(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
 
   packages/figentra/collaboration:
     dependencies:

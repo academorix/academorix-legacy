@@ -20,6 +20,7 @@ export const EVENT_NOTICE_KINDS = [
   "closure_started",
   "closure_cancelled",
   "account_deletion_requested",
+  "account_deletion_confirm",
   "account_erased",
   "erasure_certificate_issued",
   "role_granted",
@@ -125,7 +126,13 @@ const en: Table = {
   account_deletion_requested: {
     subject: "We received your request to delete your account",
     eyebrow: "Privacy",
-    body: "Your account will be erased after the 30-day grace period. You were signed out everywhere. If this wasn't you, contact your academy straight away.",
+    body: "Your account data will be erased within 30 days. You were signed out everywhere. If this wasn't you, contact your academy straight away.",
+  },
+  account_deletion_confirm: {
+    subject: "Confirm you want to delete your Academorix account",
+    eyebrow: "Privacy",
+    body: "Someone asked on academorix.com to delete the Academorix account that uses this email address. If it was you, open the link below and confirm. The link works for 60 minutes and only once. Your account data is then erased within 30 days. If it wasn't you, ignore this email: nothing changes.",
+    cta: "Confirm the deletion",
   },
   account_erased: {
     subject: "Your account was erased",
@@ -294,7 +301,13 @@ const ar: Table = {
   account_deletion_requested: {
     subject: "استلمنا طلب حذف حسابك",
     eyebrow: "الخصوصية",
-    body: "سيُمحى حسابك بعد فترة سماح مدتها 30 يوماً، وسُجّل خروجك من كل مكان. إن لم تكن أنت، تواصل مع أكاديميتك فوراً.",
+    body: "ستُمحى بيانات حسابك خلال 30 يوماً، وسُجّل خروجك من كل مكان. إن لم تكن أنت، تواصل مع أكاديميتك فوراً.",
+  },
+  account_deletion_confirm: {
+    subject: "أكّد رغبتك في حذف حسابك في Academorix",
+    eyebrow: "الخصوصية",
+    body: "طلب أحدهم على academorix.com حذف حساب Academorix الذي يستخدم عنوان البريد الإلكتروني هذا. إن كنت أنت، فافتح الرابط أدناه وأكّد الحذف. يعمل الرابط مدة 60 دقيقة ولمرة واحدة فقط، ثم تُمحى بيانات حسابك خلال 30 يوماً. وإن لم تكن أنت، فتجاهل هذه الرسالة ولن يتغيّر شيء.",
+    cta: "تأكيد الحذف",
   },
   account_erased: {
     subject: "تم محو حسابك",
@@ -463,7 +476,13 @@ const ru: Table = {
   account_deletion_requested: {
     subject: "Мы получили запрос на удаление аккаунта",
     eyebrow: "Конфиденциальность",
-    body: "Аккаунт будет удалён после 30-дневного льготного периода; вы вышли отовсюду. Если это были не вы, немедленно свяжитесь с академией.",
+    body: "Данные аккаунта будут удалены в течение 30 дней; вы вышли отовсюду. Если это были не вы, немедленно свяжитесь с академией.",
+  },
+  account_deletion_confirm: {
+    subject: "Подтвердите удаление аккаунта Academorix",
+    eyebrow: "Конфиденциальность",
+    body: "На academorix.com запросили удаление аккаунта Academorix, привязанного к этому адресу электронной почты. Если это были вы, откройте ссылку ниже и подтвердите удаление. Ссылка действует 60 минут и только один раз. После этого данные аккаунта будут удалены в течение 30 дней. Если это были не вы, просто проигнорируйте это письмо: ничего не изменится.",
+    cta: "Подтвердить удаление",
   },
   account_erased: {
     subject: "Ваш аккаунт удалён",
@@ -632,7 +651,13 @@ const hi: Table = {
   account_deletion_requested: {
     subject: "हमें आपका खाता हटाने का अनुरोध मिल गया है",
     eyebrow: "गोपनीयता",
-    body: "30 दिनों की छूट अवधि के बाद आपका खाता मिटा दिया जाएगा। आपको हर जगह से साइन आउट कर दिया गया है। अगर यह आपने नहीं किया, तो तुरंत अपनी अकादमी से संपर्क करें।",
+    body: "आपके खाते का डेटा 30 दिनों के भीतर मिटा दिया जाएगा। आपको हर जगह से साइन आउट कर दिया गया है। अगर यह आपने नहीं किया, तो तुरंत अपनी अकादमी से संपर्क करें।",
+  },
+  account_deletion_confirm: {
+    subject: "पुष्टि करें कि आप अपना Academorix खाता हटाना चाहते हैं",
+    eyebrow: "गोपनीयता",
+    body: "किसी ने academorix.com पर इस ईमेल पते वाले Academorix खाते को हटाने का अनुरोध किया है। अगर यह आप थे, तो नीचे दिया गया लिंक खोलें और पुष्टि करें। यह लिंक 60 मिनट तक और केवल एक बार काम करता है। इसके बाद आपके खाते का डेटा 30 दिनों के भीतर मिटा दिया जाएगा। अगर यह आप नहीं थे, तो इस ईमेल को अनदेखा करें: कुछ नहीं बदलेगा।",
+    cta: "हटाने की पुष्टि करें",
   },
   account_erased: {
     subject: "आपका खाता मिटा दिया गया है",
@@ -801,7 +826,13 @@ const ur: Table = {
   account_deletion_requested: {
     subject: "ہمیں آپ کا اکاؤنٹ حذف کرنے کی درخواست موصول ہو گئی",
     eyebrow: "رازداری",
-    body: "30 دن کی مہلت کے بعد آپ کا اکاؤنٹ مٹا دیا جائے گا۔ آپ کو ہر جگہ سے سائن آؤٹ کر دیا گیا ہے۔ اگر یہ آپ نے نہیں کیا تو فوراً اپنی اکیڈمی سے رابطہ کریں۔",
+    body: "آپ کے اکاؤنٹ کا ڈیٹا 30 دن کے اندر مٹا دیا جائے گا۔ آپ کو ہر جگہ سے سائن آؤٹ کر دیا گیا ہے۔ اگر یہ آپ نے نہیں کیا تو فوراً اپنی اکیڈمی سے رابطہ کریں۔",
+  },
+  account_deletion_confirm: {
+    subject: "تصدیق کریں کہ آپ اپنا Academorix اکاؤنٹ حذف کرنا چاہتے ہیں",
+    eyebrow: "رازداری",
+    body: "کسی نے academorix.com پر اس ای میل پتے والے Academorix اکاؤنٹ کو حذف کرنے کی درخواست کی ہے۔ اگر یہ آپ تھے تو نیچے دیا گیا لنک کھولیں اور تصدیق کریں۔ یہ لنک 60 منٹ تک اور صرف ایک بار کام کرتا ہے۔ اس کے بعد آپ کے اکاؤنٹ کا ڈیٹا 30 دن کے اندر مٹا دیا جائے گا۔ اگر یہ آپ نہیں تھے تو اس ای میل کو نظر انداز کریں: کچھ نہیں بدلے گا۔",
+    cta: "حذف کرنے کی تصدیق کریں",
   },
   account_erased: {
     subject: "آپ کا اکاؤنٹ مٹا دیا گیا",
@@ -970,7 +1001,13 @@ const bn: Table = {
   account_deletion_requested: {
     subject: "আপনার অ্যাকাউন্ট মুছে ফেলার অনুরোধ আমরা পেয়েছি",
     eyebrow: "গোপনীয়তা",
-    body: "৩০ দিনের গ্রেস পিরিয়ডের পর আপনার অ্যাকাউন্ট মুছে ফেলা হবে। আপনাকে সব জায়গা থেকে সাইন আউট করা হয়েছে। এটি আপনি না করে থাকলে এখনই আপনার একাডেমির সঙ্গে যোগাযোগ করুন।",
+    body: "৩০ দিনের মধ্যে আপনার অ্যাকাউন্টের ডেটা মুছে ফেলা হবে। আপনাকে সব জায়গা থেকে সাইন আউট করা হয়েছে। এটি আপনি না করে থাকলে এখনই আপনার একাডেমির সঙ্গে যোগাযোগ করুন।",
+  },
+  account_deletion_confirm: {
+    subject: "নিশ্চিত করুন যে আপনি আপনার Academorix অ্যাকাউন্ট মুছতে চান",
+    eyebrow: "গোপনীয়তা",
+    body: "কেউ academorix.com-এ এই ইমেল ঠিকানার Academorix অ্যাকাউন্টটি মুছে ফেলার অনুরোধ করেছেন। এটি আপনি হলে নিচের লিংকটি খুলে নিশ্চিত করুন। লিংকটি ৬০ মিনিট এবং শুধু একবার কাজ করে। এরপর ৩০ দিনের মধ্যে আপনার অ্যাকাউন্টের ডেটা মুছে ফেলা হবে। এটি আপনি না হলে এই ইমেলটি উপেক্ষা করুন: কিছুই বদলাবে না।",
+    cta: "মুছে ফেলা নিশ্চিত করুন",
   },
   account_erased: {
     subject: "আপনার অ্যাকাউন্ট মুছে ফেলা হয়েছে",
@@ -1139,7 +1176,13 @@ const ml: Table = {
   account_deletion_requested: {
     subject: "നിങ്ങളുടെ അക്കൗണ്ട് ഇല്ലാതാക്കാനുള്ള അഭ്യർത്ഥന ഞങ്ങൾക്ക് ലഭിച്ചു",
     eyebrow: "സ്വകാര്യത",
-    body: "30 ദിവസത്തെ ഗ്രേസ് കാലയളവിനു ശേഷം നിങ്ങളുടെ അക്കൗണ്ട് മായ്ക്കും. എല്ലായിടത്തുനിന്നും നിങ്ങളെ സൈൻ ഔട്ട് ചെയ്തു. ഇത് നിങ്ങളല്ലെങ്കിൽ ഉടൻ നിങ്ങളുടെ അക്കാദമിയുമായി ബന്ധപ്പെടുക.",
+    body: "30 ദിവസത്തിനുള്ളിൽ നിങ്ങളുടെ അക്കൗണ്ട് ഡാറ്റ മായ്ക്കും. എല്ലായിടത്തുനിന്നും നിങ്ങളെ സൈൻ ഔട്ട് ചെയ്തു. ഇത് നിങ്ങളല്ലെങ്കിൽ ഉടൻ നിങ്ങളുടെ അക്കാദമിയുമായി ബന്ധപ്പെടുക.",
+  },
+  account_deletion_confirm: {
+    subject: "നിങ്ങളുടെ Academorix അക്കൗണ്ട് ഇല്ലാതാക്കണമെന്ന് സ്ഥിരീകരിക്കുക",
+    eyebrow: "സ്വകാര്യത",
+    body: "ഈ ഇമെയിൽ വിലാസം ഉപയോഗിക്കുന്ന Academorix അക്കൗണ്ട് ഇല്ലാതാക്കാൻ ആരോ academorix.com-ൽ അഭ്യർത്ഥിച്ചു. അത് നിങ്ങളാണെങ്കിൽ, താഴെയുള്ള ലിങ്ക് തുറന്ന് സ്ഥിരീകരിക്കുക. ലിങ്ക് 60 മിനിറ്റ് നേരത്തേക്കും ഒരു തവണ മാത്രവും പ്രവർത്തിക്കും. തുടർന്ന് 30 ദിവസത്തിനുള്ളിൽ നിങ്ങളുടെ അക്കൗണ്ട് ഡാറ്റ മായ്ക്കും. അത് നിങ്ങളല്ലെങ്കിൽ, ഈ ഇമെയിൽ അവഗണിക്കുക: ഒന്നും മാറില്ല.",
+    cta: "ഇല്ലാതാക്കൽ സ്ഥിരീകരിക്കുക",
   },
   account_erased: {
     subject: "നിങ്ങളുടെ അക്കൗണ്ട് മായ്ച്ചു",
@@ -1308,7 +1351,13 @@ const fil: Table = {
   account_deletion_requested: {
     subject: "Natanggap namin ang hiling mong burahin ang iyong account",
     eyebrow: "Privacy",
-    body: "Buburahin ang iyong account pagkatapos ng 30-araw na grace period. Na-sign out ka na sa lahat ng device. Kung hindi ikaw ito, makipag-ugnayan agad sa iyong akademya.",
+    body: "Buburahin ang data ng iyong account sa loob ng 30 araw. Na-sign out ka na sa lahat ng device. Kung hindi ikaw ito, makipag-ugnayan agad sa iyong akademya.",
+  },
+  account_deletion_confirm: {
+    subject: "Kumpirmahin na gusto mong burahin ang iyong Academorix account",
+    eyebrow: "Privacy",
+    body: "May humiling sa academorix.com na burahin ang Academorix account na gumagamit ng email address na ito. Kung ikaw ito, buksan ang link sa ibaba at kumpirmahin. Gumagana ang link nang 60 minuto at isang beses lang. Pagkatapos, buburahin ang data ng iyong account sa loob ng 30 araw. Kung hindi ikaw ito, huwag pansinin ang email na ito: walang magbabago.",
+    cta: "Kumpirmahin ang pagbura",
   },
   account_erased: {
     subject: "Binura na ang iyong account",
@@ -1477,7 +1526,13 @@ const fa: Table = {
   account_deletion_requested: {
     subject: "درخواست حذف حساب شما را دریافت کردیم",
     eyebrow: "حریم خصوصی",
-    body: "حساب شما پس از مهلت ۳۰ روزه پاک می‌شود. از همه دستگاه‌ها خارج شده‌اید. اگر این کار شما نبوده، فوراً با آکادمی خود تماس بگیرید.",
+    body: "داده‌های حساب شما ظرف ۳۰ روز پاک می‌شود. از همه دستگاه‌ها خارج شده‌اید. اگر این کار شما نبوده، فوراً با آکادمی خود تماس بگیرید.",
+  },
+  account_deletion_confirm: {
+    subject: "تأیید کنید که می‌خواهید حساب Academorix خود را حذف کنید",
+    eyebrow: "حریم خصوصی",
+    body: "کسی در academorix.com درخواست کرده است حساب Academorix که از این نشانی ایمیل استفاده می‌کند حذف شود. اگر این شما بوده‌اید، پیوند زیر را باز کنید و تأیید کنید. این پیوند ۶۰ دقیقه و فقط یک بار کار می‌کند. پس از آن داده‌های حساب شما ظرف ۳۰ روز پاک می‌شود. اگر شما نبوده‌اید، این ایمیل را نادیده بگیرید: چیزی تغییر نمی‌کند.",
+    cta: "تأیید حذف",
   },
   account_erased: {
     subject: "حساب شما پاک شد",
@@ -1646,7 +1701,13 @@ const zhHans: Table = {
   account_deletion_requested: {
     subject: "我们已收到你的删除账户请求",
     eyebrow: "隐私",
-    body: "30 天宽限期结束后，你的账户将被清除。你已在所有设备上退出登录。如果这不是你本人操作，请立即联系你的学院。",
+    body: "你的账户数据将在 30 天内被清除。你已在所有设备上退出登录。如果这不是你本人操作，请立即联系你的学院。",
+  },
+  account_deletion_confirm: {
+    subject: "请确认你要删除你的 Academorix 账户",
+    eyebrow: "隐私",
+    body: "有人在 academorix.com 上请求删除使用此邮箱地址的 Academorix 账户。如果是你本人，请打开下方链接并确认。该链接在 60 分钟内有效，且只能使用一次。确认后，你的账户数据将在 30 天内被清除。如果不是你本人，请忽略这封邮件：什么都不会改变。",
+    cta: "确认删除",
   },
   account_erased: {
     subject: "你的账户已清除",
@@ -1815,7 +1876,13 @@ const fr: Table = {
   account_deletion_requested: {
     subject: "Nous avons reçu votre demande de suppression de compte",
     eyebrow: "Confidentialité",
-    body: "Votre compte sera effacé après le délai de grâce de 30 jours. Vous avez été déconnecté partout. Si ce n'était pas vous, contactez immédiatement votre académie.",
+    body: "Les données de votre compte seront effacées dans un délai de 30 jours. Vous avez été déconnecté partout. Si ce n'était pas vous, contactez immédiatement votre académie.",
+  },
+  account_deletion_confirm: {
+    subject: "Confirmez que vous voulez supprimer votre compte Academorix",
+    eyebrow: "Confidentialité",
+    body: "Quelqu'un a demandé sur academorix.com la suppression du compte Academorix qui utilise cette adresse e-mail. Si c'était vous, ouvrez le lien ci-dessous et confirmez. Le lien fonctionne pendant 60 minutes et une seule fois. Les données de votre compte sont ensuite effacées dans un délai de 30 jours. Si ce n'était pas vous, ignorez cet e-mail : rien ne change.",
+    cta: "Confirmer la suppression",
   },
   account_erased: {
     subject: "Votre compte a été effacé",
@@ -1984,7 +2051,13 @@ const es: Table = {
   account_deletion_requested: {
     subject: "Recibimos tu solicitud para eliminar tu cuenta",
     eyebrow: "Privacidad",
-    body: "Tu cuenta se borrará tras el periodo de gracia de 30 días. Se cerró tu sesión en todas partes. Si no fuiste tú, contacta con tu academia de inmediato.",
+    body: "Los datos de tu cuenta se borrarán en un plazo de 30 días. Se cerró tu sesión en todas partes. Si no fuiste tú, contacta con tu academia de inmediato.",
+  },
+  account_deletion_confirm: {
+    subject: "Confirma que quieres eliminar tu cuenta de Academorix",
+    eyebrow: "Privacidad",
+    body: "Alguien pidió en academorix.com eliminar la cuenta de Academorix que usa esta dirección de correo electrónico. Si fuiste tú, abre el enlace de abajo y confírmalo. El enlace funciona durante 60 minutos y una sola vez. Después, los datos de tu cuenta se borrarán en un plazo de 30 días. Si no fuiste tú, ignora este correo: no cambiará nada.",
+    cta: "Confirmar la eliminación",
   },
   account_erased: {
     subject: "Tu cuenta se ha borrado",
@@ -2153,7 +2226,13 @@ const ptBR: Table = {
   account_deletion_requested: {
     subject: "Recebemos seu pedido para excluir sua conta",
     eyebrow: "Privacidade",
-    body: "Sua conta será apagada após o período de carência de 30 dias. Você foi desconectado em todos os lugares. Se não foi você, fale com sua academia imediatamente.",
+    body: "Os dados da sua conta serão apagados em até 30 dias. Você foi desconectado em todos os lugares. Se não foi você, fale com sua academia imediatamente.",
+  },
+  account_deletion_confirm: {
+    subject: "Confirme que você quer excluir sua conta Academorix",
+    eyebrow: "Privacidade",
+    body: "Alguém pediu em academorix.com a exclusão da conta Academorix que usa este endereço de e-mail. Se foi você, abra o link abaixo e confirme. O link funciona por 60 minutos e só uma vez. Depois disso, os dados da sua conta serão apagados em até 30 dias. Se não foi você, ignore este e-mail: nada muda.",
+    cta: "Confirmar a exclusão",
   },
   account_erased: {
     subject: "Sua conta foi apagada",
@@ -2323,7 +2402,13 @@ const de: Table = {
   account_deletion_requested: {
     subject: "Wir haben Ihre Anfrage zur Kontolöschung erhalten",
     eyebrow: "Datenschutz",
-    body: "Ihr Konto wird nach der Kulanzfrist von 30 Tagen gelöscht. Sie wurden überall abgemeldet. Falls Sie das nicht waren, wenden Sie sich sofort an Ihre Akademie.",
+    body: "Ihre Kontodaten werden innerhalb von 30 Tagen gelöscht. Sie wurden überall abgemeldet. Falls Sie das nicht waren, wenden Sie sich sofort an Ihre Akademie.",
+  },
+  account_deletion_confirm: {
+    subject: "Bestätigen Sie, dass Sie Ihr Academorix-Konto löschen möchten",
+    eyebrow: "Datenschutz",
+    body: "Jemand hat auf academorix.com beantragt, das Academorix-Konto mit dieser E-Mail-Adresse zu löschen. Wenn Sie das waren, öffnen Sie den Link unten und bestätigen Sie. Der Link gilt 60 Minuten und nur einmal. Danach werden Ihre Kontodaten innerhalb von 30 Tagen gelöscht. Wenn Sie das nicht waren, ignorieren Sie diese E-Mail: Es ändert sich nichts.",
+    cta: "Löschen bestätigen",
   },
   account_erased: {
     subject: "Ihr Konto wurde gelöscht",
@@ -2492,7 +2577,13 @@ const tr: Table = {
   account_deletion_requested: {
     subject: "Hesabınızı silme talebinizi aldık",
     eyebrow: "Gizlilik",
-    body: "Hesabınız 30 günlük ek sürenin ardından silinecek. Tüm cihazlarda oturumunuz kapatıldı. Bu siz değilseniz hemen akademinizle iletişime geçin.",
+    body: "Hesap verileriniz 30 gün içinde silinecek. Tüm cihazlarda oturumunuz kapatıldı. Bu siz değilseniz hemen akademinizle iletişime geçin.",
+  },
+  account_deletion_confirm: {
+    subject: "Academorix hesabınızı silmek istediğinizi onaylayın",
+    eyebrow: "Gizlilik",
+    body: "Birisi academorix.com üzerinden bu e-posta adresini kullanan Academorix hesabının silinmesini istedi. Bu sizseniz aşağıdaki bağlantıyı açın ve onaylayın. Bağlantı 60 dakika boyunca ve yalnızca bir kez çalışır. Ardından hesap verileriniz 30 gün içinde silinir. Bu siz değilseniz bu e-postayı yok sayın: hiçbir şey değişmez.",
+    cta: "Silmeyi onayla",
   },
   account_erased: {
     subject: "Hesabınız silindi",

@@ -92,6 +92,19 @@ export interface EffectiveConsentWire {
   by: string | null;
   at: string | null;
   byName: string | null;
+  /**
+   * ACA-2584 (CTO ruling, FIG-88): who stands behind the Consent Centre's answer. person (the
+   * guardian's own) | paper ("Paper form on file", attested by staff) | paper_legacy (recorded by
+   * staff before the ruling, no form attached; waiting for the guardian). Absent: no decision.
+   */
+  basis?: "person" | "paper" | "paper_legacy";
+  /**
+   * R4: a migrated tick nobody's name was recorded with: "Recorded by the academy, not
+   * confirmed", never counted in coverage.
+   */
+  unattributed?: boolean;
+  /** R2: a paper form received after a guardian's own no, waiting for the guardian to confirm. */
+  pendingPaper?: boolean;
 }
 
 export type ConsentSummaryWire = Record<string, EffectiveConsentWire>;
@@ -773,7 +786,10 @@ export interface AdminHouseholdChildWire {
   teams: string;
   status: string;
   balance: MoneyWire | null;
+  /** Given by the guardian themself, in force (ACA-2584). */
   consents: { photo: boolean; medical: boolean; transport: boolean };
+  /** given | paper | paper_legacy | not_given, per consent (ACA-2584). */
+  consentStanding: { photo: string; medical: string; transport: string };
 }
 
 export interface AdminHouseholdRowWire {
@@ -786,7 +802,8 @@ export interface AdminHouseholdRowWire {
   branches: string[];
   branchScopeIds: string[];
   contactPreference: CommunicationWire | null;
-  consents: { status: string; granted: number; total: number };
+  /** ACA-2584: `granted` is the guardian's own yes only; paper and legacy paper apart. */
+  consents: { status: string; granted: number; paper: number; paperLegacy: number; total: number };
 }
 
 export interface AdminHouseholdPageWire {
@@ -841,10 +858,27 @@ export interface TrialCandidateViewWire {
 
 export interface TrialVideoConsentWire {
   granted: boolean;
-  /** guardian | trialist */
+  /**
+   * guardian | trialist | paper_form. ACA-2584 (CTO ruling, FIG-88): staff never record the
+   * family's consent; `paper_form` is a signed paper form staff put on file ("Paper form on
+   * file"), which the guardian may confirm or withdraw in the family app.
+   */
   givenBy: string;
   recordedAt: string;
   valid: boolean;
+  /**
+   * R2 (ACA-2584): a paper form received after the guardian's own no: "received, waiting for the
+   * guardian to confirm". Video stays off until the guardian confirms it in the family app.
+   */
+  pending?: boolean;
+  /** The paper form behind a `paper_form` consent: a scan is attached, its form version; legacy. */
+  paperForm?: {
+    hasFile: boolean;
+    formTemplateId: string | null;
+    formVersion: number | null;
+    attestedAt: string;
+    legacy: boolean;
+  } | null;
 }
 
 export interface TrialBoardWire {

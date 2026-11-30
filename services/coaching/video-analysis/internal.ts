@@ -2,7 +2,7 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 import { FAMILY_CONSENT_KIND } from "@academorix/domain";
 import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
-import { error as logError } from "encore.dev/log";
+import { error as logError, info as logInfo } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { development, files } from "~encore/clients";
 
@@ -131,15 +131,23 @@ async function knownTenants(): Promise<string[]> {
  * Purge every raw match video past its retention date (30 days after upload), and every upload
  * that was started but never completed (the match still has no stored video) once its parts are
  * 30 days old: an abandoned upload is raw video of children too.
+ *
+ * The run logs counts only (CTO 26 Nov, ACA-898): how many tenants it walked, videos it purged and
+ * removed events it deleted. Never an event's kind or time, a match, a track or a name.
  */
-export async function runRetention(now: Date = new Date()): Promise<{ purged: number }> {
+export async function runRetention(
+  now: Date = new Date(),
+): Promise<{ purged: number; eventsPurged: number }> {
   let purged = 0;
+  let eventsPurged = 0;
+  let tenants = 0;
   const abandonedBefore = new Date(now.getTime() - RAW_RETENTION_MS).toISOString();
   for (const tenantId of await knownTenants())
     try {
+      tenants++;
       // A removed event can be brought back for 30 days; then it goes for good. First, so a
       // storage failure further down never delays this promise.
-      await inTenant(tenantId, (em) =>
+      eventsPurged += await inTenant(tenantId, (em) =>
         em.nativeDelete(VideoEventRow, {
           removedAt: { $lt: new Date(now.getTime() - 30 * 86_400_000) },
         }),
@@ -202,12 +210,17 @@ export async function runRetention(now: Date = new Date()): Promise<{ purged: nu
         error: e instanceof Error ? e.message : "unknown",
       });
     }
-  return { purged };
+  logInfo("video retention run", {
+    tenants,
+    videosPurged: purged,
+    removedEventsPurged: eventsPurged,
+  });
+  return { purged, eventsPurged };
 }
 
 export const retentionDaily = api(
   { expose: false, method: "POST", path: "/internal/video/retention/daily" },
-  async (): Promise<{ purged: number }> => runRetention(),
+  async (): Promise<{ purged: number; eventsPurged: number }> => runRetention(),
 );
 
 export const _videoRetention = new CronJob("video-raw-retention", {

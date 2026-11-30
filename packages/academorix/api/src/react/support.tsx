@@ -1,8 +1,10 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { withIdempotencyKey } from "../endpoint-registry";
 import { newIdempotencyKey } from "../idempotency";
 import type {
   CountryReviewAction,
+  OperatorActionOrigin,
   OperatorChangeQuery,
   SupportApi,
   SupportTicketInput,
@@ -35,6 +37,7 @@ export const supportKeys = {
   operatorGrants: ["support", "operator", "grants"] as const,
   operatorTenant: (id: string) => ["support", "operator", "tenant", id] as const,
   operatorTenantPayments: (id: string) => ["support", "operator", "tenant-payments", id] as const,
+  operatorTenantAddOns: (id: string) => ["support", "operator", "tenant-add-ons", id] as const,
   operatorLeads: ["support", "operator", "leads"] as const,
   operatorFlags: ["support", "operator", "flags"] as const,
   operatorAnnouncement: ["support", "operator", "announcement"] as const,
@@ -251,7 +254,7 @@ export const useSupportChatIdentity = (opts: { enabled?: boolean } = {}) => {
 /** The operator trail's list (`useOperatorTrail`, ops-console.tsx): its key starts with this. */
 const OPS_TRAIL = ["opsTrail"] as const;
 
-export type OpsWrite = "tenantAction" | "suspend" | "globalFlag" | "announcement";
+export type OpsWrite = "tenantAction" | "suspend" | "globalFlag" | "announcement" | "addOn";
 
 /**
  * What an ops write makes stale (the hooks below refetch exactly these). Every one of them lands
@@ -273,6 +276,13 @@ export function opsWriteRefreshes(write: OpsWrite, tenantId = ""): readonly (rea
       ];
     case "suspend":
       return [supportKeys.operatorTenants, supportKeys.operatorTenant(tenantId), ...history];
+    // ACA-2501: an add-on granted or ended from Ops: the academy's add-ons and its page (trail).
+    case "addOn":
+      return [
+        supportKeys.operatorTenantAddOns(tenantId),
+        supportKeys.operatorTenant(tenantId),
+        ...history,
+      ];
     case "globalFlag":
       return [supportKeys.operatorFlags, ...history];
     case "announcement":
@@ -346,7 +356,16 @@ export const useSetAcademySuspended = () => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ suspend, ...i }: { id: string; suspend: boolean; reason: string }) => {
+    mutationFn: ({
+      suspend,
+      ...i
+    }: {
+      id: string;
+      suspend: boolean;
+      reason: string;
+      /** ACA-2446: confirmed on an Ops assistant card. */
+      origin?: OperatorActionOrigin;
+    }) => {
       const input = { ...i, idempotencyKey: newIdempotencyKey() };
       return suspend ? api.suspendAcademy(input) : api.reinstateAcademy(input);
     },
@@ -388,6 +407,47 @@ export const useOperatorTenantPayments = (id: string | null, opts: { enabled?: b
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     refetchOnMount: false,
+  });
+};
+
+/** One academy's add-ons on its Ops page (ACA-2501): running state and what Ops may do. */
+export const useOperatorTenantAddOns = (id: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorTenantAddOns(id ?? ""),
+    queryFn: () => api.operatorTenantAddOns(id ?? ""),
+    enabled: !!id,
+    staleTime: 0,
+  });
+};
+
+/**
+ * Grant or end an academy's add-on from Ops (ACA-2501): a fresh idempotency key per intent, then
+ * the academy's add-ons, its page and the trail refetch. The server checks the roster's `billing`
+ * capability and the second factor on every call.
+ */
+export type OperatorAddOnAction =
+  | { kind: "grant"; id: string; addOn: string; reason: string; source: "operator" | "contract" }
+  | { kind: "end"; id: string; addOn: string; reason: string; at: string | null };
+
+export const useOperatorAddOnAction = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    // The answer carries the intent's kind, so a screen reads `changed` or `ended` without a guess.
+    mutationFn: async (a: OperatorAddOnAction) => {
+      if (a.kind === "grant") {
+        const r = await api.grantAcademyAddOn(
+          withIdempotencyKey({ id: a.id, addOn: a.addOn, reason: a.reason, source: a.source }),
+        );
+        return { kind: "grant" as const, ...r };
+      }
+      const r = await api.endAcademyAddOn(
+        withIdempotencyKey({ id: a.id, addOn: a.addOn, reason: a.reason, at: a.at }),
+      );
+      return { kind: "end" as const, ...r };
+    },
+    onSuccess: (_r, a) => refresh(qc, opsWriteRefreshes("addOn", a.id)),
   });
 };
 
@@ -444,10 +504,13 @@ export const useOperatorHealth = () => {
  * flag, note): a fresh idempotency key per intent, then the academy page and lists refetch.
  */
 export type OperatorTenantAction =
-  | { kind: "trial"; id: string; reason: string; days: number }
-  | { kind: "plan"; id: string; reason: string; plan: string }
+  /** ACA-2446: `origin: "assistant"` when confirmed on an Ops assistant card (trial, plan, note). */
+  | { kind: "trial"; id: string; reason: string; days: number; origin?: OperatorActionOrigin }
+  | { kind: "plan"; id: string; reason: string; plan: string; origin?: OperatorActionOrigin }
   /** L13: set (a catalogue key) or clear (null) the founding offer before the first checkout. */
   | { kind: "foundingOffer"; id: string; reason: string; offer: string | null }
+  /** ACA-2492: excuse the academy from the add-on stacking comparison for 1–365 days, or clear (null). */
+  | { kind: "stackingException"; id: string; reason: string; days: number | null }
   | { kind: "credit"; id: string; reason: string; amountMinor: number }
   /** ACA-2135: a percentage off the subscription for some months (a Stripe coupon). */
   | { kind: "coupon"; id: string; reason: string; percentOff: number; months: number }
@@ -462,7 +525,7 @@ export type OperatorTenantAction =
     }
   /** ACA-2583: the modules added to the academy's business type (the whole list). */
   | { kind: "typeModules"; id: string; reason: string; modules: readonly string[] }
-  | { kind: "note"; id: string; body: string };
+  | { kind: "note"; id: string; body: string; origin?: OperatorActionOrigin };
 
 export const useOperatorTenantAction = () => {
   const api = useApi();
@@ -477,6 +540,7 @@ export const useOperatorTenantAction = () => {
             id: a.id,
             reason: a.reason,
             days: a.days,
+            ...(a.origin ? { origin: a.origin } : {}),
           });
         case "foundingOffer":
           return api.setAcademyFoundingOffer({
@@ -485,12 +549,20 @@ export const useOperatorTenantAction = () => {
             reason: a.reason,
             offer: a.offer,
           });
+        case "stackingException":
+          return api.setAcademyStackingException({
+            idempotencyKey,
+            id: a.id,
+            reason: a.reason,
+            days: a.days,
+          });
         case "plan":
           return api.changeAcademyPlan({
             idempotencyKey,
             id: a.id,
             reason: a.reason,
             plan: a.plan,
+            ...(a.origin ? { origin: a.origin } : {}),
           });
         case "credit":
           return api.applyAcademyCredit({
@@ -532,7 +604,12 @@ export const useOperatorTenantAction = () => {
             modules: a.modules,
           });
         case "note":
-          return api.addOperatorNote({ idempotencyKey, id: a.id, body: a.body });
+          return api.addOperatorNote({
+            idempotencyKey,
+            id: a.id,
+            body: a.body,
+            ...(a.origin ? { origin: a.origin } : {}),
+          });
       }
     },
     onSuccess: (_r, a) => refresh(qc, opsWriteRefreshes("tenantAction", a.id)),
@@ -567,8 +644,13 @@ export const useSetGlobalFlag = () => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (i: { key: string; value: boolean | number | string | null; reason: string }) =>
-      api.setGlobalFlag({ ...i, idempotencyKey: newIdempotencyKey() }),
+    mutationFn: (i: {
+      key: string;
+      value: boolean | number | string | null;
+      reason: string;
+      /** An attestation flag switched on (ACA-2587): the statement version confirmed. */
+      attestedVersion?: string;
+    }) => api.setGlobalFlag(withIdempotencyKey(i)),
     onSuccess: () => refresh(qc, opsWriteRefreshes("globalFlag")),
   });
 };

@@ -43,9 +43,27 @@ export interface AdminHouseholdChild {
   status: AthleteStatus;
   /** What is still owed on the child's payable invoices; null when nothing. */
   balance: Money | null;
-  /** Effective consents (every guardian's latest decision, as on the athlete page). */
+  /**
+   * Given by the guardian themself and in force (ACA-2584): a paper form on file or a migrated
+   * staff-recorded yes is never `true` here (see `consentStanding`).
+   */
   consents: Readonly<Record<ConsentKind, boolean>>;
+  /**
+   * Who stands behind each consent in force (ACA-2584, as the safety coverage report counts it):
+   * `given` by the guardian, `paper` (a signed paper form on file), `paper_legacy` (recorded by
+   * staff before paper forms were kept, no form attached), `unconfirmed` (R4: a migrated tick
+   * nobody's name was recorded with, "Recorded by the academy, not confirmed", never counted), or
+   * `not_given`.
+   */
+  consentStanding: Readonly<Record<ConsentKind, HouseholdConsentStanding>>;
 }
+
+export type HouseholdConsentStanding =
+  | "given"
+  | "paper"
+  | "paper_legacy"
+  | "unconfirmed"
+  | "not_given";
 
 export type HouseholdConsentStatus = "complete" | "partial" | "none";
 
@@ -65,8 +83,18 @@ export interface AdminHouseholdRow {
   branchScopeIds: readonly Id<"scope">[];
   /** The primary guardian's contact preference. */
   contactPreference: CommunicationPrefs | null;
-  /** Consents across the children (photo / medical / transport each). */
-  consents: { status: HouseholdConsentStatus; granted: number; total: number };
+  /**
+   * Consents across the children (photo / medical / transport each). ACA-2584: `granted` counts
+   * only the guardian's own yes; `paper` and `paperLegacy` are counted apart and never added to
+   * it, so `complete` means every consent was given by a guardian (paper still waits for them).
+   */
+  consents: {
+    status: HouseholdConsentStatus;
+    granted: number;
+    paper: number;
+    paperLegacy: number;
+    total: number;
+  };
 }
 
 export interface AdminHouseholdQuery {
@@ -75,7 +103,7 @@ export interface AdminHouseholdQuery {
   branchScopeId?: Id<"scope">;
   /** Only households that owe something. */
   owing?: boolean;
-  /** Only households whose consents are not complete. */
+  /** Only households whose consents are not all given by a guardian (paper on file still counts as missing). */
   missingConsents?: boolean;
   /** Opaque cursor from the previous page. */
   cursor?: string;

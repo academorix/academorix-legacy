@@ -19,6 +19,8 @@ import { docMetadata } from "@/lib/marketing/seo";
 import { SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/marketing/site";
 import { PRODUCT_PREFIX, productAreas } from "@/lib/marketing/content/product-areas";
 import { noticeKind } from "@/lib/marketing/translation-notice";
+import { isPinnedDoc } from "@/lib/marketing/content/legal-pin";
+import { legalLangAttrs } from "@/lib/marketing/content/legal-text";
 
 import { DocPage } from "./doc-page";
 import { JsonLd } from "./util/json-ld";
@@ -27,14 +29,23 @@ import { JsonLd } from "./util/json-ld";
  * A document in a locale. A pending translation shows a notice (`noticeKind`): an approved legal
  * document not final in the locale "Translation pending. The English version prevails.", any other
  * legal document "Pending legal review", otherwise "Translation pending". The privacy policy ends
- * with the platform's Privacy Lead contact once an operator set one (ACA-2014).
+ * with the platform's Privacy Lead contact once an operator set one (ACA-2014). A pinned legal page in
+ * a language with no native review recorded is the approved English text (`dictionaryFor`): it is
+ * marked `lang="en"` and `dir="ltr"`, so a right-to-left page reads it in order (ACA-2837).
  */
 export function LocalizedDocPage({ doc, locale }: { doc: AnyDoc; locale: Locale }) {
   const notice = locale !== DEFAULT_LOCALE && doc.translationPending;
+  const legal = isPinnedDoc(doc) ? legalLangAttrs(locale) : {};
   return (
     <>
       {notice ? <TranslationNotice kind={noticeKind(doc)} locale={locale} /> : null}
-      <DocPage doc={doc} locale={locale} />
+      {legal.lang ? (
+        <div className="contents" {...legal}>
+          <DocPage doc={doc} locale={locale} />
+        </div>
+      ) : (
+        <DocPage doc={doc} locale={locale} />
+      )}
       {doc._type === "legal" && doc.slug === "privacy" ? <PrivacyLeadContact /> : null}
       <DocPageLd doc={doc} locale={locale} />
       {doc._type === "page" ? null : <DocBreadcrumbLd doc={doc} locale={locale} />}

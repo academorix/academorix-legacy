@@ -36,7 +36,12 @@ const KEYS = [
 type Key = (typeof KEYS)[number];
 
 const OLD_VERSION = "2026-11-23.1";
-const NEW_VERSION = "2026-11-30.1";
+/**
+ * 2026-11-30.1 was r7 on development; the 22d integration (ACA-2630) carries r7 and the ACA-2499
+ * match video passage together, one more bump the same day: a yes to either earlier text asks again.
+ */
+const R7_VERSION = "2026-11-30.1";
+const NEW_VERSION = "2026-11-30.2";
 
 /** The guardian's text in code at 2026-11-23.1 (ACA-2125 wording), verbatim: the baseline. */
 const OLD_GUARDIAN: Record<Lang, string> = {
@@ -65,6 +70,18 @@ const SWITCH_CLAUSE: Record<Lang, string> = {
 };
 
 const LANGS: readonly Lang[] = ["en", "ar", "ru"];
+/**
+ * The catalogues that carry the consent texts. Russian has no native review recorded, so it carries
+ * no consent text and its readers get the approved English (CTO ruling 29 Nov, i18n `legalTexts`;
+ * services/care/safety/consent-text.test.ts): the r7 Russian words stay below as the record.
+ */
+const CARRYING: readonly Lang[] = ["en", "ar"];
+/** The ACA-2499 match video passage follows the r7 text, in each carrying catalogue. */
+const MATCH_PASSAGE_MARK: Record<Lang, string> = {
+  en: " If your academy turns it on, Academorix AI can also answer",
+  ar: "«تحليل الفيديو»",
+  ru: "",
+};
 const CATALOGUES: Record<Lang, Record<string, unknown>> = { en, ar, ru };
 const text = (lang: Lang, key: Key): string => String(CATALOGUES[lang][key]);
 
@@ -123,12 +140,15 @@ describe("the AI consent text version is bumped once (ACA-2872 r7)", () => {
     expect(consentTextVersion("ai")).toBe(NEW_VERSION);
   });
 
-  it("moves one bump after 2026-11-23.1: a later date, the first version of that day", () => {
+  it("moves after 2026-11-23.1: a later date, the version after r7's of that day (ACA-2630)", () => {
     const [oldDate = ""] = OLD_VERSION.split(".");
     const [newDate = "", n] = AI_CONSENT_TEXT_VERSION.split(".");
+    const [r7Date = "", r7n = ""] = R7_VERSION.split(".");
     expect(newDate > oldDate).toBe(true);
-    expect(n).toBe("1");
+    expect(newDate).toBe(r7Date);
+    expect(Number(n)).toBe(Number(r7n) + 1);
     expect(AI_CONSENT_TEXT_VERSION).not.toBe(OLD_VERSION);
+    expect(consentGrantCurrent("ai", { granted: true, textVersion: R7_VERSION })).toBe(false);
   });
 
   it("does not move the academy notice version again (r6 moved it to 2026-11-30.1)", () => {
@@ -150,13 +170,14 @@ describe("the AI consent text version is bumped once (ACA-2872 r7)", () => {
     const line = src.split("\n").find((l) => l.startsWith("export const AI_CONSENT_TEXT_VERSION"));
     expect(line).toBeDefined();
     expect(src).toContain("2026-11-30.1 (ACA-2872 r7)");
+    expect(src).toContain("2026-11-30.2 (ACA-2630");
     expect(src).toContain("2026-11-23.1 (ACA-2125");
     expect(src).toContain("2026-11-13.1 (docs/policies/ai-consent-texts.md A9)");
   });
 });
 
 describe("the consent descriptions carry no conditional clause (ACA-2872 r7)", () => {
-  for (const lang of LANGS)
+  for (const lang of CARRYING)
     for (const key of KEYS)
       it(`${lang} ${key}: no model name, no 'switches to it' clause`, () => {
         for (const re of STALE[lang]) expect(text(lang, key), String(re)).not.toMatch(re);
@@ -180,21 +201,29 @@ describe("the consent descriptions carry no conditional clause (ACA-2872 r7)", (
 describe("every processor, place, hosting and no-training statement is word for word (ACA-2872 r7)", () => {
   for (const lang of LANGS)
     for (const key of KEYS)
-      it(`${lang} ${key}: each protected statement is in the old text and in the new one`, () => {
-        for (const part of PROTECTED[lang]) {
+      it(`${lang} ${key}: each protected statement is in the old text, and in the new one where carried`, () => {
+        for (const part of PROTECTED[lang])
           expect(OLD[key][lang], `old ${lang} ${key}: ${part}`).toContain(part);
+        for (const part of CARRYING.includes(lang) ? PROTECTED[lang] : [])
           expect(text(lang, key), `new ${lang} ${key}: ${part}`).toContain(part);
-        }
       });
 
-  for (const lang of LANGS)
+  for (const lang of CARRYING)
     for (const key of KEYS)
-      it(`${lang} ${key}: the new text is the old text with the one clause removed, nothing else`, () => {
+      it(`${lang} ${key}: the old text with the one clause removed, then the ACA-2499 match video passage`, () => {
         const old = OLD[key][lang];
         const clause = SWITCH_CLAUSE[lang];
         expect(old.split(clause), `${lang} ${key}: the clause appears once`).toHaveLength(2);
-        expect(text(lang, key)).toBe(old.replace(clause, ""));
+        const r7 = old.replace(clause, "");
+        expect(text(lang, key).startsWith(r7), `${lang} ${key}: starts with the r7 text`).toBe(
+          true,
+        );
+        expect(text(lang, key).slice(r7.length)).toContain(MATCH_PASSAGE_MARK[lang]);
       });
+
+  it("the Russian clause r7 dropped is still pinned against the old Russian words", () => {
+    for (const key of KEYS) expect(OLD[key].ru.split(SWITCH_CLAUSE.ru)).toHaveLength(2);
+  });
 
   it("the domain guardian text is the catalogue's guardian text, word for word", () => {
     expect(CONSENT_CENTER_LABELS.ai.description).toBe(text("en", KEYS[0]));
@@ -219,11 +248,12 @@ describe("only the locales that carried the keys carry them still (ACA-2872 r7)"
       .sort();
 
   for (const key of KEYS)
-    it(`${key}: en, ar and ru carry the new text; the twelve newer languages fall back to English`, () => {
+    it(`${key}: en and ar carry the new text; ru and the twelve newer languages fall back to English`, () => {
       // ACA-2125 (data-hosting-claims.test.ts): a translation of a text that says where data is
-      // hosted waits for a native reader, so a newer catalogue must not hold old or new words.
-      expect(carrying(key)).toEqual(["ar", "en", "ru"]);
-      for (const lang of LANGS) expect(text(lang, key).length, lang).toBeGreaterThan(150);
+      // hosted waits for a native reader, so a newer catalogue must not hold old or new words. ru
+      // has no native review recorded (CTO ruling 29 Nov), so it falls back as well (ACA-2630).
+      expect(carrying(key)).toEqual(["ar", "en"]);
+      for (const lang of CARRYING) expect(text(lang, key).length, lang).toBeGreaterThan(150);
     });
 
   it("the fallback list still names both keys, so the coverage check expects them absent", () => {

@@ -133,6 +133,64 @@ export namespace commerce {
         role: string
     }
 
+    export interface AttachAthleteRequest {
+        athleteId: string
+        /**
+         * `percent`: a whole percent 1 to 100; `fixed_minor`: an integer in minor units.
+         */
+        splitKind: "percent" | "fixed_minor"
+
+        splitValue: number
+        /**
+         * First day the share applies, `YYYY-MM-DD`.
+         */
+        validFrom: string
+
+        /**
+         * Last day (inclusive); absent or null: open ended.
+         */
+        validTo?: string | null
+
+        idempotencyKey: string
+    }
+
+    /**
+     * An athlete on a school billing account with the school's share (ACA-783).
+     */
+    export interface BillingAccountAthleteWire {
+        athleteId: string
+        /**
+         * `percent` (a whole percent, 1 to 100) or `fixed_minor` (an integer in minor units).
+         */
+        splitKind: "percent" | "fixed_minor"
+
+        splitValue: number
+        validFrom: string
+        validTo: string | null
+    }
+
+    /**
+     * A school billing account as finance staff see it (ACA-783). The contact is a person at the
+     * school, not a user: personal data, shown to `finance.manage` staff only.
+     */
+    export interface BillingAccountWire {
+        id: string
+        kind: "school"
+        legalName: string
+        taxNumber: string | null
+        contactName: string | null
+        contactEmail: string | null
+        termsDays: number
+        currency: string
+        status: "active" | "archived"
+        address: SchoolAddressWire | null
+        version: number
+        athleteCount: number
+        purchaseOrderCount: number
+        createdAt: string
+        updatedAt: string
+    }
+
     export interface BookingPolicy {
         /**
          * `booking.cancelWindowHours`: cancel at least this long before the start to get units back.
@@ -588,6 +646,15 @@ export namespace commerce {
         blocker: string | null
     }
 
+    export interface DetachAthleteRequest {
+        /**
+         * Only the share that starts on this day; absent: every share of the athlete on the account.
+         */
+        validFrom?: string | null
+
+        idempotencyKey: string
+    }
+
     /**
      * A promotion's session scope: lists empty / ages null = any session.
      */
@@ -1036,6 +1103,26 @@ export namespace commerce {
 
         reason: string
         note: string
+        idempotencyKey: string
+    }
+
+    export interface IssueSchoolInvoiceRequest {
+        /**
+         * The branch that issues it (its invoicing entity, VAT and numbering).
+         */
+        scopeId: string
+
+        lines: SchoolInvoiceLineInput[]
+        /**
+         * One of the account's open purchase orders to draw down; absent: none.
+         */
+        purchaseOrderId?: string | null
+
+        /**
+         * A note printed on the invoice, at most 1000 characters.
+         */
+        notes?: string | null
+
         idempotencyKey: string
     }
 
@@ -1730,6 +1817,25 @@ export namespace commerce {
         active: boolean
     }
 
+    /**
+     * A purchase order under an account. `capMinor` (VAT included) is a hard cap; `drawnMinor` is the
+     * total of its invoices that are not void, `remainingMinor` what is left (null: no limit).
+     */
+    export interface PurchaseOrderWire {
+        id: string
+        accountId: string
+        number: string
+        capMinor: number | null
+        drawnMinor: number
+        remainingMinor: number | null
+        validFrom: string
+        validTo: string | null
+        status: "open" | "closed"
+        version: number
+        createdAt: string
+        updatedAt: string
+    }
+
     export interface QuoteRequest {
         invoiceId?: string
         orderId?: string
@@ -1943,6 +2049,86 @@ export namespace commerce {
         reason: string
     }
 
+    export interface SaveBillingAccountRequest {
+        /**
+         * Absent: create.
+         */
+        id?: string
+
+        /**
+         * Only `school` for now; a company or sponsor is a later migration.
+         */
+        kind?: "school"
+
+        legalName: string
+        taxNumber?: string | null
+        /**
+         * A person at the school, not a user: personal data.
+         */
+        contactName?: string | null
+
+        contactEmail?: string | null
+        /**
+         * Payment terms in days, 0 to 120; absent: 30 on create, unchanged on update.
+         */
+        termsDays?: number
+
+        /**
+         * Three capital letters; fixed once a fixed share or a capped purchase order exists.
+         */
+        currency: string
+
+        /**
+         * Absent: active on create, unchanged on update. `archived` stops new athletes and orders.
+         */
+        status?: "active" | "archived"
+
+        /**
+         * The school's postal address for its invoices (a ZATCA standard invoice needs it): every part,
+         * or null to clear. Absent: none on create, unchanged on update.
+         */
+        address?: SchoolAddress | null
+
+        /**
+         * An update's expected version (a stale screen answers `aborted`).
+         */
+        version?: number
+
+        idempotencyKey: string
+    }
+
+    export interface SavePurchaseOrderRequest {
+        /**
+         * Absent: create.
+         */
+        purchaseOrderId?: string
+
+        /**
+         * The school's own number; unique on the account.
+         */
+        number: string
+
+        /**
+         * The limit in minor units (an integer, 0 or more, VAT included), or null for none. A hard cap:
+         * a school invoice that would draw past it is refused, and it cannot fall below what is drawn.
+         */
+        capMinor?: number | null
+
+        validFrom: string
+        validTo?: string | null
+        /**
+         * Absent: open on create, unchanged on update.
+         */
+        status?: "open" | "closed"
+
+        /**
+         * An update's expected version (a stale screen answers `aborted`).
+         */
+        version?: number
+
+        idempotencyKey: string
+    }
+
     export interface SavedPaymentMethodWire {
         id: string
         brand: string
@@ -1954,6 +2140,134 @@ export namespace commerce {
         providerRef: string
         autopay: boolean
         addedAt: string
+    }
+
+    /**
+     * A school's postal address on its invoices (all parts, or no address at all).
+     */
+    export interface SchoolAddress {
+        street: string
+        buildingNumber: string
+        district: string
+        city: string
+        postalCode: string
+        /**
+         * ISO 3166-1 alpha-2, capitals.
+         */
+        country: string
+
+        additionalNumber?: string
+    }
+
+    /**
+     * A school's postal address on its invoices (every part present).
+     */
+    export interface SchoolAddressWire {
+        street: string
+        buildingNumber: string
+        district: string
+        city: string
+        postalCode: string
+        /**
+         * ISO 3166-1 alpha-2.
+         */
+        country: string
+
+        additionalNumber?: string
+    }
+
+    export interface SchoolInvoiceLineInput {
+        /**
+         * What is charged, at most 200 characters.
+         */
+        description: string
+
+        /**
+         * A whole number from 1 to 1000.
+         */
+        quantity: number
+
+        /**
+         * The unit price BEFORE VAT, integer minor units above zero.
+         */
+        unitMinor: number
+    }
+
+    /**
+     * One school invoice on an account's record (ACA-783): an ordinary invoice billed to the school.
+     */
+    export interface SchoolInvoiceWire {
+        invoiceId: string
+        number: string
+        /**
+         * `direct`: lines typed for the school; `split`: the school's shares of a split charge.
+         */
+        kind: "direct" | "split"
+
+        status: string
+        issuedOn: string
+        dueOn: string
+        total: Money
+        amountDue: Money
+        purchaseOrderId: string | null
+        purchaseOrderNumber: string | null
+        /**
+         * Athletes covered by a split invoice (0 for a direct one).
+         */
+        athleteCount: number
+    }
+
+    /**
+     * One athlete's part of a split charge, as quoted or issued (integer minor units, before VAT).
+     */
+    export interface SchoolSplitAthleteWire {
+        athleteId: string
+        athleteName: string
+        charge: Money
+        shares: {
+            accountId: string
+            accountName: string
+            splitKind: "percent" | "fixed_minor"
+            splitValue: number
+            share: Money
+        }[]
+        family: Money
+        /**
+         * Whether a payer is known for the family's part (none needed when it is zero).
+         */
+        payerKnown: boolean
+    }
+
+    /**
+     * `quoteSchoolSplit`: how a charge divides, per athlete and per account (before VAT).
+     */
+    export interface SchoolSplitQuoteWire {
+        athletes: SchoolSplitAthleteWire[]
+        accounts: {
+            accountId: string
+            accountName: string
+            athleteCount: number
+            total: Money
+        }[]
+        family: Money
+    }
+
+    /**
+     * `issueSchoolSplitCharge`: the invoices it issued.
+     */
+    export interface SchoolSplitResultWire {
+        schoolInvoices: {
+            accountId: string
+            invoiceId: string
+            number: string
+            total: Money
+        }[]
+        familyInvoices: {
+            athleteId: string
+            invoiceId: string
+            number: string
+            total: Money
+        }[]
     }
 
     export interface SeedCommerceResult {
@@ -2010,6 +2324,79 @@ export namespace commerce {
         productIds: string[]
         createdAt: string
         updatedAt: string
+    }
+
+    export interface SplitAthleteInput {
+        athleteId: string
+        /**
+         * Who pays the family's part; absent: the athlete's membership payer, else the registered one.
+         */
+        payerUserId?: string | null
+    }
+
+    export interface SplitChargeInput {
+        /**
+         * What is charged (a term fee, a camp), at most 200 characters; on every invoice it makes.
+         */
+        description: string
+
+        /**
+         * The charge per athlete BEFORE VAT, integer minor units above zero.
+         */
+        amountMinor: number
+
+        /**
+         * The currency of the charge; every account and issuing branch must use it.
+         */
+        currency: string
+
+        athletes: SplitAthleteInput[]
+        /**
+         * The day whose shares apply, `YYYY-MM-DD`; absent: today.
+         */
+        onDay?: string | null
+    }
+
+    export interface SplitChargeRequest {
+        /**
+         * The branch that issues the SCHOOL invoices; each family invoice is issued at its athlete's.
+         */
+        scopeId: string
+
+        /**
+         * When the families' invoices fall due, `YYYY-MM-DD` (today or later); absent: the branch default.
+         */
+        familyDueOn?: string | null
+
+        /**
+         * A purchase order to draw down per account (`accountId`, `purchaseOrderId`); absent: none.
+         */
+        purchaseOrders?: {
+            accountId: string
+            purchaseOrderId: string
+        }[]
+
+        idempotencyKey: string
+        /**
+         * What is charged (a term fee, a camp), at most 200 characters; on every invoice it makes.
+         */
+        description: string
+
+        /**
+         * The charge per athlete BEFORE VAT, integer minor units above zero.
+         */
+        amountMinor: number
+
+        /**
+         * The currency of the charge; every account and issuing branch must use it.
+         */
+        currency: string
+
+        athletes: SplitAthleteInput[]
+        /**
+         * The day whose shares apply, `YYYY-MM-DD`; absent: today.
+         */
+        onDay?: string | null
     }
 
     export interface StartAthleteMembershipRequest {
@@ -2388,6 +2775,7 @@ export namespace commerce {
             this.adjustEntitlement = this.adjustEntitlement.bind(this)
             this.adjustWallet = this.adjustWallet.bind(this)
             this.adminAssignees = this.adminAssignees.bind(this)
+            this.adminBillingAccounts = this.adminBillingAccounts.bind(this)
             this.adminCases = this.adminCases.bind(this)
             this.adminDiscounts = this.adminDiscounts.bind(this)
             this.adminDisputes = this.adminDisputes.bind(this)
@@ -2402,6 +2790,7 @@ export namespace commerce {
             this.adminPayers = this.adminPayers.bind(this)
             this.adminPaymentPlans = this.adminPaymentPlans.bind(this)
             this.adminProducts = this.adminProducts.bind(this)
+            this.adminPurchaseOrders = this.adminPurchaseOrders.bind(this)
             this.adminRefunds = this.adminRefunds.bind(this)
             this.adminReturns = this.adminReturns.bind(this)
             this.adminShopCollections = this.adminShopCollections.bind(this)
@@ -2415,6 +2804,8 @@ export namespace commerce {
             this.archivePolicyVersion = this.archivePolicyVersion.bind(this)
             this.archivePriceVersion = this.archivePriceVersion.bind(this)
             this.assignCases = this.assignCases.bind(this)
+            this.attachBillingAccountAthlete = this.attachBillingAccountAthlete.bind(this)
+            this.billingAccountAthletes = this.billingAccountAthletes.bind(this)
             this.buyPack = this.buyPack.bind(this)
             this.cancelPaymentPlans = this.cancelPaymentPlans.bind(this)
             this.chargeDeskCardOnFile = this.chargeDeskCardOnFile.bind(this)
@@ -2442,6 +2833,7 @@ export namespace commerce {
             this.decideRefunds = this.decideRefunds.bind(this)
             this.deferredRevenueSummary = this.deferredRevenueSummary.bind(this)
             this.deskSavedCards = this.deskSavedCards.bind(this)
+            this.detachBillingAccountAthlete = this.detachBillingAccountAthlete.bind(this)
             this.exportTaxDocuments = this.exportTaxDocuments.bind(this)
             this.familyBilling = this.familyBilling.bind(this)
             this.familyInvoice = this.familyInvoice.bind(this)
@@ -2459,6 +2851,8 @@ export namespace commerce {
             this.invoicingSettings = this.invoicingSettings.bind(this)
             this.issueOneOffInvoice = this.issueOneOffInvoice.bind(this)
             this.issueRefund = this.issueRefund.bind(this)
+            this.issueSchoolInvoice = this.issueSchoolInvoice.bind(this)
+            this.issueSchoolSplitCharge = this.issueSchoolSplitCharge.bind(this)
             this.listCreditRules = this.listCreditRules.bind(this)
             this.listEntitlementExceptions = this.listEntitlementExceptions.bind(this)
             this.listEntitlementPlayers = this.listEntitlementPlayers.bind(this)
@@ -2492,6 +2886,7 @@ export namespace commerce {
             this.publishPriceVersion = this.publishPriceVersion.bind(this)
             this.publishShopCollection = this.publishShopCollection.bind(this)
             this.quoteOrder = this.quoteOrder.bind(this)
+            this.quoteSchoolSplit = this.quoteSchoolSplit.bind(this)
             this.recordInvoicePayment = this.recordInvoicePayment.bind(this)
             this.refundAsPaid = this.refundAsPaid.bind(this)
             this.refundRouteAsPaidEndpoint = this.refundRouteAsPaidEndpoint.bind(this)
@@ -2506,8 +2901,11 @@ export namespace commerce {
             this.resolveFinanceAlert = this.resolveFinanceAlert.bind(this)
             this.reverseInvoicePayment = this.reverseInvoicePayment.bind(this)
             this.revokeExtraAuthorization = this.revokeExtraAuthorization.bind(this)
+            this.saveBillingAccount = this.saveBillingAccount.bind(this)
+            this.savePurchaseOrder = this.savePurchaseOrder.bind(this)
             this.saveShopCollection = this.saveShopCollection.bind(this)
             this.savedPaymentMethods = this.savedPaymentMethods.bind(this)
+            this.schoolInvoices = this.schoolInvoices.bind(this)
             this.searchCommerce = this.searchCommerce.bind(this)
             this.seedCommerce = this.seedCommerce.bind(this)
             this.sessionReport = this.sessionReport.bind(this)
@@ -2671,6 +3069,19 @@ export namespace commerce {
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/assignees`)
             return await resp.json() as {
     assignees: AssigneeWire[]
+}
+        }
+
+        /**
+         * `GET /commerce/admin/billing-accounts` — every account with its athlete and order counts.
+         */
+        public async adminBillingAccounts(): Promise<{
+    accounts: BillingAccountWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/billing-accounts`)
+            return await resp.json() as {
+    accounts: BillingAccountWire[]
 }
         }
 
@@ -2926,6 +3337,19 @@ export namespace commerce {
         }
 
         /**
+         * `GET /commerce/admin/billing-accounts/:id/purchase-orders` — an account's purchase orders.
+         */
+        public async adminPurchaseOrders(id: string): Promise<{
+    purchaseOrders: PurchaseOrderWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/purchase-orders`)
+            return await resp.json() as {
+    purchaseOrders: PurchaseOrderWire[]
+}
+        }
+
+        /**
          * `GET /commerce/admin/refunds` — the approval queue (and history).
          */
         public async adminRefunds(params: {
@@ -3175,6 +3599,44 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/cases/assign`, JSON.stringify(body), {headers})
             return await resp.json() as BulkResultWire
+        }
+
+        /**
+         * `POST /commerce/admin/billing-accounts/:id/athletes` — attach an athlete with a share, or change
+         * the share that starts on the same day. The percent shares valid on one day across all of an
+         * athlete's accounts may not exceed 100.
+         */
+        public async attachBillingAccountAthlete(id: string, params: AttachAthleteRequest): Promise<BillingAccountAthleteWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:  params.athleteId,
+                splitKind:  params.splitKind,
+                splitValue: params.splitValue,
+                validFrom:  params.validFrom,
+                validTo:    params.validTo,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/athletes`, JSON.stringify(body), {headers})
+            return await resp.json() as BillingAccountAthleteWire
+        }
+
+        /**
+         * `GET /commerce/admin/billing-accounts/:id/athletes` — the athletes on an account, with shares.
+         */
+        public async billingAccountAthletes(id: string): Promise<{
+    athletes: BillingAccountAthleteWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/athletes`)
+            return await resp.json() as {
+    athletes: BillingAccountAthleteWire[]
+}
         }
 
         /**
@@ -3741,6 +4203,29 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/billing-accounts/:id/athletes/:athleteId/detach` — take an athlete off.
+         */
+        public async detachBillingAccountAthlete(id: string, athleteId: string, params: DetachAthleteRequest): Promise<{
+    detached: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                validFrom: params.validFrom,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/athletes/${encodeURIComponent(athleteId)}/detach`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    detached: number
+}
+        }
+
+        /**
          * `POST /commerce/admin/exports/tax-documents` — `{ from, to }` (inclusive, ≤ 400 days).
          */
         public async exportTaxDocuments(params: {
@@ -4055,6 +4540,58 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/refunds`, JSON.stringify(body), {headers})
             return await resp.json() as RefundOutWire
+        }
+
+        /**
+         * `POST /commerce/admin/billing-accounts/:id/invoices` — issue an invoice to the school: lines
+         * before VAT, due after the account's payment terms, optionally drawing down a purchase order.
+         */
+        public async issueSchoolInvoice(id: string, params: IssueSchoolInvoiceRequest): Promise<SchoolInvoiceWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                lines:           params.lines,
+                notes:           params.notes,
+                purchaseOrderId: params.purchaseOrderId,
+                scopeId:         params.scopeId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/invoices`, JSON.stringify(body), {headers})
+            return await resp.json() as SchoolInvoiceWire
+        }
+
+        /**
+         * `POST /commerce/admin/school-split` — issue a split charge: for every account with a share, ONE
+         * invoice with a line per athlete it pays for (its share, before VAT); for every athlete whose
+         * family still owes a part, a family invoice to their payer. All of it in one transaction: a
+         * purchase order past its limit, a missing payer or a currency that does not match issues nothing.
+         */
+        public async issueSchoolSplitCharge(params: SplitChargeRequest): Promise<SchoolSplitResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                amountMinor:    params.amountMinor,
+                athletes:       params.athletes,
+                currency:       params.currency,
+                description:    params.description,
+                familyDueOn:    params.familyDueOn,
+                onDay:          params.onDay,
+                purchaseOrders: params.purchaseOrders,
+                scopeId:        params.scopeId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/school-split`, JSON.stringify(body), {headers})
+            return await resp.json() as SchoolSplitResultWire
         }
 
         /**
@@ -4777,6 +5314,17 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/school-split/quote` — how a charge would divide on the day: per athlete the
+         * share of each school (percent first, then fixed amounts, capped at what is left) and the family's
+         * part, per account the total. Amounts are before VAT. Reads only; nothing is issued.
+         */
+        public async quoteSchoolSplit(params: SplitChargeInput): Promise<SchoolSplitQuoteWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/school-split/quote`, JSON.stringify(params))
+            return await resp.json() as SchoolSplitQuoteWire
+        }
+
+        /**
          * `POST /commerce/admin/invoices/:id/payments` — record a bank transfer or cash payment
          * (finance.manage or payments.record_desk). Posts Dr bank / cash drawer, Cr receivable.
          */
@@ -5093,6 +5641,60 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/billing-accounts` — create or update one account.
+         */
+        public async saveBillingAccount(params: SaveBillingAccountRequest): Promise<BillingAccountWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                address:      params.address,
+                contactEmail: params.contactEmail,
+                contactName:  params.contactName,
+                currency:     params.currency,
+                id:           params.id,
+                kind:         params.kind,
+                legalName:    params.legalName,
+                status:       params.status,
+                taxNumber:    params.taxNumber,
+                termsDays:    params.termsDays,
+                version:      params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/billing-accounts`, JSON.stringify(body), {headers})
+            return await resp.json() as BillingAccountWire
+        }
+
+        /**
+         * `POST /commerce/admin/billing-accounts/:id/purchase-orders` — create or update a purchase order.
+         */
+        public async savePurchaseOrder(id: string, params: SavePurchaseOrderRequest): Promise<PurchaseOrderWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                capMinor:        params.capMinor,
+                number:          params.number,
+                purchaseOrderId: params.purchaseOrderId,
+                status:          params.status,
+                validFrom:       params.validFrom,
+                validTo:         params.validTo,
+                version:         params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/purchase-orders`, JSON.stringify(body), {headers})
+            return await resp.json() as PurchaseOrderWire
+        }
+
+        /**
          * `POST /commerce/admin/shop/collections` — create or update one collection with its products.
          */
         public async saveShopCollection(params: shop.SaveShopCollectionRequest): Promise<ShopCollectionWire> {
@@ -5127,6 +5729,27 @@ export namespace commerce {
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/payment-methods`)
             return await resp.json() as {
     methods: SavedPaymentMethodWire[]
+}
+        }
+
+        /**
+         * `GET /commerce/admin/billing-accounts/:id/invoices` — an account's invoices, newest first.
+         */
+        public async schoolInvoices(id: string): Promise<{
+    invoices: SchoolInvoiceWire[]
+    outstanding: {
+        amountMinor: number
+        currency: string
+    }
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/invoices`)
+            return await resp.json() as {
+    invoices: SchoolInvoiceWire[]
+    outstanding: {
+        amountMinor: number
+        currency: string
+    }
 }
         }
 

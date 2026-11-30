@@ -37,6 +37,8 @@ export const SERVICE_CLIENTS = {
     reports: () => import("./reports").then((m) => m.reports.ServiceClient),
     commerce: () => import("./commerce").then((m) => m.commerce.ServiceClient),
     finance: () => import("./finance").then((m) => m.finance.ServiceClient),
+    handshake: () => import("./handshake").then((m) => m.handshake.ServiceClient),
+    oversight: () => import("./oversight").then((m) => m.oversight.ServiceClient),
     activity: () => import("./activity").then((m) => m.activity.ServiceClient),
     ai: () => import("./ai").then((m) => m.ai.ServiceClient),
     audit: () => import("./audit").then((m) => m.audit.ServiceClient),

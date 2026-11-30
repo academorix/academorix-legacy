@@ -18,6 +18,7 @@ import { systemActor, userActor, writeOp } from "./op";
 import { getOrm } from "./orm";
 import { holds, me } from "./shared";
 import type { Money } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Hosted invoice payment links (row 2.59, gap audit G.28). Staff mint a single-invoice link;
@@ -177,6 +178,7 @@ export const createInvoicePaymentLink = api(
   }): Promise<PaymentLinkWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       if (!holds(a, "finance.manage") && !holds(a, "payments.record_desk"))
         throw coded.permissionDenied(
           "commerce_your_role_cannot_send_payment_links",
@@ -264,6 +266,7 @@ export const createMyInvoicePayLink = api(
   }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       fromPublicId("invoice", req.id);
       let minted: { url: string; expiresAt: string } | null = null;
       await writeOp(
@@ -421,6 +424,7 @@ export const payLinkView = api(
   async (req: { token: string }): Promise<PayLinkViewWire> =>
     guard(async () => {
       const link = await resolveLink(req.token);
+      await gate.requireModuleForAcademy("invoices", link.tenantID);
       const view = await withTenant(await getOrm(), { tenantID: link.tenantID }, async (em) => {
         const inv = await payableLinkInvoice(em, link.invoiceId);
         const w = await invoiceWire(em, inv);
@@ -458,6 +462,7 @@ export const payLinkIntent = api(
   }): Promise<PayLinkIntentWire> =>
     guard(async () => {
       const link = await resolveLink(req.token);
+      await gate.requireModuleForAcademy("invoices", link.tenantID);
       const phase1 = await writeOp(
         systemActor(link.tenantID, "Payment link"),
         {

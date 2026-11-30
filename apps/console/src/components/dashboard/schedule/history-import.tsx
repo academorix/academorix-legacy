@@ -17,6 +17,7 @@ import {
   SESSION_HISTORY_COLUMNS,
   SESSION_HISTORY_TEMPLATE_CSV,
 } from "@academorix/domain";
+import { useState } from "react";
 
 import {
   ImportRoute,
@@ -26,6 +27,7 @@ import {
 import { checkHead } from "@/components/platform/import-route-model";
 
 import { historyCheckRow } from "./history-import-model";
+import { HistoryImportUndo } from "./history-undo";
 
 /*
  * /schedule/calendar/import-sessions and /import-attendance (backlog J2) — a migrating academy's
@@ -33,7 +35,8 @@ import { historyCheckRow } from "./history-import-model";
  * Validate is the server dry run (per-row errors); Confirm writes every row or nothing. The
  * import is silent: nobody is notified, no unit is used, and the history appears in the
  * attendance reports. Owners and admins only — the server answers every call; the entry buttons
- * are only hidden for everyone else.
+ * are only hidden for everyone else. After a commit the last step offers an undo of that run
+ * (ACA-688) and waits for the person instead of closing on its own.
  */
 
 const SESSIONS: ImportSpec<ImportResult<typeof useImportSessionHistory>> = {
@@ -74,7 +77,19 @@ const ATTENDANCE: ImportSpec<ImportResult<typeof useImportAttendanceHistory>> = 
 
 export function ImportSessionHistoryRoute() {
   const { mutateAsync } = useImportSessionHistory();
-  return <ImportRoute spec={SESSIONS} write={mutateAsync} />;
+  const [batchId, setBatchId] = useState<string | null>(null);
+  return (
+    <ImportRoute
+      followUp={batchId ? <HistoryImportUndo batchId={batchId} kind="sessions" /> : null}
+      holdComplete={batchId !== null}
+      spec={SESSIONS}
+      write={async (a) => {
+        const r = await mutateAsync(a);
+        if (!a.dryRun) setBatchId(r.batchId ?? null);
+        return r;
+      }}
+    />
+  );
 }
 
 /*
@@ -113,5 +128,17 @@ export function ImportPastMatchesRoute() {
 
 export function ImportAttendanceHistoryRoute() {
   const { mutateAsync } = useImportAttendanceHistory();
-  return <ImportRoute spec={ATTENDANCE} write={mutateAsync} />;
+  const [batchId, setBatchId] = useState<string | null>(null);
+  return (
+    <ImportRoute
+      followUp={batchId ? <HistoryImportUndo batchId={batchId} kind="attendance" /> : null}
+      holdComplete={batchId !== null}
+      spec={ATTENDANCE}
+      write={async (a) => {
+        const r = await mutateAsync(a);
+        if (!a.dryRun) setBatchId(r.batchId);
+        return r;
+      }}
+    />
+  );
 }

@@ -11,10 +11,11 @@
  *   production   every module but those in `PILOT_OFF_MODULES`
  *
  * `pilot: true` = on by default for an academy in production. `pilot: false` is a default, not a
- * removal: a Platform Operator turns the module on for one academy with a tenant override (every
- * module the server gates by flag is tenant-overridable; a module the server does not gate is
- * marked `tenantOverridable: false`, so config refuses the override: CTO ruling D2 (b), ACA-2583,
- * 28 Nov 2026, checked by tools/scripts/module-gates.mjs). The academy's business type leaves some
+ * removal: a Platform Operator turns the module on for one academy with a tenant override. Every
+ * module is gated on the server (CTO ruling D2 (a), ACA-2630, 28 Nov 2026, checked per endpoint by
+ * tools/scripts/module-gates.mjs); a core module (the athlete record, registers, pickup...) and a
+ * module without endpoints of its own are marked `tenantOverridable: false`: they are switched for
+ * every academy at once, never for one. The academy's business type leaves some
  * modules out (FEATURE_MODULES); an operator adds one back for one academy in tenancy ("modules
  * added to this type"), never with a flag override, and the server refuses by the same rule. Owner decision 2026-11-14 ("everything in launch scope")
  * switched on identityDocuments, medicalRecords, safeguarding, raiseConcern and marketing; owner
@@ -81,10 +82,10 @@ export interface ModuleFlag {
    */
   staging?: boolean;
   /**
-   * Whether a Platform Operator may set it for one academy (absent = yes). `false` for every module
-   * the server does not gate (an `on-everywhere` row in flags.gates.ts): switched off for one
-   * academy its screens would hide while the server still answers, so config refuses the override
-   * (CTO ruling D2 (b), ACA-2583). No module takes a user override.
+   * Whether a Platform Operator may set it for one academy (absent = yes). `false` for a `core` row
+   * and a `none` row in flags.gates.ts (CTO ruling D2 (a), ACA-2630): switched for every academy at
+   * once, never for one. The shared server gate never refuses a `core` row (CTO ruling 30 Nov, 22d
+   * round 3, services/lib/flag-answer.ts). No module takes a user override.
    */
   tenantOverridable?: boolean;
   /** Why it is off, or what flips it on (shown to nobody — for the next reader of this file). */
@@ -258,7 +259,7 @@ export const MODULE_FLAGS = {
   community: {
     label: "Academy community",
     pilot: false,
-    note: "spec 055: feed, stories, comments, reactions, live. On in staging; off in production until the owner signs docs/policies/dpia-academy-community.md (decision CD-9, 2026-11-12: one pilot academy at a time, switched on by an operator once it has a moderation contact and a safeguarding lead). The server also refuses every new post, comment, reaction and live room while an academy has no moderation contact or no safeguarding lead (readiness gate), and the config store failing leaves it off.",
+    note: "spec 055: feed, stories, comments, reactions, live. On in staging; off in production until the owner signs docs/policies/dpia-academy-community.md (decision CD-9, 2026-11-12: one pilot academy at a time, switched on by an operator once it has a moderation contact and a safeguarding lead). The server also refuses every new post, comment, reaction and live room while an academy has no moderation contact or no safeguarding lead (readiness gate), and while the config store can't be read the server answers the academy's last-known value, then this default (off in production).",
   },
   marketing: {
     label: "Marketing",
@@ -275,7 +276,7 @@ export const MODULE_FLAGS = {
   workforce: {
     label: "Workforce (duty rota, swaps, leave, clocking)",
     pilot: false,
-    note: "server only so far (services/academy/workforce): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off.",
+    note: "services/academy/workforce and the console's /workforce pages (People on the rail, for workforce.view / workforce.manage): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off, and the console lists no Workforce page.",
   },
   mediaday: {
     label: "Media day (AI studio portraits)",
@@ -571,7 +572,7 @@ const MODULE_FLAG_DEFINITIONS = Object.fromEntries(
       kind: "module",
       type: "boolean",
       default: { development: true, staging: m.staging ?? true, production: m.pilot },
-      // tools/scripts/module-gates.mjs reads these two lines (ACA-2583 D2 (b)).
+      // tools/scripts/module-gates.mjs reads these two lines (ACA-2583, ACA-2630).
       tenantOverridable: m.tenantOverridable ?? true,
       userOverridable: false,
       ...(m.note ? { note: m.note } : {}),
@@ -722,6 +723,23 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: false,
     userOverridable: false,
   },
+  /**
+   * The Meta ad-account connector (ACA-1521): an academy connects its OWN Meta ad account so Boost
+   * can run adverts there (the academy pays Meta directly). OFF in every environment until a
+   * Platform Operator turns it on for one academy in Ops (owner decision 28 Nov late, FIG-88: off by
+   * default per academy, an Ops switch). Read per request by marketing from the flag store only
+   * (fail closed); connecting also needs the Ads connector add-on and the Meta app
+   * (`MetaAdsAppSecret`). Never on an all-on list.
+   */
+  "marketing.metaAds": offEverywhere("Meta ad-account connector", true),
+  /**
+   * Boost (ACA-1521, ideas bank B5): one promotion as an advert in the academy's Meta ad account
+   * and on its own marketing channels (a campaign, so every consent rule holds). OFF in every
+   * environment until a Platform Operator turns it on for one academy in Ops. Read per request by
+   * marketing from the flag store only (fail closed); the hourly check pauses a running advert
+   * when it goes off. Never on an all-on list.
+   */
+  "marketing.boost": offEverywhere("Boost on Meta and the academy's own channels", true),
   /**
    * Passwordless sign-in to Ops by an emailed link or code (`services/platform/identity/operator-sign-in.ts`,
    * audit `handover/reports/operator-signin-audit-2026-11-17.md`). ON in every environment from day 1 (owner rule,
@@ -928,7 +946,9 @@ export const CAPABILITY_FLAGS = {
    * The operator's acknowledgement that the AI assessment (DPIA) was revised for inference in any
    * geography. `ai.anthropic.inferenceGeo` may be set to "global" only while this is on, and ai
    * runs "global" only while both say so (DPIA condition 2: a change of location needs the
-   * assessment revised first). Global only; off everywhere.
+   * assessment revised first). Global only; off everywhere. An attestation (ACA-2587,
+   * `ATTESTATIONS` in attestations.ts): switched on only with the statement version confirmed,
+   * recorded with the operator and the time, and read off once that version is no longer in force.
    */
   "ai.anthropic.globalAssessed": {
     label: "Academorix AI: assessment revised for global inference",
@@ -1437,7 +1457,10 @@ export const CAPABILITY_FLAGS = {
   /**
    * Set only by a Platform Operator after the owner has signed the video privacy assessment
    * (`docs/policies/dpia-video-analysis.md`). Until then the real video bucket refuses every call,
-   * whatever else is configured. Off in every environment; never per academy or per member.
+   * whatever else is configured. Off in every environment; never per academy or per member. An
+   * attestation (ACA-2587, `ATTESTATIONS` in attestations.ts): switched on only with the statement
+   * version confirmed, recorded with the operator and the time, and read off once that version is
+   * no longer in force.
    */
   "video.privacy.assessmentSigned": {
     label:
@@ -1550,9 +1573,10 @@ export const CAPABILITY_FLAGS = {
   "video.studioMoment": onInStagingOnly("Video: open a match moment in Coach Studio", true),
   /**
    * "Ask about this match": a Sidekick read tool over a match's event list and stats (never
-   * frames) that answers with the matching clips' time ranges. US-region academies only, through
-   * the platform/ai gate, per-child AI consent and the minors rule. Off: the tool is not offered
-   * and its read endpoint answers not_found.
+   * frames) that answers with the matching clips' time ranges. A US academy by this flag alone; an
+   * academy in any other data region only while its own setting `ai.video.ask.outsideUs` is on
+   * (ACA-1422); an unknown region never. Always through the platform/ai gate, per-child AI consent
+   * and the minors rule. Off: the tool is not offered and its read endpoint answers not_found.
    */
   "ai.video.ask": onInStagingOnly("Academorix AI: ask about a match video", true),
   /**

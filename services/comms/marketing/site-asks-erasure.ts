@@ -3,11 +3,13 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
 import { error as logError } from "encore.dev/log";
 
+import { alertOnLastAttempt } from "../../lib/account-erased-retry";
 import { accountErased, type AccountErasedV1 } from "../../platform/identity/events";
 import { recordSystemAudit, rootPathOf } from "./audit-publish";
 import { knownTenants } from "./campaigns";
 import { getOrm } from "./orm";
 import { withoutGuardianWords } from "./site-asks";
+import { ERASED_QUOTE, lockSiteLive, scrubLiveDocument } from "./site-live-scrub";
 import { purgeSiteCache } from "./site-purge";
 import { tid } from "./tenant-sql";
 
@@ -23,6 +25,8 @@ import { tid } from "./tenant-sql";
  *     published quote by it and keeps hiding it. Deleting the row would bring the quote back.
  *   - Who pressed Ask (`asked_by`) is an id only and stays: the user row lives on, anonymised.
  *   - A publish the member scheduled and that still waits is cancelled (SI21).
+ *   - The website's shared live draft (`site_live_documents`) loses the words as edits on its own
+ *     history, so a copy opened before the erasure cannot merge them back (`site-live-scrub.ts`).
  *   - The academy's adult-staff declaration (`site_staff_declarations`, site-staff-declaration.ts)
  *     stands, but the erased member is no longer named as who confirmed it: `confirmed_by` is
  *     cleared (the audit event keeps the anonymised actor).
@@ -30,16 +34,19 @@ import { tid } from "./tenant-sql";
  * A changed academy's site cache is purged, so the quote leaves the live pages at once.
  */
 
-/** What an erased guardian's quote reads as: the words are gone (the column needs some text). */
-export const ERASED_QUOTE = "-";
+export { ERASED_QUOTE };
 
 /** One academy's stored documents with the erased guardian's words taken out; answers how many rows changed. */
 async function scrubStoredDocuments(
   em: EntityManager,
+  tenantID: string,
   tenant: string,
   userId: string,
   asks: ReadonlySet<string>,
 ): Promise<number> {
+  // The shared live draft's lock first (a snapshot merging meanwhile waits, then sees the
+  // cleared asks and the scrubbed state), then the rows, in the order a snapshot takes them.
+  await lockSiteLive(em, tenantID);
   let changed = 0;
   let draftChanged = false;
   const scrub = async (table: string, key: string, columns: string[]) => {
@@ -70,16 +77,19 @@ async function scrubStoredDocuments(
   await scrub("site_documents", "tenant_id", ["draft", "published", "classic_published"]);
   await scrub("site_versions", "id", ["document", "previous"]);
   await scrub("site_publish_schedules", "id", ["document"]);
-  if (draftChanged) {
+  // The live co-editing copy: scrubbed in place, never rebuilt (a rebuilt state shares section ids
+  // with every copy still open, and their next snapshot would merge the words back).
+  if (
+    await scrubLiveDocument(em, tenant, (d) => withoutGuardianWords(d, userId, ERASED_QUOTE, asks))
+  )
+    changed++;
+  if (draftChanged)
     // The draft changed outside the editors' session: raise its version, so an editor holding the old
-    // page can't save it back over the scrubbed one, and drop the live co-editing copy (its merged
-    // state keeps deleted text, and its base is the old draft): the next editor to open the page gets
-    // a fresh state built from the scrubbed draft (site-live.ts `liveState` with no stored row).
+    // page can't save it back over the scrubbed one. The live copy folds the new draft in at its next
+    // open or snapshot (site-live.ts `liveState`), three-way against its scrubbed base.
     await em.execute(`UPDATE site_documents SET version = version + 1 WHERE tenant_id = ?::uuid`, [
       tenant,
     ]);
-    await em.execute(`DELETE FROM site_live_documents WHERE tenant_id = ?::uuid`, [tenant]);
-  }
   return changed;
 }
 
@@ -133,7 +143,7 @@ export async function onAccountErasedSiteAsks(
         );
         // The words also sit in the draft, the published document, the version history and a waiting
         // schedule: the stub stays (its permission, so the live filter keeps hiding it), the words go.
-        const scrubbed = await scrubStoredDocuments(em, t, msg.userId, ownKeys);
+        const scrubbed = await scrubStoredDocuments(em, tenantID, t, msg.userId, ownKeys);
         // A publish this member scheduled is cancelled: it would go live in their name after the erasure.
         await em.execute(
           `UPDATE site_publish_schedules SET status = 'cancelled'
@@ -195,7 +205,11 @@ export const _siteAsksAccountErased = new Subscription(
   "marketing-site-asks-erased",
   {
     handler: async (msg) => {
-      await onAccountErasedSiteAsks(msg);
+      await alertOnLastAttempt("marketing-site-asks-erased", msg.userId, () =>
+        onAccountErasedSiteAsks(msg),
+      );
     },
+    // ACCOUNT_ERASED_RETRY (lib/account-erased-retry.ts): done well inside the 2-day erase margin.
+    retryPolicy: { minBackoff: "10s", maxBackoff: "10m", maxRetries: 20 },
   },
 );

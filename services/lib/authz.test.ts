@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { holdsAsStaff } from "./authz";
+import { academyRootOf, holdsAsStaff, ownNodeOf, requireOnNode } from "./authz";
 import { authAs, grant } from "./testing";
 
 /*
@@ -47,5 +47,58 @@ describe("holdsAsStaff", () => {
 
   it("no grants, nothing", () => {
     expect(holdsAsStaff(authAs({ tenantID: TENANT }), "medical.card.read")).toBe(false);
+  });
+});
+
+/*
+ * The record-node helpers (ACA-2649, CTO 28 Nov): a grant on one branch never decides a write
+ * about another branch's record. A record with no node of its own is the academy root's; a
+ * member's own record sits on their own grant's node.
+ */
+describe("record-node helpers", () => {
+  const ROOT_L = "acad";
+  const NORTH = "acad.north";
+  const SOUTH = "acad.south";
+  const notFound = () => new Error("not found");
+
+  it("academyRootOf: the first label of the caller's grants; '' without one", () => {
+    expect(academyRootOf(as("branch_manager", `${NORTH}.u10`))).toBe(ROOT_L);
+    expect(academyRootOf(as("owner", ROOT_L))).toBe(ROOT_L);
+    expect(academyRootOf(authAs({ tenantID: TENANT }))).toBe("");
+  });
+
+  it("requireOnNode: a North grant passes on North's records and is not_found on South's", () => {
+    const manager = as("branch_manager", NORTH);
+    expect(() =>
+      requireOnNode(manager, "workforce.manage", `${NORTH}.pitch`, notFound),
+    ).not.toThrow();
+    expect(() => requireOnNode(manager, "workforce.manage", SOUTH, notFound)).toThrow("not found");
+    // The academy's own records (no node of their own) sit on the root: a branch grant is refused.
+    expect(() => requireOnNode(manager, "workforce.manage", ROOT_L, notFound)).toThrow("not found");
+    expect(() =>
+      requireOnNode(as("owner", ROOT_L), "workforce.manage", SOUTH, notFound),
+    ).not.toThrow();
+    // A branch admin holds everything on its branch, nothing on the academy root.
+    expect(() =>
+      requireOnNode(
+        as("admin", NORTH),
+        "settings.tenant.edit",
+        academyRootOf(as("admin", NORTH)),
+        notFound,
+      ),
+    ).toThrow("not found");
+  });
+
+  it("requireOnNode: an empty node (no grant, no root) holds nothing", () => {
+    expect(() => requireOnNode(as("owner", ROOT_L), "workforce.manage", "", notFound)).toThrow();
+  });
+
+  it("ownNodeOf: the widest of the caller's own grants carrying the permission; '' when none does", () => {
+    const two = authAs({
+      tenantID: TENANT,
+      grants: [grant("coach", `${NORTH}.u10`), grant("branch_manager", NORTH)],
+    });
+    expect(ownNodeOf(two, "workforce.self")).toBe(NORTH);
+    expect(ownNodeOf(as("guardian", ROOT_L), "workforce.self")).toBe("");
   });
 });

@@ -28,7 +28,8 @@
 //     reads every other result: a failure anywhere is a failure.
 //
 //   - Gate steps (CTO rulings of 28 Nov 2026 on FIG-88): a box-green-only merge also runs the
-//     repository checks in GATE_STEPS (legal:check and the frozen v1.0 hash test of legal-v1). plan
+//     repository checks in GATE_STEPS (legal:check, the frozen v1.0 hash test of legal-v1, and migrations:check:
+//     unique migration numbers and the migration-order gate, ACA-2851). plan
 //     writes them into the plan (its id covers them; a plan without one is not sound), shard 1's run
 //     runs them in its worktree before the Encore suite and writes gates.json, and merge is RED
 //     unless every one passed there (INVALID when they ran for another plan or head).
@@ -175,7 +176,7 @@ export function describeCheck(c) {
  * of the archived legal text v1.0 (ACA-2547), by their exact test names.
  */
 export const LEGAL_V1_FROZEN_CASES = [
-  "every version matches its SHA256SUMS; v1.0 still renders to the modules production served",
+  "every version matches its SHA256SUMS; v1.0 and v1.0.1 still render to the modules production served",
   "v1.0 renders, in English and Arabic, to the exact modules production served",
   "a one-byte change to a v1.0 source fails the v1.0 check (on a temporary copy)",
 ];
@@ -205,6 +206,10 @@ export const GATE_STEPS = [
     cwd: "apps/web",
     expectPassed: LEGAL_V1_FROZEN_CASES.length,
   },
+  // ACA-2851 (CTO 29 Nov, FIG-88): unique migration numbers and the migration-order gate (a train may only add
+  // migrations above development's highest per database; MIGRATION_ORDER_BASE names a train base when it is not
+  // development). Encore skips a migration at or below a database's recorded version, silently.
+  { id: "migrations:check", tool: "pnpm", args: ["run", "--silent", "migrations:check"], cwd: "." },
 ];
 
 /** The shard whose `run` runs the gate steps (every plan has a shard 1), and its result file. */

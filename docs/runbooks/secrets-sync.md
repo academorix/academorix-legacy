@@ -1,6 +1,8 @@
 # Secrets: Infisical first, then one sync
 
-Infisical (eu.infisical.com, project **academorix-legacy**) is the only place a secret value is typed.
+Infisical (eu.infisical.com) is the only place a secret value is typed: project **academorix-legacy** holds
+every secret in the manifest, except the box 1 deploy identity's own secrets, which live in their own project,
+**academorix-box-deploy** (see "Box 1" below).
 Nobody sets a value by hand in Encore, Cloudflare, AWS, Expo, GitHub or on the box. Names only on this
 page; no value is ever written in the repo, a log or a message.
 
@@ -77,14 +79,16 @@ manifest (the Encore rows are generated). Add other destinations by hand. `manif
 
 Every Infisical call names the project with `--projectId` (a worktree or a release copy has no
 `.infisical.yaml`): set `INFISICAL_PROJECT_ID`, or run inside a checkout whose main checkout holds the file.
+That id is academorix-legacy's; box 1's deploy identity has its own project and its own id (see "Box 1" below).
 
 ## Every day in CI
 
 `.github/workflows/secrets-doctor.yml`: on pull requests it runs `manifest.mjs --check`; daily it runs the
 doctor for **staging**: every row's Infisical presence plus the staging Workers. It logs in to Infisical with
 GitHub OIDC (`vars.INFISICAL_IDENTITY_ID`); that identity needs read on `/services/backend`, `/apps/web`,
-`/apps/mobile` and `/ci` in staging, and only to see names (no read of values) on `/box/deploy` (values are not
-even sent: `viewSecretValue=false`). Encore, EAS,
+`/apps/mobile` and `/ci` in staging. The box deploy secrets (`/box/deploy`) are not in academorix-legacy any more:
+they live in academorix-box-deploy, where the CI identity may at most see names (no read of values: values are not
+even sent, `viewSecretValue=false`), and only if that is granted there (owner step 5 of "Box 1" below). Encore, EAS,
 GitHub and AWS need credentials the job does not hold; they are covered by your own doctor run. The job runs on the
 default branch only and with `--strict` (an expired Cloudflare token fails it). If the `staging` GitHub Environment
 has required reviewers, each daily run waits for one:
@@ -103,37 +107,54 @@ workflow's `job_workflow_ref`, and put its id in a variable of its own.
   build values: configuration, not secrets; still set in EAS.
 - Workers of `dev`, `staging-aws` and `preview`, and Encore `staging-aws` / `prod-aws`: add rows when those
   environments carry secrets.
-- Box 1's frontends deploy tool (`academorix-deploy-frontends`): its settings files are owner-only and not in
-  git; add rows once it is moved to Infisical like the backend tool (below).
+- Box 1's frontends deploy tool (`tools/box/academorix-deploy-frontends`, in git since ACA-2864; see
+  `docs/runbooks/box-frontends-deploy.md`): no settings files any more. It reads `CLOUDFLARE_API_TOKEN`, the optional
+  `CLOUDFLARE_ACCOUNT_ID`, `CF_ACCESS_AUD` and public build keys, and `SEED_KEY` / `SEED_API_URL` (staging `seed`)
+  from Infisical `<env>:/box/deploy` at run time, with the same box deploy identity as the backend tool (below).
+  Its `runtime` rows in `manifest.yaml` are not added yet (they would make the daily doctor report the names
+  missing until the owner adds them; box-frontends-deploy.md lists the owner steps).
 
 ## Box 1: the deploy tool reads its Encore login from Infisical at run time
 
 CTO ruling (Idris, 25 Nov 2026): yes, and production gets its own Encore login, separate from staging. Built on
 branch `chore/secrets-sync-e2e-2026-11-25`; **installed only after the 25 Nov production release.**
 
+**Its own Infisical project (CTO, 29 Nov 2026).** The box deploy identity does not use academorix-legacy. Its
+secrets live in a project of their own, **academorix-box-deploy**, which holds only the folder `/box/deploy`, in
+the `staging` and `prod` environments, with three secrets: `ENCORE_CLIENT_ID`, `ENCORE_CLIENT_SECRET` and
+`DEPLOY_GUARD_TOKEN`. Why: the free plan has no custom roles, so the only way to let the box read these secrets
+inside academorix-legacy is a built-in role such as Viewer, and that would expose prod. A separate project that
+holds nothing else makes the built-in read role enough.
+
 - `tools/box/academorix-deploy`: box 1's tool (in git since 25 Nov, byte for byte as installed, then this change).
   A rollout to `staging-gcp` reads the login from Infisical `staging:/box/deploy`, a rollout to `production-gcp`
-  from `prod:/box/deploy`. It logs `LOGIN infisical <env>:/box/deploy` (names only). For one release a staging
-  rollout without the identity falls back to the old `/etc/academorix-deploy/encore-staging.env` (logged
-  `LOGIN old-key-file`); production never does and refuses instead.
+  from `prod:/box/deploy`, both in academorix-box-deploy. It logs `LOGIN infisical <env>:/box/deploy` (names
+  only). For one release a staging rollout without the identity falls back to the old
+  `/etc/academorix-deploy/encore-staging.env` (logged `LOGIN old-key-file`); production never does and refuses
+  instead.
 - `tools/box/encore-login`: logs in with the box's own Infisical identity, reads `ENCORE_CLIENT_ID` and
-  `ENCORE_CLIENT_SECRET` from `<env>:/box/deploy`, and runs the rollout with only those two in its environment
-  (`tools/box/encore-login.test.mjs`, fake values).
+  `ENCORE_CLIENT_SECRET` from `<env>:/box/deploy` in academorix-box-deploy, and runs the rollout with only those
+  two in its environment (`tools/box/encore-login.test.mjs`, fake values). It never reads `DEPLOY_GUARD_TOKEN`:
+  that third secret sits in the same folder for the deploy guard (ACA-2851), not for the Encore login.
 
 ### Owner steps (you create every login and type every value; no agent does)
 
 1. **Encore** (app `academorix-xt52` → Settings → OAuth clients): create two clients, `academorix-box-deploy-staging`
    and `academorix-box-deploy-production`. If Encore lets a client be limited to environments, limit each to its
    own (`staging-gcp` / `production-gcp`).
-2. **Infisical** (academorix-legacy): create folder `/box/deploy` in environment `staging` and in `prod`. In each,
-   add `ENCORE_CLIENT_ID` and `ENCORE_CLIENT_SECRET`: the staging client in `staging`, the production client in `prod`.
-3. **Infisical** → Access control → Machine identities: create `academorix-box-deploy` (Universal Auth) with read
-   on `/box/deploy` in `staging` and `prod` and nothing else. Create one client secret for it.
+2. **Infisical** (project academorix-box-deploy, not academorix-legacy): create folder `/box/deploy` in environment
+   `staging` and in `prod`. In each, add `ENCORE_CLIENT_ID`, `ENCORE_CLIENT_SECRET` and `DEPLOY_GUARD_TOKEN`: the
+   staging Encore client in `staging`, the production Encore client in `prod`.
+3. **Infisical** → Access control → Machine identities: create `academorix-box-deploy` (Universal Auth) and add it
+   to the project academorix-box-deploy only, with read on `/box/deploy` in `staging` and `prod`. Its read access
+   is granted in academorix-box-deploy and nowhere else: it gets no access to academorix-legacy. Create one client
+   secret for it.
 4. **Box 1** (your sudo): create `/etc/academorix-deploy/infisical.env`, owner `academorix-deploy`, mode 0400, with
    `sudoedit` (never on a command line), holding `INFISICAL_UNIVERSAL_AUTH_CLIENT_ID`,
-   `INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET` (step 3) and `INFISICAL_PROJECT_ID` (academorix-legacy's id).
+   `INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET` (step 3) and `INFISICAL_PROJECT_ID` (`<academorix-box-deploy project id>`,
+   the id of that project, not academorix-legacy's).
 5. Optional, for the daily CI check: let the CI identity (`vars.INFISICAL_IDENTITY_ID`) see names only (no read
-   of values) on `staging:/box/deploy`.
+   of values) on `staging:/box/deploy`, granted in academorix-box-deploy.
 
 ### Install, after the production release (build lane, with your word)
 
@@ -148,8 +169,10 @@ sudo -u academorix-deploy /usr/bin/env PATH=/usr/local/bin:/usr/bin:/bin sh -c '
 ```
 
 Then the next real staging rollout must log `LOGIN infisical staging:/box/deploy` and end `rc=0`, and the next
-production rollout `LOGIN infisical prod:/box/deploy`. `node tools/scripts/secrets/doctor.mjs prod` shows the two
-`/box/deploy` names present (`read at run time`).
+production rollout `LOGIN infisical prod:/box/deploy`. `node tools/scripts/secrets/doctor.mjs prod` shows the three
+`/box/deploy` names present (`read at run time`): `ENCORE_CLIENT_ID`, `ENCORE_CLIENT_SECRET` and
+`DEPLOY_GUARD_TOKEN`. The manifest today has rows for the Encore pair only; the row for `DEPLOY_GUARD_TOKEN`, and
+the move of these `/box/deploy` rows to academorix-box-deploy, come with the deploy guard (ACA-2851).
 
 **After one good staging and one good production rollout:** delete `/etc/academorix-deploy/encore-staging.env`,
 remove the one-release fallback from the tool (the `old-key-file` branch), and revoke the old client in Encore

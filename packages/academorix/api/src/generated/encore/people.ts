@@ -149,10 +149,22 @@ export namespace people {
         teams: string
         status: string
         balance: MoneyWire | null
+        /**
+         * Given by the guardian themself, in force (ACA-2584).
+         */
         consents: {
             photo: boolean
             medical: boolean
             transport: boolean
+        }
+
+        /**
+         * given | paper | paper_legacy | not_given, per consent (ACA-2584).
+         */
+        consentStanding: {
+            photo: string
+            medical: string
+            transport: string
         }
     }
 
@@ -186,9 +198,14 @@ export namespace people {
         branches: string[]
         branchScopeIds: string[]
         contactPreference: CommunicationWire | null
+        /**
+         * ACA-2584: `granted` is the guardian's own yes only; paper and legacy paper apart.
+         */
         consents: {
             status: string
             granted: number
+            paper: number
+            paperLegacy: number
             total: number
         }
     }
@@ -556,6 +573,23 @@ export namespace people {
         by: string | null
         at: string | null
         byName: string | null
+        /**
+         * ACA-2584 (CTO ruling, FIG-88): who stands behind the Consent Centre's answer. person (the
+         * guardian's own) | paper ("Paper form on file", attested by staff) | paper_legacy (recorded by
+         * staff before the ruling, no form attached; waiting for the guardian). Absent: no decision.
+         */
+        basis?: "person" | "paper" | "paper_legacy"
+
+        /**
+         * R4: a migrated tick nobody's name was recorded with: "Recorded by the academy, not
+         * confirmed", never counted in coverage.
+         */
+        unattributed?: boolean
+
+        /**
+         * R2: a paper form received after a guardian's own no, waiting for the guardian to confirm.
+         */
+        pendingPaper?: boolean
     }
 
     export interface EligibilityCheckWire {
@@ -741,7 +775,13 @@ export namespace people {
         phone?: string | null
         relationship: string
         isPrimary?: boolean
+        /**
+         * Refused (ACA-2584, CTO ruling FIG-88): staff never record a guardian's consent. Any value
+         * answers `people_consent_staff_cannot_record`; put the signed paper form on file instead
+         * (`POST /safety/admin/consents/:athleteId/paper-forms`), or the family answers in the app.
+         */
         consents?: { [key: string]: boolean }
+
         custodyNote?: string | null
         canPickUp?: boolean
         communication?: {
@@ -878,6 +918,27 @@ export namespace people {
         limit?: number
     }
 
+    export interface ImportBatchWire {
+        id: string
+        kind: "athletes"
+        status: "done" | "undone"
+        createdAt: string
+        /**
+         * How many athletes the run created.
+         */
+        count: number
+
+        /**
+         * Of those, how many are not archived now (what an undo could still archive).
+         */
+        stillActive: number
+
+        /**
+         * When the run was undone; null while it is open.
+         */
+        undoneAt: string | null
+    }
+
     export interface ImportGuardiansRequest {
         idempotencyKey: string
         csv: string
@@ -963,6 +1024,33 @@ export namespace people {
         } | null
         errors: FieldErrorWire[]
         warnings: FieldErrorWire[]
+    }
+
+    export interface ImportUndoPreviewWire {
+        batchId: string
+        undoable: boolean
+        reason: string | null
+        /**
+         * Athletes that would be archived.
+         */
+        willArchive: number
+
+        /**
+         * Athletes of this import that are archived already.
+         */
+        alreadyArchived: number
+
+        /**
+         * Athletes that stay because someone worked on them since the import (attendance, a payment, a team place).
+         */
+        inUse: number
+
+        /**
+         * Open team places that end with the archive; a restore does not bring them back.
+         */
+        placementsEnding: number
+
+        limits: string
     }
 
     export interface InviteAcceptedWire {
@@ -1246,7 +1334,12 @@ export namespace people {
              */
             terms: boolean
 
+            /**
+             * Refused when true (ACA-2584): the desk never records the guardian's photo or emergency
+             * treatment consent. Send false; the family answers in the app, or put the paper form on file.
+             */
             photo: boolean
+
             medical: boolean
         }
         /**
@@ -1496,7 +1589,8 @@ export namespace people {
         idempotencyKey: string
         consents: { [key: string]: boolean }
         /**
-         * Staff: whose decision this is. Guardians: omitted (or themselves).
+         * Refused for staff (ACA-2584): whose decision this is was the staff "on a guardian's behalf"
+         * path. A guardian may omit it or name themselves.
          */
         guardianUserId?: string
     }
@@ -1734,12 +1828,51 @@ export namespace people {
     export interface TrialVideoConsentWire {
         granted: boolean
         /**
-         * guardian | trialist
+         * guardian | trialist | paper_form. ACA-2584 (CTO ruling, FIG-88): staff never record the
+         * family's consent; `paper_form` is a signed paper form staff put on file ("Paper form on
+         * file"), which the guardian may confirm or withdraw in the family app.
          */
         givenBy: string
 
         recordedAt: string
         valid: boolean
+        /**
+         * R2 (ACA-2584): a paper form received after the guardian's own no: "received, waiting for the
+         * guardian to confirm". Video stays off until the guardian confirms it in the family app.
+         */
+        pending?: boolean
+
+        /**
+         * The paper form behind a `paper_form` consent: a scan is attached, its form version; legacy.
+         */
+        paperForm?: {
+            hasFile: boolean
+            formTemplateId: string | null
+            formVersion: number | null
+            attestedAt: string
+            legacy: boolean
+        } | null
+    }
+
+    export interface UndoAthleteImportRequest {
+        idempotencyKey: string
+        /**
+         * Must be true: the person has read the preview.
+         */
+        confirm: boolean
+    }
+
+    export interface UndoAthleteImportResult {
+        archived: number
+        /**
+         * Athletes the archive refused for this caller: they stay.
+         */
+        kept: number
+
+        /**
+         * Athletes that stay because someone worked on them since the import.
+         */
+        inUse: number
     }
 
     export interface UpdateAthleteRequest {
@@ -1797,6 +1930,10 @@ export namespace people {
             channels: string[]
             language: string
         }
+        /**
+         * Refused (ACA-2584, CTO ruling FIG-88): staff never record a guardian's consent. Any value
+         * answers `people_consent_staff_cannot_record`; put the signed paper form on file instead.
+         */
         consents?: { [key: string]: boolean }
     }
 
@@ -1904,6 +2041,7 @@ export namespace people {
             this.inviteTrialCandidate = this.inviteTrialCandidate.bind(this)
             this.joinWaitlist = this.joinWaitlist.bind(this)
             this.leadBoard = this.leadBoard.bind(this)
+            this.listAthleteImports = this.listAthleteImports.bind(this)
             this.listAthletes = this.listAthletes.bind(this)
             this.listOffers = this.listOffers.bind(this)
             this.listRegistrations = this.listRegistrations.bind(this)
@@ -1912,6 +2050,7 @@ export namespace people {
             this.messageLeads = this.messageLeads.bind(this)
             this.moveLead = this.moveLead.bind(this)
             this.myFamilyInvites = this.myFamilyInvites.bind(this)
+            this.myTrialVideoConsents = this.myTrialVideoConsents.bind(this)
             this.previewFamilyInvite = this.previewFamilyInvite.bind(this)
             this.publicRegistrationOptions = this.publicRegistrationOptions.bind(this)
             this.quickAddAthlete = this.quickAddAthlete.bind(this)
@@ -1940,6 +2079,7 @@ export namespace people {
             this.setConsents = this.setConsents.bind(this)
             this.setEnrollmentCustomAttributes = this.setEnrollmentCustomAttributes.bind(this)
             this.setGuardianPreferences = this.setGuardianPreferences.bind(this)
+            this.setMyTrialVideoConsent = this.setMyTrialVideoConsent.bind(this)
             this.submitPublicRegistration = this.submitPublicRegistration.bind(this)
             this.submitRegistration = this.submitRegistration.bind(this)
             this.suspendGuardianLink = this.suspendGuardianLink.bind(this)
@@ -1947,6 +2087,9 @@ export namespace people {
             this.transferPreview = this.transferPreview.bind(this)
             this.trialBoard = this.trialBoard.bind(this)
             this.trialSessions = this.trialSessions.bind(this)
+            this.trialVideoPaperFormFileUrl = this.trialVideoPaperFormFileUrl.bind(this)
+            this.undoAthleteImport = this.undoAthleteImport.bind(this)
+            this.undoAthleteImportPreview = this.undoAthleteImportPreview.bind(this)
             this.unsubscribeLeadLink = this.unsubscribeLeadLink.bind(this)
             this.updateAthlete = this.updateAthlete.bind(this)
             this.updateDocument = this.updateDocument.bind(this)
@@ -2750,6 +2893,19 @@ export namespace people {
         }
 
         /**
+         * The athlete imports of this academy, newest first (the first 50), for the owner's "Undo this import".
+         */
+        public async listAthleteImports(): Promise<{
+    items: ImportBatchWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/imports`)
+            return await resp.json() as {
+    items: ImportBatchWire[]
+}
+        }
+
+        /**
          * `adminAthletePage` — the console list: filters, last name order, cursor pages. `athletes.view`.
          */
         public async listAthletes(params: AthleteListRequest): Promise<AdminAthletePageWire> {
@@ -2909,6 +3065,26 @@ export namespace people {
         }
 
         /**
+         * `myTrialVideoConsents` (ACA-2584) — the trialists on the trial requests the caller made as the
+         * guardian, each with the trial video consent as it stands, so the family app can show "Paper form
+         * on file" and let the guardian confirm or withdraw it (`setMyTrialVideoConsent`, against
+         * `textVersion`). Only the request's own guardian account; ids, the child's first name and the
+         * consent only, and whether the guardian may answer it (`canDecide`, false from the trialist's
+         * 18th birthday, R6). Flag off: not_found, like every endpoint here.
+         */
+        public async myTrialVideoConsents(): Promise<{
+    items: trials.MyTrialVideoConsentWire[]
+    textVersion: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/trials/video-consents/mine`)
+            return await resp.json() as {
+    items: trials.MyTrialVideoConsentWire[]
+    textVersion: string
+}
+        }
+
+        /**
          * `GET /people/invites/preview/:token` — what the join page shows before sign-in: the academy
          * and the masked address. Public by design (the invitee has no account yet); rate-limited per
          * network; never a child's data. Unknown, expired, revoked or used → not_found.
@@ -3015,12 +3191,22 @@ export namespace people {
         }
 
         /**
-         * `recordTrialVideoConsent` — the trial registration's video consent (granted, refused or
-         * withdrawn). Granting checks the giver against the trialist's age today and needs the request
-         * to name the current consent text (`TRIAL_VIDEO_CONSENT_TEXT_VERSION`, the words the console
-         * showed), so every stored consent traces to a text; another or no version answers
-         * failed_precondition. A refusal is always accepted. Audited as `trial_booking.saved`
-         * (`videoConsent`, the decision, who gave it and the text version).
+         * `recordTrialVideoConsent` — staff put the family's SIGNED PAPER FORM on file (a yes), or record a
+         * refusal or withdrawal the family made. ACA-2584 (CTO ruling, FIG-88): staff can never record the
+         * consent as if the guardian (or the trialist) gave it, so a yes needs the scan, the academy's
+         * consent form version and the attestation (`people_trial_video_paper_form_required`) and is stored
+         * as `paper_form` ("Paper form on file", valid for the feature); the guardian confirms or
+         * withdraws it themself (`setMyTrialVideoConsent`). Once the guardian answered in the family app,
+         * staff can't put paper over it (`people_trial_video_decided_by_guardian`, as safety refuses it).
+         * R8 (D1): from 18 the trialist decides. A desk decision credited to the trialist (their own
+         * refusal, or their own signed form, which a paper yes from 18 must be) is theirs: the guardian's
+         * answers from the trialist's childhood neither block it nor are carried over onto it, so it takes
+         * effect (an own yes is valid, an own no is recorded as the trialist's).
+         * A refusal is always accepted and publishes `trial-video-consent-changed` (video-analysis deletes
+         * the trialist's clips and stats). Audited as `trial_booking.saved` with ids, the form version and
+         * the decision only. The record and its audit commit first; the scan is bound to the trialist's
+         * record only after that, and a retry with the same scan finds its own paper form and only binds
+         * the scan (no second record or audit), so a failure never burns the upload.
          */
         public async recordTrialVideoConsent(candidateId: string, params: trials.RecordTrialVideoConsentRequest): Promise<TrialCandidateViewWire> {
             // Convert our params into the objects we need for the request
@@ -3030,9 +3216,12 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                givenBy:     params.givenBy,
-                granted:     params.granted,
-                textVersion: params.textVersion,
+                attest:             params.attest,
+                attestationVersion: params.attestationVersion,
+                givenBy:            params.givenBy,
+                granted:            params.granted,
+                paperForm:          params.paperForm,
+                textVersion:        params.textVersion,
             }
 
             // Now make the actual call to the API
@@ -3397,7 +3586,11 @@ export namespace people {
         }
 
         /**
-         * Guardians record their own decision; staff record one on a guardian's behalf.
+         * The guardian's own decision on photo, emergency treatment (`medical`) and transport. ACA-2584
+         * (CTO ruling, FIG-88): staff can NEVER record a consent as if the guardian gave it, so a staff
+         * caller answers `people_consent_staff_cannot_record` (they put the guardian's signed paper form
+         * on file through safety instead). The decision goes to the Consent Centre, the one store
+         * (`safety.recordOwnConsents`, as the guardian themself), and the mirror follows at once.
          */
         public async setConsents(athleteId: string, params: SetConsentsRequest): Promise<GuardianViewWire> {
             // Convert our params into the objects we need for the request
@@ -3458,6 +3651,33 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/athletes/${encodeURIComponent(athleteId)}/preferences`, JSON.stringify(body), {headers})
             return await resp.json() as GuardianViewWire
+        }
+
+        /**
+         * `setMyTrialVideoConsent` (ACA-2584) — the guardian who made the trial request answers the
+         * trial video consent themself, in the family app: a yes CONFIRMS a paper form on file (it becomes
+         * their own decision, against the current consent text) or gives it fresh; a no refuses or
+         * withdraws it at once (video-analysis deletes the trialist's clips and stats). Only the request's
+         * own guardian account (`registrations.guardian.userId`); anyone else answers not_found. Trials
+         * with no guardian account keep the paper form as it is. R6: from 18 the trialist decides, so the
+         * guardian's yes and no are both refused (`people_trial_video_adult_trialist_decides`) and nothing
+         * is purged.
+         */
+        public async setMyTrialVideoConsent(candidateId: string, params: trials.SetMyTrialVideoConsentRequest): Promise<TrialVideoConsentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                granted:     params.granted,
+                textVersion: params.textVersion,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/trials/candidates/${encodeURIComponent(candidateId)}/video-consent/mine`, JSON.stringify(body), {headers})
+            return await resp.json() as TrialVideoConsentWire
         }
 
         /**
@@ -3640,6 +3860,39 @@ export namespace people {
             return await resp.json() as {
     sessions: TrialSessionViewWire[]
 }
+        }
+
+        /**
+         * `trialVideoPaperFormFileUrl` (ACA-2584) — a 5-minute link to the scan of the signed trial video
+         * paper form: the request's own guardian (it is their form), or staff who may put the form on file
+         * at the trial's team. Anyone else, a legacy record with no scan, or no paper form answers
+         * not_found.
+         */
+        public async trialVideoPaperFormFileUrl(candidateId: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/trials/candidates/${encodeURIComponent(candidateId)}/video-consent/paper-form/file`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
+        }
+
+        public async undoAthleteImport(batchId: string, params: UndoAthleteImportRequest): Promise<UndoAthleteImportResult> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/imports/${encodeURIComponent(batchId)}/undo`, JSON.stringify(params))
+            return await resp.json() as UndoAthleteImportResult
+        }
+
+        /**
+         * What an undo of this athlete import would do: read it before confirming. Changes nothing.
+         */
+        public async undoAthleteImportPreview(batchId: string): Promise<ImportUndoPreviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/imports/${encodeURIComponent(batchId)}/undo-preview`)
+            return await resp.json() as ImportUndoPreviewWire
         }
 
         /**

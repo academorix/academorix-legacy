@@ -1,3 +1,10 @@
+/**
+ * messaging's endpoints (M10, spec 054): threads (direct, group, team) and broadcasts, messages,
+ * replies, edits, reactions, reports, read and delivery marks, link previews, search, and the
+ * internal jobs that keep the store (the daily retention purge, which also removes held inbound
+ * replies past their retention, ACA-2889). Every exposed handler starts at the module gate
+ * (`gatedCaller`, gate.ts); tenant and user come from AuthData only.
+ */
 import { randomUUID } from "node:crypto";
 
 import {
@@ -50,7 +57,7 @@ import { error, warn } from "encore.dev/log";
 import { files, iam, identity, notifications, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can } from "../../lib/authz";
+import { academyRootOf, can } from "../../lib/authz";
 import { memberAvatarMap, type MemberAvatar } from "../../lib/member-avatars";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -227,8 +234,22 @@ async function viewer(a: Caller): Promise<Viewer> {
     isStaff: canSend,
     canSend,
     canReply: rel.childIds.length > 0 || !!rel.selfAthleteId,
-    canOversee: can(a, "messages.oversee", null),
+    // Oversight is the academy's safeguarding lead's: on the academy root, never from a branch
+    // grant (ACA-2649).
+    canOversee: can(a, "messages.oversee", academyRootOf(a)),
   };
+}
+
+/**
+ * Whether the caller may message an athlete's family (ACA-2649): `messages.send` on the athlete's
+ * own node or one of their teams', or as the coach of one of their teams. A grant on one branch
+ * never reaches another branch's families.
+ */
+export function sendsAbout(v: Pick<Viewer, "a" | "coachedTeamIds">, x: CareAthlete): boolean {
+  if (can(v.a, "messages.send", x.scopePath)) return true;
+  return x.teams.some(
+    (t) => v.coachedTeamIds.includes(t.teamId) || can(v.a, "messages.send", t.teamPath),
+  );
 }
 
 const fullName = (x: CareAthlete) => `${x.firstName} ${x.lastName}`;
@@ -276,8 +297,7 @@ function contactsFor(v: Viewer, ctx: Ctx): ContactWire[] {
   const coached = new Set(v.coachedTeamIds);
   if (v.canSend)
     for (const x of ctx.athletes)
-      if (can(v.a, "messages.send", null) || x.teams.some((t) => coached.has(t.teamId)))
-        familyOf(x);
+      if (sendsAbout(v, x) || x.teams.some((t) => coached.has(t.teamId))) familyOf(x);
   // Staff ↔ staff (Staff → Message / Request documents, S.7): colleagues, about no child.
   if (v.isStaff)
     for (const p of ctx.people)
@@ -343,6 +363,17 @@ function plan(
   });
   const athletes = new Map(ctx.athletes.map((x) => [x.id, x]));
   const own = [...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])];
+  // A family contact is reached through one of their athletes: the caller's own child (or self),
+  // or an athlete the caller may message about on that athlete's own node (ACA-2649). Staff are
+  // colleagues, about no child. Anyone else is not found.
+  const reaches = (c: ContactWire) =>
+    c.kind === "staff" ||
+    c.athleteIds.some((id) => {
+      const x = athletes.get(id);
+      return own.includes(id) || (x !== undefined && sendsAbout(v, x));
+    });
+  if (!chosen.every(reaches))
+    throw coded.notFound("messaging_person_not_found", "person not found");
   const shared = chosen.flatMap((c) => c.athleteIds);
   let about: string[];
   if (aboutId) {
@@ -2209,7 +2240,10 @@ export const searchMessages = api(
 
 // --- retention purge -----------------------------------------------------------------------------------
 
-/** One tenant: delete messages past retention (7y minors / 2y adults), then empty threads. */
+/**
+ * One tenant: delete messages past retention (7y minors / 2y adults), the held inbound replies past
+ * theirs (ACA-2889), then empty threads.
+ */
 export async function purgeTenant(
   tenantId: string,
 ): Promise<{ messages: number; threads: number }> {
@@ -2231,6 +2265,12 @@ export async function purgeTenant(
        , rd AS (DELETE FROM message_reads WHERE message_id IN (SELECT id FROM gone))
        , l AS (DELETE FROM message_links WHERE message_id IN (SELECT id FROM gone))
        SELECT count(*)::int AS n FROM gone`,
+      [tenantUuid],
+    );
+    // Held inbound replies (ACA-2889) keep the class of the message they become: past their
+    // retention the row goes too (a reply still held, or the provider id of one replayed).
+    await em.execute(
+      `DELETE FROM inbound_dead_letters WHERE tenant_id = ?::uuid AND retain_until <= now()`,
       [tenantUuid],
     );
     const [{ n: threads } = { n: 0 }] = await em.execute<{ n: number }[]>(

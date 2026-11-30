@@ -201,4 +201,28 @@ tags: [sweep, production-flags]
     timeout: 15000
     label: "/community should be Coming soon (community is off in production)"
 - takeScreenshot: sweep-community
+- openLink: academorix://staff/clock
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible:
+      id: "comingSoon.module.workforce"
+    timeout: 15000
+    label: "/staff/clock should be Coming soon (workforce is off in production)"
+- takeScreenshot: sweep-staff-clock
+- openLink: academorix://staff/work-phone
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible:
+      id: "comingSoon.module.workforce"
+    timeout: 15000
+    label: "/staff/work-phone should be Coming soon (workforce is off in production)"
+- takeScreenshot: sweep-staff-work-phone
 - runFlow: ../subflows/sign-out-persona.yaml

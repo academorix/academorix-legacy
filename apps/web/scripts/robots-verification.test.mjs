@@ -6,7 +6,30 @@ import { test } from "node:test";
 import { AI_CRAWLERS, robotsFile } from "../lib/marketing/ai-crawlers.ts";
 import { verificationMeta } from "../lib/marketing/verification.ts";
 
+import "../../../tools/scripts/ts-resolve.mjs";
+
+// site.ts reads the company facts from `@academorix/domain` (source, through ts-resolve).
+const { isIndexableOrigin } = await import("../lib/marketing/site.ts");
+
 const SITEMAP = "https://academorix.com/sitemap.xml";
+
+test("ACA-2487: only the production apex is indexable, www is not", () => {
+  assert.equal(isIndexableOrigin("https://academorix.com"), true);
+  assert.equal(isIndexableOrigin("https://academorix.com/"), true);
+  assert.equal(isIndexableOrigin("https://www.academorix.com"), false);
+  assert.equal(isIndexableOrigin("https://www.academorix.com/"), false);
+  // Staging, previews, other schemes and look-alike hosts stay noindex.
+  for (const origin of [
+    "https://academorix.online",
+    "https://www.academorix.online",
+    "http://academorix.com",
+    "https://staging.academorix.com",
+    "https://academorix.com.evil.example",
+    "https://evilacademorix.com",
+    "http://localhost:3000",
+  ])
+    assert.equal(isIndexableOrigin(origin), false, origin);
+});
 
 test("production allows search engines and every named AI crawler", () => {
   const r = robotsFile({ indexable: true, sitemap: SITEMAP });

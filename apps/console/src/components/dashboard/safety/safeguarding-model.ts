@@ -84,9 +84,92 @@ export function consentWord(s: {
   return s.at ? "withdrawn" : "notGiven";
 }
 
-/** The consent is in force: a yes to the current wording (an ask-again yes is not). */
-export function consentInForce(s: { granted: boolean; askAgain?: boolean }): boolean {
-  return s.granted && !s.askAgain;
+/**
+ * The consent is in force: a yes to the current wording (an ask-again yes is not), and not past the
+ * end the server set on it (`graceUntil`: R4, CTO ruling 28 Nov, an unconfirmed legacy tick of any
+ * kind but emergency treatment and medical sharing (R6) counts only through its grace, then as not
+ * given; the server sets no end on those two).
+ */
+export function consentInForce(
+  s: { granted: boolean; askAgain?: boolean; graceUntil?: string | null },
+  now: Date = new Date(),
+): boolean {
+  if (!s.granted || s.askAgain) return false;
+  return !s.graceUntil || now.getTime() < Date.parse(s.graceUntil);
+}
+
+/** ACA-2584: who stands behind a Consent Centre decision (`ConsentState.basis`). */
+export type ConsentBasisWord = "person" | "paper" | "paper_legacy";
+
+/**
+ * ACA-2584 (CTO ruling, FIG-88): a yes in force reads "granted" ("Given by guardian") ONLY when the
+ * person gave it (`basis: "person"`). A paper form staff put on file reads "paper" ("Paper form on
+ * file"); a staff-recorded yes from before the ruling, migrated with no form, reads "paperLegacy".
+ * A yes with no basis at all can't be attributed, so it reads "paperLegacy" too (fail closed: never
+ * "Given by guardian"). Paper counts for the feature, but every screen shows it apart from the
+ * guardian's own yes and never adds them together.
+ */
+export type ConsentStandingWord = ConsentWord | "paper" | "paperLegacy" | "unconfirmed" | "pending";
+
+export function consentStandingWord(s: {
+  granted: boolean;
+  at: string | null;
+  askAgain?: boolean;
+  basis?: ConsentBasisWord;
+  paperForm?: { unattributed?: boolean } | null;
+  /** The form waiting for the guardian (safety), or whether there is one (people's summary). */
+  pendingPaper?: { id: string } | boolean | null;
+}): ConsentStandingWord {
+  const word = consentWord(s);
+  // R2: a paper form received after the guardian's own no: not a yes, waiting for the guardian.
+  if (!s.granted && s.pendingPaper) return "pending";
+  if (word !== "granted") return word;
+  if (s.basis === "person") return "granted";
+  if (s.basis === "paper") return "paper";
+  // R4: a migrated tick nobody's name was recorded with: "Recorded by the academy, not confirmed".
+  if (s.paperForm?.unattributed) return "unconfirmed";
+  return "paperLegacy";
+}
+
+/**
+ * The guardian (or the adult athlete) said YES themselves, so a paper form adds nothing: the
+ * server answers `safety_consent_decided_by_guardian`. After their own no a form can still be put
+ * on file, but it waits for the guardian to confirm it (CTO rule R2); no decision, or a paper one,
+ * stays open.
+ */
+export function decidedByPerson(s: {
+  granted: boolean;
+  at: string | null;
+  basis?: ConsentBasisWord;
+}): boolean {
+  return s.at !== null && s.granted && (s.basis ?? "person") === "person";
+}
+
+/** The paper form drawer's fields while they are filled in. */
+export interface PaperFormDraft {
+  kind: string | null;
+  formTemplateId: string | null;
+  formVersion: number | null;
+  file: { id: string } | null;
+  /** The staff attestation: unticked until the person ticks it. */
+  attest: boolean;
+}
+
+/**
+ * What is still missing before a paper form can be put on file: the consent (when the record has
+ * more than one), the academy's consent form, the version signed, the scan and the attestation.
+ */
+export function paperFormProblems(
+  d: PaperFormDraft,
+  opts: { needsKind: boolean },
+): Record<"kind" | "form" | "version" | "scan" | "attest", boolean> {
+  return {
+    kind: opts.needsKind && d.kind === null,
+    form: d.formTemplateId === null,
+    version: d.formVersion === null || !Number.isInteger(d.formVersion) || d.formVersion < 1,
+    scan: d.file === null,
+    attest: !d.attest,
+  };
 }
 
 /** The purposes an athlete's consents can be withdrawn for: only those currently granted. */

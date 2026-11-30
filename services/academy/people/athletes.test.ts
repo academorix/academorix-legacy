@@ -7,7 +7,15 @@ import { authAs } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
 import { AthleteRow } from "./entities";
 import { getOrm } from "./orm";
-import { buildTestWorld, draft, idem, letters, linkFamily, type TestWorld } from "./testing";
+import {
+  buildTestWorld,
+  draft,
+  idem,
+  letters,
+  linkFamily,
+  untilSafetyKnowsGuardian,
+  type TestWorld,
+} from "./testing";
 import { timelineOf, type Bundle } from "./views";
 
 /*
@@ -221,7 +229,6 @@ describe("athlete reads (mobile)", () => {
           email: `khalid.${idem()}@example.com`,
         },
         relationship: "father",
-        consents: { transport: false },
       },
       { authData: W.frontDesk },
     );
@@ -235,21 +242,37 @@ describe("athlete reads (mobile)", () => {
       addDocument: true,
       editAvatar: true,
     });
-    // Khalid's decision (recorded by staff) is the latest on transport.
-    expect(p.consents.transport).toMatchObject({
-      granted: false,
-      by: W.frontDesk.userID,
-      byName: "Hessa Desk",
-    });
+    // ACA-2584 (CTO ruling, FIG-88): this test used to have the desk record Khalid's transport
+    // decision on his behalf; staff can no longer record a guardian's consent, so nobody has
+    // decided transport yet and the desk's attempt is refused.
+    expect(p.consents.transport).toMatchObject({ granted: false, by: null });
+    expect(
+      await code(
+        people.upsertGuardianLink(
+          {
+            idempotencyKey: idem(),
+            athleteId: r.athlete.id,
+            guardian: { userId: khalid },
+            relationship: "father",
+            consents: { transport: false },
+          },
+          { authData: W.frontDesk },
+        ),
+      ),
+    ).toBe("permission_denied");
+    // The Consent Centre checks Mona is the child's guardian itself: wait until it knows her.
+    await untilSafetyKnowsGuardian(r.athlete.id, asMona);
     await people.setConsents(
       { idempotencyKey: idem(), athleteId: r.athlete.id, consents: { transport: true } },
       { authData: asMona },
     );
     const after = await people.athleteProfile({ id: r.athlete.id }, { authData: asMona });
+    // The guardian's own decision, kept by the Consent Centre (the one store) and mirrored here.
     expect(after.consents.transport).toMatchObject({
       granted: true,
       by: mona,
       byName: "Mona Nasser",
+      basis: "person",
     });
     // Someone else's decision on your own child: denied.
     expect(
@@ -946,7 +969,7 @@ describe("athlete's own login (self)", () => {
             email: `mona.${idem()}@example.com`,
             phone: "+971 50 111 2222",
             relationship: "mother",
-            consents: { photo: true, medical: true },
+            // ACA-2584 (CTO ruling, FIG-88): staff never record a guardian's consent; none is sent.
             communication: { channels: ["whatsapp", "email"], language: "ar" },
             custodyNote: "Collect only by the mother; the father has no access",
             canPickUp: true,
@@ -975,6 +998,40 @@ describe("athlete's own login (self)", () => {
     const pa = await people.athleteProfile({ id: adult.r.athlete.id }, { authData: adult.self });
     expect([pm.viewer, pm.athlete.medicalNotes]).toEqual(["self", null]);
     expect([pa.viewer, pa.athlete.medicalNotes]).toEqual(["self", "Asthma: inhaler in bag"]);
+  });
+
+  // R6 (ACA-2584, CTO ruling FIG-88): from 18 the athlete decides every consent in their own
+  // Consent Centre and `setConsents` refuses their guardian, so the profile must not offer the
+  // guardian switches the server refuses. Under 18 the guardian still decides.
+  it("R6: a guardian of an adult athlete reads the consents but can't edit them; a child's guardian can", async () => {
+    const guardianView = async (years: number) => {
+      const { r } = await withLogin(years);
+      const g = r.guardians[0];
+      if (!g) throw new Error("expected a guardian");
+      return people.athleteProfile({ id: r.athlete.id }, { authData: S.guardianAuth(g.userId) });
+    };
+    const ofAdult = await guardianView(19);
+    expect(ofAdult.viewer).toBe("guardian");
+    expect(ofAdult.age).toBe(19);
+    expect(ofAdult.can).toMatchObject({ editConsents: false, editPreferences: true });
+    // The consents are still there to read.
+    expect(Object.keys(ofAdult.consents)).toEqual(expect.arrayContaining(["photo", "transport"]));
+    const ofChild = await guardianView(17);
+    expect(ofChild.can).toMatchObject({ editConsents: true, editPreferences: true });
+    // The server agrees: the guardian of the adult can't record a decision there either.
+    const grown = (await withLogin(19)).r;
+    const g = grown.guardians[0];
+    if (!g) throw new Error("expected a guardian");
+    const asGuardian = S.guardianAuth(g.userId);
+    await untilSafetyKnowsGuardian(grown.athlete.id, asGuardian);
+    expect(
+      await code(
+        people.setConsents(
+          { idempotencyKey: idem(), athleteId: grown.athlete.id, consents: { photo: true } },
+          { authData: asGuardian },
+        ),
+      ),
+    ).toBe("failed_precondition");
   });
 
   it("guardians are active links reduced to name, relationship and primary; no documents", async () => {
@@ -1497,7 +1554,7 @@ describe("athlete's own login (self)", () => {
 });
 
 describe("create flow", () => {
-  it("creates athlete + guardians + consents + documents + enrollment atomically and asks for the membership", async () => {
+  it("creates athlete + guardians + documents + enrollment atomically and asks for the membership", async () => {
     const r = await create({
       enrollment: { teamId: W.teams.u10.id, jerseyNumber: 44 },
       membership: { planId: "pln_" + "1".repeat(26), payer: 0 },
@@ -1506,7 +1563,9 @@ describe("create flow", () => {
     expect(r.guardians[0]).toMatchObject({
       isPrimary: true,
       order: 1,
-      consents: { photo: true, medical: true, transport: false },
+      // ACA-2584 (CTO ruling, FIG-88): the create flow used to record the desk's consent ticks as
+      // the guardian's; staff can't any more, so the new guardian has decided nothing yet.
+      consents: { photo: false, medical: false, transport: false },
       isPayer: true,
     });
     expect(r.guardians[0]!.communication).toEqual({

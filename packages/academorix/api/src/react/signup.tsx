@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { newIdempotencyKey } from "../idempotency";
 import type { AcademyPlanId, BillingInterval } from "@academorix/domain";
 
-import type { EndpointSpec } from "../endpoint-registry";
+import { withIdempotencyKey, type EndpointSpec } from "../endpoint-registry";
 import { useEndpointMutation } from "./endpoint-hooks";
 
 import {
@@ -30,6 +30,10 @@ export const signupKeys = {
   plan: ["academyPlan"] as const,
   readiness: ["readiness"] as const,
   billing: ["academyBilling"] as const,
+  // Under the billing key, so a plan change or a purchase refreshes the usage ledger too.
+  billingUsage: ["academyBilling", "usage"] as const,
+  // Under the billing key, so a plan change or a purchase refreshes it (ACA-750).
+  billingAddOns: ["academyBilling", "addOns"] as const,
 };
 
 /** Is sign-up open? `open: false` means invite-only: show the invite-only message instead. */
@@ -145,7 +149,7 @@ export const useCreateAcademy = () => {
   const api = useApi();
   return useMutation({
     mutationFn: (input: Omit<CreateAcademyInput, "idempotencyKey"> & { idempotencyKey?: string }) =>
-      api.createAcademy({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
+      api.createAcademy(withIdempotencyKey(input)),
   });
 };
 
@@ -212,6 +216,21 @@ export const useAcademyBilling = (enabled = true) => {
 };
 
 /**
+ * The month's metered usage against the plan's allowances (R1-73, ACA-840). Only for
+ * `settings.billing.manage`: pass `enabled` from the plan view's `canManageBilling`. Under the
+ * billing key, so a plan change refreshes it.
+ */
+export const useAcademyUsageLedger = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: signupKeys.billingUsage,
+    queryFn: () => api.academyUsageLedger(),
+    enabled,
+    retry: false,
+  });
+};
+
+/**
  * What the academy's add-ons (plus `adding`, a checkout's cart) cost against the self-serve plan
  * that includes them (stacking governance, ACA-769). Only for `settings.billing.manage`: pass
  * `enabled` from the plan view's `canManageBilling`. Under the billing key, so a plan change or a
@@ -253,6 +272,40 @@ export const useSubscribeAcademyPlan = () => {
     },
   });
 };
+
+/**
+ * The add-ons the academy can buy on top of its plan, with their prices (ACA-750). Only for
+ * `settings.billing.manage`: pass `enabled` from the plan view's `canManageBilling`. Under the
+ * billing key, so a plan change or a purchase refreshes it.
+ */
+export const useBillingAddOns = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: signupKeys.billingAddOns,
+    queryFn: () => api.billingAddOns(),
+    enabled,
+    retry: false,
+  });
+};
+
+const addOnWrite: EndpointSpec = {
+  resource: signupKeys.billing[0],
+  op: "update",
+  method: "POST",
+  invalidates: [signupKeys.billing[0], signupKeys.plan[0]],
+};
+
+/** Buy an add-on (charged now on its own subscription); the billing and plan views refresh. */
+export const useBuyAddOn = () =>
+  useEndpointMutation(addOnWrite, (api, input: Parameters<typeof api.buyAddOn>[0]) =>
+    api.buyAddOn(input),
+  );
+
+/** Stop a bought add-on at the end of its paid period; the billing and plan views refresh. */
+export const useCancelAddOn = () =>
+  useEndpointMutation(addOnWrite, (api, input: Parameters<typeof api.cancelAddOn>[0]) =>
+    api.cancelAddOn(input),
+  );
 
 const buyAiTopUp: EndpointSpec = {
   resource: signupKeys.billing[0],

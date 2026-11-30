@@ -8,6 +8,7 @@ import { moduleOn } from "@/lib/config";
 import type { useT } from "@/lib/i18n";
 
 import type { SettingsScope } from "./scope";
+import { AddOnRows } from "../plan/add-on-rows";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { BalanceAndPayoutsEntry, StripeConnectRows } from "./connect-card";
 import { PayEntryRows } from "./pay-parts";
@@ -206,6 +207,13 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           helper: t("console.settings.billing.usageHelper"),
           flush: true,
           render: () => <UsageRows />,
+        },
+        {
+          id: "add-ons",
+          title: t("console.billing.addOns.title"),
+          helper: t("console.billing.addOns.helper"),
+          flush: true,
+          render: () => <AddOnRows />,
         },
         {
           id: "ai-credits",

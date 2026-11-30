@@ -180,6 +180,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "comms/community",
   },
   {
+    name: "community-image-scan",
+    title:
+      "Community: check new photos with the image moderation provider (holds only, never removes)",
+    schedule: "every 2m",
+    service: "comms/community",
+  },
+  {
     name: "community-purge",
     title:
       "Community: expire stories, drop removed media, purge past retention, delete old replays",
@@ -273,8 +280,8 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   },
   {
     name: "identity-erase-deleted-accounts",
-    title: "Erase accounts older than 30 days after deletion request",
-    schedule: "3 2 * * *",
+    title: "Erase deleted accounts within 30 days of the deletion request",
+    schedule: "3 * * * *",
     service: "platform/identity",
   },
   {

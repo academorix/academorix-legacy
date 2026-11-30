@@ -2,6 +2,7 @@ import { rememberLink, systemPathFor } from "@/lib/deep-link";
 import { joinPathOf } from "@/lib/join-link";
 import { magicLinkPathOf } from "@/lib/magic-link";
 import { hiddenModuleAt } from "@/lib/modules";
+import { noteIncomingLink } from "@/lib/opening-model";
 import { sharePathOf } from "@/lib/share";
 
 /*
@@ -14,6 +15,8 @@ import { sharePathOf } from "@/lib/share";
  * is off here opens "Coming soon" directly.
  */
 export function redirectSystemPath({ path }: { path: string; initial: boolean }): string {
+  // A followed link never shows the first-open opening (ACA-2835): it goes straight to its page.
+  noteIncomingLink(path);
   const next = sharePathOf(path) ?? joinPathOf(path) ?? magicLinkPathOf(path) ?? path;
   // Signed out, a protected route falls back to sign-in; remember it so sign-in resumes it.
   rememberLink(next);

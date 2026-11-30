@@ -393,7 +393,6 @@
     "apps/console/src/components/studio/studio-home.tsx": 3,
     "apps/console/src/routes/me-security.tsx": 1,
     "apps/operator/src/components/kpi-tiles.tsx": 1,
-    "apps/operator/src/screens/ai-spend.tsx": 1,
     "apps/operator/src/screens/assistant.tsx": 1,
     "apps/operator/src/screens/dashboard.tsx": 10,
     "apps/operator/src/screens/history.tsx": 1,

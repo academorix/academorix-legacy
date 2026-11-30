@@ -1,64 +1,64 @@
-import { getAuthData } from "~encore/auth";
 import { config } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { coded } from "../../lib/errors";
-import { authAs } from "../../lib/synthetic-auth";
+import { gateKey as moduleGateKey, makeModuleGate } from "../../lib/module-gate";
 
 /*
  * The module gate (owner decision D2, ACA-2011, 21 Nov 2026, which switched two-way messaging off
  * for the Oryx pilot; on again by default since the owner's "all on now", 28 Nov 2026, FIG-88,
  * and an operator can still switch it off per academy). Every exposed endpoint (and the stream) refuses
- * with `failed_precondition` while the `messages` module is off for the caller, whatever a
- * client shows. The answer is read with the request's own AuthData (catalogue default for the
- * environment, then the operator's global, tenant and user overrides) and kept for 30 seconds per
- * tenant AND user, so one member's override never opens the API to the rest of the academy.
- * When config can't be reached the module is treated as off (fail closed).
+ * with `failed_precondition` and the stable code `messaging_module_off` while the `messages`
+ * module is off for the caller, whatever a client shows. The answer is read with the request's own
+ * AuthData (catalogue default for the environment, then the operator's global, tenant and user
+ * overrides) and kept for 30 seconds per tenant AND user, so one member's override never opens the
+ * API to the rest of the academy.
  *
- * Only exposed endpoints and the inbound WhatsApp subscription are gated. Everything internal
+ * The answer comes from the shared gate (makeModuleGate, ../../lib/module-gate.ts, CTO ruling
+ * 30 Nov, 22d round 4), never a copy of it: `messages` is an optional module, so a stored OFF
+ * refuses, and so does a global kill switch stored OFF. While config can't answer from its store
+ * (it served the catalogue only, or the call threw) the gate refuses while the kill switch is last
+ * known engaged or not known on this instance, else answers the last value the store gave for the
+ * academy; with nothing known for the academy it refuses (`whenUnknown: "closed"`, a child-contact
+ * surface: CTO ruling 30 Nov, 22d round 4 fix), never the catalogue default. Each such decision
+ * logs one `module_flag_unreadable` line.
+ *
+ * Only exposed endpoints and the inbound WhatsApp subscription are gated. An inbound reply that
+ * meets a closed gate is never dropped: it is held (shown to nobody) and replayed into its thread
+ * once `messagingOnForAcademy` answers open again (ACA-2889, whatsapp-inbound.ts). Everything internal
  * stays ungated on purpose, so privacy rights and retention keep working while the module is
  * off: erasure, member erasure, account export, the retention purgeDaily, threadAccess,
  * unreadCountsInternal, the reports engagement feed, the demo purge and coverage, fanout, unfurl
  * and the settings cache.
  *
- * Work nobody asked for (subscriptions) uses `messagingOnForAcademy`: the academy's own answer,
- * with no member's override.
+ * Work nobody asked for (subscriptions, the held-reply replay sweep) uses `messagingOnForAcademy`:
+ * the academy's own answer, with no member's override.
  */
 
-const TTL_MS = 30_000;
-const cache = new Map<string, { on: boolean; at: number }>();
+/** This gate answers `messages` only, so the read names the key (tools/scripts/module-gates.mjs). */
+const gate = makeModuleGate((_kind, _key, authData) =>
+  config.moduleFlag({ key: "messages" }, authData ? { authData } : undefined),
+);
 
+/** The refusal's words, for a person who can act on them. */
 export const MODULE_OFF = "Messaging isn't switched on for this academy";
 
-/** The cache key: one answer per tenant and user. Exported for the gate test. */
-export const gateKey = (tenantId: string, userId: string) => `${tenantId}\u0000${userId}`;
+/** The refusal's stable code (never renamed). */
+export const MESSAGING_MODULE_OFF_CODE = "messaging_module_off";
 
-async function ask(key: string, authData?: AuthData): Promise<boolean> {
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < TTL_MS) return hit.on;
-  let on = false;
-  try {
-    const r = await config.moduleFlag({ key: "messages" }, authData ? { authData } : undefined);
-    on = r.on;
-  } catch {
-    on = false;
-  }
-  cache.set(key, { on, at: Date.now() });
-  if (cache.size > 5000) cache.delete(cache.keys().next().value!);
-  return on;
-}
+/** The cache key: one answer per tenant and user. Exported for the gate test. */
+export const gateKey = (tenantId: string, userId: string) =>
+  moduleGateKey(tenantId, userId, "messages");
 
 /** Is messaging on for the signed-in caller in `tenantId`? */
 export async function messagingOn(tenantId: string): Promise<boolean> {
-  const a = getAuthData() as AuthData | null;
-  if (!a || a.tenantID !== tenantId) return false;
-  return ask(gateKey(tenantId, a.userID));
+  return gate.moduleOn("messages", tenantId);
 }
 
+/** Refuses (`failed_precondition`, `messaging_module_off`) unless messaging is on for the caller. */
 export async function requireMessaging(tenantId: string): Promise<void> {
   if (!(await messagingOn(tenantId)))
-    throw coded.failedPrecondition("messaging_module_off", MODULE_OFF);
+    throw coded.failedPrecondition(MESSAGING_MODULE_OFF_CODE, MODULE_OFF);
 }
 
 /**
@@ -76,12 +76,8 @@ export async function gatedCaller(): Promise<ReturnType<typeof tenantCaller>> {
  * every member's answer.
  */
 export async function messagingOnForAcademy(tenantId: string): Promise<boolean> {
-  return ask(
-    gateKey(tenantId, "academy"),
-    // A fresh synthetic user: it holds no override, so the answer is the academy's own.
-    authAs({ tenantID: tenantId, name: "Messaging" }),
-  );
+  return gate.moduleOnForAcademy("messages", tenantId);
 }
 
-/** Tests: drop the cached answers (an operator override changes them). */
-export const resetGateCache = () => cache.clear();
+/** Tests: drop the cached and the last-known answers (an operator override changes them). */
+export const resetGateCache = () => gate.reset();

@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
@@ -18,7 +18,9 @@ import {
 } from "./custom-roles-core";
 import { CustomRoleRow, type CustomRole } from "./entities";
 import { bumpVersion } from "./grants";
+import { assertCustomRoleEditKeepsGuestsOut } from "./org-guest-grants";
 import { getOrm } from "./orm";
+import type { ActionContext } from "../../lib/kit/action";
 
 export interface CustomRoleWire {
   id: string;
@@ -63,21 +65,15 @@ export function refuseAbove(a: AuthData, permissions: readonly string[], path: s
     );
 }
 
-/** `GET /iam/custom-roles` — the academy's custom roles. `iam.grants.view`. */
-export const listCustomRoles = api(
-  { expose: true, auth: true, method: "GET", path: "/iam/custom-roles" },
-  async (): Promise<{ items: CustomRoleWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requirePermission(a, "iam.grants.view", null);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const rows = await em.find(CustomRoleRow, {}, { orderBy: { name: "asc" } });
-        const counts = await holderCounts(em, a.tenantID);
-        return { items: rows.map((r) => wire(r, counts.get(customRoleKey(r.id)) ?? 0)) };
-      });
-    }),
-);
+/** The body of `listCustomRoles`: the generated wrapper does the session, the permission, the transaction. */
+export async function listCustomRolesHandler({
+  a,
+  em,
+}: ActionContext): Promise<{ items: CustomRoleWire[] }> {
+  const rows = await em.find(CustomRoleRow, {}, { orderBy: { name: "asc" } });
+  const counts = await holderCounts(em, a.tenantID);
+  return { items: rows.map((r) => wire(r, counts.get(customRoleKey(r.id)) ?? 0)) };
+}
 
 interface CreateRequest extends CustomRoleInput {
   idempotencyKey: Header<"Idempotency-Key">;
@@ -157,7 +153,11 @@ interface UpdateRequest {
   groups?: Record<string, string>;
 }
 
-/** `PATCH /iam/custom-roles/:id` — rename or change a role; holders get the change at once. */
+/**
+ * `PATCH /iam/custom-roles/:id` — rename or change a role; holders get the change at once. Refused
+ * (`iam_guest_cannot_hold_role`) when the change would give a guest of the academy's strict
+ * organization a role they may not hold.
+ */
 export const updateCustomRole = api(
   { expose: true, auth: true, method: "PATCH", path: "/iam/custom-roles/:id" },
   async (req: UpdateRequest): Promise<CustomRoleWire> =>
@@ -195,12 +195,26 @@ export const updateCustomRole = api(
             const problems = validateCustomRole(next);
             if (problems.length) throw coded.invalidArgument("iam_invalid_argument", problems[0]!);
             const permissions = expandGroups(next.groups);
+            const added = permissions.filter((p) => !roleRow.permissions.includes(p));
             // Only what is newly added must be held by the editor.
-            refuseAbove(
-              a,
-              permissions.filter((p) => !roleRow.permissions.includes(p)),
-              root.path,
-            );
+            refuseAbove(a, added, root.path);
+            // CTO ruling c (auth realm r3): an edit is a grant to every holder at once. One that
+            // makes the role forbidden to guests is refused while a holder is a guest of the
+            // academy's strict organization (org-guest-grants.ts), so no live session keeps a
+            // role its holder may not have.
+            if (added.length > 0) {
+              const current = await em.execute<{ u: string }[]>(
+                `SELECT DISTINCT subject_user_id::text AS u FROM grants
+                  WHERE tenant_id = ?::uuid AND role = ? AND revoked_at IS NULL
+                    AND subject_user_id IS NOT NULL`,
+                [fromPublicId("tenant", a.tenantID), customRoleKey(roleRow.id)],
+              );
+              await assertCustomRoleEditKeepsGuestsOut(
+                a.tenantID,
+                current.map((h) => toPublicId("user", h.u)),
+                permissions,
+              );
+            }
             const name = next.name.trim();
             if (name.toLowerCase() !== roleRow.name.toLowerCase()) {
               const dup = await em.execute<{ n: number }[]>(

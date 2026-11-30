@@ -6,7 +6,7 @@ import { defineService } from "../../lib/kit/declaration";
  * support-recorder.ts and erasure.ts. Literals only. Texts (summary) are copied character for
  * character from the source they replace.
  *
- * No endpoint is generated. Every one of the 24 `api(` exports stays hand-written, in the file it
+ * No endpoint is generated. Every one of the 29 `api(` exports stays hand-written, in the file it
  * is in today, and is listed under handWritten so a new undeclared endpoint fails `--check`. Why:
  * the register and credential writes use `durable()` (a row of the service's own database, taken
  * under an advisory lock and committed with the write; replays work for days), not the cache
@@ -42,6 +42,7 @@ offline queue can replay writes safely.`,
       "AccessCredentialRow",
       "GateRow",
       "CheckinLogRow",
+      "ImportBatchRow",
     ],
   },
   idempotency: { keyspace: "idempotencyStore", hours: 24 },
@@ -68,6 +69,11 @@ redelivery deletes zero rows.`,
       {
         name: "attendance-history-imported",
         export: "attendanceHistoryImported",
+        file: "./events",
+      },
+      {
+        name: "attendance-history-undone",
+        export: "attendanceHistoryUndone",
         file: "./events",
       },
       {
@@ -101,6 +107,11 @@ redelivery deletes zero rows.`,
       { export: "createGate", file: "./credentials" },
       { export: "checkIn", file: "./credentials" },
       { export: "importAttendanceHistory", file: "./history-import" },
+      { export: "undoImportPreview", file: "./history-undo" },
+      { export: "undoImport", file: "./history-undo" },
+      { export: "undoMarksPreview", file: "./history-undo" },
+      { export: "undoMarks", file: "./history-undo" },
+      { export: "athletesMarkedSince", file: "./marked-since" },
       { export: "relayAttendanceOutbox", file: "./outbox" },
       { export: "missedSessions", file: "./missed" },
       { export: "demoCoverage", file: "./demo-data" },

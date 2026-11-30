@@ -130,6 +130,57 @@ export async function applyTeam(em: Em, tenantId: string, t: DevTeamSync) {
   await em.flush();
 }
 
+/**
+ * The photo consent development acts on (ACA-1207): the guardians' yes from people AND no
+ * Consent Centre Photos "no". The Consent Centre is where a guardian withdraws the card photo
+ * (`mobile.cardPhoto.withdrawBody`: off the card, never shared as a picture, the stylised avatar
+ * deleted), so its "no" must reach the card, card shares, awards, goal photos and avatars too, not
+ * only community. No Consent Centre answer yet changes nothing (as in community).
+ */
+export const effectivePhotoConsent = (guardians: boolean, centre: boolean | null): boolean =>
+  guardians && centre !== false;
+
+/** What is stored after a photo-consent change: the purge step reads this, not the message. */
+export interface PhotoConsentSeen {
+  consent: boolean;
+  owedAt: Date | null;
+  seq: number | null;
+}
+
+/**
+ * safety.consent-changed, kind `photo`: keep the Consent Centre's latest Photos answer and
+ * recompute the effective consent. Older than the answer kept changes nothing (Pub/Sub has no
+ * order; `at` is the decision row's own time). A "no" marks the purge owed, as a people
+ * withdrawal does. Returns null when development does not know the athlete yet.
+ */
+export async function applyConsentCentrePhoto(
+  em: Em,
+  athleteId: string,
+  granted: boolean,
+  at: Date,
+): Promise<PhotoConsentSeen | null> {
+  fromPublicId("athlete", athleteId);
+  // The same lock as applyAthlete: a people snapshot and a Consent Centre answer queue.
+  await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
+    `dev_athlete:${athleteId}`,
+  ]);
+  const row = await em.findOne(DevAthleteRow, { id: athleteId });
+  if (!row) return null;
+  if (!(row.ccPhotoAt && row.ccPhotoAt > at)) {
+    row.ccPhoto = granted;
+    row.ccPhotoAt = at;
+    row.photoConsent = effectivePhotoConsent(row.guardianPhotoConsent, granted);
+    if (!granted) row.purgeOwedAt = new Date();
+    row.updatedAt = new Date();
+    await em.flush();
+  }
+  return {
+    consent: row.photoConsent,
+    owedAt: row.purgeOwedAt ?? null,
+    seq: row.sourceSeq ?? null,
+  };
+}
+
 /** Returns false when the snapshot was stale and ignored. */
 export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync): Promise<boolean> {
   fromPublicId("athlete", x.id);
@@ -144,7 +195,8 @@ export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync):
     } else {
       // Same version (a redelivery) or no version (an older people instance during a rolling
       // deploy): never a grant, but a withdrawal always lands (fail closed).
-      if (x.photoConsent !== false || !row.photoConsent) return false;
+      if (x.photoConsent !== false || !row.guardianPhotoConsent) return false;
+      row.guardianPhotoConsent = false;
       row.photoConsent = false;
       row.purgeOwedAt = new Date();
       row.updatedAt = new Date();
@@ -172,7 +224,11 @@ export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync):
       updatedAt: new Date(),
     });
     if (x.gender) row.gender = x.gender;
-    if (x.photoConsent !== undefined) row.photoConsent = x.photoConsent;
+    if (x.photoConsent !== undefined) {
+      row.guardianPhotoConsent = x.photoConsent;
+      // A Consent Centre "no" stands whatever people says (ACA-1207).
+      row.photoConsent = effectivePhotoConsent(x.photoConsent, row.ccPhoto ?? null);
+    }
     if (x.photoConsent === false) row.purgeOwedAt = new Date();
     if (x.selfUserId !== undefined) row.selfUserId = (x.selfUserId ?? null) as never;
     if (x.status) row.status = x.status;
@@ -185,6 +241,9 @@ export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync):
       dateOfBirth: x.dateOfBirth,
       gender: x.gender ?? null,
       photoConsent: x.photoConsent ?? false,
+      guardianPhotoConsent: x.photoConsent ?? false,
+      ccPhoto: null,
+      ccPhotoAt: null,
       selfUserId: (x.selfUserId ?? null) as never,
       status: x.status ?? "active",
       updatedAt: new Date(),

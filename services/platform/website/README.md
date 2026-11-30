@@ -122,6 +122,19 @@ en ar hi ur bn ml fil fa ru zh-hans fr es pt-br de tr; every one but en and ar i
    each provider's own page (ACA-1088), written only where `changed_by IS NULL` and no location is set. The text,
    source pages and read date are `LOCATION_FROM_SOURCE` (`provider-locations.ts`); its test keeps the two equal.
    (Migration 9, `9_founding_offer_free_months.up.sql`, is the founding offer's, ACA-2135.)
+11. `11_drop_chatwoot.up.sql` (ACA-2838): the retired self-hosted chat's seeded provider row is deleted, only
+   where `changed_by IS NULL` (an operator's edit stays); idempotent.
+12. `12_video_ai_chip_not_live.up.sql` (ACA-1087, WEB-4; CTO decision 26 Nov on the owner's ruling of 25 Nov:
+   all AI is on day one, video AI is off): the seeded provider and status wording is confirmed as it stands, the ten
+   sport AI chips stay Live, and `/pricing/add-ons/video-analysis` goes back to Coming. One `website_changes` row
+   (action `owner_decision`, live to coming, the nil user as actor, the owner's decision as reason and approval)
+   and the same reason on the chip; only that key, only while it is as migration 5 left it (Live,
+   `changed_by IS NULL`); idempotent.
+13. `13_ads_connector_coming.up.sql` (CTO decision, 28 Nov): the Ads connector is off sale until it connects
+   something (`launchState: "soon"`), so the code caps its two chips (`/product/marketing#ads`,
+   `/pricing/add-ons/ads-connector`) at Coming. Both are set to Coming with one `owner_decision` history row
+   each (the nil user as actor, the CTO's decision as reason and approval), whatever `changed_by` says: the
+   code ceiling outranks an edit, as `setWebsiteStatus` does. Only those two keys; idempotent.
 
 ## Provider processing locations (`provider-locations.ts`, ACA-1088)
 
@@ -160,19 +173,21 @@ accounting, support desks, sign-in, automation, AI, infrastructure.
   Stripe and Cloudflare process is not known yet and stays empty; Resend, WhatsApp and Google Calendar carry the
   location read from the provider's own page (migration 10, ACA-1088).
 
-## Status chips (76 seeded: 75 Live, 1 Beta by invitation, none Coming)
+## Status chips (76 seeded: 73 Live, 1 Beta by invitation, 2 Coming since migration 12)
 
 - Pages: all Live except `/oversight`, Beta by invitation (owner decision, stays). `/product/shop` and `/status` were
   seeded Coming and are Live since migration 5.
 - Add-ons: the 16 `/pricing/add-ons/<slug>` pages (migration 5) and the topics that stand for an add-on
   (`/white-label#white-label`, `/white-label#own-email-sender`, `/product/marketing#ads`, `/product/setup#guided-onboarding`),
-  Live: every add-on is day one.
+  Live: every add-on is day one, except the Ads connector, off sale until it connects something (CTO, 28 Nov):
+  `/pricing/add-ons/ads-connector` and `/product/marketing#ads` say Coming (migration 12) and cannot be set higher.
 - Staff topics `#rota`, `#tasks-and-checklists`, `#inventory`: Live (migration 5).
 - The ten sport topics `/sports/<sport>#ai-and-analysis`: Live (migration 7; full AI scope is day one).
-- Coming today: nothing seeded. A chip is Coming only when an operator sets it, or when the code ceiling says so
-  (`codeCeiling` in `status-rule.ts`: a chip tied by `ADD_ON_CHIPS` to an add-on whose `launchState` is `soon` or
-  `after_launch`). Every add-on is `live` in the price book (ACA-1542; the two SMS sender IDs too, at price on
-  request), so the ceiling forces nothing today. The landing reads the chip over the price book.
+- Coming today: the two Ads connector chips (migration 12). A chip is Coming when an operator sets it, or when the
+  code ceiling says so (`codeCeiling` in `status-rule.ts`: a chip tied by `ADD_ON_CHIPS` to an add-on whose
+  `launchState` is `soon` or `after_launch`). Every other add-on is `live` in the price book (ACA-1542; the two SMS
+  sender IDs too, at price on request); the Ads connector is `soon` (CTO, 28 Nov). The landing reads the chip over
+  the price book, except that the price book's Coming always wins.
 
 ## Rules
 
@@ -210,6 +225,15 @@ Submit and approve enforce 1-4; schedule enforces all six. Prices change at midn
 `GET /website/public/status`, `GET /website/public/providers`, plus the redirects document and the two
 counting POSTs described under the content bridge. The PII table (including the content tables) is in `AGENTS.md`.
 
+Promotion prices (ACA-2488): `currency` is AED (default), SAR, USD, QAR, KWD, BHD or OMR (any case; anything
+else answers in AED). `text` is the sentence in that currency and `textByCurrency` carries it in all seven, so
+the landing draws the visitor's currency from one read. `{list}` in AED, SAR and USD comes from the catalogue in
+force; in QAR, KWD, BHD and OMR from the Gulf price book on the version a checkout quotes that currency on
+(`billingCatalogueAt`, the stored versions laid over the code's books; QAR follows AED, D11), the rule the
+landing's pricing tables use. Never a conversion; the dinars and the rial are written with three decimals
+(`formatFixed`). A currency the sentence cannot be written in is absent from `textByCurrency`. The editor's
+preview (`GET /website/operator/placeholders?currency=`) takes the same seven.
+
 ## Owner steps (the click-by-click version is `docs/runbooks/website-control.md`)
 
 1. Put an operator on the roster with `website` (Ops > Roster; the roster capability list now has it).
@@ -230,7 +254,7 @@ counting POSTs described under the content bridge. The PII table (including the 
    migration 6 deletes the seeded row. Fill the locations from Ops.
 6. Add-ons that say Live (migration 5): every add-on is day one (owner, 2026-11-16), so chips
    `/pricing/add-ons/<slug>` for all sixteen pages (Workforce is the old Operations: `/pricing/add-ons/workforce`)
-   are seeded Live, as are the topic chips that stand for an add-on (`/white-label#white-label`,
+   are seeded Live (Video analysis went back to Coming in migration 11: video AI is off on day one), as are the topic chips that stand for an add-on (`/white-label#white-label`,
    `/white-label#own-email-sender`, `/product/marketing#ads`, `/product/setup#guided-onboarding`,
    `/product/staff#{rota,tasks-and-checklists,inventory}`), `/product/shop` and `/status` (a real page, no chip
    next to it in the footer); migration 7 adds the ten sport AI topics. The price book now says `launchState: "live"` for every add-on (ACA-1542; the two SMS sender IDs are

@@ -314,6 +314,12 @@ const WEBSITE_VAT_NONE: Readonly<Record<string, string>> = {
   "hi.json": "यह अकादमी VAT नहीं लेती",
   "pt-BR.json": "Esta academia não cobra IVA",
   "ur.json": "یہ اکیڈمی VAT وصول نہیں کرتی",
+  // 22d made de, tr, fa and fil full targets with this screen (ACA-2630): the academy's own
+  // subject on each language's settled "does not charge VAT" line (WHERE_NO_VAT below).
+  "de.json": "Diese Akademie berechnet keine MwSt.",
+  "fa.json": "این آکادمی مالیات بر ارزش افزوده دریافت نمی‌کند",
+  "fil.json": "Hindi naniningil ng VAT ang akademyang ito",
+  "tr.json": "Bu akademi KDV tahsil etmez",
 };
 
 /** The academy website's own VAT line (`live.vatNone`, shown beside its fees). */

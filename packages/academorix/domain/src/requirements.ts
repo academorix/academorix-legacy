@@ -309,15 +309,17 @@ export const maskedLast4 = (last4: string): string => `•••• ${last4.slic
  * The documents an academy accepts in the app. `sha256` is the hash of the approved source file
  * (`docs/legal/v<version>/SHA256SUMS`); the server records it with the acceptance, so the record
  * names the exact text. Every version stays listed, so a recorded acceptance keeps naming the version
- * and hash the person accepted: v1.0 (frozen, what production served) and v1.0.1 (current: only the
- * company's registered name corrected, a non-material correction, so a v1.0 acceptance still counts;
- * `LEGAL_VERSIONS` in `./legal-acceptance.ts`). The founding agreement (the order form) is not in the
- * repository: its version, hash and link are platform settings (`legal.foundingAgreement.*`) the
- * owner sets when the signed-off text is published; until then it cannot be accepted
- * (`requirements_agreement_unavailable`).
+ * and hash the person accepted: v1.0 (frozen, what production served), v1.0.1 (only the company's
+ * registered name corrected, a non-material correction) and v1.0.2 (current: the Terms' trial clause and
+ * the "pilot agreement" naming, a non-material change, so a v1.0 or v1.0.1 acceptance still counts;
+ * `LEGAL_VERSIONS` in `./legal-acceptance.ts`). v1.0.2's privacy notice and DPA are the v1.0.1 files
+ * byte for byte, so their hashes repeat; only the Terms' hashes are new. The founding agreement (the
+ * order form) is not in the repository: its version, hash and link are platform settings
+ * (`legal.foundingAgreement.*`) the owner sets when the signed-off text is published; until then it
+ * cannot be accepted (`requirements_agreement_unavailable`).
  */
 /** The version an academy accepts now (the last of `LEGAL_VERSIONS`; the site serves it alone). */
-export const LEGAL_VERSION = "1.0.1";
+export const LEGAL_VERSION = "1.0.2";
 export type LegalLocale = "en" | "ar";
 export const LEGAL_LOCALES: readonly LegalLocale[] = ["en", "ar"];
 export const isLegalLocale = (l: string): l is LegalLocale =>
@@ -376,7 +378,7 @@ export const LEGAL_DOCUMENTS: readonly AgreementDocument[] = [
     "eae7096a030e0f5594b991a12e6633de4c5429a3cfe615500b416de47a8c0162",
     "/legal/privacy",
   ),
-  // v1.0.1 (docs/legal/v1.0.1/SHA256SUMS): current.
+  // v1.0.1 (docs/legal/v1.0.1/SHA256SUMS): the company's registered name corrected; the archive.
   doc(
     "terms",
     "1.0.1",
@@ -415,6 +417,49 @@ export const LEGAL_DOCUMENTS: readonly AgreementDocument[] = [
   doc(
     "privacy_notice",
     "1.0.1",
+    "ar",
+    "1559b02d9ebbee1ad1da0655da332a7c7cd014a779e2e65ec1281083414a5e45",
+    "/legal/privacy",
+  ),
+  // v1.0.2 (docs/legal/v1.0.2/SHA256SUMS): current. The privacy notice and the DPA are the v1.0.1 files.
+  doc(
+    "terms",
+    "1.0.2",
+    "en",
+    "e83a1eca36cd2a1983576c57eaa525941e0b8444e300201df06d4f9c50150f8a",
+    "/legal/terms",
+  ),
+  doc(
+    "terms",
+    "1.0.2",
+    "ar",
+    "5c218f4b31f3c2aaa017a6ff3685cb3328bb17cc7cef660f6822dbe7e00ea275",
+    "/legal/terms",
+  ),
+  doc(
+    "dpa",
+    "1.0.2",
+    "en",
+    "c3bab85aebf42a40fcf0e947f0a712307a8189918008a8c19ddad9db18fde8f2",
+    "/legal/dpa",
+  ),
+  doc(
+    "dpa",
+    "1.0.2",
+    "ar",
+    "3a29ffc654344f93421199445570382256eb748682abc8e3ca5479dc04764cf2",
+    "/legal/dpa",
+  ),
+  doc(
+    "privacy_notice",
+    "1.0.2",
+    "en",
+    "a49afcebe343190b739a105542490a85dc54fcc4f9cc309b723715f4817f1246",
+    "/legal/privacy",
+  ),
+  doc(
+    "privacy_notice",
+    "1.0.2",
     "ar",
     "1559b02d9ebbee1ad1da0655da332a7c7cd014a779e2e65ec1281083414a5e45",
     "/legal/privacy",
@@ -586,9 +631,10 @@ export function supersededVersion(
 }
 
 /**
- * The documents' version a sign-up DPA word names: the sign-up page names the DPA "v1.0.1"
- * (`DPA_VERSION`; academies founded earlier recorded "v1.0") and the documents are version "1.0.1"
- * ("1.0"). Null for a word that names no version (the backfill's "v1.0 (pre-record)").
+ * The documents' version a sign-up DPA word names: the sign-up page names the DPA "v1.0.2"
+ * (`DPA_VERSION`; academies founded earlier recorded "v1.0" or "v1.0.1") and the documents are
+ * version "1.0.2" ("1.0", "1.0.1"). Null for a word that names no version (the backfill's
+ * "v1.0 (pre-record)").
  */
 export function dpaDocumentVersion(dpaVersion: string): string | null {
   const m = /^v(\d+(?:\.\d+)*)$/.exec(dpaVersion.trim());

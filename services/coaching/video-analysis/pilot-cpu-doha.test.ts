@@ -33,7 +33,7 @@ import {
   RUNNER_FLAGS,
   VIDEO_RUNNER_KINDS,
 } from "./runner-choice";
-import { videoWorld, type VideoWorld } from "./test-world";
+import { attestedFor, videoWorld, type VideoWorld } from "./test-world";
 import { signWorkerCall } from "./worker-auth";
 
 /*
@@ -77,7 +77,14 @@ const message = async (p: Promise<unknown>) => {
 
 const setGlobal = (key: string, value: string | boolean | null) =>
   config.setFlagOverride(
-    { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
+    {
+      idempotencyKey: idem(),
+      layer: "global",
+      key,
+      value,
+      reason: "test",
+      ...attestedFor(key, value),
+    },
     { authData: a.operator },
   );
 /** The pilot's switch: one academy's tenant override (the runbook's exact keys). */

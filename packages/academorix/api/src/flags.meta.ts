@@ -282,7 +282,8 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   workforce: {
     owner: "platform",
     expires: "2027-03-31",
-    reason: "off for the pilot: the workforce service is server only until its screens exist",
+    reason:
+      "off for the pilot: an operator switches the workforce service and its console pages on per academy",
     removal: "services/academy/workforce/README.md",
   },
   mediaday: {
@@ -312,6 +313,17 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "comms",
     expires: "2027-03-31",
     reason: "off until the CRM secrets exist and sales wants the hand-off",
+  },
+  "marketing.metaAds": {
+    owner: "comms",
+    permanent: true,
+    reason:
+      "per-academy Ops switch for the Meta ad-account connector, off by default (owner decision 28 Nov late, FIG-88)",
+  },
+  "marketing.boost": {
+    owner: "comms",
+    permanent: true,
+    reason: "per-academy Ops switch for Boost, off by default (owner decision 28 Nov late, FIG-88)",
   },
   "identity.operatorSignIn": {
     owner: "platform",

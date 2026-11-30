@@ -5,6 +5,7 @@
 // header is dropped: the page never holds a token.
 import { accessRefusal, checkAccess, type AccessEnv } from "./access.ts";
 import { withOpsClaim } from "./ops-claim.ts";
+import { withoutShadowedExpiries } from "./set-cookie.ts";
 
 interface Env extends AccessEnv {
   /** The secret the Worker signs the Ops claim with (the API holds the same one); a Worker secret, never in the repo. */
@@ -20,7 +21,7 @@ const KEEP_ATTRS = new Set(["max-age", "expires"]);
 /** An upstream `Set-Cookie` → a host-only, strict, prefixed cookie (Domain / SameSite replaced). */
 export function rewriteSetCookie(header: string): string {
   const [pair = "", ...attrs] = header.split(";").map((p) => p.trim());
-  const kept = attrs.filter((a) => KEEP_ATTRS.has(a.split("=")[0]!.trim().toLowerCase()));
+  const kept = attrs.filter((a) => KEEP_ATTRS.has((a.split("=")[0] ?? "").trim().toLowerCase()));
   return [
     `${COOKIE_PREFIX}${pair}`,
     "Path=/",
@@ -30,6 +31,19 @@ export function rewriteSetCookie(header: string): string {
     ...kept,
   ].join("; ");
 }
+
+/**
+ * One upstream answer's cookies as Ops sends them (ACA-2707): each renamed host-only, then never a
+ * set and a delete for one name. Renaming drops `Domain`, so the shared session cookie and an
+ * expiry of a host-only copy with the same upstream name become one `__Host-ops.` cookie; the
+ * browser would apply the set, then the delete, and the sign-in that made the session lost it.
+ */
+export function rewriteSetCookies(headers: readonly string[], now: number = Date.now()): string[] {
+  return withoutShadowedExpiries(headers.map(rewriteSetCookie), now);
+}
+
+/** What `proxy` fetches the API with (the global `fetch` by default; a stand-in in tests). */
+export type Upstream = (input: URL, init: RequestInit) => Promise<Response>;
 
 /** The browser's `Cookie` header → only our prefixed cookies, prefix removed; null when none. */
 export function upstreamCookie(header: string | null): string | null {
@@ -45,7 +59,7 @@ export function upstreamCookie(header: string | null): string | null {
 export async function proxy(
   req: Request,
   apiOrigin: string,
-  f: typeof fetch = fetch,
+  f: Upstream = fetch,
 ): Promise<Response> {
   const url = new URL(req.url);
   const target = new URL(url.pathname.replace(/^\/api/, "") + url.search, apiOrigin);
@@ -63,7 +77,7 @@ export async function proxy(
   const out = new Headers(res.headers);
   out.delete("set-cookie");
   out.delete("set-auth-token");
-  for (const c of res.headers.getSetCookie()) out.append("set-cookie", rewriteSetCookie(c));
+  for (const c of rewriteSetCookies(res.headers.getSetCookie())) out.append("set-cookie", c);
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: out });
 }
 

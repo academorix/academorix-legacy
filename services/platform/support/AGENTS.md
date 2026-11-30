@@ -9,7 +9,8 @@
   carries): `support` (academy notes, suspend / reinstate, go-live, owner email, access request,
   tickets, entering a Support Grant, academy invites, dead-letter retry), `platform_config` (global,
   per-academy and per-user flag writes, the platform banner, platform-scope settings), `billing`
-  (plan, trial, credit, founding offer, unpaid hold, billing-country review), `releases`
+  (plan, trial, credit, founding offer, unpaid hold, billing-country review, an academy's
+  add-on grants: `ops-add-ons.ts`, ACA-2501), `releases`
   (minimum / force-update versions), `roster`, `verification_review` (the verification review
   console reads it through `operatorCapabilities`), `website_content` (the websites' words catalogue, starter
   templates, policy templates and the native readers' records, served by marketing under `/marketing/ops/*`
@@ -24,7 +25,9 @@
   capability check (`operatorWith(cap, { stepUp: true })`, `operator_step_up_required`), and a
   10–500 character reason. A new operator write names its capability and decides on step-up in its
   PR; one with only `operatorFor(true)` (support, no step-up) is for low-stakes notes, not for
-  anything that changes platform behaviour, money or what a member sees.
+  anything that changes platform behaviour, money or what a member sees. A low-stakes write that
+  an operator might want to confirm goes through `operatorWithStepUpPolicy(<action>)` and is added
+  to `STEP_UP_OPTIONAL_ACTIONS` (step-up-actions.ts): the step-up policy setting then decides.
 - The operator trail (`operator_tenant_log`, `operator_roster_changes`) and the platform change
   tables are append-only in the database (UPDATE / DELETE / TRUNCATE are refused by trigger,
   migration 8). Nothing may purge or edit them; tenant erasure never touches the trail. Where an
@@ -53,6 +56,14 @@
   roster's `support` capability, a 10–500 character reason and an Idempotency-Key, and land in
   the academy's audit log AND `operator_tenant_log`. It never reads member / athlete records:
   looking inside an academy needs a Support Grant the owner gives (the operator can only ask).
+- Add-on grants (`ops-add-ons.ts`, ACA-2501): an operator grants an add-on from Ops (source `operator`, or
+  `contract` for a signed order form) or ends a grant Ops made, through tenancy's internal
+  `/internal/tenancy/add-ons/start` and `/end`. Roster `billing`, a fresh second factor, a reason and an
+  Idempotency-Key; the request is in the trail before tenancy commits, then the academy's audit log gets
+  `add_on.granted` / `add_on.grant_ended` with the reason. What may be granted or ended is the pure rule in
+  `ops-add-ons-rule.ts`: only `OPS_GRANTABLE_ADD_ONS` (the own domain), never while it runs, never where the
+  plan includes it; an end only for an `operator` / `contract` stretch, passed to tenancy as `sources` so a
+  purchase is never ended from Ops (its Stripe subscription would keep charging). Never add a price here.
 - `GET /support/operator/tenants/:id/payments` (row 20.19) is the one READ that needs the
   roster's `support` capability: the academy's live Stripe balance and recent payouts through
   commerce's internal `opsConnectMoney`. Each read writes an `operator_tenant_log` row
@@ -99,3 +110,5 @@
 | Operator notes + action reasons (free text), operator name   | `operator_tenant_log`                      | pii      | operators only (never shown to the academy); the action itself is also in the academy's audit log |
 | Academy owners on the ops academy page                      | none (iam root owners → identity, per request) | pii  | name + masked address (`o•••@domain`) only; the full address never leaves the server           |
 | Ops Slack posts (`ops-slack.ts`, row 20.41)                 | none (sent to `SlackOpsWebhook`)           | none     | ids, action, plan / status / country / amount only — never a name, label, actor or free text   |
+| Platform incidents (ACA-1054): title, update words, operator name | `platform_incidents`, `platform_incident_updates` | pii (operator name) | operators only; the words are refused when they hold an email address, phone number or person's id (`checkDeclare` / `checkUpdate`); updates append-only (migration 12), never edited or deleted |
+| Ops proposals (ACA-1015): academy name, quoted terms and amounts, note, operator name | `ops_proposals`, `ops_proposal_events` | pii (operator name) | operators only; the note is refused when it holds an email address, phone number or person's id (`cleanNote`); the trail carries ids and statuses only, never the note or an amount; history append-only (migration 14) |

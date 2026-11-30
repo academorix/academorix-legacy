@@ -173,7 +173,7 @@ function VisibilityPanel({ view }: { view: SiteVisibilityWire }) {
           const Icon = MODE_ICON[m];
           return (
             <Radio key={m} className="mt-0!" value={m}>
-              <Radio.Content className="flex w-full items-start gap-3 rounded-surface border border-separator p-3 data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40">
+              <Radio.Content className="flex w-full items-start gap-3 rounded-surface border border-separator p-3 data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-(--lit-edge) data-[selected=true]:bg-accent-soft/40">
                 <Radio.Control className="mt-0.5">
                   <Radio.Indicator />
                 </Radio.Control>

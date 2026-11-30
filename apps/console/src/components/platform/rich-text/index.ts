@@ -1,4 +1,10 @@
-export { RichTextEditor, type RichTextChange, type RichTextEditorProps } from "./editor";
+export {
+  RichTextEditor,
+  type RichTextChange,
+  type RichTextEditorHandle,
+  type RichTextEditorProps,
+  type RichTextPicture,
+} from "./editor";
 export {
   RICH_TEXT_PRESETS,
   effectiveCapabilities,
@@ -11,6 +17,10 @@ export {
   serialiseText,
   smsSegments,
   unknownTokens,
+  type Block as RichTextBlock,
+  type Doc as RichTextDoc,
+  type Inline as RichTextInline,
+  type RichTextAdapter,
   type RichTextCapabilities,
   type RichTextFormat,
   type RichTextLimit,

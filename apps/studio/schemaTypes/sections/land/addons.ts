@@ -822,28 +822,120 @@ export const aoAdsHero = defineSection(
   [
     ...heroFields(),
     obj(
-      "flow",
+      "boost",
       [
-        str("event", req),
-        str("gate", req),
-        str("hashed", req),
-        str("notSent", req),
-        str("foot", req),
-        objList("lanes", "aoAdLane", [str("who", req), bool("yes", { required: true })], {
-          required: true,
-          min: 4,
-          preview: { select: { title: "who" } },
-        }),
-        objList("targets", "aoAdTarget", [str("name", req), str("state", req), str("note", req)], {
-          required: true,
-          preview: { select: { title: "name", subtitle: "state" } },
-        }),
+        str("title", req),
+        str("crumb", req),
+        strList("steps", { title: "The flow's steps" }),
+        num("current", { required: true }),
+        str("question", req),
+        obj("area", [str("title", req), str("note", req)], { required: true }),
+        obj("lock", [str("title", req), str("note", req), str("chip", req)], { required: true }),
+        obj(
+          "ad",
+          [
+            str("academy", req),
+            str("sponsored", req),
+            text("text", { required: true, rows: 2 }),
+            str("host", req),
+            str("headline", req),
+            str("cta", req),
+          ],
+          { required: true, collapsed: true },
+        ),
+        text("caption", { required: true, rows: 2 }),
       ],
       { required: true, collapsed: true },
     ),
     text("alt", { required: true, rows: 3 }),
   ],
-  { requireTitle: true, description: "Ads connector: four bookings pass a consent gate." },
+  {
+    requireTitle: true,
+    description: "Ads connector: the New boost drawer at its audience step beside the advert.",
+  },
+);
+
+export const aoAdsSteps = defineSection(
+  "aoAdsSteps",
+  "Ads connector: how a boost works",
+  [
+    str("label", req),
+    text("body", { rows: 3 }),
+    objList("steps", "aoAdStep", [str("title", req), text("text", { required: true, rows: 2 })], {
+      required: true,
+      min: 4,
+      preview: { select: { title: "title" } },
+    }),
+    obj("connect", [str("name", req), str("sub", req), str("chip", req), str("line", req)], {
+      required: true,
+      collapsed: true,
+    }),
+    obj("promote", [str("question", req), strList("options", { title: "Options" })], {
+      required: true,
+      collapsed: true,
+    }),
+    obj(
+      "consent",
+      [
+        str("title", req),
+        objList(
+          "rows",
+          "aoAdConsentRow",
+          [str("name", req), str("state", req), bool("ok", { required: true })],
+          { required: true, preview: { select: { title: "name", subtitle: "state" } } },
+        ),
+      ],
+      { required: true, collapsed: true },
+    ),
+    obj(
+      "results",
+      [
+        str("name", req),
+        str("chip", req),
+        objList("stats", "aoAdStat", [str("label", req), str("value", req)], {
+          required: true,
+          preview: { select: { title: "label", subtitle: "value" } },
+        }),
+      ],
+      { required: true, collapsed: true },
+    ),
+  ],
+  { requireTitle: true, description: "Ads connector: four steps, each with its small live part." },
+);
+
+export const aoAdsChannels = defineSection(
+  "aoAdsChannels",
+  "Ads connector: works with",
+  [
+    str("label", req),
+    text("body", { rows: 3 }),
+    obj("meta", [str("name", req), str("text", req), str("note", req)], {
+      required: true,
+      collapsed: true,
+    }),
+  ],
+  { requireTitle: true, description: "Ads connector: works with Meta, on Facebook and Instagram." },
+);
+
+export const aoAdsMoney = defineSection(
+  "aoAdsMoney",
+  "Ads connector: your money",
+  [
+    str("label", req),
+    text("body", { required: true, rows: 3 }),
+    obj("academy", [str("title", req), str("text", req)], { required: true }),
+    objList("lines", "aoAdMoneyLine", [str("title", req), str("text", req)], {
+      required: true,
+      preview: { select: { title: "title", subtitle: "text" } },
+    }),
+    obj("payee", [str("title", req), str("text", req)], { required: true }),
+    obj("never", [str("title", req), str("text", req)], { required: true }),
+    text("alt", { required: true, rows: 3 }),
+  ],
+  {
+    requireTitle: true,
+    description: "Ads connector: who pays whom; Academorix never holds ad money.",
+  },
 );
 
 export const aoAdsLeaves = defineSection(
@@ -1056,6 +1148,9 @@ export const SECTIONS: ReturnType<typeof defineSection>[] = [
   aoLiveWatch,
   aoLiveReplays,
   aoAdsHero,
+  aoAdsSteps,
+  aoAdsChannels,
+  aoAdsMoney,
   aoAdsLeaves,
   aoAdsConsent,
   aoBgHero,

@@ -69,7 +69,7 @@ language is **Beta** until a native reader signs it). The `translationPending` s
 documents. Ids that look like `page-home-ar`, `page-home-zh-hans`, `translation-metadata-page-home`.
 
 **Legal pages are read-only here (27 Nov 2026).** The site serves every `legal` document and the
-/legal index (`page-legal` and its translations) from `docs/legal/v1.0.1` in the repo, never from the
+/legal index (`page-legal` and its translations) from `docs/legal/v1.0.2` in the repo, never from the
 dataset (`apps/web/lib/marketing/content/legal-pin.ts`). The Studio keeps them visible but read-only:
 no edit, create, publish, unpublish, discard, duplicate or delete, and a "Read-only: from repo" badge
 (`schemaTypes/documents/repo-pinned.ts`). A legal change is a new `docs/legal/vX` approved by the

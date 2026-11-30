@@ -20,7 +20,10 @@ export interface MySecurityWire {
   passkeys: number;
   /** Two-step verification (TOTP) is on. */
   totp: boolean;
-  /** Unused backup codes; null when two-step is off. */
+  /**
+   * Unused backup codes (ACA-2707: identity's own hashed codes, made with any second factor); null
+   * when the account has no second factor at all.
+   */
   backupCodesRemaining: number | null;
   /** required: the active academy's policy covers a role the caller holds there. */
   requirement: FactorRequirementWire;
@@ -63,7 +66,8 @@ export function securityStatusFrom(input: {
   const base = {
     passkeys: input.factors.passkeys,
     totp: input.factors.totp,
-    backupCodesRemaining: input.factors.totp ? input.backupCodesRemaining : null,
+    backupCodesRemaining:
+      input.factors.totp || input.factors.passkeys > 0 ? input.backupCodesRemaining : null,
   };
   const applies = !!input.policy && input.roles.some((r) => input.policy!.requireFor.includes(r));
   if (applies && input.graceStartedAt) {

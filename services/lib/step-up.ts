@@ -1,5 +1,10 @@
 import type { AuthData } from "./auth-data";
 import { coded } from "./errors";
+import {
+  DEFAULT_STEP_UP_MINUTES,
+  SSO_STEP_UP_REFUSAL_CODE,
+  stillConfirmed,
+} from "./step-up-window";
 
 /*
  * Fresh second factor (docs/policies/tenant-erasure.md): a destructive owner action needs a
@@ -7,7 +12,7 @@ import { coded } from "./errors";
  * `AuthData.secondFactorAt` is set only by identity's authHandler from the session row.
  */
 
-export const STEP_UP_MAX_AGE_MS = 10 * 60_000;
+export const STEP_UP_MAX_AGE_MS = DEFAULT_STEP_UP_MINUTES * 60_000;
 
 /** The refusal apps show when a fresh factor is missing (the console asks for a code). */
 export const STEP_UP_REQUIRED =
@@ -17,15 +22,10 @@ export function hasFreshSecondFactor(
   a: Pick<AuthData, "secondFactorAt" | "actingFor"> & Pick<Partial<AuthData>, "stepUpMinutes">,
   now = Date.now(),
 ): boolean {
-  if (a.actingFor || !a.secondFactorAt) return false;
-  const at = Date.parse(a.secondFactorAt);
-  // A realm's own window (sign-in by realm, step e), never longer than an hour.
-  const window =
-    typeof a.stepUpMinutes === "number" && a.stepUpMinutes > 0
-      ? Math.min(a.stepUpMinutes, 60) * 60_000
-      : STEP_UP_MAX_AGE_MS;
-  // A minute of clock skew either way; anything further in the future is not trusted.
-  return Number.isFinite(at) && at <= now + 60_000 && now - at <= window;
+  if (a.actingFor) return false;
+  // A realm's own window (sign-in by realm, step e; step-up-window.ts), never longer than an hour;
+  // a minute of clock skew either way, anything further in the future is not trusted.
+  return stillConfirmed(a.secondFactorAt, a.stepUpMinutes, now);
 }
 
 /** `permission_denied` unless the caller proved a second factor in the last few minutes. */
@@ -147,4 +147,47 @@ export async function requireEnrolledSecondFactor(
     "second_factor_enrolment_required",
     SECOND_FACTOR_ENROLMENT_REQUIRED,
   );
+}
+
+/*
+ * Single sign-on step-up (AuthRealmStates F, CTO 28 Nov 2026): in an authority's realm a record that
+ * names a person opens only after the person confirmed again through the authority's own identity
+ * provider ("Confirm with your <provider> account"), not on a recent sign-in or an authenticator
+ * code. Identity stamps the session row (`ssoStepUpAt`) only when the provider's verified answer
+ * names the person who asked, for the session that asked (identity sso-step-up.ts); the authHandler
+ * reads it into AuthData. Board F: "and again after 10 minutes" is the default; the window is the
+ * realm's own `stepUp.minutes` (AuthData.stepUpMinutes: 5, 10 or 30), the same number the apps
+ * show (step-up-window.ts), never a hard-coded ten that disagrees with them.
+ */
+
+/** How long a single sign-on confirmation opens named records when the realm sets no window. */
+export const SSO_STEP_UP_MAX_AGE_MS = DEFAULT_STEP_UP_MINUTES * 60_000;
+
+/** The refusal apps show (Oversight opens "Confirm it's you to open this record"). */
+export const SSO_STEP_UP_REQUIRED =
+  "confirm with your organization's single sign-on before a record that names a person opens";
+
+/**
+ * Whether this session confirmed through its realm's single sign-on within the realm's window
+ * (`stepUpMinutes`, ten minutes when unset). Never for an Impersonation Session (an operator never
+ * proves the member's identity), never for a stamp from the future beyond a minute of clock skew.
+ */
+export function hasFreshSsoStepUp(
+  a: Pick<AuthData, "actingFor"> & Pick<Partial<AuthData>, "ssoStepUpAt" | "stepUpMinutes">,
+  now = Date.now(),
+): boolean {
+  if (a.actingFor) return false;
+  return stillConfirmed(a.ssoStepUpAt, a.stepUpMinutes, now);
+}
+
+/**
+ * `permission_denied` (`sso_reauth_required`, `SSO_STEP_UP_REFUSAL_CODE`: the Oversight contract's
+ * reason word) unless the session confirmed through single sign-on just now.
+ */
+export function requireFreshSsoStepUp(
+  a: Pick<AuthData, "actingFor"> & Pick<Partial<AuthData>, "ssoStepUpAt" | "stepUpMinutes">,
+  now = Date.now(),
+): void {
+  if (!hasFreshSsoStepUp(a, now))
+    throw coded.permissionDenied(SSO_STEP_UP_REFUSAL_CODE, SSO_STEP_UP_REQUIRED);
 }

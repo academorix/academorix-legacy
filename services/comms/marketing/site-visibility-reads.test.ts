@@ -27,6 +27,7 @@ const PUBLIC_ENDPOINTS: Listing = {
   "GET /sites/image": "gated",
   "GET /sites/download/:key": "gated",
   "GET /sites/bar": "gated",
+  "GET /sites/search": "gated",
   "GET /sites/forms/config": "gated",
   "POST /sites/forms": "gated",
   "POST /sites/forms/confirm": "gated",
@@ -49,6 +50,9 @@ const PUBLIC_ENDPOINTS: Listing = {
   "* /marketing/confirm/:token": { open: "a contact import's double opt-in link" },
   "GET /public/marketing/l/:code": { open: "a marketing short link lookup" },
   "GET /go/l/:code": { open: "a marketing short link redirect" },
+  "GET /integrations/meta-ads/callback": {
+    open: "Meta's consent screen sends the browser back here (state checked); not a site",
+  },
 };
 
 interface PublicEndpoint {

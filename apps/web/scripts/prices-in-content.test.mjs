@@ -42,6 +42,7 @@ const { PRICE_KEY, PRICE_TOKEN, tokensIn, collectTokens } = await import(`${P}/t
 const { resolveRollout, rolloutTokensIn } = await import("../lib/marketing/regions/rollout.ts");
 const { formatAmount, formatPrice } = await import(`${P}/money.ts`);
 const { PRICE_CURRENCIES } = await import(`${P}/currency.ts`);
+const { formatFeeBps } = await import(`${P}/percent.ts`);
 
 const TABLE = codePriceTable(new Date());
 
@@ -432,4 +433,22 @@ test("the add-on generator's report records price tokens and no literal amount",
     for (const text of [page.capsule.lead, page.capsule.leadNote, ...page.capsule.lines])
       assert.ok(!LITERAL.test(text), `${slug}: literal amount in the capsule: ${text}`);
   }
+});
+
+/* ------------------------------------------------------------------------- the fee wording */
+
+// ACA-1376 (WEB-T44, CTO decision 26 Nov): the platform fee prints one way everywhere, "1%", never
+// "1.0%"; the fee value stays a setting (the plan's basis points).
+test("a basis-point fee prints its shortest form: 1%, 1.5%, 0.75%, never 1.0%", () => {
+  assert.equal(formatFeeBps(100), "1%");
+  assert.equal(formatFeeBps(150), "1.5%");
+  assert.equal(formatFeeBps(75), "0.75%");
+  assert.equal(formatFeeBps(50), "0.5%");
+  assert.equal(formatFeeBps(200), "2%");
+});
+
+test('no landing document prints a whole-number fee with a trailing .0 ("1.0%")', () => {
+  const text = JSON.stringify([LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS]);
+  const found = text.match(/(?<![\d.])\d+[.٫]0\s?%/g) ?? [];
+  assert.deepEqual(found, [], "a fee is printed with a trailing .0");
 });

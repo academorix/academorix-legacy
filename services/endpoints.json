@@ -1096,6 +1096,31 @@
     "resource": "athletes",
     "permission": "athletes.view"
   },
+  "people.listAthleteImports": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/imports",
+    "resource": "athletes"
+  },
+  "people.undoAthleteImportPreview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/imports/:batchId/undo-preview",
+    "resource": "athletes"
+  },
+  "people.undoAthleteImport": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/imports/:batchId/undo",
+    "resource": "athletes",
+    "invalidates": ["athletes"],
+    "idempotent": true,
+    "permission": "athletes.status",
+    "audit": "athlete.import_undone"
+  },
   "people.importAthletes": {
     "expose": true,
     "auth": true,
@@ -2801,6 +2826,190 @@
     "resource": "enrollment",
     "invalidates": ["enrollment"],
     "idempotent": true
+  },
+  "workforce.listTasks": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/tasks",
+    "resource": "workforceTasks"
+  },
+  "workforce.createTask": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/tasks",
+    "resource": "workforceTasks",
+    "invalidates": ["workforceTasks", "workforceChecklists", "workforceInsight"],
+    "idempotent": true
+  },
+  "workforce.updateTask": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/workforce/tasks/:id",
+    "resource": "workforceTasks",
+    "invalidates": ["workforceTasks", "workforceChecklists", "workforceInsight"],
+    "idempotent": true
+  },
+  "workforce.completeTask": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/tasks/:id/done",
+    "resource": "workforceTasks",
+    "invalidates": ["workforceTasks", "workforceChecklists", "workforceInsight"],
+    "idempotent": true
+  },
+  "workforce.reopenTask": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/tasks/:id/reopen",
+    "resource": "workforceTasks",
+    "invalidates": ["workforceTasks", "workforceChecklists", "workforceInsight"],
+    "idempotent": true
+  },
+  "workforce.cancelTask": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/tasks/:id/cancel",
+    "resource": "workforceTasks",
+    "invalidates": ["workforceTasks", "workforceChecklists", "workforceInsight"],
+    "idempotent": true
+  },
+  "workforce.listTaskTemplates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/task-templates",
+    "resource": "workforceTaskTemplates"
+  },
+  "workforce.createTaskTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/task-templates",
+    "resource": "workforceTaskTemplates",
+    "invalidates": ["workforceTaskTemplates"],
+    "idempotent": true
+  },
+  "workforce.updateTaskTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/workforce/task-templates/:id",
+    "resource": "workforceTaskTemplates",
+    "invalidates": ["workforceTaskTemplates"],
+    "idempotent": true
+  },
+  "workforce.archiveTaskTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/task-templates/:id/archive",
+    "resource": "workforceTaskTemplates",
+    "invalidates": ["workforceTaskTemplates"],
+    "idempotent": true
+  },
+  "workforce.applyTaskTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/task-templates/:id/apply",
+    "resource": "workforceTaskTemplates",
+    "invalidates": ["workforceTasks", "workforceChecklists", "workforceInsight"],
+    "idempotent": true
+  },
+  "workforce.listChecklists": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/checklists",
+    "resource": "workforceChecklists"
+  },
+  "workforce.listShifts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/shifts",
+    "resource": "workforceShifts"
+  },
+  "workforce.workforceInsight": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/insight",
+    "resource": "workforceInsight"
+  },
+  "workforce.hoursToPay": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/hours-to-pay",
+    "resource": "workforceInsight"
+  },
+  "workforce.listDevices": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/devices",
+    "resource": "workforceDevices"
+  },
+  "workforce.askDevice": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/devices",
+    "resource": "workforceDevices",
+    "invalidates": ["workforceDevices"],
+    "idempotent": true
+  },
+  "workforce.revokeDevice": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/devices/:id/revoke",
+    "resource": "workforceDevices",
+    "invalidates": ["workforceDevices"],
+    "idempotent": true
+  },
+  "workforce.requestPresenceChallenge": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/presence/challenge",
+    "resource": "workforcePresence",
+    "invalidates": ["workforcePresence"],
+    "idempotent": true
+  },
+  "workforce.provePresence": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/presence/proof",
+    "resource": "workforcePresence",
+    "invalidates": ["workforcePresence"],
+    "idempotent": true,
+    "sensitive": true
+  },
+  "workforce.listClock": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/clock",
+    "resource": "workforceClock"
+  },
+  "workforce.clock": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/clock",
+    "resource": "workforceClock",
+    "invalidates": ["workforceClock", "workforcePresence", "workforceInsight"],
+    "idempotent": true,
+    "sensitive": true
   },
   "workforce.insightToday": {
     "expose": true,

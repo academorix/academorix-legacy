@@ -45,15 +45,18 @@ import { DashboardScreen } from "./screens/dashboard";
 import { FlagsScreen } from "./screens/flags";
 import { HealthScreen } from "./screens/health";
 import { HistoryScreen } from "./screens/history";
+import { IncidentDetailScreen, IncidentsScreen } from "./screens/incidents";
 import { InvitesScreen } from "./screens/invites";
 import { JobsScreen } from "./screens/jobs";
 import { LeadsScreen } from "./screens/leads";
 import { RequirementsScreen } from "./screens/requirements";
 import { NotificationCopyScreen } from "./screens/notification-copy";
 import { OperatorsScreen } from "./screens/operators";
+import { RecoveryRequestsScreen } from "./screens/recovery-requests";
 import { PaymentsScreen } from "./screens/payments";
 import { PlatformSettingsScreen } from "./screens/platform-settings";
 import { StarterPoliciesScreen } from "./screens/starter-policies";
+import { StepUpPolicyScreen } from "./screens/step-up-policy";
 import { PricesScreen } from "./screens/prices";
 import { ReleasesScreen } from "./screens/releases";
 import { SalesPathScreen } from "./screens/sales-path";
@@ -64,6 +67,7 @@ import { SupportScreen } from "./screens/support";
 import { TenantDetailScreen } from "./screens/tenant-detail";
 import { WorkbenchScreen } from "./screens/workbench";
 import { ErasureScreen } from "./screens/erasure";
+import { ProposalDetailScreen, ProposalsScreen } from "./screens/proposals";
 import { TenantsScreen } from "./screens/tenants";
 import { TourEditorScreen } from "./screens/tour-editor";
 import { ToursScreen } from "./screens/tours";
@@ -96,20 +100,24 @@ const SCREENS: Record<string, ReactNode> = {
   subscriptions: <SubscriptionsScreen />,
   prices: <PricesScreen />,
   calculator: <CalculatorScreen />,
+  proposals: <ProposalsScreen />,
   payments: <PaymentsScreen />,
   flags: <FlagsScreen />,
   platformSettings: <PlatformSettingsScreen />,
+  stepUpPolicy: <StepUpPolicyScreen />,
   starterPolicies: <StarterPoliciesScreen />,
   notificationCopy: <NotificationCopyScreen />,
   releases: <ReleasesScreen />,
   announcements: <AnnouncementsScreen />,
   tours: <ToursScreen />,
   health: <HealthScreen />,
+  incidents: <IncidentsScreen />,
   jobs: <JobsScreen />,
   tickets: <TicketsScreen />,
   support: <SupportScreen />,
   verification: <VerificationScreen />,
   operators: <OperatorsScreen />,
+  recoveryRequests: <RecoveryRequestsScreen />,
   history: <HistoryScreen />,
   words: <WordsScreen />,
   templates: <TemplatesScreen />,
@@ -228,6 +236,8 @@ const router = createBrowserRouter([
       { path: "/tenants/:id/erasure", element: <ErasureScreen /> },
       { path: "/tours/:id", element: <TourEditorScreen /> },
       { path: "/tickets/:id", element: <TicketDetailScreen /> },
+      { path: "/incidents/:id", element: <IncidentDetailScreen /> },
+      { path: "/proposals/:id", element: <ProposalDetailScreen /> },
       // The operator trail moved into Change history.
       { path: "/trail", element: <Navigate replace to="/history?source=trail" /> },
       // Signed out, every address shows the sign-in; signed in, the sign-in addresses lead home

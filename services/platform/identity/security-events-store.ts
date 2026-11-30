@@ -1,17 +1,29 @@
 import { uuidv7 } from "@academorix/db";
 import { warn } from "encore.dev/log";
+import type { Transaction } from "encore.dev/storage/sqldb";
 
 import { db } from "./db";
 
 /*
  * Recording a security event (sign-in by realm, step f; migration 32). No authz imports: Better
  * Auth's hooks (better-auth.ts, security-hooks.ts) record through this too. Best effort: a
- * failure to record never fails what it describes.
+ * failure to record never fails what it describes. The one exception is a record that is the
+ * condition of what it describes (a break-glass sign-in, org-sso-sign-in.ts): that caller uses
+ * `recordSecurityEventOrThrow` and refuses when it can't be written.
  */
 
 export const SECURITY_ACTIONS = [
   "sign_in.succeeded",
   "sign_in.refused",
+  // An organization owner's passkey while its single sign-on is required (org-sso-sign-in.ts).
+  "sign_in.break_glass",
+  // Its owners and admins could not be told (the sign-in still stands): ids and the error's kind.
+  "sign_in.break_glass_alert_failed",
+  // A guest found holding an owner or admin role could not be flagged in tenancy (still refused).
+  "sign_in.guest_role_flag_failed",
+  // An organization's owner or admin ended its members' sessions ("Sign everyone out now"):
+  // the organization id and the number of sessions ended.
+  "organization.sessions_ended",
   "session.revoked",
   "session.ended_by_policy",
   // The member session lock (session-lock.ts): ids and the way only.
@@ -21,11 +33,27 @@ export const SECURITY_ACTIONS = [
   "step_up.failed",
   "passkey.added",
   "passkey.removed",
+  // ACA-2707: a passkey ceremony that failed in the browser (the error name only), backup codes
+  // (issued, used: never a code) and operator recovery (requested, decided, refused, used, lapsed).
+  "passkey.ceremony_failed",
+  "backup_codes.issued",
+  "backup_code.used",
+  "operator_recovery.requested",
+  "operator_recovery.approved",
+  "operator_recovery.declined",
+  "operator_recovery.refused",
+  "operator_recovery.used",
+  "operator_recovery.lapsed",
   "sso.connection.saved",
   "sso.connection.tested",
   "sso.domain.added",
   "sso.domain.verified",
   "sso.domain.removed",
+  // A lapsed domain kept verified so no owner or admin is locked out (sso.ts recheckDomains):
+  // the domain and how many people dropping it would lock out.
+  "sso.domain.lapse_protected",
+  // A protected lapse has lasted 14 days or more: Ops got the high alert (auth realm r4).
+  "sso.domain.lapse_escalated",
   "sso.scim.enabled",
   "sso.scim.disabled",
   "sso.sign_in.refused",
@@ -58,16 +86,40 @@ export function cleanDetails(d: SecurityEventInput["details"] = {}): Record<stri
   return out;
 }
 
+/** Write the event, or throw: for a record that must exist before what it describes happens. */
+export async function recordSecurityEventOrThrow(e: SecurityEventInput): Promise<void> {
+  // The details are bound as text and parsed by Postgres, as profile.ts does for the avatar: JSON
+  // text bound straight to a jsonb parameter is stored as a jsonb STRING, so `details->>'reason'`
+  // finds nothing (ACA-2640). Rows written that way are read by security-event-details.ts.
+  const details = JSON.stringify(cleanDetails(e.details));
+  await db.exec`
+    INSERT INTO security_events (id, action, actor_id, subject_id, realm_kind, realm_id, details)
+    VALUES (${uuidv7()}, ${e.action}, ${e.actorId ?? null}, ${e.subjectId ?? null},
+      ${e.realm?.kind ?? null}, ${e.realm?.id ?? null}, ${details}::text::jsonb)`;
+}
+
 export async function recordSecurityEvent(e: SecurityEventInput): Promise<void> {
   try {
-    await db.exec`
-      INSERT INTO security_events (id, action, actor_id, subject_id, realm_kind, realm_id, details)
-      VALUES (${uuidv7()}, ${e.action}, ${e.actorId ?? null}, ${e.subjectId ?? null},
-        ${e.realm?.kind ?? null}, ${e.realm?.id ?? null}, ${JSON.stringify(cleanDetails(e.details))}::jsonb)`;
+    await recordSecurityEventOrThrow(e);
   } catch (err) {
     warn("security event not recorded", {
       action: e.action,
       error: err instanceof Error ? err.name : "error",
     });
   }
+}
+
+/**
+ * One event written INSIDE the caller's transaction (ACA-2707 D4: spending an approved recovery and
+ * its `operator_recovery.used` row commit or roll back together). Unlike `recordSecurityEvent` a
+ * failure throws, so the caller's transaction rolls back rather than spending without a record.
+ */
+export async function recordSecurityEventIn(tx: Transaction, e: SecurityEventInput): Promise<void> {
+  // Bound as text and parsed by Postgres, as recordSecurityEventOrThrow does: JSON text bound
+  // straight to a jsonb parameter is stored as a jsonb STRING (ACA-2640).
+  const details = JSON.stringify(cleanDetails(e.details));
+  await tx.exec`
+    INSERT INTO security_events (id, action, actor_id, subject_id, realm_kind, realm_id, details)
+    VALUES (${uuidv7()}, ${e.action}, ${e.actorId ?? null}, ${e.subjectId ?? null},
+      ${e.realm?.kind ?? null}, ${e.realm?.id ?? null}, ${details}::text::jsonb)`;
 }

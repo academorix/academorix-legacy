@@ -128,6 +128,53 @@ export namespace ai {
         video: VideoMeterWire | null
     }
 
+    /**
+     * The platform's own spend limits as they stand now (ACA-1400, AI-D15): the owner's monthly cap
+     * reading that Slack, the log line and the API already carry, for the Ops AI spend screen. Money
+     * only, integer micro-US$; no academy, member or question.
+     */
+    export interface AiPlatformBudgetWire {
+        /**
+         * This month, YYYY-MM (UTC).
+         */
+        month: string
+
+        /**
+         * The monthly ceiling `ai.budget.monthlyCapMicros`, micro-US$; 0 = no ceiling.
+         */
+        capMicros: number
+
+        /**
+         * This month's provider cost so far: every academy and both platform buckets, micro-US$.
+         */
+        spendMicros: number
+
+        /**
+         * Whole percent of the ceiling used (rounded down); null when there is no ceiling.
+         */
+        percent: number | null
+
+        /**
+         * The ceiling is reached: every new AI question is refused until the 1st (UTC).
+         */
+        reached: boolean
+
+        /**
+         * The operator alerts already sent this month (80, 100), lowest first.
+         */
+        alertsSent: number[]
+
+        /**
+         * The public help chat's daily cap, micro-US$; 0 = no public question reaches a model.
+         */
+        publicDailyCapMicros: number
+
+        /**
+         * Today's (UTC) public help chat spend, micro-US$.
+         */
+        publicTodayMicros: number
+    }
+
     export interface AiProviderCheckWire {
         /**
          * The provider in effect for the academy, and what the check found (as checkModels says it).
@@ -360,7 +407,17 @@ export namespace ai {
          * By month, bucket, provider, model and capability; costliest first within a month.
          */
         breakdown: AiSpendBreakdownWire[]
+
+        /**
+         * The platform's monthly ceiling and the public help chat's daily cap, read now (ACA-1400).
+         */
+        platform: AiPlatformBudgetWire
     }
+
+    /**
+     * Where an academy's footage hours stand this month (words, never colour alone, in the view).
+     */
+    export type FootageStanding = "ok" | "close" | "used_up"
 
     export interface MemberCapWire {
         userId: string
@@ -742,6 +799,89 @@ export namespace ai {
          * Turning it on: the words version the admin accepted (`videoOutsideUs.wordingVersion`).
          */
         acceptedVideoWording?: string | null
+    }
+
+    /**
+     * One academy's footage hours this month (the Ops "close to footage hours" view).
+     */
+    export interface VideoFootageAcademyWire {
+        tenantId: string
+        /**
+         * The academy's name (tenancy, read per request).
+         */
+        name: string
+
+        /**
+         * Videos counted this month (reserved or settled).
+         */
+        used: number
+
+        /**
+         * The part of `used` held by runs still open.
+         */
+        reserved: number
+
+        /**
+         * The plan's videos a month after any contract figure; null = no plan limit.
+         */
+        allowance: number | null
+
+        /**
+         * True when an operator's contract figure raised the plan's videos.
+         */
+        contract: boolean
+
+        /**
+         * Purchased videos left (unexpired packs).
+         */
+        packsLeft: number
+
+        /**
+         * Videos it can still start this month; null = no plan limit.
+         */
+        left: number | null
+
+        /**
+         * used + left; null = no plan limit.
+         */
+        total: number | null
+
+        /**
+         * Whole percent of `total` used; null = no plan limit.
+         */
+        percent: number | null
+
+        standing: FootageStanding
+    }
+
+    /**
+     * Footage hours per academy this month, in videos (operators only; counts only).
+     */
+    export interface VideoFootageWire {
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        /**
+         * When the month's videos reset (ISO).
+         */
+        resetsAt: string
+
+        /**
+         * Footage minutes one video covers (longer footage counts as more videos).
+         */
+        minutesPerVideo: number
+
+        /**
+         * The percent from which an academy is close.
+         */
+        closePercent: number
+
+        /**
+         * Academies that used videos this month, used up first, then close, then the rest.
+         */
+        academies: VideoFootageAcademyWire[]
     }
 
     export interface VideoMeterWire {

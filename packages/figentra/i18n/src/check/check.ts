@@ -247,3 +247,46 @@ export function duplicateKeys(json: string): string[] {
   }
   return [...dupes].sort();
 }
+
+/**
+ * Legal and consent texts (CTO ruling of 29 Nov 2026): a machine-translated catalogue never
+ * carries them, so each shows its approved text (English) until counsel or a native reader signs
+ * the translation off. `check.config.json` `legalTexts` names them by pattern and by key, each
+ * with its reason; `except` holds the keys a ruling put in every language.
+ */
+export interface LegalTexts {
+  why: string;
+  /** The catalogue that holds the approved text. */
+  approvedLanguage: string;
+  /** The catalogues that may not carry these keys (the machine-translated ones). */
+  targets: readonly string[];
+  patterns: readonly { match: string; why: string }[];
+  /** Key → why. */
+  keys: Readonly<Record<string, string>>;
+  /** Key → the ruling that puts it in every language. */
+  except: Readonly<Record<string, string>>;
+}
+
+/** The source keys `legal` names: a listed key or one a pattern matches, minus the exceptions. */
+export function legalTextKeys(
+  source: Catalog,
+  legal: Pick<LegalTexts, "patterns" | "keys" | "except">,
+): string[] {
+  const patterns = legal.patterns.map((p) => new RegExp(p.match));
+  return Object.keys(source).filter(
+    (k) =>
+      !Object.hasOwn(legal.except, k) &&
+      (Object.hasOwn(legal.keys, k) || patterns.some((re) => re.test(k))),
+  );
+}
+
+/** Legal keys a catalogue carries with words other than the approved text (it should carry none). */
+export function translatedLegalTexts(
+  source: Catalog,
+  target: Catalog,
+  legal: Pick<LegalTexts, "patterns" | "keys" | "except">,
+): string[] {
+  return legalTextKeys(source, legal).filter(
+    (k) => Object.hasOwn(target, k) && target[k] !== source[k],
+  );
+}

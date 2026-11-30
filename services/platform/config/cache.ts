@@ -21,3 +21,9 @@ export const hintCounters = new IntKeyspace<RateLimitKey>(cluster, {
   keyPattern: "config/hint/:bucket/:key/:window",
   defaultExpiry: expireInMinutes(2),
 });
+
+/** `GET /internal/deploy/migrations` calls per address per minute (deploy-guard.ts, ACA-2851). */
+export const deployGuardCounters = new IntKeyspace<RateLimitKey>(cluster, {
+  keyPattern: "config/deploy-guard/:bucket/:key/:window",
+  defaultExpiry: expireInMinutes(2),
+});

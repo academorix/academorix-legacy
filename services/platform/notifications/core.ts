@@ -74,7 +74,7 @@ import {
   type FamilyContext,
 } from "./family-copy";
 import { staffCopy } from "./templates";
-import { smsText, textNotice } from "./text-copy";
+import { kindOnlyPush, pushNotice, smsText, textNotice } from "./text-copy";
 import { financeEmailPolicyFrom } from "./finance-email";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
@@ -813,6 +813,16 @@ export async function emailRecipient(
     locale: emailLocale(guardian ?? c.locale ?? academy.defaultLocale),
     digits: await recipientDigits(tenantId, userId),
   };
+}
+
+/**
+ * True only when this request's batch read the recipient's contacts and they have no address in
+ * this academy: exactly `emailRecipient`'s null, without a read (ACA-2249). Outside a batch, or
+ * for anyone the batch did not read, false (the send reads as always).
+ */
+function knownWithoutAddress(tenantId: string, userId: string): boolean {
+  const contacts = batchScope(tenantId)?.contacts;
+  return Boolean(contacts?.has(userId) && !contacts.get(userId));
 }
 
 /** The language for one user of this academy, by the same order as `emailRecipient`. */
@@ -1676,6 +1686,16 @@ export async function fallbackAfterAsyncFailure(
  * The words one channel sends: the academy's published copy for the recipient's language (2.47),
  * else — for a staff kind — the kind-only staff copy in that language (row 15.12, templates.ts),
  * else the producer's text. `context` resolves the language once, only when it is needed.
+ *
+ * A push of a safeguarding, attendance, document or progress kind (spec 050 Requirement 15.2,
+ * `kindOnlyPush`) never sends the producer's text, which may name the child or the person who
+ * collected them: it sends the kind-only words (`pushNotice`), and an academy's own push wording
+ * fills its `{{defaultTitle}}` / `{{defaultBody}}` with those words and reads none of the notice's
+ * data. Built-in family copy (name-free) still wins where the kind has it. A team family's goal
+ * push (`schedule.match_goal`) sends its own words, team and score with no child's name or id, and
+ * an academy's wording for it may place only the common slots (`copy.ts` `LISTED_VARIABLES_ONLY`);
+ * only the scorer's own guardians and the scorer themself are addressed the named
+ * `schedule.match_goal_own_child` (`matchIntents`, ACA-368 CTO ruling 28 Nov).
  */
 export async function channelText(
   em: EntityManager,
@@ -1683,12 +1703,18 @@ export async function channelText(
   channel: string,
   context: Parameters<typeof renderCopy>[3],
 ): Promise<{ title: string; body: string; overridden: boolean }> {
-  const copy = await renderCopy(em, n, channel, context);
+  let resolved: Awaited<ReturnType<typeof context>> | undefined;
+  const once = async () => (resolved ??= await context());
+  const source =
+    channel === "push" && kindOnlyPush(n)
+      ? { ...n, ...pushNotice(n, (await once()).locale), data: {} }
+      : n;
+  const copy = await renderCopy(em, source, channel, once);
   if (copy.overridden) return copy;
   if (n.category !== "staff") {
     // U3: the built-in family wording in the recipient's language, times in the academy's zone.
     if (!hasFamilyCopy(n.category, n.kind)) return copy;
-    const c = await context();
+    const c = await once();
     const family = familyCopy(n.category, n.kind, n.data, {
       locale: c.locale,
       timeZone: c.timeZone ?? DEFAULT_TIME_ZONE,
@@ -1696,7 +1722,7 @@ export async function channelText(
     });
     return family ? { ...family, overridden: false } : copy;
   }
-  const staff = staffCopy(n.category, n.kind, (await context()).locale);
+  const staff = staffCopy(n.category, n.kind, (await once()).locale);
   return staff ? { ...staff, overridden: false } : copy;
 }
 
@@ -2280,12 +2306,16 @@ export const errLabel = (e: unknown) =>
 export const isLostPlaceholder = (n: Pick<NotificationE, "category" | "kind">) =>
   n.category === "announcements" && n.kind === "announcement_lost";
 
-/** A delivery the claim took: its id, the status it was claimed from, its channel and priority. */
+/**
+ * A delivery the claim took: its id, the status it was claimed from, its channel, priority and
+ * recipient (an email's address check before its provider token, ACA-2249).
+ */
 interface Claimed {
   id: string;
   prior: "queued" | "failed";
   channel: string;
   priority: number;
+  recipientUserId: string;
 }
 
 /**
@@ -2317,6 +2347,7 @@ async function claimDue(
     notificationIds?: readonly string[];
     deliveryId?: string;
     lane?: DispatchLane;
+    maxPriority?: number;
   },
   now: Date,
   seen: readonly string[],
@@ -2350,6 +2381,10 @@ async function claimDue(
     due += " AND priority <= ?";
     params.push(URGENT_MAX_PRIORITY);
   }
+  if (opts.maxPriority !== undefined) {
+    due += " AND priority <= ?";
+    params.push(opts.maxPriority);
+  }
   params.push(limit, String(CLAIM_LEASE_MS));
   const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
     em.execute<
@@ -2360,6 +2395,7 @@ async function claimDue(
         send_at: Date;
         notification_id: string;
         channel: string;
+        recipient_user_id: string;
       }[]
     >(
       `WITH due AS (
@@ -2373,7 +2409,7 @@ async function claimDue(
          FROM due WHERE d.id = due.id
        RETURNING d.id::text AS id, due.status AS prior, due.priority AS priority,
                  due.send_at AS send_at, d.notification_id::text AS notification_id,
-                 d.channel AS channel`,
+                 d.channel AS channel, d.recipient_user_id::text AS recipient_user_id`,
       params,
     ),
   );
@@ -2397,6 +2433,7 @@ async function claimDue(
       prior: r.prior as Claimed["prior"],
       channel: r.channel,
       priority: r.priority,
+      recipientUserId: toPublicId("user", r.recipient_user_id),
     }));
 }
 
@@ -2432,9 +2469,19 @@ export interface DispatchOptions {
   deliveryId?: string;
   /** The urgent lane takes only safeguarding rows; otherwise every due row, priority first. */
   lane?: DispatchLane;
+  /**
+   * Only rows of this priority or more urgent (a lower number; ACA-2249): the emergency fan-out
+   * sends a request's emergency pushes (priority 0) before any of its other rows.
+   */
+  maxPriority?: number;
   /** Rows per claim (unscoped runs; default 1, the cron's backstop pace). */
   batch?: number;
-  /** Sends at once within a claim (default 1; the lanes use the operator's setting). */
+  /**
+   * Sends at once within a claim (default 1; the lanes and the emergency fan-out's groups use the
+   * operator's setting, ACA-2249). A run scoped to one notification or one delivery sends in turn;
+   * in a group, one notification's channels can be sent at the same time (each delivery row is
+   * claimed and locked on its own, so none is sent twice).
+   */
   concurrency?: number;
   /** Stop after this many sends (default 100). */
   maxRows?: number;
@@ -2468,7 +2515,11 @@ export async function dispatchDue(tenantId: string, opts: DispatchOptions = {}):
   if (group && !group.length) return 0; // an empty group is nothing to send, never the cron's run
   const scoped = Boolean(opts.deliveryId || opts.notificationId || group);
   const maxRows = opts.deliveryId ? 1 : (opts.maxRows ?? 100);
-  const concurrency = scoped ? 1 : Math.max(1, opts.concurrency ?? 1);
+  // One notification (or one delivery) is a channel or two, sent in turn. A group (the emergency
+  // fan-out) and an unscoped run send up to `concurrency` at once (ACA-2249), every send still in
+  // its own send slot (`withSendSlot`, bounded by the pool) and its own transactions.
+  const concurrency =
+    opts.deliveryId || opts.notificationId ? 1 : Math.max(1, opts.concurrency ?? 1);
   const seen: string[] = [];
   let n = 0;
   if (!scoped)
@@ -2575,7 +2626,7 @@ async function sendPaceKey(tenantId: string, channel: string): Promise<ProviderK
 /** Send one claimed row and commit its outcome; true when it was attempted. */
 async function sendClaimed(
   tenantId: string,
-  { id, prior, priority, channel }: Claimed,
+  { id, prior, priority, channel, recipientUserId }: Claimed,
   now: Date,
   fallbacks: string[],
 ): Promise<boolean> {
@@ -2588,7 +2639,14 @@ async function sendClaimed(
     await dispatchHooks.beforeSend(id);
     // The provider's token first, holding no slot and no connection (ACA-2242 read-6): a provider
     // paused for 30 s keeps only its own sends waiting here. The call inside uses this token.
-    const pace = await sendPaceKey(tenantId, channel).catch(() => null);
+    // An email to a recipient this request's batch already knows has no address here never
+    // reaches the provider (it ends "no email address"), so it takes no token (ACA-2249): a
+    // thousand address-less emails no longer queue behind a 10 / s email rate, in front of the
+    // next pushes. Should it reach the provider after all, the call takes its own token.
+    const pace =
+      channel === "email" && knownWithoutAddress(tenantId, recipientUserId)
+        ? null
+        : await sendPaceKey(tenantId, channel).catch(() => null);
     if (pace) await takeToken(pace, paceFor(pace, await dispatchPaceEntries()));
     const sent = await withPrepaidToken(pace, () =>
       withSendSlot(priority <= URGENT_MAX_PRIORITY, async () => {

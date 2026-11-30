@@ -1306,38 +1306,11 @@ export const WORDS: readonly AddOnWords[] = [
     slug: "ads-connector",
     name: "Ads connector",
     fallbackStatus: "live",
-    headline: "Only with a yes",
-    emphasis: "yes",
-    sentence: "Trial bookings reported to your ad accounts, for adults who said yes.",
-    features: [
-      {
-        label: "Audience",
-        title: "Only families who said yes",
-        body: "Your audience is built from adults who gave their own yes to ads. It is a separate yes from email or SMS marketing, and it can be taken back as easily as it was given.",
-        points: [
-          "Guardians and athletes 18 and over only. Under 18 is never a candidate",
-          "Email and mobile become one-way hashes on our servers before anything leaves",
-        ],
-      },
-      {
-        label: "Trial bookings",
-        title: "A trial booked, reported with consent",
-        body: "When a family books a trial, the booking can be reported to your ad accounts, as long as the adult said yes to ads.",
-        points: [
-          "No yes recorded, nothing is sent",
-          "The platform gets hashes only: no name, no child and no record",
-        ],
-      },
-      {
-        label: "Lead forms",
-        title: "Lead forms land in Leads",
-        body: "A lead form you run in an ad platform becomes a new lead in Academorix, with its questions matched to your lead fields.",
-        points: [
-          "A child's name on a form is dropped, never taken",
-          "Campaigns and budgets stay in each platform. Academorix is not an ads manager",
-        ],
-      },
-    ],
+    headline: "Your account, your spend",
+    emphasis: "your spend",
+    sentence:
+      "Boost a trial offer, an event, an open day or a post on Facebook and Instagram, from your academy's own Meta ad account. We help you promote.",
+    features: [],
     needs: {
       heading: "A plan, then three steps",
       plan: {
@@ -1352,12 +1325,12 @@ export const WORDS: readonly AddOnWords[] = [
             text: "The owner switches on the Ads connector. Nothing is charged before then.",
           },
           {
-            title: "Sign in on each platform",
-            text: "You connect each ad account on the platform's own page.",
+            title: "Connect your Meta ad account",
+            text: "On Meta's own page. You choose the academy's Business ad account.",
           },
           {
-            title: "Check who is sent",
-            text: "The audience is only adults who said yes. You see who was left out, and why.",
+            title: "Boost and approve",
+            text: "A member who did not make a boost approves its spend. Meta reviews the ad before it runs.",
           },
         ],
       },
@@ -1365,7 +1338,7 @@ export const WORDS: readonly AddOnWords[] = [
         title: "Who can see what",
         rows: [
           {
-            what: "Connect and map forms",
+            what: "Connect Meta and boost",
             who: "Marketing managers",
           },
           {
@@ -1373,12 +1346,16 @@ export const WORDS: readonly AddOnWords[] = [
             who: "The owner",
           },
           {
-            what: "Results",
-            who: "Totals from each platform, never joined to a person in Academorix",
+            what: "Approve a boost's spend",
+            who: "A second member, never the one who made or sent it",
           },
           {
-            what: "Athletes under 18",
-            who: "Never a candidate, matched, counted or sent",
+            what: "Pay for ads",
+            who: "Your academy, to Meta",
+          },
+          {
+            what: "People under 18",
+            who: "Never targeted, matched, counted or sent",
           },
         ],
       },
@@ -1389,16 +1366,24 @@ export const WORDS: readonly AddOnWords[] = [
         a: "Ads connector is Live. Book a demo and we show you the set-up on a practice academy.",
       },
       {
-        q: "Who is in the audience?",
-        a: "Guardians and athletes aged 18 and over who gave their own yes to ads. An athlete under 18 is never a candidate, matched, counted or sent.",
+        q: "Who pays for the ads?",
+        a: "Your academy pays Meta directly, with the payment method on your own Meta ad account. Academorix never holds ad money.",
       },
       {
-        q: "What does an ad platform receive?",
-        a: "One-way hashes of an email and a mobile number. It gets no name, no child and no record.",
+        q: "Who can see a boost?",
+        a: "Adults near your venue. People under 18 are never targeted. It isn't an option.",
       },
       {
-        q: "Is this an ads manager?",
-        a: "No. Campaigns, budgets and the ads themselves stay in each platform.",
+        q: "Can a boost show children?",
+        a: "Only in a picture where every child's photo consent covers advertising. An ad never carries a child's name.",
+      },
+      {
+        q: "Which channels does it use?",
+        a: "Meta: Facebook and Instagram, from your academy's own ad account.",
+      },
+      {
+        q: "What does Meta receive about families?",
+        a: "For a trial booking reported with an adult's yes: one-way hashes of an email and a mobile number. It gets no name, no child and no record.",
       },
       {
         q: "Is a yes to ads the same as a yes to email?",
@@ -1406,6 +1391,11 @@ export const WORDS: readonly AddOnWords[] = [
       },
     ],
     related: ["email-sender", "whatsapp-number", "sms-sender"],
+    closing: {
+      headline: "Promote your academy, on your own account.",
+      emphasis: "on your own account.",
+      text: "We are building it and have no date to share yet.",
+    },
   },
   {
     slug: "background-check",

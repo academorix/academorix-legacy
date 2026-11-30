@@ -9,5 +9,5 @@ export const myFacilityBookings = defineQuery({
   output: "{ items: BookingViewWire[] }",
   typeImports: [{ from: "../endpoints", names: ["BookingViewWire"] }],
   handler: { file: "../endpoints", export: "myFacilityBookingsHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { risk: "L0", app: null, sensitive: false, module: "facilities" },
 });

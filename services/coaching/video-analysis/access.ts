@@ -1,10 +1,10 @@
 import { APIError } from "encore.dev/api";
-import { competition, config, safety } from "~encore/clients";
+import { competition, config, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { holdsAsStaff } from "../../lib/authz";
 import { coachPaths } from "../../lib/coach-scope";
-import { isOwnerOrAdmin } from "../../lib/relations";
+import { allowedOn, isOwnerOrAdmin } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
 import {
   ASSESSMENT_SIGNED_FLAG,
@@ -166,6 +166,20 @@ export async function fixtureCoachedBy(a: Caller, fixtureId: string): Promise<Co
   }
   const side = f.ourSide === "home" || f.ourSide === "away" ? f.ourSide : null;
   if (!f.team || !side || !f.canEnterResult) throw APIError.notFound(NOT_FOUND);
+  // And here, on the team's own node (ACA-2649): the coach key held there, unconditionally or as
+  // the team's coach (competition's own `canEnterResult` check). A grant on another branch never
+  // reaches this fixture's video.
+  const team = (await scheduling.teamsInfo({ teamIds: [f.team.id] })).teams[0];
+  if (
+    !team ||
+    !allowedOn(a, "competitions.results.enter", {
+      type: "team",
+      id: team.id,
+      scopePath: team.scopePath,
+      ownerIds: [team.id],
+    })
+  )
+    throw APIError.notFound(NOT_FOUND);
   // An owner or admin who is not a coach opens a team's video by the academy's policy
   // (`video.teamAccess.ownerAdminView`): by default allowed with EACH VIEW LOGGED, or refused when
   // the academy chose "coaches and families only". A person who also holds a coach grant is

@@ -13,6 +13,7 @@ import { coded, guard } from "../../lib/errors";
 import { athleteReach, visibleAthletes } from "./access";
 import { DocumentRow, GuardianLinkRow, GuardianRow, TeamRefRow } from "./entities";
 import { getOrm } from "./orm";
+import { gate } from "./gate";
 
 /*
  * Command-center entity search (spec 056 X.5; the @academorix/domain `search` contract, row 2.69):
@@ -57,6 +58,7 @@ export const search = api(
   async (req: SearchRequest): Promise<SearchResponseWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       const reach = athleteReach(a);
       const parsed = parseSearchRequest(req.q, req.limit);
       if ("error" in parsed) throw coded.invalidArgument("people_invalid_argument", parsed.error);

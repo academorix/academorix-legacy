@@ -6,7 +6,7 @@ import { warn } from "encore.dev/log";
 import { community, development, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can, tenantCaller } from "../../lib/authz";
+import { academyRootOf, can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { readOnlyError } from "../../lib/read-only";
@@ -147,8 +147,9 @@ async function shownByOwner(
 
 // --- helpers ------------------------------------------------------------------------------------------
 
+/** `media.manage` on the academy root: the library is the academy's, never a branch's (ACA-2649). */
 function requireManage(a: AuthData): void {
-  if (!can(a, "media.manage", null))
+  if (!can(a, "media.manage", academyRootOf(a)))
     throw coded.permissionDenied(
       "files_media_manage_required",
       "Only the academy's owners and admins manage its media library",

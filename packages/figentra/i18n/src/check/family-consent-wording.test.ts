@@ -10,15 +10,23 @@ import {
 import { describe, expect, it } from "vitest";
 
 import { ACADEMORIX_LOCALES } from "../../definitions/locales";
+import { legalTextWords, type LocaleReview } from "../core/define-locales";
 
 /*
  * The first-use family consent's storage and processing points have ONE source: the shared
- * catalogue's two keys (`FAMILY_CONSENT_WORDING_KEYS`), in every app language (CTO rulings of
- * 27 and 28 Nov 2026: stored in Qatar (Doha); AI features in Sweden on Amazon Bedrock, as DPA v1.0
- * Annex C says, and in the United States on Anthropic; video analysis in the Netherlands on Google
- * Cloud; only the results kept, stored in Qatar). This drift test fails when
- *  - a language's words name other places than `FAMILY_CONSENT_LOCATIONS`, pair a place with the
- *    wrong provider, or fall back to the vague "hosting region" / old EU wording;
+ * catalogue's two keys (`FAMILY_CONSENT_WORDING_KEYS`), and every family sees both points (CTO
+ * rulings of 27 and 28 Nov 2026, ACA-2523: stored in Qatar (Doha); AI features in Sweden on Amazon
+ * Bedrock, as DPA v1.0 Annex C says, and in the United States on Anthropic; video analysis in the
+ * Netherlands on Google Cloud; only the results kept, stored in Qatar). Whose words a language
+ * shows follows its review mark (definitions/locales.ts, CTO ruling of 29 Nov 2026), never a list
+ * in this file: a catalogue marked "machine" carries no words of its own for the two points, so
+ * the family reads the approved English until a native review; any other catalogue carries its
+ * own translation. Marking a language "native" therefore asks for its words here at once.
+ * This drift test fails when
+ *  - a machine-translated catalogue carries other words than English for either point;
+ *  - a reviewed catalogue lacks its own words, or they name other places than
+ *    `FAMILY_CONSENT_LOCATIONS`, pair a place with the wrong provider, or fall back to the vague
+ *    "hosting region" / old EU wording;
  *  - the console or the mobile step states a place in its own words instead of the two keys;
  *  - `docs/policies/ai-consent-texts.md` copies different words or another version;
  *  - a legal page or a web dictionary on this base says the data is hosted anywhere but Doha,
@@ -39,16 +47,20 @@ const PROVIDER: Record<Exclude<Place, "qa">, string> = {
   nl: "Google Cloud",
 };
 
-/**
- * How each language names the places (a stem that every inflection the words use contains) and
- * the words of the earlier versions that must not come back (the EU fallback, the vague region).
- */
+const isOutside = (p: string): p is Exclude<Place, "qa"> => Object.hasOwn(PROVIDER, p);
+
 /**
  * English words of the earlier versions: the vague region, the EU fallback, the UAE, and Ireland
  * (version .4 named Ireland for Amazon Bedrock; it runs in Sweden, DPA v1.0 Annex C).
  */
 const EN_STALE = /hosting region|our region|\bEU\b|European Union|\bUAE\b|Ireland/i;
 
+/**
+ * How each language names the places (a stem that every inflection the words use contains) and
+ * the words of the earlier versions that must not come back (the EU fallback, the vague region).
+ * Data for checking a language's words, not a list of who translates: a machine-translated
+ * language keeps its entry so its words are checked the day it is reviewed.
+ */
 const LANGUAGE: Record<string, { place: Record<Place | "doha", string>; stale: RegExp }> = {
   en: {
     place: {
@@ -142,10 +154,23 @@ const LANGUAGE: Record<string, { place: Record<Place | "doha", string>; stale: R
   },
 };
 
-const catalogue = (code: string) =>
-  JSON.parse(readFileSync(join(LOCALES_DIR, `${code}.json`), "utf8")) as Record<string, unknown>;
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const catalogue = (code: string): Record<string, unknown> => {
+  const v: unknown = JSON.parse(readFileSync(join(LOCALES_DIR, `${code}.json`), "utf8"));
+  if (!isRecord(v)) throw new Error(`${code}.json is not a catalogue`);
+  return v;
+};
 
-const words = (code: string) => {
+const SOURCE = ACADEMORIX_LOCALES.defaultLocale;
+/** The app languages with a catalogue (the pseudo-locales read English's). */
+const LANGUAGES = ACADEMORIX_LOCALES.codes.filter((c) =>
+  existsSync(join(LOCALES_DIR, `${c}.json`)),
+);
+const POINTS = ["storage", "processing"] as const;
+
+/** A catalogue's own words for both points, or null where it carries none. */
+const words = (code: string): Record<(typeof POINTS)[number], string | null> => {
   const c = catalogue(code);
   const storage = c[FAMILY_CONSENT_WORDING_KEYS.storage];
   const processing = c[FAMILY_CONSENT_WORDING_KEYS.processing];
@@ -154,6 +179,19 @@ const words = (code: string) => {
     processing: typeof processing === "string" ? norm(processing) : null,
   };
 };
+
+/** What the family reads in `code`: its own words, or English where the catalogue has none. */
+const shown = (code: string) => {
+  const own = words(code);
+  const source = words(SOURCE);
+  return {
+    storage: own.storage ?? source.storage,
+    processing: own.processing ?? source.processing,
+  };
+};
+
+/** Whose words `code` must show for the two points, read from its review mark. */
+const expected = (code: (typeof LANGUAGES)[number]) => legalTextWords(ACADEMORIX_LOCALES.get(code));
 
 /** The place's stem is followed, within a few characters, by the provider in brackets. */
 const pairedWith = (text: string, stem: string, provider: string) => {
@@ -164,12 +202,24 @@ const pairedWith = (text: string, stem: string, provider: string) => {
 };
 
 describe("the family consent says where data is stored and processed in one set of words", () => {
-  it("covers every app language, each with a catalogue", () => {
-    const languages = ACADEMORIX_LOCALES.codes.filter((c) =>
-      existsSync(join(LOCALES_DIR, `${c}.json`)),
-    );
-    expect([...languages].sort()).toEqual(Object.keys(LANGUAGE).sort());
-    expect(languages.length).toBe(15);
+  it("covers every app language with a catalogue, and checks the words of each reviewed one", () => {
+    expect(LANGUAGES.length).toBe(15);
+    // Every language that shows its own words has its place names here; nothing else does.
+    const own = LANGUAGES.filter((c) => expected(c) === "own");
+    expect(
+      own.filter((c) => !(c in LANGUAGE)),
+      "add how these languages name the places",
+    ).toEqual([]);
+    const known = new Set<string>(LANGUAGES);
+    expect(Object.keys(LANGUAGE).filter((c) => !known.has(c))).toEqual([]);
+  });
+
+  it("whose words follow the review mark: approved English unless a native review is recorded", () => {
+    const of = (review: LocaleReview | null) => legalTextWords({ review });
+    expect(of("machine")).toBe("approved");
+    expect(of("native")).toBe("own");
+    // Fail closed (CTO ruling of 29 Nov 2026): nothing recorded shows the approved English.
+    expect(of(null)).toBe("approved");
   });
 
   it("the locations it names are the ruling's: stored in Qatar, AI in Sweden + US, video in NL", () => {
@@ -182,21 +232,44 @@ describe("the family consent says where data is stored and processed in one set 
     expect(FAMILY_CONSENT_LOCATIONS.storage.place).toBe("qa");
   });
 
-  for (const [code, lang] of Object.entries(LANGUAGE))
+  // Machine-translated: no words of its own for either point, so the family reads the approved English.
+  for (const code of LANGUAGES.filter((c) => expected(c) === "approved"))
+    it(`${code}: machine-translated, so the family reads both points in the approved English`, () => {
+      const own = words(code);
+      const source = words(SOURCE);
+      for (const point of POINTS)
+        expect(
+          own[point] === null || own[point] === source[point],
+          `${code} ${point} point: machine-translated (review "machine"), must show English`,
+        ).toBe(true);
+    });
+
+  // Reviewed (or translated before the mark): its own words, naming the ruling's places.
+  for (const code of LANGUAGES.filter((c) => expected(c) === "own"))
     it(`${code}: stored in Qatar (Doha); processed in each place with its provider; no stale words`, () => {
-      const w = words(code);
-      expect(w.storage, `${code} storage point`).not.toBeNull();
-      expect(w.processing, `${code} processing point`).not.toBeNull();
-      const storage = w.storage ?? "";
-      const processing = w.processing ?? "";
+      const own = words(code);
+      const source = words(SOURCE);
+      for (const point of POINTS) {
+        expect(
+          own[point],
+          `${code} ${point} point: a reviewed catalogue carries its own words`,
+        ).not.toBeNull();
+        expect(
+          code === SOURCE || own[point] !== source[point],
+          `${code} ${point} point: its own translation, not English`,
+        ).toBe(true);
+      }
+      const lang = LANGUAGE[code];
+      if (!lang) throw new Error(`${code}: add how the language names the places to LANGUAGE`);
+      const storage = own.storage ?? "";
+      const processing = own.processing ?? "";
       const has = (text: string, stem: string) => text.includes(norm(stem));
       expect(has(storage, lang.place.qa) && has(storage, lang.place.doha), storage).toBe(true);
       expect(has(processing, lang.place.qa), processing).toBe(true);
       for (const p of [...FAMILY_CONSENT_LOCATIONS.ai, ...FAMILY_CONSENT_LOCATIONS.video]) {
-        const place = p as Exclude<Place, "qa">;
-        expect(pairedWith(processing, lang.place[place], PROVIDER[place]), `${code} ${p}`).toBe(
-          true,
-        );
+        if (!isOutside(p))
+          throw new Error(`${p}: a processing place outside Qatar has no provider`);
+        expect(pairedWith(processing, lang.place[p], PROVIDER[p]), `${code} ${p}`).toBe(true);
       }
       expect(lang.stale.test(storage), storage).toBe(false);
       expect(lang.stale.test(processing), processing).toBe(false);
@@ -225,8 +298,9 @@ describe("the family consent says where data is stored and processed in one set 
     expect(start, heading).toBeGreaterThanOrEqual(0);
     const next = doc.indexOf("\n### ", start + heading.length);
     const section = norm(doc.slice(start, next < 0 ? undefined : next));
-    for (const code of Object.keys(LANGUAGE)) {
-      const w = words(code);
+    // Each language's line is what its families read: English for a machine-translated one.
+    for (const code of LANGUAGES) {
+      const w = shown(code);
       expect(section, `${code} storage`).toContain(`- ${code}: ${w.storage}`);
       expect(section, `${code} processing`).toContain(`- ${code}: ${w.processing}`);
     }
@@ -262,7 +336,8 @@ describe("the legal pages and web dictionaries on this base agree with the conse
     const offenders = sources.filter((f) => IRELAND_HOSTING.test(norm(read(f))));
     const dir = join(ROOT, "apps/web/public/i18n");
     for (const f of readdirSync(dir).filter((n) => n.endsWith(".json"))) {
-      const dict = JSON.parse(readFileSync(join(dir, f), "utf8")) as { strings: object };
+      const dict: unknown = JSON.parse(readFileSync(join(dir, f), "utf8"));
+      if (!isRecord(dict) || !isRecord(dict.strings)) throw new Error(`${f} has no strings`);
       // The keys are the English; a dead key that says the old hosting is a stale claim kept alive.
       for (const english of Object.keys(dict.strings))
         if (IRELAND_HOSTING.test(english)) offenders.push(`apps/web/public/i18n/${f}: ${english}`);

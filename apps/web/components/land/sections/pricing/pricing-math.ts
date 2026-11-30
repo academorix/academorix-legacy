@@ -16,10 +16,17 @@ import type {
 
 export type Billing = "monthly" | "annual";
 
-/** The amount in `currency`; a table without it (an older Studio entry) shows the USD amount. */
+/**
+ * The amount in `currency`. A table without it (a market the price book does not author yet) shows
+ * the AED amount, the book's own currency, with its code: never a converted figure or another
+ * currency's digits under this one's label (ACA-2366, CTO 26 Nov). USD only when AED is missing too.
+ */
 export function priceIn(table: PriceTable, currency: PricingCurrency): Money {
-  const amount = table[currency];
-  return amount === undefined ? money(table.USD, "USD") : money(amount, currency);
+  for (const c of [currency, "AED", "USD"] as const) {
+    const amount = table[c];
+    if (amount !== undefined && amount !== null) return money(amount, c);
+  }
+  return money(table.USD, "USD");
 }
 
 /** Months saved by yearly billing, e.g. 2 when ten months are charged for twelve. */
@@ -46,9 +53,9 @@ export function billed(plan: PricingPlan, billing: Billing, currency: PricingCur
   };
 }
 
-/** A basis-point fee as a percentage with at least one decimal: 75 → "0.75%", 100 → "1.0%". */
+/** A basis-point fee as a percentage, the one fee wording (ACA-1376): 75 → "0.75%", 100 → "1%". */
 export function formatFee(bps: number, locale = "en") {
-  return formatFeeBps(bps, { atLeastOneDecimal: true, locale });
+  return formatFeeBps(bps, { locale });
 }
 
 export interface Quote {
@@ -86,7 +93,7 @@ export function quote(
         : Math.max(0, athletes - Math.floor((plan.includedAthletes * 105) / 100));
     const extraAthletePrice = plan.overage ? priceIn(plan.overage, currency) : null;
     if (extraAthletes > 0 && !extraAthletePrice) continue;
-    // A partly authored Studio table can fall back to USD for one of the two; never add across currencies.
+    // A partly authored table can fall back to AED for one of the two; never add across currencies.
     if (extraAthletes > 0 && extraAthletePrice?.currency !== price.perMonth.currency) continue;
     const total = money(
       price.perMonth.amountMinor + extraAthletes * (extraAthletePrice?.amountMinor ?? 0),

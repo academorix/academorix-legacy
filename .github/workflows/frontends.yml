@@ -202,6 +202,11 @@ jobs:
           (inputs.target == 'sites' ||
           ((inputs.target || 'all') == 'all' && env.DEPLOY_TARGET == 'staging'))
         name: Build + deploy academy websites
+        env:
+          # The KV / D1 page cache (SITE-T37; apps/sites/open-next.config.ts, scripts/cache-bindings.mjs):
+          # on in every environment this job deploys. Staging and staging-aws deploy here directly;
+          # production only behind the `production` GitHub Environment approval (the job's environment).
+          SITES_PAGE_CACHE: kv
         run: bash tools/scripts/deploy-frontends.sh "$SCRIPT_ENV" sites
       # Post-deploy smoke (ACA-8, docs/runbooks/incident.md §1): probe the Better Stack checks of the
       # apps just deployed (infra/platform/config/betterstack.json) once, the way the monitors do, so

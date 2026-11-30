@@ -232,6 +232,43 @@ export namespace src {
 
     export type BillingInterval = "month" | "year"
 
+    /**
+     * The area an advert is shown in: a circle around a point (the venue).
+     */
+    export interface BoostArea {
+        latitude: number
+        longitude: number
+        radiusKm: number
+    }
+
+    /**
+     * Meta's review of the advert, from the ad's `effective_status` (null: Meta has not said).
+     */
+    export type BoostMetaReview = "in_review" | "approved" | "not_approved"
+
+    /**
+     * Why a boost is paused: a member pressed Pause, or the server stopped spending on its own (a switch
+     * or the add-on ended, a disconnect, or a family took back the consent its picture needs).
+     */
+    export type BoostPauseReason = "member" | "switched_off" | "add_on_ended" | "disconnected" | "consent_withdrawn"
+
+    /**
+     * What a boost promotes (the flow's first step): the list's label and the words' starting point.
+     */
+    export type BoostPromote = "trial" | "event" | "open_day" | "post"
+
+    /**
+     * How a boost is shown in the console: one word with an icon (board BoostFlowP2), from its state
+     * and, for an advert, what Meta said in its review. Never colour alone; the console maps each to
+     * its icon and words.
+     */
+    export type BoostShownStatus = "draft" | "waiting_approval" | "sending" | "in_review" | "running" | "paused" | "finished" | "not_approved" | "stopped" | "cancelled"
+
+    /**
+     * The life of a boost. Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type BoostState = "draft" | "submitted" | "launching" | "active" | "paused" | "ended" | "failed" | "cancelled"
+
     export interface CampaignResults {
         recipients: number
         sent: number
@@ -3833,6 +3870,43 @@ export namespace src {
         emailed: boolean
     }
 
+    /**
+     * One page that matched, in the visited language.
+     */
+    export interface SiteSearchHit {
+        /**
+         * The page's path in the document (`/`, `/programmes`): the caller adds the language.
+         */
+        path: string
+
+        title: string
+        /**
+         * Up to `SITE_SEARCH_LIMITS.snippet` characters of the page's own words, around the match.
+         */
+        snippet: string
+    }
+
+    /**
+     * What the search answers.
+     */
+    export interface SiteSearchResult {
+        /**
+         * The query as it was read (trimmed and cut to the limit).
+         */
+        query: string
+
+        /**
+         * The language the pages were read in (the visited one when the site publishes it).
+         */
+        locale: SiteLocale
+
+        hits: SiteSearchHit[]
+        /**
+         * Pages that matched, before the `results` cut.
+         */
+        total: number
+    }
+
     export type SiteSection = SiteHeroSection | SiteTextSection | SiteFeaturesSection | SiteCtaSection | SiteContactSection | SiteEventsSection
 
     export type SiteSectionV2 = SiteHeroSectionV2 | SiteTextSectionV2 | SiteFeaturesSectionV2 | SiteNumbersSection | SiteFaqSection | SiteCtaSectionV2 | SiteContactSectionV2 | SiteEventsSectionV2 | SiteGallerySection | SiteQuotesSection | SiteProgrammesSection | SiteScheduleSection | SiteTrialsSection | SiteFeesSection | SiteBranchesSection | SiteCoachesSection | SiteNewsSection | SiteResultsSection | SiteVideoSection | SiteDownloadSection | SiteMapSection | SiteSocialSection | SiteOpenDaySection | SitePartnersSection | SiteFormSection | SiteAppSection
@@ -4791,6 +4865,32 @@ export namespace src {
         checkedAt: string
     }
 
+    /**
+     * What the plugin sends when the shop leaves (`POST /sites/connect/left`).
+     */
+    export interface WidgetConnectLeftRequest {
+        /**
+         * The academy's website host (the poll's `siteHost`).
+         */
+        host: string
+
+        /**
+         * The publishable key the connection made.
+         */
+        key: string
+
+        /**
+         * The shop's address (the poll's `shop`).
+         */
+        shop: string
+
+        /**
+         * The connection's left proof from the approved poll (`leftProof`). Without it, or with a wrong
+         * one, the mark is recorded unproven and the console's card shows nothing.
+         */
+        leftProof?: string
+    }
+
     export type WidgetConnectPlatform = "wordpress" | "shopify"
 
     /**
@@ -4818,6 +4918,15 @@ export namespace src {
         approvedByName?: string
 
         approvedAt?: string
+        /**
+         * The connection's left proof (ACA-2625): 43 base64url characters the plugin keeps with the key
+         * and sends back on `POST /sites/connect/left`, so the console can believe "the shop left". Present
+         * on an approved answer for the request that made or renewed the connection; absent for a request
+         * a newer Allow of the same shop replaced. The same value on every poll of one request (it is
+         * worked out from the poll value only the plugin holds); the server keeps only its SHA-256.
+         * Never logged, never shown, never sent anywhere but `left`.
+         */
+        leftProof?: string
     }
 
     /**

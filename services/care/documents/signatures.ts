@@ -31,6 +31,7 @@ import {
   versionOf,
 } from "./views";
 import type { SignableDocumentWire, SignatureRequestWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * E-signature requests. `signatureRequests` and `signatureRequest` are generated. The four writes
@@ -88,6 +89,7 @@ export const sendForSignature = api(
   }): Promise<{ sent: SignatureRequestWire[]; skipped: { athleteId: string; reason: string }[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("documents", a.tenantID);
       requirePermission(a, "documents.signatures.send", null);
       fromPublicId("documentTemplate", req.templateId);
       if (req.athleteIds.length === 0 || req.athleteIds.length > 200)
@@ -218,6 +220,7 @@ export const signDocument = api(
   }): Promise<SignatureRequestWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("documents", a.tenantID);
       // NL9: set only when this call signed (never on a replay or an already-signed answer).
       let notices: NotificationIntent[] = [];
       const out = await idempotent(
@@ -231,7 +234,11 @@ export const signDocument = api(
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const r = await requestOr404(em, a, req.requestId);
-            if (!can(a, "documents.sign", null) && !r.signerUserIds.includes(a.userID))
+            // `documents.sign` on the athlete's own node, or a named signer (ACA-2649).
+            if (
+              !r.signerUserIds.includes(a.userID) &&
+              !can(a, "documents.sign", await requestScope(a, String(r.athleteId)))
+            )
               throw coded.permissionDenied(
                 "documents_missing_permission_documents_sign",
                 "missing permission documents.sign",
@@ -336,6 +343,7 @@ export const declineSignature = api(
   }): Promise<SignatureRequestWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("documents", a.tenantID);
       if (req.reason.trim().length < 5)
         throw coded.invalidArgument(
           "documents_tell_academy_why_at_least",
@@ -403,6 +411,7 @@ export const cancelSignatureRequest = api(
   }): Promise<SignatureRequestWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("documents", a.tenantID);
       requirePermission(a, "documents.signatures.send", null);
       const out = await idempotent(
         idempotencyStore,

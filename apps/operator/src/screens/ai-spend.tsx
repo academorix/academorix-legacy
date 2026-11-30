@@ -1,9 +1,9 @@
-import type { AiSpendRow } from "@academorix/api";
+import type { AiPlatformBudget, AiSpendRow } from "@academorix/api";
 import { useAiOperatorSpend } from "@academorix/api/react";
+import { Label, Link, ProgressBar } from "@heroui/react";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { KPI } from "@heroui-pro/react/kpi";
 import { useState } from "react";
-import { Link } from "react-router";
 
 import { OpsGrid } from "@/components/ops-grid";
 import { AiMark } from "@/components/ai-mark";
@@ -12,11 +12,14 @@ import { useI18n } from "@/lib/i18n";
 import {
   Choice,
   Empty,
+  Facts,
   LoadError,
   Loading,
   PageHeader,
   RefreshAction,
   SearchBox,
+  Section,
+  StatusNote,
   Toolbar,
 } from "@/ui";
 
@@ -25,6 +28,12 @@ import {
  * academy and month, the AI credits it was charged and what the provider calls cost us at list
  * price (every outcome, errors and stops included). Counts and money only — no member, question
  * or child. Provider cost arrives in micro-US$ and is shown as US$ (integer cents, formatMoney).
+ *
+ * The platform block (ACA-1400, AI-D15) comes first: the owner's monthly ceiling
+ * (`ai.budget.monthlyCapMicros`) read now against this month's spend, the 80% / 100% operator
+ * alerts already sent, the platform's own calls and the public help chat's daily cap. The same
+ * figures the alert email, the log line and the gates use (services/platform/ai/budget.ts); the
+ * ceiling is changed in Flags, never here.
  */
 
 type Months = "1" | "3" | "6" | "12";
@@ -48,7 +57,7 @@ function spendColumns({
       header: t("ops.ai.spend.col.academy"),
       isRowHeader: true,
       cell: (r) => (
-        <Link className="font-medium text-link hover:underline" to={`/tenants/${r.tenantId}`}>
+        <Link className="font-medium" href={`/tenants/${r.tenantId}`}>
           {r.name || r.tenantId}
         </Link>
       ),
@@ -112,15 +121,150 @@ export function AiSpendScreen() {
       ) : q.isError ? (
         <LoadError onRetry={() => void q.refetch()} />
       ) : (
-        <SpendBody
-          rows={q.data.rows}
-          search={search}
-          columns={columns}
-          thisMonth={q.data.months[0] ?? ""}
-          usd={usd}
-        />
+        <>
+          <PlatformBlock
+            budget={q.data.platform}
+            ownCostMicros={
+              q.data.totals.find((m) => m.month === q.data.platform.month)?.platformCostMicros ?? 0
+            }
+            usd={usd}
+          />
+          <SpendBody
+            rows={q.data.rows}
+            search={search}
+            columns={columns}
+            thisMonth={q.data.months[0] ?? ""}
+            usd={usd}
+          />
+        </>
       )}
     </div>
+  );
+}
+
+type BudgetState = "none" | "under" | "warned" | "reached";
+
+/** Where this month's spend stands against the ceiling; the words say it, the colour only echoes. */
+function budgetState(b: AiPlatformBudget): BudgetState {
+  if (b.capMicros <= 0) return "none";
+  if (b.reached) return "reached";
+  return b.alertsSent.includes(80) || (b.percent ?? 0) >= 80 ? "warned" : "under";
+}
+
+const STATE_TONE = {
+  none: "default",
+  under: "success",
+  warned: "warning",
+  reached: "danger",
+} as const satisfies Record<BudgetState, "default" | "success" | "warning" | "danger">;
+
+const STATE_TITLE = {
+  none: "ops.ai.spend.platform.state.none",
+  under: "ops.ai.spend.platform.state.under",
+  warned: "ops.ai.spend.platform.state.warned",
+  reached: "ops.ai.spend.platform.state.reached",
+} as const satisfies Record<BudgetState, string>;
+
+/** The platform block: the owner's cap reading, the alerts sent, the platform's own spend. */
+function PlatformBlock({
+  budget,
+  ownCostMicros,
+  usd,
+}: {
+  budget: AiPlatformBudget;
+  ownCostMicros: number;
+  usd: (micros: number) => string;
+}) {
+  const { t, format } = useI18n();
+  const state = budgetState(budget);
+  const capped = budget.capMicros > 0;
+  const shown = Math.min(100, Math.max(0, budget.percent ?? 0));
+  return (
+    <Section
+      actions={
+        <Link className="font-medium" href="/flags">
+          {t("ops.ai.spend.platform.change")}
+        </Link>
+      }
+      title={t("ops.ai.spend.platform.title")}
+    >
+      <p className="type-small text-muted">{t("ops.ai.spend.platform.desc")}</p>
+      <StatusNote
+        body={
+          state === "none"
+            ? undefined
+            : t("ops.ai.spend.platform.ofCap", {
+                spend: usd(budget.spendMicros),
+                cap: usd(budget.capMicros),
+              })
+        }
+        status={STATE_TONE[state]}
+        title={t(STATE_TITLE[state])}
+      />
+      {capped ? (
+        <ProgressBar
+          aria-label={t("ops.ai.spend.platform.meter")}
+          color={STATE_TONE[state]}
+          maxValue={100}
+          minValue={0}
+          size="sm"
+          value={shown}
+          valueLabel={format.percent((budget.percent ?? 0) / 100)}
+        >
+          <div className="flex items-center justify-between gap-3 type-small">
+            <Label className="min-w-0 truncate font-medium">
+              {t("ops.ai.spend.platform.meter")}
+            </Label>
+            <ProgressBar.Output className="shrink-0 type-data text-muted tabular-nums" />
+          </div>
+          <ProgressBar.Track>
+            <ProgressBar.Fill />
+          </ProgressBar.Track>
+        </ProgressBar>
+      ) : null}
+      <Facts
+        items={[
+          {
+            label: t("ops.ai.spend.platform.spent"),
+            value: <span className="tabular-nums">{usd(budget.spendMicros)}</span>,
+          },
+          {
+            label: t("ops.ai.spend.platform.cap"),
+            value: capped ? (
+              <span className="tabular-nums">{usd(budget.capMicros)}</span>
+            ) : (
+              t("ops.ai.spend.platform.noCap")
+            ),
+          },
+          {
+            label: t("ops.ai.spend.platform.alerts"),
+            value:
+              budget.alertsSent.length === 0
+                ? t("ops.ai.spend.platform.alertsNone")
+                : budget.alertsSent.map((p) => format.percent(p / 100)).join(" · "),
+          },
+          {
+            label: t("ops.ai.spend.platform.own"),
+            value: <span className="tabular-nums">{usd(ownCostMicros)}</span>,
+          },
+          {
+            label: t("ops.ai.spend.platform.publicToday"),
+            value:
+              budget.publicDailyCapMicros > 0 ? (
+                <span className="tabular-nums">
+                  {t("ops.ai.spend.platform.ofCap", {
+                    spend: usd(budget.publicTodayMicros),
+                    cap: usd(budget.publicDailyCapMicros),
+                  })}
+                </span>
+              ) : (
+                t("ops.ai.spend.platform.publicOff")
+              ),
+          },
+        ]}
+      />
+      <p className="type-caption text-muted">{t("ops.ai.spend.platform.note")}</p>
+    </Section>
   );
 }
 

@@ -19,6 +19,11 @@ import {
   type AcademorixGrant,
   type AcademorixSubject,
 } from "./academy";
+import {
+  AUTHORITY_PERMISSIONS,
+  AUTHORITY_ROLE_PERMISSIONS,
+  isAuthorityOnlyPermission,
+} from "./oversight";
 
 const NOW = new Date("2026-09-28T09:00:00Z");
 
@@ -36,11 +41,18 @@ describe("the Academorix catalog and roles", () => {
       expect(STAFF_MODE_ROLE_KEYS).not.toContain(key);
   });
 
-  it("every permission is held by at least one role", () => {
-    const orphans = ACADEMORIX_PERMISSIONS.keys.filter(
-      (p) => academorixIam.rolesWith(p, { includeConditional: true }).length === 0,
+  it("every permission is held by at least one role (authority-only keys by an authority role)", () => {
+    const orphans = ACADEMORIX_PERMISSIONS.keys.filter((p) =>
+      isAuthorityOnlyPermission(p)
+        ? !Object.values(AUTHORITY_ROLE_PERMISSIONS).some((bundle) => bundle?.includes(p))
+        : academorixIam.rolesWith(p, { includeConditional: true }).length === 0,
     );
     expect(orphans).toEqual([]);
+  });
+
+  it("no academy role holds an authority-only key, not even owner or admin through '*'", () => {
+    for (const p of AUTHORITY_PERMISSIONS)
+      expect(academorixIam.rolesWith(p, { includeConditional: true })).toEqual([]);
   });
 
   it("owner and admin never reach restricted data through '*'", () => {
@@ -62,6 +74,16 @@ describe("the Academorix catalog and roles", () => {
       "owner",
       "admin",
     ]);
+  });
+
+  it("only owner and admin set the SMS provider credentials; branch managers keep notification defaults (ACA-2676)", () => {
+    expect(ACADEMORIX_PERMISSIONS.info("notifications.providers.manage").restricted).toBeFalsy();
+    expect(
+      academorixIam.rolesWith("notifications.providers.manage", { includeConditional: true }),
+    ).toEqual(["owner", "admin"]);
+    expect(roleCan("branch_manager", "notifications.settings.edit")).toBe(true);
+    expect(roleCan("branch_manager", "notifications.deliveries.retry")).toBe(true);
+    expect(roleCan("branch_manager", "notifications.providers.manage")).toBe(false);
   });
 
   it("only owner and admin manage the media library (ACA-893)", () => {

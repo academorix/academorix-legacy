@@ -13,6 +13,8 @@ const base: FamilyChecklistInput = {
     photo: none,
     video: none,
     medical_sharing: none,
+    emergency_treatment: none,
+    transport: none,
     data_sharing: none,
     marketing: none,
     ai: none,
@@ -53,6 +55,53 @@ describe("familyChecklist", () => {
       "signForms",
       "photoConsent",
     ]);
+  });
+
+  it("a paper form on file stays to do until the guardian confirms it (ACA-2584)", () => {
+    const at = "2026-11-28T10:00:00Z";
+    const photoDone = (photo: FamilyChecklistInput["consents"]["photo"]) =>
+      familyChecklist({ ...base, consents: { ...base.consents, photo } }).find(
+        (i) => i.id === "photoConsent",
+      )?.done;
+    expect(photoDone({ at, basis: "paper" })).toBe(false);
+    expect(photoDone({ at, basis: "paper_legacy" })).toBe(false);
+    expect(photoDone({ at, basis: "person" })).toBe(true);
+  });
+
+  it("R6: on an adult athlete's own list a consent is done only once they answered it themself", () => {
+    const at = "2026-11-28T10:00:00Z";
+    const photoDone = (
+      audience: FamilyChecklistInput["audience"],
+      photo: FamilyChecklistInput["consents"]["photo"],
+    ) =>
+      familyChecklist({ ...base, audience, consents: { ...base.consents, photo } }).find(
+        (i) => i.id === "photoConsent",
+      )?.done;
+    // The guardian's answer from their childhood stands, but the adult has not answered yet.
+    expect(photoDone("athlete_self", { at, basis: "person", adultToAnswer: true })).toBe(false);
+    // Their own answer ticks it.
+    expect(photoDone("athlete_self", { at, basis: "person", adultToAnswer: false })).toBe(true);
+    // A guardian's own list is unchanged by the flag (the flag is for the athlete's own list).
+    expect(photoDone("guardian", { at, basis: "person", adultToAnswer: true })).toBe(true);
+  });
+
+  it("R6: a guardian of an adult athlete gets no consent to-dos they can't decide (ACA-2584)", () => {
+    const ids = (i: FamilyChecklistInput) => familyChecklist(i).map((x) => x.id);
+    const CONSENT_ITEMS = ["photoConsent", "dataConsent", "marketingConsent"];
+    // The Consent Centre says the guardian can't decide any more: the consents are the athlete's.
+    const readOnly = ids({ ...base, canDecideConsents: false });
+    for (const id of CONSENT_ITEMS) expect(readOnly).not.toContain(id);
+    // The rest of the guardian's list stays.
+    expect(readOnly).toEqual(["medicalCard", "pickupPerson", "signForms"]);
+    // A guardian of a child, and a caller who doesn't say, keep them.
+    expect(ids({ ...base, canDecideConsents: true })).toEqual(
+      expect.arrayContaining(CONSENT_ITEMS),
+    );
+    expect(ids(base)).toEqual(expect.arrayContaining(CONSENT_ITEMS));
+    // The adult athlete decides them on their own list.
+    expect(ids({ ...base, audience: "athlete_self", canDecideConsents: true })).toEqual(
+      expect.arrayContaining(CONSENT_ITEMS),
+    );
   });
 
   it("never asks an adult athlete for an ID document where the academy does not collect them (U6)", () => {

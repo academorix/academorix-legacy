@@ -177,6 +177,8 @@ export interface HireSeriesView {
     name: string;
     email: string | null;
     phone: string | null;
+    /** True once the retention job cleared an outside hirer's contact (ACA-749): show "hirer removed", never `name`. */
+    removed: boolean;
   };
   depositMinor: number;
   currency: string;

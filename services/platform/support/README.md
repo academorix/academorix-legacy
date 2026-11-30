@@ -52,10 +52,40 @@ Migration 7 gave every operator who held `support` both `platform_config` and `b
 `operator_roster_changes` row each, `changed_by` NULL), so nobody lost access silently; they keep
 them until a roster holder removes them on the Operators screen. Sensitive writes also need a
 second factor proved in the last 10 minutes (`operator_step_up_required`: confirm, then send the
-same request with the same Idempotency-Key) and a typed reason. The operator trail and the
+same request with the same Idempotency-Key) and a typed reason. The operator step-up policy
+(Ops > Step-up policy, R1-108c) can make a lower-stakes write ask too: the platform setting
+`support.operator.stepUpActions` lists them (`step-up-actions.ts`, `operatorWithStepUpPolicy`);
+it only adds a step-up, the always-asking writes stay fixed in code. The operator trail and the
 platform change tables are append-only (migration 8 adds the refusal triggers); `GET
 /support/operator/change-history?source=flags|settings|platform|trail` reads them (`trail` needs
 `roster`; user-layer flag rows need `platform_config`).
+
+## Platform incidents
+
+Ops > Incidents (R1-108d, ACA-1054; `incidents.ts`, rules in `incident-rule.ts`) keeps outages and
+slowdowns of Academorix itself: `GET /support/operator/incidents?state=open|resolved|all` (open
+ones first) and `GET /support/operator/incidents/:id` (with its updates, oldest first) for every
+operator; `POST /support/operator/incidents` (declare) and `POST
+/support/operator/incidents/:id/updates` (status, words, a new severity) for roster `support`, no
+step-up, each on the operator trail. `resolved` closes an incident; it takes no more updates. The
+title and the words are refused when they hold an email address, a phone number or a person's id
+(`platformIncidentTextProblem` in @academorix/api). Global tables `platform_incidents` and
+`platform_incident_updates` (migration 12; updates append-only). The public status page stays on
+Better Stack: nothing here publishes to it.
+
+## Ops proposals
+
+Ops > Proposals (R1-32c, ACA-1015; `proposals.ts`, rules in `proposal-rule.ts`) keeps what
+Academorix offers a lead academy: `GET /support/operator/proposals?state=open|closed|all` (open
+ones first) and `GET /support/operator/proposals/:id` (with its history, oldest first) for every
+operator; `POST /support/operator/proposals` (write a draft from the calculator's quote) and `POST
+/support/operator/proposals/:id/status` (send, accepted / declined, withdrawn) for roster
+`billing`, no step-up, each on that academy's operator trail (ids and statuses only). A proposal
+keeps the quote as rated when it was written (charges, price book version); the totals are worked
+out from the charges, never taken from the form. A sent proposal past its last day cannot be
+accepted. Accepting changes no plan: the plan changes on the academy's page as before. The note is
+refused when it holds an email address, a phone number or a person's id. Global tables
+`ops_proposals` and `ops_proposal_events` (migration 14; history append-only).
 
 Things to know when operating it:
 

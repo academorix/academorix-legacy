@@ -8,26 +8,27 @@
     "locales/es.json",
     "locales/pt-BR.json",
     "locales/ur.json",
-    "locales/hi.json"
-  ],
-  "partialTargets": [
-    "locales/bn.json",
-    "locales/ml.json",
-    "locales/fil.json",
-    "locales/fa.json",
-    "locales/zh-Hans.json",
+    "locales/hi.json",
     "locales/de.json",
-    "locales/tr.json"
+    "locales/tr.json",
+    "locales/fa.json",
+    "locales/fil.json"
   ],
+  "partialTargets": ["locales/bn.json", "locales/ml.json", "locales/zh-Hans.json"],
   "sharedWords": ["locales/fr.json", "locales/es.json", "locales/pt-BR.json"],
   "fallbackToEnglish": {
-    "why": "ACA-2125: a text that says where academy data is hosted stays English in the newer languages until a native reader translates the new words (src/check/data-hosting-claims.test.ts keeps them out of those catalogues). A full target listed here may lack exactly these keys: the listed ones and any whose English names Doha.",
+    "why": "ACA-2125: a text that says where academy data is hosted stays English in the newer languages, and in every language with no native review recorded (CTO ruling of 29 Nov 2026), until a native reader translates the new words (src/check/data-hosting-claims.test.ts keeps them out of those catalogues). A full target listed here may lack exactly these keys: the listed ones and any whose English names Doha.",
     "targets": [
       "locales/fr.json",
       "locales/es.json",
       "locales/pt-BR.json",
       "locales/ur.json",
-      "locales/hi.json"
+      "locales/hi.json",
+      "locales/de.json",
+      "locales/tr.json",
+      "locales/fa.json",
+      "locales/fil.json",
+      "locales/ru.json"
     ],
     "pattern": "\\bDoha\\b",
     "keys": [
@@ -38,6 +39,8 @@
       "mobile.safety.consentKind.ai.descriptionSelf",
       "mobile.safety.consentKind.video_analysis.description",
       "mobile.safety.consentKind.skills_challenges.description",
+      "mobile.safety.consentKind.video_analysis.descriptionSelf",
+      "mobile.safety.consentKind.skills_challenges.descriptionSelf",
       "console.care.safety.kit.consentKindDescription.skills_challenges",
       "console.trialVideo.consent.text.guardian",
       "console.trialVideo.consent.text.trialist",
@@ -54,6 +57,187 @@
       "console.signup.academy.regionHint",
       "console.website.widgets.usage.how.hosting"
     ]
+  },
+  "legalTexts": {
+    "why": "legal text: approved language until counsel/native sign-off. CTO rulings of 29 Nov 2026: a catalogue with no native review recorded (review \"machine\" or nothing in definitions/locales.ts; fail closed) never carries legal or consent text; each key below shows its approved text, English, until counsel or a native reader signs the translation off. A target listed here may lack exactly these keys (src/check/legal-texts.test.ts refuses any of them that differs from the approved text).",
+    "approvedLanguage": "locales/en.json",
+    "targets": [
+      "locales/de.json",
+      "locales/tr.json",
+      "locales/fa.json",
+      "locales/fil.json",
+      "locales/ru.json",
+      "locales/fr.json",
+      "locales/es.json",
+      "locales/pt-BR.json",
+      "locales/hi.json",
+      "locales/ur.json",
+      "locales/bn.json",
+      "locales/ml.json",
+      "locales/zh-Hans.json"
+    ],
+    "patterns": [
+      {
+        "match": "^familyConsent\\.",
+        "why": "consent: the first-use family consent a guardian reads and agrees to (ACA-2705, docs/policies/ai-consent-texts.md)"
+      },
+      {
+        "match": "^consent\\.",
+        "why": "consent: the cookie and analytics consent banner, the privacy choices a visitor agrees to"
+      },
+      {
+        "match": "^mobile\\.safety\\.consentKind\\.",
+        "why": "consent: the name and wording of each Consent Centre consent a guardian or adult athlete gives (docs/policies/ai-consent-texts.md A2, B1, B11)"
+      },
+      {
+        "match": "^console\\.care\\.safety\\.kit\\.consentKind(Description)?\\.",
+        "why": "consent: the console's copy of each Consent Centre consent's name and wording"
+      },
+      {
+        "match": "^console\\.trialVideo\\.consent\\.(text|instruction)\\.",
+        "why": "consent: the trial-day video consent read to a guardian or trialist (docs/policies/ai-consent-texts.md B10)"
+      },
+      {
+        "match": "^console\\.assistant\\.notice\\.",
+        "why": "legal notice: the Academorix AI notice an owner or admin accepts for the academy (docs/policies/ai-consent-texts.md A1)"
+      },
+      {
+        "match": "^mobile\\.footbar\\.connect\\.(agree|point|consentSwitch$|whatShared$|with$)",
+        "why": "consent: the guardian consent recorded before Footbar data is shared (AGENTS.md PII, Footbar connection)"
+      },
+      {
+        "match": "^setting\\.legal\\.|^settingGroup\\.legal$",
+        "why": "legal settings: the founding agreement, the Privacy Lead and the legal gates (named in the ruling)"
+      },
+      {
+        "match": "^mobile\\.consent\\.",
+        "why": "consent: the analytics consent screen a member answers before anonymous usage data is collected (AGENTS.md PII, privacy.analytics)"
+      },
+      {
+        "match": "^mobile\\.labels\\.consent\\.(medical|photo|transport)\\.",
+        "why": "consent: the name and wording of the medical, photo and transport consents a guardian gives at registration"
+      },
+      {
+        "match": "^console\\.apps\\.r172\\.consent\\.(intro|neverPay|confirmTitle|confirmBody|expiry)$",
+        "why": "consent: what an owner allows an outside app to do with the academy's data, and for how long"
+      },
+      {
+        "match": "^mobile\\.ai\\.connectors\\.consent",
+        "why": "consent: what a guardian allows an AI connector to do with the family's billing"
+      },
+      {
+        "match": "^(console|mobile)\\.community\\.rules\\.",
+        "why": "acceptance: the community rules a member reads and accepts before posting"
+      },
+      {
+        "match": "^mobile\\.athleteProfile\\.consents\\.(allow|withdraw)(Title|Body)$",
+        "why": "consent statement: a guardian gives or withdraws a consent for a child"
+      },
+      {
+        "match": "^help\\.field\\.guardian(Link)?\\.consent(Medical|Photo|Transport)$",
+        "why": "consent wording: what each registration consent allows and how it is withdrawn"
+      },
+      {
+        "match": "^mobile\\.cardPhoto\\.((agree|withdraw)(A11y|Body|Title)?|onBody|offBody)$",
+        "why": "consent: the guardian's agreement to a photo on the player card, its withdrawal and what each answer means"
+      }
+    ],
+    "keys": {
+      "console.signup.terms": "acceptance statement: the terms and privacy policy accepted when an account is created",
+      "console.signup.academy.dpa": "acceptance statement: the data processing agreement accepted for the academy",
+      "console.staffPhoto.reuse.consentBody": "consent statement: a staff member agrees to a copy of their photo",
+      "console.staffPhoto.reuse.confirm": "consent statement: a staff member agrees to a copy of their photo",
+      "mobile.extras.agree": "payment authorisation: the payer agrees to pay for an extra session",
+      "mobile.extras.consentSession": "payment authorisation: the payer agrees to pay for an extra session",
+      "mobile.extras.consentStanding": "payment authorisation: the payer agrees to a standing charge within a limit",
+      "mobile.desk.payment.cardOnFile.consent": "payment authorisation: the payer agreed to a charge on a stored card",
+      "console.commerce.takePayment.cardOnFile.consent": "payment authorisation: the payer agreed to a charge on a stored card",
+      "mobile.safety.incident.confirmBody": "sign-off statement: a guardian confirms an incident report",
+      "mobile.safety.incident.signOffLabel": "sign-off statement: a guardian confirms an incident report",
+      "console.verification.business.notice": "consent notice: what the verification provider checks, agreed by starting",
+      "console.verification.mine.notice": "consent notice: the ID document and live photo shared with the verification provider, agreed by starting",
+      "marketing.preview.emailFooter": "legal footer: why a person receives a marketing message",
+      "ai.attach.notice.consent": "consent notice: an attachment needs the AI consent of every child it is about",
+      "console.settings.privacy.privacyLeadBody": "privacy notice: who answers for personal data and what the academy stays responsible for",
+      "console.video.privacyNote": "privacy notice: how long raw video is kept",
+      "console.trialVideo.privacyNote": "privacy notice: whose trial video is clipped or measured",
+      "console.facilities.globalIdLinks.privacyBody": "privacy notice: what a global ID lookup reveals",
+      "console.website.coaches.adult.confirm": "attestation: the academy confirms everyone shown is 18 or over",
+      "console.website.picture.confirmNone": "attestation: the academy confirms no person is shown",
+      "console.website.picture.confirmStaff": "attestation: the academy confirms only its staff are shown",
+      "console.community.external.textConfirm": "attestation: the academy confirms the post names no untagged athlete",
+      "console.assistant.error.noConsent": "AI consent text listed in docs/policies/ai-consent-texts.md",
+      "console.assistant.freeTextGuard": "AI notice text listed in docs/policies/ai-consent-texts.md (A3)",
+      "console.trialVideo.consent.textVersion": "consent text label listed in docs/policies/ai-consent-texts.md (B10)",
+      "mobile.ai.error.denied": "AI notice text listed in docs/policies/ai-consent-texts.md",
+      "mobile.ai.error.noConsent": "AI consent text listed in docs/policies/ai-consent-texts.md (A4)",
+      "mobile.ai.freeTextGuard": "AI notice text listed in docs/policies/ai-consent-texts.md (A3)",
+      "mobile.ai.sheet.privateScreen": "AI notice text listed in docs/policies/ai-consent-texts.md (A7)",
+      "mobile.ai.steps.label": "AI notice text listed in docs/policies/ai-consent-texts.md",
+      "mobile.safety.consents.followBodySelf": "AI consent text listed in docs/policies/ai-consent-texts.md (A2a)",
+      "mobile.safety.consents.introSelf": "AI consent text listed in docs/policies/ai-consent-texts.md (A2a)",
+      "mobile.wallet.ai.description": "AI notice text listed in docs/policies/ai-consent-texts.md",
+      "setting.ai.noticeAccepted.description": "AI notice text listed in docs/policies/ai-consent-texts.md",
+      "settings.item.ai.description": "AI notice text listed in docs/policies/ai-consent-texts.md",
+      "mobile.documents.signForm.agree": "signature statement: a guardian agrees to a form before signing it",
+      "mobile.event.booking.agreePayg": "payment authorisation: the payer agrees to pay as they go for an event",
+      "mobile.forms.register.marketingConsent.label": "consent statement: the marketing opt-in on the registration form",
+      "mobile.forms.register.marketingConsent.description": "consent statement: the marketing opt-in on the registration form",
+      "mobile.safety.consents.intro": "consent wording: the Consent Centre introduction a guardian reads (docs/policies/ai-consent-texts.md A2)",
+      "mobile.safety.consents.followBody": "consent wording: what follows from a guardian's answer",
+      "mobile.safety.consents.askAgainBody": "consent wording: why a guardian is asked to answer again after the wording changed",
+      "mobile.safety.consents.askAgainBodySelf": "consent wording: why an adult athlete is asked to answer again after the wording changed",
+      "mobile.safety.consents.blurredBody": "consent wording: what photo consent being off means for a child",
+      "mobile.safety.consents.photoOffBody": "consent wording: what photo consent being off means for a child",
+      "mobile.safety.consents.allowTitle": "consent statement: the question a guardian answers to allow a consent",
+      "mobile.safety.consents.turnOffTitle": "consent statement: the question a guardian answers to turn a consent off",
+      "mobile.safety.incident.signOffIntro": "sign-off statement: a guardian confirms an incident report",
+      "identity.uaePass.consent": "consent notice: the details shared from UAE Pass when a member signs in with it",
+      "marketing.import.attest": "attestation: the academy confirms imported people agreed to marketing",
+      "setting.support.chat.consent.description": "consent notice: what support chat shares with the support provider",
+      "support.chat.privacy": "privacy notice: what support chat shares and keeps",
+      "mobile.skills.privacyNote": "privacy notice: who sees skills challenge clips and how long they are kept",
+      "mobile.video.highlights.privacyNote": "privacy notice: who sees match highlights and how long they are kept",
+      "console.skills.clipNote": "privacy notice: skills challenge clips are private, never downloadable and deleted after retention",
+      "console.ops.schedule.feed.privacy": "privacy notice: what a shared schedule link shows to anyone who has it",
+      "mobile.calendar.privacy": "privacy notice: what a shared calendar link shows to anyone who has it",
+      "console.setup.requirements.documents.privacy": "privacy notice: who opens an uploaded verification document and how openings are logged",
+      "console.studio.eventMap.privacy": "privacy notice: who sees an athlete's performance data",
+      "mobile.paymentMethods.privacy": "privacy notice: card numbers and security codes are never seen or stored",
+      "mobile.ai.settings.childrenHint": "privacy notice: Academorix AI uses a child's details only with the guardian's yes",
+      "console.playerCard.avatar.confirmBody": "consent notice: the photo sent to the avatar maker and what withdrawing photo consent does (AGENTS.md PII, stylised avatars)",
+      "mobile.playerCard.avatar.help": "consent notice: the photo sent to the avatar maker (AGENTS.md PII, stylised avatars)",
+      "console.staffPhoto.reuse.consentTitle": "consent statement: a staff member agrees to a copy of their photo",
+      "setting.privacy.website.staffPhoto": "consent statement: a staff member agrees to their photo on the public website",
+      "setting.privacy.website.staffPhoto.description": "consent statement: a staff member agrees to their photo on the public website",
+      "setting.privacy.analytics.description": "consent wording: the analytics consent a member gives in settings (AGENTS.md PII, privacy.analytics)",
+      "mobile.privateSessions.acceptPrice": "payment authorisation: accepting a private session raises an invoice",
+      "mobile.privateSessions.acceptShareUnknown": "payment authorisation: accepting a private session raises an invoice",
+      "mobile.documents.signForm.decline": "signature statement: a guardian declines to sign a form",
+      "console.community.live.confirmCamera": "attestation: the streamer confirms the camera stays away from athletes without video consent",
+      "mobile.community.live.confirmCamera": "attestation: the streamer confirms the camera stays away from athletes without video consent",
+      "console.enrollment.leads.consentSwitch": "attestation: staff confirm a lead agreed to marketing messages",
+      "marketing.consent.agreed": "attestation: staff confirm the person agreed to the marketing consent text",
+      "mobile.extras.nothingWithout": "payment authorisation: nothing is charged for an extra session without the payer's agreement",
+      "setting.marketing.website.showMe": "consent statement: a coach agrees to appear on the public website",
+      "setting.marketing.website.showMe.description": "consent statement: a coach agrees to appear on the public website",
+      "console.myProfile.website.showMe": "consent statement: a coach agrees to appear on the public website",
+      "console.paperForm.attest": "attestation: staff confirm they hold the guardian's signed paper form and that the uploaded scan is a true copy of it",
+      "ops.flags.attest.confirm": "attestation: an operator confirms a flag's recorded statement is true before switching it on",
+      "console.ai.videoOutsideUs.accept": "acceptance statement: an owner or admin accepts the match video AI words for the academy",
+      "setting.ai.video.ask.outsideUs.description": "AI consent text listed in docs/policies/ai-consent-texts.md (A11, match video AI outside the US)",
+      "mobile.trialVideo.agreeTitle": "consent statement: the question a guardian answers to agree to trial video for a child",
+      "mobile.trialVideo.withdrawTitle": "consent statement: the question a guardian answers to withdraw trial video consent",
+      "mobile.safety.consents.paper.confirmTitle": "consent statement: the question a guardian answers to confirm a paper form as their own decision",
+      "mobile.safety.consents.paper.confirmBody": "consent wording: what confirming a paper form means, recorded with the guardian's name and the time",
+      "mobile.safety.consents.paper.body": "consent wording: a signed paper form on file and what confirming or withdrawing it does",
+      "mobile.safety.consents.paper.bodyLegacy": "consent wording: a staff record with no form attached and what confirming or withdrawing it does",
+      "mobile.safety.consents.paper.pendingBody": "consent wording: a paper form filed after the guardian's no stays off unless they confirm it",
+      "mobile.safety.consents.introSelfAll": "consent wording: the Consent Centre introduction an adult athlete reads",
+      "mobile.safety.consents.adultBody": "consent wording: from 18 the athlete decides, and which answer stands until they do",
+      "mobile.safety.consents.adultGuardianBody": "consent wording: a guardian of an adult athlete reads who decides and which answer stands"
+    },
+    "except": {}
   },
   "allowIdentical": [
     "console.care.safety.kit.consentKind.ai",
@@ -72,6 +256,8 @@
     "console.rest.competition.timePlaceholder",
     "mobile.competition.fixture.timePlaceholder",
     "common.toast.escKey",
+    "common.consoleNotice.stop",
+    "common.consoleNotice.warning",
     "console.pay.title",
     "console.settings.organization.iban",
     "ops.detail.pay",
@@ -92,6 +278,14 @@
     "marketing.report.range",
     "marketing.sms.providerName.unifonic",
     "marketing.sms.providerName.twilio",
+    "marketing.ads.meta.name",
+    "marketing.ads.channels.meta",
+    "marketing.ads.channels.google_ads",
+    "marketing.ads.channels.tiktok",
+    "marketing.ads.row.onMeta",
+    "marketing.ads.meta.accountValue",
+    "marketing.ads.preview.facebook",
+    "marketing.ads.preview.instagram",
     "mobile.marketing.changed",
     "mobile.goals.cheer.counter",
     "marketing.channel.sms",
@@ -209,7 +403,12 @@
     "ops.requirements.source.stripe",
     "setting.option.paymentProcessor.stripe",
     "setting.option.paymentProcessor.figentra_pay",
-    "lock.opsProduct"
+    "lock.opsProduct",
+    "console.studio.formations.academorix",
+    "auth.realm.authority.product",
+    "console.billing.ledger.meter.sms",
+    "ops.incidents.area.api",
+    "ops.incidents.area.ops"
   ],
   "allowIdenticalWhy": {
     "console.care.safety.kit.consentKind.ai": "brand mark: \"Academorix AI\" is the product's AI mark and name (docs/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
@@ -241,6 +440,8 @@
     "console.website.blocks.download.pdfSize": "format string: \"PDF · {size}\", the file type and its size",
     "console.website.blocks.social.service.facebook": "brand name: Facebook",
     "console.website.blocks.social.service.instagram": "brand name: Instagram",
+    "marketing.ads.preview.facebook": "brand name: Facebook, a place a boost shows (words only, no mark)",
+    "marketing.ads.preview.instagram": "brand name: Instagram, a place a boost shows (words only, no mark)",
     "console.website.blocks.social.service.linkedin": "brand name: LinkedIn",
     "console.website.blocks.social.service.tiktok": "brand name: TikTok",
     "console.website.widgets.code.tab.html": "brand name: HTML, the markup language's name",
@@ -261,7 +462,12 @@
     "ops.requirements.source.stripe": "brand name: Stripe, the payments provider",
     "setting.option.paymentProcessor.stripe": "brand name: Stripe, the payments provider, not translated",
     "setting.option.paymentProcessor.figentra_pay": "brand name: Figentra Pay, the product's own name, not translated",
-    "lock.opsProduct": "product name: Academorix Ops, the operator console's own name (the same name as ops.app.title), not translated"
+    "lock.opsProduct": "product name: Academorix Ops, the operator console's own name (the same name as ops.app.title), not translated",
+    "console.studio.formations.academorix": "brand name: Academorix, the label of the built-in formation set in Coach Studio (formations-page.tsx), not translated",
+    "auth.realm.authority.product": "product name: Oversight, the authority product named on the sign-in frame (auth-frame.tsx PoweredBy), not translated",
+    "console.billing.ledger.meter.sms": "channel code: SMS, the message channel's standard abbreviation (precedent settingGroup.sms, marketing.channel.sms)",
+    "ops.incidents.area.api": "technical name: API, the platform's programming interface, written the same in every language (precedent console.website.widgets.code.tab.html)",
+    "ops.incidents.area.ops": "product name: Ops, the operator console's own short name (precedent lock.opsProduct, ops.app.title), not translated"
   },
   "allow": [
     "Academorix",

@@ -37,11 +37,13 @@
   // creates the KV namespace `<worker name>-cache` and the D1 database named below in the
   // Cloudflare account and writes their ids into the deploy checkout. To pin an id, add
   // "id" / "database_id" next to the binding; the script then leaves that binding alone.
-  // OFF by default (launch batch F): the namespace and database do not exist yet. To turn the
-  // page cache on, uncomment the two lines below (and the staging pair) and deploy with
-  // SITES_PAGE_CACHE=kv.
-  // "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
-  // "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-sites-tags" }],
+  // ON in every environment (SITE-T37, CTO 26 Nov): the frontends workflow deploys the sites with
+  // SITES_PAGE_CACHE=kv, so the deploy finds or creates this environment's namespace and database
+  // first; staging deploys on its own, production only through the GitHub Environment approval.
+  // A publish expires the academy's hosts at once (marketing site-purge.ts -> /api/revalidate).
+  // Never cached: the editor's preview, live data, the purge route (scripts/site-cache.test.mjs).
+  "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
+  "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-sites-tags" }],
   // Interim apex (owner decision 2026-11-11, ADR-0021 §4): `<slug>.sites.academorix.com`. A zone
   // route more specific than the console's `*.academorix.com/*`, so it wins. Needs a proxied
   // wildcard DNS record `*.sites` and a certificate covering `*.sites.academorix.com` (owner).
@@ -65,9 +67,11 @@
       "keep_names": false,
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
       "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "academorix-sites-staging" }],
-      // wrangler does not inherit bindings: the staging page cache (off, see above).
-      // "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
-      // "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-sites-staging-tags" }],
+      // wrangler does not inherit bindings: the staging page cache, ON (see above).
+      "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
+      "d1_databases": [
+        { "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-sites-staging-tags" },
+      ],
       // Staging slug hosts `<slug>-sites-staging.academorix.com` (one label, so Universal SSL covers
       // them, ACA-2171) are served through the edge Worker (ACA-2088, apps/edge): its route
       // `*-sites-staging.academorix.com/*` reaches this Worker by service binding, so this Worker
@@ -97,9 +101,11 @@
       "services": [
         { "binding": "WORKER_SELF_REFERENCE", "service": "academorix-sites-staging-aws" },
       ],
-      // wrangler does not inherit bindings: the staging page cache (off, see above).
-      // "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
-      // "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-sites-staging-aws-tags" }],
+      // wrangler does not inherit bindings: the staging-aws page cache, ON (see above).
+      "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
+      "d1_databases": [
+        { "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-sites-staging-aws-tags" },
+      ],
       // Staging slug hosts (staging-aws, owner direction 2026-11-13): `<slug>.sites.academorix.online`,
       // more specific than the console's `*.academorix.online/*`. Needs a proxied `*.sites` DNS
       // record and a certificate covering `*.sites.academorix.online` (owner,

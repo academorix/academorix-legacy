@@ -160,6 +160,13 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
   },
   // Marketing is never implied by the workspace: only `marketing.view` opens it (048 1.4).
   { id: "marketing", what: "marketing", paths: ["/marketing"], anyOf: ["marketing.view"] },
+  // Workforce (ACA-937): managers and viewers. A member's own tasks and hours are in the staff app.
+  {
+    id: "workforce",
+    what: "the workforce",
+    paths: ["/workforce"],
+    anyOf: ["workforce.view", "workforce.manage"],
+  },
   {
     id: "fixtures",
     what: "fixtures",
@@ -355,6 +362,12 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     what: "payment plans",
     paths: ["/commerce/payment-plans"],
     anyOf: ["payment_plans.manage"],
+  },
+  {
+    id: "schools",
+    what: "schools that pay",
+    paths: ["/finance/schools"],
+    anyOf: ["finance.manage"],
   },
   {
     id: "announcements",

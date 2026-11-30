@@ -7,15 +7,20 @@
  *   3. every literal key those files pass to t() exists in the source catalog;
  *   4. no catalog repeats a key (JSON.parse would silently keep the last one).
  * Exit 1 on any error. Node 24 runs the TS module directly (type stripping).
+ *
+ * --ratchet (pnpm locales:baseline): exit 1 only on an error that tools/scripts/data/locale-coverage-baseline.json
+ * does not hold (or, with --base <ref>, a baseline count above the one at <ref>); --ratchet --write lowers the
+ * baseline to the errors there are now and refuses a new one (tools/scripts/locale-coverage-baseline.mjs).
  */
-import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
   compareCatalogs,
   duplicateKeys,
   findHardcodedStrings,
+  legalTextKeys,
   usedKeys,
 } from "../src/check/check.ts";
 
@@ -26,8 +31,11 @@ const readJson = (p) => JSON.parse(readFileSync(join(pkg, p), "utf8"));
 
 let errors = 0;
 let warnings = 0;
+/** Every error line, for the ratchet. */
+const errorLines = [];
 const error = (msg) => {
   errors++;
+  errorLines.push(msg);
   console.error(`  ✗ ${msg}`);
 };
 const warn = (msg) => {
@@ -40,9 +48,14 @@ const partialTargets = config.partialTargets ?? [];
 // Keys a full target may leave to English on purpose (ACA-2125 hosting texts wait for a native reader).
 const fallback = config.fallbackToEnglish ?? { targets: [], keys: [] };
 const fallbackPattern = fallback.pattern ? new RegExp(fallback.pattern) : null;
-const fallsBack = (target, key) =>
+const hostingText = (target, key) =>
   (fallback.targets ?? []).includes(target) &&
   ((fallback.keys ?? []).includes(key) || (fallbackPattern?.test(source[key]) ?? false));
+// Legal and consent texts a machine-translated catalogue leaves to the approved language (CTO ruling 29 Nov 2026).
+const legal = config.legalTexts ?? { targets: [], patterns: [], keys: {}, except: {} };
+const legalKeys = new Set(legalTextKeys(source, legal));
+const legalText = (target, key) => (legal.targets ?? []).includes(target) && legalKeys.has(key);
+const fallsBack = (target, key) => hostingText(target, key) || legalText(target, key);
 for (const file of [config.source, ...config.targets, ...partialTargets])
   for (const k of duplicateKeys(readFileSync(join(pkg, file), "utf8")))
     error(`${file}: duplicate key "${k}" (only the last value is kept)`);
@@ -61,8 +74,14 @@ for (const target of [...config.targets, ...partialTargets]) {
   } else {
     const kept = r.missing.filter((k) => fallsBack(target, k));
     for (const k of r.missing) if (!kept.includes(k)) error(`${target}: missing "${k}"`);
-    if (kept.length)
-      console.log(`  ${target}: ${kept.length} hosting text(s) fall back to English (ACA-2125)`);
+    const hosting = kept.filter((k) => hostingText(target, k)).length;
+    const legalKept = kept.length - hosting;
+    if (hosting)
+      console.log(`  ${target}: ${hosting} hosting text(s) fall back to English (ACA-2125)`);
+    if (legalKept)
+      console.log(
+        `  ${target}: ${legalKept} legal or consent text(s) show the approved language until sign-off`,
+      );
   }
   for (const i of r.invalid)
     error(
@@ -132,6 +151,44 @@ for (const entry of config.keyDirs ?? []) {
         error(`${file}: t("${key}") is not in ${entry.source ?? config.source}`);
 }
 
+const argv = process.argv.slice(2);
+if (argv.includes("--ratchet")) {
+  // Loaded only here: the plain check also runs from a copy of this package (check-cli.test.ts).
+  const {
+    BASELINE_PATH,
+    buildBaseline,
+    compareToBaseline,
+    ratchetProblems,
+    readBaseline,
+    readBaselineAt,
+    render,
+  } = await import(pathToFileURL(join(root, "tools/scripts/locale-coverage-baseline.mjs")).href);
+  const baseline = readBaseline(root);
+  if (argv.includes("--write")) {
+    try {
+      const doc = buildBaseline({ previous: baseline, errors: errorLines });
+      writeFileSync(join(root, BASELINE_PATH), render(doc));
+      console.log(`\nwrote ${BASELINE_PATH}: ${doc.count} error(s), ${warnings} warning(s)`);
+      process.exit(0);
+    } catch (e) {
+      console.error(`\n${e instanceof Error ? e.message : String(e)}`);
+      process.exit(1);
+    }
+  }
+  const at = argv.indexOf("--base");
+  const base = at >= 0 && argv[at + 1] ? readBaselineAt(argv[at + 1], root) : null;
+  const { newErrors, fixed } = compareToBaseline({ baseline, errors: errorLines });
+  const problems = ratchetProblems({ baseline, errors: errorLines, base });
+  console.log(
+    `\nlocale-coverage ratchet: ${errors} error(s), baseline ${baseline?.count ?? "missing"}, ${newErrors.length} new, ${fixed.length} fixed, ${warnings} warning(s)`,
+  );
+  for (const p of problems) console.error(`  ✗ ${p}`);
+  if (fixed.length && !problems.length)
+    console.log(
+      `  ${fixed.length} known error(s) fixed: run \`pnpm locales:baseline:write\` to lower the baseline.`,
+    );
+  process.exit(problems.length ? 1 : 0);
+}
 console.log(
   errors ? `\n${errors} error(s), ${warnings} warning(s)` : `\nOK — ${warnings} warning(s)`,
 );

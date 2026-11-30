@@ -135,7 +135,11 @@ beforeAll(async () => {
   B = await academy("lvb");
   mgr = A.manager("Mona Manager");
   otherMgr = A.manager("Omar Manager");
-  vi.spyOn(config, "moduleFlag").mockResolvedValue({ on: true } as never);
+  vi.spyOn(config, "moduleFlag").mockResolvedValue({
+    on: true,
+    source: "store",
+    killSwitch: "clear",
+  });
   vi.spyOn(iam, "activeStaff").mockImplementation((async (req: { userIds: string[] }) => ({
     userIds: req.userIds,
   })) as never);
@@ -253,7 +257,11 @@ describe("availability", () => {
   });
 
   it("refuses while the module is off", async () => {
-    vi.mocked(config.moduleFlag).mockResolvedValueOnce({ on: false } as never);
+    vi.mocked(config.moduleFlag).mockResolvedValueOnce({
+      on: false,
+      source: "store",
+      killSwitch: "clear",
+    });
     expect(await fail(saveWindows(A.person("Lina"), [win(1, 0, 60)]))).toEqual({
       status: "failed_precondition",
       code: "workforce_module_off",
@@ -382,7 +390,11 @@ describe("asking for leave", () => {
   });
 
   it("refuses while the module is off", async () => {
-    vi.mocked(config.moduleFlag).mockResolvedValueOnce({ on: false } as never);
+    vi.mocked(config.moduleFlag).mockResolvedValueOnce({
+      on: false,
+      source: "store",
+      killSwitch: "clear",
+    });
     expect(
       await fail(ask(A.person("Lina"), { fromDate: "2031-03-03", toDate: "2031-03-04", days: 1 })),
     ).toEqual({ status: "failed_precondition", code: "workforce_module_off" });
@@ -847,7 +859,11 @@ describe("balances", () => {
   });
 
   it("refuses while the module is off", async () => {
-    vi.mocked(config.moduleFlag).mockResolvedValueOnce({ on: false } as never);
+    vi.mocked(config.moduleFlag).mockResolvedValueOnce({
+      on: false,
+      source: "store",
+      killSwitch: "clear",
+    });
     expect(await fail(workforce.listLeaveBalances({}, { authData: mgr }))).toEqual({
       status: "failed_precondition",
       code: "workforce_module_off",

@@ -37,10 +37,27 @@ import {
   type AcademyPlanId,
 } from "@academorix/domain";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { Button, Description, FieldError, Input, Label, TextArea, TextField } from "@heroui/react";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Description,
+  FieldError,
+  Input,
+  Label,
+  TextArea,
+  TextField,
+} from "@heroui/react";
 import { useState } from "react";
 
 import { Picker } from "@/components/picker";
+import {
+  attestationPayload,
+  attestationStatusKey,
+  attestationTone,
+  needsConfirmation,
+  staleAttestations,
+} from "@/lib/attestations";
 import { canDo } from "@/lib/capabilities";
 import { flagFormatHint, userOverridableKeys } from "@/lib/flag-values";
 import { useI18n } from "@/lib/i18n";
@@ -87,7 +104,16 @@ function flagColumns({
     },
     { id: "kind", header: t("ops.flags.col.kind"), cell: (f) => f.kind },
     { id: "default", header: t("ops.flags.col.default"), cell: (f) => show(f.default) },
-    { id: "override", header: t("ops.flags.col.override"), cell: (f) => show(f.override) },
+    {
+      id: "override",
+      header: t("ops.flags.col.override"),
+      cell: (f) => (
+        <div className="space-y-1">
+          <p>{show(f.override)}</p>
+          {f.attestation ? <AttestationState flag={f} /> : null}
+        </div>
+      ),
+    },
     {
       id: "plans",
       header: t("ops.flags.col.plans"),
@@ -169,6 +195,11 @@ export function FlagsScreen() {
           <p className="type-caption text-muted">
             {t("ops.flags.note", { environment: q.data.environment })}
           </p>
+          <StaleAttestations
+            canEdit={canEdit}
+            flags={q.data.flags}
+            onConfirm={(f) => setTarget(f)}
+          />
           <OpsGrid<OperatorFlag>
             aria-label={t("ops.flags.title")}
             columns={columns}
@@ -222,11 +253,14 @@ function FlagDialog({ flag, onClose }: { flag: OperatorFlag | null; onClose: () 
   const [text, setText] = useState("");
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
+  // An attestation flag (ACA-2587) is switched on only by confirming its statement.
+  const [confirmed, setConfirmed] = useState(false);
   const close = () => {
     setPick(null);
     setText("");
     setReason("");
     setTried(false);
+    setConfirmed(false);
     set.reset();
     onClose();
   };
@@ -255,10 +289,19 @@ function FlagDialog({ flag, onClose }: { flag: OperatorFlag | null; onClose: () 
     : undefined;
   const hint = flagFormatHint(def?.format);
   const problem = pick === "value" && def ? flagValueProblem(def, text) : null;
+  const attest = attestationPayload(flag, pick, confirmed);
   const confirm = () => {
     setTried(true);
-    if (!flag || value === undefined || !reasonOk || problem) return;
-    set.mutate({ key: flag.key, value, reason: reason.trim() }, { onSuccess: close });
+    if (!flag || value === undefined || !reasonOk || problem || attest.kind === "blocked") return;
+    set.mutate(
+      {
+        key: flag.key,
+        value,
+        reason: reason.trim(),
+        ...(attest.kind === "attest" ? { attestedVersion: attest.attestedVersion } : {}),
+      },
+      { onSuccess: close },
+    );
   };
   return (
     <OpsDialogFrame
@@ -289,8 +332,17 @@ function FlagDialog({ flag, onClose }: { flag: OperatorFlag | null; onClose: () 
         value={pick}
         onChange={(id) => {
           if (id === "on" || id === "off" || id === "default" || id === "value") setPick(id);
+          setConfirmed(false);
         }}
       />
+      {flag?.attestation && needsConfirmation(flag, pick) ? (
+        <AttestationConfirm
+          attestation={flag.attestation}
+          confirmed={confirmed}
+          isInvalid={tried && attest.kind === "blocked"}
+          onChange={setConfirmed}
+        />
+      ) : null}
       {pick === "value" ? (
         <TextField isInvalid={tried && !!problem} name="value" value={text} onChange={setText}>
           <Label>{t("ops.flags.value")}</Label>
@@ -315,6 +367,138 @@ function FlagDialog({ flag, onClose }: { flag: OperatorFlag | null; onClose: () 
       </TextField>
       <ActionError error={set.error} />
     </OpsDialogFrame>
+  );
+}
+
+type Attestation = NonNullable<OperatorFlag["attestation"]>;
+
+/**
+ * An attestation flag's state under its value (ACA-2587): the status in words with a tone and an
+ * icon, and the newest record (who, when, which version) as ids and dates.
+ */
+function AttestationState({ flag }: { flag: OperatorFlag }) {
+  const { t, format } = useI18n();
+  const a = flag.attestation;
+  if (!a) return null;
+  return (
+    <div className="space-y-1">
+      <ToneChip
+        label={t(attestationStatusKey(a.status), { version: a.version })}
+        tone={attestationTone(a.status)}
+      />
+      {a.record ? (
+        <p className="type-caption text-muted">
+          {t(
+            a.record.state === "attested"
+              ? "ops.flags.attest.recordAttested"
+              : "ops.flags.attest.recordWithdrawn",
+            {
+              user: a.record.actorUserId,
+              date: format.date(a.record.at),
+              version: a.record.version,
+            },
+          )}
+        </p>
+      ) : a.status === "legacy" ? (
+        <p className="type-caption text-muted">{t("ops.flags.attest.legacyNote")}</p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Attestations switched on whose statement changed since they were confirmed: they read off until
+ * an operator reads the new version and confirms it (ACA-2587). Hidden when there are none.
+ */
+function StaleAttestations({
+  flags,
+  canEdit,
+  onConfirm,
+}: {
+  flags: readonly OperatorFlag[];
+  canEdit: boolean;
+  onConfirm: (flag: OperatorFlag) => void;
+}) {
+  const { t } = useI18n();
+  const stale = staleAttestations(flags);
+  if (stale.length === 0) return null;
+  return (
+    <Alert role="alert" status="danger">
+      <Alert.Indicator />
+      <Alert.Content className="space-y-2">
+        <Alert.Title>{t("ops.flags.attest.staleTitle", { count: stale.length })}</Alert.Title>
+        <p className="type-small">{t("ops.flags.attest.staleBody")}</p>
+        <ul className="space-y-2">
+          {stale.map((f) => (
+            <li key={f.key} className="flex flex-wrap items-center justify-between gap-2">
+              <span className="min-w-0">
+                <span className="font-medium">{f.label}</span>{" "}
+                <code className="type-caption text-muted" dir="ltr">
+                  {f.key}
+                </code>
+              </span>
+              {canEdit ? (
+                <Button
+                  aria-label={t("ops.flags.attest.confirmAgainOf", { name: f.label })}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => onConfirm(f)}
+                >
+                  {t("ops.flags.attest.confirmAgain")}
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </Alert.Content>
+    </Alert>
+  );
+}
+
+/**
+ * The statement an operator confirms to switch an attestation on: the document, the version and
+ * the exact English text (never translated: the version describes what was read), then a box to
+ * tick. The version shown is the one sent; the server refuses it if it is no longer in force.
+ */
+function AttestationConfirm({
+  attestation,
+  confirmed,
+  isInvalid,
+  onChange,
+}: {
+  attestation: Attestation;
+  confirmed: boolean;
+  isInvalid: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="space-y-3 rounded-surface border border-separator bg-surface-secondary p-3">
+      <p className="type-small font-medium">
+        {t("ops.flags.attest.statementTitle", { version: attestation.version })}
+      </p>
+      <blockquote className="type-small" dir="ltr" lang="en">
+        {attestation.statement}
+      </blockquote>
+      <p className="type-caption text-muted">
+        {t("ops.flags.attest.document")} <code dir="ltr">{attestation.document}</code>
+      </p>
+      <p className="type-caption text-muted">{t("ops.flags.attest.englishNote")}</p>
+      <Checkbox isInvalid={isInvalid} isSelected={confirmed} name="attest" onChange={onChange}>
+        <Checkbox.Content className="items-start">
+          <Checkbox.Control className="mt-0.5">
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+          <span className="text-sm">{t("ops.flags.attest.confirm")}</span>
+        </Checkbox.Content>
+      </Checkbox>
+      {isInvalid ? (
+        <p className="type-small text-danger" role="alert">
+          {t("ops.flags.attest.confirmNeeded")}
+        </p>
+      ) : null}
+      <p className="type-caption text-muted">{t("ops.flags.attest.recorded")}</p>
+    </div>
   );
 }
 

@@ -1278,6 +1278,153 @@ export interface CommerceBulkResult {
 
 // --- the API ----------------------------------------------------------------------------------
 
+// --- schools that pay (ACA-783) ---------------------------------------------------------------
+
+/** A school's postal address on its invoices (every part present). */
+export interface SchoolAddress {
+  street: string;
+  buildingNumber: string;
+  district: string;
+  city: string;
+  postalCode: string;
+  /** ISO 3166-1 alpha-2. */
+  country: string;
+  additionalNumber?: string;
+}
+
+/**
+ * A school billing account (`finance.manage` at the academy root). The contact is a person at
+ * the school, not a user: personal data, shown to finance staff only.
+ */
+export interface SchoolBillingAccount {
+  id: string;
+  kind: "school";
+  legalName: string;
+  taxNumber: string | null;
+  contactName: string | null;
+  contactEmail: string | null;
+  /** Payment terms in days (0 to 120): a school invoice falls due this many days after issue. */
+  termsDays: number;
+  currency: string;
+  status: "active" | "archived";
+  address: SchoolAddress | null;
+  version: number;
+  athleteCount: number;
+  purchaseOrderCount: number;
+  createdAt: Iso;
+  updatedAt: Iso;
+}
+
+/** An athlete on a school billing account with the school's share. */
+export interface SchoolAccountAthlete {
+  athleteId: Id<"athlete">;
+  /** `percent`: a whole percent 1 to 100; `fixed_minor`: an integer in minor units. */
+  splitKind: "percent" | "fixed_minor";
+  splitValue: number;
+  validFrom: IsoDate;
+  /** Inclusive last day, or null = open ended. */
+  validTo: IsoDate | null;
+}
+
+/**
+ * A purchase order under an account. `capMinor` (VAT included) is a hard cap; `drawnMinor` is the
+ * total of its invoices that are not void, `remainingMinor` what is left (null: no limit).
+ */
+export interface SchoolPurchaseOrder {
+  id: string;
+  accountId: string;
+  number: string;
+  capMinor: number | null;
+  drawnMinor: number;
+  remainingMinor: number | null;
+  validFrom: IsoDate;
+  validTo: IsoDate | null;
+  status: "open" | "closed";
+  version: number;
+  createdAt: Iso;
+  updatedAt: Iso;
+}
+
+/** One school invoice on the account's record: an ordinary invoice billed to the school. */
+export interface SchoolInvoice {
+  invoiceId: Id<"invoice">;
+  number: string;
+  /** `direct`: lines typed for the school; `split`: the school's shares of a split charge. */
+  kind: "direct" | "split";
+  status: string;
+  issuedOn: IsoDate;
+  dueOn: IsoDate;
+  total: Money;
+  amountDue: Money;
+  purchaseOrderId: string | null;
+  purchaseOrderNumber: string | null;
+  /** Athletes a split invoice covers (0 for a direct one). */
+  athleteCount: number;
+}
+
+export interface SchoolInvoices {
+  invoices: readonly SchoolInvoice[];
+  /** What the school still owes over these invoices, in the account's currency. */
+  outstanding: Money;
+}
+
+/** A charge to split between the schools that pay for the athletes and their families. */
+export interface SchoolSplitInput {
+  /** On every invoice it makes, at most 200 characters. */
+  description: string;
+  /** The charge per athlete BEFORE VAT, integer minor units above zero. */
+  amountMinor: number;
+  currency: string;
+  athletes: readonly {
+    athleteId: Id<"athlete">;
+    /** Who pays the family's part; absent: the athlete's membership or registered payer. */
+    payerUserId?: string | null;
+  }[];
+  /** The day whose shares apply; absent: today. */
+  onDay?: IsoDate | null;
+}
+
+/** How a charge divides, per athlete and per account (before VAT), worked out by the server. */
+export interface SchoolSplitQuote {
+  athletes: readonly {
+    athleteId: Id<"athlete">;
+    athleteName: string;
+    charge: Money;
+    shares: readonly {
+      accountId: string;
+      accountName: string;
+      splitKind: "percent" | "fixed_minor";
+      splitValue: number;
+      share: Money;
+    }[];
+    family: Money;
+    /** Whether someone is known to pay the family's part (none is needed when it is zero). */
+    payerKnown: boolean;
+  }[];
+  accounts: readonly {
+    accountId: string;
+    accountName: string;
+    athleteCount: number;
+    total: Money;
+  }[];
+  family: Money;
+}
+
+export interface SchoolSplitResult {
+  schoolInvoices: readonly {
+    accountId: string;
+    invoiceId: Id<"invoice">;
+    number: string;
+    total: Money;
+  }[];
+  familyInvoices: readonly {
+    athleteId: Id<"athlete">;
+    invoiceId: Id<"invoice">;
+    number: string;
+    total: Money;
+  }[];
+}
+
 export interface CommerceApi {
   // family: wallet & cards
   wallet(): Promise<WalletView>;
@@ -1758,4 +1905,82 @@ export interface CommerceApi {
    * athlete or finance staff; anyone else gets not_found. Built per request, never stored.
    */
   invoicePdf(query: { invoiceId: Id<"invoice">; lang: "en" | "ar" }): Promise<InvoiceFile>;
+
+  // console: schools that pay (ACA-783; finance.manage at the academy root)
+  /** School billing accounts with their athlete and purchase order counts. */
+  adminBillingAccounts(): Promise<readonly SchoolBillingAccount[]>;
+  /** Create (no `id`) or update one account; an update carries `version`. */
+  saveBillingAccount(
+    input: Idempotent & {
+      id?: string;
+      legalName: string;
+      taxNumber?: string | null;
+      contactName?: string | null;
+      contactEmail?: string | null;
+      /** 0 to 120 days; absent: 30 on create, unchanged on update. */
+      termsDays?: number;
+      currency: string;
+      status?: "active" | "archived";
+      /** Every part, or null to clear; absent: unchanged. */
+      address?: SchoolAddress | null;
+      version?: number;
+    },
+  ): Promise<SchoolBillingAccount>;
+  /** The athletes on an account with their shares. */
+  billingAccountAthletes(accountId: string): Promise<readonly SchoolAccountAthlete[]>;
+  /** Attach an athlete with a share, or change the share starting the same day. */
+  attachBillingAccountAthlete(
+    input: Idempotent & {
+      accountId: string;
+      athleteId: Id<"athlete">;
+      splitKind: "percent" | "fixed_minor";
+      splitValue: number;
+      validFrom: IsoDate;
+      validTo?: IsoDate | null;
+    },
+  ): Promise<SchoolAccountAthlete>;
+  /** Take an athlete off an account (one share by `validFrom`, or all of them). */
+  detachBillingAccountAthlete(
+    input: Idempotent & { accountId: string; athleteId: Id<"athlete">; validFrom?: IsoDate | null },
+  ): Promise<{ detached: number }>;
+  /** An account's purchase orders with what each drew. */
+  adminPurchaseOrders(accountId: string): Promise<readonly SchoolPurchaseOrder[]>;
+  /** Create (no `purchaseOrderId`) or update a purchase order; the number is unique per account. */
+  savePurchaseOrder(
+    input: Idempotent & {
+      accountId: string;
+      purchaseOrderId?: string;
+      number: string;
+      capMinor?: number | null;
+      validFrom: IsoDate;
+      validTo?: IsoDate | null;
+      status?: "open" | "closed";
+      version?: number;
+    },
+  ): Promise<SchoolPurchaseOrder>;
+  /** An account's invoices with what is still due, and its outstanding total. */
+  schoolInvoices(accountId: string): Promise<SchoolInvoices>;
+  /** Invoice the school: lines before VAT, due after its terms, optionally drawing a purchase order. */
+  issueSchoolInvoice(
+    input: Idempotent & {
+      accountId: string;
+      /** The issuing branch (invoicing entity, VAT, numbering). */
+      scopeId: string;
+      lines: readonly { description: string; quantity: number; unitMinor: number }[];
+      purchaseOrderId?: string | null;
+      notes?: string | null;
+    },
+  ): Promise<SchoolInvoice>;
+  /** How a charge would divide between the schools and each family; nothing is issued. */
+  quoteSchoolSplit(input: SchoolSplitInput): Promise<SchoolSplitQuote>;
+  /** Issue a split charge: one invoice per school, a family invoice per athlete for the rest. */
+  issueSchoolSplitCharge(
+    input: Idempotent &
+      SchoolSplitInput & {
+        /** The branch that issues the school invoices. */
+        scopeId: string;
+        familyDueOn?: IsoDate | null;
+        purchaseOrders?: readonly { accountId: string; purchaseOrderId: string }[];
+      },
+  ): Promise<SchoolSplitResult>;
 }

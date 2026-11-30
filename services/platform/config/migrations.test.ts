@@ -12,8 +12,12 @@ import {
 import { getOrm } from "./orm";
 import { servicesDir } from "./test-world";
 
-/** Global by design (see 1_config.up.sql): platform-wide or per user, operator-written. */
+/**
+ * Global by design (see 1_config.up.sql): platform-wide or per user, operator-written.
+ * `flag_attestations` (6_flag_attestations.up.sql, ACA-2587) is platform-operator data too.
+ */
 const GLOBAL = [
+  "flag_attestations",
   "flag_overrides_global",
   "flag_overrides_user",
   "override_history",
@@ -86,6 +90,42 @@ describe("config migrations", () => {
     await expect(
       conn.execute(`UPDATE platform_change_history SET reason = 'rewritten'`),
     ).rejects.toThrow(/append-only/);
+  });
+
+  it("flag_attestations is append-only", async () => {
+    const conn = (await getOrm()).em.fork().getConnection();
+    await conn.execute(`
+      INSERT INTO flag_attestations (id, key, state, version, history_id, actor, at)
+      VALUES (gen_random_uuid(), 'append-only.test', 'attested', 'v1', gen_random_uuid(), gen_random_uuid(), now())
+    `);
+    await expect(conn.execute(`DELETE FROM flag_attestations`)).rejects.toThrow(/append-only/);
+    await expect(conn.execute(`UPDATE flag_attestations SET version = 'v2'`)).rejects.toThrow(
+      /append-only/,
+    );
+    // CTO ruling 30 Nov: the role not having TRUNCATE is the stronger guarantee.
+    await expect(conn.execute(`TRUNCATE flag_attestations`)).rejects.toThrow(/permission denied/);
+  });
+
+  it("flag_attestations never holds an attestation without an actor, a time or a version", async () => {
+    const conn = (await getOrm()).em.fork().getConnection();
+    for (const [actor, at, version] of [
+      ["NULL", "now()", "'v1'"],
+      ["gen_random_uuid()", "NULL", "'v1'"],
+      ["gen_random_uuid()", "now()", "NULL"],
+      ["gen_random_uuid()", "now()", "''"],
+    ])
+      await expect(
+        conn.execute(`
+          INSERT INTO flag_attestations (id, key, state, version, history_id, actor, at)
+          VALUES (gen_random_uuid(), 'shape.test', 'attested', ${version}, gen_random_uuid(), ${actor}, ${at})
+        `),
+      ).rejects.toThrow();
+    await expect(
+      conn.execute(`
+        INSERT INTO flag_attestations (id, key, state, version, history_id, actor, at)
+        VALUES (gen_random_uuid(), 'shape.test', 'signed', 'v1', gen_random_uuid(), gen_random_uuid(), now())
+      `),
+    ).rejects.toThrow();
   });
 
   it("entities and migrations agree", async () => {

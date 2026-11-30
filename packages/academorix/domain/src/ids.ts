@@ -199,6 +199,10 @@ export const ID_PREFIX = {
   debitNote: "dbn",
   /** Commerce: a catalogue product. */
   product: "prd",
+  /** Commerce: a school billing account (a school that pays for several children; ACA-783). */
+  billingAccount: "bac",
+  /** Commerce: a purchase order under a billing account (ACA-783). */
+  purchaseOrder: "bpo",
   /** Commerce: a Shop collection (a named, ordered group of catalogue products). */
   shopCollection: "shc",
   /** Commerce: a saved card (brand / last4 / expiry + provider ref only). */
@@ -334,6 +338,8 @@ export const ID_PREFIX = {
   pickupEvent: "pke",
   /** Safety: one consent decision (append-only history). */
   consentEntry: "cns",
+  /** Safety: a guardian's signed paper consent form staff put on file (ACA-2584, append-only). */
+  consentPaperForm: "cpf",
   /** Safety: a staff credential (background check, licence, first aid …). */
   credential: "crd",
   /** Safety: an incident / injury report. */
@@ -355,6 +361,8 @@ export const ID_PREFIX = {
   supportTicketMessage: "stm",
   /** Support: a file an operator asked for inside a ticket (ACA-949). */
   supportFileRequest: "sfq",
+  /** Ops: a proposal to a lead academy, written by sales from the calculator's quote (ACA-1015). */
+  opsProposal: "opr",
   // --- website control (Ops > Website) ---
   /** Website: one revision of a promotion (announcement bar, callout, banner). */
   websitePromotion: "wpr",
@@ -428,6 +436,8 @@ export const ID_PREFIX = {
   referral: "rfr",
   /** Marketing: a CSV contact import awaiting double opt-in (row 2.75). */
   contactImport: "mci",
+  /** Marketing: a Boost, one promotion on Meta and the academy's own channels (ACA-1521). */
+  boost: "mbo",
   // --- outbound webhooks (BL 20.29, ADR 0022) ---
   /** Webhooks: an academy's endpoint (URL + selected event types + sealed signing secret). */
   webhookEndpoint: "whe",
@@ -519,6 +529,22 @@ export const ID_PREFIX = {
   mediadayPortrait: "mdp",
   /** Media day: one status change of a portrait job (append-only trail). */
   mediadayPortraitEvent: "mde",
+  /** Workforce: one duty task (a checklist item on a shift or for one staff member on a day). */
+  workforceTask: "wtk",
+  /** Workforce: one staff phone bound (or asked to be bound) to a staff account. */
+  workforceDevice: "wdv",
+  /** Workforce: one presence-proof challenge sent to a bound phone (60 seconds, answered once). */
+  workforcePresenceChallenge: "wpc",
+  /** Workforce: one presence proof (a bound phone's signed yes / no, or a manager's manual entry). */
+  workforcePresenceProof: "wpp",
+  /** Workforce: one shift template (a named weekly pattern for a venue). */
+  workforceTemplate: "wtp",
+  /** Workforce: one slot of a shift template. */
+  workforceTemplateSlot: "wts",
+  /** Workforce: one task template (a named list of task lines; an opening or closing checklist). */
+  workforceTaskTemplate: "wtt",
+  /** Import: one run of an import that wrote rows, so it can be undone (the ids it created, by table). */
+  importBatch: "imb",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

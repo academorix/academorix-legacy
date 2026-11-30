@@ -81,8 +81,9 @@ describe.each(AUTHORITIES)("step-up (%s)", (authorityId) => {
     const t = makeAuth(authorityId);
     await t.signInAs("head_of_licensing");
     await t.api.demo!.setDemoAuth({ stepUp: "stale", idempotencyKey: key() });
+    // A named record asks for the authority's single sign-on (board AuthRealmStates F).
     const view = await apiFailure(() => t.api.getRequestView({ requestId: "REQ-none" }));
-    expect(view.reason).toBe("reauth_required");
+    expect(view.reason).toBe("sso_reauth_required");
     expect(view.details[0]!.message).toBe("named_record");
     const approve = await apiFailure(() =>
       t.api.approveRequest({ requestId: "REQ-none", idempotencyKey: key() }),

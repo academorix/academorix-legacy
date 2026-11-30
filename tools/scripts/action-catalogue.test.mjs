@@ -75,7 +75,7 @@ export const desk = api({ expose: true, auth: true, method: "POST", path: "/thin
   const a = tenantCaller();
   requirePermission(a, DESK as never, null);
   need(a, "things.audit");
-  if (!can(a, "things.gate", null)) throw new Error("no");
+  if (!can(a, "things.gate", a.root)) throw new Error("no");
   requirePermission(a, a.staff ? "things.staff" : "things.family", null);
   return { ok: true };
 });
@@ -226,7 +226,9 @@ export const save = api({ expose: true, auth: true, method: "PUT", path: "/thing
   assert.deepEqual(save.permissionChecks, []);
 });
 
-test("holdsAsStaff() is read like can(): a negated one is the permission, a bare one a check", () => {
+test("holdsAsStaff() asks anywhere in the academy: a check, never the permission (ACA-2649)", () => {
+  // The record-node rule, narrow form (CTO 28 Nov, FIG-88): a grant on one branch must not decide
+  // a write about another branch's record, so a negated holdsAsStaff is only a check too.
   const SRC = `import { api } from "encore.dev/api";
 import { holdsAsStaff, tenantCaller } from "../lib/authz";
 
@@ -240,9 +242,9 @@ export const coach = api({ expose: true, auth: true, method: "POST", path: "/c" 
   const r = createFactsReader(ts, { read: (p) => (p === file ? SRC : undefined) });
   const line = SRC.split("\n").findIndex((l) => l.includes("export const coach")) + 1;
   const facts = r.factsAt(file, line);
-  assert.deepEqual(facts.permission, ["things.enter"]);
-  assert.equal(facts.permissionSource, "literal");
-  assert.deepEqual(facts.permissionChecks, ["things.peek"]);
+  assert.deepEqual(facts.permission, []);
+  assert.equal(facts.permissionSource, "flag");
+  assert.deepEqual(facts.permissionChecks, ["things.enter", "things.peek"]);
 });
 
 test("allowedOn() is read like can() on an object; requireOn() is its gate", () => {
@@ -314,7 +316,7 @@ export const localKey = api({ expose: true, auth: true, method: "POST", path: "/
 });
 export const permissionSet = api({ expose: true, auth: true, method: "POST", path: "/g/set" }, async () => {
   const a = tenantCaller();
-  if (!resolvePermissions(toIamGrants(a), null).mayHave("things.peek")) throw new Error("no");
+  if (!resolvePermissions(toIamGrants(a), a.root).mayHave("things.peek")) throw new Error("no");
   return {};
 });
 export const flagged = api({ expose: true, auth: true, method: "POST", path: "/g/flag" }, async (req) => {
@@ -345,15 +347,15 @@ test("resolvePermissions(…).mayHave / .has gate in a refusal; a refused predic
 import { resolvePermissions } from "@academorix/iam";
 import { tenantCaller } from "../lib/authz";
 
-const canManage = (a) => resolvePermissions(toIamGrants(a), null).mayHave("things.manage");
+const canManage = (a) => resolvePermissions(toIamGrants(a), a.root).mayHave("things.manage");
 const seesAll = (a) =>
-  resolvePermissions(toIamGrants(a), null).has("things.view") ||
-  resolvePermissions(toIamGrants(a), null).has("things.manage");
+  resolvePermissions(toIamGrants(a), a.root).has("things.view") ||
+  resolvePermissions(toIamGrants(a), a.root).has("things.manage");
 function mayHave(a, permission) {
-  return resolvePermissions(toIamGrants(a), null).mayHave(permission);
+  return resolvePermissions(toIamGrants(a), a.root).mayHave(permission);
 }
 function staffAnd(a) {
-  return mayHave(a, "things.staff") && resolvePermissions(toIamGrants(a), null).has("things.both");
+  return mayHave(a, "things.staff") && resolvePermissions(toIamGrants(a), a.root).has("things.both");
 }
 function twoAnswers(a, own) {
   if (own) return true;
@@ -363,7 +365,7 @@ function twoAnswers(a, own) {
 export const manage = api({ expose: true, auth: true, method: "POST", path: "/m" }, async () => {
   const a = tenantCaller();
   if (!canManage(a)) throw new Error("no");
-  const p = resolvePermissions(toIamGrants(a), null);
+  const p = resolvePermissions(toIamGrants(a), a.root);
   if (!p.has("things.local")) throw new Error("no");
   if (!staffAnd(a) || !mayHave(a, "things.view")) {
     throw new Error("no");
@@ -408,7 +410,7 @@ test("a gate inside a .catch() that lets the refusal go never counts: it is list
 import { can, requirePermission, tenantCaller } from "../lib/authz";
 
 async function coachOnly(a) {
-  if (!can(a, "things.coach")) throw new Error("no");
+  if (!can(a, "things.coach", a.root)) throw new Error("no");
   requireCoachRoster(a);
   return a;
 }

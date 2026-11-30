@@ -38,31 +38,75 @@ export function scrubLabel(value: string): string {
   return v;
 }
 
-/** `/players/ath_12?tab=medical#x` → `/players/:id`. Emails and long numbers become `:id` too. */
+/** A display id (spec 056 §16): `ATH-000123`, `GRD-000045`. */
+const DISPLAY_ID = /^[A-Za-z]{3}-\d{1,9}$/;
+/** A public id with a signed suffix: a record QR token `rqr_<id>.<base64url mac>`. */
+const SIGNED_PUBLIC_ID = /^[a-z]{2,4}_[A-Za-z0-9_-]{1,64}\.[A-Za-z0-9_-]{1,128}$/;
+
+/**
+ * Top-level routes whose next segment is always a credential or a record reference, whatever it
+ * looks like: the staff invite link `/i/<code>` (ACA-2144) and the record link `/r/<ref>` (a
+ * display id or a QR token, spec 056 §16).
+ */
+const OPAQUE_ROUTES: readonly string[] = ["i", "r"];
+
+function isIdSegment(seg: string): boolean {
+  return (
+    PUBLIC_ID.test(seg) ||
+    SIGNED_PUBLIC_ID.test(seg) ||
+    DISPLAY_ID.test(seg) ||
+    UUID.test(seg) ||
+    /^\d+$/.test(seg) ||
+    EMAIL.test(seg) ||
+    DIGIT_RUN.test(seg)
+  );
+}
+
+/**
+ * `/players/ath_12?tab=medical#x` → `/players/:id`. Emails, long numbers, display ids and signed
+ * ids become `:id` too, and so does whatever follows `/i/` or `/r/`. The path is normalised before
+ * it is scrubbed: percent-decoded once (a malformed escape makes the whole path REDACTED) and
+ * repeated slashes collapsed, so `//i/<code>` and `/i%2F<code>` are scrubbed like `/i/<code>`.
+ */
 export function normalizePath(value: string): string {
-  const path = value.split(/[?#]/)[0] ?? "";
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(value.split(/[?#]/)[0] ?? "");
+  } catch {
+    return REDACTED;
+  }
+  // An escaped `?` or `#` (`%3F`, `%23`) ends the path too once decoded.
+  const path = (decoded.split(/[?#]/)[0] ?? "").replace(/\/{2,}/g, "/");
   const raw = path.split("/");
-  const segments = raw.map((s, i) => {
-    if (!s) return s;
-    // ACA-2144: the staff invite link `/i/<code>` — the code is a credential, never a label.
-    if (i === 2 && raw[0] === "" && raw[1]?.toLowerCase() === "i") return ":id";
-    let seg = s;
-    try {
-      seg = decodeURIComponent(s);
-    } catch {
-      /* keep the raw segment */
-    }
-    if (
-      PUBLIC_ID.test(seg) ||
-      UUID.test(seg) ||
-      /^\d+$/.test(seg) ||
-      EMAIL.test(seg) ||
-      DIGIT_RUN.test(seg)
-    )
-      return ":id";
-    return seg.slice(0, 64);
+  const opaque = raw[0] === "" && OPAQUE_ROUTES.includes(raw[1]?.toLowerCase() ?? "");
+  const segments = raw.map((seg, i) => {
+    if (!seg) return seg;
+    if (i === 2 && opaque) return ":id";
+    return isIdSegment(seg) ? ":id" : seg.slice(0, 64);
   });
   return segments.join("/") || "/";
+}
+
+/** An absolute address: a scheme followed by `//` (`https://…`, `android-app://…`). */
+export const ABSOLUTE_URL = /^[a-z][a-z\d+.-]*:\/\//i;
+
+/**
+ * `normalizePath` inside a full address: `https://host/i/<code>?q=Reem#per_1` →
+ * `https://host/i/:id`. The scheme and host stay; user info, the query and the fragment go, and
+ * the path gets the same id, invite-code, record-link and search scrub as a bare path. A value that
+ * is not an absolute address is a path; an absolute one that cannot be parsed, or whose path holds
+ * a malformed escape, is dropped whole.
+ */
+export function normalizeUrl(value: string): string {
+  if (!ABSOLUTE_URL.test(value)) return normalizePath(value);
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return REDACTED;
+  }
+  const path = normalizePath(url.pathname);
+  return path === REDACTED ? REDACTED : `${url.protocol}//${url.host}${path}`;
 }
 
 function clean(spec: PropSpec, value: unknown): unknown {

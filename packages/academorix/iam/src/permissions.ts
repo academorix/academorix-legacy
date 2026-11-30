@@ -28,6 +28,16 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   },
   "settings.billing.manage": { group: "Settings", label: "Manage the academy's plan and billing" },
   "settings.ownership.transfer": { group: "Settings", label: "Transfer academy ownership" },
+  // ACA-2676: the academy's own SMS provider credentials (Unifonic / Twilio, write-only) are split
+  // from `settings.tenant.edit` and from `notifications.settings.edit`. In the Settings group, so a
+  // custom role reaches it exactly as it reached the credentials before (Settings: Full); guests of
+  // an organization that requires single sign-on never hold it (iam org-guest-grant-rule.ts).
+  "notifications.providers.manage": {
+    group: "Settings",
+    label: "Set the academy's SMS provider credentials",
+    description:
+      "Write-only: the credentials are sealed on save and never shown again. Owners and admins by default.",
+  },
   "iam.grants.view": { group: "Users & access", label: "See staff and their access" },
   "iam.grants.manage": { group: "Users & access", label: "Give, change and revoke access" },
   "audit.view": { group: "Users & access", label: "Read the audit log" },
@@ -376,6 +386,12 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
       "Records Arrived / Checked in on the safety timeline; never starts or ends a session.",
   },
   "visitors.manage": { group: "Front desk", label: "Log visitors and sell day passes" },
+  // Inspection handshake (services/oversight/handshake, ACA-859): the person on duty confirms an
+  // authority's inspector at the gate by typing the code on the inspector's phone.
+  "inspections.confirm": {
+    group: "Front desk",
+    label: "Confirm a licensing authority's inspector at the gate",
+  },
   "approvals.view": {
     group: "Front desk",
     label: "See the approvals inbox",
@@ -460,6 +476,26 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
 
   // --- website -----------------------------------------------------------------------------
   "site.content.edit": { group: "Website", label: "Edit the academy website" },
+
+  // --- Oversight (services/oversight): an authority's officials, never an academy ------------
+  // Authority-only (ACA-878, CTO rulings 29 Nov): held only through an authority role's bundle
+  // (oversight.ts, AUTHORITY_ROLE_PERMISSIONS); never in an academy role, a custom role, an API key
+  // or an academy grant (platform/iam refuses them). Restricted, so "*" never reaches them. Two keys,
+  // one per write, so each stays with the one role that held it before ACA-878.
+  "oversight.answers.permit": {
+    group: "Oversight",
+    label: "Record video and voice-note answers on a visit",
+    description:
+      "Asks for a recording permit after the notice was shown and the people present told. Every use is audited with ids only.",
+    restricted: true,
+  },
+  "oversight.answers.settings": {
+    group: "Oversight",
+    label: "Turn video and voice-note answers on or off",
+    description:
+      "Changes the authority's recording setting and how long recordings are kept. Every change is audited with ids only.",
+    restricted: true,
+  },
 });
 
 export type AcademorixPermission = (typeof ACADEMORIX_PERMISSIONS.keys)[number];

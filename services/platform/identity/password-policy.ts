@@ -9,6 +9,7 @@ import { checkBreached } from "./breach-check";
 import { signupAttempts } from "./cache";
 import { db } from "./db";
 import { bearerSessionToken } from "./operator-sign-in";
+import { ssoRequiredOrganizationOf } from "./org-sso-sign-in";
 import { passwordPolicyFor } from "./security-settings";
 
 /*
@@ -23,7 +24,15 @@ import { passwordPolicyFor } from "./security-settings";
  *
  * The hook runs BEFORE the handler, so a refused password never consumes a reset token. New
  * passwords only: an existing password stays valid until it is next changed (5.6).
+ *
+ * A member of an organization that requires single sign-on (auth realm r2) can't sign in with a
+ * password at all (org-sso-rule.ts), so setting, changing or resetting one is refused with the
+ * words apps show: "Your organisation signs you in with SSO" (`ORGANIZATION_SSO_ONLY`).
  */
+
+/** The refusal's code and words (apps show `auth.password.orgSso`, in every language). */
+export const ORGANIZATION_SSO_ONLY = "ORGANIZATION_SSO_ONLY";
+export const ORGANIZATION_SSO_ONLY_MESSAGE = "Your organisation signs you in with SSO";
 
 export type PasswordRefusalCode =
   | "PASSWORD_TOO_SHORT"
@@ -139,6 +148,12 @@ export function passwordPolicyPlugin(): BetterAuthPlugin {
                 email = who.email;
               }
             }
+            // A password never signs in a member of an organization that requires single sign-on.
+            if (userUuid && (await ssoRequiredOrganizationOf(userUuid)))
+              throw new APIError("FORBIDDEN", {
+                code: ORGANIZATION_SSO_ONLY,
+                message: ORGANIZATION_SSO_ONLY_MESSAGE,
+              });
             if (userUuid && !email) email = await emailOf(userUuid);
             const refusal = await passwordRefusal(password, { userUuid, email });
             if (refusal)

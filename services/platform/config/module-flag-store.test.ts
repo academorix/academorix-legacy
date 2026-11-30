@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { config } from "~encore/clients";
 
 import { configAcademy, idem, operatorAuth, type ConfigAcademy } from "./test-world";
@@ -28,7 +28,7 @@ describe("moduleFlag with the flag store unreadable", () => {
 
   it("store readable: the answer follows the catalogue default and the academy's override", async () => {
     const before = await config.moduleFlag({ key: "messages" }, { authData: A.owner });
-    expect(before).toEqual({ on: true, source: "store" });
+    expect(before).toEqual({ on: true, source: "store", killSwitch: "clear" });
     await config.setFlagOverride(
       {
         idempotencyKey: idem(),
@@ -43,6 +43,7 @@ describe("moduleFlag with the flag store unreadable", () => {
     expect(await config.moduleFlag({ key: "messages" }, { authData: A.owner })).toEqual({
       on: false,
       source: "store",
+      killSwitch: "clear",
     });
     await config.setFlagOverride(
       {
@@ -75,10 +76,12 @@ describe("moduleFlag with the flag store unreadable", () => {
       expect(await config.moduleFlag({ key: "messages" }, { authData: A.owner })).toEqual({
         on: false,
         source: "defaults",
+        killSwitch: "unknown",
       });
       expect(await config.moduleFlag({ key: "community" }, { authData: A.owner })).toEqual({
         on: false,
         source: "defaults",
+        killSwitch: "unknown",
       });
     } finally {
       flagStoreUnreachableForTest(false);
@@ -94,5 +97,92 @@ describe("moduleFlag with the flag store unreadable", () => {
         { authData: op },
       );
     }
+  });
+});
+
+/*
+ * The kill switch (CTO ruling 30 Nov, 22d round 4 fix): moduleFlag answers the module's global
+ * layer as stored with the flag, so the shared server gate can refuse every academy while a
+ * global OFF is stored, and fail closed while it can't be read (services/lib/flag-answer.ts).
+ * Config's own layering of `on` is unchanged: an academy's ON still reads on over a global OFF.
+ */
+describe("moduleFlag answers the module's kill switch", () => {
+  let A: ConfigAcademy;
+  const op = operatorAuth();
+  let stored: boolean | null = null;
+
+  const setGlobal = (value: boolean | null) =>
+    config.setFlagOverride(
+      {
+        idempotencyKey: idem(),
+        layer: "global",
+        key: "messages",
+        value,
+        reason: "kill switch test",
+      },
+      { authData: op },
+    );
+  const setTenant = (value: boolean | null) =>
+    config.setFlagOverride(
+      {
+        idempotencyKey: idem(),
+        layer: "tenant",
+        key: "messages",
+        value,
+        tenantId: A.tenantId,
+        reason: "kill switch test",
+      },
+      { authData: op },
+    );
+
+  beforeAll(async () => {
+    A = await configAcademy("modkill");
+    const { overrides } = await config.listFlagOverrides({ layer: "global" }, { authData: op });
+    const v = overrides.find((o) => o.key === "messages")?.value;
+    stored = typeof v === "boolean" ? v : null;
+  });
+  afterEach(() => flagStoreUnreachableForTest(false));
+  afterAll(async () => {
+    await setGlobal(stored);
+    await setTenant(null);
+  });
+
+  it("a stored global OFF is engaged, for every academy, whatever the academy's own value", async () => {
+    await setGlobal(false);
+    expect(await config.moduleFlag({ key: "messages" }, { authData: A.owner })).toEqual({
+      on: false,
+      source: "store",
+      killSwitch: "engaged",
+    });
+    await setTenant(true);
+    expect(await config.moduleFlag({ key: "messages" }, { authData: A.owner })).toEqual({
+      on: true,
+      source: "store",
+      killSwitch: "engaged",
+    });
+    // Another module is not touched by messages' switch.
+    expect((await config.moduleFlag({ key: "community" }, { authData: A.owner })).killSwitch).toBe(
+      "clear",
+    );
+  });
+
+  it("a global ON, or no global row, is clear", async () => {
+    await setTenant(null);
+    await setGlobal(true);
+    expect((await config.moduleFlag({ key: "messages" }, { authData: A.owner })).killSwitch).toBe(
+      "clear",
+    );
+    await setGlobal(null);
+    expect((await config.moduleFlag({ key: "messages" }, { authData: A.owner })).killSwitch).toBe(
+      "clear",
+    );
+  });
+
+  it("the store unreadable: unknown, never clear", async () => {
+    await setGlobal(false);
+    flagStoreUnreachableForTest(true);
+    expect((await config.moduleFlag({ key: "messages" }, { authData: A.owner })).killSwitch).toBe(
+      "unknown",
+    );
   });
 });

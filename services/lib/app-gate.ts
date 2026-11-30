@@ -1,4 +1,10 @@
-import { ADD_ONS, PLAN_FEATURE_FIELD, isAcademyPlanId, type AddOnId } from "@academorix/domain";
+import {
+  ADD_ONS,
+  PLAN_FEATURE_FIELD,
+  isAcademyPlanId,
+  isAddOnComing,
+  type AddOnId,
+} from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 import { warn as logWarn } from "encore.dev/log";
 
@@ -32,6 +38,13 @@ import { withCode } from "./errors";
  * A refusal is `failed_precondition` with the field error `{ field: "plan_feature", message:
  * "<app>" }` and the stable code `plan_feature_not_included`, which the apps already turn into
  * the upgrade prompt (lib/plan-limits.ts uses the same shape).
+ *
+ * An app taken off sale while academies may already hold it (CTO 28 Nov, the Ads connector: "if the
+ * demo has it active, keep it working but show Coming"): a Coming app (`launchState` soon or
+ * after_launch, `isAddOnComing`) that needs no DPIA opens for an academy with a RUNNING holding
+ * started by a purchase, an order form or an operator's grant (`heldWhileComing`), and for nobody
+ * else: not by a plan that includes it, not by a trial, not for an unknown plan. An app that needs a
+ * signed DPIA, an unlisted one and an unknown one stay refused whatever is held.
  */
 
 /** Tenancy's plan status for a plan record whose plan id this build does not know (PL-5a). */
@@ -89,8 +102,9 @@ const GRANT_SOURCES: readonly string[] = ["operator"];
  * the service writes `sourcesFromHoldings(() => tenancy.academyAddOnsInternal({ tenantId }))`. It is
  * read at most once per gate call, only when the plan did not already admit the app. A reader that
  * throws, or an answer that is not a list, closes every seam (never admits on a doubt) and is
- * logged without values. The gate's own order is unchanged: an app that is not launched or unknown
- * is refused before any seam is asked, so a holding cannot open it.
+ * logged without values. The gate's own order is unchanged for a live app; an app that is not launched
+ * or unknown is refused before the plan and the trial are asked. The one exception is a Coming app
+ * without a DPIA, which a running purchase, order form or grant keeps open (`heldWhileComing`).
  */
 export function sourcesFromHoldings(
   read: () => Promise<HoldingsAnswer>,
@@ -185,8 +199,34 @@ async function recordPerPlanOf(
 }
 
 /**
+ * True for an app off sale that an academy may keep while it holds it: Coming (soon or after_launch)
+ * and needing no signed DPIA. Unknown, unlisted, DPIA-bound and live apps answer false.
+ */
+export function heldWhileComing(app: AddOnId): boolean {
+  const def = app in ADD_ONS ? ADD_ONS[app] : undefined;
+  return def !== undefined && def.needsDpia !== true && isAddOnComing(app);
+}
+
+/**
+ * A Coming app (`heldWhileComing`) for an academy that already holds it: a running purchase or order
+ * form opens it as `purchased`, an operator's grant as `operator_grant`. Never the plan, never a trial
+ * (a trial is a new start, refused while it is off sale), never an unknown plan.
+ */
+async function comingHolding(
+  app: AddOnId,
+  unknownPlan: boolean,
+  sources: AppSources,
+): Promise<AppGateAnswer> {
+  const refused: AppGateAnswer = { ok: false, reason: "not_launched" };
+  if (unknownPlan) return refused;
+  if (await sources.purchased?.(app)) return { ok: true, via: "purchased" };
+  if (await sources.operatorGrant?.(app)) return { ok: true, via: "operator_grant" };
+  return refused;
+}
+
+/**
  * The whole answer: the plan first (from the catalogue record when one is passed and in force),
- * then each seam in a fixed order.
+ * then each seam in a fixed order. A Coming app is answered by `comingHolding` alone.
  */
 export async function appGate(
   app: AddOnId,
@@ -195,6 +235,8 @@ export async function appGate(
 ): Promise<AppGateAnswer> {
   const answer = await readPlan();
   const unknownPlan = answer.status === UNKNOWN_PLAN_STATUS;
+  // Off sale but held (CTO 28 Nov: keep a holder working, show everyone else Coming).
+  if (heldWhileComing(app)) return comingHolding(app, unknownPlan, sources);
   let byPlan = appIncludedInPlan(app, answer.plan, { unknownPlan });
   // An unknown app, one not launched, an unknown plan and a provisioned academy are settled without the catalogue;
   // only a known plan is looked up in the record (and the record is read only then).
@@ -203,8 +245,8 @@ export async function appGate(
     const recordPerPlan = await recordPerPlanOf(app, sources.catalogue);
     if (recordPerPlan) byPlan = appIncludedInPlan(app, answer.plan, { recordPerPlan });
   }
-  // The seams (purchase, trial, operator grant) only widen "not included"; an unknown or not launched app and an
-  // unknown plan stay refused.
+  // The seams (purchase, trial, operator grant) only widen "not included"; an unknown or not launched app (other
+  // than a Coming one, answered above) and an unknown plan stay refused.
   if (byPlan.ok || byPlan.reason !== "not_included") return byPlan;
   if (await sources.purchased?.(app)) return { ok: true, via: "purchased" };
   if (await sources.trial?.(app)) return { ok: true, via: "trial" };

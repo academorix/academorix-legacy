@@ -1,0 +1,15 @@
+# Runs work-cleanup.service every hour (ACA-2389). A run that is still going when the next one is due is skipped
+# by the script's own lock, so runs never overlap.
+[Unit]
+Description=Academorix box: hourly /work inode cleanup
+Documentation=https://linear.app/figentra/issue/ACA-2389
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=5min
+AccuracySec=1min
+Persistent=true
+Unit=work-cleanup.service
+
+[Install]
+WantedBy=timers.target

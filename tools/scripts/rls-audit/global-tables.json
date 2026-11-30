@@ -6,6 +6,7 @@
   "development": ["known_tenants", "share_tokens"],
   "documents": ["known_tenants"],
   "files": ["export_expiry", "object_cleanup", "scan_queue"],
+  "facilities": ["hire_known_tenants"],
   "finance": ["known_tenants"],
   "frontdesk": ["desk_tenants"],
   "marketing": ["known_tenants", "site_connect_requests", "site_schedule_due"],
@@ -16,7 +17,7 @@
   "reports": ["schedule_index"],
   "safety": ["known_tenants"],
   "scheduling": ["feed_tokens"],
-  "support": ["impersonation_requests", "impersonation_sessions"],
+  "support": ["impersonation_requests", "impersonation_sessions", "ops_proposals"],
   "video_analysis": ["known_tenants"],
   "wearables": ["footbar_users", "oauth_states"]
 }

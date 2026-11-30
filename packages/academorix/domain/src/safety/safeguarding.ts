@@ -32,13 +32,66 @@ export const SEVERITY_ORDER: Record<ConcernSeverity, number> = {
   low: 3,
 };
 
-/** Hours within which the DSL must triage, by severity. */
+/**
+ * Hours within which the DSL must triage, by severity: the PLATFORM STANDARD (move 9 of the
+ * hardcoded-scan plan) and the longest any deadline may ever be. It is the default of the settings
+ * `safeguarding.triage.hours.<severity>` (immediateRisk, high, medium, low): an operator may only
+ * shorten it at platform scope and an academy may only shorten it further (stricter-only), never
+ * lengthen it. Code that has no academy behind it (or cannot read the settings) uses these numbers.
+ */
 export const TRIAGE_SLA_HOURS: Record<ConcernSeverity, number> = {
   immediate_risk: 1,
   high: 24,
   medium: 72,
   low: 168,
 };
+
+/** The hours that apply: one per severity. */
+export type TriageHours = Readonly<Record<ConcernSeverity, number>>;
+
+/** The severities, in the order of `TRIAGE_SLA_HOURS` (most urgent first). */
+export const TRIAGE_SEVERITIES: readonly ConcernSeverity[] = [
+  "immediate_risk",
+  "high",
+  "medium",
+  "low",
+];
+
+/** The shortest triage time any scope may set, in hours. The longest is the code's standard. */
+export const TRIAGE_HOURS_MIN = 1;
+
+/** The setting key of a severity's triage hours. */
+export const triageHoursKey = (s: ConcernSeverity): string =>
+  `safeguarding.triage.hours.${s === "immediate_risk" ? "immediateRisk" : s}`;
+
+export const TRIAGE_HOURS_KEYS: readonly string[] = TRIAGE_SEVERITIES.map(triageHoursKey);
+
+/** A whole number of hours from `TRIAGE_HOURS_MIN` to `max`. */
+export const isTriageHours = (v: unknown, max: number): v is number =>
+  typeof v === "number" && Number.isInteger(v) && v >= TRIAGE_HOURS_MIN && v <= max;
+
+/**
+ * The triage hours that apply to an academy, from the platform value and the academy's own value
+ * (each as the settings service returned it, or undefined). Each may only tighten: the platform
+ * value counts only when it is not above the code's standard, and the academy's only when it is not
+ * above the platform's. Anything else (longer, not a whole number of hours, below the minimum) is
+ * ignored, so neither an operator nor a bad stored value can ever lengthen a deadline.
+ */
+export function triageHoursFrom(
+  platform: Readonly<Record<string, unknown>> | null | undefined,
+  tenant: Readonly<Record<string, unknown>> | null | undefined,
+): TriageHours {
+  const out: Record<ConcernSeverity, number> = { ...TRIAGE_SLA_HOURS };
+  for (const severity of TRIAGE_SEVERITIES) {
+    const key = triageHoursKey(severity);
+    const code = TRIAGE_SLA_HOURS[severity];
+    const set = platform?.[key];
+    const standard = isTriageHours(set, code) ? set : code;
+    const own = tenant?.[key];
+    out[severity] = isTriageHours(own, standard) ? own : standard;
+  }
+  return out;
+}
 
 export type SafeguardingStatus = "new" | "triage" | "investigating" | "referred" | "closed";
 
@@ -116,17 +169,19 @@ export function validateConcern(input: {
   return null;
 }
 
-export function triageDueAt(c: Pick<SafeguardingCase, "raisedAt" | "severity">): Iso {
-  return new Date(
-    new Date(c.raisedAt).getTime() + TRIAGE_SLA_HOURS[c.severity] * 3_600_000,
-  ).toISOString();
+export function triageDueAt(
+  c: Pick<SafeguardingCase, "raisedAt" | "severity">,
+  hours: TriageHours = TRIAGE_SLA_HOURS,
+): Iso {
+  return new Date(new Date(c.raisedAt).getTime() + hours[c.severity] * 3_600_000).toISOString();
 }
 
 export function isOverdue(
   c: Pick<SafeguardingCase, "raisedAt" | "severity" | "status">,
   now: Date,
+  hours: TriageHours = TRIAGE_SLA_HOURS,
 ): boolean {
-  return c.status === "new" && now.toISOString() > triageDueAt(c);
+  return c.status === "new" && now.toISOString() > triageDueAt(c, hours);
 }
 
 /** The DSL queue: open cases, most severe first, then oldest first. */

@@ -73,6 +73,7 @@ Documents tab, 12.28) — a filter inside what the caller may already review, ne
       response: "DocumentQueueWire",
       typeImports: [{ from: "./wire", names: ["DocumentQueueWire"] }],
       handler: { file: "./queue", export: "documentQueueHandler" },
+      meta: { risk: "L2", module: "documents" },
     },
     {
       kind: "query",
@@ -88,6 +89,7 @@ Documents tab, 12.28) — a filter inside what the caller may already review, ne
       response: "{ templates: TemplateWire[] }",
       typeImports: [{ from: "./wire", names: ["TemplateWire"] }],
       handler: { file: "./templates", export: "documentTemplatesHandler" },
+      meta: { risk: "L2", module: "documents" },
     },
     {
       kind: "query",
@@ -100,6 +102,7 @@ Documents tab, 12.28) — a filter inside what the caller may already review, ne
       response: "{ versions: TemplateVersionWire[] }",
       typeImports: [{ from: "./wire", names: ["TemplateVersionWire"] }],
       handler: { file: "./templates", export: "templateVersionsHandler" },
+      meta: { risk: "L2", module: "documents" },
     },
     {
       kind: "query",
@@ -115,6 +118,7 @@ who is not staff still reads only the requests addressed to themselves.`,
       response: "{ requests: SignatureRequestWire[] }",
       typeImports: [{ from: "./wire", names: ["SignatureRequestWire"] }],
       handler: { file: "./signatures", export: "signatureRequestsHandler" },
+      meta: { risk: "L2", module: "documents" },
     },
     {
       kind: "query",
@@ -126,6 +130,7 @@ who is not staff still reads only the requests addressed to themselves.`,
       response: "SignableDocumentWire",
       typeImports: [{ from: "./wire", names: ["SignableDocumentWire"] }],
       handler: { file: "./signatures", export: "signatureRequestHandler" },
+      meta: { risk: "L2", module: "documents" },
     },
     {
       kind: "query",
@@ -144,11 +149,13 @@ who is not staff still reads only the requests addressed to themselves.`,
   }`,
       typeImports: [{ from: "./wire", names: ["QueueDocumentWire", "SignatureRequestWire"] }],
       handler: { file: "./family", export: "myDocumentsHandler" },
+      meta: { risk: "L0", module: "documents" },
     },
   ],
   handWritten: {
     endpoints: [
       { export: "saveDocumentTemplate", file: "./templates" },
+      { export: "consentFormVersion", file: "./templates" },
       { export: "sendForSignature", file: "./signatures" },
       { export: "signDocument", file: "./signatures" },
       { export: "declineSignature", file: "./signatures" },

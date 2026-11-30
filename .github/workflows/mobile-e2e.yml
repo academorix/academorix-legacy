@@ -160,7 +160,7 @@ jobs:
       - name: Run journeys
         if: env.SUITE == 'smoke' || env.SUITE == 'full' || env.SUITE == 'device-qa'
         run: |
-          tags=$([ "$SUITE" = "smoke" ] && echo "--include-tags=smoke" || echo "--exclude-tags=android,dev-only")
+          tags=$([ "$SUITE" = "smoke" ] && echo "--include-tags=smoke" || echo "--exclude-tags=android,dev-only,push")
           locales=$([ "$SUITE" = "full" ] && echo "en ar" || echo "en")
           # device-qa: the persona journeys on the iPhone, English (Arabic is its own check below).
           udids=$([ "$SUITE" = "device-qa" ] && echo "$IPHONE_UDID" || echo "$IPHONE_UDID $IPAD_UDID")
@@ -184,7 +184,7 @@ jobs:
 
       # ACA-278: delete a throwaway account on staging and check sign-in is refused. English, iPhone
       # only. The values go to Maestro with -e (masked in the log); the flow's onFlowComplete removes
-      # the front desk's guardian link again, the account is erased after 30 days.
+      # the front desk's guardian link again, the account is erased within 30 days.
       - name: Account deletion (throwaway account on staging)
         if: env.SUITE == 'account-deletion'
         run: |
@@ -215,6 +215,32 @@ jobs:
           xcrun simctl spawn "$IPHONE_UDID" defaults write -g AppleLocale -string en_US
           bash apps/mobile/scripts/device-qa-ios.sh --device "$IPHONE_UDID" \
             --out "$OUT/device-qa-ios" --derived-data "$RUNNER_TEMP/device-qa-dd"
+
+      # Spec 050 Requirement 15.3 (row 4.33): push routing with simulated pushes. Sara signs in once
+      # (notifications allowed), then for each payload the app is closed, `xcrun simctl push` sends
+      # it and the flow taps the banner: the in-app deepLink opens its screen, an off-site one the
+      # inbox. The payloads carry ids and a path only, never a child's name (lib/push-payloads.test.ts).
+      - name: Push taps
+        if: ${{ !cancelled() && env.SUITE == 'full' }}
+        run: |
+          xcrun simctl spawn "$IPHONE_UDID" defaults write -g AppleLanguages -array en
+          xcrun simctl spawn "$IPHONE_UDID" defaults write -g AppleLocale -string en_US
+          dir="$OUT/push"
+          mkdir -p "$dir"
+          status=0
+          push_flow() {
+            maestro --device "$IPHONE_UDID" test \
+              -e DEMO_PASSWORD="$DEMO_PASSWORD" -e EMAIL_SARA="$EMAIL_SARA" \
+              --format junit --output "$dir/$1.xml" --test-output-dir "$dir/$1" \
+              "apps/mobile/.maestro/journeys/$1.yaml" || status=1
+          }
+          push_flow push-sign-in
+          for pair in push-tap:schedule-changed push-tap-offsite:offsite-link; do
+            xcrun simctl terminate "$IPHONE_UDID" app.academorix.mobile || true
+            xcrun simctl push "$IPHONE_UDID" app.academorix.mobile "apps/mobile/.maestro/push/${pair#*:}.apns"
+            push_flow "${pair%%:*}"
+          done
+          exit $status
 
       # Spec 050 task 16.14: launch → first content of Today, Roster and Home on the iPhone,
       # reported in the run summary with a warning above 1.5 s (an alert, never a failure).

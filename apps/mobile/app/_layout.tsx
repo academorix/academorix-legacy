@@ -50,6 +50,7 @@ import { AppAnalytics } from "@/lib/analytics";
 import { BiometricLock } from "@/lib/biometrics";
 import { NotificationTaps, PrivacyCover, useSettlePendingLink } from "@/lib/deep-link-runtime";
 import { MessageDeliveryAcks } from "@/lib/message-delivery";
+import { PushRepeatGuard } from "@/lib/push-repeat-guard";
 import { api } from "@/lib/api";
 import { reportError, withErrorReporting } from "@/lib/error-reporting";
 import { applyStoredAppearance } from "@/lib/appearance";
@@ -73,6 +74,7 @@ import { ThemeRuntime } from "@/lib/theme-runtime";
 import { BODY_MAX_FONT_SCALE } from "@/components/ui/typography";
 import { startupFonts } from "@/lib/typography";
 import { MutationQueueProvider } from "@/lib/queue-runtime";
+import { hideLaunchScreen } from "@/lib/launch-screen";
 import { expoNetworkSource } from "@/lib/network-source";
 import { connectOnlineManager } from "@/lib/network-wiring";
 import { sheetScreens } from "@/lib/sheet-routes";
@@ -141,7 +143,8 @@ function RootStack() {
   useSettlePendingLink(status === "signedIn");
 
   useEffect(() => {
-    if (ready) void SplashScreen.hideAsync();
+    // No fade (ACA-2835): the first-open opening takes over the launch screen's symbol in place.
+    if (ready) void hideLaunchScreen();
   }, [ready]);
 
   // The app still starts without its fonts (system type), so a failed load is never visible:
@@ -709,6 +712,8 @@ function RootStack() {
       <PortalHost />
       {/* Push taps open their screen (or Coming soon); signed out, they wait for sign-in. */}
       <NotificationTaps status={status} />
+      {/* A resent push (same delivery id) is shown once: repeats leave the tray (ACA-2252). */}
+      <PushRepeatGuard />
       {/* A message push that reaches this phone marks the thread delivered (row 2.70). */}
       {signedIn ? <MessageDeliveryAcks /> : null}
       {/* Hides medical / pickup / safeguarding screens (all, with the lock on) in the app switcher. */}

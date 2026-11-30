@@ -11,6 +11,8 @@ import {
   DPA_VERSION_PRE_RECORD,
   maskAccount,
   opsCouponProblem,
+  STACKING_EXCEPTION_MAX_DAYS,
+  stackingExceptionDaysOk,
 } from "@academorix/domain";
 import { newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
@@ -24,17 +26,19 @@ import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { authAs } from "../../lib/synthetic-auth";
+import { originChanges, originOf, type ActionOrigin } from "./action-origin";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { OperatorTenantLogRow, SupportGrantRow } from "./entities";
 import { leadlessAcademies, liveStates, paymentsOf, tenantWire } from "./operator";
 import { getOrm } from "./orm";
-import { capabilitiesOf, operatorWith } from "./authority";
+import { capabilitiesOf, operatorWith, operatorWithStepUpPolicy } from "./authority";
 import { requireOperatorFlag, validReason } from "./policy";
 import { operatorReason, operatorReasonRule } from "./settings-read";
 import { fromAcademy, withPrivileged } from "./store";
 import { logOperatorAction, trailPlacesRefusal } from "./trail";
 import type {
+  OperatorAttestationWire,
   OperatorDpaAcceptanceWire,
   OperatorFlagWire,
   OperatorFoundingOfferWire,
@@ -42,6 +46,8 @@ import type {
   OperatorLeadWire,
   OperatorLogEntryWire,
   OperatorOwnerWire,
+  OperatorStackingExceptionWire,
+  OperatorStackingWire,
   OperatorStaffWire,
   OperatorTenantDetailWire,
   OperatorTenantPaymentsWire,
@@ -65,6 +71,15 @@ type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 interface TenantAction extends Idem {
   id: string;
   reason: string;
+}
+
+/**
+ * An action the Ops assistant may suggest (ACA-2446): `origin: "assistant"` when the operator
+ * confirmed it on an assistant card. A mark for the trail and the audit log only; it grants
+ * nothing, and the checks are the same as for an action typed on the academy page.
+ */
+interface AssistableAction extends TenantAction {
+  origin?: "assistant";
 }
 
 /**
@@ -101,12 +116,16 @@ async function recordAction(
   idempotencyKey: string,
   change: { field: string; before: unknown; after: unknown },
   extra: { field: string; after: unknown; class: "public" | "internal" }[] = [],
+  origin: ActionOrigin | null = null,
 ): Promise<void> {
-  await logOperatorAction(a, tenantId, action, reason, {
-    key: change.field,
-    before: change.before,
-    after: change.after,
-  });
+  await logOperatorAction(
+    a,
+    tenantId,
+    action,
+    reason,
+    { key: change.field, before: change.before, after: change.after },
+    origin,
+  );
   await recordAudit(a, tenantId, {
     action,
     scopePath: "root",
@@ -114,11 +133,12 @@ async function recordAction(
     changes: [
       { field: change.field, before: change.before, after: change.after, class: "public" },
       ...extra,
+      ...originChanges(origin),
     ],
     reason,
     idempotencyKey,
   });
-  info("support: operator action", { operator: a.userID, tenant: tenantId, action });
+  info("support: operator action", { operator: a.userID, tenant: tenantId, action, origin });
 }
 
 /** The operator's reason under the live platform rule (`ops.reason.*`; 10–500 by default). */
@@ -208,6 +228,39 @@ export function typeModulesWire(
   };
 }
 
+/** The operator's name for a stacking exception; null when the account is gone or the lookup fails. */
+async function operatorNameOf(userId: string): Promise<string | null> {
+  return identity.userDirectory({ userIds: [userId] }).then(
+    (r) => r.users[0]?.name ?? null,
+    (e: unknown) => {
+      warn("support: operator academy page part unavailable", {
+        part: "stacking.setBy",
+        error: e instanceof Error ? e.message : String(e),
+      });
+      return null;
+    },
+  );
+}
+
+/**
+ * Stacking governance for one academy (ACA-2492; the rule is ACA-769's): tenancy's internal read,
+ * every higher plan including Enterprise, what the academy itself sees (`shown`: self-serve plans
+ * only, none under an exception), and the Ops exception in force with the operator's name (read
+ * per request, never stored here). Ids, plan ids and integer minor units.
+ */
+export async function stackingOf(tenantId: string): Promise<OperatorStackingWire> {
+  const s = await tenancy.academyAddOnStackingInternal({ tenantId });
+  const exception: OperatorStackingExceptionWire | null = s.exception
+    ? {
+        reason: s.exception.reason,
+        endsAt: s.exception.endsAt,
+        setAt: s.exception.setAt,
+        setByName: await operatorNameOf(s.exception.setBy),
+      }
+    : null;
+  return { plan: s.plan, shown: s.shown, offers: s.offers, exception };
+}
+
 // --- Academy page ---------------------------------------------------------------------------------
 
 export const operatorTenant = api(
@@ -238,6 +291,7 @@ export const operatorTenant = api(
         offer,
         dpa,
         typeModules,
+        stacking,
       ] = await Promise.all([
         settled(tenancy.opsSubscriptions({ ids: [t.id], limit: 1 }), { subscriptions: [] }, "subs"),
         settled(paymentsOf([t]), [], "payments"),
@@ -278,6 +332,8 @@ export const operatorTenant = api(
         dpaOf(t.dpa),
         // The business type and the modules added to it (ACA-2583).
         settled(tenancy.typeModules({ tenantId: t.id }), { academy: null }, "typeModules"),
+        // ACA-2492: the academy's add-ons against the plans that include them, and any exception.
+        settled(stackingOf(t.id), null, "stacking"),
       ]);
       info("support: operator opened an academy", { operator: a.userID, tenant: t.id });
       const state = live.get(t.id) ?? null;
@@ -307,6 +363,7 @@ export const operatorTenant = api(
           body: r.body,
           operatorName: r.operatorName,
           at: r.createdAt.toISOString(),
+          origin: originOf(r.origin),
         })),
         liveMarkedBy:
           state?.live && marked
@@ -317,6 +374,7 @@ export const operatorTenant = api(
         typeModules: typeModules.academy
           ? typeModulesWire(typeModules.academy.businessType, typeModules.academy.added)
           : null,
+        stacking,
       };
     }),
 );
@@ -363,9 +421,11 @@ export const operatorTenantPayments = api(
 
 export const addOperatorNote = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/notes" },
-  async (req: Idem & { id: string; body: string }): Promise<OperatorLogEntryWire> =>
+  async (
+    req: Idem & { id: string; body: string; origin?: "assistant" },
+  ): Promise<OperatorLogEntryWire> =>
     guard(async () => {
-      const a = await operatorFor(true);
+      const a = await operatorWithStepUpPolicy("academyNote");
       const body = (req.body ?? "").trim();
       if (!body || body.length > 2000)
         throw coded.invalidArgument(
@@ -384,6 +444,7 @@ export const addOperatorNote = api(
         async () => {
           const id = newPublicId("event");
           const at = new Date();
+          const origin = originOf(req.origin);
           await withGlobal(await getOrm(), async (em) => {
             em.create(OperatorTenantLogRow, {
               id: id as never,
@@ -395,6 +456,7 @@ export const addOperatorNote = api(
               body,
               before: null,
               after: null,
+              origin,
               createdAt: at,
             });
             await em.flush();
@@ -406,6 +468,7 @@ export const addOperatorNote = api(
             body,
             operatorName: a.displayName,
             at: at.toISOString(),
+            origin,
           };
         },
       );
@@ -416,7 +479,7 @@ export const addOperatorNote = api(
 
 export const extendTrial = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/trial" },
-  async (req: TenantAction & { days: number }): Promise<{ trialEndsAt: string }> =>
+  async (req: AssistableAction & { days: number }): Promise<{ trialEndsAt: string }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
       const reason = await reasonOf(req.reason);
@@ -431,11 +494,16 @@ export const extendTrial = api(
         },
         async () => {
           const r = await tenancy.opsExtendTrial({ id: req.id, days: req.days });
-          await recordAction(a, req.id, "plan.trial_extended", reason, req.idempotencyKey, {
-            field: "trial_ends_at",
-            before: r.before,
-            after: r.trialEndsAt,
-          });
+          await recordAction(
+            a,
+            req.id,
+            "plan.trial_extended",
+            reason,
+            req.idempotencyKey,
+            { field: "trial_ends_at", before: r.before, after: r.trialEndsAt },
+            [],
+            originOf(req.origin),
+          );
           return { trialEndsAt: r.trialEndsAt };
         },
       );
@@ -450,7 +518,7 @@ export const extendTrial = api(
  */
 export const markAcademyLive = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/go-live" },
-  async (req: TenantAction): Promise<{ liveAt: string; changed: boolean }> =>
+  async (req: AssistableAction): Promise<{ liveAt: string; changed: boolean }> =>
     guard(async () => {
       const a = await operatorWith("support", { stepUp: true });
       const reason = await reasonOf(req.reason);
@@ -466,11 +534,16 @@ export const markAcademyLive = api(
         async () => {
           const r = await tenancy.opsMarkLive({ id: req.id });
           if (r.changed)
-            await recordAction(a, req.id, "academy.went_live", reason, req.idempotencyKey, {
-              field: "live",
-              before: false,
-              after: true,
-            });
+            await recordAction(
+              a,
+              req.id,
+              "academy.went_live",
+              reason,
+              req.idempotencyKey,
+              { field: "live", before: false, after: true },
+              [],
+              originOf(req.origin),
+            );
           return r;
         },
       );
@@ -524,7 +597,7 @@ export const setTenantTypeModules = api(
 
 export const changeTenantPlan = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/plan" },
-  async (req: TenantAction & { plan: string }): Promise<{ plan: string }> =>
+  async (req: AssistableAction & { plan: string }): Promise<{ plan: string }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
       const reason = await reasonOf(req.reason);
@@ -539,11 +612,16 @@ export const changeTenantPlan = api(
         },
         async () => {
           const r = await tenancy.opsChangePlan({ id: req.id, plan: req.plan });
-          await recordAction(a, req.id, "plan.changed", reason, req.idempotencyKey, {
-            field: "plan",
-            before: r.before,
-            after: r.plan,
-          });
+          await recordAction(
+            a,
+            req.id,
+            "plan.changed",
+            reason,
+            req.idempotencyKey,
+            { field: "plan", before: r.before, after: r.plan },
+            [],
+            originOf(req.origin),
+          );
           return { plan: r.plan };
         },
       );
@@ -621,6 +699,77 @@ export const setTenantFoundingOffer = api(
                 : [],
             );
           return { offer: r.offer, changed: r.changed };
+        },
+      );
+    }),
+);
+
+/**
+ * Set or clear an academy's stacking exception (ACA-2492): for `days` (1–365) the academy is shown
+ * no "these add-ons cost X, a higher plan includes them for Y more" comparison (Settings > Plan,
+ * checkout); `days: null` clears it. Display only: nothing is charged, refused or discounted.
+ * Operator with the roster's `billing` capability and a fresh second factor, a reason of the
+ * `ops.reason.*` length, idempotent, audited (`billing.stacking_exception_set` / `_cleared`) in the
+ * academy's log and the operator trail. Clearing an academy with none in force records nothing.
+ */
+export const setTenantStackingException = api(
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/tenants/:id/stacking-exception",
+  },
+  async (
+    req: TenantAction & { days: number | null },
+  ): Promise<{ exception: OperatorStackingExceptionWire | null; changed: boolean }> =>
+    guard(async () => {
+      const a = await operatorWith("billing", { stepUp: true });
+      const reason = await reasonOf(req.reason);
+      if (req.days !== null && !stackingExceptionDaysOk(req.days))
+        throw coded.invalidArgument(
+          "support_stacking_exception_days",
+          `days must be 1–${STACKING_EXCEPTION_MAX_DAYS}, or null to clear the exception`,
+        );
+      const t = await academyOf(req.id);
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `stackingException:${a.userID}:${t.id}`,
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const r = await tenancy.opsSetStackingException({
+            tenantId: t.id,
+            days: req.days,
+            reason,
+            operatorId: a.userID,
+          });
+          if (r.changed)
+            await recordAction(
+              a,
+              t.id,
+              r.exception ? "billing.stacking_exception_set" : "billing.stacking_exception_cleared",
+              reason,
+              req.idempotencyKey,
+              {
+                field: "stacking_exception_ends_at",
+                before: r.before?.endsAt ?? null,
+                after: r.exception?.endsAt ?? null,
+              },
+            );
+          return {
+            exception: r.exception
+              ? {
+                  reason: r.exception.reason,
+                  endsAt: r.exception.endsAt,
+                  setAt: r.exception.setAt,
+                  setByName: a.displayName,
+                }
+              : null,
+            changed: r.changed,
+          };
         },
       );
     }),
@@ -719,7 +868,7 @@ export const resendOwnerEmail = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/owner-email" },
   async (req: TenantAction & { userId: string }): Promise<{ sent: boolean }> =>
     guard(async () => {
-      const a = await operatorFor(true);
+      const a = await operatorWithStepUpPolicy("ownerEmail");
       const reason = await reasonOf(req.reason);
       await academyOf(req.id);
       const owners = await ownersOf(req.id);
@@ -778,7 +927,7 @@ export const requestSupportAccess = api(
   },
   async (req: TenantAction): Promise<{ notified: number }> =>
     guard(async () => {
-      const a = await operatorFor(true);
+      const a = await operatorWithStepUpPolicy("accessRequest");
       const reason = await reasonOf(req.reason);
       await academyOf(req.id);
       return idempotent(
@@ -914,12 +1063,25 @@ export const operatorFlags = api(
   async (): Promise<{ flags: OperatorFlagWire[]; environment: string }> =>
     guard(async () => {
       await operatorFor(false);
-      const [{ overrides }, state] = await Promise.all([
+      const [{ overrides }, state, { attestations }] = await Promise.all([
         config.listFlagOverrides({ layer: "global" }),
         config.opsConfigState(),
+        config.listFlagAttestations(),
       ]);
       const env = state.env as AppEnv;
       const set = new Map(overrides.map((o) => [o.key, o.value]));
+      const attested = new Map(
+        attestations.map((x): [string, OperatorAttestationWire] => [
+          x.key,
+          {
+            document: x.document,
+            version: x.version,
+            statement: x.statement,
+            status: x.status,
+            record: x.record,
+          },
+        ]),
+      );
       const catalogue: FlagCatalogue = FLAG_CATALOGUE;
       const flags = Object.entries(catalogue).map(([key, def]): OperatorFlagWire => ({
         key,
@@ -930,6 +1092,7 @@ export const operatorFlags = api(
         override: scalar(set.get(key)),
         tenantOverridable: def.tenantOverridable,
         plans: def.plans ? [...def.plans] : null,
+        attestation: attested.get(key) ?? null,
       }));
       return { flags, environment: state.env };
     }),
@@ -940,9 +1103,28 @@ interface FlagWrite extends Idem {
   /** The value, or null to remove the override. */
   value: boolean | number | string | null;
   reason: string;
+  /**
+   * An attestation flag switched on (ACA-2587): the version of the statement the operator read
+   * and confirmed (`OperatorAttestationWire.version`). Config refuses the write without it, or
+   * with a version that is no longer in force.
+   */
+  attestedVersion?: string;
 }
 
 type FlagWritten = { key: string; value: boolean | number | string | null };
+
+/**
+ * The operator-trail line of an attestation (ACA-2587): the key, the record's id and the version.
+ * Ids only — no reason, no name, no statement text.
+ */
+export function attestationTrailBody(
+  key: string,
+  x: { id: string; state: "attested" | "withdrawn"; version: string },
+): string {
+  return x.state === "attested"
+    ? `${key} attested at version ${x.version} (attestation ${x.id})`
+    : `${key} withdrawn, version ${x.version} was in force (attestation ${x.id})`;
+}
 
 /**
  * One flag override (global, one academy, or one user). `platform_config` + a fresh second
@@ -976,7 +1158,28 @@ async function writeFlag(
     key: req.key,
     value: req.value,
     reason,
+    ...(req.attestedVersion === undefined ? {} : { attestedVersion: req.attestedVersion }),
   });
+  if (r.attestation) {
+    // ACA-2587: an attestation's trail row carries ids and the version only, never the reason
+    // or a name; config's override history keeps the reason for those who may read it.
+    await logOperatorAction(
+      a,
+      null,
+      r.attestation.state === "attested"
+        ? "flag_attestation.attested"
+        : "flag_attestation.withdrawn",
+      attestationTrailBody(req.key, r.attestation),
+      { key: req.key, before: r.before, after: r.after },
+    );
+    info("support: operator recorded an attestation", {
+      operator: a.userID,
+      key: req.key,
+      state: r.attestation.state,
+      version: r.attestation.version,
+    });
+    return { key: r.key, value: r.after };
+  }
   await logOperatorAction(
     a,
     subject.tenantId ?? null,

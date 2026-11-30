@@ -1,0 +1,143 @@
+import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+
+import { hasFreshStrongSecondFactor } from "../../lib/step-up";
+import { OPERATOR_FACTORS } from "../../lib/support-access";
+import { asSecondFactor } from "./second-factor";
+
+/*
+ * Backup codes as pure rules (ACA-2707): no Encore, no database, no clock of its own, so every rule
+ * is unit-tested directly. backup-codes.ts feeds them the stored rows and the server key.
+ *
+ *   - Ten codes per account, made when a second factor is enrolled (an authenticator app or a
+ *     passkey) and again only after a fresh second factor (regenerating replaces all ten). Codes
+ *     made while an authenticator is being set up are PENDING (shown, not usable) until its first
+ *     code turns it on (backup-codes.ts); a set-up that is never confirmed leaves the old ones.
+ *   - A code is ten characters from an alphabet without look-alikes (no 0 / o, 1 / l / i), shown as
+ *     two groups of five ("k7m2q-x9p4t", about 49 bits). Typing is forgiving: case, spaces and the
+ *     hyphen are ignored.
+ *   - Only a keyed hash is stored: HMAC-SHA-256 under the server secret of the account id and the
+ *     code. A copy of the table alone gives nothing back, and a hash of one account's code is no use
+ *     for another account.
+ *   - A candidate is compared with EVERY stored hash of the account in constant time, with no early
+ *     exit, so the time taken says nothing about how close a guess was or which code matched.
+ *   - Wrong codes share the authenticator's failure counter and lockout (`FACTOR_LOCKOUT`, counted
+ *     in backup-codes.ts): ten wrong codes in a row, of either kind, lock both for fifteen minutes.
+ */
+
+/** How many codes one issue makes. */
+export const BACKUP_CODE_COUNT = 10;
+/** Characters per code (two groups of five on screen). */
+export const BACKUP_CODE_LENGTH = 10;
+/** No 0 / o, 1 / l / i: a code read from paper is typed back right. */
+export const BACKUP_CODE_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
+
+/**
+ * The authenticator's lockout, which backup codes share (Better Auth's twoFactor `accountLockout`
+ * is configured with these same numbers in better-auth.ts).
+ */
+export const FACTOR_LOCKOUT = { maxFailedAttempts: 10, durationSeconds: 15 * 60 } as const;
+
+/** `count` new codes as shown to the person ("k7m2q-x9p4t"), all different. */
+export function generateBackupCodes(
+  count: number = BACKUP_CODE_COUNT,
+  pick: (max: number) => number = (max) => randomInt(0, max),
+): string[] {
+  const out = new Set<string>();
+  while (out.size < count) {
+    let raw = "";
+    for (let i = 0; i < BACKUP_CODE_LENGTH; i++)
+      raw += BACKUP_CODE_ALPHABET[pick(BACKUP_CODE_ALPHABET.length)] ?? "";
+    out.add(formatBackupCode(raw));
+  }
+  return [...out];
+}
+
+/** "k7m2qx9p4t" → "k7m2q-x9p4t". */
+export function formatBackupCode(raw: string): string {
+  const half = BACKUP_CODE_LENGTH / 2;
+  return `${raw.slice(0, half)}-${raw.slice(half)}`;
+}
+
+/**
+ * The code as typed → its canonical form, or null when it cannot be one of ours (wrong length or a
+ * character outside the alphabet). Case, spaces and hyphens are ignored.
+ */
+export function normalizeBackupCode(typed: string): string | null {
+  const raw = typed.toLowerCase().replace(/[\s-]+/g, "");
+  if (raw.length !== BACKUP_CODE_LENGTH) return null;
+  for (const ch of raw) if (!BACKUP_CODE_ALPHABET.includes(ch)) return null;
+  return raw;
+}
+
+/** The stored form of one code: HMAC-SHA-256 (hex) of the account and the canonical code. */
+export function backupCodeHash(userId: string, canonical: string, key: string | Buffer): string {
+  return createHmac("sha256", key).update(`backup-code:v1:${userId}:${canonical}`).digest("hex");
+}
+
+/**
+ * Which stored code the candidate hash matches, or null. Every row is compared, in constant time
+ * per row, whatever matched earlier.
+ */
+export function matchBackupCode(
+  rows: readonly { id: string; codeHash: string }[],
+  candidateHash: string,
+): string | null {
+  const candidate = Buffer.from(candidateHash, "utf8");
+  let found: string | null = null;
+  for (const row of rows) {
+    const stored = Buffer.from(row.codeHash, "utf8");
+    const same = stored.length === candidate.length && timingSafeEqual(stored, candidate);
+    if (same && found === null) found = row.id;
+  }
+  return found;
+}
+
+/** Whether the shared lockout is in force at `now` (ms). An unreadable value is not a lock. */
+export function factorLocked(lockedUntil: Date | string | null | undefined, now: number): boolean {
+  if (!lockedUntil) return false;
+  const until = new Date(lockedUntil).getTime();
+  return Number.isFinite(until) && until > now;
+}
+
+/** Pure: the label a session carries is a real second factor (not a mailbox proof). */
+export function strongFactorLabel(label: string | null | undefined): boolean {
+  // The factors that are not the mailbox (lib/support-access.ts; lib/step-up.ts names the same three).
+  return typeof label === "string" && OPERATOR_FACTORS.includes(label);
+}
+
+/** What a session says about the second factor it proved (the session row's columns). */
+export interface SessionFactorFacts {
+  secondFactor: string | null;
+  secondFactorAt: Date | string | null;
+  impersonationId: string | null;
+}
+
+/**
+ * Pure: may this session add or re-key a factor? An account with none: yes (its first enrolment;
+ * operator-sign-in.ts still asks operators for an invitation). One with a factor: only a session
+ * that proved one IN THE FRESH WINDOW (as for new codes: an enrolment ends with new codes, so it
+ * asks what making codes asks), or the next sign-in after an approved recovery.
+ */
+export function enrolAllowed(a: {
+  hasFactor: boolean;
+  session: SessionFactorFacts;
+  recovery: boolean;
+  now: number;
+}): boolean {
+  return !a.hasFactor || a.recovery || regenerateAllowed({ ...a.session, now: a.now });
+}
+
+/** Pure: may this session make new backup codes? A real factor proved in the fresh window. */
+export function regenerateAllowed(s: SessionFactorFacts & { now: number }): boolean {
+  // An Impersonation Session never proves the member's factor.
+  if (s.impersonationId) return false;
+  const at = s.secondFactorAt ? new Date(s.secondFactorAt) : null;
+  return hasFreshStrongSecondFactor(
+    {
+      secondFactor: asSecondFactor(s.secondFactor),
+      secondFactorAt: at && Number.isFinite(at.getTime()) ? at.toISOString() : null,
+      actingFor: null,
+    },
+    s.now,
+  );
+}

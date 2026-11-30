@@ -13,6 +13,8 @@ export const STOREFRONT = "https://shop.one.example";
 export const CODE = "c".repeat(43);
 export const POLL = "p".repeat(43);
 export const PK = `pk_live_ae1_${"Q".repeat(32)}`;
+/** A connection's left proof, made here per run (Academorix makes the real ones). */
+export const PROOF = randomBytes(32).toString("base64url");
 
 const b64 = (value) =>
   Buffer.from(typeof value === "string" ? value : JSON.stringify(value)).toString("base64url");

@@ -334,6 +334,11 @@ export namespace facilities {
         hirerOrganisation: string | null
         hirerEmail: string
         hirerPhone: string | null
+        /**
+         * True once the retention job cleared the hirer's contact (ACA-749): show "hirer removed", not the name or email.
+         */
+        hirerRemoved: boolean
+
         minorsTakePart: boolean
         /**
          * True when the request goes to the academy for approval (anyone under 18 takes part): nothing is charged.
@@ -437,6 +442,10 @@ export namespace facilities {
             name: string
             email: string | null
             phone: string | null
+            /**
+             * True once the retention job cleared an outside hirer's contact (ACA-749): show "hirer removed", not the name.
+             */
+            removed: boolean
         }
         depositMinor: number
         currency: string

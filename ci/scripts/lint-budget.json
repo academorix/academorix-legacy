@@ -19,6 +19,7 @@
   "packages/figentra/analytics": 0,
   "packages/figentra/audit": 0,
   "packages/figentra/backend-kit": 0,
+  "packages/figentra/chunk-reload": 0,
   "packages/figentra/collaboration": 0,
   "packages/figentra/db": 0,
   "packages/figentra/forms": 0,

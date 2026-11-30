@@ -98,8 +98,13 @@ European region** (open question 6).
   findings, notes, the visit report) is encrypted at rest: AES-256-GCM per entry under a key the server gives
   the signed-in official only (`getInspectorDeviceKey`, `no-store`), held in memory and dropped at sign-out,
   never written to the device. Storage holds ciphertext plus the entry's id, key id, official id and sealing
-  time. Another official's sealed entries on a shared device are deleted 14 days after sealing. The app
-  stays on sample data until its own outbox uses this vault and `services/oversight` issues the key.
+  time. Another official's sealed entries on a shared device are deleted 14 days after sealing. The app's
+  one outbox uses this vault, and `services/oversight` issues the key (ACA-860): 32 random bytes per
+  official, kept server-side only sealed (AES-256-GCM under the `OversightDeviceKeyEncryptionKey` keyring,
+  bound to the authority, the official and the key id), never logged, traced or audited by value. It is
+  rotated every 30 days; the retired key is handed beside the new one for 14 days so the device re-seals
+  what it holds, then deleted (no key lives longer than 44 days). Ending the official's sessions leaves a
+  lost device with ciphertext only.
   On a shared phone (IN-6) the signed-in official is told how many sealed items of another official wait and
   the day they are deleted, never whose they are or what they hold; they can discard them sooner, unread, only
   after a step-up (`security_setting`), and their own items stay. The discard is audited on the server

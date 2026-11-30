@@ -25,6 +25,7 @@ import {
   PLAN_CATALOGUE,
   TRIAL_DAYS,
   TRIAL_PLAN,
+  isAddOnComing,
   type AcademyPlanId,
   type AddOnId,
   type AddOnOnPlan,
@@ -32,6 +33,7 @@ import {
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { price } from "../../../prices/tokens";
+import { NOT_ON_SALE } from "./addons-prices";
 import type {
   AnyDoc,
   Cta,
@@ -614,7 +616,7 @@ const MARKETING: PageDoc = {
         },
         {
           title: "The Ads app",
-          body: "Connect your ad accounts and see cost per registration, with only families who said yes to ads in an audience.",
+          body: "Coming. Ad results beside your own numbers, with only families who said yes to ads in an audience. We are building it and have no date to share yet.",
           shot: shot(
             "marketing-next-3",
             1600,
@@ -641,21 +643,24 @@ const MARKETING: PageDoc = {
       _key: "ads",
       anchor: "ads",
       eyebrow: "Ads",
+      // Off sale until it connects something (CTO 28 Nov): Coming, in the future tense, with no
+      // price and nothing to switch on.
+      status: "coming",
       title: "Ad results beside your own numbers",
-      lede: "Connect your ad accounts and see what each platform cost against the trials and registrations it brought, in one place.",
+      lede: "Coming: the Ads connector is not on sale yet. We are building it and have no date to share yet. When it opens, this is what it will do.",
       rows: [
         {
           title: "One view across your ad accounts",
           body: "Spend, trial bookings, registrations and cost per registration for each ad platform",
         },
         {
-          title: "Audiences go out as hashes",
-          body: "Email and mobile are sent as one-way hashes, only for people who said yes, and never for an athlete under 18",
+          title: "Audiences will go out as hashes",
+          body: "Email and mobile will be sent as one-way hashes, only for people who said yes, and never for an athlete under 18",
           icon: "shield",
         },
         {
-          title: "Left-out people are counted",
-          body: "You see how many were left out and why before anything leaves Academorix",
+          title: "Left-out people will be counted",
+          body: "You will see how many were left out and why before anything leaves Academorix",
           icon: "check",
         },
       ],
@@ -732,7 +737,7 @@ const MARKETING: PageDoc = {
           icon: "megaphone",
           items: [
             { text: "Posting to your social channels from Academorix" },
-            { text: "The Ads app and hashed audiences" },
+            { text: "The Ads app and hashed audiences", status: "coming" },
             { text: "Website and sign-up analytics" },
             { text: "Reviews inbox and reply drafts" },
             { text: "Search visibility" },
@@ -1062,12 +1067,17 @@ const REPORTS: PageDoc = {
 const INCLUDED = "Included";
 const NOT_SOLD = "Not sold";
 
-/** One plan's cell for an add-on, from the price book, with the row's own quiet line. */
+/**
+ * One plan's cell for an add-on, from the price book, with the row's own quiet line. An add-on that
+ * is not on sale (the Ads connector, CTO 28 Nov) shows "Not on sale yet" on every plan: no price
+ * and no "Included".
+ */
 function cell(
   id: AddOnId,
   plan: AcademyPlanId,
   sub?: (on: AddOnOnPlan, plan: AcademyPlanId) => string | undefined,
 ): GrowPriceCell {
+  if (isAddOnComing(id)) return { kind: "not_sold", text: NOT_ON_SALE };
   const on = ADD_ONS[id].perPlan[plan];
   const s = sub?.(on, plan);
   switch (on.kind) {
@@ -1092,12 +1102,17 @@ const cells = (id: AddOnId, sub?: (on: AddOnOnPlan, plan: AcademyPlanId) => stri
   ACADEMY_PLAN_IDS.map((p) => cell(id, p, sub ? (on) => sub(on, p) : undefined));
 
 /**
- * The status chip of an add-on row. Every add-on is day one (owner, 2026-11-16), so every row is Live:
- * the same list as `OWNER_LIVE_SLUGS` (the site's own record) until the price book says `live` for
- * each of them. A row the price book does not hold keeps what its own definition says.
+ * The status chip of an add-on row. Every add-on was day one (owner, 2026-11-16), so a row is Live,
+ * the same list as `OWNER_LIVE_SLUGS` (the site's own record), except an add-on the price book marks
+ * Coming (`isAddOnComing`: the Ads connector, off sale since 28 Nov, CTO), which is Coming whatever
+ * the row passes. A row the price book does not hold keeps what its own definition says.
  */
-const STATUS = (_id: AddOnId) => ({ kind: "live", label: "Live" }) as const;
 const LIVE = { kind: "live", label: "Live" } as const;
+const COMING: GrowPricesSection["groups"][number]["rows"][number]["status"] = {
+  kind: "coming",
+  label: "Coming",
+};
+const STATUS = (id: AddOnId) => (isAddOnComing(id) ? COMING : LIVE);
 
 const row = (
   id: AddOnId,
@@ -1109,8 +1124,8 @@ const row = (
   name,
   note,
   cells: cells(id, sub),
-  status: more.status ?? STATUS(id),
-  statusNote: more.statusNote,
+  status: isAddOnComing(id) ? COMING : (more.status ?? STATUS(id)),
+  statusNote: isAddOnComing(id) ? undefined : more.statusNote,
 });
 
 const setupOnce = (id: AddOnId): string | undefined => {
@@ -1451,8 +1466,12 @@ const APPS: PageDoc = {
         {
           icon: "megaphone",
           title: "Ads and social",
-          body: "Audiences and lead forms from one place",
-          providers: [{ name: "Meta" }, { name: "TikTok", coming: true }],
+          body: "Audiences and lead forms from one place, when the Ads connector opens",
+          // The Ads connector is off sale until it connects something (CTO 28 Nov).
+          providers: [
+            { name: "Meta", coming: true },
+            { name: "TikTok", coming: true },
+          ],
         },
         {
           icon: "bolt",

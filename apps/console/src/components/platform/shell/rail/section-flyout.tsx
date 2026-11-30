@@ -13,8 +13,9 @@ import { countText, type RailSection } from "./rail-model";
 /*
  * The folded rail's flyout (ui.md 4, Navigation; Where a menu opens): pressing a section opens a panel
  * beside its icon, level with its top, listing the section's pages as real links with their count and
- * a one-line description. The current page has `aria-current` and a bold name with a start bar, so it
- * is never marked by colour alone. Stacked items keep 4 px between them, the panel 6 px padding.
+ * a one-line description. The current page has `aria-current`, the selected look (the accent tint and
+ * its `--lit-edge` ring; CN-1a, never a bar on one side) and a bold name, so it is never marked by
+ * colour alone. Stacked items keep 4 px between them, the panel 6 px padding.
  *
  * Not modal (ui.md 5e, Overlays: the rail's flyout is a side panel that works WITH the page): no
  * underlay, and nothing outside it is hidden or locked, so the page stays usable even if the flyout
@@ -84,7 +85,7 @@ export function SectionFlyout({
                   <Link
                     aria-current={current ? "page" : undefined}
                     aria-label={countName(name, p.count)}
-                    className="flex items-start gap-3 rounded-control border-s-2 border-transparent px-2.5 py-2 text-start hover:bg-default focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:border-s-keyline aria-[current=page]:bg-default"
+                    className="flex items-start gap-3 rounded-control px-2.5 py-2 text-start hover:bg-default focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-soft-foreground aria-[current=page]:inset-ring aria-[current=page]:inset-ring-(--lit-edge)"
                     to={p.href}
                     onClick={() => {
                       track("click", { target: `nav.${p.id}`, area: "rail", href: p.href });
@@ -96,7 +97,7 @@ export function SectionFlyout({
                     </span>
                     <span className="min-w-0 flex-1">
                       <span
-                        className={`type-body block ${current ? "font-semibold" : "font-medium"}`}
+                        className={`type-body block ${current ? "font-semibold!" : "font-medium"}`}
                       >
                         {name}
                       </span>

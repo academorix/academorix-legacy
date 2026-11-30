@@ -1,3 +1,4 @@
+import { ChunkReloadBoundary, ChunkReloadGuard } from "@academorix/chunk-reload/react";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata, Viewport } from "next";
@@ -6,6 +7,7 @@ import type { ReactNode } from "react";
 
 import "@/styles/globals.css";
 
+import { ConsoleNotice } from "@/components/console-notice";
 import { Logo } from "@/components/logo";
 import { SidebarFoot } from "@/components/preferences";
 import HelpSearchDialog from "@/components/search-dialog";
@@ -90,6 +92,7 @@ export default async function LangLayout({ children, params }: Props) {
         className="flex min-h-screen flex-col bg-fd-background text-fd-foreground antialiased"
         suppressHydrationWarning
       >
+        <ChunkReloadGuard />
         <RootProvider
           dir={dir}
           i18n={{
@@ -120,9 +123,10 @@ export default async function LangLayout({ children, params }: Props) {
             slots={{ languageSelect: false, themeSwitch: false }}
             tree={helpTree(lang)}
           >
-            {children}
+            <ChunkReloadBoundary>{children}</ChunkReloadBoundary>
           </DocsLayout>
         </RootProvider>
+        <ConsoleNotice locale={lang} />
       </body>
     </html>
   );

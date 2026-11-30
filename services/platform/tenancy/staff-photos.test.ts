@@ -1419,3 +1419,124 @@ describe("SP-8: a staff member removes their own approved photo", () => {
     expect(await fileExists(admin.auth, Other.file)).toBe(true);
   });
 });
+
+describe("SP-3 (ACA-1142): no reviewer add for an erased account", () => {
+  const notStaff = { code: "failed_precondition", stable: "tenancy_staff_photo_not_staff" };
+
+  it("after the erasure, adding a photo for the person is refused and nothing is kept", async () => {
+    const E = await academy("sp3e");
+    const rev = await member(E, "admin", "Rhea Reviewer");
+    const X = await approvedStaff(E, rev.auth, "front_desk", "Ezra Erased");
+    await onStaffPhotoAccountErased({ version: 1, userId: X.userId });
+    expect(await rowCount(E, X.userId)).toBe(0);
+    // iam still lists the grant: the erasure, not the role, refuses the add.
+    const g = await upload(rev.auth);
+    expect(await fail(setPhoto(rev.auth, X.staffId, g))).toMatchObject(notStaff);
+    expect(await rowCount(E, X.userId)).toBe(0);
+    expect(await links(rev.auth, [X.userId])).toEqual([]);
+  });
+
+  it("inside the erasure window (files not deleted yet) the add is refused; the sweep finishes", async () => {
+    const E = await academy("sp3w");
+    const rev = await member(E, "admin", "Rhea Reviewer");
+    const X = await approvedStaff(E, rev.auth, "front_desk", "Wren Window");
+    vi.spyOn(files, "removeOwnedFiles").mockRejectedValue(new Error("files unavailable"));
+    await expect(onStaffPhotoAccountErased({ version: 1, userId: X.userId })).rejects.toThrow();
+    vi.restoreAllMocks();
+    // The row is past due and the old file still there: the add must not start a fresh row.
+    expect(await fail(setPhoto(rev.auth, X.staffId, await upload(rev.auth)))).toMatchObject(
+      notStaff,
+    );
+    expect(await links(rev.auth, [X.userId])).toEqual([]);
+    await sweepStaffPhotoPurge(new Date(), { tenantIds: [E.tenantId] });
+    expect(await rowCount(E, X.userId)).toBe(0);
+    expect(await fileExists(rev.auth, X.file)).toBe(false);
+  });
+
+  it("a row made for an erased account after its academy was visited is purged by the sweep", async () => {
+    const E = await academy("sp3r");
+    const rev = await member(E, "admin", "Rhea Reviewer");
+    const X = await member(E, "front_desk", "Rory Late");
+    const { staffId } = await tenancy.saveStaff(
+      { userId: X.userId, name: "Rory Late", title: "Coach", email: null },
+      as(E.owner),
+    );
+    await onStaffPhotoAccountErased({ version: 1, userId: X.userId });
+    // What an add that passed its checks just before the erasure leaves: a row, a file attached.
+    const g = await upload(rev.auth);
+    await files.attachFiles({ fileIds: [g], ownerId: staffId, readers: [] }, as(rev.auth));
+    await withTenant(await getOrm(), { tenantID: E.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO staff_official_photos (tenant_id, staff_id, user_id)
+         VALUES (?::uuid, ?::uuid, ?::uuid)`,
+        [
+          fromPublicId("tenant", E.tenantId),
+          fromPublicId("staff", staffId),
+          fromPublicId("user", X.userId),
+        ],
+      ),
+    );
+    await sweepStaffPhotoPurge(new Date(Date.now() + 60_000), { tenantIds: [E.tenantId] });
+    expect(await rowCount(E, X.userId)).toBe(0);
+    expect(await fileExists(rev.auth, g)).toBe(false);
+  });
+});
+
+describe("SP-3 (ACA-1142): the purge holds no transaction while the files service works", () => {
+  it("the row is not locked during the delete-all, a second purge leaves it, and it still goes", async () => {
+    const P = await academy("sp3l");
+    const rev = await member(P, "admin", "Rhea Reviewer");
+    const L = await approvedStaff(P, rev.auth, "front_desk", "Lena Lease");
+    await iam.revokeGrant({ id: L.grantId }, as(P.owner));
+    await onStaffPhotoGrantChanged(grantMsg(P, "revoked", L.userId, "front_desk"));
+    const later = new Date(Date.now() + 31 * DAY);
+    const hold = holdAt("purge:before-remove-all", P.tenantId);
+    const sweeping = sweepStaffPhotoPurge(later, { tenantIds: [P.tenantId] });
+    await hold.reached;
+    // NOWAIT: a row lock held across the files call would fail this at once.
+    const free = await withTenant(await getOrm(), { tenantID: P.tenantId }, (em) =>
+      em.execute<{ staff_id: string }[]>(
+        `SELECT staff_id::text FROM staff_official_photos WHERE staff_id = ?::uuid FOR UPDATE NOWAIT`,
+        [fromPublicId("staff", L.staffId)],
+      ),
+    );
+    expect(free).toHaveLength(1);
+    // Another sweep meanwhile finds the row leased: it leaves it (counted failed, retried later).
+    const second = await sweepStaffPhotoPurge(later, { tenantIds: [P.tenantId] });
+    expect(second.removed).toBe(0);
+    expect(await rowCount(P, L.userId)).toBe(1);
+    hold.release();
+    expect((await sweeping).removed).toBe(1);
+    expect(await rowCount(P, L.userId)).toBe(0);
+    expect(await fileExists(rev.auth, L.file)).toBe(false);
+  });
+
+  it("a failed delete-all gives the lease back, so the next sweep finishes the row", async () => {
+    const P = await academy("sp3f");
+    const rev = await member(P, "admin", "Rhea Reviewer");
+    const L = await approvedStaff(P, rev.auth, "front_desk", "Fern Failed");
+    await iam.revokeGrant({ id: L.grantId }, as(P.owner));
+    await onStaffPhotoGrantChanged(grantMsg(P, "revoked", L.userId, "front_desk"));
+    const later = new Date(Date.now() + 31 * DAY);
+    // The recorded file goes (first call); the delete-all (second call) fails.
+    const real = files.removeOwnedFiles;
+    let calls = 0;
+    vi.spyOn(files, "removeOwnedFiles").mockImplementation(async (...args) => {
+      calls += 1;
+      if (calls === 2) throw new Error("files unavailable");
+      return real(...args);
+    });
+    expect((await sweepStaffPhotoPurge(later, { tenantIds: [P.tenantId] })).failed).toBe(1);
+    expect(await rowCount(P, L.userId)).toBe(1);
+    const [row] = await withTenant(await getOrm(), { tenantID: P.tenantId }, (em) =>
+      em.execute<{ purge_lease: Date | null }[]>(
+        `SELECT purge_lease FROM staff_official_photos WHERE staff_id = ?::uuid`,
+        [fromPublicId("staff", L.staffId)],
+      ),
+    );
+    expect(row?.purge_lease ?? null).toBeNull();
+    vi.restoreAllMocks();
+    expect((await sweepStaffPhotoPurge(later, { tenantIds: [P.tenantId] })).removed).toBe(1);
+    expect(await rowCount(P, L.userId)).toBe(0);
+  });
+});

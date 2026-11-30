@@ -45,6 +45,7 @@ const PAGE_OPENING_NOT_HERO = {
   demoBooking: "the demo page is one section, the booking form band carries the h1",
   statusBoard: "the status page is one section, the board carries the h1",
   certificateCheck: "the certificate check page is one section, the form carries the h1",
+  siteSearch: "the website search page is one section, the search band carries the h1",
 };
 
 /**

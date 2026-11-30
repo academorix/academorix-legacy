@@ -11,13 +11,21 @@ import "@fontsource-variable/noto-sans-malayalam/wght.css";
 import "@fontsource-variable/noto-sans-sc/wght.css";
 import "./styles.css";
 
+import { installViteChunkReload } from "@academorix/chunk-reload";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./app";
+import { startConsoleNotice } from "./lib/console-notice";
+
+// A new deploy removed the chunk a lazy screen needs: load the new build once per session.
+installViteChunkReload();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
   </StrictMode>,
 );
+
+// The DevTools warning (ACA-2865): production builds only.
+startConsoleNotice(import.meta.env.PROD);

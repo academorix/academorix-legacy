@@ -32,10 +32,15 @@
   --st-d-case: uppercase;
   --st-d-lh: 0.92;
   --st-d-track: -0.005em;
-  /* public shape: the academy's radius step (part 1d); default is the brand scale */
-  --st-radius: var(--radius-lg);
-  --st-radius-c: var(--radius);
+  /* public shape (ui.md "Radius roles", C9; lead ruling SITE-T17, 19 Nov 2026: an academy never chooses corners,
+     public sites included): controls 4 px, surfaces 6 px, status and filter chips full pill. Fixed here;
+     no preset or academy step overrides these three. */
+  --st-radius: 6px;
+  --st-radius-c: 4px;
   --st-radius-chip: var(--radius-full);
+  /* the one shape the academy's radius step (part 1d) and the Clean preset still set: hero imagery and
+     the media of cards (the picture area), never a control, chip, card surface, panel or dialog */
+  --st-radius-media: var(--radius-lg);
 }
 .ax.st-phone,
 .ax .st-phone {
@@ -167,42 +172,33 @@
 /* 1b · the academy's colours are set on <html> from its brand (lib/color.ts): --tenant-accent,
    --tenant-accent-foreground, --tenant-link, --tenant-link-dark, --tenant-fill-dark, --tenant-second … */
 
-/* 1c · presets. Bold is the default face. Clean: upright titles, softer corners, plain hero.
+/* 1c · presets. Bold is the default face. Clean: upright titles, softer picture corners, plain hero.
    Night: the page is dark (put .dark beside st-night). */
 /* on <html> with `.ax` (lib/site-theme.ts); the type pairing (part 75) sets the heading face */
 .ax.st-clean {
-  --st-radius: 10px;
-  --st-radius-c: 6px;
+  --st-radius-media: 10px;
 }
 .ax .st-night {
   --st-d-style: italic;
 }
 
-/* 1d · radius steps from the academy's branding (data-radius in the product) */
+/* 1d · the academy's radius step (theme.radius, set as a class by lib/site-theme.ts): it shapes ONLY
+   hero imagery and the media of cards, through --st-radius-media. Controls, fields, chips, buttons,
+   menus, card surfaces, panels and dialogs keep the standard corners of part 0 whatever the step. */
 .ax .st-r-none {
-  --st-radius: 0px;
-  --st-radius-c: 0px;
-  --st-radius-chip: 0px;
+  --st-radius-media: 0px;
 }
 .ax .st-r-sm {
-  --st-radius: 4px;
-  --st-radius-c: 4px;
-  --st-radius-chip: 4px;
+  --st-radius-media: 4px;
 }
 .ax .st-r-md {
-  --st-radius: 8px;
-  --st-radius-c: 6px;
-  --st-radius-chip: var(--radius-full);
+  --st-radius-media: 8px;
 }
 .ax .st-r-lg {
-  --st-radius: 12px;
-  --st-radius-c: 10px;
-  --st-radius-chip: var(--radius-full);
+  --st-radius-media: 12px;
 }
 .ax .st-r-full {
-  --st-radius: 16px;
-  --st-radius-c: var(--radius-full);
-  --st-radius-chip: var(--radius-full);
+  --st-radius-media: 16px;
 }
 .ax .st-site .input {
   border-radius: var(--st-radius-c);
@@ -1012,7 +1008,7 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  border-radius: var(--st-radius);
+  border-radius: var(--st-radius-media);
   color: var(--muted);
   background-color: var(--surface-tertiary);
   background-image: repeating-linear-gradient(
@@ -1389,7 +1385,7 @@
   place-items: center;
   width: 72px;
   height: 72px;
-  border-radius: var(--st-radius);
+  border-radius: var(--st-radius-media);
   background: var(--accent-soft);
   color: var(--link);
   flex: none;
@@ -1565,12 +1561,15 @@
   background: var(--st-ground-2);
   font-size: var(--st-fs-small);
 }
-/* day card: one trial date as a radio card */
+/* choice card (SITE-T28): a form choice (a label around a real radio) or a booking step (a link) is one
+   card with one fine edge and no shadow, a 44 px target at least; chosen = the shared chosen look above
+   and the filled radio */
 .ax .st-daycard {
   display: flex;
   align-items: center;
   gap: 14px;
   width: 100%;
+  min-height: 44px;
   padding: 12px;
   border-radius: var(--st-radius);
   border: 1px solid var(--field-border);
@@ -1644,7 +1643,7 @@
 .ax .st-map {
   position: relative;
   overflow: hidden;
-  border-radius: var(--st-radius);
+  border-radius: var(--st-radius-media);
   border: 1px solid var(--st-line);
   background: var(--st-map-land);
   min-height: 200px;

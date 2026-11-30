@@ -262,6 +262,10 @@ const FacilityBookings = named(
   "BookingsView",
 );
 const hiresPage = () => import("@/components/dashboard/facilities/hires-view");
+const HireSettings = named(
+  () => import("@/components/dashboard/facilities/hire-settings-view"),
+  "HireSettingsView",
+);
 const HireSeries = named(hiresPage, "HireSeriesView");
 const HireSeriesCreate = named(hiresPage, "HireSeriesCreateRoute");
 const HireSeriesDetail = named(hiresPage, "HireSeriesDetailRoute");
@@ -304,6 +308,8 @@ const settingsWindow = () => import("@/components/platform/settings-window");
 const SettingsWindowLayout = named(settingsWindow, "SettingsWindowLayout");
 const SettingsLayout = named(settings, "SettingsLayout");
 const OrganizationSettings = named(settings, "OrganizationSettingsPage");
+const OrganizationBilling = named(settings, "OrganizationBillingPage");
+const OrganizationMap = named(settings, "OrganizationMapPage");
 const EntityCreate = named(settings, "EntityCreateRoute");
 const EntityEdit = named(settings, "EntityEditRoute");
 const AcademyCreate = named(settings, "AcademyCreateRoute");
@@ -381,6 +387,9 @@ const InviteAccept = named(authStatus, "InviteAcceptPage");
 const InviteLink = named(authStatus, "InviteLinkPage");
 const Handoff = named(authStatus, "HandoffPage");
 const CustomHost = named(authStatus, "CustomHostPage");
+const AuthReturn = named(authStatus, "AuthReturnPage");
+const SsoComplete = named(() => import("@/routes/sso-complete"), "default");
+const ChooseRealm = named(() => import("@/routes/choose-realm"), "default");
 const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
 const SearchResults = named(() => import("@/routes/search"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
@@ -427,6 +436,16 @@ const FeePlanEdit = named(feePlansPage, "FeePlanEditRoute");
 const Discounts = named(discountsPage, "DiscountsView");
 const DiscountCreate = named(discountsPage, "DiscountCreateRoute");
 const DiscountEdit = named(discountsPage, "DiscountEditRoute");
+const schoolsPage = () => import("@/components/dashboard/commerce/schools-view");
+const Schools = named(schoolsPage, "SchoolsView");
+const SchoolCreate = named(schoolsPage, "SchoolCreateRoute");
+const SchoolEdit = named(schoolsPage, "SchoolEditRoute");
+const SchoolRecord = named(schoolsPage, "SchoolRecordRoute");
+const SchoolAthleteAdd = named(schoolsPage, "SchoolAthleteAddRoute");
+const SchoolPurchaseOrderNew = named(schoolsPage, "SchoolPurchaseOrderNewRoute");
+const SchoolPurchaseOrderEdit = named(schoolsPage, "SchoolPurchaseOrderEditRoute");
+const SchoolInvoiceNew = named(schoolsPage, "SchoolInvoiceNewRoute");
+const SchoolSplit = named(schoolsPage, "SchoolSplitRoute");
 const plansPage = () => import("@/components/dashboard/commerce/payment-plans-view");
 const PaymentPlans = named(plansPage, "PaymentPlansView");
 const PaymentPlanCreate = named(plansPage, "PaymentPlanCreateRoute");
@@ -615,6 +634,14 @@ const Medical = named(() => import("@/components/dashboard/care/medical-view"), 
 // Support access + the operator console (spec 046).
 const SupportAccess = named(() => import("@/components/help/grants-list"), "SupportAccessView");
 const Operator = named(() => import("@/components/operator/operator-view"), "OperatorView");
+// Workforce (ACA-937, R1-113): the overview with hours to pay, tasks today, opening and closing,
+// task templates.
+const workforcePages = () => import("@/components/dashboard/workforce");
+const WorkforceOverview = named(workforcePages, "WorkforceOverviewView");
+const WorkforceTasks = named(workforcePages, "WorkforceTasksView");
+const WorkforceChecklists = named(workforcePages, "WorkforceChecklistsView");
+const WorkforceTemplates = named(workforcePages, "WorkforceTemplatesView");
+const WorkforceRota = named(workforcePages, "WorkforceRotaView");
 // Marketing (spec 048 Phase 1): campaigns + wizard, audiences, templates, reports, settings.
 const Campaigns = named(
   () => import("@/components/dashboard/marketing/campaigns-view"),
@@ -679,6 +706,15 @@ const ShortLinks = named(
 const NewShortLink = named(
   () => import("@/components/dashboard/marketing/short-links-view"),
   "NewShortLinkRoute",
+);
+// ACA-1521: Ads (Boosts | Channels) and the New boost drawer, each its own chunk.
+const MarketingAds = named(
+  () => import("@/components/dashboard/marketing/ads/ads-view"),
+  "AdsView",
+);
+const NewBoost = named(
+  () => import("@/components/dashboard/marketing/ads/boost-flow"),
+  "NewBoostRoute",
 );
 // R1-100: in-app messages (formats, compose, results).
 const inAppPage = () => import("@/components/dashboard/marketing/in-app-view");
@@ -880,6 +916,14 @@ export const routes: RouteObject[] = [
       { path: "handoff", element: fullPage("auth.handoff.docTitle", <Handoff />) },
       // An academy's custom domain signing in by PKCE redirect (public; needs the session).
       { path: "custom-host", element: fullPage("auth.customHost.docTitle", <CustomHost />) },
+      // A custom domain's return from the hand-off (board AuthRealmStates C; worker/custom-host.ts).
+      { path: "auth/return", element: fullPage("auth.realm.return.docTitle", <AuthReturn />) },
+      // A realm's single sign-on comes back here with a one-time code in the fragment (public;
+      // ADR 0056, identity sso.ts `completePage`).
+      { path: "sso/complete", element: fullPage("auth.realm.sso.docTitle", <SsoComplete />) },
+      // After the platform's own sign-in: "Choose where to go" for a person with places of more
+      // than one kind (board AuthRealmStates E); everyone else goes straight on to the console.
+      { path: "realms", element: fullPage("auth.realm.choose.docTitle", <ChooseRealm />) },
       // The desktop app signing in through this browser (public; Continue needs the session).
       {
         path: "desktop/authorize",
@@ -957,6 +1001,9 @@ export const routes: RouteObject[] = [
                   { path: "entities/*", element: <Navigate replace to="/settings/invoicing" /> },
                 ],
               },
+              // R1-107: the organization's billing and its map (registry hrefs under Organization).
+              { path: "organization/billing", element: <OrganizationBilling /> },
+              { path: "organization/map", element: <OrganizationMap /> },
               {
                 path: "general",
                 element: <GeneralSettings />,
@@ -1227,6 +1274,10 @@ export const routes: RouteObject[] = [
             ],
           },
           { path: "academy/facilities", element: page("nav.item.facilities", <Facilities />) },
+          {
+            path: "academy/facilities/hire",
+            element: page("console.facilities.hire.title", <HireSettings />),
+          },
           { path: "venue", element: page("nav.item.venue", <VenueLive />) },
           {
             path: "academy/facilities/venue-bench",
@@ -1348,6 +1399,26 @@ export const routes: RouteObject[] = [
             children: [
               { path: "new", element: <InvoiceCreate /> },
               { path: "import", element: <ImportOpeningBalances /> },
+            ],
+          },
+          // Schools that pay (ACA-783): accounts, the record drawer and its forms, split charges.
+          {
+            path: "finance/schools",
+            element: page("nav.item.schools", <Schools />),
+            children: [
+              { path: "new", element: <SchoolCreate /> },
+              { path: "split", element: <SchoolSplit /> },
+              {
+                path: ":accountId",
+                element: <SchoolRecord />,
+                children: [
+                  { path: "edit", element: <SchoolEdit /> },
+                  { path: "athletes/add", element: <SchoolAthleteAdd /> },
+                  { path: "purchase-orders/new", element: <SchoolPurchaseOrderNew /> },
+                  { path: "purchase-orders/:poId", element: <SchoolPurchaseOrderEdit /> },
+                  { path: "invoices/new", element: <SchoolInvoiceNew /> },
+                ],
+              },
             ],
           },
           {
@@ -1489,6 +1560,26 @@ export const routes: RouteObject[] = [
             element: page("nav.item.delivery-log", <DeliveryLog />),
           },
           {
+            path: "workforce",
+            element: page("nav.item.workforce-overview", <WorkforceOverview />),
+          },
+          {
+            path: "workforce/rota",
+            element: page("nav.item.workforce-rota", <WorkforceRota />),
+          },
+          {
+            path: "workforce/tasks",
+            element: page("nav.item.workforce-tasks", <WorkforceTasks />),
+          },
+          {
+            path: "workforce/checklists",
+            element: page("nav.item.workforce-checklists", <WorkforceChecklists />),
+          },
+          {
+            path: "workforce/templates",
+            element: page("nav.item.workforce-templates", <WorkforceTemplates />),
+          },
+          {
             path: "marketing",
             element: page("nav.item.marketing-overview", <MarketingOverview />),
           },
@@ -1549,6 +1640,11 @@ export const routes: RouteObject[] = [
             path: "marketing/short-links",
             element: page("marketing.shortLinks.pageTitle", <ShortLinks />),
             children: [{ path: "new", element: <NewShortLink /> }],
+          },
+          {
+            path: "marketing/ads",
+            element: page("marketing.ads.pageTitle", <MarketingAds />),
+            children: [{ path: "new", element: <NewBoost /> }],
           },
           {
             path: "marketing/in-app",

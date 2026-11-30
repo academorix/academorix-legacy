@@ -5,6 +5,7 @@ import { ApiError } from "../errors";
 import type Client from "../generated/encore-client";
 import { newIdempotencyKey } from "../idempotency";
 import type { ShareSnapshot } from "../shares";
+import { signInContextFromWire, signInDiscoveryFromWire } from "../sign-in-realm";
 import type { SignupOutboxEntry } from "../signup";
 import type { TenancySnapshot } from "../tenancy";
 import { clampLimit, collectAll, MAX_PAGE_SIZE } from "./pagination";
@@ -56,6 +57,8 @@ import { WORKFLOW_ROUTES } from "./routes-workflows";
 import { OCR_ROUTES } from "./routes-ocr";
 import { WALLET_ROUTES } from "./routes-wallet";
 import { WORKFORCE_BOARD_ROUTES } from "./routes-workforce-board";
+import { WORKFORCE_ROUTES } from "./routes-workforce";
+import { INSPECTION_HANDSHAKE_ROUTES } from "./routes-inspection-handshake";
 import { WEBHOOKS_ROUTES } from "./routes-webhooks";
 import { FORMS_ROUTES } from "./routes-forms";
 import { HIRE_ROUTES } from "./routes-hire";
@@ -213,6 +216,12 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "ocr",
   // Wallet passes (row 2.21): list / issue / revoke (routes-wallet.ts).
   "wallet",
+  // Workforce (ACA-937): duty tasks, task templates, checklists, shifts, insight, hours to pay
+  // (routes-workforce.ts). The console shows the area behind the `workforce` module flag.
+  "workforce",
+  // The inspection handshake's academy side (ACA-859, ACA-1975): the confirm step, with the person's
+  // presence proof (routes-inspection-handshake.ts). The server checks `inspections.confirm`.
+  "handshake",
   // Outbound webhooks (20.29 + 2.35): endpoints, catalog, delivery log, replay (routes-webhooks.ts).
   "webhooks",
   // Custom fields (row 2.52b): list / create / update / archive (routes-structure.ts).
@@ -319,6 +328,23 @@ export const HTTP_ROUTES: HttpRoutes = {
           response: input.response,
         }),
       ),
+  },
+  reportPasskeyFailure: {
+    service: "identity",
+    endpoint: "POST /identity/me/step-up/passkey/failed",
+    impl: (c) => (input) => wire(c.enc.identity.reportPasskeyFailure({ code: input.code })),
+  },
+  // Operator recovery (ACA-2707): the requester's own side; the Ops side is in routes-support.ts.
+  myOperatorRecovery: {
+    service: "identity",
+    endpoint: "GET /identity/me/operator-recovery",
+    impl: (c) => () => wire(c.enc.identity.myOperatorRecovery()),
+  },
+  requestOperatorRecovery: {
+    service: "identity",
+    endpoint: "POST /identity/me/operator-recovery",
+    impl: (c) => (input) =>
+      wire(c.enc.identity.requestOperatorRecovery({ idempotencyKey: input.idempotencyKey })),
   },
   saveMyProfile: {
     service: "identity",
@@ -441,6 +467,20 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /signup/data-regions",
     impl: (c) => () => wire(c.enc.tenancy.signupDataRegions()),
   },
+  // Sign-in by realm (ADR 0056): both public, read by the auth pages before anyone signs in.
+  signInContext: {
+    service: "tenancy",
+    endpoint: "GET /public/sign-in/context",
+    impl: (c) => async (host) => signInContextFromWire(await c.enc.tenancy.signInContext({ host })),
+  },
+  discoverSignIn: {
+    service: "identity",
+    endpoint: "POST /public/sign-in/discover",
+    impl: (c) => async (input) =>
+      signInDiscoveryFromWire(
+        await c.enc.identity.discoverSignIn({ host: input.host, email: input.email }),
+      ),
+  },
   createAcademy: {
     service: "tenancy",
     endpoint: "POST /signup/academy",
@@ -491,6 +531,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /tenancy/billing/subscribe",
     impl: (c) => (input) => wire(c.enc.tenancy.subscribeAcademyPlan({ ...input })),
   },
+  academyUsageLedger: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/billing/usage",
+    impl: (c) => () => wire(c.enc.tenancy.academyUsageLedger()),
+  },
   academyAddOnStacking: {
     service: "tenancy",
     endpoint: "GET /tenancy/add-ons/stacking",
@@ -500,6 +545,23 @@ export const HTTP_ROUTES: HttpRoutes = {
           input?.adding?.length ? { adding: [...input.adding] } : {},
         ),
       ),
+  },
+  billingAddOns: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/billing/add-ons",
+    impl: (c) => () => wire(c.enc.tenancy.billingAddOns()),
+  },
+  buyAddOn: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/billing/add-ons/:addOn/buy",
+    impl: (c) => (input) =>
+      wire(c.enc.tenancy.buyAddOn(input.addOn, { idempotencyKey: input.idempotencyKey })),
+  },
+  cancelAddOn: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/billing/add-ons/:addOn/cancel",
+    impl: (c) => (input) =>
+      wire(c.enc.tenancy.cancelAddOn(input.addOn, { idempotencyKey: input.idempotencyKey })),
   },
   academyBillingPortal: {
     service: "tenancy",
@@ -727,10 +789,36 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /organizations/:id/home",
     impl: (c) => (id) => wire(c.enc.tenancy.organizationHome(id)),
   },
+  organizationBilling: {
+    service: "tenancy",
+    endpoint: "GET /account/billing",
+    impl: (c) => () => wire(c.enc.tenancy.organizationBilling()),
+  },
+  organizationMap: {
+    service: "tenancy",
+    endpoint: "GET /account/map",
+    impl: (c) => () => wire(c.enc.tenancy.organizationMap()),
+  },
   organizationMembers: {
     service: "tenancy",
     endpoint: "GET /organizations/:id/members",
     impl: (c) => async (id) => wire((await c.enc.tenancy.organizationMembersList(id)).members),
+  },
+  endOrganizationSessions: {
+    service: "tenancy",
+    endpoint: "POST /organizations/:id/sessions/end",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.tenancy.endOrganizationSessions(input.organizationId, {
+          idempotencyKey: input.idempotencyKey,
+          includeMine: input.includeMine,
+        }),
+      ),
+  },
+  myRealms: {
+    service: "tenancy",
+    endpoint: "GET /me/realms",
+    impl: (c) => async () => wire((await c.enc.tenancy.myRealms()).realms),
   },
   businessEntities: {
     service: "tenancy",
@@ -1914,6 +2002,8 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...OCR_ROUTES,
   ...WALLET_ROUTES,
   ...WORKFORCE_BOARD_ROUTES,
+  ...WORKFORCE_ROUTES,
+  ...INSPECTION_HANDSHAKE_ROUTES,
   ...WEBHOOKS_ROUTES,
   ...FORMS_ROUTES,
   // Venue income (V24): hire terms, extras and quotes (services/academy/facilities).

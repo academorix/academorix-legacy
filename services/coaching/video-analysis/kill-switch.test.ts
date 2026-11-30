@@ -21,7 +21,7 @@ import { pollCloudRunTenant } from "./cloudrun-runner";
 import { VideoJobRow, VideoMatchRow } from "./entities";
 import { SWITCHED_OFF } from "./kill-switch-rules";
 import { getOrm } from "./orm";
-import { videoWorld, type VideoWorld } from "./test-world";
+import { attestedFor, videoWorld, type VideoWorld } from "./test-world";
 import { signWorkerCall } from "./worker-auth";
 
 const SECRET = "test-video-callback-secret-kill-switch";
@@ -56,6 +56,7 @@ const setFlag = (layer: "global" | "tenant", key: string, value: string | boolea
       key,
       value,
       reason: "test",
+      ...attestedFor(key, value),
     },
     { authData: w.operator },
   );

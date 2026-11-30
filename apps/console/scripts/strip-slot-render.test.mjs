@@ -223,7 +223,10 @@ before(async () => {
   ({ QueryClient, QueryClientProvider } = await import("@tanstack/react-query"));
   ({ MemoryRouter } = await import("react-router"));
   ({ ApiProvider } = await load("@academorix/api/react"));
-  ({ ConsoleI18n } = await load("/src/lib/i18n.tsx"));
+  const i18n = await load("/src/lib/i18n.tsx");
+  ({ ConsoleI18n } = i18n);
+  // Catalogues load on demand (f27340497b): fetch English first, or the first paint is the boot splash.
+  await i18n.loadCatalog("en");
   ({ TenantProvider } = await load("@academorix/tenancy"));
   ({ ACADEMORIX_SCOPE_TYPES } = await load("@academorix/domain"));
   ({ StripContext } = await load("/src/components/platform/shell/strip-context.ts"));

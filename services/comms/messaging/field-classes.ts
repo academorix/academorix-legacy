@@ -7,7 +7,8 @@ import { defineFieldClasses } from "@academorix/audit";
  * property name. Message bodies, edits, attachments and link previews are `special` (they are
  * safeguarding evidence); names are `personal`; the thread subject is free text a person typed,
  * so it is `personal`; the escalation reference on a report points at a safeguarding concern,
- * so it is `special`.
+ * so it is `special`. A held inbound reply's body (DeadLetterRow, ACA-2889) is a message body
+ * not yet delivered, so it is `special` too.
  */
 export const FIELD_CLASSES = defineFieldClasses({
   ThreadRow: {
@@ -101,6 +102,19 @@ export const FIELD_CLASSES = defineFieldClasses({
     siteName: "special",
     imageFileId: "internal",
     fetchedAt: "internal",
+    retainUntil: "internal",
+  },
+  DeadLetterRow: {
+    id: "internal",
+    tenantId: "internal",
+    channel: "internal",
+    providerMessageId: "internal",
+    threadId: "internal",
+    senderUserId: "internal",
+    body: "special",
+    receivedAt: "internal",
+    heldAt: "internal",
+    replayedAt: "internal",
     retainUntil: "internal",
   },
 });

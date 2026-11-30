@@ -3,18 +3,15 @@
  * content documents, the Studio seed and the pricing components all reach it). A fee is a share of
  * a payment, not an amount of money, so it never goes through the money function.
  *
- * `atLeastOneDecimal` picks the two shapes the site prints today: the pricing page and the Pay tour
- * keep one decimal ("1.0%", "1.5%", "0.75%"); the pricing prose drops a whole number's decimal
- * ("1%", "1.5%", "0.75%"). Whether the two should agree is a design decision, not made here.
+ * One shape everywhere (CTO decision 26 Nov, ACA-1376 / WEB-T44): a whole number prints without a
+ * decimal ("1%", never "1.0%"), otherwise up to two decimals ("1.5%", "0.75%"). The fee value itself
+ * stays a setting (the plan's basis points); only its wording is fixed here.
  */
-export function formatFeeBps(
-  bps: number,
-  options: { atLeastOneDecimal?: boolean; locale?: string } = {},
-): string {
-  const { atLeastOneDecimal = false, locale = "en" } = options;
+export function formatFeeBps(bps: number, options: { locale?: string } = {}): string {
+  const { locale = "en" } = options;
   return new Intl.NumberFormat(locale, {
     style: "percent",
-    minimumFractionDigits: atLeastOneDecimal ? 1 : 0,
+    minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(bps / 10_000);
 }

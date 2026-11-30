@@ -32,6 +32,8 @@ import {
   OPERATOR_LIVE_ROWS,
   OPERATOR_RESEND_SECONDS,
   OPERATOR_SIGN_IN_LIMITS,
+  OPS_ALWAYS_REFUSED_PATHS,
+  OPS_REFUSED_PATHS,
   operatorLimitKey,
   redeemOperatorCode,
   redeemOperatorLink,
@@ -39,6 +41,7 @@ import {
   refusedOnOps,
   sessionTokenSignature,
 } from "./operator-sign-in";
+import { CODE_SIGN_IN_PATH } from "./sign-in-code-rule";
 
 /*
  * Passwordless sign-in to Ops: one email with a link and a code, bound to the browser that
@@ -88,6 +91,11 @@ const call = async (name: string, body: unknown, headers?: Headers): Promise<Res
   }
 };
 const errorCode = async (r: Response) => ((await r.json()) as { code?: string }).code;
+/** One field of a JSON answer, read without a cast. */
+const fieldOf = (v: unknown, k: string): unknown =>
+  v !== null && typeof v === "object" ? Reflect.get(v, k) : undefined;
+const stringsOf = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 /** The session token a sign-in answer set (the cookie value before its signature). */
 const tokenOf = (r: Response): string | null => {
   const c = r.headers.getSetCookie().find((x) => /session_token=/.test(x));
@@ -596,6 +604,7 @@ describe("passwordless Ops sign-in", () => {
       "/request-password-reset",
       "/reset-password",
       "/sign-in/magic-link",
+      CODE_SIGN_IN_PATH,
     ]) {
       expect(refusedOnOps(path, OPS, OPS), path).toBe(true);
       expect(refusedOnOps(path, "https://auth.academorix.com", OPS), path).toBe(false);
@@ -615,6 +624,31 @@ describe("passwordless Ops sign-in", () => {
     );
     expect(fromOps.status).toBe(403);
     expect(await errorCode(fromOps)).toBe("OPS_IS_PASSWORDLESS");
+  });
+
+  it("the console's typed code (/sign-in/email-otp) is closed to the Ops origin with the switch on", async () => {
+    // The hook matches on OPS_REFUSED_PATHS only: a path kept closed whatever the flag says must be in it too, or
+    // the always-refused entry does nothing.
+    expect(OPS_ALWAYS_REFUSED_PATHS).toContain(CODE_SIGN_IN_PATH);
+    for (const path of OPS_ALWAYS_REFUSED_PATHS) {
+      expect(OPS_REFUSED_PATHS, path).toContain(path);
+      expect(refusedOnOps(path, OPS, OPS), path).toBe(true);
+    }
+    const fromOps = await call(
+      "signInEmailOTP",
+      { email: op.email, otp: "123456" },
+      new Headers({ origin: OPS }),
+    );
+    expect(fromOps.status).toBe(403);
+    expect(fromOps.headers.getSetCookie().some((c) => /session_token=/.test(c))).toBe(false);
+    expect(await errorCode(fromOps)).toBe("OPS_IS_PASSWORDLESS");
+    // Without the Ops origin the route is the console's own: whatever it answers, it is not the Ops refusal.
+    const elsewhere = await call(
+      "signInEmailOTP",
+      { email: op.email, otp: "123456" },
+      new Headers(),
+    );
+    expect(await errorCode(elsewhere)).not.toBe("OPS_IS_PASSWORDLESS");
   });
 
   // --- enrolment -------------------------------------------------------------------------------
@@ -1025,17 +1059,32 @@ describe("passwordless Ops sign-in", () => {
       const first = await plainSession(uuid);
       const enable = await call("enableTwoFactor", { password }, first.headers);
       expect(enable.status).toBe(200);
-      const totpURI = ((await enable.json()) as { totpURI: string }).totpURI;
-      const secret = new URL(totpURI).searchParams.get("secret")!;
+      const enrolment: unknown = await enable.json();
+      const secret =
+        new URL(String(fieldOf(enrolment, "totpURI"))).searchParams.get("secret") ?? "";
+      // ACA-2707: the enrolment answer carries identity's own ten backup codes.
+      const backupCodes = stringsOf(fieldOf(enrolment, "backupCodes"));
+      expect(backupCodes).toHaveLength(10);
       expect((await call("verifyTOTP", { code: totpNow(secret) }, first.headers)).status).toBe(200);
       const trusted = await plainSession(uuid);
       expect(await factorOf(trusted.token)).toBeNull();
-      // Without the password Better Auth refuses (its own check), never our factor guard.
-      const bare = await call("generateBackupCodes", {}, trusted.headers);
-      expect(bare.status).toBeGreaterThanOrEqual(400);
-      expect(await errorCode(bare)).not.toBe("SECOND_FACTOR_REQUIRED");
-      // With it: new backup codes, then two-step off.
-      expect((await call("generateBackupCodes", { password }, trusted.headers)).status).toBe(200);
+      // ACA-2707: new backup codes need a second factor proved in the last few minutes; a
+      // password is not one (backup-codes-plugin.ts). Without it, or with only the password: refused.
+      for (const body of [{}, { password }]) {
+        const refused = await call("generateBackupCodes", body, trusted.headers);
+        expect(refused.status).toBe(403);
+        expect(await errorCode(refused)).toBe("SECOND_FACTOR_REQUIRED");
+      }
+      // After a fresh backup code on that session: ten new codes (the old ones stop working).
+      const a = await resolveAuth({ authorization: `Bearer ${trusted.token}` });
+      await identity.stepUp(
+        { idempotencyKey: idem(), code: backupCodes[0] ?? "" },
+        { authData: a },
+      );
+      const made = await call("generateBackupCodes", { password }, trusted.headers);
+      expect(made.status).toBe(200);
+      expect(stringsOf(fieldOf(await made.json(), "backupCodes"))).toHaveLength(10);
+      // Turning two-step off keeps Better Auth's password check, unchanged.
       expect((await call("disableTwoFactor", { password }, trusted.headers)).status).toBe(200);
       const off = await db.queryRow<{ on: boolean | null }>`
         SELECT "twoFactorEnabled" AS on FROM "user" WHERE id = ${uuid}`;

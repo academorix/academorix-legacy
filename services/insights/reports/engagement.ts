@@ -14,6 +14,7 @@ import { activity, messaging, notifications, people } from "~encore/clients";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import type { ChannelDeliveryWire, EngagementStatsWire, MetricWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Engagement analytics (row 2.20, ANALYTICS.md section 8 and `engagementStats`): how fast
@@ -65,6 +66,7 @@ export const engagementStats = api(
   async (): Promise<EngagementStatsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
       if (!can(a, "reports.view", null))
         throw coded.permissionDenied(
           "reports_your_role_cannot_see_these_figures",

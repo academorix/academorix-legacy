@@ -498,7 +498,9 @@ export namespace iam {
         }
 
         /**
-         * `PATCH /iam/custom-roles/:id` — rename or change a role; holders get the change at once.
+         * `PATCH /iam/custom-roles/:id` — rename or change a role; holders get the change at once. Refused
+         * (`iam_guest_cannot_hold_role`) when the change would give a guest of the academy's strict
+         * organization a role they may not hold.
          */
         public async updateCustomRole(id: string, params: UpdateRequest): Promise<CustomRoleWire> {
             // Convert our params into the objects we need for the request

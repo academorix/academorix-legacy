@@ -31,6 +31,11 @@ const TENANT_TABLES = [
   "guest_visits",
   // queued jobs' input (ACA-2467, migration 21)
   "job_inputs",
+  // ACA-2584 (migration 22): the Consent Centre mirror and the once-per-academy hand-over marker
+  "athlete_consents",
+  "consent_legacy_exports",
+  // what an athlete import created, for its undo (ACA-688, migration 23)
+  "import_batches",
 ];
 
 /**

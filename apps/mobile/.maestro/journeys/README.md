@@ -37,7 +37,8 @@ EMAIL_LINA=… -e EMAIL_ZAIN=…`, values from Infisical `/ci`, never in a file)
 | `session-isolation.yaml` (J5) | Sara → Zain → Sara | no data of the previous person after sign-out on a warm app (**expected red** until spec 050 tasks 14.1–14.3) |
 | `family-request-private-session.yaml` (row 4.36) | Sara | Private sessions → Request a session → two preferred times → Requested → withdraw (needs a coach with availability) |
 | `locale-arabic-rtl.yaml` (J6) | Zain | Settings → العربية → restart → mirrored Arabic tabs → back to English |
-| `push-tap.yaml` | any signed-in | a simulator push of `../push/schedule-changed.apns` (names no child; custom data under `body`, where expo-notifications reads it) with the app closed → tap → the linked screen opens; commands in the flow's header |
+| `push-sign-in.yaml`, `push-tap.yaml` (tag `push`, run by the workflow's "Push taps" step, not the journeys run) | Sara (family) | a simulator push of `../push/schedule-changed.apns` (the service's `pushData` shape: ids and `deepLink` only, names no child; custom data under `body`, where expo-notifications reads it) with the app closed → tap → the family schedule opens, not the inbox fallback; commands in the flow's header |
+| `push-tap-offsite.yaml` (tag `push`) | Sara (family) | `../push/offsite-link.apns` (an off-site `deepLink`) → tap → the inbox opens, never the site |
 
 Shared steps live in `../subflows/`: `launch-live.yaml` (clean launch + Metro), `sign-in-live.yaml`
 (pick a seeded account from the sign-in screen's list, type the password), `sign-out-persona.yaml`.
@@ -55,8 +56,10 @@ pnpm mobile                       # Metro on :8082, EXPO_PUBLIC_APP_ENV=developm
 
 # 3. the flows (iPhone 17 Pro simulator only; the Pro Max belongs to another session)
 maestro --device BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1 test \
-  -e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD" \
+  -e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD" --exclude-tags=push \
   apps/mobile/.maestro/journeys
+# the push taps need a push sent with the app closed: see push-tap.yaml's header (or the e2e
+# workflow's "Push taps" step)
 # one flow:  …test -e DEMO_PASSWORD=… apps/mobile/.maestro/journeys/coach-message-parent.yaml
 ```
 

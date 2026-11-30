@@ -17,6 +17,7 @@ import { MembershipRow, PlanRow, ProductRow } from "./entities";
 import { getOrm } from "./orm";
 import { loadSettings } from "./settings";
 import { holds, me, read } from "./shared";
+import { gate } from "./gate";
 
 /*
  * Spec 058 E.44 — plan recommendations from attendance (row 15.54). Off unless the academy turns
@@ -134,6 +135,7 @@ export const membershipRecommendation = api(
   async (req: { id: string }): Promise<MembershipRecommendationWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       fromPublicId("membership", req.id);
       return read(a, async (em) => {
         const m = await em.findOne(

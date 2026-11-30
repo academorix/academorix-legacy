@@ -5,6 +5,7 @@ import { config } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded } from "../../lib/errors";
+import { makeModuleGate } from "../../lib/module-gate";
 
 /*
  * mediaday's shared endpoint helpers. Every endpoint uses these for authorisation, the module
@@ -14,8 +15,11 @@ import { coded } from "../../lib/errors";
  *   type Caller = AuthData & { tenantID: string }
  *   managerCaller(): Caller        tenantCaller + `mediaday.manage` (staff; guardian flows are MD-5)
  *   assertModuleOn(a): Promise<void>
- *       failed_precondition `mediaday_module_off` while the `mediaday` module flag is off for the
- *       caller's academy (also when the flag store can't be read: fails closed).
+ *       failed_precondition `mediaday_module_off` while the `mediaday` module is off for the
+ *       caller's academy. The answer is the shared gate's (makeModuleGate, ../../lib/module-gate.ts;
+ *       ACA-2890): a stored OFF refuses, a global kill switch refuses over an academy's ON, and
+ *       while config can't be read the shared rules decide (kill switch last known engaged or not
+ *       known: refused; else the academy's last-known answer; else the catalogue default).
  *   auditScopePath(a): string      the caller's academy root, or ""
  *   checkId(kind, id): string      the id when it is a public id of `kind`, else `mediaday_invalid_id`
  *   limitOf / readCursor / pageOf  newest-first paging by one instant, the public id breaks ties
@@ -36,33 +40,27 @@ export function managerCaller(): Caller {
 
 // --- the module gate ----------------------------------------------------------------------------
 
-const MODULE_TTL_MS = 30_000;
-const moduleCache = new Map<string, { on: boolean; at: number }>();
+/**
+ * The shared gate (ACA-2890), never a copy of it: it keeps the 30-second answers per academy,
+ * member and key, the per-academy last-known answers and the kill switch's last state, and decides
+ * through moduleVerdict (../../lib/flag-answer.ts). It reads `mediaday` only.
+ */
+const gate = makeModuleGate((_kind, _key, authData) =>
+  config.moduleFlag({ key: "mediaday" }, authData ? { authData } : undefined),
+);
 
-/** Clears the gate's short-lived answers (tests). */
+/** Clears the gate's cached and last-known answers (tests). */
 export function _resetModuleCache(): void {
-  moduleCache.clear();
+  gate.reset();
 }
 
 /**
- * The `mediaday` module switch for the caller's own academy and user. Config is asked with the
- * request's AuthData; a failed read is "off" (fails closed), and an answer is kept 30 seconds.
+ * The `mediaday` module for the caller's own academy and user, refused with
+ * `mediaday_module_off` while it is off. Config is asked with the request's AuthData through the
+ * shared gate, which answers the kill switch, the stored state and the fallback rules.
  */
 export async function assertModuleOn(a: Caller): Promise<void> {
-  const key = `${a.tenantID}\u0000${a.userID}`;
-  const hit = moduleCache.get(key);
-  let on: boolean;
-  if (hit && Date.now() - hit.at < MODULE_TTL_MS) on = hit.on;
-  else {
-    try {
-      on = (await config.moduleFlag({ key: "mediaday" }, { authData: a })).on;
-    } catch {
-      on = false;
-    }
-    moduleCache.set(key, { on, at: Date.now() });
-    if (moduleCache.size > 5000) moduleCache.delete(moduleCache.keys().next().value!);
-  }
-  if (!on)
+  if (!(await gate.moduleOn("mediaday", a.tenantID)))
     throw coded.failedPrecondition(
       "mediaday_module_off",
       "Media day isn't switched on for this academy",

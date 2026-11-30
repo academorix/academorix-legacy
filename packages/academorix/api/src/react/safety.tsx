@@ -18,6 +18,8 @@ export const safetyKeys = {
   pickup: (athleteId: string) => ["safety", "pickup", athleteId] as const,
   tracker: (athleteId: string) => ["safety", "tracker", athleteId] as const,
   consents: (athleteId: string) => ["safety", "consents", athleteId] as const,
+  paperFormFile: (athleteId: string, paperFormId: string) =>
+    ["safety", "paperFormFile", athleteId, paperFormId] as const,
   accessLog: (athleteId: string) => ["safety", "accessLog", athleteId] as const,
   familyConsent: ["safety", "familyConsent"] as const,
   medical: (athleteId: string, eventId?: string) =>
@@ -130,6 +132,29 @@ export const useConsentCenter = (athleteId: Id<"athlete"> | null) => {
     queryKey: safetyKeys.consents(athleteId ?? ""),
     queryFn: () => api.consentCenter(athleteId!),
     enabled: !!athleteId,
+  });
+};
+/**
+ * A paper consent form's scan (ACA-2584; a child's name and a guardian's signature): a 5-minute
+ * signed link, read only while a screen asks for it, never cached, re-signed in time.
+ */
+export const usePaperFormFileUrl = (
+  athleteId: Id<"athlete"> | null,
+  paperFormId: string | null,
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.paperFormFile(athleteId ?? "", paperFormId ?? ""),
+    queryFn: () =>
+      athleteId && paperFormId
+        ? api.paperFormFileUrl({ athleteId, paperFormId })
+        : Promise.reject(new Error("no paper form to sign")),
+    enabled: !!athleteId && !!paperFormId,
+    staleTime: 4 * 60_000,
+    refetchInterval: 4 * 60_000,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
   });
 };
 export const useAccessLog = (athleteId: Id<"athlete"> | null) => {
@@ -384,6 +409,12 @@ export const useSaveRatioRules = () => useSafetyWrite("saveRatioRules");
 export const useSavePickupPolicy = () => useSafetyWrite("savePickupPolicy");
 export const useSaveAutonomyPolicy = () => useSafetyWrite("saveAutonomyPolicy");
 export const useRecordRtpClearance = () => useSafetyWrite("recordRtpClearance");
+/**
+ * ACA-2584: put a guardian's signed paper form on file. Also refreshes the athlete profile (its
+ * consents mirror the Consent Centre) and the admin reads.
+ */
+export const useRecordPaperConsentForm = () =>
+  useSafetyWrite("recordPaperConsentForm", ["athlete", "admin", "family", "playerCard"]);
 export const useSendEmergencyBroadcast = () =>
   useSafetyWrite("sendEmergencyBroadcast", ["events", "event", "coachToday", "family", "admin"]);
 export const useCloseEmergencyBroadcast = () => useSafetyWrite("closeEmergencyBroadcast");

@@ -15,6 +15,7 @@
 // in that environment (services/lib/env-config.ts `trustedOrigins`), nothing else on workers.dev.
 
 import { EDGE_PROOF_HEADER } from "./custom-host.ts";
+import { withoutShadowedExpiries } from "./set-cookie.ts";
 
 /** The prefix the SPA calls (VITE_API_SAME_ORIGIN=1, src/lib/live.ts). */
 export const SAME_ORIGIN_API_PREFIX = "/api";
@@ -81,7 +82,9 @@ export async function sameOriginApi(
   if (res.status === 101) return res; // WebSocket upgrade (presence, live boards)
   const out = new Headers(res.headers);
   out.delete("set-cookie");
-  for (const c of res.headers.getSetCookie()) out.append("set-cookie", hostOnlyCookie(c));
+  // Dropping Domain can turn two upstream cookies into one: never a set and a delete for one name (ACA-2707).
+  for (const c of withoutShadowedExpiries(res.headers.getSetCookie().map(hostOnlyCookie)))
+    out.append("set-cookie", c);
   const location = res.headers.get("location");
   if (location) out.set("location", localLocation(location, api, url.origin));
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: out });

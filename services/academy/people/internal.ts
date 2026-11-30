@@ -11,13 +11,15 @@ import {
   AthleteRow,
   DocumentRow,
   EnrollmentRow,
+  AthleteConsentRow,
   GuardianLinkRow,
   GuardianRow,
   TeamRefRow,
   TrialSessionRow,
+  type GuardianLinkEntity,
 } from "./entities";
 import { recordAudit } from "./audit-publish";
-import { liveAthlete, publishAthleteUpdated } from "./core";
+import { liveAthlete, publishAthleteUpdated, snapshotPhotoConsent } from "./core";
 import { getOrm } from "./orm";
 import { OWN_LOGIN_MIN_AGE_FLOOR, ownLoginAgeReached, selfLoginOf } from "./self-access";
 
@@ -413,12 +415,20 @@ export const athleteFacts = api(
               athleteId: { $in: rows.map((x) => x.id) as never[] },
             })
           : [];
-        const byAthlete = new Map<string, boolean[]>();
+        const byAthlete = new Map<string, GuardianLinkEntity[]>();
         for (const l of links) {
-          const cur = byAthlete.get(l.athleteId as string) ?? [];
-          cur.push(l.consents.photo === true);
-          byAthlete.set(l.athleteId as string, cur);
+          const cur = byAthlete.get(l.athleteId) ?? [];
+          cur.push(l);
+          byAthlete.set(l.athleteId, cur);
         }
+        // ACA-2584: the Consent Centre's photo answer, from the mirror (`snapshotPhotoConsent`).
+        const photos = rows.length
+          ? await em.find(AthleteConsentRow, {
+              athleteId: { $in: rows.map((x) => x.id) },
+              kind: "photo",
+            })
+          : [];
+        const photoOf = new Map(photos.map((r) => [r.athleteId, r]));
         const enrolments = rows.length
           ? await em.find(
               EnrollmentRow,
@@ -449,7 +459,12 @@ export const athleteFacts = api(
               firstName: x.firstName,
               lastName: x.lastName,
               dateOfBirth: x.dateOfBirth,
-              photoConsent: said.length > 0 && said.every(Boolean),
+              photoConsent: snapshotPhotoConsent(
+                photoOf.get(x.id) ?? null,
+                said,
+                new Date(),
+                x.dateOfBirth,
+              ),
               selfUserId: selfLoginOf(x),
               status: x.status,
               updatedAt: x.updatedAt.toISOString(),

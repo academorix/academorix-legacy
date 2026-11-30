@@ -14,6 +14,15 @@ export {
 export { LockGate } from "./lock-gate";
 export { LockScreen, type LockCodeFieldProps, type LockScreenPerson } from "./lock-screen";
 export {
+  PASSKEY_FAILURE_CODES,
+  passkeyFailureCode,
+  passkeyFailureKind,
+  type PasskeyFailureCode,
+  type PasskeyFailureKind,
+} from "./passkey-failure";
+export { OtherWays } from "./other-ways";
+export { SecondFactorPanel, type SecondFactorPanelProps } from "./second-factor-panel";
+export {
   createSessionLock,
   LOCK_CHANNEL_NAME,
   openLockChannel,
@@ -24,9 +33,12 @@ export {
 export {
   createUnlockFlow,
   isPasskeyNotUsed,
+  otherWays,
   unlockNoticeOf,
+  waysOf,
   type UnlockActions,
   type UnlockFactors,
+  type UnlockMode,
 } from "./unlock-flow";
 export { useUnlockActions } from "./use-unlock-actions";
 export { getPasskeyAssertion, passkeysUsableHere } from "./webauthn";

@@ -18,6 +18,8 @@
   "dependencies": {
     "@academorix/api": "workspace:^",
     "@academorix/brand": "workspace:^",
+    "@academorix/chunk-reload": "workspace:^",
+    "@academorix/console-notice": "workspace:^",
     "@academorix/domain": "workspace:^",
     "@academorix/i18n": "workspace:^",
     "@academorix/identity": "workspace:^",

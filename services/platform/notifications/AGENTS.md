@@ -2,7 +2,7 @@
 
 - `emitIntents` delivers per chunk, not per recipient (`fanout.ts`, `batch-reads.ts`): shared reads once
   (batch scope, this request only), recipient sets read in one query / one call, inbox rows by one
-  multi-row INSERT ... ON CONFLICT DO NOTHING, dispatch in groups of 10 (one claim per group, each
+  multi-row INSERT ... ON CONFLICT DO NOTHING, dispatch in groups of 50 (one claim per group, each
   row's outcome in its own transaction, as every dispatch). A `messages` intent keeps the
   per-recipient `deliverIntent` (its hourly email limit locks per thread). Every recipient gets
   exactly the rows `deliverIntent` writes: `fanout-rows.test.ts` pins them
@@ -10,6 +10,13 @@
 - Producers never send: they publish a typed event (or call `emitIntents`) and this service
   decides per channel with the domain's `shouldDeliver`. Mandatory / urgent rules are the domain's.
 - Never log an email address, push token or provider key: adapters redact to a hash / code.
+- Push text names no child (spec 050 Requirement 15.2): a safeguarding, attendance, document or
+  progress push sends kind-only words (`text-copy.ts` `kindOnlyPush` / `pushNotice`, through
+  `channelText`), never the producer's title and body; an academy's push wording fills its default
+  slots with those words and reads none of the notice's data. Only an emergency alert keeps its
+  broadcast words. A new producer in those categories is added to `push-privacy-samples.ts`
+  (`push-text.test.ts`, `push-channel-text.test.ts`). The one push that names a child is the
+  own-child match goal (ACA-368 CTO ruling, 28 Nov): below.
 - Suspended academy: the inbox and counts show only the child-safety notices (`safeguarding`, and
   staff's `incident_reported_staff`): never message previews, billing or marketing.
   `markNotifications` carries `safety-always`; while the academy is read-only or suspended it marks
@@ -46,8 +53,15 @@
 
 - Match Day alerts (`match-notices.ts`) follow competition's `match-events` (ids only); who gets
   what is the pure `matchIntents` in `@academorix/domain`. Goal / full-time alerts need
-  `match.goalPush` and the member's "Live match alerts"; injury notices `match.live`. Only the
-  scorer's own guardians get a child's name.
+  `match.goalPush` and the member's "Live match alerts"; injury notices `match.live`. Owner
+  decision (28 Nov): a goal names the scorer (first name) only to the scorer's own guardians
+  (`guardian_links`) and the scorer themself (scheduling `teamAudience` `selves`), as
+  `schedule.match_goal_own_child`; that is decided per recipient on the server, never by the app.
+  Every other recipient (a team-mate's family, staff) gets `schedule.match_goal`, whose push carries
+  the team and score and never a child's name or athlete id ("Goal! <team> <score>", ACA-368 CTO
+  ruling 28 Nov); an academy's wording for it may place only the common slots, never another data
+  field (`copy.ts` `LISTED_VARIABLES_ONLY`). Pinned by `match/notices.test.ts`, `push-text.test.ts`,
+  `push-channel-text.test.ts` and `copy.test.ts`.
 
 - Announcements fan out in the background (ACA-2120, `announcement-fanout.ts`): the endpoint and the
   scheduled-announcement cron record the announcement (`sending` / `scheduled`) and publish
@@ -66,8 +80,14 @@
 - Batched delivery (ACA-2242 on today's `fanout.ts`). Every bulk sender (`emitIntents`,
   announcements, `deliverMarketing` per send time) records through `fanout.ts` `deliverIntents`;
   never loop `deliverIntent` over recipients.
-  - `emitIntents` (the emergency fan-out) dispatches each chunk inside the call, in groups (above).
-    Announcements and marketing pass `lanes`: the rows are recorded the same way, nothing is sent
+  - `emitIntents` (the emergency fan-out) dispatches inside the call (ACA-2249): each chunk's
+    emergency pushes (priority 0) as soon as the chunk is written, then every chunk's other rows;
+    50 notifications a claim, up to `notifications.dispatch.concurrency` sends at once (each in its
+    send slot). An email to a recipient the batch knows has no address takes no provider token.
+    Safety's emergency hand-off passes `pushesOnlyInline`: only the emergency pushes are sent in
+    the call, every other row goes to the lanes (urgent first), so its next chunk never waits on
+    the email provider's 10 / s (`batched-delivery.test.ts`: 1,200 recipients with addresses, in
+    the hand-off's chunks, every push within 30 s). Announcements and marketing pass `lanes`: the rows are recorded the same way, nothing is sent
     inside the call, and the dispatch lanes are woken (urgent first). While a provider is paused
     (429 / throttle), `emitIntents` hands its chunk to the lanes too instead of waiting on it.
   - Every delivery row carries its `priority` (`core.ts` `deliveryPriority`), written by both
@@ -132,9 +152,9 @@
 | Announcement audience label        | `announcements.audience_label` | public               | scope / team names only ("Guardians in U12")                         |
 | Recipient / author display names   | —                              | pii                  | identity per read (delivery log, feed, preview sample), never stored |
 | SMS numbers                        | `deliveries.to_hash`, `deliveries.provider_ref` | personal (linkable) | SHA-256 only; the hash is unsalted SHA-256 (`sha256Hex`, `packages/figentra/backend-kit/src/core/token-crypto.ts:92`), so it is linkable to the number; numbers read from people per send, never stored; on `account-erased` the member's hashes and provider message ids (which find the number at the provider) are cleared, and a delivery written for them afterwards keeps neither (`deliveries_forget_erased` trigger, ACA-2211) |
-| BYO provider credentials           | settings `secret_values` (`notifications.providers.sms.<provider>.credentials`); former `provider_credentials` rows moved on first use | secret | sealed by settings under the academy data key; read only by this module (`settings.moduleSecret`); write-only, never returned or logged |
+| BYO provider credentials           | settings `secret_values` (`notifications.providers.sms.<provider>.credentials`); former `provider_credentials` rows moved on first use | secret | sealed by settings under the academy data key; read only by this module (`settings.moduleSecret`); write-only, never returned or logged; written only with `notifications.providers.manage` (owner / admin; never a guest of an organization that requires single sign-on, ACA-2676) |
 | Suppressed email addresses         | `email_suppressions.to_hash`   | personal (linkable)  | SHA-256 only (hard bounce / complaint from Resend or Amazon SES, by configuration), per academy; unsalted, so linkable to the address; kept on `account-erased` (a suppression is the record not to message the address; the privacy ruling ACA-2203 keeps SMS / WhatsApp STOPs the same way, as `text_suppressions`) |
-| Match alerts (Match Day, `match-notices.ts`) | `notifications`        | internal             | goal / full time to opted-in families with no child's name; the one named push (first name) to the scorer's own guardians; injury flags to medical staff + the child's guardians, no name or detail, never broadcast |
+| Match alerts (Match Day, `match-notices.ts`) | `notifications`        | internal             | goal / full time to opted-in families with no child's name or athlete id (the team-family goal push carries team and score, no name); the one named alert (first name) to the scorer's own guardians and the scorer themself only, decided per recipient server-side (ACA-368 CTO ruling 28 Nov); injury flags to medical staff + the child's guardians, no name or detail, never broadcast |
 | "Live match alerts" choice         | settings `notifications.match.liveAlerts` (user scope) | internal | the member's own opt-in; off by default                       |
 | WhatsApp numbers                   | `whatsapp_contacts.to_hash`, `deliveries.to_hash` | personal (linkable) | SHA-256 only; the hash is unsalted SHA-256 (`sha256Hex`, `packages/figentra/backend-kit/src/core/token-crypto.ts:92`), so it is linkable to the number; window + STOP state; numbers read from people per send; on `account-erased` the rows of the member's own numbers are deleted, found through their deliveries and `contact_members` on either channel (a number also another member's, by delivery or link, stays), a STOP row too once its STOP is on `text_suppressions` (`suppression_listed`); an unlisted STOP (before the list) stays with its window cleared; then their `deliveries.to_hash` is cleared (`member-erasure.ts`, ACA-2203); a lead's window (lead messages) has no member link and is not reached by member erasure |
 | SMS STOP state (FOLLOWUP-G)        | `sms_contacts.to_hash`, `opted_out_at` | personal (linkable) | SHA-256 only; the hash is unsalted SHA-256 (`sha256Hex`, `packages/figentra/backend-kit/src/core/token-crypto.ts:92`), so it is linkable to the number; a STOP stops every SMS from that academy to the number (transactional too) until START; every STOP is also written to `text_suppressions` (ACA-2203); on `account-erased` the member's rows go like `whatsapp_contacts`, a listed STOP row included (the list holds the STOP); an unlisted STOP (before the list) stays, as the number may be shared with a member the delivery log doesn't show (ACA-1681); the hash is recorded on a delivery even when STOP skips it, but a STOP is attributed (marketing opt-out) only to a member whose text the provider took, never to one a STOP skipped (`stopSender`, ACA-2211) |

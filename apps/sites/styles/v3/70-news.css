@@ -17,7 +17,7 @@
 .ax .w4-shot {
   position: relative;
   overflow: hidden;
-  border-radius: var(--st-radius, var(--radius-lg));
+  border-radius: var(--st-radius-media, var(--radius-lg));
   background: var(--st-ground-2);
 }
 .ax .w4-shot > img {

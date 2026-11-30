@@ -559,29 +559,29 @@ function ConsentSection({ lead: l }: { lead: LeadView }) {
                 via,
               })
           : t("console.enrollment.leads.neverAsked")}{" "}
-        {t("console.enrollment.leads.consentHint")}
+        {t("console.enrollment.leads.consentFamilyOnly")}
       </p>
-      <Button
-        isPending={update.isPending}
-        size="sm"
-        variant="secondary"
-        onPress={() =>
-          void runWithToast(
-            () =>
-              update.mutateAsync({
-                leadId: l.id as LeadId,
-                patch: { marketingConsent: !l.consent.marketing },
-              }),
-            l.consent.marketing
-              ? t("console.enrollment.leads.withdrawalRecorded")
-              : t("console.enrollment.leads.consentRecorded"),
-          )
-        }
-      >
-        {l.consent.marketing
-          ? t("console.enrollment.leads.recordWithdrawal")
-          : t("console.enrollment.leads.recordConsent")}
-      </Button>
+      {/* ACA-2584 (CTO ruling, FIG-88): staff never give marketing consent; they can only record a
+          stop request the person made. */}
+      {l.consent.marketing ? (
+        <Button
+          isPending={update.isPending}
+          size="sm"
+          variant="secondary"
+          onPress={() =>
+            void runWithToast(
+              () =>
+                update.mutateAsync({
+                  leadId: l.id as LeadId,
+                  patch: { marketingConsent: false },
+                }),
+              t("console.enrollment.leads.withdrawalRecorded"),
+            )
+          }
+        >
+          {t("console.enrollment.leads.recordWithdrawal")}
+        </Button>
+      ) : null}
     </DrawerSection>
   );
 }
@@ -607,7 +607,6 @@ const EMPTY = {
   childFirstName: "",
   childDob: "",
   sportKey: "",
-  marketingConsent: false,
   followUpOn: "",
   note: "",
 };
@@ -649,7 +648,8 @@ function LeadCreate() {
       ? { firstName: v.childFirstName, dateOfBirth: v.childDob || null }
       : null,
     sportKey: (v.sportKey || null) as SportKey | null,
-    marketingConsent: v.marketingConsent,
+    // ACA-2584: never from staff; the person opts in themselves (website, app, confirmation link).
+    marketingConsent: false,
     followUpOn: v.followUpOn || null,
     note: v.note || null,
   });
@@ -813,19 +813,9 @@ function LeadCreate() {
           value={v.followUpOn}
           onChange={set("followUpOn")}
         />
-        <div className="sm:col-span-2">
-          <Bound
-            field={{
-              name: "marketingConsent",
-              help: fieldHelp("lead", "marketingConsent"),
-              label: t("console.enrollment.leads.consentSwitch"),
-              kind: "switch",
-              description: t("console.enrollment.leads.consentSwitchHint"),
-            }}
-            value={v.marketingConsent}
-            onChange={set("marketingConsent")}
-          />
-        </div>
+        <p className="type-small text-muted sm:col-span-2">
+          {t("console.enrollment.leads.consentFamilyOnly")}
+        </p>
         <div className="sm:col-span-2">
           <Bound
             error={errors.session}

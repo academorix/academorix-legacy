@@ -11,6 +11,9 @@ The root `AGENTS.md` rules apply here; for the look, `docs/standards/ui.md`.
 - These articles feed the assistant's help corpus: after a change, regenerate it
   (`pnpm --filter @academorix/backend help-corpus:gen`) and commit it. `assistant: false` keeps a mostly
   special-category article out of the corpus.
+- The corpus has a size limit: a new article needs its place in `HELP_ARTICLE_PRIORITY`
+  (`services/insights/assistant/help-corpus-build.ts`), and when the articles left out to fit change,
+  `HELP_CORPUS_LEFT_OUT` there is updated on purpose (the generator says so).
 - The Worker entry drops the visitor's Cookie and Authorization and every Set-Cookie
   (`custom-worker.mjs`, `lib/edge.mjs`); keep it that way.
 

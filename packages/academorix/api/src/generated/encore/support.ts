@@ -160,6 +160,17 @@ export namespace support {
     export type AssistActionKind = "note" | "trial" | "plan" | "suspend" | "reinstate" | "live"
 
     /**
+     * An action the Ops assistant may suggest (ACA-2446): `origin: "assistant"` when the operator
+     * confirmed it on an assistant card. A mark for the trail and the audit log only; it grants
+     * nothing, and the checks are the same as for an action typed on the academy page.
+     */
+    export interface AssistableAction {
+        origin?: "assistant"
+        reason: string
+        idempotencyKey: string
+    }
+
+    /**
      * * Resolve a billing-country review (row 20.17): clear the flag, re-quote back to the billing
      * * country's own price book, or correct the pinned billing country. A reason is required and the
      * * action is audited in the academy's log.
@@ -257,9 +268,10 @@ export namespace support {
     }
 
     export interface DraftWrite {
+        subject?: string | null
         body: string
         /**
-         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -267,10 +279,9 @@ export namespace support {
     }
 
     export interface DraftWrite {
-        subject?: string | null
         body: string
         /**
-         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -325,6 +336,13 @@ export namespace support {
         value: boolean | number | string | null
 
         reason: string
+        /**
+         * An attestation flag switched on (ACA-2587): the version of the statement the operator read
+         * and confirmed (`OperatorAttestationWire.version`). Config refuses the write without it, or
+         * with a version that is no longer in force.
+         */
+        attestedVersion?: string
+
         idempotencyKey: string
     }
 
@@ -489,6 +507,55 @@ export namespace support {
     }
 
     /**
+     * One catalogue add-on on an academy's Ops page (ACA-2501): whether it runs, since when, who
+     * started it (a purchase, an Ops grant, a contract, a trial) and until when, how the academy's
+     * plan has it, and what Ops may do with it. The server decides `grantable` and `endable`.
+     */
+    export interface OperatorAddOnWire {
+        /**
+         * The catalogue id (`own_domain`, …).
+         */
+        id: string
+
+        /**
+         * The catalogue name in English (the Ops page shows its own words where it has them).
+         */
+        name: string
+
+        active: boolean
+        /**
+         * Start of the running stretch (ISO); null when not running.
+         */
+        since: string | null
+
+        source: "purchase" | "operator" | "contract" | "trial" | null
+        /**
+         * Not running: when its last stretch ended (ISO), or null.
+         */
+        endedAt: string | null
+
+        /**
+         * Running with an end already set (ISO): it runs until then.
+         */
+        endsAt: string | null
+
+        /**
+         * How the academy's plan has it; null when the academy has no known plan.
+         */
+        onPlan: "included" | "price" | "contract" | "not_sold" | null
+
+        /**
+         * Ops may grant it now (roster `billing`).
+         */
+        grantable: boolean
+
+        /**
+         * Ops may end it now: it runs as an Ops grant or a contract.
+         */
+        endable: boolean
+    }
+
+    /**
      * The screen's view of the switch.
      */
     export interface OperatorAiProviderSwitchWire {
@@ -512,6 +579,48 @@ export namespace support {
          * This operator holds `platform_config` (the server checks again on every write).
          */
         canEdit: boolean
+    }
+
+    /**
+     * An attestation flag (ACA-2587): what switching it on confirms, and who confirmed which version
+     * when. Ids, versions and times only: the operator's reason stays in config's override history.
+     */
+    export interface OperatorAttestationWire {
+        /**
+         * The document it is about (repository path).
+         */
+        document: string
+
+        /**
+         * The version in force: what switching it on now confirms (send it as `attestedVersion`).
+         */
+        version: string
+
+        /**
+         * The statement confirmed, in English, exactly as shown (never translated).
+         */
+        statement: string
+
+        /**
+         * current: on, attested at the version in force · legacy: on before versioning, nobody named ·
+         * stale: on, but the statement changed (reads off until confirmed again) · off.
+         */
+        status: "current" | "legacy" | "stale" | "off"
+
+        /**
+         * The newest record; null when there is none (never attested, or legacy).
+         */
+        record: {
+            id: string
+            state: "attested" | "withdrawn"
+            version: string
+            /**
+             * The operator (`usr_…`).
+             */
+            actorUserId: string
+
+            at: string
+        } | null
     }
 
     /**
@@ -762,6 +871,11 @@ export namespace support {
          * Plans that include it; null = every plan.
          */
         plans: string[] | null
+
+        /**
+         * An attestation flag's statement, status and newest record (ACA-2587); null for the rest.
+         */
+        attestation: OperatorAttestationWire | null
     }
 
     /**
@@ -1008,6 +1122,10 @@ export namespace support {
         body: string
         operatorName: string
         at: string
+        /**
+         * ACA-2446: "assistant" = confirmed on an Ops assistant card ("AI suggested"); null = typed.
+         */
+        origin: "assistant" | null
     }
 
     /**
@@ -1216,6 +1334,70 @@ export namespace support {
     }
 
     /**
+     * An Ops stacking exception in force (ACA-2492): the academy is shown no comparison until `endsAt`.
+     */
+    export interface OperatorStackingExceptionWire {
+        reason: string
+        endsAt: string
+        setAt: string
+        /**
+         * The operator who set it; null when the account is gone or the name lookup failed.
+         */
+        setByName: string | null
+    }
+
+    /**
+     * One higher plan that includes some of the academy's paid add-ons (ACA-769 / ACA-2492): what
+     * those add-ons cost a month on the academy's plan against how much more the plan costs. Integer
+     * minor units of `currency`, the academy's own quote.
+     */
+    export interface OperatorStackingOfferWire {
+        plan: string
+        /**
+         * Catalogue add-on ids, catalogue order.
+         */
+        addOns: string[]
+
+        stackedMonthlyMinor: number
+        gapMonthlyMinor: number
+        /**
+         * The higher plan's monthly price as quoted to the academy (Enterprise: its "from" price).
+         */
+        planMonthlyMinor: number
+
+        /**
+         * The add-ons cost at least the step up: upgrading is the better deal.
+         */
+        passesGap: boolean
+
+        currency: string
+    }
+
+    /**
+     * An academy's stacking governance as Ops sees it (ACA-2492).
+     */
+    export interface OperatorStackingWire {
+        /**
+         * The plan the add-ons are priced on; null when there is nothing to compare.
+         */
+        plan: string | null
+
+        /**
+         * The comparison the academy itself sees now on Settings > Plan and at checkout (its own read:
+         * self-serve plans only). Null when it sees none: an exception runs, or only a plan it can't
+         * choose itself (Enterprise) includes the add-ons.
+         */
+        shown: OperatorStackingOfferWire | null
+
+        /**
+         * Every higher plan that includes at least one of the add-ons, cheapest first, Enterprise included.
+         */
+        offers: OperatorStackingOfferWire[]
+
+        exception: OperatorStackingExceptionWire | null
+    }
+
+    /**
      * An academy's admin or finance member on the ops console's detail page: masked address only.
      */
     export interface OperatorStaffWire {
@@ -1300,6 +1482,19 @@ export namespace support {
         billingStartedAt?: string | null
     }
 
+    export interface OperatorTenantAddOnsWire {
+        tenantId: string
+        /**
+         * The academy's plan id, or null when it has none on record.
+         */
+        plan: string | null
+
+        /**
+         * Every catalogue add-on, catalogue order.
+         */
+        addOns: OperatorAddOnWire[]
+    }
+
     /**
      * The ops console's academy page (feedback #62). Counts, plan, billing state; no member data.
      */
@@ -1352,6 +1547,12 @@ export namespace support {
          * The academy's business type and the modules added to it (ACA-2583); null when tenancy could not say.
          */
         typeModules: OperatorTypeModulesWire | null
+
+        /**
+         * Stacking governance for this academy (ACA-2492): its add-ons against every higher plan that
+         * includes them, and the Ops exception in force. Null when tenancy did not answer.
+         */
+        stacking: OperatorStackingWire | null
     }
 
     /**
@@ -1494,6 +1695,10 @@ export namespace support {
         body: string
 
         at: string
+        /**
+         * ACA-2446: "assistant" = an action confirmed on an Ops assistant card; null otherwise.
+         */
+        origin: "assistant" | null
     }
 
     /**
@@ -1567,11 +1772,148 @@ export namespace support {
         aiGenerated: boolean
     }
 
+    export interface OpsProposalAddOnWire {
+        id: string
+        units: number
+    }
+
+    export type OpsProposalCadenceWire = "period" | "monthly" | "yearly" | "once"
+
+    export interface OpsProposalChargeWire {
+        key: string
+        cadence: OpsProposalCadenceWire
+        amountMinor: number
+    }
+
+    export type OpsProposalCurrencyWire = "AED" | "SAR" | "USD"
+
+    export interface OpsProposalDetailWire {
+        proposal: OpsProposalWire
+        /**
+         * Oldest first; the first one is its writing, as a draft.
+         */
+        events: OpsProposalEventWire[]
+    }
+
+    export interface OpsProposalEventWire {
+        /**
+         * evt_…
+         */
+        id: string
+
+        status: OpsProposalStatusWire
+        note: string | null
+        byName: string
+        at: string
+    }
+
+    export type OpsProposalPeriodWire = "month" | "year"
+
+    export type OpsProposalPlanWire = "starter" | "pro" | "business" | "enterprise"
+
+    /**
+     * * Ops proposals (R1-32c, ACA-1015; proposals.ts). The literal lists mirror `OPS_PROPOSAL_*` in
+     * * @academorix/api (the contract) and the catalogue's plan ids and currencies in
+     * * @academorix/domain; proposal-rule.ts checks values against those lists at run time.
+     */
+    export type OpsProposalStatusWire = "draft" | "sent" | "accepted" | "declined" | "withdrawn"
+
+    export interface OpsProposalWire {
+        /**
+         * opr_…
+         */
+        id: string
+
+        /**
+         * ten_…
+         */
+        tenantId: string
+
+        academyName: string
+        plan: OpsProposalPlanWire
+        billedPlan: OpsProposalPlanWire
+        period: OpsProposalPeriodWire
+        currency: OpsProposalCurrencyWire
+        athletes: number
+        academies: number
+        branches: number
+        staffLogins: number
+        addOns: OpsProposalAddOnWire[]
+        priceBookVersion: string
+        charges: OpsProposalChargeWire[]
+        periodMinor: number
+        monthlyMinor: number
+        yearlyMinor: number
+        onceMinor: number
+        perYearMinor: number
+        /**
+         * YYYY-MM-DD, the last day the offer stands.
+         */
+        validUntil: string
+
+        note: string | null
+        status: OpsProposalStatusWire
+        createdByName: string
+        createdAt: string
+        updatedAt: string
+        sentAt: string | null
+        closedAt: string | null
+    }
+
     export interface PersonRefWire {
         userId: string
         name: string
     }
 
+    export type PlatformIncidentAreaWire = "api" | "console" | "mobile" | "websites" | "payments" | "notifications" | "video" | "ops"
+
+    export interface PlatformIncidentDetailWire {
+        incident: PlatformIncidentWire
+        /**
+         * Oldest first; the first one is the declaration.
+         */
+        updates: PlatformIncidentUpdateWire[]
+    }
+
+    /**
+     * * Platform incidents (R1-108d, ACA-1054; incidents.ts). The literal lists mirror
+     * * `PLATFORM_INCIDENT_*` in @academorix/api (the contract); incident-rule.ts checks values against
+     * * those lists at run time.
+     */
+    export type PlatformIncidentSeverityWire = "minor" | "major" | "critical"
+
+    export type PlatformIncidentStatusWire = "investigating" | "identified" | "monitoring" | "resolved"
+
+    export interface PlatformIncidentUpdateWire {
+        /**
+         * evt_…
+         */
+        id: string
+
+        status: PlatformIncidentStatusWire
+        severity: PlatformIncidentSeverityWire
+        body: string
+        postedByName: string
+        postedAt: string
+    }
+
+    export interface PlatformIncidentWire {
+        /**
+         * inc_…
+         */
+        id: string
+
+        title: string
+        severity: PlatformIncidentSeverityWire
+        status: PlatformIncidentStatusWire
+        areas: PlatformIncidentAreaWire[]
+        declaredByName: string
+        declaredAt: string
+        updatedAt: string
+        resolvedAt: string | null
+        updateCount: number
+    }
+
     export interface PostMessageRequest {
         idempotencyKey: string
         body: string
@@ -1588,6 +1930,23 @@ export namespace support {
          * platform/files ids (`fil_…`), at most 5.
          */
         fileRefs?: string[] | null
+    }
+
+    export interface RecoveryRequestView {
+        id: string
+        status: "pending" | "approved" | "declined" | "used" | "lapsed"
+        requesterId: string
+        requesterName: string
+        createdAt: string
+        waitUntil: string
+        decidedAt: string | null
+        usableUntil: string | null
+        /**
+         * Presentation only (the server decides again): this operator may approve or decline it now.
+         */
+        canApprove: boolean
+
+        canDecline: boolean
     }
 
     export interface ReleaseWrite {
@@ -1910,19 +2269,11 @@ export namespace support {
         idempotencyKey: string
     }
 
-    export interface TenantAction {
-        reason: string
-        idempotencyKey: string
-    }
-
     /**
-     * * Suspending and reinstating an academy (row 2.41, gap audit G.4). An operator with the
-     * * `support` capability, outside an Impersonation Session, with a reason: tenancy flips the
-     * * status (only active ⇄ suspended) and the change is audited in the academy's own log. While
-     * * suspended every call into the academy answers `failed_precondition` `academy_suspended`
-     * * (lib/read-only.ts); members see "Suspended — contact support".
+     * Suspend / reinstate (ACA-2446): `origin: "assistant"` marks one confirmed on an Ops assistant card.
      */
-    export interface TenantStatusRequest {
+    export interface TenantStatusChange {
+        origin?: "assistant"
         idempotencyKey: string
         /**
          * Why — kept in the academy's audit log.
@@ -1931,13 +2282,10 @@ export namespace support {
     }
 
     /**
-     * * Suspending and reinstating an academy (row 2.41, gap audit G.4). An operator with the
-     * * `support` capability, outside an Impersonation Session, with a reason: tenancy flips the
-     * * status (only active ⇄ suspended) and the change is audited in the academy's own log. While
-     * * suspended every call into the academy answers `failed_precondition` `academy_suspended`
-     * * (lib/read-only.ts); members see "Suspended — contact support".
+     * Suspend / reinstate (ACA-2446): `origin: "assistant"` marks one confirmed on an Ops assistant card.
      */
-    export interface TenantStatusRequest {
+    export interface TenantStatusChange {
+        origin?: "assistant"
         idempotencyKey: string
         /**
          * Why — kept in the academy's audit log.
@@ -1999,15 +2347,20 @@ export namespace support {
             this.clearTestOutbox = this.clearTestOutbox.bind(this)
             this.closeTicket = this.closeTicket.bind(this)
             this.createGrant = this.createGrant.bind(this)
+            this.createOperatorProposal = this.createOperatorProposal.bind(this)
             this.createTicket = this.createTicket.bind(this)
+            this.decideOperatorRecovery = this.decideOperatorRecovery.bind(this)
+            this.declareOperatorIncident = this.declareOperatorIncident.bind(this)
             this.devAddOperator = this.devAddOperator.bind(this)
             this.discardOperatorNotificationCopyDraft = this.discardOperatorNotificationCopyDraft.bind(this)
             this.discardOperatorStarterDraft = this.discardOperatorStarterDraft.bind(this)
+            this.endTenantAddOn = this.endTenantAddOn.bind(this)
             this.enterGrant = this.enterGrant.bind(this)
             this.exitSession = this.exitSession.bind(this)
             this.extendTrial = this.extendTrial.bind(this)
             this.getTicket = this.getTicket.bind(this)
             this.grantActivity = this.grantActivity.bind(this)
+            this.grantTenantAddOn = this.grantTenantAddOn.bind(this)
             this.help = this.help.bind(this)
             this.holdDunning = this.holdDunning.bind(this)
             this.intercomIdentity = this.intercomIdentity.bind(this)
@@ -2016,6 +2369,7 @@ export namespace support {
             this.listGrants = this.listGrants.bind(this)
             this.listTickets = this.listTickets.bind(this)
             this.markAcademyLive = this.markAcademyLive.bind(this)
+            this.moveOperatorProposal = this.moveOperatorProposal.bind(this)
             this.operatorAcademyAiHealth = this.operatorAcademyAiHealth.bind(this)
             this.operatorAcademyInvites = this.operatorAcademyInvites.bind(this)
             this.operatorAiFeedback = this.operatorAiFeedback.bind(this)
@@ -2033,12 +2387,17 @@ export namespace support {
             this.operatorGrowth = this.operatorGrowth.bind(this)
             this.operatorHealth = this.operatorHealth.bind(this)
             this.operatorHealthHistory = this.operatorHealthHistory.bind(this)
+            this.operatorIncident = this.operatorIncident.bind(this)
+            this.operatorIncidents = this.operatorIncidents.bind(this)
             this.operatorJobs = this.operatorJobs.bind(this)
             this.operatorLeads = this.operatorLeads.bind(this)
             this.operatorLiveReleases = this.operatorLiveReleases.bind(this)
             this.operatorNotificationCopy = this.operatorNotificationCopy.bind(this)
             this.operatorNotificationCopyOne = this.operatorNotificationCopyOne.bind(this)
             this.operatorPayments = this.operatorPayments.bind(this)
+            this.operatorProposal = this.operatorProposal.bind(this)
+            this.operatorProposals = this.operatorProposals.bind(this)
+            this.operatorRecoveryRequests = this.operatorRecoveryRequests.bind(this)
             this.operatorReleases = this.operatorReleases.bind(this)
             this.operatorReply = this.operatorReply.bind(this)
             this.operatorRequestFile = this.operatorRequestFile.bind(this)
@@ -2051,6 +2410,7 @@ export namespace support {
             this.operatorStarterPolicies = this.operatorStarterPolicies.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
             this.operatorTenant = this.operatorTenant.bind(this)
+            this.operatorTenantAddOns = this.operatorTenantAddOns.bind(this)
             this.operatorTenantPayments = this.operatorTenantPayments.bind(this)
             this.operatorTenantRequests = this.operatorTenantRequests.bind(this)
             this.operatorTenants = this.operatorTenants.bind(this)
@@ -2061,6 +2421,7 @@ export namespace support {
             this.operatorUserFlags = this.operatorUserFlags.bind(this)
             this.operatorVideoRuns = this.operatorVideoRuns.bind(this)
             this.operatorVideoSamplePurge = this.operatorVideoSamplePurge.bind(this)
+            this.postOperatorIncidentUpdate = this.postOperatorIncidentUpdate.bind(this)
             this.postTicketMessage = this.postTicketMessage.bind(this)
             this.publishOperatorNotificationCopy = this.publishOperatorNotificationCopy.bind(this)
             this.reinstateTenant = this.reinstateTenant.bind(this)
@@ -2082,6 +2443,7 @@ export namespace support {
             this.setOperatorRoster = this.setOperatorRoster.bind(this)
             this.setTenantFlag = this.setTenantFlag.bind(this)
             this.setTenantFoundingOffer = this.setTenantFoundingOffer.bind(this)
+            this.setTenantStackingException = this.setTenantStackingException.bind(this)
             this.setTenantTypeModules = this.setTenantTypeModules.bind(this)
             this.setUserFlag = this.setUserFlag.bind(this)
             this.startOperatorErasure = this.startOperatorErasure.bind(this)
@@ -2096,6 +2458,7 @@ export namespace support {
         public async addOperatorNote(id: string, params: {
     idempotencyKey: string
     body: string
+    origin?: "assistant"
 }): Promise<OperatorLogEntryWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -2104,7 +2467,8 @@ export namespace support {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                body: params.body,
+                body:   params.body,
+                origin: params.origin,
             }
 
             // Now make the actual call to the API
@@ -2236,6 +2600,7 @@ export namespace support {
         }
 
         public async changeTenantPlan(id: string, params: {
+    origin?: "assistant"
     reason: string
     idempotencyKey: string
     plan: string
@@ -2249,6 +2614,7 @@ export namespace support {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
+                origin: params.origin,
                 plan:   params.plan,
                 reason: params.reason,
             }
@@ -2313,6 +2679,62 @@ export namespace support {
             return await resp.json() as SupportGrantWire
         }
 
+        /**
+         * `POST /support/operator/proposals` — write a proposal to a lead academy, as a draft (`billing`).
+         */
+        public async createOperatorProposal(params: {
+    idempotencyKey: string
+    /**
+     * The lead academy (ten_…).
+     */
+    tenantId: string
+
+    plan: OpsProposalPlanWire
+    billedPlan: OpsProposalPlanWire
+    period: OpsProposalPeriodWire
+    currency: OpsProposalCurrencyWire
+    athletes: number
+    academies: number
+    branches: number
+    staffLogins: number
+    addOns: OpsProposalAddOnWire[]
+    priceBookVersion: string
+    charges: OpsProposalChargeWire[]
+    /**
+     * YYYY-MM-DD, today to 180 days on.
+     */
+    validUntil: string
+
+    note?: string
+}): Promise<OpsProposalWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                academies:        params.academies,
+                addOns:           params.addOns,
+                athletes:         params.athletes,
+                billedPlan:       params.billedPlan,
+                branches:         params.branches,
+                charges:          params.charges,
+                currency:         params.currency,
+                note:             params.note,
+                period:           params.period,
+                plan:             params.plan,
+                priceBookVersion: params.priceBookVersion,
+                staffLogins:      params.staffLogins,
+                tenantId:         params.tenantId,
+                validUntil:       params.validUntil,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/proposals`, JSON.stringify(body), {headers})
+            return await resp.json() as OpsProposalWire
+        }
+
         public async createTicket(params: CreateTicketRequest): Promise<SupportTicketWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -2333,6 +2755,71 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/tickets`, JSON.stringify(body), {headers})
             return await resp.json() as SupportTicketWire
+        }
+
+        /**
+         * `PUT /support/operator/recovery-requests/:id/decision` — approve or decline one request, with a
+         * reason. The roster capability first (not_found without it), then the fresh second factor
+         * (`operator_step_up_required`: Ops asks "Confirm it's you" and sends the same request again).
+         */
+        public async decideOperatorRecovery(id: string, params: {
+    idempotencyKey: string
+    decision: "approve" | "decline"
+    reason: string
+}): Promise<{
+    status: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision: params.decision,
+                reason:   params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/recovery-requests/${encodeURIComponent(id)}/decision`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    status: string
+}
+        }
+
+        /**
+         * `POST /support/operator/incidents` — declare a platform incident (roster `support`).
+         */
+        public async declareOperatorIncident(params: {
+    idempotencyKey: string
+    title: string
+    severity: PlatformIncidentSeverityWire
+    /**
+     * The parts of the platform affected; none while that is not known yet.
+     */
+    areas: PlatformIncidentAreaWire[]
+
+    /**
+     * The first update: what is happening.
+     */
+    body: string
+}): Promise<PlatformIncidentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                areas:    params.areas,
+                body:     params.body,
+                severity: params.severity,
+                title:    params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/incidents`, JSON.stringify(body), {headers})
+            return await resp.json() as PlatformIncidentWire
         }
 
         /**
@@ -2397,6 +2884,39 @@ export namespace support {
 }
         }
 
+        /**
+         * `POST /support/operator/tenants/:id/add-ons/:addOn/end` — end an add-on Ops granted: now (`at`
+         * null or omitted) or on a date up to a year ahead (it runs until then). Refused for a purchase or
+         * a trial, and when it is not running. Tenancy re-checks the source under its row lock, so a
+         * purchase that replaced the grant in between is never ended from here.
+         */
+        public async endTenantAddOn(id: string, addOn: string, params: {
+    idempotencyKey: string
+    reason: string
+    at?: string | null
+}): Promise<{
+    addOn: OperatorAddOnWire
+    ended: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                at:     params.at,
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/add-ons/${encodeURIComponent(addOn)}/end`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    addOn: OperatorAddOnWire
+    ended: boolean
+}
+        }
+
         public async enterGrant(id: string, params: EnterRequest): Promise<EnteredSessionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -2419,6 +2939,7 @@ export namespace support {
         }
 
         public async extendTrial(id: string, params: {
+    origin?: "assistant"
     reason: string
     idempotencyKey: string
     days: number
@@ -2433,6 +2954,7 @@ export namespace support {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 days:   params.days,
+                origin: params.origin,
                 reason: params.reason,
             }
 
@@ -2453,6 +2975,39 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/grants/${encodeURIComponent(id)}/activity`)
             return await resp.json() as SupportActivityWire
+        }
+
+        /**
+         * `POST /support/operator/tenants/:id/add-ons/:addOn/grant` — start an add-on for the academy as
+         * an Ops grant (`operator`, the default) or a contract (`contract`). Refused while it runs, when
+         * the plan includes it, or for an add-on Ops does not grant. `changed: false` when the academy's
+         * own purchase or trial started it in between (that stretch keeps its source; nothing is audited).
+         */
+        public async grantTenantAddOn(id: string, addOn: string, params: {
+    idempotencyKey: string
+    reason: string
+    source?: string
+}): Promise<{
+    addOn: OperatorAddOnWire
+    changed: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+                source: params.source,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/add-ons/${encodeURIComponent(addOn)}/grant`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    addOn: OperatorAddOnWire
+    changed: boolean
+}
         }
 
         public async help(params: {
@@ -2594,7 +3149,7 @@ export namespace support {
          * blocked by the plan step. Operator + `support` capability, a reason, audited. Setup mode ends:
          * families start receiving push and email.
          */
-        public async markAcademyLive(id: string, params: TenantAction): Promise<{
+        public async markAcademyLive(id: string, params: AssistableAction): Promise<{
     liveAt: string
     changed: boolean
 }> {
@@ -2605,6 +3160,7 @@ export namespace support {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
+                origin: params.origin,
                 reason: params.reason,
             }
 
@@ -2614,6 +3170,33 @@ export namespace support {
     liveAt: string
     changed: boolean
 }
+        }
+
+        /**
+         * `POST /support/operator/proposals/:id/status` — send, record the answer, or withdraw (`billing`).
+         */
+        public async moveOperatorProposal(id: string, params: {
+    idempotencyKey: string
+    status: OpsProposalStatusWire
+    /**
+     * Why, in a few words (the academy's reason for declining, say).
+     */
+    note?: string
+}): Promise<OpsProposalWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                note:   params.note,
+                status: params.status,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/proposals/${encodeURIComponent(id)}/status`, JSON.stringify(body), {headers})
+            return await resp.json() as OpsProposalWire
         }
 
         public async operatorAcademyAiHealth(id: string): Promise<AcademyAiHealthWire> {
@@ -2673,6 +3256,13 @@ export namespace support {
         public async operatorAssistant(params: {
     question: string
     academyId?: string
+    /**
+     * ACA-2446: the last question and the reply the page shows, for a follow-up (quoted context).
+     */
+    previous?: {
+        question: string
+        reply: string
+    }
 }): Promise<OpsAssistantWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/assistant`, JSON.stringify(params))
@@ -2826,6 +3416,38 @@ export namespace support {
 }
         }
 
+        /**
+         * `GET /support/operator/incidents/:id` — one incident and its updates, oldest first.
+         */
+        public async operatorIncident(id: string): Promise<PlatformIncidentDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/incidents/${encodeURIComponent(id)}`)
+            return await resp.json() as PlatformIncidentDetailWire
+        }
+
+        /**
+         * `GET /support/operator/incidents` — open ones first, then the newest (every operator).
+         */
+        public async operatorIncidents(params: {
+    /**
+     * `open`, `resolved` or `all` (the default).
+     */
+    state?: string
+}): Promise<{
+    items: PlatformIncidentWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                state: params.state,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/incidents`, undefined, {query})
+            return await resp.json() as {
+    items: PlatformIncidentWire[]
+}
+        }
+
         public async operatorJobs(): Promise<OperatorJobsWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/jobs`)
@@ -2878,6 +3500,51 @@ export namespace support {
             return await resp.json() as {
     payments: OperatorPaymentsWire[]
     summary: OperatorPaymentsSummaryWire
+}
+        }
+
+        /**
+         * `GET /support/operator/proposals/:id` — one proposal and its history, oldest first.
+         */
+        public async operatorProposal(id: string): Promise<OpsProposalDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/proposals/${encodeURIComponent(id)}`)
+            return await resp.json() as OpsProposalDetailWire
+        }
+
+        /**
+         * `GET /support/operator/proposals` — open ones first, then the newest (every operator).
+         */
+        public async operatorProposals(params: {
+    /**
+     * `open` (draft or sent), `closed` or `all` (the default).
+     */
+    state?: string
+}): Promise<{
+    items: OpsProposalWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                state: params.state,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/proposals`, undefined, {query})
+            return await resp.json() as {
+    items: OpsProposalWire[]
+}
+        }
+
+        /**
+         * `GET /support/operator/recovery-requests` — open and recent requests, newest first.
+         */
+        public async operatorRecoveryRequests(): Promise<{
+    requests: RecoveryRequestView[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/recovery-requests`)
+            return await resp.json() as {
+    requests: RecoveryRequestView[]
 }
         }
 
@@ -3065,6 +3732,15 @@ export namespace support {
         }
 
         /**
+         * `GET /support/operator/tenants/:id/add-ons` — the academy's add-ons on its Ops page.
+         */
+        public async operatorTenantAddOns(id: string): Promise<OperatorTenantAddOnsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}/add-ons`)
+            return await resp.json() as OperatorTenantAddOnsWire
+        }
+
+        /**
          * * The academy's live Stripe balance and recent payouts (row 20.19), read from Stripe through
          * * commerce on the academy's connected account. Read-only: Academorix holds no academy money and
          * * nothing here can move it. Roster-gated (`support` capability, on top of the Operator Flag and
@@ -3232,6 +3908,35 @@ export namespace support {
             return await resp.json() as video_analysis.VideoSamplePurgeWire
         }
 
+        /**
+         * `POST /support/operator/incidents/:id/updates` — post an update (roster `support`).
+         */
+        public async postOperatorIncidentUpdate(id: string, params: {
+    idempotencyKey: string
+    status: PlatformIncidentStatusWire
+    body: string
+    /**
+     * A new severity; absent keeps the incident's.
+     */
+    severity?: PlatformIncidentSeverityWire
+}): Promise<PlatformIncidentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body:     params.body,
+                severity: params.severity,
+                status:   params.status,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/incidents/${encodeURIComponent(id)}/updates`, JSON.stringify(body), {headers})
+            return await resp.json() as PlatformIncidentWire
+        }
+
         public async postTicketMessage(id: string, params: PostMessageRequest): Promise<SupportTicketMessageWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -3270,7 +3975,7 @@ export namespace support {
             return await resp.json() as OperatorCopyDetailWire
         }
 
-        public async reinstateTenant(id: string, params: TenantStatusRequest): Promise<{
+        public async reinstateTenant(id: string, params: TenantStatusChange): Promise<{
     status: string
 }> {
             // Convert our params into the objects we need for the request
@@ -3280,6 +3985,7 @@ export namespace support {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
+                origin: params.origin,
                 reason: params.reason,
             }
 
@@ -3561,9 +4267,10 @@ export namespace support {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                key:    params.key,
-                reason: params.reason,
-                value:  params.value,
+                attestedVersion: params.attestedVersion,
+                key:             params.key,
+                reason:          params.reason,
+                value:           params.value,
             }
 
             // Now make the actual call to the API
@@ -3642,6 +4349,13 @@ export namespace support {
     value: boolean | number | string | null
 
     reason: string
+    /**
+     * An attestation flag switched on (ACA-2587): the version of the statement the operator read
+     * and confirmed (`OperatorAttestationWire.version`). Config refuses the write without it, or
+     * with a version that is no longer in force.
+     */
+    attestedVersion?: string
+
     idempotencyKey: string
 }): Promise<FlagWritten> {
             // Convert our params into the objects we need for the request
@@ -3651,9 +4365,10 @@ export namespace support {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                key:    params.key,
-                reason: params.reason,
-                value:  params.value,
+                attestedVersion: params.attestedVersion,
+                key:             params.key,
+                reason:          params.reason,
+                value:           params.value,
             }
 
             // Now make the actual call to the API
@@ -3698,6 +4413,41 @@ export namespace support {
         }
 
         /**
+         * Set or clear an academy's stacking exception (ACA-2492): for `days` (1–365) the academy is shown
+         * no "these add-ons cost X, a higher plan includes them for Y more" comparison (Settings > Plan,
+         * checkout); `days: null` clears it. Display only: nothing is charged, refused or discounted.
+         * Operator with the roster's `billing` capability and a fresh second factor, a reason of the
+         * `ops.reason.*` length, idempotent, audited (`billing.stacking_exception_set` / `_cleared`) in the
+         * academy's log and the operator trail. Clearing an academy with none in force records nothing.
+         */
+        public async setTenantStackingException(id: string, params: {
+    reason: string
+    idempotencyKey: string
+    days: number | null
+}): Promise<{
+    exception: OperatorStackingExceptionWire | null
+    changed: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                days:   params.days,
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tenants/${encodeURIComponent(id)}/stacking-exception`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    exception: OperatorStackingExceptionWire | null
+    changed: boolean
+}
+        }
+
+        /**
          * "Modules added to this type" (ACA-2583, CTO ruling 2): replace the modules added to the academy's
          * business type, each one a module the type leaves out (a gym's medical modules, an academy's front
          * desk). The server's type rule (the type gate, config's moduleFlag) and the Member Config follow
@@ -3734,6 +4484,13 @@ export namespace support {
     value: boolean | number | string | null
 
     reason: string
+    /**
+     * An attestation flag switched on (ACA-2587): the version of the statement the operator read
+     * and confirmed (`OperatorAttestationWire.version`). Config refuses the write without it, or
+     * with a version that is no longer in force.
+     */
+    attestedVersion?: string
+
     idempotencyKey: string
 }): Promise<FlagWritten> {
             // Convert our params into the objects we need for the request
@@ -3743,9 +4500,10 @@ export namespace support {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                key:    params.key,
-                reason: params.reason,
-                value:  params.value,
+                attestedVersion: params.attestedVersion,
+                key:             params.key,
+                reason:          params.reason,
+                value:           params.value,
             }
 
             // Now make the actual call to the API
@@ -3795,7 +4553,7 @@ export namespace support {
             return await resp.json() as SupportSessionWire
         }
 
-        public async suspendTenant(id: string, params: TenantStatusRequest): Promise<{
+        public async suspendTenant(id: string, params: TenantStatusChange): Promise<{
     status: string
 }> {
             // Convert our params into the objects we need for the request
@@ -3805,6 +4563,7 @@ export namespace support {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
+                origin: params.origin,
                 reason: params.reason,
             }
 

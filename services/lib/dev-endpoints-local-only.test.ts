@@ -17,7 +17,8 @@ import { testEnvKind, testEnvOnly } from "./test-env-only";
  * a `not_found` throw:
  *
  *   - local-only (sync): `localDevOnly`, `devSignInAllowed`, `openDevSeedAllowed` —
- *       `if (!guard(env)) throw coded.notFound(…)`
+ *       `if (!guard(env)) throw coded.notFound(…)` — and `openDevSeedHere` (no argument: it reads
+ *       `appMeta()` itself), the one guard of the four open tenancy seeds (CTO 28 Nov, ACA-2654);
  *   - test environments (async; owner, 26 Nov: Dev tools on dev, staging and previews):
  *     `testEnvOnly` — Encore's environment, never production, plus a Cloudflare Access token
  *     outside a local run (lib/test-env-only.ts) —
@@ -30,7 +31,20 @@ import { testEnvKind, testEnvOnly } from "./test-env-only";
  */
 
 /** The guards that admit exactly a local run (`encore run` / `encore test`). */
-const LOCAL_GUARDS = ["localDevOnly", "devSignInAllowed", "openDevSeedAllowed"] as const;
+const LOCAL_GUARDS = [
+  "localDevOnly",
+  "devSignInAllowed",
+  "openDevSeedAllowed",
+  "openDevSeedHere",
+] as const;
+
+/** The four open tenancy seeds: public only because of their one shared guard, `openDevSeedHere`. */
+const TENANCY_OPEN_SEEDS: readonly string[] = [
+  "/dev/seed",
+  "/dev/seed-world",
+  "/dev/seed-world/start",
+  "/dev/tenancy/founding-choice",
+];
 /** The async guard that also admits dev, previews and staging behind Cloudflare Access. */
 const TEST_ENV_GUARD = "testEnvOnly";
 
@@ -150,6 +164,19 @@ describe("every /dev/ endpoint is guarded (ACA-2189)", () => {
   it("guards each one before anything else runs, with a not_found refusal", () => {
     const unguarded = endpoints.filter((e) => !guardedFirst(e)).map((e) => `${e.path} (${e.file})`);
     expect(unguarded).toEqual([]);
+  });
+
+  it("the four open tenancy seeds all start with the one shared guard, openDevSeedHere (ACA-2654)", () => {
+    const first = String.raw`if\s*\(\s*!\s*openDevSeedHere\s*\(\s*\)\s*\)${BRACE}throw\s+coded\.notFound\(`;
+    const seeds = endpoints.filter(
+      (e) => e.file.startsWith("platform/tenancy/") && TENANCY_OPEN_SEEDS.includes(e.path),
+    );
+    expect(seeds.map((e) => e.path).sort()).toEqual([...TENANCY_OPEN_SEEDS].sort());
+    for (const e of seeds) {
+      const at = new RegExp(first).exec(e.body)?.index;
+      expect(at, e.path).toBeDefined();
+      expect(/\bawait\b/.test(e.body.slice(0, at)), e.path).toBe(false);
+    }
   });
 
   it("the local guards admit a local run and refuse every cloud environment", () => {

@@ -1,3 +1,4 @@
+import { OtherWays } from "@academorix/web-ui/lock";
 import { Button, Checkbox } from "@heroui/react";
 import { useEffect, useRef, type FormEvent } from "react";
 
@@ -9,7 +10,10 @@ import { StepCard } from "./parts";
 
 /*
  * The second step, when the server asks: the authenticator's code in the shared `CodeField`, or a
- * backup code typed as printed. "Trust this device" stays here.
+ * backup code typed as printed. "Trust this device" stays here. The switch between them is the
+ * shared "Use another way" (`OtherWays`, ACA-2707), the same one as the lock screen and every
+ * "Confirm it's you". The server asks this step only of an account with an authenticator app, and
+ * backup codes are issued with every authenticator enrolment, so these are the two ways it has.
  */
 export function FactorStep({
   factor,
@@ -89,9 +93,7 @@ export function FactorStep({
           {t("auth.twoFactor.verify")}
         </Button>
       </form>
-      <Button fullWidth size="sm" variant="ghost" onPress={onSwitch}>
-        {t(totp ? "auth.twoFactor.useBackup" : "auth.twoFactor.useApp")}
-      </Button>
+      <OtherWays isDisabled={busy} ways={[totp ? "backup" : "totp"]} onPick={onSwitch} />
     </StepCard>
   );
 }

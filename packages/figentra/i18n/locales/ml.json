@@ -927,7 +927,7 @@
   "mobile.ai.settings.open": "AI ക്രമീകരണങ്ങൾ",
   "mobile.ai.settings.privacy": "സ്വകാര്യതാ തിരഞ്ഞെടുപ്പുകൾ",
   "mobile.ai.settings.provider.anthropic": "Anthropic (Claude)",
-  "mobile.ai.settings.provider.bedrock": "Amazon Bedrock (Z.ai GLM-5)",
+  "mobile.ai.settings.provider.bedrock": "Amazon Bedrock",
   "mobile.ai.settings.provider.checkFailed": "AI പ്രൊവൈഡർ പരിശോധിക്കാൻ കഴിഞ്ഞില്ല",
   "mobile.ai.settings.provider.checkNow": "ഇപ്പോൾ പരിശോധിക്കുക",
   "mobile.ai.settings.provider.checkNowLabel": "AI പ്രൊവൈഡർ ഇപ്പോൾ പരിശോധിക്കുക",

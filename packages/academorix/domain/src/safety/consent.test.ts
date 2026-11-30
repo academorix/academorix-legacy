@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { parseId } from "../ids";
+
 import {
   AI_CONSENT_TEXT_VERSION,
   CONSENT_CENTER_KINDS,
@@ -66,10 +68,10 @@ describe("the AI consent text version (A9)", () => {
 describe("the AI consent text 2026-11-30.1 (ACA-2872 r7)", () => {
   const ai = (granted: boolean, at: string, textVersion: string | null): ConsentEntry => ({
     id: `cns_${at}`,
-    athleteId: "ath_adam" as ConsentEntry["athleteId"],
+    athleteId: parseId("athlete", "ath_adam"),
     kind: "ai",
     granted,
-    by: "usr_sara" as ConsentEntry["by"],
+    by: parseId("user", "usr_sara"),
     byName: "Sara",
     at,
     note: null,
@@ -121,10 +123,10 @@ describe("a photo yes with no wording version (ACA-1883)", () => {
   const opened = "2026-12-01T00:00:00.000Z";
   const photo = (granted: boolean, at: string, textVersion: string | null): ConsentEntry => ({
     id: `cns_${at}`,
-    athleteId: "ath_adam" as ConsentEntry["athleteId"],
+    athleteId: parseId("athlete", "ath_adam"),
     kind: "photo",
     granted,
-    by: "usr_sara" as ConsentEntry["by"],
+    by: parseId("user", "usr_sara"),
     byName: "Sara",
     at,
     note: null,

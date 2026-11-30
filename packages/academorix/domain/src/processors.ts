@@ -106,11 +106,13 @@ const E = (e: ProcessorEntry): ProcessorEntry => e;
 
 export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
   // --- AI -------------------------------------------------------------------------------------------------
+  // TODO(v1.0.3): align with the signed-off v1.0.3 wording: approved AI providers (AWS; Anthropic; Google when added) in the EU or the US, with consent.
   E({
     key: "anthropic",
     name: "Anthropic (Claude API)",
     category: "ai",
-    purpose: "Academorix AI: drafts, answers and summaries for staff and families.",
+    purpose:
+      "Academorix AI: drafts, answers and summaries for staff and families, when the academy chooses it instead of the default, for web searches, or when Amazon Bedrock is unavailable.",
     where: "us",
     location: "us",
     selfHosted: false,
@@ -121,23 +123,25 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     ],
     status: "off",
     turnedOnBy: "academy",
-    note: "Off until the academy turns it on, and available only after the data protection sign-off. Processing is pinned to the United States (inference_geo us); nothing is stored there.",
+    note: "Off until the academy turns it on, and available only after the data protection sign-off. Processing is pinned to the United States (inference_geo us); nothing is stored there. The second provider since 26 Nov 2026 (ACA-2391): used when the academy chooses it, for web searches (Amazon Bedrock cannot search), and, for an academy that has not chosen a provider, as the automatic fallback when Amazon Bedrock is unavailable.",
     evidence: "services/platform/ai/inference-geo.ts",
     regionKey: "anthropic",
   }),
+  // TODO(v1.0.3): align with the signed-off v1.0.3 wording: approved AI providers (AWS; Anthropic; Google when added) in the EU or the US, with consent.
   E({
     key: "bedrock",
-    name: "Amazon Bedrock (Z.ai GLM-5)",
+    name: "Amazon Bedrock",
     category: "ai",
-    purpose: "A second AI model provider for the same AI features.",
+    purpose: "Academorix AI: the default provider for the same drafts, answers and summaries.",
     where: "eu",
     location: "eu-north-1",
     selfHosted: false,
     personalData: ["the same as Anthropic"],
     status: "off",
-    turnedOnBy: "operator",
-    note: "A platform flag, off; the same recorded exception as Anthropic.",
-    evidence: "services/platform/ai/bedrock-policy.ts",
+    turnedOnBy: "academy",
+    note: "The default AI provider since 26 Nov 2026 (ACA-2391), off until the academy turns AI on; the same recorded exception as Anthropic. Processing stays in eu-north-1 (Stockholm); for an academy that has not chosen a provider, a call Amazon Bedrock cannot answer (a timeout, an overload or a server error) is tried once on Anthropic.",
+    evidence:
+      "services/platform/ai/bedrock-policy.ts, services/platform/ai/fallback.ts, services/platform/ai/bedrock-route-gate.ts",
     regionKey: "bedrock",
   }),
   E({

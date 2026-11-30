@@ -38,9 +38,11 @@ link and records the date read before this list is published.
 | Sentry | Crash and error reports | No personal data by design | EU, until the DSNs move to the self-hosted GlitchTip (section 2) **(repo)** | https://sentry.io/legal/dpa/ | Yes |
 | Better Stack | Status page | No academy data | eu-west-1 **(repo)** | https://betterstack.com/dpa | Yes |
 | Footbar | Wearables, only when a guardian consents | Athlete's session metrics | ACA-1088: to confirm | Footbar partner terms | No unless a guardian connects |
-| Anthropic | Academorix AI (Claude API), only when the academy turns it on | Minimal prompt data (section 6 of the DPIA) | United States (`inference_geo` "us") **(repo)** | https://www.anthropic.com/legal/commercial-terms (DPA incorporated) | Off until the academy's admin turns it on |
-| Amazon Web Services (Bedrock) | Academorix AI fallback | As above | Stockholm, `eu-north-1`, in-region only **(repo)** | AWS service terms | No (flag `ai.provider.bedrock` off) |
+| Anthropic | Academorix AI (Claude API), only when the academy turns it on: when the academy chooses it, for web search, or as the automatic fallback when Amazon Bedrock is unavailable, for academies on the default | Minimal prompt data (section 6 of the DPIA) | United States (`inference_geo` "us") **(repo)** | https://www.anthropic.com/legal/commercial-terms (DPA incorporated) | Off until the academy's admin turns it on |
+| Amazon Web Services (Amazon Bedrock) | Academorix AI, the default provider, only when the academy turns AI on | As above | Stockholm, `eu-north-1`, in-region only **(repo)** | AWS service terms | Off until the academy's admin turns AI on (production default since 26 Nov, ACA-2391) |
 | Intercom | Support chat, only if chosen as `support.chat.provider` | User id, role, academy id and name, plan, locale | ACA-1088: to confirm (Intercom offers US, EU and Australia hosting; EU is closest to the UAE) | https://www.intercom.com/legal/data-processing-agreement | No (provider is `none` by default; Chatwoot is self-hosted) |
+
+<!-- TODO(v1.0.3): align with the signed-off v1.0.3 wording: approved AI providers (AWS; Anthropic; Google when added) in the EU or the US, with consent. -->
 
 ## 2. Not sub-processors
 
@@ -57,9 +59,13 @@ link and records the date read before this list is published.
 2. Adds a location and the provider's DPA link to every row.
 3. Marks Sentry as replaceable by the self-hosted GlitchTip (no change of sub-processor needed when it moves).
 4. Notice before any addition stays 30 days (DPA section 7).
-5. Amendment 30 Nov 2026 (ACA-2872 r7, owner-approved): the Amazon Web Services (Bedrock) row names no
-   model (it said "GLM-5") and no condition (it said "only if the operator switches to it"). The
-   provider, purpose, location and terms cells are unchanged. Not changed here, for the DPO: the
-   Pilot cell still says the flag `ai.provider.bedrock` is off and the purpose still says "fallback",
-   while the DPIA addendum records Bedrock as the production default since 26 Nov (ACA-2391); that is a
-   fact to confirm and word separately, not a model clause.
+5. Amendment 30 Nov 2026 (ACA-2872 r7, owner-approved): the Amazon Web Services (Bedrock) row named no
+   model from then on (it said "GLM-5") and no longer made Bedrock wait for an operator to switch to
+   it. The provider, purpose, location and terms cells were unchanged then.
+6. Amendment 30 Nov 2026 (ACA-2872, owner-approved through the CTO): the Amazon Bedrock row
+   says what is true since 26 Nov (ACA-2391): Amazon Bedrock is the default AI provider, and its Pilot
+   cell says it is off until the academy's admin turns AI on (no longer "flag off"). The Anthropic row
+   names the three cases it is used in: the academy chooses it, a web search, or the automatic
+   fallback when Amazon Bedrock is unavailable, for an academy that has not chosen a provider
+   (`services/platform/ai/fallback.ts`; the switch `ai.fallback.crossProvider` stays on). The provider,
+   data, location and terms cells are unchanged.

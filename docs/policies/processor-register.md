@@ -35,12 +35,14 @@ Whether DPA Annex C and Privacy §8 must name UAE PASS (and the other sign-in pr
 As of the catalogue date in `PROCESSOR_CATALOGUE_AS_OF`, with the rows added since. "Not yet confirmed" means the
 region was not traced; nothing is invented.
 
+<!-- TODO(v1.0.3): align with the signed-off v1.0.3 wording: approved AI providers (AWS; Anthropic; Google when added) in the EU or the US, with consent. -->
+
 <!-- processor-register:start -->
 
 | Name | Purpose | Where | Personal data | Status |
 | --- | --- | --- | --- | --- |
-| Anthropic (Claude API) | Academorix AI: drafts, answers and summaries for staff and families. | United States | children's first names, ages and teams; attendance, balances and invoice lines; what the person typed (contact details and ids redacted) | Off by default |
-| Amazon Bedrock (Z.ai GLM-5) | A second AI model provider for the same AI features. | EU (eu-north-1) | the same as Anthropic | Off by default |
+| Anthropic (Claude API) | Academorix AI: drafts, answers and summaries for staff and families, when the academy chooses it instead of the default, for web searches, or when Amazon Bedrock is unavailable. | United States | children's first names, ages and teams; attendance, balances and invoice lines; what the person typed (contact details and ids redacted) | Off by default |
+| Amazon Bedrock | Academorix AI: the default provider for the same drafts, answers and summaries. | EU (eu-north-1) | the same as Anthropic | Off by default |
 | Video analysis worker (RF-DETR, bib reader) | Reads match and trial video: tracks, shirt numbers, events. A CPU job in Doha reads the raw footage; a GPU job in the EU, when switched on, reads only a face-blurred copy. | EU (europe-west4) | raw trial and match video (the CPU job in Doha, GCP me-central1, only; it never leaves Qatar); a face-blurred copy of the video (the EU GPU job, the Netherlands, when switched on; nothing stored there); bib and shirt-number tracks | Off by default |
 | Stripe (Billing, Connect, Checkout) | Card payments, subscriptions and payouts. | Global | academy name; payer name and address; tax id; card details (in Stripe Checkout only) | In use |
 | Resend | Email delivery. | United States | recipient address; subject and body (a title may name a child) | In use |

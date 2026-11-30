@@ -1661,6 +1661,20 @@ export const CAPABILITY_FLAGS = {
    */
   "video.skillsChallenges": onInStagingOnly("Video: skills challenges from a phone clip", true),
   /**
+   * Pass map, pass patterns and quadrant chart of an analysed match (ACA-1430): made from the
+   * match's pass events for the team's coach, who sees a number or a name only for a track they
+   * confirmed and whose athlete still has a video consent. Needs `video.analysis`. Off everywhere
+   * until its screens exist (they wait for a board): the endpoint answers `not_found`.
+   */
+  "video.passMap": offEverywhere("Video: pass map, patterns and quadrant chart", true),
+  /**
+   * The coach's spoken note on a match (ACA-1430): a short voice recording kept with the match,
+   * for the team's coaches and the staff who may open the match, never for families. It is never
+   * transcribed or analysed. Needs `video.analysis`. Off everywhere until its screens exist (they
+   * wait for a board): every note endpoint answers `not_found`, and nothing is stored.
+   */
+  "video.matchNote": offEverywhere("Video: the coach's spoken note on a match", true),
+  /**
    * Brand import from the academy's public website (docs/plans/ai-assistant-phases-2026-11-11.md
    * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the
    * site's public brand and answers a proposal that nothing saves. Off everywhere: the endpoint

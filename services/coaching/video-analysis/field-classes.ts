@@ -130,6 +130,17 @@ export const FIELD_CLASSES = defineFieldClasses({
     stepMs: "internal",
     xy: "internal",
   },
+  // A coach's spoken note (ACA-1430): the recording's file and who made it. The voice may name a
+  // child, so the file reference is `personal`; no audio or text is stored in this table.
+  VideoMatchNoteRow: {
+    id: "internal",
+    tenantId: "internal",
+    matchId: "internal",
+    fileId: "personal",
+    durationS: "internal",
+    recordedBy: "internal",
+    recordedAt: "internal",
+  },
   VideoVenueCalibrationRow: {
     id: "internal",
     tenantId: "internal",

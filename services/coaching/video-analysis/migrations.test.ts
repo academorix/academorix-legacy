@@ -12,6 +12,8 @@ const TENANT_TABLES = [
   "video_track_heatmaps",
   "video_venue_calibrations",
   "video_track_paths",
+  // a coach's spoken note on a match (17_video_match_notes.up.sql, ACA-1430)
+  "video_match_notes",
   // trial-day assessment (5_trial_day; trial-day-migrations.test.ts checks them in full)
   "video_trial_sessions",
   "video_trial_tracks",

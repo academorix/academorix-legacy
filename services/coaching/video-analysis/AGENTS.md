@@ -228,6 +228,31 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   `video-trial-consent` subscription does it at once on `people.trial-video-consent-changed`. No names
   are stored here; no Claude step.
 
+## Pass map and the coach's spoken note (ACA-1430, `pass-map-api.ts`, `match-note*.ts`)
+
+- **Two flags, both off everywhere** (`video.passMap`, `video.matchNote`, tenant, on top of `video.analysis`, in no all-on list): off →
+  the endpoints answer `not_found` before the match is looked at. Their screens wait for a board (none exists for a pass map, a
+  quadrant chart or a spoken note yet); the server half and the contract are here.
+- **Pass map** (`GET /video/matches/:id/pass-map`, rules in the domain's `buildPassMap`, `pass-map.ts`): made on every read from the
+  match's stored `pass` events (a coach's corrections on the timeline show at once); nothing new is stored and nothing is asked of
+  the worker. A pass is linked to the next pass of another of our players within `PASS_LINK_MAX_GAP_MS`: the receiver and end spot
+  are inferred, never measured, and no direction of play is assumed (sides change ends). Patterns: pairs, length bands, along / across,
+  origin grid and halves; the quadrant chart plots players by passes against mean linked length (tokens `busy_long` ...; the apps say
+  the words). Only the fixture's coach (`coachedMatch`), once the match is `review` or `approved`.
+- **Who is named**: a track carries a shirt number and a short label only when a coach confirmed it (`confirmedAt`, `athleteId`) AND the
+  athlete still has a video consent (`consentedAthletes`, re-read per call). Every other track of ours is its track id; a pass with no
+  track (an opponent's, or an unlinked child's after approval) is only counted in `totals.unattributed`. No athlete id on the wire. Never
+  loosen this to "OCR number is enough".
+- **Spoken note** (`match-note.ts`, table `video_match_notes`, migration 17): the voice-note recording of messages, kept with a match.
+  The app records, uploads through files with purpose `match_note` (+ length), then `PUT /video/matches/:id/note` attaches the caller's
+  own clean upload to the match (`files.attachFiles` as the caller, owner = the match id, one owner for good) and replaces an earlier
+  note (its file is removed). Playback is `POST .../note/play`: a five-minute link through `files.ownedFileUrl` after the coach check,
+  audited per five minutes and person; the generic files download answers nobody for a `match_note` file. **Staff only, never
+  families**: do not add a family read, a notification body, a transcript or a model step without making this HIGH (the voice may name a
+  child). Deleting the match removes the file first (`match-note-files.ts`); the row goes by cascade and with the academy.
+- Tests: `pass-map.test.ts`, `match-note.test.ts`, `notes-isolation.test.ts` (Encore), the domain's `pass-map.test.ts`,
+  `match-note.test.ts` (pure); the spoken-note helper is `test-fixtures.ts`.
+
 ## Skills challenges (AI scope wave 2, `skills-*.ts`)
 
 - **Behind its own flag**, `video.skillsChallenges` (tenant, on in staging, off in production until a real runner exists): off → every skills
@@ -313,5 +338,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 | Trial metrics (track, metric, value, confidence) | `video_trial_metrics` | pii (once linked) | as above; shown for consented, linked trialists only, confident numbers only | the linked track's metrics are deleted with the trialist |
 | Trialist assessments + clips (candidate id, track, purge date, clip windows, blur counts, `trial_clip` file ids) | `video_trial_assessments`, `video_trial_clips` | pii | as above | deleted with their files at the trial's retention date or at once on refusal / withdrawal |
 | Trial video retention (days) | `video_trial_settings` | internal | owners / admins edit; reviewers read | default 30, 1–90 |
+| Spoken note (file id, length, recorder, time; migration 17; flag `video.matchNote`) | `video_match_notes` | pii (the file is a recording of a coach's voice that may name a child) | the team's coaches and the staff who may open the match (the academy's logged owner / admin policy); never families | the audio is a private `match_note` slot in platform/files (scanned, sealed from the generic download); never transcribed, analysed, sent to a model or named in a notice; each opening audited (ids and length only); replaced when the coach records again; deleted with the match (file first) and with the academy |
+| Pass map, patterns, quadrant chart (nothing stored; flag `video.passMap`) | computed per read from `video_events` | internal (names only for a confirmed, consented track) | the team's coach | a number and a short label only for a coach-confirmed track whose athlete still has a video consent (re-read per call); opponents are counted, never drawn; no athlete id |
 | Skills challenges (team, kind, coach's note ≤ 200 chars) | `skill_challenges` | internal | the team's coaches; families of the team's athletes | no child data |
 | Skills attempts (athlete id, recorder, clip file id + object key, count / time, confidence, doubt flags, coach check) | `skill_attempts` | pii | coaches: all; families: their own child; other families: rank + score, a first name only with show names + `leaderboard_name` | clip purged after the academy's retention (≤ 30 days after scoring); a consent withdrawal deletes the rows; never a frame, keypoint or face |

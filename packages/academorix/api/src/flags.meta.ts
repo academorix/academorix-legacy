@@ -866,6 +866,19 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason: "waits for a real video runner (only the local fake exists)",
     removal: "docs/policies/dpia-video-analysis.md",
   },
+  "video.passMap": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason: "ACA-1430: off until its screens exist (they wait for a board) and a real video runner",
+    removal: "docs/policies/dpia-video-analysis.md",
+  },
+  "video.matchNote": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason:
+      "ACA-1430: off until its screens exist (they wait for a board); a coach's voice may name a child",
+    removal: "docs/policies/dpia-video-analysis.md",
+  },
   "branding.import.contextDev": {
     owner: "owner",
     expires: "2026-12-31",

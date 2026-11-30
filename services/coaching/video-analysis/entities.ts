@@ -209,6 +209,27 @@ export const VideoTrackPathRow = defineEntity({
 });
 export type VideoTrackPath = InferEntity<typeof VideoTrackPathRow>;
 
+/**
+ * A coach's spoken note on a match (migration 17, `video.matchNote`): which file in platform/files
+ * holds the recording (private `match_note` slot, never a URL), how long it is and who recorded it.
+ * One per match. No audio, transcript or text is stored here.
+ */
+export const VideoMatchNoteRow = defineEntity({
+  name: "VideoMatchNoteRow",
+  tableName: "video_match_notes",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("videoMatchNote"),
+    ...tenantColumns(),
+    matchId: publicIdRef("videoMatch"),
+    fileId: publicIdRef("file"),
+    durationS: p.integer().fieldName("duration_s"),
+    recordedBy: publicIdRef("user"),
+    recordedAt: ts(),
+  },
+});
+export type VideoMatchNote = InferEntity<typeof VideoMatchNoteRow>;
+
 /** One marked landmark of a calibration: the landmark key and where it is in the video (0..1). */
 export interface CalibrationPointJson {
   landmark: string;
@@ -245,6 +266,7 @@ export const ENTITIES = [
   VideoTrackHeatmapRow,
   VideoVenueCalibrationRow,
   VideoTrackPathRow,
+  VideoMatchNoteRow,
   ...HIGHLIGHT_ENTITIES,
   ...SEASON_REEL_ENTITIES,
   ...TRIAL_ENTITIES,

@@ -11,15 +11,15 @@
  "summary": {
   "services": 45,
   "servicesWithClasses": 9,
-  "entities": 406,
-  "fields": 4756,
-  "classed": 861,
+  "entities": 407,
+  "fields": 4763,
+  "classed": 868,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 8,
-   "internal": 774,
-   "personal": 45,
+   "internal": 780,
+   "personal": 46,
    "special": 28,
    "secret": 6
   }
@@ -1037,6 +1037,20 @@
       "status": "internal",
       "tenantId": "internal",
       "workerSpec": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VideoMatchNoteRow": {
+     "table": "video_match_notes",
+     "fields": {
+      "durationS": "internal",
+      "fileId": "personal",
+      "id": "internal",
+      "matchId": "internal",
+      "recordedAt": "internal",
+      "recordedBy": "internal",
+      "tenantId": "internal"
      },
      "missing": [],
      "unknown": []

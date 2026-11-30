@@ -48,7 +48,7 @@ import { mayManageGrants, mayMintPastedToken, PASTED_TOKEN_RETIRED } from "./con
 import { AssistantConnectorGrantRow } from "./entities";
 import { callerIsMinorAthlete } from "./minors";
 import { getOrm } from "./orm";
-import { assertPolicyConnect } from "./policy/store";
+import { assertPolicyConnect, policyConnectRefusal } from "./policy/store";
 import { retentionWindowDays } from "./retention-window";
 import { aiRoleExcluded } from "./role-rule";
 import { grantAcademyMatches } from "./security/deputy-rules";
@@ -293,6 +293,9 @@ export const connectorConsent = api(
       const a: Caller = tenantCaller();
       const catalogue = catalogueOf(req.catalogue);
       await assertOpen(a, catalogue);
+      // ACA-2744: the academy's AI policy, read now: MCP on and a role of the caller may connect.
+      // The OAuth consent asks this too (identity's offeredScopes), so no grant is made against it.
+      await assertPolicyConnect(a, "mcp");
       const c = client(req.client, req.name);
       const [connected, inEffect, academy] = await Promise.all([
         withTenant(await getOrm(), { tenantID: a.tenantID }, (em) =>
@@ -565,6 +568,9 @@ export const connectorScopesNow = api(
   async (): Promise<{ scopes: AiConnectorAreaScope[] }> =>
     guard(async () => {
       const a: Caller = tenantCaller();
+      // ACA-2744: with MCP off in the academy's AI policy, or no role of the member that may
+      // connect, nothing is in force (every introspection asks; each MCP message is refused too).
+      if (await policyConnectRefusal(a, "mcp")) return { scopes: [] };
       return { scopes: offeredAreaScopes(await connectorScopesFor(a)) };
     }),
 );

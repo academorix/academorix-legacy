@@ -207,6 +207,15 @@ describe("read on every call", () => {
           .catch((e) => e),
       ),
     ).toBe("assistant_policy_channel_off");
+    // The consent (the OAuth consent asks it too) is refused, and nothing is in force.
+    expect(
+      refusalCode(
+        await assistant
+          .connectorConsent({ client: "claude", name: "Claude" }, { authData: w.guardian })
+          .catch((e) => e),
+      ),
+    ).toBe("assistant_policy_channel_off");
+    expect((await assistant.connectorScopesNow({ authData: w.guardian })).scopes).toEqual([]);
   });
 
   it("a role that may not connect is refused on MCP, while the channel is on", async () => {
@@ -219,6 +228,14 @@ describe("read on every call", () => {
     expect(res && "error" in res ? res.error.code : null).toBe(MCP_POLICY_OFF);
     expect(await policyChannelOpen(caller(w.guardian), "mcp")).toBe(false);
     expect(await policyChannelOpen(caller(w.owner), "mcp")).toBe(true);
+    expect(
+      refusalCode(
+        await assistant
+          .connectorConsent({ client: "claude", name: "Claude" }, { authData: w.guardian })
+          .catch((e) => e),
+      ),
+    ).toBe("assistant_policy_role_cannot_connect");
+    expect((await assistant.connectorScopesNow({ authData: w.guardian })).scopes).toEqual([]);
   });
 
   it("app_only accepts a press in the app and refuses chat-app buttons and MCP forms", async () => {

@@ -4,7 +4,7 @@
  "totals": {
   "services": 50,
   "sourceFiles": 2339,
-  "sourceLines": 488178,
+  "sourceLines": 488182,
   "testFiles": 1419,
   "testLines": 322516,
   "endpoints": 2670
@@ -1331,7 +1331,7 @@
    }
   },
   "safety": {
-   "sourceLines": 13395,
+   "sourceLines": 13398,
    "testLines": 10556,
    "casts": {
     "asAny": 0,
@@ -1826,7 +1826,7 @@
    }
   },
   "@lib": {
-   "sourceLines": 20535,
+   "sourceLines": 20536,
    "testLines": 11042,
    "casts": {
     "asAny": 0,

@@ -29,7 +29,7 @@ const APP = "academorix-xt52";
 const ENVIRONMENTS = {
   dev: { deployTarget: "dev", encoreEnv: "<DEV_ENCORE_ENV>", branch: "integrate/launch" },
   staging: { deployTarget: "staging", encoreEnv: "staging", branch: "main" },
-  "staging-aws": { deployTarget: "staging", encoreEnv: "staging-aws", branch: "main" },
+  "staging-aws": { deployTarget: "staging-aws", encoreEnv: "staging-aws", branch: "main" },
   production: { deployTarget: "prod", encoreEnv: "prod", branch: null },
   "production-aws": { deployTarget: "prod", encoreEnv: "prod-aws", branch: null },
 };
@@ -37,11 +37,16 @@ const ENVIRONMENTS = {
 /** The text of the Plan step's `plan()` helper that every test-selection command goes through. */
 const PLAN_HELPER = 'plan() { node ci/scripts/encore-affected.mjs --github-output "$@"; }';
 
-/** Where each rollout-time command is written, as the workflow writes it. */
-const TOKEN_CALL =
-  'token=$(curl -fsS -X POST "$api/api/oauth/token" --data-urlencode "client_id=$ENCORE_CLIENT_ID" --data-urlencode "client_secret=$ENCORE_CLIENT_SECRET" | jq -r .access_token)';
-const ROLLOUT_CALL =
-  'rollout=$(curl -fsS -X POST "$api/api/apps/$ENCORE_APP/envs/$ENCORE_ENV/rollouts" -H "Authorization: Bearer $token" -H "Content-Type: application/json" -d "{\\"sha\\":\\"$SHA\\",\\"skip_tests\\":true}" | jq -r ".data.id // .id")';
+/** Where each rollout-time command is written, as the workflow writes it (the multi-line curl, then the jq that reads its body). */
+const TOKEN_CALL = `resp=$(curl -sS -X POST "$api/api/oauth/token" -w '\\n%{http_code}' \\
+  --data-urlencode "grant_type=client_credentials" \\
+  --data-urlencode "client_id=$ENCORE_CLIENT_ID" \\
+  --data-urlencode "client_secret=$ENCORE_CLIENT_SECRET")`;
+const TOKEN_READ = 'token=$(jq -r .access_token <<<"$body")';
+const ROLLOUT_CALL = `resp=$(curl -sS -X POST "$api/api/apps/$ENCORE_APP/envs/$ENCORE_ENV/rollouts" -w '\\n%{http_code}' \\
+  -H "Authorization: Bearer $token" -H "Content-Type: application/json" \\
+  -d "{\\"sha\\":\\"$SHA\\",\\"skip_tests\\":true}")`;
+const ROLLOUT_READ = 'rollout=$(jq -r ".data.id // .id" <<<"$body")';
 const POLL_CALL =
   'r=$(curl -fsS "$api/api/apps/$ENCORE_APP/rollouts/$rollout" -H "Authorization: Bearer $token" | jq ".data // .")';
 const WAIT_CALL = 'bash tools/scripts/wait-for-revision.sh "$HEALTH_URL" "$SHA" 600 10';
@@ -110,12 +115,12 @@ function testSteps({ env, options }) {
   });
   steps.push({
     command:
-      "cd services && VITEST_SHARD=<shard>/<shards> encore test <ENCORE_TEST_FILES; empty in full mode>",
+      "cd services && VITEST_SHARD=<matrix.part, else shard/shards> encore test <ENCORE_TEST_FILES; empty in full mode>",
     evidence: [
       proof(WORKFLOW, "working-directory: services", "the shard step runs in services/"),
       proof(
         WORKFLOW,
-        "VITEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}",
+        "VITEST_SHARD: ${{ matrix.part || format('{0}/{1}', matrix.shard, strategy.job-total) }}",
         "the shard variable",
       ),
       proof(WORKFLOW, 'encore test "${files[@]}"', "the encore test call"),
@@ -142,8 +147,15 @@ function rolloutSteps({ env, sha }) {
       vars,
       file: WORKFLOW,
       what: "the Encore OAuth token request",
+      also: [proof(WORKFLOW, TOKEN_READ, "the access token read from the token response")],
     }),
-    fromTemplate({ template: ROLLOUT_CALL, vars, file: WORKFLOW, what: "the rollout call" }),
+    fromTemplate({
+      template: ROLLOUT_CALL,
+      vars,
+      file: WORKFLOW,
+      what: "the rollout call",
+      also: [proof(WORKFLOW, ROLLOUT_READ, "the rollout id read from the rollout response")],
+    }),
     fromTemplate({ template: POLL_CALL, vars, file: WORKFLOW, what: "the rollout poll" }),
     fromTemplate({
       template: WAIT_CALL,
@@ -162,11 +174,13 @@ function rolloutSteps({ env, sha }) {
       ],
     }),
   ];
-  if (e.deployTarget === "staging") {
+  if (e.deployTarget === "staging" || e.deployTarget === "staging-aws") {
     const apiUrl =
-      encoreEnv === "staging"
-        ? "https://staging.api.academorix.com"
-        : "https://api.academorix.online";
+      e.deployTarget === "staging-aws"
+        ? `https://${encoreEnv}-academorix-xt52.encr.app`
+        : encoreEnv === "staging"
+          ? "https://staging.api.academorix.com"
+          : "https://api.academorix.online";
     steps.push(
       fromTemplate({
         template: SMOKE_CALL,
@@ -176,13 +190,18 @@ function rolloutSteps({ env, sha }) {
         also: [
           proof(
             WORKFLOW,
+            'if [ "$DEPLOY_TARGET" = staging-aws ]; then API_URL="https://$ENCORE_ENV-academorix-xt52.encr.app"',
+            "the API URL of a manual staging-aws run (Encore's own URL)",
+          ),
+          proof(
+            WORKFLOW,
             'if [ "$ENCORE_ENV" != staging ]; then API_URL=https://api.academorix.online',
             "the staging-aws API URL",
           ),
           proof(
             WORKFLOW,
-            "if: steps.guard.outputs.ok == 'true' && env.DEPLOY_TARGET == 'staging'",
-            "the smoke test runs for staging only",
+            "if: steps.guard.outputs.ok == 'true' && (env.DEPLOY_TARGET == 'staging' || env.DEPLOY_TARGET == 'staging-aws')",
+            "the smoke test runs for staging and staging-aws only",
           ),
         ],
       }),
@@ -242,7 +261,11 @@ export function plan({ unit, doc, env, options = {} }) {
     checks.push(proof(WORKFLOW, ENV_EXPRESSION[env], `ENCORE_ENV can be ${facts.encoreEnv}`));
     if (facts.deployTarget === "prod") {
       checks.push(
-        proof(WORKFLOW, "prod|prod-aws) ;;", "production is prod or prod-aws only"),
+        proof(
+          WORKFLOW,
+          "prod-aws|production-gcp) ;;",
+          "production is prod-aws or production-gcp only",
+        ),
         proof(
           WORKFLOW,
           "if: github.event_name == 'workflow_dispatch' && inputs.env == 'prod'",

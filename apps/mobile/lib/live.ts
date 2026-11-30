@@ -34,6 +34,13 @@ export const API_MODE = resolveApiMode(
 const session = secureTokenStore(SecureStore, "academorix.session");
 
 /*
+ * ACA-2770: this phone's trusted-device token ("Don't ask again on this device"), in SecureStore. It
+ * outlives a sign-out on purpose (the next password sign-in skips the second step); identity replaces
+ * it on every use, and "Forget this device" / "Forget all devices" clear it.
+ */
+const trustedDevice = secureTokenStore(SecureStore, "academorix.trustedDevice");
+
+/*
  * The bearer credentials for the mobile app (`rotatingBearer`): `auth` for the API client and the
  * WebSocket (`Authorization: Bearer <jwt>`; React Native's WebSocket accepts headers in the third
  * argument), `store` for the identity client (Better Auth routes take the access JWT; the server
@@ -75,6 +82,7 @@ export const backend =
           storage: credentials.store,
           nativePasskey: nativePasskeyCeremony,
           nativePasskeyGet: nativePasskeyAssertion,
+          trustedDevice,
         }),
         /** Spec 047: presence Rooms for Studio documents (board, lineup, plan). */
         realtime: createRealtime({ baseURL: API_MODE.baseURL, auth }),

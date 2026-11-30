@@ -7,6 +7,7 @@ import { Text, View } from "react-native";
 import { DeviceList } from "@/components/security/device-list";
 import { RequirementNotice } from "@/components/security/requirement-notice";
 import { SecurityRow } from "@/components/security/security-row";
+import { TrustedDevices } from "@/components/security/trusted-device-list";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
@@ -15,8 +16,10 @@ import { useFactorsChanged, useSessions } from "@/lib/security";
 
 /*
  * Sign-in and security home (board: MobileArrivalSecurity 1): what protects the account (passkeys,
- * two-step verification, backup codes, identity checks) and the devices that are signed in. The status is
- * `GET /identity/me/security`; the devices are the identity sessions. Calm: no poster, no motion.
+ * two-step verification, backup codes, identity checks), the devices that are signed in and the
+ * devices trusted to skip the sign-in's second step (ACA-2770). The status is
+ * `GET /identity/me/security`; the devices are the identity sessions; the trusted ones
+ * `GET /identity/me/trusted-devices`. Calm: no poster, no motion.
  */
 export default function SecurityHome() {
   const { t } = useI18n();
@@ -103,6 +106,8 @@ export default function SecurityHome() {
         <Text className="px-1 font-body text-sm text-muted">{t("auth.security.sessionsBody")}</Text>
         <QueryState query={sessions}>{(rows) => <DeviceList sessions={rows} />}</QueryState>
       </View>
+
+      <TrustedDevices />
     </Screen>
   );
 }

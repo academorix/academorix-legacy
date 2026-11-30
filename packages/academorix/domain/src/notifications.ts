@@ -1,3 +1,10 @@
+/**
+ * @file notifications.ts
+ * @description Purpose: The notification centre's domain rules: categories, payloads per kind, intents, delivery decisions, deep links and needs-you rules.
+ * Boundary: pure; services emit intents and the notifications service delivers them.
+ * Runtime: any (services, apps, tests).
+ * Governing contract: notification centre spec; AGENTS.md PII table.
+ */
 import type { AiHint, AiHintRequest } from "./ai-hints";
 import type { Iso } from "./ids";
 import { kindChannels, quietHoursGoverned, textRule } from "./notification-policy";
@@ -737,6 +744,18 @@ export interface NotificationPayloads {
      * name, the case or its text (they still cannot read the case).
      */
     no_safeguarding_lead: { cases: number; day: string };
+    /**
+     * Naming the safeguarding lead (ACA-2881): an owner or admin asked a staff member to be the
+     * academy's safeguarding lead, and the offer was then accepted, declined or cancelled. To every
+     * owner and admin, and the offer (and its cancellation) to the person asked. Ids and a status
+     * word only: never a case, a child or anything a safeguarding lead reads.
+     */
+    safeguarding_lead_nomination: {
+      change: "offered" | "accepted" | "declined" | "cancelled";
+      nominationId: string;
+      /** True on the notice to the person asked: it opens their accept / decline page. */
+      forNominee: boolean;
+    };
   };
   marketing: {
     /** One campaign send (spec 048): `sendId` ties delivery results back to marketing. */
@@ -1661,6 +1680,12 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.ai_video_used_up": () => ({ mobile: "/settings", console: "/settings/ai" }),
   // Where the safeguarding lead is named (Settings → Safeguarding opens the pickup and DSL page).
   "account.no_safeguarding_lead": () => ({ mobile: "/settings", console: "/health/pickup" }),
+  // ACA-2881: the person asked answers on their own page; owners and admins see the item.
+  "account.safeguarding_lead_nomination": (d) => ({
+    mobile: "/notifications",
+    console:
+      d.forNominee === true ? "/me/safeguarding-lead" : "/settings/requirements#safeguarding_lead",
+  }),
   // Support access (spec 046): granted / entered / revoked / expired — the grants list.
   "account.support_access": () => ({ mobile: "/help", console: "/help/support-access" }),
   "account.support_ticket_replied": (d) => ({
@@ -1945,6 +1970,7 @@ export const NEEDS_YOU: {
     ai_video_low: false,
     ai_video_used_up: false,
     no_safeguarding_lead: true,
+    safeguarding_lead_nomination: false, // the person asked answers from their own page
   },
   marketing: { promotion: false },
 };

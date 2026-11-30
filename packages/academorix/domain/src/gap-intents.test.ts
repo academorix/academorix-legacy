@@ -1,3 +1,10 @@
+/**
+ * @file gap-intents.test.ts
+ * @description Purpose: Tests of the gap intent builders and the per-kind channel caps: copy, recipients, dedupe and privacy rules.
+ * Boundary: pure; no service or database.
+ * Runtime: vitest (node).
+ * Governing contract: notification gaps audit 2026-11-11; ACA-2881.
+ */
 import { describe, expect, it } from "vitest";
 
 import { NO_LEAD_BODY, NO_LEAD_TITLE, noSafeguardingLeadIntents } from "./safety/intents";
@@ -28,6 +35,7 @@ import {
   requirementRequestedIntents,
   returnToPlayIntents,
   roleChangedIntent,
+  safeguardingLeadNominationIntents,
   subscriptionPaymentFailedIntent,
   transferIntents,
   trialEndedIntent,
@@ -393,6 +401,52 @@ describe("requirement requested (ACA-2444)", () => {
   });
 });
 
+describe("naming the safeguarding lead (ACA-2881)", () => {
+  const base = {
+    nominationId: "dsn_1",
+    nomineeUserId: "usr_n",
+    nomineeName: "Reem Haddad",
+    adminUserIds: ["usr_o", "usr_a", "usr_o", "usr_n"],
+    at: AT,
+  };
+
+  it("an offer tells every owner and admin once, and the person asked on their own page", () => {
+    const list = safeguardingLeadNominationIntents({ ...base, change: "offered" });
+    expect(list.map((i) => i.recipientUserId)).toEqual(["usr_o", "usr_a", "usr_n"]);
+    const nominee = list.at(-1);
+    expect(nominee).toMatchObject({
+      category: "account",
+      kind: "safeguarding_lead_nomination",
+      dedupeKey: "dsl-nomination:offered:dsn_1:usr_n",
+      data: { change: "offered", nominationId: "dsn_1", forNominee: true },
+    });
+    expect(list[0]?.data).toEqual({ change: "offered", nominationId: "dsn_1", forNominee: false });
+    expect(list[0]?.body).toContain("Reem Haddad");
+  });
+
+  it("acceptance and decline go to owners and admins only; a cancel also tells the person asked", () => {
+    for (const change of ["accepted", "declined"] as const)
+      expect(
+        safeguardingLeadNominationIntents({ ...base, change }).map((i) => i.recipientUserId),
+      ).toEqual(["usr_o", "usr_a"]);
+    expect(
+      safeguardingLeadNominationIntents({ ...base, change: "cancelled" }).map(
+        (i) => i.recipientUserId,
+      ),
+    ).toEqual(["usr_o", "usr_a", "usr_n"]);
+  });
+
+  it("carries ids and a status word only, never case data, and fits a locked screen", () => {
+    for (const change of ["offered", "accepted", "declined", "cancelled"] as const)
+      for (const i of safeguardingLeadNominationIntents({ ...base, change })) {
+        expect(Object.keys(i.data).sort()).toEqual(["change", "forNominee", "nominationId"]);
+        expect(i.body.length).toBeLessThanOrEqual(90);
+        expect(`${i.title} ${i.body}`).not.toMatch(/case|concern|child|athlete/i);
+        expect(i.athleteId ?? null).toBeNull();
+      }
+  });
+});
+
 /** The kinds the gaps audit added: the only ones the cap may list. */
 const ADDED_KINDS = [
   "account.no_safeguarding_lead",
@@ -430,6 +484,7 @@ const ADDED_KINDS = [
   "account.organization_break_glass",
   "account.organization_domain_lapsed",
   "account.requirement_requested",
+  "account.safeguarding_lead_nomination",
 ];
 
 /** Every safeguarding kind: all were mandatory on in-app + push + email before the audit. */

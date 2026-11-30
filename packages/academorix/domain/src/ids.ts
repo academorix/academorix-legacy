@@ -166,6 +166,8 @@ export const ID_PREFIX = {
   grant: "grt",
   /** IAM: an academy-defined role (ADR 0032). */
   customRole: "rol",
+  /** IAM: an owner or admin named someone safeguarding lead; it waits for them to accept (ACA-2881). */
+  dslNomination: "dsn",
   /** Audit: one event on a tenant's hash chain. */
   auditEvent: "aud",
   /** Identity: a user's membership of an academy (tenant). */

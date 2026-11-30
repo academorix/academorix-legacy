@@ -1,3 +1,10 @@
+/**
+ * @file index.ts
+ * @description Purpose: The @academorix/api entry: the client contract, its parts and the shared helpers apps import.
+ * Boundary: re-exports only; screens import hooks from @academorix/api/react, never an adapter.
+ * Runtime: any (browser, React Native, node).
+ * Governing contract: ADR 0018; AGENTS.md rule 1.
+ */
 export * from "./client";
 export {
   CONTRACT_METHODS,
@@ -99,3 +106,5 @@ export * from "./history-import";
 export * from "./shares";
 export * from "./onboarding";
 export * from "./held-invites";
+export * from "./go-live-requirements";
+export * from "./safeguarding-lead";

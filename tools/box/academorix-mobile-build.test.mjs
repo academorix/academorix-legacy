@@ -42,6 +42,7 @@ const SECRETS = {
   expo: "fake-exporobot-value-0123456789abcdef",
 };
 const BUILD_ID = "0f3c2a5e-1b2d-4c6e-8f90-a1b2c3d4e5f6";
+const UPDATE_GROUP = "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 const URL_AAB = `https://expo.dev/artifacts/eas/fake-${BUILD_ID}.aab`;
 
 // ---- a hermetic PATH: the real tools the script needs, and fakes for everything that talks to the network ----
@@ -88,6 +89,9 @@ SYSTEM_TOOLS.push(
   "cp",
   "env",
   "head",
+  // w3: the production EAS Update approval check reads the marker's mode and the approver list.
+  "stat",
+  "sed",
 );
 for (const cmd of SYSTEM_TOOLS) {
   const p = which(cmd);
@@ -167,6 +171,9 @@ case "$1" in
   build)
     [ "\${FAKE_BUILD:-ok}" = ok ] || { echo "build refused \${EXPO_TOKEN:-}" >&2; echo "\${EXPO_TOKEN:-}"; exit 1; }
     printf '[{"id":"%s","status":"NEW","platform":"ANDROID","note":"%s"}]\\n' "\${FAKE_BUILD_ID}" "\${EXPO_TOKEN:-}" ;;
+  update)
+    [ "\${FAKE_UPDATE:-ok}" = ok ] || { echo "update refused \${EXPO_TOKEN:-}" >&2; exit 1; }
+    printf '[{"id":"%s","group":"%s","platform":"android","runtimeVersion":"1.1.0","note":"%s"}]\\n' "\${FAKE_BUILD_ID}" "\${FAKE_UPDATE_GROUP}" "\${EXPO_TOKEN:-}" ;;
   build:view)
     n=$(( $(cat "$FAKE_STATE/polls" 2>/dev/null || echo 0) + 1 ))
     echo "$n" > "$FAKE_STATE/polls"
@@ -280,12 +287,28 @@ function makeHub(name, { lock = EAS_LOCK } = {}) {
       cli: { version: ">= 16.0.0", appVersionSource: "remote" },
       build: {
         base: { pnpm: "12.16.1" },
-        production: { extends: "base", distribution: "store", autoIncrement: true },
+        production: {
+          extends: "base",
+          distribution: "store",
+          autoIncrement: true,
+          channel: "production",
+          environment: "production",
+        },
+        staging: {
+          extends: "base",
+          distribution: "store",
+          autoIncrement: true,
+          channel: "staging",
+          environment: "preview",
+        },
         preview: { extends: "base", distribution: "internal", android: { buildType: "apk" } },
       },
     }),
   );
-  writeFileSync(join(hubsrc, "apps", "mobile", "app.json"), '{"expo":{"name":"fixture"}}');
+  writeFileSync(
+    join(hubsrc, "apps", "mobile", "app.json"),
+    '{"expo":{"name":"fixture","version":"1.1.0"}}',
+  );
   writeFileSync(join(hubsrc, "tools", "box", "eas-cli", "package.json"), EAS_PKG);
   if (lock !== null)
     writeFileSync(join(hubsrc, "tools", "box", "eas-cli", "package-lock.json"), lock);
@@ -413,6 +436,15 @@ for (const n of ["identity", "access", "expo"]) {
     if (argv.includes(v)) argleak += \`\${n},\`;
   }
 }
+// w3: \`calls\` (the release's call list) prints one, from its --name, --version and --sha.
+if (process.argv[2] === "calls") {
+  appendFileSync(process.env.FAKE_LOG, \`api-calls\\tenv=\${envleak}\\targv=\${argleak}\\t\${argv}\\n\`);
+  if (process.env.FAKE_CALLS_RC) process.exit(Number(process.env.FAKE_CALLS_RC));
+  const a = process.argv.slice(3);
+  const at = (k) => a[a.indexOf(k) + 1];
+  console.log(JSON.stringify({ format: 1, client: at("--name"), version: at("--version"), sha: at("--sha"), calls: [] }));
+  process.exit(0);
+}
 appendFileSync(process.env.FAKE_LOG, \`api-gate\\tenv=\${envleak}\\targv=\${argleak}\\t\${argv}\\n\`);
 const rc = Number(process.env.FAKE_GATE_RC ?? "0");
 console.log(rc === 0 ? "OK: all 3 API calls of the release are served unchanged" : "REFUSED: 1 of the 3 API calls are missing or changed\\n  POST /people/athletes/archive (people.archiveAthlete): missing: the deployed API has no POST /people/athletes/archive");
@@ -431,6 +463,7 @@ function run(args, opts = {}) {
   for (const d of [
     join(state, "artifacts"),
     join(state, "logs", "mobile-build"),
+    join(base, "deploy"),
     work,
     fakeState,
   ]) {
@@ -461,6 +494,9 @@ function run(args, opts = {}) {
     MOBILE_BUILD_HUB: opts.hub ?? HUB,
     MOBILE_BUILD_WORK_ROOT: opts.workRoot ?? work,
     MOBILE_BUILD_STATE_DIR: state,
+    MOBILE_BUILD_DEPLOY_STATE: join(base, "deploy"),
+    MOBILE_BUILD_APPROVALS_DIR: join(base, "approvals"),
+    MOBILE_BUILD_APPROVERS: join(base, "approvers"),
     MOBILE_BUILD_STORE: store,
     MOBILE_BUILD_TOOLS_DIR: tools,
     MOBILE_BUILD_BUNDLETOOL_JAR: JAR,
@@ -475,6 +511,7 @@ function run(args, opts = {}) {
     FAKE_LOG: fakeLog,
     FAKE_STATE: fakeState,
     FAKE_BUILD_ID: BUILD_ID,
+    FAKE_UPDATE_GROUP: UPDATE_GROUP,
     FAKE_URL: URL_AAB,
     FAKE_ARTIFACT: join(dir, "artifact.bin"),
     FAKE_MANIFEST: join(dir, "manifest-CLEAN.xml"),
@@ -2355,4 +2392,151 @@ test("the unmutated tool passes every mutant's check", () => {
       `"${m.rule}" check fails on the real tool: ${r.status} ${r.stderr}`,
     );
   }
+});
+
+// --- EAS Update and call lists (deploy split w3, ACA-2928) ---------------------------------------------------------
+
+const isoAgo = (seconds) =>
+  new Date(Date.now() - seconds * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
+// The owner's approval marker for a production EAS Update of SHA, and the approver list, in this run's folders.
+const approved =
+  ({ fields = {}, approvers = "# PRODUCTION_APPROVERS\nowner-login\n" } = {}) =>
+  ({ base }) => {
+    mkdirSync(join(base, "approvals"), { recursive: true });
+    const all = {
+      environment: "production",
+      target: "eas-update",
+      sha: SHA,
+      issue: "5151",
+      approver: "Owner-Login",
+      approved_at: isoAgo(300),
+      ...fields,
+    };
+    writeFileSync(
+      join(base, "approvals", `${SHA}.eas-update`),
+      `${Object.entries(all)
+        .map(([k, v]) => `${k}=${v}`)
+        .join("\n")}\n`,
+    );
+    writeFileSync(join(base, "approvers"), approvers);
+  };
+const callList = (r, env, version = "1.1.0") =>
+  join(r.base, "deploy", "client-calls", env, "mobile", version, `${SHA}.json`);
+const UPDATE_ARGV = (channel, env) =>
+  `update --channel ${channel} --environment ${env} --platform android --message academorix-mobile-build ${SHA.slice(0, 10)} --non-interactive --json`;
+
+test("staging EAS Update with a passing gate: published to the staging channel, no approval needed, call list recorded", () => {
+  const r = run([SHA, "android", "staging", "--update"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(leaks(r), []);
+  assert.match(calls(r, "api-gate")[0], new RegExp(`\tlive --env staging --release ${SHA} `));
+  assert.deepEqual(
+    calls(r, "eas").map((l) => l.split("\t")[3]),
+    [UPDATE_ARGV("staging", "preview")],
+  );
+  assert.equal(calls(r, "curl").length, 0, "an update downloads nothing");
+  assert.match(
+    r.log,
+    new RegExp(
+      `UPDATE published sha=${SHA} platform=android profile=staging channel=staging group=${UPDATE_GROUP} version=1.1.0`,
+    ),
+  );
+  const list = JSON.parse(readFileSync(callList(r, "staging-gcp"), "utf8"));
+  assert.deepEqual([list.client, list.version, list.sha], ["mobile", "1.1.0", SHA]);
+  assert.match(r.log, /CLIENT CALLS recorded .* env=staging-gcp version=1\.1\.0/);
+  assert.deepEqual(sentinelHits(r), []);
+  assert.deepEqual(readdirSync(r.work), [".academorix-mobile-build.lock"]);
+  // The gate refuses: nothing published.
+  const refused = run([SHA, "android", "staging", "--update"], { env: { FAKE_GATE_RC: "1" } });
+  assert.equal(refused.status, 5, refused.stderr);
+  assert.equal(calls(refused, "eas").length, 0);
+});
+
+test("production EAS Update without the owner's approval marker: refused (exit 6), nothing exported, no token read", () => {
+  for (const prepare of [
+    undefined,
+    approved({ fields: { target: "edge-maintenance" } }),
+    approved({ fields: { sha: "0".repeat(40) } }),
+    approved({ fields: { approved_at: isoAgo(7 * 3600) } }),
+    approved({ approvers: "someone-else\n" }),
+  ]) {
+    const r = run([SHA, "android", "production", "--update"], { prepare });
+    assert.equal(r.status, 6, r.stderr);
+    assert.match(
+      r.stderr,
+      /refused: (a production EAS Update is a production deploy and needs the owner's GitHub Environment approval marker|approval marker)/,
+    );
+    assert.equal(calls(r, "api-gate").length, 1, "the gate ran first");
+    for (const tool of ["pnpm", "infisical-login", "infisical-secrets", "eas", "api-calls"])
+      assert.equal(calls(r, tool).length, 0, `${tool} ran after a refusal`);
+    assert.ok(!existsSync(join(r.work, `${SHA}-android-production`)), "nothing exported");
+  }
+  // A refused gate never uses the approval.
+  const gated = run([SHA, "android", "production", "--update"], {
+    prepare: approved(),
+    env: { FAKE_GATE_RC: "1" },
+  });
+  assert.equal(gated.status, 5);
+  assert.doesNotMatch(gated.log, /APPROVAL consumed/);
+});
+
+test("production EAS Update with a valid approval: published to production, the approval used once, call list recorded", () => {
+  let logText = "";
+  const r = run([SHA, "android", "production", "--update"], { prepare: approved() });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(leaks(r), []);
+  assert.deepEqual(
+    calls(r, "eas").map((l) => l.split("\t")[3]),
+    [UPDATE_ARGV("production", "production")],
+  );
+  assert.match(
+    r.log,
+    new RegExp(`EAS-UPDATE APPROVAL consumed issue=#5151 approver=Owner-Login .* sha=${SHA}`),
+  );
+  assert.ok(existsSync(callList(r, "production-gcp")));
+  logText = r.log;
+  // The same /approve again (its use is in the tool's log, or in the deploy tool's): refused.
+  for (const where of ["mobile", "deploy"]) {
+    const again = run([SHA, "android", "production", "--update"], {
+      prepare: (p) => {
+        approved()(p);
+        if (where === "mobile")
+          writeFileSync(join(p.state, "logs", "mobile-build", "mobile-build.log"), logText);
+        else
+          writeFileSync(
+            join(p.base, "deploy", "staging.log"),
+            "2026-11-30T21:00:00Z academorix-deploy FRONTENDS-ONLY APPROVAL consumed issue=#5151 approver=x\n",
+          );
+      },
+    });
+    assert.equal(again.status, 6, again.stderr);
+    assert.match(again.stderr, /approval issue #5151 was already used; one \/approve deploys once/);
+    assert.equal(calls(again, "eas").length, 0);
+  }
+});
+
+test("--update: only the release profiles, never with --check or version expectations; a store build records its call list", () => {
+  for (const args of [
+    [SHA, "android", "preview", "--update"],
+    [SHA, "android", "staging", "--update", "--check"],
+    [SHA, "android", "staging", "--update", "--min-version-code", "4"],
+  ]) {
+    const r = run(args);
+    assert.equal(r.status, 2, `${args.join(" ")}: ${r.stderr}`);
+    assert.equal(networkCalls(r), 0);
+  }
+  const build = run([SHA, "android", "production"]);
+  assert.equal(build.status, 0, build.stderr);
+  assert.ok(existsSync(callList(build, "production-gcp")), build.log);
+  assert.match(
+    calls(build, "api-calls")[0],
+    new RegExp(
+      `calls --client \\S+ --inventory \\S+ --name mobile --version 1\\.1\\.0 --sha ${SHA}$`,
+    ),
+  );
+  // A call list that cannot be made is a warning, not a failed release.
+  const warn = run([SHA, "android", "production"], { env: { FAKE_CALLS_RC: "2" } });
+  assert.equal(warn.status, 0, warn.stderr);
+  assert.match(warn.stderr, /WARNING: the call list of mobile 1\.1\.0 at \S+ was not recorded/);
+  assert.match(warn.log, /CLIENT CALLS WARNING/);
 });

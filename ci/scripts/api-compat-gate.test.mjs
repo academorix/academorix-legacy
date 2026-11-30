@@ -10,8 +10,14 @@
 //   - `live` reads the serving revision from GET /health only, never fetches with --fetch no, and fails closed when
 //     the API cannot be reached.
 // And, once, the real generated client against the real inventory of this commit: compatible with itself.
+// The other direction (w3, owner "sort all cases", CTO ~20:55Z 30 Nov 2026): a BACKEND against every deployed client:
+//   - `calls` writes a client's call list (each call with the shape it was built against);
+//   - a backend removing an endpoint a deployed client calls is refused, naming both the client and the call;
+//   - a backend changing a response shape a SUPPORTED mobile version uses is refused (version named);
+//   - a version below forceUpdateBelow is not checked; an unknown policy checks every recorded version;
+//   - an additive backend is allowed; an unreadable call list refuses (fail closed, exit 2).
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
@@ -21,7 +27,12 @@ import {
   CLIENT_PATH,
   GateInputError,
   INVENTORY_PATH,
+  backendGate,
+  compareVersions,
   contractCalls,
+  makeCallList,
+  mobileCallLists,
+  supportFloor,
   gate,
   indexInventory,
   liveRevision,
@@ -516,3 +527,268 @@ test(
     assert.ok(r.calls > 100, `${r.calls} calls`);
   },
 );
+
+// --- the other direction: a backend against every deployed client (w3) -----------------------------------------------
+
+const SHA_A = "a".repeat(40);
+const SHA_B = "b".repeat(40);
+const listOf = (inv = base(), name = "web", version = null, sha = SHA_A) =>
+  makeCallList({ clientText: CALLS, inventory: inv, client: name, version, sha });
+
+test("calls: a client's call list holds every call with the shape it was built against; bad input refuses", async () => {
+  const l = listOf();
+  assert.equal(l.format, 1);
+  assert.equal(l.client, "web");
+  assert.deepEqual(
+    l.calls.map((c) => `${c.service}.${c.endpoint}`),
+    [
+      "people.getAthlete",
+      "people.listAthletes",
+      "people.updateAthlete",
+      "video-analysis.listClips",
+    ],
+  );
+  assert.deepEqual(l.calls[0].response, athleteResponse());
+  const f = files();
+  let r = await cli([
+    "calls",
+    "--client",
+    f.client,
+    "--inventory",
+    f.release,
+    "--name",
+    "mobile",
+    "--version",
+    "1.2.0",
+    "--sha",
+    SHA_B,
+  ]);
+  assert.equal(r.rc, 0, r.err.join("\n"));
+  const out = JSON.parse(r.out[0]);
+  assert.equal(out.version, "1.2.0");
+  assert.equal(out.sha, SHA_B);
+  assert.equal(out.calls.length, 4);
+  for (const bad of [
+    ["--name", "Web!"],
+    ["--name", "web", "--version", "one"],
+    ["--name", "web", "--sha", "abc"],
+  ]) {
+    r = await cli(["calls", "--client", f.client, "--inventory", f.release, ...bad]);
+    assert.equal(r.rc, 2, bad.join(" "));
+  }
+  const thin = base();
+  thin.endpoints = thin.endpoints.filter((e) => e.endpoint !== "listClips");
+  assert.throws(
+    () => listOf(thin),
+    GateInputError,
+    "a client calling what its own inventory lacks",
+  );
+});
+
+test("backend removing an endpoint a deployed client calls: refused, naming the client and the call", () => {
+  const backend = base();
+  backend.endpoints = backend.endpoints.filter((e) => e.endpoint !== "listClips");
+  const web = listOf();
+  const r = backendGate({
+    backendInventory: backend,
+    clients: [{ label: "web (aaaaaaaaaa)", calls: web.calls }],
+  });
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.problems, [
+    {
+      client: "web (aaaaaaaaaa)",
+      route: "GET /video/clips",
+      name: "video_analysis.listClips",
+      what: ["missing: the deployed API has no GET /video/clips"],
+    },
+  ]);
+});
+
+test("an additive backend is allowed: new endpoints, new optional request fields, new response fields", () => {
+  const backend = base();
+  backend.endpoints.push(ep("people", "archiveAthlete", "POST", "/people/athletes/:id/archive"));
+  find(backend, "people.listAthletes").fields.push(field("cursor", "query", false));
+  find(backend, "people.getAthlete").response.properties.photo = STR;
+  const r = backendGate({
+    backendInventory: backend,
+    clients: [{ label: "web", calls: listOf().calls }],
+  });
+  assert.equal(r.ok, true, JSON.stringify(r.problems));
+  assert.equal(r.calls, 4);
+});
+
+test("backend changing a response shape a supported mobile version uses: refused, naming the version; old versions are not checked", async () => {
+  const dir = join(tmp, "mobile");
+  rmSync(dir, { recursive: true, force: true });
+  for (const [version, sha] of [
+    ["1.0.0", SHA_A],
+    ["1.2.0", SHA_B],
+  ]) {
+    mkdirSync(join(dir, version), { recursive: true });
+    writeFileSync(
+      join(dir, version, `${sha}.json`),
+      JSON.stringify(listOf(base(), "mobile", version, sha)),
+    );
+  }
+  const backend = base();
+  find(backend, "people.getAthlete").response.properties.name = NUM;
+  const release = join(tmp, "backend.json");
+  writeFileSync(release, JSON.stringify(backend));
+  // forceUpdateBelow 1.1.0: 1.0.0 must update first, 1.2.0 is supported.
+  let r = await cli([
+    "backend",
+    "--release",
+    release,
+    "--mobile-dir",
+    dir,
+    "--force-update-below",
+    "1.1.0",
+    "--label",
+    "the backend at bbbb",
+  ]);
+  assert.equal(r.rc, 1, r.err.join("\n"));
+  assert.equal(
+    r.out[0],
+    "NOTE: not checked, below forceUpdateBelow 1.1.0 (they must update first): mobile 1.0.0",
+  );
+  assert.match(
+    r.out[1],
+    /^REFUSED: the backend at bbbb removes or changes 1 call\(s\) that deployed clients make/,
+  );
+  assert.ok(
+    r.out.slice(2).every((l) => l.startsWith("  mobile 1.2.0 (bbbbbbbbbb): ")),
+    r.out.join("\n"),
+  );
+  assert.ok(
+    r.out.some((l) =>
+      l.includes(
+        "GET /people/athletes/:id (people.getAthlete): response.name: type number, the app expects string",
+      ),
+    ),
+  );
+  // The policy read from the API (one GET of /config/bootstrap): the floor is the lower of iOS and Android.
+  const seen = [];
+  const fetchImpl = async (url) => {
+    seen.push(url);
+    return new Response(
+      JSON.stringify({
+        releases: [
+          { platform: "ios", forceUpdateBelow: "1.3.0" },
+          { platform: "android", forceUpdateBelow: "1.1.0" },
+          { platform: "web", forceUpdateBelow: "9.0.0" },
+        ],
+      }),
+      { status: 200 },
+    );
+  };
+  r = await cli(
+    [
+      "backend",
+      "--release",
+      release,
+      "--mobile-dir",
+      dir,
+      "--policy-base",
+      "https://api.example.test",
+    ],
+    { fetchImpl },
+  );
+  assert.equal(r.rc, 1);
+  assert.deepEqual(seen, ["https://api.example.test/config/bootstrap?platform=ios&version=0.0.0"]);
+  assert.match(r.out[0], /below forceUpdateBelow 1\.1\.0 .*mobile 1\.0\.0$/);
+  // An unreadable policy checks every recorded version (never fewer).
+  r = await cli(
+    [
+      "backend",
+      "--release",
+      release,
+      "--mobile-dir",
+      dir,
+      "--policy-base",
+      "https://api.example.test",
+    ],
+    {
+      fetchImpl: async () => {
+        throw new Error("connect ECONNREFUSED");
+      },
+    },
+  );
+  assert.equal(r.rc, 1);
+  assert.match(
+    r.out[0],
+    /^NOTE: the supported mobile versions are unknown .*every recorded version is checked$/,
+  );
+  assert.ok(r.out.some((l) => l.startsWith("  mobile 1.0.0 (aaaaaaaaaa): ")));
+  assert.ok(r.out.some((l) => l.startsWith("  mobile 1.2.0 (bbbbbbbbbb): ")));
+  // The same backend without the change: allowed.
+  writeFileSync(release, JSON.stringify(base()));
+  r = await cli([
+    "backend",
+    "--release",
+    release,
+    "--mobile-dir",
+    dir,
+    "--force-update-below",
+    "0.0.0",
+  ]);
+  assert.equal(r.rc, 0, r.out.join("\n"));
+  assert.match(
+    r.out[0],
+    /^OK: the backend serves every call of the 2 deployed client\(s\) unchanged/,
+  );
+});
+
+test("backend: web call lists by --calls; nothing recorded is OK; unreadable input refuses (exit 2)", async () => {
+  const release = join(tmp, "backend2.json");
+  writeFileSync(release, JSON.stringify(base()));
+  const web = join(tmp, "web.json");
+  writeFileSync(web, JSON.stringify(listOf()));
+  let r = await cli(["backend", "--release", release, "--calls", web, "--calls", web]);
+  assert.equal(r.rc, 0, r.err.join("\n"));
+  assert.match(r.out[0], /2 deployed client\(s\)/);
+  r = await cli(["backend", "--release", release, "--mobile-dir", join(tmp, "no-such-dir")]);
+  assert.equal(r.rc, 0);
+  assert.match(r.out[0], /^OK: no deployed client is recorded/);
+  writeFileSync(join(tmp, "bad.json"), JSON.stringify({ format: 9, client: "web", calls: [] }));
+  for (const argv of [
+    ["backend", "--release", release, "--calls", join(tmp, "bad.json")],
+    ["backend", "--release", release, "--calls", join(tmp, "missing.json")],
+    ["backend", "--release", join(tmp, "missing.json")],
+    ["backend", "--calls", web],
+    [
+      "backend",
+      "--release",
+      release,
+      "--force-update-below",
+      "1.0.0",
+      "--policy-base",
+      "https://x.test",
+    ],
+  ]) {
+    r = await cli(argv);
+    assert.equal(r.rc, 2, argv.join(" "));
+  }
+  const dir = join(tmp, "mobile-bad");
+  mkdirSync(join(dir, "latest"), { recursive: true });
+  r = await cli([
+    "backend",
+    "--release",
+    release,
+    "--mobile-dir",
+    dir,
+    "--force-update-below",
+    "0",
+  ]);
+  assert.equal(r.rc, 2);
+  assert.throws(() => mobileCallLists(dir, null), GateInputError);
+});
+
+test("versions compare numerically; the support floor needs both mobile platforms", async () => {
+  assert.ok(compareVersions("1.10.0", "1.9.9") > 0);
+  assert.equal(compareVersions("1.2", "1.2.0"), 0);
+  assert.throws(() => compareVersions("v1", "1"), GateInputError);
+  const one = async () =>
+    new Response(JSON.stringify({ releases: [{ platform: "ios", forceUpdateBelow: "1.0.0" }] }));
+  await assert.rejects(supportFloor("https://api.example.test", one), GateInputError);
+  await assert.rejects(supportFloor("http://api.example.test", one), GateInputError);
+});

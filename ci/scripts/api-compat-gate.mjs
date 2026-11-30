@@ -34,13 +34,33 @@
  * revision it names, one `git fetch --depth=1 origin <revision>` (`--fetch no`: never, a missing revision refuses;
  * box 1 runs it so against the shared hub, which no tool writes); it never writes anything else.
  *
+ * The other direction (deploy split w3, owner "sort all cases", CTO ~20:55Z 30 Nov 2026, FIG-88): may a BACKEND go out
+ * while the clients already deployed keep calling the API they were built against?
+ *
+ *   node ci/scripts/api-compat-gate.mjs calls --client <academorix-client.ts> --inventory <inventory.json>
+ *        --name <web|mobile> [--version <x.y.z>] [--sha <sha>]
+ *   node ci/scripts/api-compat-gate.mjs backend --release <inventory.json> [--calls <call list>]...
+ *        [--mobile-dir <dir>] [--force-update-below <x.y.z> | --policy-base <https origin>] [--label <text>]
+ *
+ * `calls` prints a client's CALL LIST: every endpoint the client at one commit calls, each with the shape it was built
+ * against (its entries of that commit's inventory), as JSON `{ format, client, version, sha, calls }`. The box deploy
+ * tool stores one for each front-end deploy, academorix-mobile-build one for each store build or EAS Update of a
+ * release profile. `backend` compares every stored call list given (`--calls`, the web front ends deployed now; the
+ * mobile versions under `--mobile-dir`, `<version>/<sha>.json`, only the SUPPORTED ones: versions at or above the
+ * lowest `forceUpdateBelow` of iOS and Android) with the candidate backend's inventory, by the same rules as above.
+ * A backend that removes or changes something a deployed client calls is refused, naming the client (and version) and
+ * the call. The supported-version floor comes from `--force-update-below`, or ONE GET of
+ * `<policy-base>/config/bootstrap?platform=ios&version=0.0.0` (public, no credential, its `releases`); when that cannot
+ * be read every recorded mobile version is checked (the strict answer), never fewer.
+ *
  * Installed on box 1 as /usr/local/lib/academorix-deploy/api-compat-gate.mjs, a fixed copy next to the deploy tool
  * (never the release's own): tools/box/academorix-deploy and tools/box/academorix-mobile-build call it there.
  * No dependency, no secret.
  */
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** The API origin of each environment `live` may ask (an https origin; --base overrides it). */
@@ -356,6 +376,217 @@ export function report(result, label) {
   ];
 }
 
+/** The format number of a stored call list (`calls`). */
+export const CALLS_FORMAT = 1;
+const CLIENT_NAME = /^[a-z][a-z0-9-]{0,31}$/;
+/** An app version as a release policy writes it (`1`, `1.2`, `1.2.3`). */
+const VERSION = /^[0-9]{1,6}(\.[0-9]{1,6}){0,2}$/;
+
+/**
+ * Compare two app versions numerically, missing parts read as 0 (`1.2` = `1.2.0`).
+ * @param {string} a @param {string} b
+ * @returns {number} negative, 0 or positive
+ * @throws {GateInputError} when either is not a version
+ */
+export function compareVersions(a, b) {
+  for (const v of [a, b])
+    if (typeof v !== "string" || !VERSION.test(v))
+      throw new GateInputError(`${String(v).slice(0, 40)} is not an app version`);
+  const pa = a.split(".").map(Number);
+  const pb = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d) return d;
+  }
+  return 0;
+}
+
+/**
+ * A client's call list: every endpoint the generated client at one commit calls, each with the shape it was built
+ * against (its entry in the same commit's inventory), sorted by `service.endpoint`.
+ * @param {{ clientText: string, inventory: unknown, client: string, version?: string|null, sha?: string|null }} p
+ * @returns {{ format: number, client: string, version: string|null, sha: string|null, calls: object[] }}
+ * @throws {GateInputError} for an unreadable input, a bad name, version or sha, or a call the inventory lacks
+ */
+export function makeCallList({ clientText, inventory, client, version = null, sha = null }) {
+  if (typeof client !== "string" || !CLIENT_NAME.test(client))
+    throw new GateInputError(`--name ${String(client).slice(0, 40)} is not a client name`);
+  if (version !== null && !VERSION.test(version))
+    throw new GateInputError(`--version ${String(version).slice(0, 40)} is not an app version`);
+  if (sha !== null && !FULL_SHA.test(sha))
+    throw new GateInputError(`--sha ${String(sha).slice(0, 40)} is not a full 40-hex sha`);
+  const names = [...new Set(contractCalls(clientText).flatMap((c) => c.encore))].sort();
+  const idx = indexInventory(inventory);
+  const calls = names.map((name) => {
+    const e = idx.byKey.get(name);
+    if (!e)
+      throw new GateInputError(
+        `the client calls ${name}, which its own inventory lacks (regenerate: the release is inconsistent)`,
+      );
+    return e;
+  });
+  return { format: CALLS_FORMAT, client, version, sha, calls };
+}
+
+/**
+ * Check a stored call list.
+ * @param {unknown} v a parsed call list @param {string} what where it came from (for the message)
+ * @returns {{ format: number, client: string, version: string|null, sha: string|null, calls: object[] }}
+ * @throws {GateInputError} when it is not one
+ */
+export function readCallList(v, what) {
+  if (
+    !v ||
+    typeof v !== "object" ||
+    v.format !== CALLS_FORMAT ||
+    typeof v.client !== "string" ||
+    !CLIENT_NAME.test(v.client) ||
+    !(v.version === null || (typeof v.version === "string" && VERSION.test(v.version))) ||
+    !(v.sha === null || (typeof v.sha === "string" && FULL_SHA.test(v.sha))) ||
+    !Array.isArray(v.calls)
+  )
+    throw new GateInputError(`${what} is not a call list (format ${CALLS_FORMAT})`);
+  if (v.calls.length) indexInventory({ endpoints: v.calls });
+  return v;
+}
+
+/** How a call list is named in a verdict: `web (1a2b3c4d5e)`, `mobile 1.2.0 (1a2b3c4d5e)`. */
+export const clientLabel = (list) =>
+  `${list.client}${list.version ? ` ${list.version}` : ""}${list.sha ? ` (${list.sha.slice(0, 10)})` : ""}`;
+
+/**
+ * The backend gate (w3, the other direction): every call of every deployed client, compared with the candidate
+ * backend's inventory. Pure additions pass; anything a client calls that is missing or changed refuses.
+ * @param {{ backendInventory: unknown, clients: { label: string, calls: object[] }[] }} p
+ * @returns {{ ok: boolean, clients: number, calls: number, deployed: number,
+ *   problems: { client: string, route: string, name: string, what: string[] }[] }}
+ */
+export function backendGate({ backendInventory, clients }) {
+  const backend = indexInventory(backendInventory);
+  const problems = [];
+  let calls = 0;
+  for (const c of clients) {
+    for (const want of c.calls) {
+      calls += 1;
+      const what = compareCall(want, backend);
+      if (what.length)
+        problems.push({
+          client: c.label,
+          route: `${want.methods.join("|")} ${want.path}`,
+          name: keyOf(want.service, want.endpoint),
+          what,
+        });
+    }
+  }
+  return {
+    ok: problems.length === 0,
+    clients: clients.length,
+    calls,
+    deployed: backend.total,
+    problems,
+  };
+}
+
+/**
+ * The backend gate's verdict as printed lines.
+ * @param {ReturnType<typeof backendGate>} result @param {string} label the backend compared
+ * @returns {string[]}
+ */
+export function backendReport(result, label) {
+  if (!result.clients)
+    return [`OK: no deployed client is recorded, so ${label} breaks none (nothing to compare)`];
+  if (result.ok)
+    return [
+      `OK: ${label} serves every call of the ${result.clients} deployed client(s) unchanged (${result.calls} calls, ${result.deployed} endpoints)`,
+    ];
+  return [
+    `REFUSED: ${label} removes or changes ${result.problems.length} call(s) that deployed clients make (of ${result.calls} calls, ${result.clients} client(s))`,
+    ...result.problems.map((p) => `  ${p.client}: ${p.route} (${p.name}): ${p.what.join("; ")}`),
+  ];
+}
+
+/**
+ * The lowest `forceUpdateBelow` of iOS and Android: a mobile version at or above it is still SUPPORTED (it may run).
+ * ONE GET of <base>/config/bootstrap?platform=ios&version=0.0.0 (public, no credential, no redirect); its `releases`
+ * carries every platform's policy.
+ * @param {string} base an https origin @param {typeof fetch} [fetchImpl]
+ * @returns {Promise<string>} the floor version
+ * @throws {GateInputError} when it cannot be read
+ */
+export async function supportFloor(base, fetchImpl = globalThis.fetch) {
+  let u;
+  try {
+    u = new URL(base);
+  } catch {
+    throw new GateInputError(`--policy-base ${base} is not a URL`);
+  }
+  if (
+    u.protocol !== "https:" ||
+    u.pathname !== "/" ||
+    u.search ||
+    u.hash ||
+    u.username ||
+    u.password
+  )
+    throw new GateInputError(`--policy-base ${base} must be an https origin`);
+  const url = `${u.origin}/config/bootstrap?platform=ios&version=0.0.0`;
+  let res;
+  try {
+    res = await fetchImpl(url, {
+      method: "GET",
+      redirect: "error",
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch (e) {
+    throw new GateInputError(`cannot reach ${url} (${e instanceof Error ? e.message : String(e)})`);
+  }
+  if (!res.ok) throw new GateInputError(`${url} answered HTTP ${res.status}`);
+  let body;
+  try {
+    body = await res.json();
+  } catch {
+    throw new GateInputError(`${url} did not answer JSON`);
+  }
+  const floors = (Array.isArray(body?.releases) ? body.releases : [])
+    .filter((r) => r && (r.platform === "ios" || r.platform === "android"))
+    .map((r) => r.forceUpdateBelow);
+  if (floors.length !== 2 || !floors.every((f) => typeof f === "string" && VERSION.test(f)))
+    throw new GateInputError(`${url} names no forceUpdateBelow for both ios and android`);
+  return floors.reduce((lo, f) => (compareVersions(f, lo) < 0 ? f : lo));
+}
+
+/**
+ * The mobile call lists recorded under `dir` (`<version>/<sha>.json`) for the SUPPORTED versions.
+ * @param {string} dir @param {string|null} floor the support floor (null: unknown, every version counts)
+ * @returns {{ lists: object[], skipped: string[] }} the lists, and the versions below the floor
+ * @throws {GateInputError} for anything in `dir` that is not a version folder of call lists
+ */
+export function mobileCallLists(dir, floor) {
+  const lists = [];
+  const skipped = [];
+  if (!existsSync(dir)) return { lists, skipped };
+  for (const version of readdirSync(dir).sort()) {
+    const vdir = join(dir, version);
+    if (!VERSION.test(version) || !statSync(vdir).isDirectory())
+      throw new GateInputError(`${vdir} is not a mobile version folder`);
+    if (floor !== null && compareVersions(version, floor) < 0) {
+      skipped.push(version);
+      continue;
+    }
+    for (const f of readdirSync(vdir).sort()) {
+      if (!/^[0-9a-f]{40}\.json$/.test(f))
+        throw new GateInputError(`${join(vdir, f)} is not a call list (<sha>.json)`);
+      const list = readCallList(readJson(join(vdir, f), "the mobile call list"), join(vdir, f));
+      if (list.client !== "mobile" || list.version !== version || list.sha !== f.slice(0, 40))
+        throw new GateInputError(
+          `${join(vdir, f)} does not hold mobile ${version} at ${f.slice(0, 40)}`,
+        );
+      lists.push(list);
+    }
+  }
+  return { lists, skipped };
+}
+
 function readJson(path, what) {
   let text;
   try {
@@ -465,7 +696,27 @@ const USAGE =
   "usage: api-compat-gate.mjs check --client <file> --client-inventory <file> --deployed <file> [--label <text>]\n" +
   "       api-compat-gate.mjs inventory <file>\n" +
   "       api-compat-gate.mjs live --env <staging|production> --release <sha> [--base <https origin>] [--git-dir <dir>]\n" +
-  "                                [--fetch <yes|no>]";
+  "                                [--fetch <yes|no>]\n" +
+  "       api-compat-gate.mjs calls --client <file> --inventory <file> --name <web|mobile> [--version <x.y.z>] [--sha <sha>]\n" +
+  "       api-compat-gate.mjs backend --release <file> [--calls <file>]... [--mobile-dir <dir>]\n" +
+  "                                [--force-update-below <x.y.z> | --policy-base <https origin>] [--label <text>]";
+
+/** `backend`'s flags: like flags(), but --calls may repeat. */
+function backendFlags(argv) {
+  const o = { calls: [] };
+  const once = ["release", "mobile-dir", "force-update-below", "policy-base", "label"];
+  for (let i = 0; i < argv.length; i += 2) {
+    const k = argv[i]?.startsWith("--") ? argv[i].slice(2) : "";
+    const v = argv[i + 1];
+    if (v === undefined) throw new GateInputError(USAGE);
+    if (k === "calls") o.calls.push(v);
+    else if (once.includes(k) && !(k in o)) o[k] = v;
+    else throw new GateInputError(USAGE);
+  }
+  if (!o.release || ("force-update-below" in o && "policy-base" in o))
+    throw new GateInputError(USAGE);
+  return o;
+}
 
 function flags(argv, allowed) {
   const o = {};
@@ -516,6 +767,57 @@ export async function main(argv, io = {}) {
         deployedInventory: readJson(o.deployed, "the deployed inventory"),
       });
       for (const l of report(result, o.label ?? "the front end")) out(l);
+      return result.ok ? 0 : 1;
+    }
+    if (cmd === "calls") {
+      const o = flags(rest, ["client", "inventory", "name", "version", "sha"]);
+      if (!o.client || !o.inventory || !o.name) throw new GateInputError(USAGE);
+      const list = makeCallList({
+        clientText: readText(o.client, "the generated client"),
+        inventory: readJson(o.inventory, "the inventory"),
+        client: o.name,
+        version: o.version ?? null,
+        sha: o.sha ?? null,
+      });
+      out(JSON.stringify(list));
+      return 0;
+    }
+    if (cmd === "backend") {
+      const o = backendFlags(rest);
+      const backendInventory = readJson(o.release, "the backend's inventory");
+      const clients = o.calls.map((f) => {
+        const list = readCallList(readJson(f, "the call list"), f);
+        return { label: clientLabel(list), calls: list.calls };
+      });
+      // The policy is read only when a mobile version is recorded at all.
+      if (
+        o["mobile-dir"] !== undefined &&
+        existsSync(o["mobile-dir"]) &&
+        readdirSync(o["mobile-dir"]).length
+      ) {
+        let floor = null;
+        if (o["force-update-below"] !== undefined) {
+          compareVersions(o["force-update-below"], "0");
+          floor = o["force-update-below"];
+        } else if (o["policy-base"] !== undefined) {
+          try {
+            floor = await supportFloor(o["policy-base"], io.fetchImpl);
+          } catch (e) {
+            if (!(e instanceof GateInputError)) throw e;
+            out(
+              `NOTE: the supported mobile versions are unknown (${e.message}): every recorded version is checked`,
+            );
+          }
+        }
+        const { lists, skipped } = mobileCallLists(o["mobile-dir"], floor);
+        if (skipped.length)
+          out(
+            `NOTE: not checked, below forceUpdateBelow ${floor} (they must update first): mobile ${skipped.join(", ")}`,
+          );
+        for (const list of lists) clients.push({ label: clientLabel(list), calls: list.calls });
+      }
+      const result = backendGate({ backendInventory, clients });
+      for (const l of backendReport(result, o.label ?? "the backend")) out(l);
       return result.ok ? 0 : 1;
     }
     if (cmd === "live") {

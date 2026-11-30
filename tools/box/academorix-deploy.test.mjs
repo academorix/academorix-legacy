@@ -17,6 +17,13 @@
 //   - store-api-inventory stores only the deployed backend's inventory;
 //   - production edge-maintenance (the edge Worker alone) is unchanged from w1: the owner's GitHub Environment approval
 //     marker, valid, fresh and used once; every other production front-end target stays locked to its backend version.
+// w3 (owner "sort all cases", CTO ~20:55Z 30 Nov 2026): the gate in the other direction, before every BACKEND roll
+// (run here with --dry-run: every gate, no rollout, no login):
+//   - a backend removing an endpoint a deployed web front end calls is refused, naming the client and the call;
+//   - a backend changing a response shape a recorded mobile version uses is refused, naming the version;
+//   - an additive backend is allowed;
+//   - a rollback across a migration applied since is refused (fix forward); production only warns until its switch;
+//   - a front-end deploy that ships apps stores its web call list.
 // The real gate (ci/scripts/api-compat-gate.mjs) is installed in the library folder, as on box 1.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -35,6 +42,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
+
+import { makeCallList } from "../../ci/scripts/api-compat-gate.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const TOOL_SRC = join(here, "academorix-deploy");
@@ -85,6 +94,8 @@ const API_V1 = api([GET_ATHLETE, LIST]);
 const API_NEW_ENDPOINT = api([GET_ATHLETE, LIST, ARCHIVE]);
 // v1 with getAthlete's response changed: name is a number in the front end's view.
 const API_NEW_SHAPE = api([ep("getAthlete", "GET", "/people/athlete", athlete(NUM)), LIST]);
+// v1 without listAthletes (a backend that removes an endpoint the clients call).
+const API_DROP_LIST = api([GET_ATHLETE]);
 
 let tmp;
 let tool;
@@ -160,6 +171,16 @@ before(() => {
   sha.side = commit("side");
   git(repo, "checkout", "--quiet", "-b", "noregion", sha.base);
   sha.noregion = commit("noregion", "us-central1");
+  // w3: `migrated` adds a migration on top of one; `droplist` removes listAthletes.
+  git(repo, "checkout", "--quiet", "-b", "migrated", sha.one);
+  mkdirSync(join(repo, "services/people/migrations"), { recursive: true });
+  writeFileSync(
+    join(repo, "services/people/migrations/2_archive.up.sql"),
+    "ALTER TABLE x ADD y int;\n",
+  );
+  sha.migrated = commit("migrated");
+  git(repo, "checkout", "--quiet", "-b", "droplist", sha.one);
+  sha.droplist = commit("droplist", "me-central1", API_DROP_LIST);
   git(tmp, "init", "--quiet", "--bare", paths.hub);
   for (const [ref, at] of [
     ["launch/staging-fe-test", sha.one],
@@ -171,6 +192,8 @@ before(() => {
     ["launch/staging-shape", sha.shape],
     ["launch/side-test", sha.side],
     ["launch/prod-noregion", sha.noregion],
+    ["launch/staging-droplist", sha.droplist],
+    ["migrated", sha.migrated], // not a launch branch: a backend that was rolled, then its branch moved on
   ])
     git(repo, "push", "--quiet", paths.hub, `${at}:refs/heads/${ref}`);
 
@@ -189,9 +212,17 @@ before(() => {
   assert.match(src, block, "the tool keeps its box constants block");
   const rewritten = src.replace(
     block,
-    [`H=${paths.hub}`, `STATE=${paths.state}`, `LIB=${paths.lib}`, `ETC=${paths.etc}`, ""].join(
-      "\n",
-    ),
+    [
+      `H=${paths.hub}`,
+      `STATE=${paths.state}`,
+      `LIB=${paths.lib}`,
+      `ETC=${paths.etc}`,
+      // No network in a test: the policy read (GET /config/bootstrap) is refused at once, so every recorded mobile
+      // version is checked (the strict answer).
+      "API_STAGING=https://127.0.0.1:1",
+      "API_PRODUCTION=https://127.0.0.1:1",
+      "",
+    ].join("\n"),
   );
   assert.notEqual(rewritten, src);
   // Every box path the tool uses comes from the block: no code line names one of its own.
@@ -969,5 +1000,235 @@ test("a frontends mode without a target still never falls through to a backend r
   refused(
     run("frontends-staging-launch", sha.one, ""),
     /needs a target \(.*frontends-only\|edge-maintenance\)/,
+  );
+});
+
+// --- w3: the backend gates (a backend against every deployed client; rollbacks) ------------------------------------
+
+const CALLS_DIR = () => join(paths.state, "deploy", "client-calls");
+// Web front ends deployed by the frontends wrapper, as its lines in the deploy log say: [sha, step, rc] runs, in order.
+function webDeployed(fe, ...runs) {
+  const lines = runs.flatMap(([s, step, rc]) => [
+    `${T} frontends[${fe}] plan ${s} target=all secrets=infisical (fixture)`,
+    `${T} frontends[${fe}] ${step} rc=${rc}`,
+  ]);
+  writeFileSync(LOG(), `${readFileSync(LOG(), "utf8")}${lines.join("\n")}\n`);
+}
+// A mobile version's call list as academorix-mobile-build records it: the client and inventory at sha `at`.
+function mobileRecorded(env, version, at) {
+  const d = join(CALLS_DIR(), env, "mobile", version);
+  mkdirSync(d, { recursive: true });
+  const list = makeCallList({
+    clientText: git(paths.src, "show", `${at}:${CLIENT_FILE}`),
+    inventory: JSON.parse(git(paths.src, "show", `${at}:${INVENTORY_FILE}`)),
+    client: "mobile",
+    version,
+    sha: at,
+  });
+  writeFileSync(join(d, `${at}.json`), JSON.stringify(list));
+}
+function prodBackendGate(on) {
+  rmSync(join(paths.etc, "production-backend-gate"), { force: true });
+  if (on)
+    writeFileSync(join(paths.etc, "production-backend-gate"), "on after staging verified it\n");
+}
+const backendRun = (mode, at) => run(mode, at, null, { dry: true });
+
+test("w3: a backend removing an endpoint a deployed web front end calls is refused, naming the client and the call", () => {
+  rmSync(CALLS_DIR(), { recursive: true, force: true });
+  backends([sha.one, "staging-gcp"]);
+  webDeployed("staging", [sha.one, "all", 0], [sha.one, "sites", 0]);
+  quickcheck(sha.droplist);
+  const r = backendRun("staging-launch", sha.droplist);
+  refused(r, /the backend gate refused .* for staging-gcp \(rc=1; each client and call above\)/);
+  assert.ok(
+    r.lines.includes(
+      `BACKEND GATE   web (${sha.one.slice(0, 10)}): GET /people/athletes (people.listAthletes): missing: the deployed API has no GET /people/athletes`,
+    ),
+    r.lines.join("\n"),
+  );
+  assert.ok(!r.lines.some((l) => l.startsWith("DRY-RUN: would roll out")), "no rollout planned");
+  // The deployed front ends' call list was made from the hub and stored for next time.
+  assert.ok(existsSync(join(CALLS_DIR(), "staging-gcp", "web", `${sha.one}.json`)));
+});
+
+test("w3: a backend changing a response shape a recorded mobile version uses is refused, naming the version", () => {
+  rmSync(CALLS_DIR(), { recursive: true, force: true });
+  backends([sha.one, "staging-gcp"]);
+  mobileRecorded("staging-gcp", "1.2.0", sha.one);
+  quickcheck(sha.shape);
+  const r = backendRun("staging-launch", sha.shape);
+  refused(r, /the backend gate refused/);
+  assert.ok(
+    r.lines.some((l) =>
+      l.startsWith("BACKEND GATE NOTE: the supported mobile versions are unknown"),
+    ),
+    r.lines.join("\n"),
+  );
+  assert.ok(
+    r.lines.includes(
+      `BACKEND GATE   mobile 1.2.0 (${sha.one.slice(0, 10)}): GET /people/athlete (people.getAthlete): response.name: type number, the app expects string`,
+    ),
+    r.lines.join("\n"),
+  );
+});
+
+test("w3: an additive backend is allowed (web and mobile clients kept); the dry run goes on to the rollout plan", () => {
+  rmSync(CALLS_DIR(), { recursive: true, force: true });
+  backends([sha.one, "staging-gcp"]);
+  webDeployed("staging", [sha.one, "all", 0]);
+  mobileRecorded("staging-gcp", "1.2.0", sha.one);
+  quickcheck(sha.newapi);
+  const r = backendRun("staging-launch", sha.newapi);
+  assert.equal(r.rc, 0, r.out);
+  assert.ok(
+    r.lines.includes(
+      `ROLLBACK GUARD OK ${sha.newapi} has every migration of the staging-gcp backend ${sha.one}`,
+    ),
+    r.lines.join("\n"),
+  );
+  assert.ok(
+    r.lines.some((l) =>
+      /^BACKEND GATE OK: the staging-gcp backend at \S+ serves every call of the 2 deployed client\(s\) unchanged/.test(
+        l,
+      ),
+    ),
+    r.lines.join("\n"),
+  );
+  assert.ok(
+    r.lines.includes(
+      `BACKEND GATE OK ${sha.newapi} keeps every call of the clients deployed on staging-gcp`,
+    ),
+  );
+  assert.ok(
+    r.lines.some((l) =>
+      l.startsWith(`DRY-RUN: would roll out ${sha.newapi} to Encore staging-gcp`),
+    ),
+  );
+});
+
+test("w3: the deployed web set is each app step's last rc=0 sha plus any failed run since", () => {
+  rmSync(CALLS_DIR(), { recursive: true, force: true });
+  backends([sha.one, "staging-gcp"]);
+  // sites failed at droplist after succeeding at one: both may be live, so both are checked.
+  webDeployed("staging", [sha.one, "all", 0], [sha.one, "sites", 0], [sha.droplist, "sites", 1]);
+  quickcheck(sha.newapi);
+  let r = backendRun("staging-launch", sha.newapi);
+  assert.equal(r.rc, 0, r.out);
+  assert.ok(
+    r.lines.some((l) => /serves every call of the 2 deployed client\(s\)/.test(l)),
+    r.lines.join("\n"),
+  );
+  // A later rc=0 run of sites replaces both.
+  webDeployed("staging", [sha.newapi, "sites", 0]);
+  r = backendRun("staging-launch", sha.newapi);
+  assert.equal(r.rc, 0, r.out);
+  assert.ok(
+    r.lines.some((l) => /serves every call of the 2 deployed client\(s\)/.test(l)),
+    r.lines.join("\n"),
+  );
+  // Production front ends never count for staging.
+  backends([sha.one, "staging-gcp"]);
+  webDeployed("prod", [sha.one, "all", 0]);
+  r = backendRun("staging-launch", sha.newapi);
+  assert.equal(r.rc, 0, r.out);
+  assert.ok(
+    r.lines.some((l) => l.startsWith("BACKEND GATE OK: no deployed client is recorded")),
+    r.lines.join("\n"),
+  );
+});
+
+test("w3: a rollback across a migration applied since is refused (fix forward); a roll without one passes", () => {
+  rmSync(CALLS_DIR(), { recursive: true, force: true });
+  backends([sha.migrated, "staging-gcp"]);
+  quickcheck(sha.one);
+  const r = backendRun("staging-launch", sha.one);
+  refused(
+    r,
+    new RegExp(
+      `${sha.one} is a rollback from the staging-gcp backend ${sha.migrated} across 1 migration\\(s\\) applied since, which ${sha.one} lacks \\(migrations only go forward: fix forward instead\\): services/people/migrations/2_archive.up.sql`,
+    ),
+  );
+  // A roll to another line that lacks the migration is refused the same way.
+  quickcheck(sha.side);
+  backends([sha.migrated, "staging-gcp"]);
+  refused(
+    backendRun("staging-launch", sha.side),
+    /is a roll to another line from the staging-gcp backend/,
+  );
+  // A deployed backend the hub does not have: cannot be told, refused (fail closed).
+  backends(["f".repeat(40), "staging-gcp"]);
+  refused(
+    backendRun("staging-launch", sha.side),
+    /is not in the hub, so whether .* drops a migration it applied cannot be told \(fail closed\)/,
+  );
+  // Rolling back to a sha that has every applied migration is not refused by the guard.
+  backends([sha.two, "staging-gcp"]);
+  quickcheck(sha.one);
+  const ok = backendRun("staging-launch", sha.one);
+  assert.equal(ok.rc, 0, ok.out);
+  assert.ok(
+    ok.lines.includes(
+      `ROLLBACK GUARD OK ${sha.one} has every migration of the staging-gcp backend ${sha.two}`,
+    ),
+  );
+});
+
+test("w3 production: the backend gates warn while their switch is off and refuse once it is on", () => {
+  rmSync(CALLS_DIR(), { recursive: true, force: true });
+  backends([sha.migrated, "production-gcp"]);
+  quickcheck(sha.two);
+  prodBackendGate(false);
+  let r = backendRun("production-launch", sha.two);
+  assert.equal(r.rc, 0, r.out);
+  assert.ok(
+    r.lines.some((l) =>
+      l.startsWith(
+        `BACKEND GATE WARNING (advisory: production enforcement is off until ${join(paths.etc, "production-backend-gate")} exists; the roll goes on) would refuse: ${sha.two} is a roll to another line from the production-gcp backend ${sha.migrated}`,
+      ),
+    ),
+    r.lines.join("\n"),
+  );
+  assert.ok(
+    r.lines.some((l) =>
+      l.startsWith(`DRY-RUN: would roll out ${sha.two} to Encore production-gcp`),
+    ),
+  );
+  prodBackendGate(true);
+  r = backendRun("production-launch", sha.two);
+  refused(r, /is a roll to another line from the production-gcp backend/);
+  prodBackendGate(false);
+});
+
+test("w3: no installed gate refuses a staging backend roll (fail closed); a front-end deploy stores its web call list", () => {
+  rmSync(CALLS_DIR(), { recursive: true, force: true });
+  backends([sha.one, "staging-gcp"]);
+  quickcheck(sha.newapi);
+  const gate = join(paths.lib, "api-compat-gate.mjs");
+  const saved = readFileSync(gate, "utf8");
+  rmSync(gate);
+  try {
+    refused(
+      backendRun("staging-launch", sha.newapi),
+      /the API gate is not installed .* so the deployed clients cannot be checked \(fail closed\)/,
+    );
+  } finally {
+    writeFileSync(gate, saved);
+  }
+  stored([sha.one, "staging-gcp"]);
+  quickcheck(sha.one);
+  const r = run("frontends-staging-launch", sha.one, "frontends-only");
+  assert.equal(r.rc, 0, r.out);
+  const f = join(CALLS_DIR(), "staging-gcp", "web", `${sha.one}.json`);
+  assert.ok(
+    r.lines.includes(`CLIENT CALLS stored env=staging-gcp client=web sha=${sha.one} file=${f}`),
+    r.lines.join("\n"),
+  );
+  const list = JSON.parse(readFileSync(f, "utf8"));
+  assert.equal(list.client, "web");
+  assert.equal(list.sha, sha.one);
+  assert.deepEqual(
+    list.calls.map((c) => c.endpoint),
+    ["getAthlete", "listAthletes"],
   );
 });

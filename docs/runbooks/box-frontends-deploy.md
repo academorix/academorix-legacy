@@ -85,6 +85,37 @@ rollout must be the sha), except these two, each behind its own gate. `academori
   a `staging` build against staging, exit 5 when refused. `release.yml` (EAS Build production) and
   `desktop-release.yml` (publish) run it in CI the same way.
 
+### The gate in the other direction, and rollbacks (w3, owner "sort all cases", CTO 30 Nov, FIG-88)
+
+The rule for every case (what may deploy alone, in what order, which gate, which approval) is
+`docs/standards/deploy-cases.md`. The box tools hold these parts of it:
+
+- **Every backend roll is checked against the deployed clients.** Before a `staging`, `staging-launch` or
+  `production-launch` roll (a dry run too), the installed gate (`backend` mode) compares the target's inventory with
+  the call list of every client deployed in that environment: the web front ends (from the frontends wrapper's step
+  lines in the deploy log: each app step's last `rc=0` sha, plus any sha whose run of it failed since) and each
+  supported mobile version. A backend that removes or changes a call one of them makes is refused, one
+  `BACKEND GATE   <client> [<version>] (<sha>): <METHOD> <path> (<service.endpoint>): <what differs>` line per call.
+  Additions pass.
+- **Call lists.** Each front-end deploy that ships apps (`all`, `sites`, `oversight`, `everything`, `frontends-only`)
+  stores `/work/state/deploy/client-calls/<env>/web/<sha>.json` first (`CLIENT CALLS stored …`); one the log names but
+  nobody stored is made from the hub, else the roll is refused. `academorix-mobile-build` records
+  `client-calls/<env>/mobile/<version>/<sha>.json` after a release-profile store build passes its proof or an EAS
+  Update is published. Supported = at or above the lower `forceUpdateBelow` of iOS and Android, read from the
+  environment's `GET /config/bootstrap`; when that cannot be read, every recorded version is checked.
+- **Rollback guard.** A roll is refused when the backend serving now has a migration file
+  (`services/**/migrations/**`) the target lacks: a rollback across a migration, or a roll to another line. Migrations
+  only go forward: fix forward instead.
+- **Staging refuses; production warns until its switch.** On staging any of these refuses (and anything unreadable
+  refuses: fail closed). On production they refuse only while `/etc/academorix-deploy/production-backend-gate` exists
+  (the switch; content not read). Without it they log `BACKEND GATE WARNING (advisory …) would refuse: …` and the
+  roll goes on. Lukas places the switch once the gate is verified on staging (owner / CTO call).
+- **EAS Update is a deploy.** `academorix-mobile-build <sha> <android|ios> staging --update` publishes to the
+  `staging` channel once the API gate passes. `… production --update` publishes to `production` only with the owner's
+  approval marker `/work/state/deploy-approvals/production/<sha>.eas-update` (the format below, `target=eas-update`;
+  one `/approve` publishes once, exit 6 otherwise). The EAS workflow `apps/mobile/.eas/workflows/staging.yml` runs the
+  API gate before its staging updates and builds; `production.yml` before its builds.
+
 `sudo -u academorix-deploy /usr/local/bin/academorix-deploy frontends-production-launch <sha> edge-maintenance [--dry-run]`
 
 - Deploys the edge Worker `academorix-edge` alone (it carries ACA-2928's maintenance switch), deploy only, no route
@@ -243,6 +274,12 @@ copying `academorix-deploy.before-split` back. After the install, store the inve
 serves now (`store-api-inventory`, above); until then every `frontends-only` is refused (fail closed). Production
 `frontends-only` stays off: `/etc/academorix-deploy/production-frontends-only` is placed only after the gate is
 verified on staging (owner / CTO call). `academorix-mobile-build` reads the same installed gate.
+
+w3 adds no new file to install beyond the newer copies of the same three (tool, wrapper unchanged since w2, gate) and
+`academorix-mobile-build` (runbook `mobile-release.md` 4f, its new blob id). Install the gate in the SAME step as the
+tool: from w3 on, a staging backend roll without the installed gate is refused (fail closed). Production's backend
+gates stay advisory until `/etc/academorix-deploy/production-backend-gate` is placed (owner / CTO call, after staging
+proves them). `client-calls/` is created by the tools under `/work/state/deploy` (no install step).
 
 ## Tests
 

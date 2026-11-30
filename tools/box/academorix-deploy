@@ -58,6 +58,23 @@
 # tool stored inventories gets one with
 #   academorix-deploy store-api-inventory <sha> <staging-gcp|production-gcp>
 # which stores it only when <sha> IS that environment's last successful rollout in the deploy log.
+# The gate in the other direction (deploy split w3, owner "sort all cases", CTO ~20:55Z 30 Nov 2026, FIG-88; Refs
+# ACA-2928; the case matrix is docs/standards/deploy-cases.md). Before every BACKEND roll (staging, staging-launch,
+# production-launch; a rollback is just a roll to an older sha and passes the same gates):
+#   (c) rollback guard: refused when the backend the environment serves now (its last successful rollout here) has a
+#       migration file the target lacks (services/**/migrations/**): migrations only go forward, so fix forward;
+#   (b) client gate: the installed gate ('backend') compares the target's inventory with every DEPLOYED client's call
+#       list: the web front ends this environment serves now (from the frontends wrapper's step lines in the deploy
+#       log: each app step's last rc=0 sha plus any sha whose run of it failed since) and each SUPPORTED mobile
+#       version recorded by academorix-mobile-build ($CALLS_DIR/<env>/mobile/<version>/<sha>.json; supported = at or
+#       above the lower forceUpdateBelow of iOS and Android, read from the environment's GET /config/bootstrap; when
+#       that cannot be read, every recorded version counts). Anything a deployed client calls that the target removes
+#       or changes is refused, naming the client (+ version) and the call; pure additions pass.
+#   Each front-end deploy that ships apps (all, sites, oversight, everything, frontends-only) stores its web call list
+#   first ($CALLS_DIR/<env>/web/<sha>.json); one the log names but nobody stored is read from the hub, else refused.
+#   STAGING refuses on any of these (and on anything it cannot read: fail closed). PRODUCTION refuses only while the
+#   switch $ETC/production-backend-gate exists (OFF by default: it logs BACKEND GATE WARNING with what it would
+#   refuse and the roll goes on), placed by Lukas once the gate is verified on staging.
 # For ONE release only, a staging rollout without the identity file falls back to the old hand-made
 # /etc/academorix-deploy/encore-staging.env (logged LOGIN old-key-file); production never does.
 set -euo pipefail
@@ -67,6 +84,8 @@ H=/work/git/academorix.git
 STATE=/work/state
 LIB=/usr/local/lib/academorix-deploy
 ETC=/etc/academorix-deploy
+API_STAGING=https://staging.api.academorix.com
+API_PRODUCTION=https://api.academorix.com
 # --- end of box constants ---
 ENV_NAME="${1:-}"; SHA="${2:-}"; FE_TARGET=""
 if [ "$ENV_NAME" = frontends-staging-launch ] || [ "$ENV_NAME" = frontends-production-launch ]; then FE_TARGET="${3:-}"; [ "${4:-}" = --dry-run ] && DRY_RUN=1
@@ -81,6 +100,8 @@ APPROVAL_MAX_AGE=21600 # seconds: a production approval is good for 6 hours afte
 # that turns production frontends-only on (absent = off; Lukas places it once the gate is verified on staging).
 GATE=$LIB/api-compat-gate.mjs; INV_DIR=$STATE/deploy/api-inventory; PROD_FO_FLAG=$ETC/production-frontends-only
 CLIENT_FILE=packages/academorix/api/src/generated/academorix-client.ts; INVENTORY_FILE=tests/e2e/api/inventory.json
+# Deploy split w3: the deployed clients' call lists, the production switch of the backend gates, the migrations.
+CALLS_DIR=$STATE/deploy/client-calls; PROD_BG_FLAG=$ETC/production-backend-gate; MIGRATIONS=':(glob)services/**/migrations/**'
 APP=academorix-xt52; ENCORE_ENV=staging-gcp; API=https://api.encore.dev
 DRY="${DRY_RUN:-0}"
 mkdir -p "$STATE/deploy"
@@ -232,6 +253,71 @@ api_gate() {
 }
 # Who ran a split target, for the AUDIT line: the person sudo ran this tool for (letters, digits, . _ - only).
 who_ran() { local w="${SUDO_USER:-$(id -un)}"; w=$(printf %s "$w" | tr -cd 'A-Za-z0-9._-' | cut -c1-32); echo "${w:-unknown}"; }
+# Deploy split w3. The web front ends' call list at sha $1 for Encore environment $2: the stored
+# $CALLS_DIR/$2/web/$1.json, else made from the hub (the generated client and the inventory at $1, by the installed
+# gate) and stored. Prints its path; returns 1 when there is none (no installed gate, $1 not in the hub, a release
+# whose client and inventory disagree).
+web_calls() {
+  local s="$1" e="$2" d f part
+  d="$CALLS_DIR/$e/web"; f="$d/$s.json"; part="$d/.$s.json.part"
+  [[ "$s" =~ ^[0-9a-f]{40}$ ]] || return 1
+  if [ -f "$f" ] && [ ! -L "$f" ]; then echo "$f"; return 0; fi
+  [ -r "$GATE" ] && mkdir -p "$d" || return 1
+  if node "$GATE" calls --client <($G show "$s:$CLIENT_FILE" 2>/dev/null) --inventory <($G show "$s:$INVENTORY_FILE" 2>/dev/null) \
+    --name web --sha "$s" >"$part" 2>/dev/null; then mv -f -- "$part" "$f"; echo "$f"
+  else rm -f -- "$part"; return 1; fi
+}
+# The web front ends deployed in this environment now ($1 = staging|prod, the wrapper's tag), one sha per line, from
+# the frontends wrapper's lines in the deploy log ("frontends[<env>] plan <sha> …", then "<step> rc=<n>" per step):
+# for each step that ships apps (all, sites, oversight) the sha of its last rc=0 run, plus every sha whose run of
+# that step failed since (a failed step may have shipped part of its apps).
+deployed_web() {
+  [ -r "$LOG" ] || return 0
+  awk -v t="frontends[$1]" '$3==t && $4=="plan" {cur=$5; next}
+    $3==t && ($4=="all" || $4=="sites" || $4=="oversight") && $5 ~ /^rc=[0-9]+$/ && cur ~ /^[0-9a-f]+$/ {
+      if ($5=="rc=0") { ok[$4]=cur; pend[$4]="" } else pend[$4]=pend[$4] " " cur }
+    END { for (g in ok) print ok[g]; for (g in pend) { n=split(pend[g], a, " "); for (i=1; i<=n; i++) print a[i] } }' "$LOG" | sort -u
+}
+# A backend gate's refusal: staging always refuses; production only while $PROD_BG_FLAG exists (off: one WARNING line
+# with what it would refuse, and the roll goes on).
+bg_refuse() {
+  if [ $PROD = 0 ] || { [ -f "$PROD_BG_FLAG" ] && [ ! -L "$PROD_BG_FLAG" ]; }; then die "$*"; fi
+  log "BACKEND GATE WARNING (advisory: production enforcement is off until $PROD_BG_FLAG exists; the roll goes on) would refuse: $*"
+}
+# The backend gates (w3, see the header) for a backend roll of $SHA to $ENCORE_ENV: the rollback guard, then the
+# client gate.
+backend_gates() {
+  local cur added kind out grc line s f fe base files=()
+  cur=$(last_ok "$ENCORE_ENV")
+  if [ -z "$cur" ]; then log "ROLLBACK GUARD no successful $ENCORE_ENV backend rollout is recorded: nothing to roll back from"
+  elif [ "$cur" = "$SHA" ]; then log "ROLLBACK GUARD $ENCORE_ENV already serves $SHA (a re-roll)"
+  elif ! $G cat-file -e "$cur^{commit}" 2>/dev/null; then
+    bg_refuse "the $ENCORE_ENV backend $cur is not in the hub, so whether $SHA drops a migration it applied cannot be told (fail closed)"
+  elif ! added=$($G diff --name-only --no-renames --diff-filter=A "$SHA" "$cur" -- "$MIGRATIONS" 2>/dev/null); then
+    bg_refuse "cannot compare the migrations of $SHA and the $ENCORE_ENV backend $cur (fail closed)"
+  elif [ -n "$added" ]; then
+    if $G merge-base --is-ancestor "$SHA" "$cur" 2>/dev/null; then kind="a rollback"; else kind="a roll to another line"; fi
+    bg_refuse "$SHA is $kind from the $ENCORE_ENV backend $cur across $(printf '%s\n' "$added" | wc -l) migration(s) applied since, which $SHA lacks (migrations only go forward: fix forward instead): $(printf '%s\n' "$added" | head -5 | tr '\n' ' ')"
+  else log "ROLLBACK GUARD OK $SHA has every migration of the $ENCORE_ENV backend $cur"; fi
+  if [ ! -r "$GATE" ]; then
+    bg_refuse "the API gate is not installed ($GATE, a copy of ci/scripts/api-compat-gate.mjs), so the deployed clients cannot be checked (fail closed)"
+    return 0
+  fi
+  fe=$([ $PROD = 1 ] && echo prod || echo staging); base=$([ $PROD = 1 ] && echo "$API_PRODUCTION" || echo "$API_STAGING")
+  while IFS= read -r s; do
+    [[ "$s" =~ ^[0-9a-f]{40}$ ]] || continue
+    if f=$(web_calls "$s" "$ENCORE_ENV"); then files+=(--calls "$f")
+    else bg_refuse "the web front ends deployed on $ENCORE_ENV at $s have no stored call list and the hub cannot make one (fail closed)"; fi
+  done < <(deployed_web "$fe")
+  set +e
+  out=$(node "$GATE" backend --release <($G show "$SHA:$INVENTORY_FILE" 2>/dev/null) ${files[@]+"${files[@]}"} \
+    --mobile-dir "$CALLS_DIR/$ENCORE_ENV/mobile" --policy-base "$base" --label "the $ENCORE_ENV backend at ${SHA:0:10}" 2>&1)
+  grc=$?
+  set -e
+  while IFS= read -r line; do [ -z "$line" ] || log "BACKEND GATE $line"; done < <(printf '%s\n' "$out")
+  if [ "$grc" = 0 ]; then log "BACKEND GATE OK $SHA keeps every call of the clients deployed on $ENCORE_ENV"
+  else bg_refuse "the backend gate refused $SHA for $ENCORE_ENV (rc=$grc; each client and call above)"; fi
+}
 if [ $PROD = 1 ]; then reg=$($G show "$SHA:services/platform/files/scan-gcp.ts" 2>/dev/null | grep -oE '"production-gcp": "[a-z0-9-]+"' | grep -oE '[a-z0-9-]+"$' | tr -d '"'); [ "$reg" = me-central1 ] || die "production-gcp region at $SHA is '$reg', not me-central1 (Doha)"; log "PRODUCTION region check: production-gcp = $reg (Doha) OK"; fi
 # Backend-match guard (HoE 25 Nov, CTO approved): a frontends deploy or a seed runs only when this env's latest
 # SUCCESSFUL backend rollout (this tool's "ROLLOUT start <sha> -> <env>" followed by "ROLLOUT end <sha> rc=0") is $SHA.
@@ -269,12 +355,23 @@ if [ -n "$FE_TARGET" ]; then
       log "BACKEND OK $ENCORE_ENV last successful rollout = $SHA" ;;
   esac
 fi
+# Deploy split w3: a front-end deploy that ships apps stores their call list first, for the backend gate (a failed
+# store only warns: the backend gate reads the list from the hub then, or refuses).
+if [ -n "$FE_TARGET" ]; then
+  case "$FE_TARGET" in
+    all|sites|oversight|everything|frontends-only)
+      if [ "$DRY" = 1 ]; then log "DRY-RUN: would store the web call list of $SHA for $ENCORE_ENV (client-calls)"
+      elif f=$(web_calls "$SHA" "$ENCORE_ENV"); then log "CLIENT CALLS stored env=$ENCORE_ENV client=web sha=$SHA file=$f"
+      else log "CLIENT CALLS WARNING env=$ENCORE_ENV sha=$SHA: the web call list was not stored (no installed gate, or the release's client and inventory disagree); the backend gate reads it from the hub, or refuses"; fi;;
+  esac
+fi
 if [ -n "$FE_TARGET" ]; then exec env FE_ENV=$([ $PROD = 1 ] && echo prod || echo staging) "$LIB/academorix-deploy-frontends" "$SHA" "$FE_TARGET" $([ "$DRY" = 1 ] && echo --dry-run); fi
 # Where the Encore login comes from: Infisical (the identity file is readable) or, staging only and for one release,
 # the old key file. Production without the identity refuses: it never uses the staging client again.
 if [ -r "$IDENTITY" ] && [ -x "$LOGIN" ]; then SRC="infisical $INF_ENV:/box/deploy"
 elif [ $PROD = 0 ] && [ -r "$OLD_KEY" ]; then SRC=old-key-file
 else SRC=""; fi
+backend_gates
 if [ "$DRY" = 1 ]; then log "DRY-RUN: would roll out $SHA to Encore $ENCORE_ENV (skip_tests; login: ${SRC:-NONE}; the migration-order guard reads the environment and is not run; on success the API inventory of $SHA is stored for the API gate); nothing sent"; exit 0; fi
 [ -n "$SRC" ] || die "no Encore login for $ENCORE_ENV: $IDENTITY or $LOGIN missing$([ $PROD = 0 ] && echo " (and no $OLD_KEY)") (the owner places the identity)"
 log "LOGIN $SRC for $ENCORE_ENV"

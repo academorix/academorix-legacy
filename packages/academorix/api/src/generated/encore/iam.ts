@@ -23,6 +23,16 @@ export namespace iam {
         }
     }
 
+    /**
+     * requested: refused, waiting for an owner; confirmed: an owner confirmed it; used: spent.
+     */
+    export type ConfirmationStatus = "requested" | "confirmed" | "used"
+
+    /**
+     * Which way the `dsl` grant is being given.
+     */
+    export type ConfirmationVia = "grant" | "nomination"
+
     export interface CreateGrantRequest {
         idempotencyKey: string
         subjectUserId: string
@@ -63,6 +73,73 @@ export namespace iam {
     export interface DslCandidateWire {
         userId: string
         name: string
+        /**
+         * They asked someone to be the lead or cancelled a request in the last 90 days: if they accept,
+         * another academy-wide owner confirms first (ACA-2885).
+         */
+        needsConfirmation: boolean
+
+        /**
+         * The end date (`YYYY-MM-DD`) of their in-date safeguarding training (ACA-2886).
+         */
+        trainingValidTo: string
+    }
+
+    /**
+     * A confirmation request, as owners and admins see it. Names from identity per request.
+     */
+    export interface DslConfirmationWire {
+        /**
+         * `dgc_…`
+         */
+        id: string
+
+        subjectUserId: string
+        subjectName: string
+        grantorUserId: string
+        grantorName: string
+        /**
+         * grant: given through iam; nomination: an accepted request.
+         */
+        via: ConfirmationVia
+
+        nominationId: string | null
+        /**
+         * requested: waiting for an owner; confirmed: the grant may go ahead (once).
+         */
+        status: ConfirmationStatus
+
+        createdAt: string
+        expiresAt: string
+        confirmedByName: string | null
+        /**
+         * The caller may confirm it (an academy-wide owner, own session, not one of the people in it).
+         */
+        canConfirm: boolean
+    }
+
+    /**
+     * Someone who could otherwise be asked, left out by the training filter, and why (ACA-2886).
+     */
+    export interface DslExcludedWire {
+        userId: string
+        name: string
+        /**
+         * training_missing | training_expired | training_unverified
+         */
+        reason: TrainingExclusion
+    }
+
+    /**
+     * Who holds a position now, and since when (ACA-2886).
+     */
+    export interface DslHolderWire {
+        userId: string
+        name: string
+        /**
+         * When they accepted.
+         */
+        since: string
     }
 
     /**
@@ -79,6 +156,11 @@ export namespace iam {
         nominatedByUserId: string
         nominatedByName: string
         /**
+         * lead | deputy (ACA-2886).
+         */
+        position: DslPosition
+
+        /**
          * pending | accepted | declined | cancelled | expired
          */
         status: NominationStatus
@@ -94,11 +176,21 @@ export namespace iam {
     export interface DslOfferWire {
         id: string
         nominatedByName: string
+        /**
+         * lead | deputy (ACA-2886).
+         */
+        position: DslPosition
+
         status: NominationStatus
         createdAt: string
         expiresAt: string
         decidedAt: string | null
     }
+
+    /**
+     * Which seat a request is for (ACA-2886): the safeguarding lead, or the deputy who covers.
+     */
+    export type DslPosition = "lead" | "deputy"
 
     export interface GrantWire {
         id: string
@@ -162,14 +254,43 @@ export namespace iam {
         canNominate: boolean
 
         /**
-         * The academy's open offer, if any (one at a time).
+         * The academy's open request for the LEAD, if any (one per position).
          */
         open: DslNominationWire | null
 
         /**
-         * Who may be asked now; empty unless `canNominate`.
+         * The academy's open request for the DEPUTY, if any (ACA-2886).
+         */
+        openDeputy: DslNominationWire | null
+
+        /**
+         * Who holds each position now (ACA-2886); a lead named outside this flow reads as null.
+         */
+        current: {
+            lead: DslHolderWire | null
+            deputy: DslHolderWire | null
+        }
+
+        /**
+         * How many people hold the `dsl` role now, however it was given (the drawer's Name or Change).
+         */
+        holderCount: number
+
+        /**
+         * Who may be asked now, each with in-date safeguarding training (ACA-2886); the same people may
+         * be asked for the lead or the deputy. Empty unless `canNominate`.
          */
         candidates: DslCandidateWire[]
+
+        /**
+         * Who would otherwise be offered but has no in-date training, and why; empty unless `canNominate`.
+         */
+        excluded: DslExcludedWire[]
+
+        /**
+         * `dsl` grants waiting for, or holding, another owner's confirmation (the 90-day rule).
+         */
+        confirmations: DslConfirmationWire[]
     }
 
     export interface StaffImportResultWire {
@@ -230,6 +351,11 @@ export namespace iam {
         acceptedAt: string | null
     }
 
+    /**
+     * Why a staff member is not offered: no training recorded, it ran out, or nobody verified it.
+     */
+    export type TrainingExclusion = "training_missing" | "training_expired" | "training_unverified"
+
     export interface UpdateGrantRequest {
         idempotencyKey: string
         expiresAt?: string | null
@@ -253,6 +379,7 @@ export namespace iam {
             this.acceptStaffInvite = this.acceptStaffInvite.bind(this)
             this.cancelSafeguardingLeadNomination = this.cancelSafeguardingLeadNomination.bind(this)
             this.check = this.check.bind(this)
+            this.confirmSafeguardingLeadGrant = this.confirmSafeguardingLeadGrant.bind(this)
             this.createCustomRole = this.createCustomRole.bind(this)
             this.createGrant = this.createGrant.bind(this)
             this.createStaffInvite = this.createStaffInvite.bind(this)
@@ -275,11 +402,16 @@ export namespace iam {
         }
 
         /**
-         * Accept: the person asked, in their own session, with a second factor proved in the last few
-         * minutes (lib/step-up.ts; a support session never has one). They must still be active staff, the
-         * person who asked must still manage access, and the role must not travel back up the chain. They
-         * receive the `dsl` grant on the academy root (unless they already hold it), which puts them on
-         * the safeguarding lead rota.
+         * Accept: the person asked, in their own session (a support session is refused with
+         * `iam_dsl_support_session`), with a second factor proved in the last few minutes
+         * (lib/step-up.ts). They must still be active staff, the person who asked must still manage access,
+         * and the role must not travel back up the chain (offers and direct `dsl` grants). If they asked
+         * someone or cancelled a request in the last 90 days, another academy-wide owner must have
+         * confirmed it (`iam_dsl_confirm_required` until then; dsl-confirmations.ts). Their safeguarding
+         * training must still be in date (ACA-2886). They receive the `dsl` grant on the academy root
+         * (unless they already hold it), which puts them on the safeguarding lead rota; if someone else
+         * held the position, the grant that person's own accepted request gave is taken back in the same
+         * transaction (Change, ACA-2886) and they are told.
          */
         public async acceptSafeguardingLead(nominationId: string, params: {
     idempotencyKey: string
@@ -324,7 +456,7 @@ export namespace iam {
 
         /**
          * Cancel an open offer: the person who asked, or any other owner or admin (`iam.grants.manage`
-         * on the root). An offer already answered or run out can't be cancelled.
+         * on the root), in their own session. An offer already answered or run out can't be cancelled.
          */
         public async cancelSafeguardingLeadNomination(nominationId: string, params: {
     idempotencyKey: string
@@ -350,6 +482,24 @@ export namespace iam {
             return await resp.json() as {
     allowed: boolean
 }
+        }
+
+        /**
+         * Confirm a waiting `dsl` grant: an academy-wide owner (role `owner` on the root, in force), in
+         * their own session, who is not the grantee, the giver nor whoever asked the grantee. The grant
+         * itself still waits for the giver (or the person accepting) to try again; it spends this once.
+         */
+        public async confirmSafeguardingLeadGrant(confirmationId: string, params: {
+    idempotencyKey: string
+}): Promise<DslConfirmationWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/iam/safeguarding-lead/confirmations/${encodeURIComponent(confirmationId)}/confirm`, undefined, {headers})
+            return await resp.json() as DslConfirmationWire
         }
 
         /**
@@ -433,7 +583,8 @@ export namespace iam {
         }
 
         /**
-         * Decline: the person asked. Nothing is given; owners and admins are told so they can ask again.
+         * Decline: the person asked, in their own session (never a support session). Nothing is given;
+         * the academy-wide owners and admins are told so they can ask again.
          */
         public async declineSafeguardingLead(nominationId: string, params: {
     idempotencyKey: string
@@ -567,13 +718,16 @@ export namespace iam {
         }
 
         /**
-         * Ask another active staff member to be the safeguarding lead. Nothing is given until they
-         * accept. Refused: the caller themself, a round trip, an open offer already in the academy, someone
-         * who is not active staff, someone who is already a lead, and any support session.
+         * Ask another active staff member to be the safeguarding lead, or (`position: "deputy"`,
+         * ACA-2886) the deputy. Nothing is given until they accept; asking for a position someone holds
+         * ("Change") replaces them only then. Refused: the caller themself, a round trip, an open offer
+         * already waiting for that position or that person, someone who is not active staff, someone who
+         * is already a lead, someone without in-date safeguarding training, and any support session.
          */
         public async nominateSafeguardingLead(params: {
     idempotencyKey: string
     nomineeUserId: string
+    position?: DslPosition
 }): Promise<DslNominationWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -583,6 +737,7 @@ export namespace iam {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 nomineeUserId: params.nomineeUserId,
+                position:      params.position,
             }
 
             // Now make the actual call to the API
@@ -639,9 +794,10 @@ export namespace iam {
         }
 
         /**
-         * The drawer's answer: the academy's open offer, whether the caller may ask, and who may be asked
-         * now (active staff who are not the caller, not already a lead, and not upstream of the caller).
-         * Owners and admins (`iam.grants.view` on the root).
+         * The drawer's answer: the academy's open offer, whether the caller may ask, who may be asked now
+         * (active members of the academy holding a staff role in force, who are not the caller, not
+         * already a lead, and not upstream of the caller), and the `dsl` grants waiting for another
+         * owner's confirmation. Owners and admins (`iam.grants.view` on the root).
          */
         public async safeguardingLead(): Promise<SafeguardingLeadWire> {
             // Now make the actual call to the API

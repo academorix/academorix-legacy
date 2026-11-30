@@ -341,6 +341,7 @@ export function createFixtureClient(
     confirmMilestone: (...args) => run("confirmMilestone", args),
     confirmOcrJob: (...args) => run("confirmOcrJob", args),
     confirmReplyTo: (...args) => run("confirmReplyTo", args),
+    confirmSafeguardingLeadGrant: (...args) => run("confirmSafeguardingLeadGrant", args),
     confirmSecondFactor: (...args) => run("confirmSecondFactor", args),
     confirmSecondFactorWithPasskey: (...args) => run("confirmSecondFactorWithPasskey", args),
     confirmStaffDeclaration: (...args) => run("confirmStaffDeclaration", args),

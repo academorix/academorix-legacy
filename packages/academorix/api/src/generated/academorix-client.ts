@@ -487,6 +487,7 @@ export const CONTRACT_METHODS = {
   confirmMilestone: { part: "GoalsApi", service: "development", endpoint: "PUT /development/goals/:goalId/confirm", encore: ["development.confirmMilestone"], idempotent: true, resource: "goals", sensitive: false },
   confirmOcrJob: { part: "OcrApi", service: "ocr", endpoint: "PUT /ocr/jobs/:id/confirm", encore: ["ocr.confirmJob"], idempotent: true, resource: "ocr", sensitive: false },
   confirmReplyTo: { part: "AcademyAdminApi", service: "tenancy", endpoint: "POST /tenancy/branding/reply-to/confirm", encore: ["tenancy.confirmReplyTo"], idempotent: true, resource: null, sensitive: false },
+  confirmSafeguardingLeadGrant: { part: "SafeguardingLeadApi", service: "iam", endpoint: "PUT /iam/safeguarding-lead/confirmations/:confirmationId/confirm", encore: ["iam.confirmSafeguardingLeadGrant"], idempotent: true, resource: null, sensitive: false },
   confirmSecondFactor: { part: "CoreApi", service: "identity", endpoint: "POST /identity/me/step-up", encore: ["identity.stepUp"], idempotent: true, resource: "me", sensitive: false },
   confirmSecondFactorWithPasskey: { part: "SessionLockApi", service: "identity", endpoint: "POST /identity/me/step-up/passkey/verify", encore: ["identity.passkeyStepUpVerify"], idempotent: true, resource: null, sensitive: false },
   confirmStaffDeclaration: { part: "WebsiteAsksApi", service: "marketing", endpoint: "POST /marketing/site/v2/coaches/declaration", encore: ["marketing.confirmStaffDeclaration"], idempotent: true, resource: null, sensitive: false },

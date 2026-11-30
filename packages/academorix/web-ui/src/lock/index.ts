@@ -15,7 +15,9 @@ export { LockGate } from "./lock-gate";
 export { LockScreen, type LockCodeFieldProps, type LockScreenPerson } from "./lock-screen";
 export {
   createSessionLock,
+  learnLockSession,
   LOCK_CHANNEL_NAME,
+  LOCK_SETTLE_MS,
   openLockChannel,
   type LockChannel,
   type LockReason,

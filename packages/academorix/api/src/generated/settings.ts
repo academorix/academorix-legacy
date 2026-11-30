@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "didnt7";
+export const SETTINGS_REGISTRY_FINGERPRINT = "ugpjan";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -355,6 +355,7 @@ export type SettingKey =
   | "security.idleLock.minutes"
   | "security.password.breachCheck"
   | "security.password.minLength"
+  | "security.recovery.waitHours"
   | "security.session.maxAgeHours"
   | "security.signIn.absoluteHours"
   | "security.signIn.idleMinutes"
@@ -773,6 +774,7 @@ export interface SettingValues {
   "security.idleLock.minutes": number;
   "security.password.breachCheck": boolean;
   "security.password.minLength": number;
+  "security.recovery.waitHours": number;
   "security.session.maxAgeHours": number;
   "security.signIn.absoluteHours": number;
   "security.signIn.idleMinutes": number;
@@ -8609,6 +8611,30 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "max": 128,
     "stricterOnly": "min"
   }),
+  "security.recovery.waitHours": /* @__PURE__ */ formMeta("security.recovery.waitHours", {
+    "module": "identity",
+    "type": "integer",
+    "default": 72,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "recovery",
+      "lost phone",
+      "passkey",
+      "second step",
+      "wait",
+      "security"
+    ],
+    "page": "security",
+    "group": "factor",
+    "order": 3,
+    "min": 72,
+    "max": 720,
+    "unit": "setting.unit.hours",
+    "stricterOnly": "max"
+  }),
   "security.session.maxAgeHours": /* @__PURE__ */ formMeta("security.session.maxAgeHours", {
     "module": "identity",
     "type": "integer",
@@ -11047,6 +11073,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.password.breachCheck.description",
   "setting.security.password.minLength",
   "setting.security.password.minLength.description",
+  "setting.security.recovery.waitHours",
+  "setting.security.recovery.waitHours.description",
   "setting.security.session.maxAgeHours",
   "setting.security.session.maxAgeHours.description",
   "setting.security.signIn.absoluteHours",

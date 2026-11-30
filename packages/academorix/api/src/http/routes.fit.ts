@@ -84,6 +84,14 @@ export const ROUTE_FITS = {
     fits<Serves<Wire<"identity", "myOperatorRecovery">, Out<"myOperatorRecovery">>>(true),
   requestOperatorRecovery:
     fits<Serves<Wire<"identity", "requestOperatorRecovery">, Out<"requestOperatorRecovery">>>(true),
+  startMemberRecovery:
+    fits<Serves<Wire<"identity", "startMemberRecovery">, Out<"startMemberRecovery">>>(true),
+  verifyMemberRecovery:
+    fits<Serves<Wire<"identity", "verifyMemberRecovery">, Out<"verifyMemberRecovery">>>(true),
+  memberRecoveryStatus:
+    fits<Serves<Wire<"identity", "memberRecoveryStatus">, Out<"memberRecoveryStatus">>>(true),
+  cancelMemberRecovery:
+    fits<Serves<Wire<"identity", "cancelMemberRecovery">, Out<"cancelMemberRecovery">>>(true),
   operatorRecoveryRequests:
     fits<
       Serves<

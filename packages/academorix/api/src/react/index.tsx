@@ -501,6 +501,7 @@ export * from "./support";
 // --- the session lock (console and Ops, CTO 27 Nov 2026) ----------------------------------
 export * from "./session-lock";
 export * from "./operator-recovery";
+export * from "./member-recovery";
 export * from "./ops-console";
 export * from "./website-control";
 export * from "./website-content-hooks";

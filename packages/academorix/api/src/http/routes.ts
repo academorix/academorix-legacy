@@ -450,6 +450,27 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /identity/password/reset",
     impl: (c) => (input) => wire(c.enc.identity.resetPassword(input)),
   },
+  // A member's self-serve recovery (ACA-2768): public, the person can't sign in.
+  startMemberRecovery: {
+    service: "identity",
+    endpoint: "POST /identity/recovery/start",
+    impl: (c) => (input) => wire(c.enc.identity.startMemberRecovery(input)),
+  },
+  verifyMemberRecovery: {
+    service: "identity",
+    endpoint: "POST /identity/recovery/verify",
+    impl: (c) => (input) => wire(c.enc.identity.verifyMemberRecovery(input)),
+  },
+  memberRecoveryStatus: {
+    service: "identity",
+    endpoint: "POST /identity/recovery/status",
+    impl: (c) => (input) => wire(c.enc.identity.memberRecoveryStatus(input)),
+  },
+  cancelMemberRecovery: {
+    service: "identity",
+    endpoint: "POST /identity/recovery/cancel",
+    impl: (c) => (input) => wire(c.enc.identity.cancelMemberRecovery(input)),
+  },
   signupOutbox: {
     service: "identity",
     endpoint: "GET /dev/signup-outbox",

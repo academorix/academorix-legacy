@@ -190,6 +190,18 @@ export namespace identity {
         expiresAt: string
     }
 
+    export interface CancelMemberRecoveryResponse {
+        /**
+         * cancelled: the wait was stopped; closed: the set-up window was closed; ended: it had ended.
+         */
+        outcome: "cancelled" | "closed" | "ended"
+
+        /**
+         * Sessions of the account that were ended now.
+         */
+        sessionsEnded: number
+    }
+
     export interface ChangeMemberRequest {
         idempotencyKey: string
         role?: string
@@ -595,6 +607,63 @@ export namespace identity {
         extras: string[]
     }
 
+    /**
+     * Spelled out (Encore's API parser reads this type in the response).
+     */
+    export type MemberRecoveryStatus = "waiting" | "cancelled" | "completed" | "closed" | "refused"
+
+    export interface MemberRecoveryTokenRequest {
+        token: string
+    }
+
+    export interface MemberRecoveryTokenRequest {
+        token: string
+    }
+
+    /**
+     * The view of a request a status read answers with (never a token, a code or an address).
+     */
+    export interface MemberRecoveryView {
+        status: MemberRecoveryStatus
+        /**
+         * Nothing changes before this time (ISO).
+         */
+        waitUntil: string
+
+        /**
+         * After completion: set-up is due until this time (ISO); null before.
+         */
+        enrolUntil: string | null
+
+        /**
+         * The wait was shortened by a verified identity.
+         */
+        shortened: boolean
+    }
+
+    export interface MemberRecoveryWire {
+        /**
+         * Keep it in this browser to read the request again (`/identity/recovery/status`).
+         */
+        statusToken: string
+
+        status: MemberRecoveryStatus
+        /**
+         * Nothing changes before this time (ISO).
+         */
+        waitUntil: string
+
+        /**
+         * After completion: set-up is due until this time (ISO); null before.
+         */
+        enrolUntil: string | null
+
+        /**
+         * The wait was shortened by a verified identity.
+         */
+        shortened: boolean
+    }
+
     export interface MyAppearanceResponse {
         appearance: UserAppearanceWire | null
     }
@@ -676,7 +745,8 @@ export namespace identity {
          * staff-factor-reset.ts) and they have not set up a new one yet: until this time (ISO) set-up is
          * due now (`enrolmentDue`, `requirement: "required"`), with or without an academy policy, so every
          * app sends them to set-up first and the server withholds academy access until they enrol. Null
-         * when there is no open reset window.
+         * when there is no open reset window. A completed self-serve recovery (ACA-2768,
+         * member-recovery.ts) opens the same window for 24 hours, account-wide; the later one is shown.
          */
         resetSetupUntil: string | null
     }
@@ -1158,6 +1228,26 @@ export namespace identity {
         enrolUntil: string
     }
 
+    export interface StartMemberRecoveryRequest {
+        email: string
+        /**
+         * SHA-256 (base64url) of a verifier the asking browser keeps; the code works only with it.
+         */
+        challenge: string
+
+        /**
+         * The language the page is in: the email is written in it.
+         */
+        locale?: string
+    }
+
+    export interface StartMemberRecoveryResponse {
+        /**
+         * Always this, for every address.
+         */
+        status: "code_sent"
+    }
+
     export interface StepUpRequest {
         idempotencyKey: string
         /**
@@ -1216,6 +1306,15 @@ export namespace identity {
         updatedAt: string
     }
 
+    export interface VerifyMemberRecoveryRequest {
+        email: string
+        code: string
+        /**
+         * The verifier whose SHA-256 was the start step's challenge.
+         */
+        verifier: string
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -1234,6 +1333,7 @@ export namespace identity {
             this.authorizeDesktop = this.authorizeDesktop.bind(this)
             this.authorizeRealmHostCode = this.authorizeRealmHostCode.bind(this)
             this.betterAuth = this.betterAuth.bind(this)
+            this.cancelMemberRecovery = this.cancelMemberRecovery.bind(this)
             this.cancelMyOperatorRecovery = this.cancelMyOperatorRecovery.bind(this)
             this.changeAuthorityMember = this.changeAuthorityMember.bind(this)
             this.createApiKey = this.createApiKey.bind(this)
@@ -1256,6 +1356,7 @@ export namespace identity {
             this.lockOperatorAuthority = this.lockOperatorAuthority.bind(this)
             this.lookup = this.lookup.bind(this)
             this.me = this.me.bind(this)
+            this.memberRecoveryStatus = this.memberRecoveryStatus.bind(this)
             this.myAppearance = this.myAppearance.bind(this)
             this.myOperatorRecovery = this.myOperatorRecovery.bind(this)
             this.mySecurity = this.mySecurity.bind(this)
@@ -1302,11 +1403,13 @@ export namespace identity {
             this.ssoSamlAcs = this.ssoSamlAcs.bind(this)
             this.ssoSamlMetadata = this.ssoSamlMetadata.bind(this)
             this.ssoStart = this.ssoStart.bind(this)
+            this.startMemberRecovery = this.startMemberRecovery.bind(this)
             this.stepUp = this.stepUp.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
             this.testAcademySso = this.testAcademySso.bind(this)
             this.testAuthoritySso = this.testAuthoritySso.bind(this)
             this.testOrganizationSso = this.testOrganizationSso.bind(this)
+            this.verifyMemberRecovery = this.verifyMemberRecovery.bind(this)
         }
 
         /**
@@ -1475,6 +1578,17 @@ export namespace identity {
          */
         public async betterAuth(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", path: string[], body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/auth/${path.map(encodeURIComponent).join("/")}`, body, options)
+        }
+
+        /**
+         * `POST /identity/recovery/cancel` — "This wasn't me", from any device and without a session: a
+         * waiting request is cancelled, a completed one's set-up window closes, and every session of the
+         * account ends (each time it is used: the click says someone else may be in).
+         */
+        public async cancelMemberRecovery(params: MemberRecoveryTokenRequest): Promise<CancelMemberRecoveryResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/recovery/cancel`, JSON.stringify(params))
+            return await resp.json() as CancelMemberRecoveryResponse
         }
 
         /**
@@ -1796,6 +1910,15 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/identity/me`)
             return await resp.json() as MeWire
+        }
+
+        /**
+         * `POST /identity/recovery/status` — the request as the browser holding its status token sees it.
+         */
+        public async memberRecoveryStatus(params: MemberRecoveryTokenRequest): Promise<MemberRecoveryView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/recovery/status`, JSON.stringify(params))
+            return await resp.json() as MemberRecoveryView
         }
 
         /**
@@ -2519,6 +2642,15 @@ export namespace identity {
             return this.baseClient.callAPI(method, `/public/sso/start`, body, options)
         }
 
+        /**
+         * `POST /identity/recovery/start` — email a code (the same answer for every address).
+         */
+        public async startMemberRecovery(params: StartMemberRecoveryRequest): Promise<StartMemberRecoveryResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/recovery/start`, JSON.stringify(params))
+            return await resp.json() as StartMemberRecoveryResponse
+        }
+
         public async stepUp(params: StepUpRequest): Promise<{
     confirmedAt: string
 }> {
@@ -2587,6 +2719,15 @@ export namespace identity {
             return await resp.json() as {
     startUrl: string
 }
+        }
+
+        /**
+         * `POST /identity/recovery/verify` — the emailed code opens the waiting request.
+         */
+        public async verifyMemberRecovery(params: VerifyMemberRecoveryRequest): Promise<MemberRecoveryWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/recovery/verify`, JSON.stringify(params))
+            return await resp.json() as MemberRecoveryWire
         }
     }
 }

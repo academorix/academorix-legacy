@@ -49,7 +49,7 @@ export function resetAccessKeys(): void {
   caches.clear();
 }
 
-const b64url = (s: string): Uint8Array => {
+const b64url = (s: string): Uint8Array<ArrayBuffer> => {
   const pad = "=".repeat((4 - (s.length % 4)) % 4);
   const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/") + pad);
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));

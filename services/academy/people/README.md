@@ -164,3 +164,51 @@ rules in `packages/academorix/domain/src/safety/handover.test.ts` and `messaging
 Screens: the accept is the `AuthInvite` board (mobile `join/[token]`, which already asks the date
 of birth for `athlete_self`); the staff invite, the guardian approval and the handover screens wait
 for their board (design first, ACA-2786).
+
+## A guardian helps a minor back into their login (ACA-2776)
+
+Behind the platform flag `identity.guardianLoginHelp` AND `identity.athleteOwnLogin` (both on in
+development and staging; `identity.guardianLoginHelp` OFF in production until the family app's
+flow has its board, ACA-2786 item 3, and the staging run; then a kept kill switch, in no all-on
+list). Off, or a flag store that can't be read: the endpoint answers not_found, and identity's half
+reads the flag again on its own.
+
+`POST /people/athletes/:athleteId/own-login/help` (`own-login-help.ts`) with
+`{ removePasskeys?, sendTo?: { channel: "email" | "phone", value } }` and an `Idempotency-Key`. One
+of the athlete's guardians, in their own session after a fresh step-up of their own (an emailed
+code counts for a member), helps a minor with a login of their own back in:
+
+- every session of the athlete's own login ends (always);
+- the athlete's passkeys go when asked (and every trusted device with them);
+- a new sign-in invite (`athlete_self`, to the login the athlete already has, the guardian's yes
+  on it) goes to the address or the VERIFIED number that login already holds, which the guardian
+  types to confirm. A new address is never set: the guardian never sees or sets the athlete's
+  credentials. Identity refuses a value that is not the account's before anything changes. By
+  text (`family_invites.channel` `sms`, migration 23) the invite goes as a text only; when the
+  academy's invite texts are off none goes and the answer says so (`inviteNotSent`), the invite
+  withdrawn. Accepting it re-links nothing (no `athlete_login.linked` line, no "own login ready"
+  notice).
+
+Refused, one value-free answer each: a support session, an API key or a token that is not the
+guardian's own; no fresh step-up (`step_up_required`); anyone who is not an ACTIVE guardian of this
+child (staff, a coach, a guardian of another child, a former guardian, another academy: not_found,
+the same as no such athlete); an athlete who has left; an athlete of 18 or older on the academy's
+day, or handed over (`people_login_help_adult`); a guardian the academy recorded without parental
+authority (`guardian_links.parental_authority`, migration 23, set by staff beside the custody note
+through `PUT /people/athletes/:athleteId/guardians`, staff only, never shown to a family;
+`people_login_help_no_parental_authority`); an athlete with no own login yet
+(`people_login_help_no_login`: send the own-login invite); a login used beyond the athlete's own
+account (identity `identity_athlete_help_account_wide`: the academy helps with that one).
+
+Every other active guardian of the child is told (`own_login_helped`, naming only this child's
+first name), the athlete is told in their inbox (`own_login_helped_self`, read on their next sign-
+in), the act is audited (`athlete_login.helped`: counts and the channel word, never an address or
+a number), shown in the family's access log (safety `recordLoginHelp`, `login-help-access.ts`), and
+identity records `athlete_login.helped` (or `athlete_login.help_refused`) on the athlete's account.
+Threat model in the header of `own-login-help.ts` and identity `athlete-login-help-rule.ts`. Tests:
+`own-login-help.test.ts` (Encore, written: the acceptance tests, every refusal, the confirm that is
+not the account's changing nothing, replay, isolation, RLS fail-closed), the domain rules in
+`packages/academorix/domain/src/safety/login-help.test.ts` and identity
+`athlete-login-help-rule.test.ts` (pure, run). Screens: the family app's flow (a "Help with their
+login" action on the child, the step-up, the confirm field, the result) waits for its board (design
+first, ACA-2786 item 3); the server is complete.

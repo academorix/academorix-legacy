@@ -1139,3 +1139,51 @@ and the refusal paths, isolation between accounts, replay and reuse, both conten
 `services/platform/settings/definitions.test.ts` (pure, run) and `settings.test.ts` (Encore) for the stricter-only
 settings, `packages/figentra/identity/src/better-auth/client.test.ts` (the client's step and trust), the console's
 `trusted-devices-model.test.ts` and the app's `trusted-device-model.test.ts`.
+
+## A guardian helps a minor back into their login (ACA-2776)
+
+`POST /internal/identity/athlete-login-help` (`athlete-login-help.ts`, rules in
+`athlete-login-help-rule.ts`): identity's half of people's `POST
+/people/athletes/:athleteId/own-login/help`, its only caller, which checks the guardian side first
+(an active guardian of THIS child with parental authority, under 18, a fresh step-up). Called with
+the guardian's own AuthData. In one transaction with the account row locked: every session of the
+athlete's account ends, its passkeys go when asked (and every trusted device), and
+`athlete_login.helped` is written on the account (the guardian is the actor; counts and the channel
+word only). `confirm` (where the new invite goes) must be the address or the VERIFIED number the
+account already holds, else `identity_athlete_help_not_on_record` and nothing changes. Refused
+(recorded as `athlete_login.help_refused` with the word): an API key, a read-only or purpose-bound
+token, a support session or the account itself (`not_allowed`); no such account (`not_found`); an
+account used beyond the athlete's own login: a membership in another academy or with any persona
+but athlete, a staff grant, the Ops roster (unreadable counts as on it), an Oversight official
+(`account_wide`). Behind `identity.guardianLoginHelp`, read here too.
+
+### Threat model
+
+In model: a guardian, or a stolen guardian session, taking over the child's login (the invite goes
+only to what the account already holds, typed to confirm; a step-up is asked; co-guardians and the
+athlete are told; audited and in the access log); a guardian reaching beyond the child's login (a
+staff member, another academy's member, an operator: `account_wide` before any write); an operator
+in a support session, an API key or a narrowed token acting for the guardian; a replayed or raced
+help (the row lock, idempotent deletes, the event in the same transaction; people's idempotency
+key); probing accounts by id (`not_found` for both unknown and not-an-athlete-login). Out of model:
+a guardian who already holds the child's own mailbox or phone (the academy's custody record is the
+control there), a hostile database administrator.
+
+### What each route parses (auth-read rule, 24 Nov)
+
+| Route | Methods | Parsed by | Content types | Counted or refused |
+| --- | --- | --- | --- | --- |
+| `POST /people/athletes/:athleteId/own-login/help` | POST | Encore's typed decoder | JSON | the guardian's own active link, a fresh step-up, an `Idempotency-Key`; value-free refusals |
+| `POST /internal/identity/athlete-login-help` | POST | Encore (internal only, not exposed) | JSON service call | the guardian's forwarded AuthData; refusals recorded as security events |
+
+No Better Auth route is added or changed.
+
+### Following the flow to where the user lands
+
+No redirect and no new host: the help is one JSON call from the family app. The athlete lands on
+the existing invite page (`join/[token]`, the `AuthInvite` board) from the email or the text, signs
+in to the login they already have and gives the date of birth on the record. No Playwright run is
+needed for the help itself; the invite accept is covered by ACA-2775's run.
+
+**Tests.** `athlete-login-help-rule.test.ts` (pure, run); the end-to-end cases are in people
+`own-login-help.test.ts` (Encore, written).

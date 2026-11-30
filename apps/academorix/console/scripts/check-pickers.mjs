@@ -28,7 +28,7 @@ const allowArg = flag("--allow");
 const here = rootArg ? process.cwd() : consoleDir;
 const roots = rootArg
   ? [join(here, rootArg)]
-  : [join(here, "src"), join(here, "../../packages/figentra/forms/src/core/web")];
+  : [join(here, "src"), join(here, "../../../packages/figentra/forms/src/core/web")];
 const allowed = rootArg
   ? join(here, allowArg ?? "")
   : join(here, "src/components/dashboard/pickers") + sep;

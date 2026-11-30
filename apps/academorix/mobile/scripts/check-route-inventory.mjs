@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const out = join(
   root,
-  "../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md",
+  "../../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md",
 );
 /*
  * A hook is a write when the api package builds it on a mutation (`useMutation`,
@@ -24,7 +24,7 @@ const out = join(
 const VERB_MUTATION =
   /^use(Save|Create|Update|Delete|Cancel|Submit|Send|Mark|Set|Add|Remove|Request|Accept|Reject|Approve|Chase|Pay|Sign|Switch|Register|Revoke|Resend|Verify|Confirm|Upload|Apply|Archive|Join|Leave|Invite|Refund|Retry|Dismiss|Connect|Disconnect|Link|Unlink|Report|Appeal|Start|(?:Issue|Buy|Record|Book|Void|Withdraw|Extend|Decline|Postpone|Edit|Hide|Complete|Reset|Publish|Post|React|Assign|Claim)(?![a-z]))/;
 
-const apiSrc = join(root, "../../packages/academorix/api/src");
+const apiSrc = join(root, "../../../packages/academorix/api/src/core");
 const hookKinds = (() => {
   const files = ["react", "generated/hooks"]
     .map((d) => join(apiSrc, d))

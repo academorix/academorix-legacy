@@ -114,7 +114,7 @@ for (const [code, l] of present) {
 }
 
 // Social previews: the cover slide rendered at 1200×630 with the deck chrome hidden.
-const require = createRequire(join(root, "../../apps/e2e/package.json")); // playwright lives in the e2e workspace;
+const require = createRequire(join(root, "../../../apps/e2e/package.json")); // playwright lives in the e2e workspace;
 const { chromium } = require("@playwright/test");
 mkdirSync(join(pub, "og"), { recursive: true });
 // PITCH_CHROME: an installed Chrome to render with when Playwright's own browser is not downloaded.

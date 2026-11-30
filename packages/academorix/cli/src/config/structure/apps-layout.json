@@ -98,6 +98,11 @@
           "file": "apps/pitch/scripts/build-decks.sh",
           "from": "(deck/content) and media (deck/media)",
           "to": "(src/content/deck/content) and media (src/content/deck/media)"
+        },
+        {
+          "file": "apps/pitch/scripts/finalize.mjs",
+          "from": "createRequire(join(root, \"../../apps/e2e/package.json\"))",
+          "to": "createRequire(join(root, \"../../../apps/e2e/package.json\"))"
         }
       ]
     },
@@ -852,6 +857,16 @@
           "file": ".oxlintrc.jsonc",
           "from": "\"**/tests/**\", \"apps/e2e/**\"]",
           "to": "\"**/tests/**\", \"**/__tests__/**\", \"apps/e2e/**\"]"
+        },
+        {
+          "file": "apps/oversight/scripts/check-no-fixtures.mjs",
+          "from": "join(app, \"../../packages/figentra/i18n/assets/lang\")",
+          "to": "join(app, \"../../../packages/figentra/i18n/assets/lang\")"
+        },
+        {
+          "file": "apps/oversight/scripts/check-strings.mjs",
+          "from": "const locales = join(app, \"../../packages/figentra/i18n/assets/lang\");",
+          "to": "const locales = join(app, \"../../../packages/figentra/i18n/assets/lang\");"
         }
       ]
     },
@@ -2810,6 +2825,41 @@
           "file": "apps/academorix/mobile/src/functions/__tests__/people-avatars.test.ts",
           "from": "require(\"@/assets/cast/${id}.webp\")",
           "to": "require(\"@/src/assets/cast/${id}.webp\")"
+        },
+        {
+          "file": "apps/mobile/scripts/check-route-inventory.mjs",
+          "from": "  \"../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md\",",
+          "to": "  \"../../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md\","
+        },
+        {
+          "file": "apps/mobile/scripts/check-route-inventory.mjs",
+          "from": "const apiSrc = join(root, \"../../packages/academorix/api/src\");",
+          "to": "const apiSrc = join(root, \"../../../packages/academorix/api/src/core\");"
+        },
+        {
+          "file": "apps/mobile/scripts/maestro-tours.mjs",
+          "from": "        \"../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md\",",
+          "to": "        \"../../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md\","
+        },
+        {
+          "file": "apps/mobile/scripts/maestro-tours.mjs",
+          "from": "join(root, \"../../packages/academorix/api/src/core/flags.ts\")",
+          "to": "join(root, \"../../../packages/academorix/api/src/core/flags.ts\")"
+        },
+        {
+          "file": "apps/mobile/scripts/parity-list.mjs",
+          "from": "join(root, \"../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md\")",
+          "to": "join(\n    root,\n    \"../../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md\",\n  )"
+        },
+        {
+          "file": "apps/mobile/scripts/parity-list.mjs",
+          "from": "join(root, \"src\", \"src\", \"app\", \"_layout.tsx\")",
+          "to": "join(root, \"src\", \"app\", \"_layout.tsx\")"
+        },
+        {
+          "file": "apps/mobile/scripts/parity-list.mjs",
+          "from": "  \"../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/mobile-parity-screenshot-list-2026-11-17.md\",",
+          "to": "  \"../../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/mobile-parity-screenshot-list-2026-11-17.md\","
         }
       ]
     },
@@ -3226,6 +3276,26 @@
           "file": "apps/console/scripts/heroui-pro-css.mjs",
           "from": "const repoRoot = join(consoleDir, \"..\", \"..\");",
           "to": "const repoRoot = join(consoleDir, \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/console/scripts/check-pickers.mjs",
+          "from": "join(here, \"../../packages/figentra/forms/src/core/web\")",
+          "to": "join(here, \"../../../packages/figentra/forms/src/core/web\")"
+        },
+        {
+          "file": "apps/console/scripts/check-toggles.mjs",
+          "from": "join(here, \"../../packages/figentra/forms/src/core/web\")",
+          "to": "join(here, \"../../../packages/figentra/forms/src/core/web\")"
+        },
+        {
+          "file": "apps/console/scripts/check-toggles.mjs",
+          "from": "join(here, \"../../packages/figentra/analytics/src/core/web\")",
+          "to": "join(here, \"../../../packages/figentra/analytics/src/core/web\")"
+        },
+        {
+          "file": "apps/console/scripts/check-toggles.mjs",
+          "from": "join(here, \"../web/components\")",
+          "to": "join(here, \"../landing/src/components\")"
         }
       ]
     }

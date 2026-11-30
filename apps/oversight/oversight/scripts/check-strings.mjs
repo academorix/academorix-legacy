@@ -25,7 +25,7 @@ import {
 import { modeCatalogueProblems, PRODUCTION_SUFFIX } from "./mode-catalogue.mjs";
 
 const app = join(dirname(fileURLToPath(import.meta.url)), "..");
-const locales = join(app, "../../packages/figentra/i18n/assets/lang");
+const locales = join(app, "../../../packages/figentra/i18n/assets/lang");
 const en = JSON.parse(readFileSync(join(locales, "en/oversight.json"), "utf8"));
 const ar = JSON.parse(readFileSync(join(locales, "ar/oversight.json"), "utf8"));
 const findings = [];

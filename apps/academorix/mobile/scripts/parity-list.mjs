@@ -12,13 +12,16 @@ import { join } from "node:path";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const inventory = readFileSync(
-  join(root, "../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md"),
+  join(
+    root,
+    "../../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md",
+  ),
   "utf8",
 );
-const layout = readFileSync(join(root, "src", "src", "app", "_layout.tsx"), "utf8");
+const layout = readFileSync(join(root, "src", "app", "_layout.tsx"), "utf8");
 const out = join(
   root,
-  "../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/mobile-parity-screenshot-list-2026-11-17.md",
+  "../../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/mobile-parity-screenshot-list-2026-11-17.md",
 );
 
 // Routes that open as a sheet: <Stack.Screen name="..." options={{ presentation: "formSheet" ...

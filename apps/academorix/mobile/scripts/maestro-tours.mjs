@@ -159,11 +159,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     readFileSync(
       join(
         root,
-        "../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md",
+        "../../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md",
       ),
       "utf8",
     ),
-    readFileSync(join(root, "../../packages/academorix/api/src/core/flags.ts"), "utf8"),
+    readFileSync(join(root, "../../../packages/academorix/api/src/core/flags.ts"), "utf8"),
   );
   if (process.argv.includes("--check")) {
     const stale = Object.entries(files).filter(([n, text]) => {

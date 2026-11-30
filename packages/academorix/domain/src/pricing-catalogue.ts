@@ -16,7 +16,8 @@
  * Money is integer minor units per currency (fils, halalas, cents), authored, never converted at
  * run time. SAR uses the AED digits for plans, add-ons and packs (D11); SAR message prices come
  * from the KSA cost. USD = AED ÷ 3.6725 × 1.0298, flat prices up to the dollar, unit prices up to
- * the cent (R10, D12). No VAT is charged (Figentra is not VAT-registered, owner 2026-11-14).
+ * the cent (R10, D12). Prices exclude VAT; VAT is added where the law requires it (the VAT ruling,
+ * owner 29 Nov 2026, ACA-2812).
  */
 
 import {

@@ -1467,7 +1467,7 @@ export namespace marketing {
         trial: src.SiteTrialTerms | null
 
         /**
-         * "Prices include VAT" / "No VAT charged"; null = no note.
+         * "Prices include VAT" / "This academy does not charge VAT"; null = no note.
          */
         vatNote: "included" | "none" | null
 

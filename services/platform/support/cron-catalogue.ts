@@ -296,6 +296,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/front-desk",
   },
   {
+    name: "iam-dsl-nomination-expiry-sweep",
+    title:
+      "Close safeguarding lead requests that ran out after 7 days and tell the person who asked",
+    schedule: "every 1h",
+    service: "platform/iam",
+  },
+  {
     name: "iam-invite-reminder-sweep",
     title: "Remind inviters and invitees once before a staff invite expires",
     schedule: "every 1h",

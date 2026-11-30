@@ -109,19 +109,7 @@ endpoints:
     alerts:
       - type: email
 
-  # --- support tools (self-hosted in the UAE) --------------------------------------------------
-  - name: Support inbox
-    group: Support tools
-    url: https://support.academorix.com/api
-    interval: 2m
-    ui:
-      hide-url: true
-    conditions:
-      - "[STATUS] == 200"
-      - "[CERTIFICATE_EXPIRATION] > 336h"
-    alerts:
-      - type: email
-
+  # --- support tools (self-hosted in the UAE; support itself runs on Zoho Desk, ACA-2838) --------
   - name: CRM
     group: Support tools
     url: https://crm.academorix.com/healthz

@@ -8,18 +8,17 @@ project     = "figentra-ops"
 region      = "me-central1"
 
 # Figentra company-wide services (owner decision 27 Nov), on the FIGENTRA Cloudflare account's figentra.com:
-# Figentra Errors (GlitchTip), Figentra Desk (Chatwoot), Figentra CRM (Twenty).
+# Figentra Errors (GlitchTip), Figentra CRM (Twenty). Support runs on Zoho Desk (support.figentra.com), not here.
 glitchtip_public_url = "https://errors.figentra.com"
-chatwoot_public_url  = "https://desk.figentra.com"
 twenty_public_url    = "https://crm.figentra.com"
 
-# The shared Cloud SQL instance (three databases) and Memorystore (Chatwoot and Twenty).
+# The shared Cloud SQL instance (two databases) and Memorystore (Twenty).
 db_tier              = "db-custom-2-7680"
 db_high_availability = true
 redis_tier           = "STANDARD_HA"
 redis_memory_gb      = 1
 # Redis in-transit TLS on (CTO ruling 3); AUTH stays off. Fixed at creation. Memorystore exists only once
-# Chatwoot or Twenty serves (cost lever 2, DECIDED, CTO 27 Nov).
+# Twenty serves (cost lever 2, DECIDED, CTO 27 Nov).
 redis_transit_encryption_mode = "SERVER_AUTHENTICATION"
 
 # The Cloud SQL Auth Proxy sidecar stays at 1 vCPU; a quarter vCPU (cost lever 1) would be a separate, later
@@ -37,23 +36,11 @@ db_ownership_done = false
 # GlitchTip takes SDK events from the internet; its web UI goes behind Cloudflare Access with the ingest
 # paths left out (docs/runbooks/gcp-glitchtip.md section 2).
 public_ingestion = true
-# Chatwoot (CTO 27 Nov, replacing "public for the widget and API"): the whole of desk.figentra.com sits
-# behind a Cloudflare Access Allow application; nothing is reachable until it exists. The super admin is made
-# through the same load balancer behind its own admin-only Access application (named admins, MFA, 1h), no
-# proxy (docs/runbooks/gcp-chatwoot.md section 2; the Access definitions in
-# docs/runbooks/figentra-ops-cloudflare-access.md).
-chatwoot_public_access            = false
-chatwoot_behind_cloudflare_access = false
 # Twenty starts closed: sign-up closed and nothing reachable. The setup window (sign-up open) is opened by a
 # pull request only once Twenty is public behind Cloudflare Access with the admin-only setup application, and
 # closed again when the first workspace exists (docs/runbooks/gcp-twenty.md section 2).
 twenty_public_access = false
 twenty_setup_window  = false
-
-# Chatwoot keeps a support conversation this many days after its last activity (CTO ruling 6). 730 follows
-# privacy policy v1.0 section 11's contact line; no clause names support conversations, so the owner and
-# counsel confirm it (docs/runbooks/gcp-chatwoot.md section 5).
-chatwoot_retention_days = 730
 
 # The load-balancer path (CTO 27 Nov, infra/figentra-ops/lb.tf): Cloud Armor admits these ranges ONLY.
 # Copied by hand from https://www.cloudflare.com/ips/ (https://www.cloudflare.com/ips-v4 and

@@ -22,8 +22,8 @@
 #   0. figentra-ops: nothing. It prints the owner's project creation and billing link, and stops (outside a
 #      dry run) if the project does not exist yet. This script never creates a project.
 #   1. APIs of the root (gcp-app: run, artifactregistry, iam, iamcredentials, sts, storage,
-#      cloudresourcemanager; figentra-ops adds sqladmin, redis, secretmanager, compute, servicenetworking,
-#      cloudscheduler and certificatemanager. Cloud Run reaches the private network by Direct VPC egress: no
+#      cloudresourcemanager; figentra-ops adds sqladmin, redis, secretmanager, compute, servicenetworking
+#      and certificatemanager. Cloud Run reaches the private network by Direct VPC egress: no
 #      vpcaccess connector; the public way in is the external HTTPS load balancer, infra/figentra-ops/lb.tf).
 #   2. Terraform state bucket <project>-tfstate in the project's region: versioned, uniform
 #      access, public access prevention enforced (figentra-ops keeps its state under the figentra-ops/ prefix).
@@ -60,24 +60,23 @@
 #              roles/storage.objectViewer on the state bucket. Plans run with -lock=false.
 #
 # figentra-ops grants (docs/runbooks/gcp-infra.md §13 explains each):
-#   runtime:   figentra-{glitchtip,chatwoot,twenty}@ get roles/cloudsql.client and
+#   runtime:   figentra-{glitchtip,twenty}@ get roles/cloudsql.client and
 #              roles/cloudsql.instanceUser on the figentra-ops instance only (IAM condition).
 #   tf-ops-deploy: roles/run.admin on the project, UNCONDITIONED (the ops project holds the ops tools
 #              only: the project is the boundary); by IAM condition on the resource name, only the ops
 #              apps' resources: roles/cloudsql.admin on the figentra-ops instance; custom
 #              figentraOpsSecretNames (secret metadata and IAM, NEVER a value: no versions.add, no
-#              versions.access) on the secrets glitchtip-*, chatwoot-*, twenty-*, ops-*; custom
-#              figentraOpsBucketAdmin on the buckets <project>-{glitchtip,chatwoot,twenty}-*;
+#              versions.access) on the secrets glitchtip-*, twenty-*, ops-*; custom
+#              figentraOpsBucketAdmin on the buckets <project>-{glitchtip,twenty}-*;
 #              roles/storage.objectAdmin on the state bucket's figentra-ops/ prefix only.
 #              Unconditioned: custom figentraOpsCreate (the Cloud SQL, secret and bucket creates,
-#              checked before the resource has a name to match) and, because Memorystore, Cloud Scheduler
-#              and VPC networks do not take resource-name conditions, roles/redis.admin,
-#              roles/cloudscheduler.admin, roles/compute.networkAdmin and
+#              checked before the resource has a name to match) and, because Memorystore and VPC
+#              networks do not take resource-name conditions, roles/redis.admin, roles/compute.networkAdmin and
 #              roles/servicenetworking.networksAdmin on the project; for the load-balancer path (lb.tf)
 #              roles/compute.loadBalancerAdmin, roles/compute.securityAdmin (Cloud Armor) and
 #              roles/certificatemanager.editor on the project (none takes a resource-name condition).
-#              roles/iam.serviceAccountUser on the three runtime accounts only;
-#              roles/artifactregistry.writer on the four ops repositories only (the image mirror).
+#              roles/iam.serviceAccountUser on the two runtime accounts only;
+#              roles/artifactregistry.writer on the three ops repositories only (the image mirror).
 #   tf-ops-plan: roles/run.viewer and roles/certificatemanager.viewer on the project, unconditioned; the
 #              matching read-only roles under the
 #              same conditions; roles/storage.objectViewer on the state bucket's figentra-ops/ prefix. Plans run
@@ -123,7 +122,7 @@ case "$ENV_NAME" in
 esac
 if [ "$ROOT" = figentra-ops ] && [ "$ENV_NAME" = staging ]; then
   # Owner decision 27 Nov: the ops tools run in production only; staging apps use the same instances (a
-  # GlitchTip project per environment, a separate Chatwoot test inbox). Nothing is made for staging.
+  # GlitchTip project per environment). Nothing is made for staging.
   echo "--root figentra-ops has no staging environment (production only, owner decision 27 Nov): run --env production" >&2
   exit 2
 fi
@@ -154,7 +153,7 @@ else
   VAR_PREFIX="FIGENTRA_OPS_${ENV_UPPER}"
   APIS=(run.googleapis.com sqladmin.googleapis.com redis.googleapis.com secretmanager.googleapis.com
     artifactregistry.googleapis.com compute.googleapis.com servicenetworking.googleapis.com
-    cloudscheduler.googleapis.com iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com
+    iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com
     storage.googleapis.com cloudresourcemanager.googleapis.com certificatemanager.googleapis.com)
 fi
 PLAN_SA="${PLAN_NAME}@${PROJECT}.iam.gserviceaccount.com"
@@ -366,14 +365,14 @@ app_root() {
 
 ops_root() {
   # Names the Terraform root uses (infra/figentra-ops): keep in step with it (ci/scripts/figentra-ops-*.test.mjs).
-  local APPS=(glitchtip chatwoot twenty)
-  local AR_REPOS=(figentra-glitchtip figentra-chatwoot figentra-twenty figentra-ops-shared)
+  local APPS=(glitchtip twenty)
+  local AR_REPOS=(figentra-glitchtip figentra-twenty figentra-ops-shared)
   local SQL="projects/${PROJECT}/instances/figentra-ops"
   local SQL_ONLY="expression=resource.name == \"${SQL}\" || resource.name.startsWith(\"${SQL}/\"),title=figentra-ops Cloud SQL only"
   local S="projects/${PROJECT_NUMBER}/secrets"
-  local SECRETS_ONLY="expression=resource.name.startsWith(\"${S}/glitchtip-\") || resource.name.startsWith(\"${S}/chatwoot-\") || resource.name.startsWith(\"${S}/twenty-\") || resource.name.startsWith(\"${S}/ops-\"),title=ops secrets only"
+  local SECRETS_ONLY="expression=resource.name.startsWith(\"${S}/glitchtip-\") || resource.name.startsWith(\"${S}/twenty-\") || resource.name.startsWith(\"${S}/ops-\"),title=ops secrets only"
   local B="projects/_/buckets/${PROJECT}"
-  local BUCKETS_ONLY="expression=resource.name.startsWith(\"${B}-glitchtip-\") || resource.name.startsWith(\"${B}-chatwoot-\") || resource.name.startsWith(\"${B}-twenty-\"),title=ops app buckets only"
+  local BUCKETS_ONLY="expression=resource.name.startsWith(\"${B}-glitchtip-\") || resource.name.startsWith(\"${B}-twenty-\"),title=ops app buckets only"
 
   echo "## 5. ${ROOT}: runtime identities, image repositories, narrow grants"
   for app in "${APPS[@]}"; do
@@ -428,11 +427,9 @@ ops_root() {
   project_grant "$P" "projects/${PROJECT}/roles/figentraOpsSecretView" "$SECRETS_ONLY"
   project_grant "$D" "projects/${PROJECT}/roles/figentraOpsBucketAdmin" "$BUCKETS_ONLY"
   project_grant "$P" "projects/${PROJECT}/roles/figentraOpsBucketView" "$BUCKETS_ONLY"
-  # Memorystore, Cloud Scheduler and VPC networks take no resource-name condition: project-wide.
+  # Memorystore and VPC networks take no resource-name condition: project-wide.
   project_grant "$D" roles/redis.admin None
   project_grant "$P" roles/redis.viewer None
-  project_grant "$D" roles/cloudscheduler.admin None
-  project_grant "$P" roles/cloudscheduler.viewer None
   project_grant "$D" roles/compute.networkAdmin None
   project_grant "$P" roles/compute.networkViewer None
   project_grant "$D" roles/servicenetworking.networksAdmin None

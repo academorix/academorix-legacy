@@ -128,7 +128,7 @@ test("only infra-gcp.yml runs this root: plan, drift and its own apply jobs; the
   assert.match(JSON.stringify(wf.jobs["apply-ops-production"]), /ci\.sh ready-apply production/);
   // its runtime account and repository come from the owner's bootstrap, never from Terraform
   const boot = readFileSync(join(repo, "infra/gcp-bootstrap.sh"), "utf8");
-  assert.match(boot, /local APPS=\(glitchtip chatwoot twenty\)/);
+  assert.match(boot, /local APPS=\(glitchtip twenty\)/);
   assert.match(boot, /figentra-glitchtip /);
   assert.doesNotMatch(main, /google_service_account"|google_artifact_registry_repository/);
   for (const f of readdirSync(join(repo, ".github/workflows")))

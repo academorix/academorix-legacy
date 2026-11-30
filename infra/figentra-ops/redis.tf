@@ -1,5 +1,5 @@
-# One Memorystore for Redis instance shared by Chatwoot (Sidekiq, Action Cable) and Twenty (BullMQ, cache),
-# each on its own database index (local.redis_db). GlitchTip does not use it (it runs without Valkey;
+# One Memorystore for Redis instance for Twenty (BullMQ, cache), on its own database index (local.redis_db),
+# shared by any later app on another index. GlitchTip does not use it (it runs without Valkey;
 # docs/runbooks/gcp-glitchtip.md section 3). Reached only from the ops network through the private
 # services range: no public address exists.
 #
@@ -8,24 +8,24 @@
 #     Manager from Terraform, against "names only"). The private network is the boundary: the only clients
 #     are the ops Cloud Run services on figentra-ops-run.
 #   - In-transit TLS is ON in production (SERVER_AUTHENTICATION: port 6378, the instance's own CA, which
-#     main.tf hands to Chatwoot and Twenty with rediss:// URLs). There is no staging ops infra. Memorystore sets
+#     main.tf hands to Twenty with a rediss:// URL). There is no staging ops infra. Memorystore sets
 #     this only when the instance is created: a change replaces the instance, which deletion_protection
 #     refuses in production, so it is decided before the first apply (variables.tf refuses anything else in
 #     production). No extra charge for TLS (docs/runbooks/figentra-ops-cost.md).
 #
-# Cost lever 2 (DECIDED, CTO 27 Nov): the instance exists only while Chatwoot or Twenty serves
-# (local.redis_needed in main.tf). GlitchTip alone, or nothing serving, creates no Redis and bills none.
-# Deletion protection is on (production only, owner decision 27 Nov): turning both apps off never deletes a
+# Cost lever 2 (DECIDED, CTO 27 Nov): the instance exists only while Twenty serves (local.redis_needed in
+# main.tf). GlitchTip alone, or nothing serving, creates no Redis and bills none.
+# Deletion protection is on (production only, owner decision 27 Nov): turning Twenty off never deletes a
 # running Redis; that takes a reviewed change to this line first.
 #
-# noeviction: BullMQ refuses any other policy, and Sidekiq jobs must never be evicted.
+# noeviction: BullMQ refuses any other policy, and queued jobs must never be evicted.
 
 resource "google_redis_instance" "ops" {
   count                   = local.redis_needed ? 1 : 0
   project                 = var.project
   region                  = var.region
   name                    = "figentra-ops"
-  display_name            = "Figentra ops (Figentra Desk, Figentra CRM)"
+  display_name            = "Figentra ops (Figentra CRM)"
   tier                    = var.redis_tier
   memory_size_gb          = var.redis_memory_gb
   redis_version           = "REDIS_7_2"

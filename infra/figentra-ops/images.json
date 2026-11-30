@@ -1,5 +1,5 @@
 {
-  "_comment": "The ops images, pinned by tag AND upstream index digest. The mirror copies each source@digest unchanged (same digest) into <region>-docker.pkg.dev/<project>/<repository>/<name>:<tag> in the environment's own project; Terraform deploys only that copy, by digest (locals.images in main.tf). GlitchTip, Chatwoot and Twenty match the AWS pins in infra/platform/src/constructs/images.ts (read 2026-11-13); cloud-sql-proxy 2.28.0 read from gcr.io on 2026-11-27 (published 2026-11-11). An upgrade changes tag and digest here in a pull request.",
+  "_comment": "The ops images, pinned by tag AND upstream index digest. The mirror copies each source@digest unchanged (same digest) into <region>-docker.pkg.dev/<project>/<repository>/<name>:<tag> in the environment's own project; Terraform deploys only that copy, by digest (locals.images in main.tf). GlitchTip and Twenty match the AWS pins in infra/platform/src/constructs/images.ts (read 2026-11-13); cloud-sql-proxy 2.28.0 read from gcr.io on 2026-11-27 (published 2026-11-11). An upgrade changes tag and digest here in a pull request.",
   "images": {
     "glitchtip": {
       "source": "docker.io/glitchtip/glitchtip",
@@ -7,13 +7,6 @@
       "digest": "sha256:a3d8eb1b36c1e1603d55ab32711ea3dd8115874742a781a57391a62a16e0dff6",
       "repository": "figentra-glitchtip",
       "name": "glitchtip"
-    },
-    "chatwoot": {
-      "source": "docker.io/chatwoot/chatwoot",
-      "tag": "v4.19.1",
-      "digest": "sha256:a0d571a3a2f78f4fa4b1d7c21a53309c0184068d6021b3664ab37788faef04c1",
-      "repository": "figentra-chatwoot",
-      "name": "chatwoot"
     },
     "twenty": {
       "source": "docker.io/twentycrm/twenty",

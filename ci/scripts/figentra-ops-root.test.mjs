@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-/* ACA-2121 / ACA-2119 / ACA-2122: the shared rules of the ops Terraform root (infra/figentra-ops), read from the
+/* ACA-2121 / ACA-2122: the shared rules of the ops Terraform root (infra/figentra-ops), read from the
    files (CTO rulings 1-2 and the project-boundary ruling, 27 Nov): production only (owner decision 27 Nov:
    no staging ops infra) in the ops tools' own project in Doha (figentra-ops), one module per app, one shared private Cloud
-   SQL with a database and IAM user per app, one shared private Redis for Chatwoot and Twenty on separate
-   indexes, one private bucket per app, Secret Manager names only (no value, no
-   password anywhere), images pinned by digest from this project's Artifact Registry. */
+   SQL with a database and IAM user per app, one private Redis for Twenty on its own index, one private
+   bucket per app, Secret Manager names only (no value, no password anywhere), images pinned by digest from
+   this project's Artifact Registry. The root holds exactly GlitchTip and Twenty: the self-hosted support desk
+   was withdrawn (owner, 29 Nov 2026; ACA-2838) and support runs on Zoho Desk. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -39,7 +40,7 @@ const block = (text, start) => {
   }
   throw new Error(`unclosed ${start}`);
 };
-const apps = ["glitchtip", "chatwoot", "twenty"];
+const apps = ["glitchtip", "twenty"];
 const all = tfFiles().map((f) => [f, stripComments(read(f))]);
 const vars = read("variables.tf");
 
@@ -71,6 +72,18 @@ test("production only, in the ops tools' own project in me-central1: figentra-op
 
 test("one module per app, each on ../app-base, called from the root", () => {
   const main = stripComments(read("main.tf"));
+  // exactly GlitchTip and Twenty (ACA-2838: the withdrawn support desk has no module, image or variable)
+  assert.deepEqual(
+    readdirSync(root)
+      .filter((f) => !f.startsWith(".") && statSync(join(root, f)).isDirectory())
+      .sort(),
+    ["app-base", "envs", "glitchtip", "scripts", "tests", "twenty"],
+  );
+  assert.deepEqual(
+    [...main.matchAll(/^module "([a-z-]+)"/gm)].map((m) => m[1]),
+    apps,
+  );
+  assert.match(block(vars, 'variable "serve"'), /contains\(\["glitchtip", "twenty"\], k\)/);
   for (const app of apps) {
     assert.match(main, new RegExp(`module "${app}" \\{\\s*source\\s*=\\s*"\\./${app}"`), app);
     const m = block(stripComments(read(`${app}/main.tf`)), 'module "base"');
@@ -137,21 +150,16 @@ test("no database role for an app user (no cloudsqlsuperuser); nothing serves be
     assert.ok(s.includes(`REVOKE ALL ON DATABASE ${app} FROM PUBLIC;`), app);
     assert.ok(s.includes(`REVOKE ${u} FROM postgres;`), app);
   }
-  for (const ext of [
-    "pg_trgm",
-    "vector",
-    "pgcrypto",
-    "pg_stat_statements",
-    '"uuid-ossp"',
-    "unaccent",
-    "citext",
-  ])
+  // GlitchTip's pg_trgm and Twenty's three; the withdrawn desk's extensions are not asked for (ACA-2838)
+  for (const ext of ["pg_trgm", '"uuid-ossp"', "unaccent", "citext"])
     assert.ok(s.includes(`CREATE EXTENSION IF NOT EXISTS ${ext};`), ext);
+  for (const ext of ["vector", "pgcrypto", "pg_stat_statements"])
+    assert.ok(!s.includes(`CREATE EXTENSION IF NOT EXISTS ${ext};`), ext);
   assert.match(s, /must not serve/);
   assert.match(s, /db_ownership_done = true/);
 });
 
-test("one shared Redis for Chatwoot and Twenty, private only, on separate indexes; GlitchTip does not use it", () => {
+test("one Redis for Twenty, private only, on its own index; GlitchTip does not use it", () => {
   const redis = stripComments(read("redis.tf"));
   assert.match(redis, /connect_mode\s*=\s*"PRIVATE_SERVICE_ACCESS"/);
   assert.match(redis, /authorized_network\s*=\s*google_compute_network\.ops\.id/);
@@ -160,17 +168,13 @@ test("one shared Redis for Chatwoot and Twenty, private only, on separate indexe
   assert.match(redis, /deletion_protection\s*=\s*true/);
   const main = stripComments(read("main.tf"));
   const idx = block(main, "redis_db = {");
-  const chat = Number(idx.match(/chatwoot\s*=\s*(\d+)/)?.[1]);
-  const twenty = Number(idx.match(/twenty\s*=\s*(\d+)/)?.[1]);
-  assert.ok(chat >= 0 && twenty >= 0 && chat !== twenty, `indexes ${chat} / ${twenty}`);
-  assert.doesNotMatch(idx, /glitchtip/);
+  // Twenty keeps index 2; the index the withdrawn desk used is never handed to another app silently
+  assert.deepEqual(
+    [...idx.matchAll(/^\s*([a-z]+)\s*=\s*(\d+)$/gm)].map((m) => [m[1], Number(m[2])]),
+    [["twenty", 2]],
+  );
   assert.doesNotMatch(block(main, 'module "glitchtip"'), /redis/);
-  for (const app of ["chatwoot", "twenty"])
-    assert.match(
-      block(main, `module "${app}"`),
-      new RegExp(`local\\.redis_url\\["${app}"\\]`),
-      app,
-    );
+  assert.match(block(main, 'module "twenty"'), /local\.redis_url\["twenty"\]/);
   assert.match(main, /for app, db in local\.redis_db :/);
 });
 
@@ -193,15 +197,11 @@ test("Redis (CTO ruling 3): AUTH off, TLS on with the instance's own CA", () => 
   assert.match(main, /local\.redis\.server_ca_certs/);
   assert.match(main, /\$\{local\.redis_scheme\}:\/\//);
   assert.doesNotMatch(main, /"redis:\/\/\$\{/);
-  for (const app of ["chatwoot", "twenty"]) {
-    assert.match(block(main, `module "${app}"`), /redis_ca_pem\s*=\s*local\.redis_ca_pem/, app);
-    const v = block(read(`${app}/variables.tf`), 'variable "redis_ca_pem"');
-    assert.match(v, /default\s*=\s*""/, app);
-    assert.match(
-      v,
-      /\(var\.redis_ca_pem == ""\) == startswith\(var\.redis_url, "redis:\/\/"\)/,
-      app,
-    );
+  {
+    assert.match(block(main, 'module "twenty"'), /redis_ca_pem\s*=\s*local\.redis_ca_pem/);
+    const v = block(read("twenty/variables.tf"), 'variable "redis_ca_pem"');
+    assert.match(v, /default\s*=\s*""/);
+    assert.match(v, /\(var\.redis_ca_pem == ""\) == startswith\(var\.redis_url, "redis:\/\/"\)/);
   }
   // the CA travels as a plain value, never as a secret, and no AUTH string exists anywhere
   for (const [f, text] of all) assert.doesNotMatch(text, /auth_string|REDIS_PASSWORD/, f);
@@ -242,13 +242,6 @@ test("Secret Manager holds names only: no version, no value, no generated passwo
   }
   const names = {
     glitchtip: ["glitchtip-secret-key"],
-    chatwoot: [
-      "chatwoot-secret-key-base",
-      "chatwoot-hmac-token",
-      "chatwoot-ar-encryption-primary-key",
-      "chatwoot-ar-encryption-deterministic-key",
-      "chatwoot-ar-encryption-key-derivation-salt",
-    ],
     twenty: ["twenty-app-secret", "twenty-encryption-key"],
   };
   for (const app of apps) {
@@ -260,12 +253,7 @@ test("Secret Manager holds names only: no version, no value, no generated passwo
 
 test("images: pinned by digest, mirrored into this project's registry, the same bytes as the AWS stack", () => {
   const { images } = JSON.parse(read("images.json"));
-  assert.deepEqual(Object.keys(images).sort(), [
-    "chatwoot",
-    "cloud-sql-proxy",
-    "glitchtip",
-    "twenty",
-  ]);
+  assert.deepEqual(Object.keys(images).sort(), ["cloud-sql-proxy", "glitchtip", "twenty"]);
   for (const [k, v] of Object.entries(images)) {
     assert.match(v.digest, /^sha256:[0-9a-f]{64}$/, k);
     assert.match(v.tag, /^[\w.-]+$/, k);
@@ -368,11 +356,8 @@ const consoleWith = (env, expr, cli = {}) => {
   }
 };
 
-test("cost lever 2 (CTO 27 Nov): Redis only while Chatwoot or Twenty serves, never for GlitchTip alone", () => {
-  assert.equal(
-    redisNeededLine.trim(),
-    'redis_needed = lookup(var.serve, "chatwoot", false) || lookup(var.serve, "twenty", false)',
-  );
+test("cost lever 2 (CTO 27 Nov): Redis only while Twenty serves, never for GlitchTip alone", () => {
+  assert.equal(redisNeededLine.trim(), 'redis_needed = lookup(var.serve, "twenty", false)');
   const redis = stripComments(read("redis.tf"));
   const res = block(redis, 'resource "google_redis_instance" "ops"');
   assert.match(res, /^\s*count\s*=\s*local\.redis_needed \? 1 : 0$/m);
@@ -395,30 +380,28 @@ test("cost lever 2 (CTO 27 Nov): Redis only while Chatwoot or Twenty serves, nev
   assert.match(main, /local\.redis == null \? null :/);
   assert.match(main, /local\.redis_tls && local\.redis != null \?/);
   // an app that uses Redis refuses to serve without it; with no URL the CA must be empty too
-  for (const app of ["chatwoot", "twenty"]) {
-    const v = block(read(`${app}/variables.tf`), 'variable "redis_url"');
-    assert.match(v, /condition\s*=\s*!var\.serve \|\| var\.redis_url != null/, app);
-    assert.doesNotMatch(v, /default\s*=/, app);
+  {
+    const v = block(read("twenty/variables.tf"), 'variable "redis_url"');
+    assert.match(v, /condition\s*=\s*!var\.serve \|\| var\.redis_url != null/);
+    assert.doesNotMatch(v, /default\s*=/);
     assert.match(
-      block(read(`${app}/variables.tf`), 'variable "redis_ca_pem"'),
+      block(read("twenty/variables.tf"), 'variable "redis_ca_pem"'),
       /var\.redis_url == null \? var\.redis_ca_pem == "" :/,
-      app,
     );
   }
 });
 
 test(
-  "cost lever 2, evaluated: serve = {} and GlitchTip alone make no Redis; Chatwoot or Twenty make it",
+  "cost lever 2, evaluated: serve = {} and GlitchTip alone make no Redis; Twenty makes it",
   { skip: !terraform && "terraform not installed" },
   () => {
     const cases = [
       ["{}", "false"],
       ["{glitchtip=true}", "false"],
-      ["{chatwoot=false,twenty=false}", "false"],
-      ["{glitchtip=true,chatwoot=false}", "false"],
-      ["{chatwoot=true}", "true"],
+      ["{twenty=false}", "false"],
+      ["{glitchtip=true,twenty=false}", "false"],
       ["{twenty=true}", "true"],
-      ["{glitchtip=true,chatwoot=true,twenty=true}", "true"],
+      ["{glitchtip=true,twenty=true}", "true"],
     ];
     for (const env of ["production"])
       for (const [serve, want] of cases) {
@@ -427,6 +410,9 @@ test(
         assert.doesNotMatch(r.out, /Error:/, `${env} ${serve}: ${r.out}`);
         assert.match(r.out, new RegExp(`^${want}$`, "m"), `${env} ${serve}: ${r.out}`);
       }
+    // an app the root no longer holds is refused (ACA-2838)
+    const gone = consoleWith("production", "local.redis_needed", { serve: "{chatwoot=true}" });
+    assert.match(gone.flat, /serve may name glitchtip and twenty only/, gone.out);
   },
 );
 
@@ -438,7 +424,7 @@ test("cost lever 1: the Auth Proxy sidecar's size is in the tfvars, 1 vCPU in pr
   assert.match(prod, /^cloud_sql_proxy_memory\s*=\s*"256Mi"$/m);
   assert.match(main, /proxy_cpu\s*=\s*var\.cloud_sql_proxy_cpu/);
   assert.match(main, /proxy_memory\s*=\s*var\.cloud_sql_proxy_memory/);
-  // every sidecar of every app takes the root's size: services, worker pools and Chatwoot's job
+  // every sidecar of every app takes the root's size: services and worker pools
   for (const app of apps) {
     const m = stripComments(read(`${app}/main.tf`));
     assert.match(m, /cpu\s*=\s*var\.cloud_sql\.proxy_cpu/, app);
@@ -447,13 +433,6 @@ test("cost lever 1: the Auth Proxy sidecar's size is in the tfvars, 1 vCPU in pr
     assert.match(v, /proxy_cpu\s*=\s*string/, app);
     assert.match(v, /proxy_memory\s*=\s*string/, app);
   }
-  const job = block(
-    stripComments(read("chatwoot/main.tf")),
-    'resource "google_cloud_run_v2_job" "retention"',
-  );
-  const proxy = job.slice(job.indexOf('name  = "cloud-sql-proxy"'));
-  assert.match(proxy, /cpu\s*=\s*var\.cloud_sql\.proxy_cpu/);
-  assert.doesNotMatch(proxy, /cpu\s*=\s*"1"/);
 });
 
 test(
@@ -513,8 +492,7 @@ test("turning an app off touches only its running services, never its data; prod
     assert.match(m, /deletion_protection\s*=\s*(local\.deletion_protection|true)/, app);
     assert.doesNotMatch(m, /deletion_protection\s*=\s*var\.environment/, app);
   }
-  for (const app of ["chatwoot", "twenty"])
-    assert.match(stripComments(read(`${app}/main.tf`)), /^\s*deletion_protection = true$/m, app);
+  assert.match(stripComments(read("twenty/main.tf")), /^\s*deletion_protection = true$/m);
   // Cloud SQL, the buckets and the secrets keep their deletion protection whatever serves
   assert.match(stripComments(read("database.tf")), /deletion_protection\s*=\s*true/);
   assert.match(block(base, 'resource "google_storage_bucket" "this"'), /force_destroy\s*=\s*false/);
@@ -569,7 +547,7 @@ test("LB only: every ops service takes the root's run_ingress, INGRESS_TRAFFIC_I
 
 test("validation refuses any serving or public app without LB-only ingress, the load balancer or the Cloudflare list", () => {
   const anyOn =
-    /length\(\[for app, on in var\.serve : app if on\]\) == 0 && !var\.public_ingestion && var\.chatwoot_public_access != true && var\.twenty_public_access != true/;
+    /length\(\[for app, on in var\.serve : app if on\]\) == 0 && !var\.public_ingestion && var\.twenty_public_access != true/;
   const ingress = block(vars, 'variable "run_ingress"');
   assert.match(ingress, /var\.run_ingress == "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER" \|\| \(/);
   assert.match(ingress, anyOn);
@@ -666,7 +644,6 @@ test("external HTTPS load balancer: serverless NEG and Cloud Armor per serving a
   // hosts on figentra.com
   const prod = read("envs/production.tfvars");
   assert.match(prod, /^glitchtip_public_url\s*=\s*"https:\/\/errors\.figentra\.com"$/m);
-  assert.match(prod, /^chatwoot_public_url\s*=\s*"https:\/\/desk\.figentra\.com"$/m);
   assert.match(prod, /^twenty_public_url\s*=\s*"https:\/\/crm\.figentra\.com"$/m);
   const out = stripComments(read("outputs.tf"));
   assert.match(out, /output "load_balancer_ip"/);

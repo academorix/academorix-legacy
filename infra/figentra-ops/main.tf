@@ -1,19 +1,20 @@
 # infra/figentra-ops: Figentra's company-wide operations tools on Google Cloud (owner decision 27 Nov), one
-# module per app (CTO rulings 1-2, 27 Nov): Figentra Errors = GlitchTip (ACA-2121, errors.figentra.com),
-# Figentra Desk = Chatwoot (ACA-2119, desk.figentra.com) and Figentra CRM = Twenty (ACA-2122,
-# crm.figentra.com). Each product lives inside them: Academorix has the Desk inbox "Academorix Support", the
-# CRM workspace "Academorix" and an Errors project per Academorix app and environment.
+# module per app (CTO rulings 1-2, 27 Nov): Figentra Errors = GlitchTip (ACA-2121, errors.figentra.com) and
+# Figentra CRM = Twenty (ACA-2122, crm.figentra.com). Each product lives inside them: Academorix has the CRM
+# workspace "Academorix" and an Errors project per Academorix app and environment. Support is not here: the
+# self-hosted desk was withdrawn (owner, 29 Nov 2026; ACA-2838) and support runs on Zoho Desk
+# (support.figentra.com, ADR 0044 addendum).
 #
 # PRODUCTION ONLY (owner decision 27 Nov): no staging ops infra. It lives in its OWN project,
 # figentra-ops (Figentra organization 289941899649, beside figentra-tools), in Doha (me-central1): apart
 # from academorix-prod, which holds children's data, with no
 # shared IAM and no shared network (CTO ruling 27 Nov: the project is the IAM boundary, so it holds the ops
 # tools only). One state (envs/production.gcs.tfbackend + envs/production.tfvars); no workspaces. Staging
-# apps use the same instances: GlitchTip has a project per environment, Chatwoot a separate test inbox.
+# apps use the same instances: GlitchTip has a project per environment.
 #
 # Shared by the apps: the network (network.tf), one Cloud SQL instance with a database and an IAM database
-# user per app (database.tf), one Memorystore Redis for Chatwoot and Twenty on separate database indexes,
-# only while one of them serves (redis.tf, cost lever 2) and the Resend SMTP key's secret (below). Per app: its database, its private bucket, its
+# user per app (database.tf), one Memorystore Redis for Twenty on its own database index, only while it
+# serves (redis.tf, cost lever 2) and the Resend SMTP key's secret (below). Per app: its database, its private bucket, its
 # Secret Manager secrets (names only) and, once the owner has said yes, its Cloud Run service(s).
 #
 # Rules kept by every module and checked by ci/scripts/figentra-ops-*.test.mjs:
@@ -41,24 +42,24 @@ locals {
   # service accounts). The bootstrap also grants each one roles/cloudsql.client and
   # roles/cloudsql.instanceUser, which the Auth Proxy sidecar needs.
   service_accounts = {
-    for app in ["glitchtip", "chatwoot", "twenty"] :
+    for app in ["glitchtip", "twenty"] :
     app => "figentra-${app}@${var.project}.iam.gserviceaccount.com"
   }
 
-  # Memorystore database index per app (CTO ruling 2: separate index each). 0 stays unused.
+  # Memorystore database index per app (CTO ruling 2: separate index each). 0 and 1 stay unused (1 was the
+  # withdrawn desk's; Twenty keeps 2).
   redis_db = {
-    chatwoot = 1
-    twenty   = 2
+    twenty = 2
   }
 
   # Redis in-transit encryption (CTO ruling 3, 27 Nov): TLS (production only). With TLS the
   # apps use rediss:// and verify the instance's own server CA. Every CA the instance lists is passed (a CA
   # rotation lists the new one beside the old for five years), as a plain value: a CA certificate is public.
   #
-  # Cost lever 2 (DECIDED, CTO 27 Nov): Redis exists only while Chatwoot or Twenty serves (redis.tf).
-  # GlitchTip alone, or nothing serving, makes none. Without it the URL is null and the CA empty; an app
-  # that uses Redis only serves when it exists (each module refuses serve without a URL).
-  redis_needed = lookup(var.serve, "chatwoot", false) || lookup(var.serve, "twenty", false)
+  # Cost lever 2 (DECIDED, CTO 27 Nov): Redis exists only while Twenty serves (redis.tf). GlitchTip alone,
+  # or nothing serving, makes none. Without it the URL is null and the CA empty; an app that uses Redis only
+  # serves when it exists (the module refuses serve without a URL).
+  redis_needed = lookup(var.serve, "twenty", false)
   redis        = one(google_redis_instance.ops[*])
   redis_tls    = var.redis_transit_encryption_mode == "SERVER_AUTHENTICATION"
   redis_scheme = local.redis_tls ? "rediss" : "redis"
@@ -85,7 +86,7 @@ locals {
   }
 }
 
-# The Resend SMTP key, shared by the apps that send mail (Chatwoot and Twenty). Name only: the value is
+# The Resend SMTP key, for the app that sends mail (Twenty). Name only: the value is
 # set in Infisical by the owner and synced here.
 resource "google_secret_manager_secret" "smtp" {
   project   = var.project
@@ -115,26 +116,6 @@ module "glitchtip" {
   event_life_days       = var.event_life_days
   cloud_sql             = local.cloud_sql
   vpc_egress            = local.vpc_egress
-}
-
-module "chatwoot" {
-  source = "./chatwoot"
-
-  project               = var.project
-  region                = var.region
-  environment           = var.environment
-  serve                 = lookup(var.serve, "chatwoot", false)
-  ingress               = var.run_ingress
-  public_url            = var.chatwoot_public_url
-  public_access         = var.chatwoot_public_access
-  retention_days        = var.chatwoot_retention_days
-  image                 = local.images["chatwoot"]
-  service_account_email = local.service_accounts["chatwoot"]
-  cloud_sql             = local.cloud_sql
-  vpc_egress            = local.vpc_egress
-  redis_url             = local.redis_url["chatwoot"]
-  redis_ca_pem          = local.redis_ca_pem
-  smtp_secret_id        = google_secret_manager_secret.smtp.id
 }
 
 module "twenty" {

@@ -1,4 +1,4 @@
-# The load-balancer path (CTO, 27 Nov), for all three tools:
+# The load-balancer path (CTO, 27 Nov), for both tools:
 #
 #   Cloudflare (proxied DNS on figentra.com, Access) → global external HTTPS load balancer (this file) →
 #   Cloud Armor: Cloudflare's published ranges only → serverless NEG → Cloud Run service with ingress
@@ -19,13 +19,11 @@
 locals {
   lb_hosts = {
     glitchtip = trimprefix(var.glitchtip_public_url, "https://")
-    chatwoot  = trimprefix(var.chatwoot_public_url, "https://")
     twenty    = trimprefix(var.twenty_public_url, "https://")
   }
   # The Cloud Run services the NEGs point at (the names each app module gives its public service).
   lb_services = {
     glitchtip = "figentra-glitchtip"
-    chatwoot  = "figentra-chatwoot"
     twenty    = "figentra-twenty"
   }
   serving   = toset([for app, on in var.serve : app if on])
@@ -64,7 +62,7 @@ resource "google_certificate_manager_certificate_map" "ops" {
   count       = var.load_balancer_enabled ? 1 : 0
   project     = var.project
   name        = "figentra-ops"
-  description = "The ops hosts' certificates (errors, desk, crm on figentra.com)"
+  description = "The ops hosts' certificates (errors, crm on figentra.com)"
   labels      = local.labels
 }
 
@@ -126,7 +124,7 @@ resource "google_compute_region_network_endpoint_group" "app" {
   cloud_run {
     service = local.lb_services[each.key]
   }
-  depends_on = [module.glitchtip, module.chatwoot, module.twenty]
+  depends_on = [module.glitchtip, module.twenty]
 }
 
 resource "google_compute_backend_service" "app" {

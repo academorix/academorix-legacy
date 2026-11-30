@@ -352,14 +352,6 @@ test("ops ci.sh ready: the committed file is ready (CTO ruling 1); without publi
   const u = ops("ready", "production", undecided("production"));
   assert.equal(u.status, 1, u.out);
   assert.match(u.out, /public_ingestion is not decided/);
-  // CTO 27 Nov: Chatwoot's Cloudflare Access decision has no default either
-  const c = ops(
-    "ready",
-    "production",
-    committed("production").replace(/^chatwoot_behind_cloudflare_access\s*=.*$/m, ""),
-  );
-  assert.equal(c.status, 1, c.out);
-  assert.match(c.out, /chatwoot_behind_cloudflare_access is not decided/);
 });
 
 test("ops ci.sh ready refuses a project or region outside the rulings (never an app project)", () => {
@@ -469,9 +461,8 @@ test("bootstrap figentra-ops: the ops tools' own project in Doha, created by the
 });
 
 test("bootstrap figentra-ops enables the root's APIs (Direct VPC egress: no connector)", () => {
-  const api = cmds(
-    bootstrap("--root", "figentra-ops", "--env", "production", "--dry-run").out,
-  ).find((l) => l.includes("services enable"));
+  const all = cmds(bootstrap("--root", "figentra-ops", "--env", "production", "--dry-run").out);
+  const api = all.find((l) => l.includes("services enable"));
   for (const a of [
     "run",
     "sqladmin",
@@ -480,7 +471,6 @@ test("bootstrap figentra-ops enables the root's APIs (Direct VPC egress: no conn
     "artifactregistry",
     "compute",
     "servicenetworking",
-    "cloudscheduler",
     "iam",
     "iamcredentials",
     "sts",
@@ -489,6 +479,9 @@ test("bootstrap figentra-ops enables the root's APIs (Direct VPC egress: no conn
   ])
     assert.match(api, new RegExp(` ${a}\\.googleapis\\.com`), a);
   assert.doesNotMatch(api, /vpcaccess/);
+  // no Cloud Scheduler API or role: its only job was the withdrawn support desk's retention run (ACA-2838)
+  assert.ok(all.length > 20, `read ${all.length} bootstrap commands`);
+  for (const l of all) assert.doesNotMatch(l, /cloudscheduler/, l);
 });
 
 test("bootstrap figentra-ops: the load-balancer path's roles, project-wide in the ops project only", () => {
@@ -592,8 +585,11 @@ test("bootstrap figentra-ops: Cloud Run by the project boundary; everything else
   }
   assert.match(
     cond("tf-ops-deploy", `projects/${P}/roles/figentraOpsSecretNames`),
-    /secrets\/glitchtip-.*secrets\/chatwoot-.*secrets\/twenty-.*secrets\/ops-/,
+    /secrets\/glitchtip-.*secrets\/twenty-.*secrets\/ops-/,
   );
+  // ACA-2838: the withdrawn support desk's secrets and buckets are not in any condition
+  for (const role of ["figentraOpsSecretNames", "figentraOpsBucketAdmin"])
+    assert.doesNotMatch(cond("tf-ops-deploy", `projects/${P}/roles/${role}`), /chatwoot/i, role);
   assert.match(
     cond("tf-ops-deploy", `projects/${P}/roles/figentraOpsBucketAdmin`),
     /buckets\/figentra-ops-glitchtip-/,
@@ -643,7 +639,7 @@ test("bootstrap figentra-ops: runtime accounts, Cloud SQL on the ops instance on
     c.every((l) => !/set-cleanup-policies/.test(l)),
     "no cleanup: every pinned digest stays deployable",
   );
-  for (const app of ["glitchtip", "chatwoot", "twenty"]) {
+  for (const app of ["glitchtip", "twenty"]) {
     const sa = `figentra-${app}@figentra-ops.iam.gserviceaccount.com`;
     assert.ok(
       c.some((l) => l.includes(`service-accounts create figentra-${app} `)),
@@ -1013,8 +1009,8 @@ test("bootstrap (stub gcloud): waits for each new account and retries each bindi
   for (const b of distinct)
     assert.equal(binds.filter((x) => x === b).length, 2, `retried exactly once: ${b}`);
   assert.equal(r.sleeps.filter((s) => s === "10").length, distinct.size);
-  // five new accounts (tf-ops-plan, tf-ops-deploy, three runtime), one 3 s poll each
-  assert.equal(r.sleeps.filter((s) => s === "3").length, 5);
+  // four new accounts (tf-ops-plan, tf-ops-deploy, two runtime: GlitchTip and Twenty), one 3 s poll each
+  assert.equal(r.sleeps.filter((s) => s === "3").length, 4);
   assert.match(r.out, /retrying once in 10 s/);
   assert.ok(r.calls.every((l) => !/conditions?.*contains\(/.test(l)));
 });

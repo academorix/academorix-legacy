@@ -200,14 +200,14 @@ variable "environment" {
 variable "apps" {
   type = list(string)
   validation {
-    condition     = alltrue([for a in var.apps : contains(["glitchtip", "chatwoot"], a)])
+    condition     = alltrue([for a in var.apps : contains(["glitchtip", "twenty"], a)])
     error_message = "known apps only"
   }
 }
 `,
     "root/main.tf": `
 locals {
-  enabled = contains(var.apps, "chatwoot")
+  enabled = contains(var.apps, "twenty")
   bucket  = "projects/_/buckets/\${var.project}-vision-video"
   under   = "resource.name.startsWith(\\"\${local.bucket}/objects/\${join("/", ["raw", ""])}\\")"
 }

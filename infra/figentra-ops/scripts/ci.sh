@@ -62,7 +62,6 @@ case "$cmd" in
     [ "$region" = "$want_region" ] || why+=("region must be ${want_region}, not \"${region}\"")
     # The root has no default for these on purpose: a plan refuses without them.
     [ -n "$(tfbool public_ingestion)" ] || why+=("public_ingestion is not decided (a CTO decision: docs/runbooks/gcp-glitchtip.md section 2)")
-    [ -n "$(tfbool chatwoot_behind_cloudflare_access)" ] || why+=("chatwoot_behind_cloudflare_access is not decided (a CTO decision: docs/runbooks/gcp-chatwoot.md section 2)")
     if [ ${#why[@]} -gt 0 ]; then
       echo "envs/${env_name}.tfvars: $(printf '%s; ' "${why[@]}" | sed 's/; $//')"
       exit 1

@@ -124,7 +124,6 @@ stages:
 products: [oversight, vision, venue]
 
 shared:
-  chatwoot: { unit: infra-platform, component: chatwoot, host: support.academorix.com }
   twenty: { unit: infra-platform, component: twenty, host: crm.academorix.com }
   glitchtip: { unit: infra-platform, component: glitchtip, host: errors.academorix.com }
   status: { unit: infra-platform, component: status }

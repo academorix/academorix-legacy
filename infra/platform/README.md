@@ -9,7 +9,7 @@ AWS CDK app for everything Academorix runs on AWS outside Encore (ADR 0044). Own
 | `AcademorixSecurity` | me-central-1 | alerts topic, CloudTrail, Access Analyzer, GuardDuty, AWS Config |
 | `AcademorixUploadScan-<stage>` | me-central-1 | scan-staging bucket, GuardDuty Malware Protection on it and on Encore's upload buckets, scan user |
 | `AcademorixOpsData-<stage>` | me-central-1 | VPC, RDS PostgreSQL, ElastiCache Valkey, attachment buckets, secrets, AWS Backup |
-| `AcademorixOpsApps-<stage>` | me-central-1 | Chatwoot, Twenty, GlitchTip, cloudflared on Fargate |
+| `AcademorixOpsApps-<stage>` | me-central-1 | Twenty, GlitchTip, cloudflared on Fargate |
 | `AcademorixRegistry` | me-central-1 | ECR pull-through cache for Docker Hub |
 | `AcademorixBedrockAccess` | me-central-1 | IAM user `academorix-bedrock` (no key) |
 | `AcademorixCiCache` | me-central-1 | Turborepo remote cache (read-only + read-write servers) |

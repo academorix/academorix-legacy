@@ -1,5 +1,5 @@
 variable "environment" {
-  description = "production. There is no staging ops infra (owner decision 27 Nov): staging apps use the production instances (a GlitchTip project per environment, a separate Chatwoot test inbox)."
+  description = "production. There is no staging ops infra (owner decision 27 Nov): staging apps use the production instances (a GlitchTip project per environment)."
   type        = string
   validation {
     condition     = var.environment == "production"
@@ -26,12 +26,12 @@ variable "region" {
 }
 
 variable "serve" {
-  description = "The apps that run a Cloud Run service, e.g. { glitchtip = true }. An app's service is created only after the owner's yes for that app (its cost line in docs/runbooks/figentra-ops-cost.md) and once its secret values are set in Infisical. Absent means false: the database, bucket and secret names still exist, and turning an app off deletes only its running services (Cloud Run service, worker pool, job, scheduler), never its data (and the running services keep deletion protection, so turning an app off first needs a reviewed change). Memorystore exists only while chatwoot or twenty is true (cost lever 2)."
+  description = "The apps that run a Cloud Run service, e.g. { glitchtip = true }. An app's service is created only after the owner's yes for that app (its cost line in docs/runbooks/figentra-ops-cost.md) and once its secret values are set in Infisical. Absent means false: the database, bucket and secret names still exist, and turning an app off deletes only its running services (Cloud Run service, worker pool), never its data (and the running services keep deletion protection, so turning an app off first needs a reviewed change). Memorystore exists only while twenty is true (cost lever 2)."
   type        = map(bool)
   default     = {}
   validation {
-    condition     = alltrue([for k in keys(var.serve) : contains(["glitchtip", "chatwoot", "twenty"], k)])
-    error_message = "serve may name glitchtip, chatwoot and twenty only."
+    condition     = alltrue([for k in keys(var.serve) : contains(["glitchtip", "twenty"], k)])
+    error_message = "serve may name glitchtip and twenty only."
   }
 }
 
@@ -47,43 +47,6 @@ variable "glitchtip_public_url" {
 variable "public_ingestion" {
   description = "True lets the internet reach GlitchTip (roles/run.invoker for allUsers): error SDKs cannot sign in. No default: a security decision, made by the CTO on 27 Nov (true in the tfvars; the web UI goes behind Cloudflare Access with the ingest paths left out, docs/runbooks/gcp-glitchtip.md section 2). False leaves nobody able to call it."
   type        = bool
-}
-
-variable "chatwoot_public_url" {
-  description = "The https address Chatwoot's agents use (FRONTEND_URL): https://desk.figentra.com (Figentra Desk)."
-  type        = string
-  validation {
-    condition     = can(regex("^https://[a-z0-9.-]+$", var.chatwoot_public_url))
-    error_message = "chatwoot_public_url must be an https origin with no path."
-  }
-}
-
-variable "chatwoot_public_access" {
-  description = "True lets the internet reach Chatwoot's web service (roles/run.invoker for allUsers; agents' and customers' browsers have no Google identity). False: nobody can reach it (no allUsers invoker, and LB-only ingress closes the *.run.app address; there is no proxy path, CTO 27 Nov). CTO (27 Nov, replacing ruling 1's \"public for the widget and the API\"): false in the tfvars, and true only once desk.figentra.com is behind Cloudflare Access (chatwoot_behind_cloudflare_access), whose super-admin application (named admins, MFA, 1h) guards the first-run super-admin step. Chatwoot cannot serve while it is null."
-  type        = bool
-  default     = null
-  validation {
-    condition     = var.chatwoot_public_access != null || !lookup(var.serve, "chatwoot", false)
-    error_message = "serve.chatwoot needs chatwoot_public_access set to true or false (a CTO decision: docs/runbooks/gcp-chatwoot.md section 2)."
-  }
-}
-
-variable "chatwoot_behind_cloudflare_access" {
-  description = "True once the owner has put Chatwoot's whole host behind the Cloudflare Access Allow application (@figentra.com and @academorix.com only; docs/runbooks/figentra-ops-cloudflare-access.md). CTO (27 Nov): Chatwoot is public ONLY behind Access, so chatwoot_public_access = true needs it; the widget paths get a Bypass application only when the widget is switched on. No default: written in the tfvars."
-  type        = bool
-  validation {
-    condition     = var.chatwoot_behind_cloudflare_access || var.chatwoot_public_access != true
-    error_message = "chatwoot_public_access = true needs chatwoot_behind_cloudflare_access = true: Chatwoot is public only behind Cloudflare Access (docs/runbooks/gcp-chatwoot.md section 2)."
-  }
-}
-
-variable "chatwoot_retention_days" {
-  description = "Chatwoot keeps a support conversation this many days after its last activity, then the daily job deletes it. A setting, no default: written in the tfvars. 730 today, from privacy policy v1.0 section 11 \"demo and contact requests: up to 24 months after our last contact\"; no clause names support conversations, so the owner and counsel confirm the period (CTO ruling 6, docs/runbooks/gcp-chatwoot.md section 5). The ceiling is that clause: a longer period needs the policy changed first."
-  type        = number
-  validation {
-    condition     = var.chatwoot_retention_days >= 30 && var.chatwoot_retention_days <= 730 && floor(var.chatwoot_retention_days) == var.chatwoot_retention_days
-    error_message = "chatwoot_retention_days must be a whole number from 30 to 730: privacy policy v1.0 section 11 allows at most 24 months, and less than 30 days would delete live conversations."
-  }
 }
 
 variable "twenty_public_url" {
@@ -161,7 +124,7 @@ variable "db_ownership_done" {
 }
 
 variable "redis_transit_encryption_mode" {
-  description = "Memorystore in-transit encryption (CTO ruling 3, 27 Nov): SERVER_AUTHENTICATION (TLS on port 6378; Chatwoot and Twenty connect with rediss:// and the instance's own CA). Fixed when the instance is created: a change replaces it. No default: written in the tfvars."
+  description = "Memorystore in-transit encryption (CTO ruling 3, 27 Nov): SERVER_AUTHENTICATION (TLS on port 6378; Twenty connects with rediss:// and the instance's own CA). Fixed when the instance is created: a change replaces it. No default: written in the tfvars."
   type        = string
   validation {
     condition     = var.redis_transit_encryption_mode == "SERVER_AUTHENTICATION"
@@ -214,7 +177,7 @@ variable "event_life_days" {
 # below refuse any app that serves, and any public switch, without that whole path.
 
 variable "run_ingress" {
-  description = "Cloud Run ingress of every ops service (GlitchTip, Chatwoot web, Twenty server). INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER (the default and the CTO's ruling, 27 Nov): the *.run.app address is closed and the load balancer is the only way in. Any other value is refused while an app serves or a public switch is on."
+  description = "Cloud Run ingress of every ops service (GlitchTip, Twenty server). INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER (the default and the CTO's ruling, 27 Nov): the *.run.app address is closed and the load balancer is the only way in. Any other value is refused while an app serves or a public switch is on."
   type        = string
   default     = "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"
   validation {
@@ -222,7 +185,7 @@ variable "run_ingress" {
     error_message = "run_ingress must be a Cloud Run v2 ingress value."
   }
   validation {
-    condition     = var.run_ingress == "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER" || (length([for app, on in var.serve : app if on]) == 0 && !var.public_ingestion && var.chatwoot_public_access != true && var.twenty_public_access != true)
+    condition     = var.run_ingress == "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER" || (length([for app, on in var.serve : app if on]) == 0 && !var.public_ingestion && var.twenty_public_access != true)
     error_message = "an app serves or is public only with run_ingress = \"INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER\" (CTO 27 Nov: *.run.app closed, the load balancer behind Cloudflare is the only way in; docs/runbooks/figentra-ops-cloudflare-access.md section 5)."
   }
 }
@@ -232,7 +195,7 @@ variable "load_balancer_enabled" {
   type        = bool
   default     = true
   validation {
-    condition     = var.load_balancer_enabled || (length([for app, on in var.serve : app if on]) == 0 && !var.public_ingestion && var.chatwoot_public_access != true && var.twenty_public_access != true)
+    condition     = var.load_balancer_enabled || (length([for app, on in var.serve : app if on]) == 0 && !var.public_ingestion && var.twenty_public_access != true)
     error_message = "an app serves or is public only behind the load balancer: load_balancer_enabled must be true (CTO 27 Nov)."
   }
 }
@@ -245,7 +208,7 @@ variable "cloudflare_ip_ranges" {
     error_message = "cloudflare_ip_ranges must be CIDR ranges (never 0.0.0.0/0 or ::/0)."
   }
   validation {
-    condition     = length(var.cloudflare_ip_ranges) > 0 || (length([for app, on in var.serve : app if on]) == 0 && !var.public_ingestion && var.chatwoot_public_access != true && var.twenty_public_access != true)
+    condition     = length(var.cloudflare_ip_ranges) > 0 || (length([for app, on in var.serve : app if on]) == 0 && !var.public_ingestion && var.twenty_public_access != true)
     error_message = "an app serves or is public only with Cloud Armor's Cloudflare allow list: cloudflare_ip_ranges must not be empty (CTO 27 Nov)."
   }
 }

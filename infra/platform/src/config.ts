@@ -86,7 +86,6 @@ export const stackIds = {
 
 /** Public hostnames (Cloudflare Tunnel public hostnames; the runbook maps each to its service). */
 export const hostnames = {
-  chatwoot: "support.academorix.com",
   twenty: "crm.academorix.com",
   glitchtip: "errors.academorix.com",
   status: "status.academorix.com",
@@ -96,7 +95,6 @@ export const hostnames = {
   ciCacheWrite: "turbo-cache-write.academorix.com",
   /** Staging ops apps (only when OPS_APPS_STAGING is on). */
   staging: {
-    chatwoot: "support-staging.academorix.com",
     twenty: "crm-staging.academorix.com",
     glitchtip: "errors-staging.academorix.com",
   },
@@ -104,7 +102,7 @@ export const hostnames = {
 
 export const opsHostnames = (stage: StageName) =>
   stage === "production"
-    ? { chatwoot: hostnames.chatwoot, twenty: hostnames.twenty, glitchtip: hostnames.glitchtip }
+    ? { twenty: hostnames.twenty, glitchtip: hostnames.glitchtip }
     : hostnames.staging;
 
 /**
@@ -121,8 +119,6 @@ export const secretNames = {
       smtpPassword: `${p}/smtp-password`,
       rdsMaster: `${p}/rds-master`,
       redisAuth: `${p}/redis-auth`,
-      chatwootDb: `${p}/chatwoot/db-password`,
-      chatwootSecretKeyBase: `${p}/chatwoot/secret-key-base`,
       twentyDb: `${p}/twenty/db-password`,
       twentyEncryptionKey: `${p}/twenty/encryption-key`,
       twentyAppSecret: `${p}/twenty/app-secret`,
@@ -169,8 +165,8 @@ export const ownerFilledSecrets = (s: StageName) => ({
 
 /**
  * SSM flags the owner sets to "true" once Cloudflare Access protects the apps' admin hosts
- * (runbook §5): the ops apps never start before that (Chatwoot and Twenty give their first admin to
- * whoever arrives first).
+ * (runbook §5): the ops apps never start before that (Twenty gives its first admin to whoever
+ * arrives first).
  */
 export const accessReadyParam = (s: StageName) => `/academorix/infra/${s}/access-ready`;
 /**

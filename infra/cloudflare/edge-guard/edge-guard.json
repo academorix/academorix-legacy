@@ -1,0 +1,100 @@
+{
+  "$schema-doc": "infra/cloudflare/README.md, wave f2. Thresholds are per client address per Cloudflare data centre, POST only. Change a number here, never in the dashboard.",
+  "modes": {
+    "staging": "off",
+    "staging-aws": "off",
+    "prod": "off"
+  },
+  "botScore": {
+    "enabled": false,
+    "below": 2
+  },
+  "environments": {
+    "staging": {
+      "zone": "academorix.com",
+      "api": ["staging.api.academorix.com"],
+      "landing": ["staging.academorix.com"],
+      "help": ["staging.help.academorix.com"]
+    },
+    "staging-aws": {
+      "zone": "academorix.online",
+      "api": ["api.academorix.online"],
+      "landing": ["academorix.online", "www.academorix.online"],
+      "help": ["help.academorix.online"]
+    },
+    "prod": {
+      "zone": "academorix.com",
+      "api": ["api.academorix.com"],
+      "landing": ["academorix.com", "www.academorix.com"],
+      "help": ["help.academorix.com", "docs.academorix.com"]
+    }
+  },
+  "groups": {
+    "sign-in": {
+      "on": "api",
+      "paths": [
+        "/auth/sign-in/email",
+        "/auth/sign-in/magic-link",
+        "/auth/sign-in/phone-number",
+        "/auth/sign-in/email-otp",
+        "/auth/magic-link/verify",
+        "/auth/two-factor/verify-totp",
+        "/auth/two-factor/verify-otp",
+        "/auth/two-factor/verify-backup-code",
+        "/auth/passkey/verify-authentication",
+        "/identity/passkeys/native/sign-in/verify"
+      ],
+      "requests": 60,
+      "period": 60,
+      "blockFor": 300
+    },
+    "sign-up": {
+      "on": "api",
+      "paths": ["/auth/sign-up/email", "/signup/account", "/signup/academy", "/signup/resend"],
+      "requests": 20,
+      "period": 600,
+      "blockFor": 600
+    },
+    "password-reset": {
+      "on": "api",
+      "paths": [
+        "/auth/request-password-reset",
+        "/auth/forget-password",
+        "/auth/reset-password",
+        "/identity/password/forgot",
+        "/identity/password/reset"
+      ],
+      "requests": 20,
+      "period": 600,
+      "blockFor": 600
+    },
+    "otp": {
+      "on": "api",
+      "paths": [
+        "/auth/email-otp/send-verification-otp",
+        "/auth/send-verification-email",
+        "/auth/phone-number/send-otp",
+        "/auth/phone-number/verify",
+        "/auth/two-factor/send-otp",
+        "/identity/me/step-up/code"
+      ],
+      "requests": 20,
+      "period": 600,
+      "blockFor": 600
+    },
+    "public-ai-landing": {
+      "on": "landing",
+      "paths": ["/api/help"],
+      "requests": 20,
+      "period": 60,
+      "blockFor": 300
+    },
+    "public-ai-help": {
+      "on": "help",
+      "paths": ["/api/assistant"],
+      "requests": 20,
+      "period": 60,
+      "blockFor": 300
+    }
+  }
+}

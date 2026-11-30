@@ -15,10 +15,12 @@ import {
   coreModules,
   FLAG_UNREADABLE_CODE,
   isCoreModule,
+  killSwitchOf,
   LAST_KNOWN_MAX,
   LastKnown,
   moduleVerdict,
   readFlag,
+  whenUnknownOf,
   type FlagReadResult,
   type FlagUnreadableSink,
 } from "./flag-answer";
@@ -29,8 +31,15 @@ import {
  *   2. any other module answers config's store, so a stored OFF refuses;
  *   3. while config can't answer from its store, the last-known answer for the academy, then the
  *      catalogue default, never an implicit OFF, each decision logged once;
+ *   4. the global kill switch fails closed (CTO ruling 30 Nov, 22d round 4 fix): a stored global
+ *      OFF refuses every academy; without a store answer, a kill switch last known engaged or
+ *      never known refuses;
+ *   5. with nothing known for the academy, a `whenUnknown: "closed"` module (messages,
+ *      community) refuses instead of answering its default;
  *   and the last-known memory is per academy, bounded and fed by store answers only.
- * Each rule has a test below that fails when the rule is reverted.
+ * Each rule has a test below that fails when the rule is reverted. Rules 1 to 3 and 5 are shown on
+ * an instance that has read each module's kill switch (clear) before (`ctx`); rule 4 also on a
+ * cold one (`cold`).
  */
 
 const ENVS: readonly AppEnv[] = ["development", "staging", "production"];
@@ -41,16 +50,31 @@ class ConfigDown extends Error {
   override name = "ConfigDown";
 }
 
-const STORE_ON: FlagReadResult = { ok: true, on: true, source: "store" };
-const STORE_OFF: FlagReadResult = { ok: true, on: false, source: "store" };
+/** Config's moduleFlag with its store readable: the module's state and its kill switch. */
+const STORE_ON: FlagReadResult = { ok: true, on: true, source: "store", killSwitch: "clear" };
+const STORE_OFF: FlagReadResult = { ok: true, on: false, source: "store", killSwitch: "clear" };
+/** A stored global OFF over the academy's own ON (config's layering answers on). */
+const KILLED_ON: FlagReadResult = { ok: true, on: true, source: "store", killSwitch: "engaged" };
+const KILLED_OFF: FlagReadResult = { ok: true, on: false, source: "store", killSwitch: "engaged" };
 /** Config's moduleFlag forces `on: false` when it served the catalogue only. */
 const DEFAULTS: FlagReadResult = { ok: true, on: false, source: "defaults" };
 const DOWN: FlagReadResult = { ok: false, error: new ConfigDown("x@y") };
 
-function ctx(env: AppEnv = "development", memory = new LastKnown()) {
+/** A memory that has read every module's kill switch as clear (config answered before). */
+function warm(): LastKnown {
+  const m = new LastKnown();
+  for (const key of MODULE_KEYS) m.setKillSwitch(key, "clear");
+  return m;
+}
+
+/** An instance that has read config before: every kill switch known clear. */
+function ctx(env: AppEnv = "development", memory = warm()) {
   const log = vi.fn<FlagUnreadableSink["log"]>();
   return { memory, env, sink: { log }, log };
 }
+
+/** A cold instance: nothing read since start-up, no kill switch known. */
+const cold = (env: AppEnv = "development") => ctx(env, new LastKnown());
 
 /** A server-gated module that is not core and is on by default in every environment. */
 const optionalOnKey = () => {
@@ -195,6 +219,7 @@ describe("rule 3: unreadable config never means OFF", () => {
           answer: "catalogue_default",
           on: true,
           tenantId: TENANT,
+          killSwitch: "clear",
           error: "ConfigDown",
         },
       ],
@@ -206,6 +231,7 @@ describe("rule 3: unreadable config never means OFF", () => {
           answer: "last_known",
           on: false,
           tenantId: TENANT,
+          killSwitch: "clear",
         },
       ],
     ]);
@@ -279,11 +305,27 @@ describe("the last-known memory", () => {
     expect(m.get("ten_0", "bookings")).toBeUndefined();
   });
 
-  it("clear drops every answer", () => {
+  it("clear drops every answer and every kill switch state", () => {
     const m = new LastKnown();
     m.set(TENANT, "bookings", false);
+    m.setKillSwitch("bookings", "clear");
     m.clear();
     expect(m.get(TENANT, "bookings")).toBeUndefined();
+    expect(m.killSwitch("bookings")).toBe("unknown");
+  });
+
+  it("keeps one kill switch state per module, never for a key that is not a module", () => {
+    const m = new LastKnown();
+    for (const key of ["nothing", "constructor", "", "frontDesk.mobilePayments"]) {
+      m.setKillSwitch(key, "engaged");
+      expect({ key, s: m.killSwitch(key) }).toEqual({ key, s: "unknown" });
+    }
+    m.setKillSwitch("bookings", "engaged");
+    m.setKillSwitch("bookings", "clear");
+    expect(m.killSwitch("bookings")).toBe("clear");
+    expect(m.killSwitch("payments")).toBe("unknown");
+    // The kill switches are not academy answers: they do not count against the bound.
+    expect(m.size).toBe(0);
   });
 });
 
@@ -320,6 +362,9 @@ describe("readFlag", () => {
       on: true,
       source: "store",
     });
+    expect(
+      await readFlag(async () => ({ on: true, source: "store", killSwitch: "engaged" })),
+    ).toEqual({ ok: true, on: true, source: "store", killSwitch: "engaged" });
     const down = new ConfigDown();
     expect(
       await readFlag(async () => {
@@ -331,8 +376,9 @@ describe("readFlag", () => {
 
 /*
  * The messaging and community gates (CTO ruling 30 Nov, 22d round 4) decide through the same
- * verdict: both are optional, so the rules are 2 and 3. What an outage can open is what the
- * catalogue says for the environment, nothing more.
+ * verdict: both are optional, so rules 2 to 4 hold, and both are `whenUnknown: "closed"` (22d
+ * round 4 fix): with nothing known for the academy in an outage, both refuse in every
+ * environment, whatever the catalogue default.
  */
 describe("messages and community (the own gates)", () => {
   const OWN: readonly string[] = ["messages", "community"];
@@ -352,11 +398,20 @@ describe("messages and community (the own gates)", () => {
     expect(ENVS.map((env) => catalogueDefault("messages", env))).toEqual([true, true, true]);
   });
 
-  it("config down with nothing known opens community nowhere in production", () => {
-    const c = ctx("production");
-    expect(moduleVerdict("community", TENANT, DOWN, c)).toBe(false);
-    expect(moduleVerdict("community", TENANT, DEFAULTS, c)).toBe(false);
-    expect(moduleVerdict("messages", TENANT, DOWN, c)).toBe(true);
+  it("config down with nothing known: both refused in every environment", () => {
+    for (const key of OWN)
+      for (const env of ENVS)
+        for (const read of [DOWN, DEFAULTS]) {
+          const c = ctx(env);
+          expect({ key, env, on: moduleVerdict(key, TENANT, read, c) }).toEqual({
+            key,
+            env,
+            on: false,
+          });
+          expect(c.log).toHaveBeenCalledWith(
+            expect.objectContaining({ module: key, answer: "when_unknown_closed", on: false }),
+          );
+        }
   });
 
   it("a stored OFF refuses and holds through an outage, for that academy only", () => {
@@ -374,21 +429,185 @@ describe("messages and community (the own gates)", () => {
             env,
             on: false,
           });
+        // Another academy, nothing known for it: closed, never TENANT's answer.
         expect({ key, env, on: moduleVerdict(key, OTHER, DOWN, c) }).toEqual({
           key,
           env,
-          on: catalogueDefault(key, env),
+          on: false,
         });
+        expect(c.memory.get(OTHER, key)).toBeUndefined();
       }
   });
 
-  it("an unreadable config in development or staging answers the default (on), not OFF", () => {
+  it("an outage after a stored ON follows the last-known ON (only an unknown state closes)", () => {
     for (const key of OWN)
-      for (const env of ["development", "staging"] satisfies AppEnv[])
-        expect({ key, env, on: moduleVerdict(key, TENANT, DEFAULTS, ctx(env)) }).toEqual({
+      for (const env of ENVS) {
+        const c = ctx(env);
+        expect(moduleVerdict(key, TENANT, STORE_ON, c)).toBe(true);
+        for (const read of [DOWN, DEFAULTS])
+          expect({ key, env, on: moduleVerdict(key, TENANT, read, c) }).toEqual({
+            key,
+            env,
+            on: true,
+          });
+        expect(c.log).toHaveBeenCalledWith(
+          expect.objectContaining({ module: key, answer: "last_known", on: true }),
+        );
+      }
+  });
+});
+
+/*
+ * Rule 4 (CTO ruling 30 Nov, 22d round 4 fix): the global kill switch fails CLOSED for every module
+ * but a core one, those on by default included.
+ */
+describe("rule 4: the global kill switch fails closed", () => {
+  /** Every module the gate asks config about (none core). */
+  const optional = () => MODULE_KEYS.filter((k) => !isCoreModule(k));
+
+  it("a stored global OFF refuses every module, for every academy, a tenant ON included", () => {
+    for (const key of optional())
+      for (const env of ENVS) {
+        const c = ctx(env);
+        expect({ key, env, on: moduleVerdict(key, TENANT, KILLED_ON, c) }).toEqual({
           key,
           env,
-          on: true,
+          on: false,
         });
+        expect({ key, env, on: moduleVerdict(key, OTHER, KILLED_OFF, c) }).toEqual({
+          key,
+          env,
+          on: false,
+        });
+        // A store answer, not a fallback: nothing logged.
+        expect(c.log).not.toHaveBeenCalled();
+      }
+  });
+
+  it("a kill switch last known engaged refuses through an outage, a last-known ON included", () => {
+    for (const key of optional()) {
+      const c = ctx("production");
+      expect(moduleVerdict(key, TENANT, STORE_ON, c)).toBe(true);
+      expect(moduleVerdict(key, OTHER, KILLED_ON, c)).toBe(false);
+      for (const read of [DOWN, DEFAULTS]) {
+        expect({ key, on: moduleVerdict(key, TENANT, read, c) }).toEqual({ key, on: false });
+        expect({ key, on: moduleVerdict(key, "ten_flaggatec", read, c) }).toEqual({
+          key,
+          on: false,
+        });
+      }
+      expect(c.log).toHaveBeenCalledWith(
+        expect.objectContaining({ module: key, answer: "kill_switch", killSwitch: "engaged" }),
+      );
+    }
+  });
+
+  it("a kill switch never read on this instance refuses every module while config is down", () => {
+    for (const key of optional())
+      for (const env of ENVS)
+        for (const read of [DOWN, DEFAULTS]) {
+          const c = cold(env);
+          expect({ key, env, on: moduleVerdict(key, TENANT, read, c) }).toEqual({
+            key,
+            env,
+            on: false,
+          });
+          expect(c.log).toHaveBeenCalledWith(
+            expect.objectContaining({
+              module: key,
+              answer: "kill_switch",
+              killSwitch: "unknown",
+              on: false,
+            }),
+          );
+        }
+  });
+
+  it("a store answer without a kill switch teaches nothing: still unknown in an outage", () => {
+    const key = optionalOnKey();
+    const c = cold("production");
+    expect(moduleVerdict(key, TENANT, { ok: true, on: true, source: "store" }, c)).toBe(true);
+    expect(c.memory.killSwitch(key)).toBe("unknown");
+    expect(moduleVerdict(key, TENANT, DOWN, c)).toBe(false);
+  });
+
+  it("a store answer with the kill switch clear is learned: the outage then answers rule 3", () => {
+    const key = optionalOnKey();
+    const c = cold("production");
+    // Read for one academy: the switch is the platform's, so it holds for every academy.
+    expect(moduleVerdict(key, OTHER, STORE_ON, c)).toBe(true);
+    expect(c.memory.killSwitch(key)).toBe("clear");
+    expect(moduleVerdict(key, TENANT, DOWN, c)).toBe(catalogueDefault(key, "production"));
+  });
+
+  it("released again (the store says clear), the module answers the store and remembers it", () => {
+    const key = optionalOnKey();
+    const c = ctx("production");
+    expect(moduleVerdict(key, TENANT, KILLED_ON, c)).toBe(false);
+    expect(moduleVerdict(key, TENANT, STORE_ON, c)).toBe(true);
+    expect(moduleVerdict(key, TENANT, DOWN, c)).toBe(true);
+  });
+
+  it("never touches a core module", () => {
+    for (const key of coreModules()) {
+      const c = cold("production");
+      for (const read of [KILLED_ON, KILLED_OFF, DOWN, DEFAULTS])
+        expect({ key, on: moduleVerdict(key, TENANT, read, c) }).toEqual({ key, on: true });
+      expect(c.memory.killSwitch(key)).toBe("unknown");
+    }
+  });
+
+  it("killSwitchOf: only a stored OFF engages it; an unreadable store is unknown", () => {
+    expect(killSwitchOf(null, "messages")).toBe("unknown");
+    expect(killSwitchOf({}, "messages")).toBe("clear");
+    expect(killSwitchOf({ messages: true }, "messages")).toBe("clear");
+    expect(killSwitchOf({ messages: "false" }, "messages")).toBe("clear");
+    expect(killSwitchOf({ messages: 0 }, "messages")).toBe("clear");
+    expect(killSwitchOf({ messages: false }, "messages")).toBe("engaged");
+    expect(killSwitchOf({ community: false }, "messages")).toBe("clear");
+    // An inherited key is not a stored row.
+    expect(killSwitchOf(Object.create({ messages: false }), "messages")).toBe("clear");
+  });
+});
+
+/*
+ * Rule 5 (same ruling): `whenUnknown` in MODULE_SERVER_GATES. Only messages and community are
+ * "closed"; every other module keeps its catalogue default when nothing is known.
+ */
+describe("rule 5: whenUnknown", () => {
+  it("messages and community are closed, every other module the default", () => {
+    expect(whenUnknownOf("messages")).toBe("closed");
+    expect(whenUnknownOf("community")).toBe("closed");
+    const closed = MODULE_KEYS.filter((k) => whenUnknownOf(k) === "closed").sort();
+    expect(closed).toEqual(["community", "messages"]);
+    for (const key of ["nothing", "constructor", "frontDesk.mobilePayments", ""])
+      expect({ key, w: whenUnknownOf(key) }).toEqual({ key, w: "default" });
+  });
+
+  it("each row says it itself (the catalogue, not this code)", () => {
+    const rows = Object.entries(MODULE_SERVER_GATES).filter(
+      ([, row]) => "whenUnknown" in row && row.whenUnknown === "closed",
+    );
+    expect(rows.map(([k]) => k).sort()).toEqual(["community", "messages"]);
+  });
+
+  it("an ordinary module with nothing known answers its default, a closed one refuses", () => {
+    const key = optionalOnKey();
+    expect(whenUnknownOf(key)).toBe("default");
+    for (const env of ENVS) {
+      const c = ctx(env);
+      expect({ env, on: moduleVerdict(key, TENANT, DOWN, c) }).toEqual({
+        env,
+        on: catalogueDefault(key, env),
+      });
+      expect({ env, on: moduleVerdict("messages", TENANT, DOWN, c) }).toEqual({ env, on: false });
+    }
+  });
+
+  it("the last-known answer comes before whenUnknown", () => {
+    const c = ctx("production");
+    expect(moduleVerdict("community", TENANT, STORE_ON, c)).toBe(true);
+    expect(moduleVerdict("community", TENANT, DOWN, c)).toBe(true);
+    expect(moduleVerdict("community", OTHER, DOWN, c)).toBe(false);
   });
 });

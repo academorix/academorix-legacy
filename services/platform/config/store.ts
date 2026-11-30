@@ -126,12 +126,20 @@ export function flagStoreUnreachableForTest(on: boolean): void {
   unreachableForTest = on;
 }
 
+/** What a read saw of the global layer as stored: `null` until (unless) it read the store. */
+export interface SeenGlobal {
+  global: Readonly<Overrides> | null;
+}
+
 /**
  * Effective flags for a caller (or for nobody: the bootstrap's global flags). When the store
  * cannot be read the answer is the catalogue default with `source: "defaults"` (Requirement 9.2).
+ * `seen`, when given, gets the global layer as read (moduleFlag answers a module's kill switch
+ * from it, services/lib/flag-answer.ts); it is meaningful only with `source: "store"`.
  */
 export async function effectiveFlags(
   who: { tenantID: string | null; userID: string } | null,
+  seen?: SeenGlobal,
 ): Promise<EffectiveFlags> {
   const env = flagEnv();
   try {
@@ -141,6 +149,7 @@ export async function effectiveFlags(
       who?.tenantID ? tenantOverrides(who.tenantID) : Promise.resolve({}),
       who ? userOverrides(who.userID) : Promise.resolve({}),
     ]);
+    if (seen) seen.global = stored;
     // ACA-2587: an attestation flag reads on only while a record holds it at the version in
     // force. The records are read only when one of those flags is switched on (rare).
     const global = needsAttestationRecords(stored)

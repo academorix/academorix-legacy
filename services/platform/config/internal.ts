@@ -25,6 +25,7 @@ import { community, tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { killSwitchOf } from "../../lib/flag-answer";
 import { typeGateSink } from "../../lib/module-gate";
 import { reasonRule, validOperatorReason } from "../../lib/operator-authority";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
@@ -43,6 +44,7 @@ import {
   platformStatus,
   releasePolicies,
   tenantOverrides,
+  type SeenGlobal,
   writeAttestation,
   writeOverride,
   writePlatformStatus,
@@ -778,17 +780,30 @@ export const platformCapabilityText = api(
  * One module flag (e.g. `community`) as effective for the caller's own academy: catalogue default
  * for the environment, then the operator's overrides. For an owning service that must refuse a
  * module's calls while it is switched off, whatever the client shows (spec 055 CD-9). `on` is
- * false whenever the flag store could not be read (`source: "defaults"`).
+ * false whenever the flag store could not be read (`source: "defaults"`). `killSwitch` is the
+ * module's global layer as stored: "engaged" for a stored global OFF, "clear" otherwise, "unknown"
+ * with the store unreadable; the shared server gate refuses every academy while it is engaged
+ * and fails closed while it is unknown (services/lib/flag-answer.ts, CTO ruling 30 Nov).
  */
 export const moduleFlag = api(
   { expose: false, auth: true, method: "POST", path: "/internal/config/module" },
-  async (req: { key: string }): Promise<{ on: boolean; source: "store" | "defaults" }> =>
+  async (req: {
+    key: string;
+  }): Promise<{
+    on: boolean;
+    source: "store" | "defaults";
+    killSwitch: "engaged" | "clear" | "unknown";
+  }> =>
     guard(async () => {
       if (FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE]?.kind !== "module")
         throw coded.invalidArgument("config_is_not_module_flag", `${req.key} is not a module flag`);
       const a = getAuthData() as AuthData | null;
       if (!a) throw coded.unauthenticated("sign_in_required", "sign in");
-      const { source, values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
+      const seen: SeenGlobal = { global: null };
+      const { source, values } = await effectiveFlags(
+        { tenantID: a.tenantID, userID: a.userID },
+        seen,
+      );
       // Fails closed: with the store unreadable only the catalogue default is known, and a default
       // of "on" must never bring back a module an operator switched off for this academy. A server
       // gate (community, the module-gated settings, notification categories) answers "off" then.
@@ -796,7 +811,9 @@ export const moduleFlag = api(
       // The business type (CTO ruling 2, ACA-2583): a module the academy's type leaves out is off
       // unless an operator added it to the type for the academy, the Member Config's own rule.
       const on = flagOn && a.tenantID ? await typeLetsIn(a.tenantID, req.key) : flagOn;
-      return { on, source };
+      // A store answer carries the global layer it read; a defaults answer knows nothing of it.
+      const killSwitch = killSwitchOf(source === "store" ? seen.global : null, req.key);
+      return { on, source, killSwitch };
     }),
 );
 

@@ -86579,7 +86579,7 @@
      "attestations"
     ]
    },
-   "source": "services/platform/config/internal.ts:413"
+   "source": "services/platform/config/internal.ts:415"
   },
   {
    "service": "config",
@@ -86656,7 +86656,7 @@
      "on"
     ]
    },
-   "source": "services/platform/config/internal.ts:603"
+   "source": "services/platform/config/internal.ts:605"
   },
   {
    "service": "config",
@@ -86694,7 +86694,7 @@
      "value"
     ]
    },
-   "source": "services/platform/config/internal.ts:704"
+   "source": "services/platform/config/internal.ts:706"
   },
   {
    "service": "config",
@@ -86732,7 +86732,7 @@
      "value"
     ]
    },
-   "source": "services/platform/config/internal.ts:681"
+   "source": "services/platform/config/internal.ts:683"
   },
   {
    "service": "config",
@@ -86798,7 +86798,7 @@
      "number"
     ]
    },
-   "source": "services/platform/config/internal.ts:637"
+   "source": "services/platform/config/internal.ts:639"
   },
   {
    "service": "config",
@@ -86844,7 +86844,7 @@
      "source"
     ]
    },
-   "source": "services/platform/config/internal.ts:573"
+   "source": "services/platform/config/internal.ts:575"
   },
   {
    "service": "config",
@@ -86984,7 +86984,7 @@
      "entries"
     ]
    },
-   "source": "services/platform/config/internal.ts:881"
+   "source": "services/platform/config/internal.ts:898"
   },
   {
    "service": "config",
@@ -87023,14 +87023,23 @@
        "defaults",
        "store"
       ]
+     },
+     "killSwitch": {
+      "type": "string",
+      "enum": [
+       "clear",
+       "engaged",
+       "unknown"
+      ]
      }
     },
     "required": [
      "on",
-     "source"
+     "source",
+     "killSwitch"
     ]
    },
-   "source": "services/platform/config/internal.ts:783"
+   "source": "services/platform/config/internal.ts:788"
   },
   {
    "service": "config",
@@ -87119,7 +87128,7 @@
      "releases"
     ]
    },
-   "source": "services/platform/config/internal.ts:838"
+   "source": "services/platform/config/internal.ts:855"
   },
   {
    "service": "config",
@@ -87219,7 +87228,7 @@
      "overrides"
     ]
    },
-   "source": "services/platform/config/internal.ts:371"
+   "source": "services/platform/config/internal.ts:373"
   },
   {
    "service": "config",
@@ -87436,7 +87445,7 @@
     ],
     "name": "WriteOverrideResult"
    },
-   "source": "services/platform/config/internal.ts:197"
+   "source": "services/platform/config/internal.ts:199"
   },
   {
    "service": "config",
@@ -87482,7 +87491,7 @@
      "source"
     ]
    },
-   "source": "services/platform/config/internal.ts:756"
+   "source": "services/platform/config/internal.ts:758"
   },
   {
    "service": "config",
@@ -87528,7 +87537,7 @@
      "source"
     ]
    },
-   "source": "services/platform/config/internal.ts:729"
+   "source": "services/platform/config/internal.ts:731"
   },
   {
    "service": "config",
@@ -87697,7 +87706,7 @@
      "before"
     ]
    },
-   "source": "services/platform/config/internal.ts:469"
+   "source": "services/platform/config/internal.ts:471"
   },
   {
    "service": "config",
@@ -87849,7 +87858,7 @@
      "before"
     ]
    },
-   "source": "services/platform/config/internal.ts:525"
+   "source": "services/platform/config/internal.ts:527"
   },
   {
    "service": "config",
@@ -87890,7 +87899,7 @@
      "modules"
     ]
    },
-   "source": "services/platform/config/internal.ts:826"
+   "source": "services/platform/config/internal.ts:843"
   },
   {
    "service": "config",

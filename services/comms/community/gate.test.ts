@@ -48,6 +48,16 @@ async function setCommunity(tenantId: string, value: boolean | null, keepCache =
 
 const as = (authData: AuthData) => ({ authData });
 
+/**
+ * Lets the gate read `community` once from the store for an academy no test asks about, as a
+ * running instance has: the kill switch (clear) is the platform's, so it then holds for every
+ * academy, while nothing is known for the academies under test (CTO ruling 30 Nov, 22d round 4
+ * fix: an instance that never read it refuses while config is down).
+ */
+async function learnKillSwitch() {
+  expect(await communityOnForAcademy(newPublicId("tenant"))).toBe(true);
+}
+
 /** Every exposed endpoint, called with a well-formed request. */
 function everyEndpoint(
   W: CommunityWorld,
@@ -282,11 +292,37 @@ describe("community gate: the flag store is unreadable (S1, owner review 2026-11
     }
   });
 
-  it("nothing known: the catalogue default answers (on in development and test), not off", async () => {
+  it("nothing known for the academy: refused (whenUnknown closed), not the catalogue default", async () => {
     await setCommunity(W.tenantId, null);
+    await learnKillSwitch();
     flagStoreUnreachableForTest(true);
     try {
+      expect(await communityOnForAcademy(W.tenantId)).toBe(false);
+      expect(await code(community.communityHome(as(W.owner)))).toBe("failed_precondition");
+    } finally {
+      flagStoreUnreachableForTest(false);
       resetGateCache();
+    }
+  });
+
+  it("an instance that never read the kill switch refuses while config is down", async () => {
+    await setCommunity(W.tenantId, null);
+    const spy = vi.spyOn(config, "moduleFlag").mockRejectedValue(new Error("config is down"));
+    try {
+      expect(await communityOnForAcademy(W.tenantId)).toBe(false);
+      expect(await code(community.communityHome(as(W.guardian)))).toBe("failed_precondition");
+    } finally {
+      spy.mockRestore();
+      resetGateCache();
+    }
+  });
+
+  it("an outage after a store answer ON follows that last-known ON (only unknown closes)", async () => {
+    await setCommunity(W.tenantId, null);
+    // The store answers on (the development default) for the academy's own work.
+    expect(await communityOnForAcademy(W.tenantId)).toBe(true);
+    flagStoreUnreachableForTest(true);
+    try {
       expect(await communityOnForAcademy(W.tenantId)).toBe(true);
       expect(await code(community.communityHome(as(W.owner)))).not.toBe("failed_precondition");
     } finally {
@@ -295,15 +331,19 @@ describe("community gate: the flag store is unreadable (S1, owner review 2026-11
     }
   });
 
-  it("one academy's remembered OFF is never another academy's answer", async () => {
+  it("one academy's remembered answer is never another academy's", async () => {
     const O = await communityWorld("cmgatestore2");
     await setCommunity(W.tenantId, false);
     expect(await code(community.communityHome(as(W.owner)))).toBe("failed_precondition");
+    // O's own store answer (on), remembered for O alone.
+    expect(await communityOnForAcademy(O.tenantId)).toBe(true);
     flagStoreUnreachableForTest(true);
     try {
       expect(await code(community.communityHome(as(W.guardian)))).toBe("failed_precondition");
       expect(await communityOnForAcademy(O.tenantId)).toBe(true);
       expect(await code(community.communityHome(as(O.owner)))).not.toBe("failed_precondition");
+      // A third academy, nothing known for it: closed, never W's or O's answer.
+      expect(await communityOnForAcademy(newPublicId("tenant"))).toBe(false);
     } finally {
       flagStoreUnreachableForTest(false);
       resetGateCache();

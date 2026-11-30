@@ -14,6 +14,7 @@ import {
   moduleVerdict,
   readFlag,
   type FlagUnreadableSink,
+  type KillSwitch,
 } from "./flag-answer";
 import { authAs } from "./synthetic-auth";
 import { MAX_ENTRIES, TTL_MS, typeAnswers, type FailOpenSink, type TypeRead } from "./type-gate";
@@ -36,6 +37,11 @@ import { MAX_ENTRIES, TTL_MS, typeAnswers, type FailOpenSink, type TypeRead } fr
  *      warn line per decision. The last-known answers are per academy, bounded, never shared.
  *      A fallback answer is cached like any other, so it can last up to 30 s after config
  *      recovers (accepted by the CTO, 30 Nov, 22d round 4).
+ *   4. The global kill switch fails closed for every module but a core one: a stored global OFF
+ *      refuses every academy, and while config can't answer, a kill switch last known engaged or
+ *      never known on this instance refuses too (CTO ruling 30 Nov, 22d round 4 fix).
+ *   5. With nothing known for the academy, a `whenUnknown: "closed"` module (messages, community)
+ *      refuses instead of answering its catalogue default (flags.gates.ts, same ruling).
  *
  * Two gates share the cache and the read:
  *
@@ -117,7 +123,7 @@ export type FlagRead = (
   kind: "module" | "capability",
   key: string,
   authData?: AuthData,
-) => Promise<{ on: boolean; source: "store" | "defaults" }>;
+) => Promise<{ on: boolean; source: "store" | "defaults"; killSwitch?: KillSwitch }>;
 
 function signedIn(tenantId: string): AuthData | null {
   const a = getAuthData() as AuthData | null;
@@ -191,10 +197,13 @@ function flagCache(read: FlagRead, sink: FlagUnreadableSink, env: () => AppEnv) 
     if (isCoreModule(flag)) return true;
     const r = await read("module", flag, authData);
     if (r.source !== "store") throw new FlagStoreUnreadable(flag);
+    // The store's answer with its kill switch (rule 4: an engaged one answers off).
     const on = moduleVerdict(
       flag,
       tenantId,
-      { ok: true, on: r.on, source: "store" },
+      r.killSwitch === undefined
+        ? { ok: true, on: r.on, source: "store" }
+        : { ok: true, on: r.on, source: "store", killSwitch: r.killSwitch },
       { memory, env: env(), sink },
     );
     keep(cacheKey, on);
@@ -280,7 +289,8 @@ export function makeModuleGate(
 
     /**
      * Refuses with `module_off` while the module is off for the caller. Call it first. Never
-     * refuses a core module; never refuses because config can't be read (last-known, then default).
+     * refuses a core module. While config can't be read: refused under a kill switch last known
+     * engaged or not known, else the last-known answer, else `whenUnknown`, else the default.
      */
     async requireModule(key: ModuleKey, tenantId: string): Promise<void> {
       if (!(await flags.moduleOn(key, tenantId)))
@@ -300,8 +310,8 @@ export function makeModuleGate(
 
 /**
  * The money pilot gate (ACA-2235): `payments` and `expenses`, refused with `money_module_off`.
- * Neither is core; both follow rules 2 and 3 above (a stored OFF refuses, an unreadable config
- * answers the last-known value, then the catalogue default).
+ * Neither is core; both follow rules 2 to 4 above (a stored OFF refuses, an engaged or unknown kill
+ * switch refuses, an unreadable config answers the last-known value, then the catalogue default).
  */
 export function makeMoneyGate(
   read: FlagRead,

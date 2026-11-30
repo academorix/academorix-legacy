@@ -13,10 +13,12 @@ import { gateKey as moduleGateKey, makeModuleGate } from "../../lib/module-gate"
  *
  * The answer comes from the shared gate (makeModuleGate, ../../lib/module-gate.ts, CTO ruling
  * 30 Nov, 22d round 4), never a copy of it: `community` is an optional module, so a stored OFF
- * refuses; while config can't answer from its store (it served the catalogue only, or the call
- * threw) the gate answers the last value the store gave for the academy, then the catalogue
- * default for the environment (off in production until the owner signs the DPIA), never an
- * implicit OFF, and logs one `module_flag_unreadable` line.
+ * refuses, and so does a global kill switch stored OFF. While config can't answer from its store
+ * (it served the catalogue only, or the call threw) the gate refuses while the kill switch is last
+ * known engaged or not known on this instance, else answers the last value the store gave for the
+ * academy; with nothing known for the academy it refuses (`whenUnknown: "closed"`, a child-contact
+ * surface: CTO ruling 30 Nov, 22d round 4 fix), never the catalogue default. Each such decision
+ * logs one `module_flag_unreadable` line.
  *
  * Work nobody asked for (subscriptions) uses `communityOnForAcademy`: the academy's own answer,
  * with no member's override. Before deleting something (the switch-off purge, a new facts copy)

@@ -26,7 +26,8 @@ import { unarchiveForNewMessage } from "./unarchive";
  * it, and a reply only inherits them. No such thread (or a broadcast / invalid text) -> dropped.
  */
 export async function onWhatsappInbound(msg: WhatsAppInboundV1): Promise<void> {
-  // The Oryx pilot has two-way messaging off (D2, ACA-2011): drop the reply, store nothing.
+  // Messaging off for the academy (a stored OFF, the kill switch, or nothing known while config
+  // can't answer: `messages` is `whenUnknown: "closed"`): drop the reply, store nothing.
   if (!(await messagingOnForAcademy(msg.tenantId))) {
     info("messaging: whatsapp reply dropped (messaging is off for this academy)");
     return;

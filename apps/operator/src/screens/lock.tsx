@@ -1,10 +1,5 @@
 import { useMe, useMySecurity, useSupportSession } from "@academorix/api/react";
-import {
-  LockScreen,
-  passkeysUsableHere,
-  useUnlockActions,
-  type UnlockFactors,
-} from "@academorix/web-ui/lock";
+import { LockScreen, unlockFactorsOf, useUnlockActions } from "@academorix/web-ui/lock";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { CodeField } from "@/components/code-field";
@@ -14,9 +9,11 @@ import { useT } from "@/lib/i18n";
 /*
  * Ops's lock screen: the shared one (`@academorix/web-ui/lock`, ui.md "Lock screen (console and
  * Ops)"), with the operator's name, "Operator" and "Academorix Ops". Nothing of Ops is mounted
- * behind it. Unlocking is a step-up on this session (an authenticator code, a backup code or a
- * passkey; an operator never gets the emailed code), which lifts both the operator lock and the
- * session lock on the server; every tab then unlocks and the session is re-read.
+ * behind it. Unlocking is a step-up on this session (a passkey from a press, never by itself; an
+ * authenticator code; a backup code), which lifts both the operator lock and the session lock on
+ * the server; every tab then unlocks and the session is re-read. "Use another way" also names the
+ * emailed code (ACA-2901): the server decides, and today it refuses it to an operator in its own
+ * words (services/platform/identity/step-up.ts).
  */
 export function OpsLockScreen({ onSignOut }: { onSignOut: () => void }) {
   const t = useT();
@@ -25,14 +22,7 @@ export function OpsLockScreen({ onSignOut }: { onSignOut: () => void }) {
   const me = useMe();
   const security = useMySecurity();
   const actions = useUnlockActions();
-  const factors: UnlockFactors | null = security.data
-    ? {
-        passkey: security.data.passkeys > 0,
-        totp: security.data.totp === true,
-        passkeyUsable: passkeysUsableHere(),
-        emailCode: false,
-      }
-    : null;
+  const factors = security.data ? unlockFactorsOf(security.data) : null;
   return (
     <LockScreen
       actions={actions}

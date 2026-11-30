@@ -78,7 +78,11 @@ export function AccessScreen({
             </p>
           ) : plan.kind === "confirm" ? (
             <>
-              <ConfirmFactor passkey={plan.passkey} totp={plan.totp} />
+              <ConfirmFactor
+                backupCodes={(security.data?.backupCodesRemaining ?? 0) > 0}
+                passkey={plan.passkey}
+                totp={plan.totp}
+              />
               <div className="border-t border-separator pt-4">
                 <Button size="sm" variant="ghost" onPress={onSignOut}>
                   {t("ops.signOut")}

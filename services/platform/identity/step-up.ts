@@ -2,6 +2,8 @@ import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 
 
 import { fromPublicId } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
+import { warn } from "encore.dev/log";
+import { config } from "~encore/clients";
 
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
@@ -21,6 +23,11 @@ import { recordLockEvent } from "./session-lock-events";
 import { lockReasonOf } from "./session-lock-rule";
 import { authSecret, isLocal } from "./secrets";
 import { recordSecurityEvent } from "./security-events-store";
+import {
+  EMAIL_STEP_UP_FOR_ENROLLED_FLAG,
+  emailStepUpAllowed,
+  emailStepUpFlagOn,
+} from "./step-up-email-rule";
 
 /*
  * Step-up (docs/policies/tenant-erasure.md, row 7.10): a signed-in member proves a second factor
@@ -47,9 +54,12 @@ import { recordSecurityEvent } from "./security-events-store";
  * code is kept (cache), never the code; it is never logged. The address is the member's own, read
  * from the session's user row (the request carries none), and the answer is the same whether or not
  * the mail was delivered (a delivery problem is logged by the mailer, never thrown). A member without
- * two-step verification, and no passkey, can confirm this way: a member who HAS an authenticator app or a
+ * two-step verification, and no passkey, can confirm this way. A member who HAS an authenticator app or a
  * passkey is refused the emailed code at both ends (send and confirm), because a stolen session plus the
- * mailbox must never beat the enrolled factor (security review, 16 Nov). It always stamps
+ * mailbox must never beat the enrolled factor (security review, 16 Nov) — unless the platform flag
+ * `identity.emailStepUpForEnrolled` is on (ACA-2901, CTO 30 Nov: the lock screen and every "Confirm
+ * it's you" always offer the emailed code, so an idle lock never leaves a member with nothing but a
+ * passkey prompt; OFF in production until the CTO decides; the rule is step-up-email-rule.ts). It always stamps
  * `secondFactor = email_code` (never keeping an older label: a passkey or authenticator label from
  * the sign-in must not lend its strength to a mailbox-only proof, check 17 Nov), which no operator
  * surface and no realm accepts: an operator never confirms with an emailed code, and a realm that
@@ -199,8 +209,8 @@ export const stepUp = api(
               "the session has ended; sign in again",
             );
           // The code emailed to the member's own address: never for an operator, never a factor
-          // that opens an operator surface, and never for a member who has an authenticator app or
-          // a passkey (the emailed code is not allowed to replace the enrolled factor).
+          // that opens an operator surface, and for a member who has an authenticator app or a
+          // passkey only while `identity.emailStepUpForEnrolled` is on (step-up-email-rule.ts).
           const enrolled = row.totp === true || row.passkeys > 0;
           // Nor while a realm's second factor is due, nor for an authority principal: the mailbox
           // alone never meets a realm's requirement. A member with no authenticator is told to
@@ -211,10 +221,17 @@ export const stepUp = api(
               "step_up_authenticator_required",
               STEP_UP_AUTHENTICATOR_REQUIRED,
             );
-          const pending =
-            TOTP.test(code) && !a.operator && !enrolled && !emailBarred
-              ? await stepUpCodes.get({ user: a.userID })
-              : null;
+          const emailAllowed =
+            TOTP.test(code) &&
+            emailStepUpAllowed({
+              operator: Boolean(a.operator),
+              barred: emailBarred,
+              enrolled,
+              // Read only when it can change the answer (an enrolled member's six digits).
+              forEnrolled:
+                enrolled && !a.operator && !emailBarred && (await emailStepUpGate.read()),
+            });
+          const pending = emailAllowed ? await stepUpCodes.get({ user: a.userID }) : null;
           if (pending) {
             // The code dies its own TTL (the setting when it was sent) after it was sent, whatever the guesses: a wrong
             // guess rewrites the entry, and the cache's own expiry would start again with it.
@@ -286,6 +303,29 @@ export const stepUp = api(
 );
 
 /**
+ * The flag `identity.emailStepUpForEnrolled`, read per call (no cache: a CTO's switch applies at
+ * once). Anything but a reading from the store is off: the emailed code for an enrolled member
+ * never opens because the flag store could not answer.
+ */
+export async function readEmailStepUpForEnrolled(): Promise<boolean> {
+  try {
+    return emailStepUpFlagOn(
+      await config.platformCapabilityFlag({ key: EMAIL_STEP_UP_FOR_ENROLLED_FLAG }),
+    );
+  } catch (e) {
+    warn("step-up: the emailed-code flag is unreadable; it reads off", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return false;
+  }
+}
+
+/** Where the flag is read; a test switches it in its own process by replacing `read`. */
+export const emailStepUpGate: { read: () => Promise<boolean> } = {
+  read: readEmailStepUpForEnrolled,
+};
+
+/**
  * Whether the emailed code may not be sent or accepted for this caller: a realm's second factor is
  * due on this request, or the principal is an Oversight official (authority). Pure.
  */
@@ -330,7 +370,8 @@ export interface SendStepUpCodeResponse {
 
 /**
  * `POST /identity/me/step-up/code` — email a 6-digit code to the member's own address, for
- * `stepUp({ code })` to accept for 10 minutes. See the header above for the rules. An operator is
+ * `stepUp({ code })` to accept for 10 minutes. See the header above for the rules (a member with a
+ * factor only while `identity.emailStepUpForEnrolled` is on). An operator is
  * refused (permission_denied: an operator confirms with the authenticator or a passkey), and so is
  * a caller whose realm's second factor is due or who is an authority principal
  * (`step_up_authenticator_required`).
@@ -392,7 +433,15 @@ export const sendStepUpCode = api(
               "identity_session_has_ended_sign_in_again",
               "the session has ended; sign in again",
             );
-          if (user.totp === true || user.passkeys > 0)
+          const enrolled = user.totp === true || user.passkeys > 0;
+          if (
+            !emailStepUpAllowed({
+              operator: false,
+              barred: false,
+              enrolled,
+              forEnrolled: enrolled && (await emailStepUpGate.read()),
+            })
+          )
             throw coded.permissionDenied(
               "identity_step_up_code_not_for_enrolled",
               STEP_UP_CODE_ENROLLED,

@@ -404,7 +404,7 @@ export function TwoStepSetup({
       </form>
     );
 
-  // passkey: added; one assertion with it upgrades this session (the prompt opens by itself).
+  // passkey: added; one assertion with it upgrades this session (from a press, never by itself).
   return (
     <ConfirmFactor
       body={t("ops.enrol.passkeyAddedBody")}

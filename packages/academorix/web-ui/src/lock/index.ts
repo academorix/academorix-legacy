@@ -13,6 +13,7 @@ export {
 } from "./idle";
 export { LockGate } from "./lock-gate";
 export { LockScreen, type LockCodeFieldProps, type LockScreenPerson } from "./lock-screen";
+export { SecondFactorPanel, WAY_NAME_KEY } from "./second-factor-panel";
 export {
   createSessionLock,
   learnLockSession,
@@ -27,8 +28,11 @@ export {
   createUnlockFlow,
   isPasskeyNotUsed,
   unlockNoticeOf,
+  waysOf,
   type UnlockActions,
   type UnlockFactors,
+  type UnlockMode,
 } from "./unlock-flow";
+export { unlockFactorsOf } from "./factors";
 export { useUnlockActions } from "./use-unlock-actions";
 export { getPasskeyAssertion, passkeysUsableHere } from "./webauthn";

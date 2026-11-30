@@ -15,7 +15,13 @@
 // install  runs `lefthook install`; moves aside (renames to `<hook>.stale-<yyyy-mm-dd>`, never deletes) a lefthook
 //          hook that lefthook.yml does not declare and whose baked binary is gone; then prints the check. It never
 //          fails `pnpm install`: no git checkout (a Docker build, a tarball) or no lefthook is a note, not an error.
-// check    warns when: core.hooksPath is set (lefthook's hooks folder is bypassed); a declared hook is missing or is
+//          It changes nothing in the hooks folder (no `lefthook install`, no move aside, only the check) when the
+//          checkout is a worktree of the build box's shared hub (/work/git/academorix.git, or any bare hub: every
+//          worktree shares its hooks, and one worktree's install re-pointed them all, twice on 30 Nov, ACA-2864) or
+//          when ACADEMORIX_SKIP_HOOK_INSTALL=1 is set. A normal clone (a developer laptop) installs as before.
+//          lefthook's own npm postinstall would run `lefthook install` behind this guard, so pnpm-workspace.yaml
+//          denies its build (allowBuilds lefthook: false); `prepare` is the one path that installs hooks.
+// check   warns when: core.hooksPath is set (lefthook's hooks folder is bypassed); a declared hook is missing or is
 //          not lefthook's; a lefthook hook cannot find a lefthook binary (the chain would fall through, to `mint`
 //          when it is on PATH); pre-push exists and is not lefthook's.
 //
@@ -28,6 +34,7 @@ import {
   existsSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   renameSync,
   statSync,
 } from "node:fs";
@@ -179,8 +186,62 @@ export function staleToMove(env) {
   return names;
 }
 
-function git(args) {
-  const r = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+/** The build box's shared hub: a bare repository whose worktrees (under /work/worktrees) all share its hooks. */
+export const SHARED_HUB = "/work/git/academorix.git";
+
+/** The variable that turns `install` into a no-op for the hooks folder anywhere (`1` only). */
+export const SKIP_HOOK_INSTALL_ENV = "ACADEMORIX_SKIP_HOOK_INSTALL";
+
+/**
+ * Why `install` must leave the hooks folder alone, or null when it may install. Pure: every fact comes in.
+ *
+ * A worktree's hooks folder is its common git dir's, so on a shared hub one worktree's `lefthook install` re-points
+ * the hooks of every other worktree at its own checkout (ACA-2864). The hub is matched by its path, and also by being
+ * bare, so a hub whose core.bare was flipped (29 Nov) or a hub at another path is still caught.
+ *
+ * @param {object} facts
+ * @param {string | null} facts.commonDir  real path of `git rev-parse --git-common-dir`, null when unknown
+ * @param {boolean} facts.bare             the common repository is bare (core.bare is true)
+ * @param {string | undefined} facts.skipEnv the value of ACADEMORIX_SKIP_HOOK_INSTALL
+ * @returns {string | null} the reason to skip, or null to install
+ */
+export function hookInstallSkip(facts) {
+  if (facts.skipEnv === "1") return `${SKIP_HOOK_INSTALL_ENV}=1 is set`;
+  if (facts.commonDir === SHARED_HUB) {
+    return `this is a worktree of the shared hub ${SHARED_HUB}, whose hooks every worktree shares`;
+  }
+  if (facts.bare) {
+    return `this is a worktree of a bare hub (${facts.commonDir ?? "unknown path"}), whose hooks every worktree shares`;
+  }
+  return null;
+}
+
+/**
+ * The facts `hookInstallSkip` needs, read with plain git from `cwd`.
+ *
+ * @param {string} cwd       a folder inside the checkout
+ * @param {NodeJS.ProcessEnv} environ the environment to read ACADEMORIX_SKIP_HOOK_INSTALL from
+ * @returns {{ commonDir: string | null, bare: boolean, skipEnv: string | undefined }}
+ */
+export function hookInstallFacts(cwd, environ) {
+  const common = git(["rev-parse", "--git-common-dir"], cwd);
+  let commonDir = null;
+  if (common !== null) {
+    try {
+      commonDir = realpathSync(resolve(cwd, common));
+    } catch {
+      commonDir = resolve(cwd, common);
+    }
+  }
+  return {
+    commonDir,
+    bare: git(["config", "--bool", "--get", "core.bare"], cwd) === "true",
+    skipEnv: environ[SKIP_HOOK_INSTALL_ENV],
+  };
+}
+
+function git(args, cwd = root) {
+  const r = spawnSync("git", args, { cwd, encoding: "utf8" });
   return r.status === 0 ? r.stdout.trim() : null;
 }
 
@@ -197,10 +258,10 @@ function onPath(command) {
   return false;
 }
 
-/** The facts of this checkout, or null when it is not a git checkout. */
-function readEnv() {
-  if (git(["rev-parse", "--is-inside-work-tree"]) !== "true") return null;
-  const hooksDir = resolve(root, git(["rev-parse", "--git-path", "hooks"]) ?? ".git/hooks");
+/** The facts of the checkout at `cwd`, or null when it is not a git checkout. */
+function readEnv(cwd = root) {
+  if (git(["rev-parse", "--is-inside-work-tree"], cwd) !== "true") return null;
+  const hooksDir = resolve(cwd, git(["rev-parse", "--git-path", "hooks"], cwd) ?? ".git/hooks");
   const files = new Map();
   if (existsSync(hooksDir)) {
     for (const name of readdirSync(hooksDir)) {
@@ -209,12 +270,12 @@ function readEnv() {
       files.set(name, readFileSync(path, "utf8"));
     }
   }
-  const lefthookYml = existsSync(join(root, "lefthook.yml"))
-    ? readFileSync(join(root, "lefthook.yml"), "utf8")
+  const lefthookYml = existsSync(join(cwd, "lefthook.yml"))
+    ? readFileSync(join(cwd, "lefthook.yml"), "utf8")
     : "";
   return {
     hooksDir,
-    hooksPath: git(["config", "--get", "core.hooksPath"]),
+    hooksPath: git(["config", "--get", "core.hooksPath"], cwd),
     declared: declaredHooks(lefthookYml),
     files,
     exists: existsSync,
@@ -222,7 +283,7 @@ function readEnv() {
     lefthookOnPath: onPathOutsideNodeModules("lefthook"),
     lefthookBinEnv: Boolean(process.env.LEFTHOOK_BIN),
     localLefthook: existsSync(
-      join(git(["rev-parse", "--show-toplevel"]) ?? root, "node_modules/lefthook/bin/index.js"),
+      join(git(["rev-parse", "--show-toplevel"], cwd) ?? cwd, "node_modules/lefthook/bin/index.js"),
     ),
     mintOnPath: onPath("mint"),
   };
@@ -247,18 +308,45 @@ function print(problems) {
   if (problems.length === 0) console.log("hooks: ok (lefthook owns the git hooks)");
 }
 
-function install() {
-  if (readEnv() === null) {
+function runLefthookInstall(cwd) {
+  const r = spawnSync("lefthook", ["install"], { cwd, stdio: "inherit" });
+  return !r.error && r.status === 0;
+}
+
+/**
+ * `pnpm hooks:install` and `prepare`: lefthook install, move aside dead stale hooks, print the check. On a shared hub
+ * worktree, or with ACADEMORIX_SKIP_HOOK_INSTALL=1, it only prints the check and changes nothing in the hooks folder.
+ *
+ * @param {object} [options]
+ * @param {string} [options.cwd]                 the checkout (default: this repository)
+ * @param {NodeJS.ProcessEnv} [options.environ]  the environment (default: process.env)
+ * @param {(cwd: string) => boolean} [options.lefthookInstall] runs `lefthook install`, true when it ran
+ * @returns {{ code: 0, installed: boolean, skipped: string | null }} skipped is the reason the hooks were left alone
+ */
+export function install(options = {}) {
+  const cwd = options.cwd ?? root;
+  const environ = options.environ ?? process.env;
+  const lefthookInstall = options.lefthookInstall ?? runLefthookInstall;
+  const before = readEnv(cwd);
+  if (before === null) {
     console.log("hooks: not a git checkout; skipped");
-    return 0;
+    return { code: 0, installed: false, skipped: "not a git checkout" };
   }
-  const r = spawnSync("lefthook", ["install"], { cwd: root, stdio: "inherit" });
-  if (r.error || r.status !== 0) {
+  const skipped = hookInstallSkip(hookInstallFacts(cwd, environ));
+  if (skipped !== null) {
+    console.log(
+      `hooks: lefthook install skipped: ${skipped}; the hooks folder is left as it is (ACA-2864)`,
+    );
+    print(findProblems(before));
+    return { code: 0, installed: false, skipped };
+  }
+  const installed = lefthookInstall(cwd);
+  if (!installed) {
     console.log(
       "hooks: lefthook install did not run (pnpm install puts it in node_modules/.bin); hooks unchanged",
     );
   }
-  const env = readEnv();
+  const env = readEnv(cwd);
   const stamp = new Date().toISOString().slice(0, 10);
   for (const name of staleToMove(env)) {
     const from = join(env.hooksDir, name);
@@ -274,7 +362,7 @@ function install() {
     }
   }
   print(findProblems(env));
-  return 0;
+  return { code: 0, installed, skipped: null };
 }
 
 function check(strict) {
@@ -292,7 +380,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const [mode = "check", ...rest] = process.argv.slice(2);
   let code = 0;
   try {
-    code = mode === "install" ? install() : check(rest.includes("--strict"));
+    code = mode === "install" ? install().code : check(rest.includes("--strict"));
   } catch (error) {
     // `prepare` must never fail an install over a hook.
     console.log(`hooks: ${mode} skipped: ${error.message}`);

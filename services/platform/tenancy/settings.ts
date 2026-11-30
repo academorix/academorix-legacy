@@ -13,6 +13,8 @@ import {
   RETENTION_WINDOW_KEYS,
   RETENTION_WINDOWS,
   retentionWindowProblem,
+  STAFF_PHOTO_NOTICE_VERSION,
+  staffPhotoNoticeValueError,
   type LegalGateKey,
   type RetentionWindowKey,
   validateTrademarks,
@@ -199,6 +201,48 @@ export default defineSettings("tenancy", {
         { id: "block", i18n: "setting.option.staffPhoto.block" },
       ],
     },
+    surfaces: ["console"],
+  },
+  // The staff notice line before an official photo is shown (ACA-683, SP-4; CTO decision
+  // 2026-11-26; rules in `@academorix/domain` staff-photos.ts). `staff.photo.requireAcknowledgement`
+  // (academy, on by default): a staff member's approved photo is shown to others only once they
+  // acknowledged the notice line. `staff.photo.noticeAcknowledged` (the member's own value in this
+  // academy): the notice version they acknowledged, `""` until then; its settings history is the
+  // record (who + when).
+  "staff.photo.requireAcknowledgement": {
+    type: "boolean",
+    default: true,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.staff.photo.requireAcknowledgement",
+      description: "setting.staff.photo.requireAcknowledgement.description",
+    },
+    keywords: ["staff", "photo", "official photo", "notice", "acknowledge", "families"],
+    page: "general",
+    group: "staffPhotos",
+    order: 2,
+    ui: { customPage: "users-access" },
+    surfaces: ["console"],
+  },
+  "staff.photo.noticeAcknowledged": {
+    type: "string",
+    default: "",
+    scopes: ["user"],
+    permission: {},
+    perTenantUser: true,
+    validate: (v) => staffPhotoNoticeValueError(v),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.staff.photo.noticeAcknowledged",
+      description: "setting.staff.photo.noticeAcknowledged.description",
+    },
+    keywords: ["staff", "photo", "notice", "acknowledge", STAFF_PHOTO_NOTICE_VERSION],
+    page: "general",
+    group: "staffPhotos",
+    order: 3,
+    ui: { customPage: "users-access" },
     surfaces: ["console"],
   },
   // Spec 057 §4.7 (V.7). `brandingFor` applies the `academyBranding` plan gate to all of them, so

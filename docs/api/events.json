@@ -3,8 +3,8 @@
  "version": 1,
  "totals": {
   "topics": 136,
-  "subscriptions": 307,
-  "cronJobs": 147,
+  "subscriptions": 310,
+  "cronJobs": 148,
   "services": 50
  },
  "topics": [
@@ -155,6 +155,11 @@
      "name": "tenancy-staff-photo-account-erased",
      "service": "tenancy",
      "source": "services/platform/tenancy/staff-photos.ts"
+    },
+    {
+     "name": "verification-register-account-erased",
+     "service": "verification",
+     "source": "services/platform/verification/register.ts"
     },
     {
      "name": "workforce-account-erased",
@@ -2625,6 +2630,11 @@
      "source": "services/comms/messaging/settings-read.ts"
     },
     {
+     "name": "people-document-type-cache",
+     "service": "people",
+     "source": "services/academy/people/document-type-gate.ts"
+    },
+    {
      "name": "reply-to-verify",
      "service": "tenancy",
      "source": "services/platform/tenancy/reply-to.ts"
@@ -2638,6 +2648,11 @@
      "name": "safety-consent-reannounce",
      "service": "safety",
      "source": "services/care/safety/consent-reannounce.ts"
+    },
+    {
+     "name": "safety-incident-kind-cache",
+     "service": "safety",
+     "source": "services/care/safety/incident-kind-gate.ts"
     },
     {
      "name": "safety-settings-cache",
@@ -4379,6 +4394,13 @@
    "schedule": null,
    "every": "24h",
    "source": "services/platform/tenancy/realms.ts"
+  },
+  {
+   "name": "tenancy-requirements-adopt",
+   "service": "tenancy",
+   "schedule": "*/10 * * * *",
+   "every": null,
+   "source": "services/platform/tenancy/requirements-adopt.ts"
   },
   {
    "name": "tenancy-staff-photo-purge",

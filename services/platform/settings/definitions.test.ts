@@ -247,3 +247,23 @@ describe("documentExpiry.reminderDays", () => {
       expect(expiryReminderDaysOf(bad)).toEqual([30, 14, 7, 0]);
   });
 });
+
+// ACA-683 (SP-4; CTO decision 2026-11-26): the staff photo notice line.
+describe("staff photo notice keys", () => {
+  const reg = buildRegistry(DEFINITION_FILES);
+
+  it("asks for the acknowledgement by default, per academy", () => {
+    const d = reg["staff.photo.requireAcknowledgement"];
+    expect(d?.default).toBe(true);
+    expect(d?.scopes).toEqual(["tenant"]);
+    expect(d?.module).toBe("tenancy");
+  });
+
+  it("keeps each member's acknowledgement per academy, empty until given", () => {
+    const d = reg["staff.photo.noticeAcknowledged"];
+    expect(d?.default).toBe("");
+    expect(d?.scopes).toEqual(["user"]);
+    expect(d?.perTenantUser).toBe(true);
+    expect(typeof d?.validate).toBe("function");
+  });
+});

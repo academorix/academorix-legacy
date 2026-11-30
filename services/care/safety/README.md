@@ -37,3 +37,23 @@ Ordering: delivery is at-least-once and unordered, so `athlete-registered` only 
 `guardian-linked` kind `unlinked`. `syncAthlete` stays authoritative (replaces the set).
 
 Tests: `safety.test.ts` (14), `isolation.test.ts` (4), `migrations.test.ts` (4) — `encore test safety/`.
+
+## Incident kinds and the safeguarding minimum
+
+ACA-2708 (carried from ACA-1938), behind the platform flag `care.safeguardingTypeMinimum` (on in
+development and staging, OFF in production until its staging run).
+
+- `incidents.hiddenKinds` (./settings-definitions.ts): the incident kinds an academy does not use.
+  Ops sets the platform default for every academy without its own value; an academy sets its own.
+  Only behaviour and near miss can be switched off: injury, illness and other are the safeguarding
+  minimum, refused on write at every scope and ignored if a stored value names them
+  (`hiddenIncidentKindsFrom` in @academorix/domain).
+- With the flag on, `reportIncident` refuses a new report of a switched-off kind with
+  `safety_incident_kind_off` (./incident-kind-gate.ts). Reports already on file keep their kind.
+  An unreadable flag reads as off; an unreadable Settings Service serves the last set, then the
+  default (nothing switched off).
+- The same flag keeps the medical form, the photo consent and "Other document" out of people's
+  `documents.hiddenTypes` and makes people refuse a new document of a hidden type
+  (`people_document_type_off`, services/academy/people/document-type-gate.ts).
+- Removal: once the flag has been on in production through a release, delete the flag and its reads
+  in both gates and in the console and mobile hooks, keeping the behaviour on.

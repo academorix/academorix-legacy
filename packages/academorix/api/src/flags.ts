@@ -1258,6 +1258,23 @@ export const CAPABILITY_FLAGS = {
   /** Operator assist: ticket triage and academy health from roll-ups (counts only). Global. */
   "ai.operator.assist": onInStagingOnly("Academorix AI: operator assist", false),
   /**
+   * ACA-2896 (HIGH, CTO 30 Nov 2026): before support ticket triage and the Ops assistant call an
+   * AI provider, names, e-mail addresses, phone numbers and person ids (`ath_`, `per_`, `usr_` …)
+   * are replaced with placeholders (@academorix/domain `peopleRedactor`), put back on the server
+   * only for display. On, a redacted call may run on the Claude API when Amazon Bedrock is off;
+   * off, the call runs on Bedrock or is refused (`ai_platform_people_text_needs_bedrock`), so a
+   * child's plain name never reaches the Claude API. On in development and staging; off in
+   * production until the test track verifies it. Global only.
+   */
+  "support.ai.redaction": {
+    label: "Support AI: remove people's details before a model call",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * The public website's help chat over public docs only. Global. On in staging and production
    * (owner decision 28 Nov 2026, all on, FIG-88: the CTO lifts his 27 Nov hold), capped by
    * `ai.publicHelp.dailyCapCredits` (200 credits a day for all visitors together). Development

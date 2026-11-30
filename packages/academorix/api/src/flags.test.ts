@@ -1005,3 +1005,23 @@ describe("business type as a server rule (CTO ruling 2, ACA-2583)", () => {
     }
   });
 });
+
+describe("support.ai.redaction (ACA-2896, HIGH)", () => {
+  const KEY = "support.ai.redaction";
+
+  it("is on in development and staging and off in production until the test track verifies it", () => {
+    expect(defaultFlags("development")[KEY]).toBe(true);
+    expect(defaultFlags("staging")[KEY]).toBe(true);
+    expect(defaultFlags("production")[KEY]).toBe(false);
+    expect(FLAG_META[KEY]).toMatchObject({ owner: "ai", removal: "ACA-2896" });
+  });
+
+  it("is global only: no academy or user decides how support text reaches a model", () => {
+    expect(FLAG_CATALOGUE[KEY]).toMatchObject({
+      kind: "capability",
+      type: "boolean",
+      tenantOverridable: false,
+      userOverridable: false,
+    });
+  });
+});

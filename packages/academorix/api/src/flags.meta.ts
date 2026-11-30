@@ -572,6 +572,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "on in staging; production held off by the CTO on 2026-11-25 pending the owner (AI addendum)",
     removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
   },
+  "support.ai.redaction": {
+    owner: "ai",
+    expires: "2027-01-31",
+    reason:
+      "ACA-2896 (HIGH): on in development and staging; off in production until the test track verifies the redaction",
+    removal: "ACA-2896",
+  },
   "ai.publicHelp": {
     owner: "ai",
     expires: "2027-03-31",

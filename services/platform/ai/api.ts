@@ -200,6 +200,23 @@ async function bedrockAllowed(): Promise<boolean> {
   return bedrockRouteOpen(envName, { region, legalVersion: liveLegalVersion() });
 }
 
+/**
+ * ACA-2896: whether a platform call (no academy) may run on Bedrock now: the same decision as an
+ * academy call's (`bedrockAllowed`: the operator's flag read from the store, the notice, the route
+ * gate in production).
+ */
+export function platformBedrockAllowed(): Promise<boolean> {
+  return bedrockAllowed();
+}
+
+/**
+ * ACA-2896: a platform call's Bedrock pick (the capability's tier, model and Region allow-lists,
+ * the route gate, the secret), with the same checks as an academy call's (`pickFor`).
+ */
+export function pickPlatformBedrock(tier: ModelTier, capability: string): Promise<ProviderPick> {
+  return pickFor("bedrock", tier, [], new Set(), capability);
+}
+
 /** The operator's `ai.provider.bedrock` flag alone (only to word a refusal; never to route). */
 async function bedrockFlagOn(): Promise<boolean> {
   return flagOnFromStore(await flags.capabilityFlag({ key: "ai.provider.bedrock" }));

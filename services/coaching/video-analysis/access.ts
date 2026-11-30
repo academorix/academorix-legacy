@@ -168,8 +168,10 @@ export async function fixtureCoachedBy(a: Caller, fixtureId: string): Promise<Co
   if (!f.team || !side || !f.canEnterResult) throw APIError.notFound(NOT_FOUND);
   // And here, on the team's own node (ACA-2649): the coach key held there, unconditionally or as
   // the team's coach (competition's own `canEnterResult` check). A grant on another branch never
-  // reaches this fixture's video.
-  const team = (await scheduling.teamsInfo({ teamIds: [f.team.id] })).teams[0];
+  // reaches this fixture's video. Asked as the caller, like the fixture above: a call with no
+  // request behind it (a job, a workflow step, a suite) has no auth of its own to lend, and the
+  // team must be read in the same academy and as the same person the fixture was.
+  const team = (await scheduling.teamsInfo({ teamIds: [f.team.id] }, { authData: a })).teams[0];
   if (
     !team ||
     !allowedOn(a, "competitions.results.enter", {

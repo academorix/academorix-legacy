@@ -12,6 +12,10 @@
   (families: score, minute, own child; medical: injury flags; staff: the log). The
   `match-events` topic carries ids and the kind only, never a name, note or score.
 
+- `videoFixture` (internal, `video-fixture.ts`, ACA-2831): the fixture video analysis files a recorded session's video
+  against, for a server-built caller of the same academy (no person asks). Our team, side, sport, start, venue and the
+  squad's ids with shirt numbers only: never a name. No team of ours, a bye or another academy: not_found.
+
 ## PII
 
 | Data                       | Table                 | Class    | Notes                                             |

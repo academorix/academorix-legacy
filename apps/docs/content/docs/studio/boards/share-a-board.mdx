@@ -1,0 +1,53 @@
+---
+title: Share a board with your team
+description: Let athletes see a board in the app, send its link to the team, and talk about it with staff.
+product: studio
+section: boards
+status: studio
+appliesTo: [console, app]
+updated: 2026-12-01
+sources:
+  - "apps/console/src/components/studio/share-menu.tsx"
+  - "apps/console/src/components/studio/board-comments.tsx"
+  - "apps/console/src/components/studio/board-editor.tsx"
+permission: studio.team.edit
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["coach"]} />
+
+A board stays with staff until you share it. Your academy may use other words.
+
+## Share with athletes
+
+1. In the board, open **Share**.
+2. Turn on **Share with athletes**.
+3. Read who will see what, then save the board.
+
+Each athlete on the board sees it read-only in the app, under **My role**, with their own
+instructions. Athletes and guardians never see comments, cursors or the people on the board. Staff-only
+notes and comment threads are left out of what they see.
+
+A board made from a moment in a match video stays with the team's staff. It can't be shared with
+athletes.
+
+## Send the link to the team
+
+1. Save the board and share it with athletes first.
+2. In **Share**, choose **Send to team**.
+3. Choose **Send**. Families receive a message with the link.
+
+**Send to team** waits until the board has a team, is shared with athletes and has no unsaved changes.
+**Copy link** copies the board's address for staff.
+
+## Comment with staff
+
+Open the **Comments** tab. **Only staff can see comments**. Select a player or an item to pin your
+comment to it. Show **Open**, **Resolved** or **All** comments.
+
+## Related
+
+- [Draw a board](/studio/boards/draw-a-board)
+- [Get started with Coach Studio](/studio/boards/coach-studio)

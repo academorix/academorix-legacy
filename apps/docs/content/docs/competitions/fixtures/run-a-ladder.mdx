@@ -1,0 +1,48 @@
+---
+title: Run a ladder
+description: Start a challenge ladder, record challenges and results, and keep the order up to date.
+product: competitions
+section: fixtures
+status: competition
+appliesTo: [console, app]
+updated: 2026-12-01
+sources:
+  - "apps/console/src/components/dashboard/competition/ladders-view.tsx"
+  - "apps/mobile/app/competition/ladders/index.tsx"
+permission: competitions.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+On a ladder, players challenge someone a few places above them. A win moves them up. Ladders suit
+head-to-head sports.
+
+## Start a ladder
+
+1. Open **Ladders** and choose **New ladder**.
+2. Type the **Name** and choose the **Sport**.
+3. Under **Starting order**, pick the players, top first. More can join at the bottom later.
+4. Set **Challenge up to (places)**, **Days to play**, **Days before a rematch** and **Open challenges per player**.
+5. Under **A challenger's win**, choose **Winner and loser swap places**, or **Winner takes the place; everyone between moves down one**.
+6. Choose **Create ladder**.
+
+## Run challenges
+
+- In the ladder, choose a player under **May challenge** to make a challenge. It shows a date to play by,
+  and **Overdue** after that.
+- Choose **Enter result** and type the score. The order moves with the result.
+- If a player gives the match away, choose **Walkover**. **Withdraw** takes a challenge back.
+
+## Change the players
+
+**Add a player** puts them at the bottom. **Remove** withdraws their open challenges, and everyone below
+moves up one place. **Archive ladder** withdraws open challenges and keeps the final order.
+
+Staff who can't run ladders can follow them. Players follow their ladders in the app.
+
+## Related
+
+- [Read the standings](/competitions/fixtures/read-the-standings)

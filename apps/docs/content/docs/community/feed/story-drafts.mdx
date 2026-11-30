@@ -1,0 +1,48 @@
+---
+title: Approve story drafts
+description: Review the stories made from matches, milestones and training before they post to the community.
+product: community
+section: feed
+status: community
+appliesTo: [console]
+updated: 2026-12-01
+sources:
+  - "apps/console/src/components/dashboard/community/story-drafts.tsx"
+  - "services/insights/assistant/stories/api.ts"
+permission: announcements.send
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["coach", "admin"]} />
+
+Stories from matches, milestones and training wait in **Story drafts** for the team's coach or a media
+admin. Children appear only with their guardian's photo consent. Your academy may use other words.
+
+## Review a draft
+
+1. Open **Story drafts** and show **Waiting**.
+2. Read the **Story preview** and its **Consent check**.
+3. Choose **Edit** to change the **Captions** or **Who sees it**, then **Save changes**.
+4. Choose **Approve and post**, or **Discard**.
+
+Choose **Save to season highlights** to keep a story for the season.
+
+A team's coaches decide its drafts. Staff who can send announcements decide them as media admins.
+
+## The consent check
+
+The check lists the children shown, each with photo consent, and anyone left out for lack of it. Photos
+of children without consent are removed from the story. The other team is never named.
+
+## What posts by itself
+
+When auto posting is on, score cards with no child in them post by themselves. Everything else waits
+here. When it is off, every story waits here for approval. If the page says
+**Auto stories aren't turned on for this academy.**, story drafts aren't on for your academy yet.
+
+## Related
+
+- [Moderate the community](/community/feed/moderate-the-community)
+- [Post to the community](/community/feed/post-to-the-community)

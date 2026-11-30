@@ -1,0 +1,50 @@
+---
+title: Share a post to your social channels
+description: Send a community post's text to your academy's public channels through Buffer, after a consent check.
+product: community
+section: feed
+status: community
+appliesTo: [console]
+updated: 2026-12-01
+sources:
+  - "apps/console/src/components/dashboard/community/external.tsx"
+  - "packages/academorix/iam/src/roles.ts"
+permission: community.publish_external
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+Owners and admins can send a post's text to the academy's own public channels through Buffer. Only the
+text leaves the academy: photos and clips stay inside. Your academy may use other words.
+
+## Switch it on
+
+1. Open **Settings**, then the privacy settings, and find **Share to social channels (Buffer)**.
+2. Switch sharing on.
+3. Store the academy's Buffer access token. Create it in Buffer under Settings, API. It is stored
+   encrypted and never shown again.
+
+The card then shows the channels Buffer can post to, and what was shared recently. It stays off until
+you switch it on and connect Buffer.
+
+## Share a post
+
+1. Open the post and choose **Share to social channels**.
+2. Read the **Text that will be sent**.
+3. Tick **I have read the text. It names no athlete who isn't tagged in the post.**
+4. Choose the **Channels**, and **How to send it**: **As a draft in Buffer** or **Into the channel's queue**.
+5. Choose **Share**.
+
+Consent is checked for tagged athletes only, so tag any child the text names first.
+
+## Taking a post down
+
+A post can't be taken down from Academorix. If an athlete's consent changes or the post is removed in
+the community, Academorix says so: remove it on the social channel yourself.
+
+## Related
+
+- [Post to the community](/community/feed/post-to-the-community)

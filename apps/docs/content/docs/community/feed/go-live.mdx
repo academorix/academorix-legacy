@@ -1,0 +1,47 @@
+---
+title: Go live
+description: Stream to a team, a branch or the academy from your streaming software, with a consent check first.
+product: community
+section: feed
+status: community
+appliesTo: [console]
+updated: 2026-12-01
+sources:
+  - "apps/console/src/components/dashboard/community/live.tsx"
+  - "packages/academorix/iam/src/roles.ts"
+permission: community.live
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["coach", "admin"]} />
+
+A live session streams video to members of your academy only. Your academy may use other words.
+
+## Start a live session
+
+1. In **Community**, open the **Live** tab and choose **Go live**.
+2. Type the **Session title** and choose **Who can see it**.
+3. Read the consent check. If some athletes in that audience have no video "yes", tick **I'll keep the camera away from them**.
+4. Choose **Start live session**.
+5. Copy the **Server address** and the **Stream key** into your streaming software, then start it there.
+
+The stream details are shown once. Don't share them. Closing the panel removes them from the screen.
+
+## End it
+
+Choose **End stream**, then confirm. Viewers see that it has ended. If the session keeps a replay, the
+list shows how long it stays.
+
+## If it is paused
+
+A stream can say **Paused for review**. The academy's safeguarding lead is looking at it, and it
+resumes or ends once they decide.
+
+If the tab says **Live video isn't switched on for this academy yet.**, live sessions aren't on for
+your academy yet.
+
+## Related
+
+- [Moderate the community](/community/feed/moderate-the-community)

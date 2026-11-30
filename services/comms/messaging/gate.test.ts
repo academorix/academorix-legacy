@@ -452,15 +452,25 @@ describe("messaging gate: the global kill switch", () => {
     await setMessages(w.tenantId, null);
   });
 
+  /*
+   * config's moduleFlag answers `academyOff` since the ACA-2889 follow-up (a4b16c56f7): true only
+   * for the academy's own stored OFF, never for the kill switch. This academy stores its own ON, so
+   * the engaged kill switch must read `academyOff: false` (no automatic reply goes out under it),
+   * and the same once the switch is released. The full shape is asserted, as config's own
+   * module-flag-store.test.ts does; the three-field shape here predated that field.
+   */
   it("config reports it with the flag", async () => {
     await setGlobalMessages(false);
     expect(await config.moduleFlag({ key: "messages" }, as(w.owner))).toEqual({
       on: true,
       source: "store",
       killSwitch: "engaged",
+      academyOff: false,
     });
     await setGlobalMessages(stored);
-    expect((await config.moduleFlag({ key: "messages" }, as(w.owner))).killSwitch).toBe("clear");
+    const released = await config.moduleFlag({ key: "messages" }, as(w.owner));
+    expect(released.killSwitch).toBe("clear");
+    expect(released.academyOff).toBe(false);
   });
 
   it("a stored global OFF refuses every academy, its own ON included", async () => {

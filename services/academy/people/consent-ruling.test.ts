@@ -14,8 +14,8 @@ import {
 } from "./consent-legacy-export";
 import { mirrorGranted, storedAnswer } from "./consent-mirror";
 import { onConsentChanged } from "./consent-mirror-sub";
-import { snapshotPhotoConsent } from "./core";
-import { AthleteConsentRow } from "./entities";
+import { activeGuardiansOf, snapshotPhotoConsent } from "./core";
+import { AthleteConsentRow, AthleteRow } from "./entities";
 import { getOrm } from "./orm";
 import type { CreateAthleteRequest } from "./athletes";
 import { buildTestWorld, idem, letters, untilSafetyKnowsGuardian, type TestWorld } from "./testing";
@@ -84,9 +84,34 @@ const link = (
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
 });
 
+/**
+ * Safety's read model learns a child and their claimed guardians from people's
+ * `athlete-registered` / `guardian-linked`. encore test does not deliver Pub/Sub in time (the 22d
+ * full run delivered them minutes late, after this file's 30 s waits ran out, ACA-2630), so the
+ * same facts go in through safety's own sync endpoint, as the other suites' worlds do
+ * (video-analysis test-world, assistant run.test.ts). Add-only for guardians, like the event.
+ */
+async function safetyLearns(athleteId: string): Promise<void> {
+  const x = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+    em.findOneOrFail(AthleteRow, { id: athleteId as never }, { filters: { scope: false } }),
+  );
+  await safety.syncAthlete(
+    {
+      athleteId,
+      scopePath: x.scopePath,
+      firstName: x.firstName,
+      lastName: x.lastName,
+      dateOfBirth: x.dateOfBirth,
+      guardians: await activeGuardiansOf(W.tenantId, athleteId),
+    },
+    { authData: W.owner },
+  );
+}
+
 async function child() {
   const r = await people.createAthlete(request(), { authData: W.frontDesk });
   for (const g of r.guardians) await W.claim(g.userId);
+  await safetyLearns(r.athlete.id);
   return r;
 }
 

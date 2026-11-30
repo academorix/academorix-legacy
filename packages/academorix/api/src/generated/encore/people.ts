@@ -867,6 +867,11 @@ export namespace people {
         consentLog: { [key: string]: ConsentRecordWire }
         order: number
         custodyNote: string | null
+        /**
+         * Staff only (ACA-2776): false when the academy recorded no parental authority.
+         */
+        parentalAuthority?: boolean
+
         canPickUp: boolean
         communication: CommunicationWire
     }
@@ -894,6 +899,24 @@ export namespace people {
          * The academy is live: new invites are sent at once; false: they are held until Mark live.
          */
         live: boolean
+    }
+
+    export interface HelpRequest {
+        /**
+         * Remove every passkey of the athlete's login too. Default false.
+         */
+        removePasskeys?: boolean
+
+        /**
+         * Send a new sign-in invite to the address (`email`) or the verified number (`phone`) the
+         * athlete's own login already holds, typed by the guardian to confirm. Absent: no invite.
+         */
+        sendTo?: {
+            channel: string
+            value: string
+        }
+
+        idempotencyKey: string
     }
 
     export interface HouseholdGuardianWire {
@@ -1160,6 +1183,41 @@ export namespace people {
     export interface LinkStatusRequest {
         reason?: string
         idempotencyKey: string
+    }
+
+    export interface LoginHelpInviteWire {
+        inviteId: string
+        /**
+         * email | phone
+         */
+        channel: string
+
+        /**
+         * sent | held (held while the academy is not live)
+         */
+        status: string
+
+        /**
+         * Where it went, masked (`l•••@example.com`, `•••• 67`).
+         */
+        maskedTo: string
+
+        expiresAt: string
+    }
+
+    export interface LoginHelpWire {
+        athleteId: string
+        sessionsEnded: number
+        passkeysRemoved: number
+        /**
+         * The new sign-in invite, or null when none was asked for or none could go.
+         */
+        invite: LoginHelpInviteWire | null
+
+        /**
+         * A text was asked for, but the academy's invite texts are off: none went (use the address).
+         */
+        inviteNotSent: boolean
     }
 
     export interface MessageLeadsResultWire {
@@ -1925,6 +1983,12 @@ export namespace people {
         isPrimary?: boolean
         order?: number
         custodyNote?: string | null
+        /**
+         * The academy's custody record (ACA-2776): false when this guardian holds no parental authority,
+         * so they can't help the child back into their own login. Staff only; unchanged when absent.
+         */
+        parentalAuthority?: boolean
+
         canPickUp?: boolean
         communication?: {
             channels: string[]
@@ -2035,6 +2099,7 @@ export namespace people {
             this.getLead = this.getLead.bind(this)
             this.getRegistration = this.getRegistration.bind(this)
             this.heldInviteCount = this.heldInviteCount.bind(this)
+            this.helpAthleteLogin = this.helpAthleteLogin.bind(this)
             this.households = this.households.bind(this)
             this.importAthletes = this.importAthletes.bind(this)
             this.importGuardians = this.importGuardians.bind(this)
@@ -2770,6 +2835,26 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/people/invites/held-count`)
             return await resp.json() as HeldInviteCountWire
+        }
+
+        /**
+         * `POST /people/athletes/:athleteId/own-login/help` — see the header.
+         */
+        public async helpAthleteLogin(athleteId: string, params: HelpRequest): Promise<LoginHelpWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                removePasskeys: params.removePasskeys,
+                sendTo:         params.sendTo,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/athletes/${encodeURIComponent(athleteId)}/own-login/help`, JSON.stringify(body), {headers})
+            return await resp.json() as LoginHelpWire
         }
 
         public async households(params: HouseholdsRequest): Promise<AdminHouseholdPageWire> {
@@ -4005,14 +4090,15 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                canPickUp:     params.canPickUp,
-                communication: params.communication,
-                consents:      params.consents,
-                custodyNote:   params.custodyNote,
-                guardian:      params.guardian,
-                isPrimary:     params.isPrimary,
-                order:         params.order,
-                relationship:  params.relationship,
+                canPickUp:         params.canPickUp,
+                communication:     params.communication,
+                consents:          params.consents,
+                custodyNote:       params.custodyNote,
+                guardian:          params.guardian,
+                isPrimary:         params.isPrimary,
+                order:             params.order,
+                parentalAuthority: params.parentalAuthority,
+                relationship:      params.relationship,
             }
 
             // Now make the actual call to the API

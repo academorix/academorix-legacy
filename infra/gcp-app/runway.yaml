@@ -1,0 +1,61 @@
+# runway.yaml (version 2): the Terraform root for the Academorix app projects on Google Cloud, as it is TODAY.
+# Purpose: infra/gcp-app (the upload scanner academorix-scan beside the backend's care-files bucket) and the shared
+#          modules in infra/gcp-modules; applied by CI only (.github/workflows/infra-gcp.yml, runbook docs/runbooks/gcp-infra.md).
+# Scope: infra/gcp-app and infra/gcp-modules (the modules are deployed only through the roots that use them).
+# Owner: build-lane (proposed; no CODEOWNERS file exists)
+# Secrets: none; Google Cloud access is Workload Identity Federation, the workflow reads repository VARIABLES only
+# yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
+version: 2
+unit: gcp-app
+kind: external
+owner:
+  lane: build-lane
+
+paths:
+  own: [infra/gcp-app, infra/gcp-modules]
+  extra:
+    - .github/workflows/infra-gcp.yml
+
+ci:
+  # test: terraform fmt and validate, the scanner image's unit tests, build and smoke (infra-gcp.yml, no cloud).
+  stages: [test]
+
+environments:
+  staging:
+    trigger: push to main (infra-gcp.yml apply-staging, GitHub Environment staging), or workflow_dispatch action=apply
+    target: the Google Cloud project academorix-staging (Encore env staging-gcp)
+    region: europe-west1
+    data: none
+    approval: none
+  production:
+    trigger: the same run after approve-production (infra-gcp.yml apply-production, GitHub Environment production)
+    target: the Google Cloud project academorix-prod (Encore env production-gcp)
+    region: me-central1
+    data: none
+    approval: approve-production
+
+variables:
+  - GCP_STAGING_WIF_PROVIDER
+  - GCP_STAGING_DEPLOY_SA
+  - GCP_PRODUCTION_WIF_PROVIDER
+  - GCP_PRODUCTION_DEPLOY_SA
+  - GCP_PRODUCTION_SCAN_APPLY_OK
+
+health:
+  today: none beyond the image smoke test in CI; the scanner has no public route (no invoker but the backend).
+
+legacy:
+  checks:
+    - terraform -chdir=infra/gcp-app fmt -check -recursive
+  deploy:
+    by: workflow
+    workflows: [infra-gcp.yml]
+  triggers:
+    - infra/gcp-app/**
+    - infra/gcp-modules/**
+    - .github/workflows/infra-gcp.yml
+
+notes:
+  - "Residency (30 Nov 2026, ACA-96): production is the project academorix-prod in me-central1 (Doha); variables.tf refuses any other region (europe-west1 for staging, me-central1 for production). The scanner reads uploads in the backend's care-files bucket in the same region and stores nothing itself, so this unit holds no data of its own (data none); the files are the backend's (services/runway.yaml)."
+  - "AWS me-central-1 (account ks) stays the PLANNED UAE option (ACA-96); nothing here deploys to it."
+  - "infra/gcp-modules (cloud-run-service, cloud-run-worker-pool) has no state of its own; infra-gcp.yml's path filter (infra/gcp-*/**) covers it."

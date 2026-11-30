@@ -428,7 +428,7 @@ components:
     cost: no budget of its own; ADR 0044 estimates US$0 to 4 a month (custom-resource Lambda)
     notes:
       - AWS Budgets lives in us-east-1 (AWS::Budgets::Budget is not available in me-central-1); the stack holds budget definitions only. The region is allowed by the root exception budgets.
-      - Monthly budgets, alerting the owner at 50, 80 and 100% of actual spend and 100% of forecast, in US$ (config.ts defaults, each a CDK context flag) - account 1500, ops-apps 600, security 60, upload-scan 40, status 40, ci-cache 40, Bedrock 200 (no video-worker budget: the AWS GPU video stack was retired and never deployed).
+      - "Monthly budgets, alerting the owner at 50, 80 and 100% of actual spend and 100% of forecast, in US$ (config.ts defaults, each a CDK context flag) - account 1500, ops-apps 600, security 60, upload-scan 40, status 40, ci-cache 40, Bedrock 200 (no video-worker budget: the AWS GPU video stack was retired and never deployed)."
 
   bedrock-access:
     kind: platform-stack

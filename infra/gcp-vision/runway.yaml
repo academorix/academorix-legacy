@@ -1,0 +1,66 @@
+# runway.yaml (version 2): the vision engine's video store and jobs on Google Cloud, as they are TODAY.
+# Purpose: infra/gcp-vision, the Terraform root for the private video store, the CPU Cloud Run job in Doha and the GPU
+#          job in the EU (ADR 0073 and its addendum); applied by CI only (.github/workflows/infra-gcp-vision.yml).
+# Scope: infra/gcp-vision. The worker image itself is workers/video-analysis.
+# Owner: build-lane (proposed; no CODEOWNERS file exists)
+# Secrets: none; Google Cloud access is Workload Identity Federation, the workflow reads repository VARIABLES only
+# yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
+version: 2
+unit: gcp-vision
+kind: external
+product: vision
+owner:
+  lane: build-lane
+
+paths:
+  own: [infra/gcp-vision]
+  extra:
+    - .github/workflows/infra-gcp-vision.yml
+
+ci:
+  # test: terraform fmt and validate, shellcheck, the bootstrap dry run (infra-gcp-vision.yml, no cloud).
+  stages: [test]
+
+environments:
+  staging:
+    trigger: push to main (infra-gcp-vision.yml apply-staging), only while the repository variable GCP_VISION_APPLY is 'true'
+    target: the Google Cloud project academorix-staging
+    region: me-central1
+    data: none
+    approval: none
+  production:
+    trigger: the same run after approve-production (infra-gcp-vision.yml apply-production), only while GCP_VISION_APPLY is 'true'
+    target: the Google Cloud project academorix-prod
+    region: me-central1
+    data: personal
+    approval: approve-production
+
+variables:
+  - GCP_VISION_APPLY
+  - GCP_VISION_STAGING_WIF_PROVIDER
+  - GCP_VISION_STAGING_DEPLOY_SA
+  - GCP_VISION_PRODUCTION_WIF_PROVIDER
+  - GCP_VISION_PRODUCTION_DEPLOY_SA
+
+health:
+  today: none from this repository; the backend reads a job's result through its signed callback.
+
+backup:
+  # By design (infra/gcp-vision/storage.tf): the buckets that may hold children's footage keep no deleted copy.
+  what: nothing; versioning is off and soft delete is 0 on the video and evaluation buckets, so a deletion (retention, consent withdrawal, academy erasure) is final; the results the app keeps live in the backend's database (services/runway.yaml)
+  every: never (on purpose)
+  restore-tested: never
+
+legacy:
+  checks:
+    - terraform -chdir=infra/gcp-vision fmt -check -recursive
+  deploy:
+    by: workflow
+    workflows: [infra-gcp-vision.yml]
+  triggers:
+    - infra/gcp-vision/**
+    - .github/workflows/infra-gcp-vision.yml
+
+notes:
+  - "Residency (30 Nov 2026, ACA-96): the vision video store is in Doha. Children's raw video, frames, job outputs, weights and keys are stored in GCP me-central1 only, staging included (variables.tf refuses any other region; ADR 0073). Staging takes synthetic or openly licensed adult video only (data none)."
+  - "The GPU job (europe-west4, an optional us-central1 fallback, both off by default and off in production) PROCESSES a blurred derived copy through a signed URL and stores nothing there (ADR 0073 addendum, owner 27 Nov); it is processing, not storage, so it is not an environment of this file."

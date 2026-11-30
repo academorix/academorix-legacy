@@ -477,16 +477,14 @@ export function formatTexts(repoRoot, texts) {
       writeFileSync(abs, t);
       names.push(p);
     }
+    // the config sits at the copy's root, as at the repository's, so its ignore patterns name the same paths
+    writeFileSync(join(dir, ".oxfmtrc.jsonc"), readFileSync(cfg));
     for (let i = 0; i < names.length; i += 200) {
       try {
-        execFileSync(
-          bin,
-          ["-c", cfg, "--no-error-on-unmatched-pattern", ...names.slice(i, i + 200)],
-          {
-            cwd: dir,
-            stdio: "ignore",
-          },
-        );
+        execFileSync(bin, ["--no-error-on-unmatched-pattern", ...names.slice(i, i + 200)], {
+          cwd: dir,
+          stdio: "ignore",
+        });
       } catch {
         /* a file that does not parse stays unformatted; the others are formatted */
       }
@@ -825,36 +823,41 @@ export function transplant({ repoRoot, onto, from, to, mapRef = onto }) {
           return { ok: false };
         }
       };
-      const po = f.dest.endsWith(".json") ? parsed(ours.toString("utf8")) : { ok: false };
+      // a JSON file merges key by key and keeps its layout when the layout is JSON.stringify's (1, 2 or a tab);
+      // any other file, or a JSON file in a layout of its own, merges line by line
+      const oursText = ours.toString("utf8");
+      const isJson = f.dest.endsWith(".json");
+      const po = isJson ? parsed(oursText) : { ok: false };
       const pb = po.ok ? parsed(nb.text === "" ? "{}" : nb.text) : { ok: false };
       const pt = pb.ok ? parsed(nt.text) : { ok: false };
-      if (pt.ok) {
-        const m = mergeJson(po.v, pb.v, pt.v);
-        for (const sp of m.spots)
+      const indent = pt.ok
+        ? [2, 1, "\t", 4].find((n) => `${JSON.stringify(po.v, null, n)}\n` === oursText)
+        : undefined;
+      const m = indent === undefined ? mergeTheirsWins(oursText, nb.text, nt.text) : null;
+      if (pt.ok && (indent !== undefined || !parsed(m.text).ok)) {
+        const jm = mergeJson(po.v, pb.v, pt.v);
+        for (const sp of jm.spots)
           spots.push({ file: f.dest, path: f.path, kind: "both changed (json key)", ...sp });
-        result = same(m.value, po.v)
+        result = same(jm.value, po.v)
           ? ours
-          : Buffer.from(`${JSON.stringify(m.value, null, 2)}\n`, "utf8");
+          : Buffer.from(`${JSON.stringify(jm.value, null, indent ?? 2)}\n`, "utf8");
         f.json = true;
+      } else if (CODE.test(f.dest) && !parses(f.dest, m.text) && parses(f.dest, nt.text)) {
+        // the line merge left a file that does not parse: development's file, re-pointed, wins whole
+        result = Buffer.from(nt.text, "utf8");
+        spots.push({
+          file: f.dest,
+          path: f.path,
+          kind: "file: development's side",
+          note: "the line merge did not parse; development's file, re-pointed into the layout, is taken whole",
+          ours: oursText,
+          base: nb.text,
+          theirs: nt.text,
+        });
       } else {
-        const m = mergeTheirsWins(ours.toString("utf8"), nb.text, nt.text);
-        if (CODE.test(f.dest) && !parses(f.dest, m.text) && parses(f.dest, nt.text)) {
-          // the line merge left a file that does not parse: development's file, re-pointed, wins whole
-          result = Buffer.from(nt.text, "utf8");
-          spots.push({
-            file: f.dest,
-            path: f.path,
-            kind: "file: development's side",
-            note: "the line merge did not parse; development's file, re-pointed into the layout, is taken whole",
-            ours: ours.toString("utf8"),
-            base: nb.text,
-            theirs: nt.text,
-          });
-        } else {
-          for (const sp of m.spots)
-            spots.push({ file: f.dest, path: f.path, kind: "both changed", ...sp });
-          result = Buffer.from(m.text, "utf8");
-        }
+        for (const sp of m.spots)
+          spots.push({ file: f.dest, path: f.path, kind: "both changed", ...sp });
+        result = Buffer.from(m.text, "utf8");
       }
       f.result = "merged";
     }

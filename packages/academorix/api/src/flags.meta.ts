@@ -325,6 +325,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "per-academy Ops switch for Boost, off by default (owner decision 28 Nov late, FIG-88)",
   },
+  "iam.ownerRank": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "owner rank guards (ACA-2894): on in development and staging, off in production until the staging run; then on everywhere and the flag removed",
+    removal: "services/platform/iam/AGENTS.md (Owner rank)",
+  },
   "identity.operatorSignIn": {
     owner: "platform",
     permanent: true,
@@ -884,6 +891,18 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason: "waits for a real video runner (only the local fake exists)",
     removal: "docs/policies/dpia-video-analysis.md",
   },
+  "video.analysis.matchData": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason: "waits for a real video runner (only the local fake exists)",
+    removal: "docs/policies/dpia-video-analysis.md",
+  },
+  "video.analysis.dataPlatform": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason: "waits for a real video runner and the ADR 0080 acceptance",
+    removal: "docs/adr/0080-vision-data-platform.md",
+  },
   "video.studioMoment": {
     owner: "coaching",
     expires: "2027-03-31",
@@ -973,6 +992,24 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "comms",
     expires: "2027-03-31",
     reason: "waits for a video provider that fits data residency",
+  },
+  "venue.cameras": {
+    owner: "operator",
+    permanent: true,
+    reason:
+      "the academy's Ops switch for venue cameras and recorders (ACA-2830, ACA-2832), kept so an operator can pull cameras per academy",
+  },
+  "venue.cameras.liveView": {
+    owner: "operator",
+    permanent: true,
+    reason:
+      "the academy's switch for the coach live view (ACA-2833), kept so an operator can pull live viewing per academy without stopping recording",
+  },
+  "venue.cameras.available": {
+    owner: "operator",
+    permanent: true,
+    reason:
+      "the platform kill switch for venue cameras and recorders (ACA-2830, ACA-2832): stops every camera at once",
   },
   "console.shell.v2": {
     owner: "build-lane",

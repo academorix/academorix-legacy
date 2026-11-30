@@ -56,11 +56,6 @@ const NOTE =
 const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const sortedUnion = (...lists) => [...new Set(lists.flat())].sort(byCodePoint);
 
-/** Endpoints the catalogue leaves out by rule (Intercom is being deleted by the build lane). */
-export function isExcluded(row) {
-  return /intercom/i.test(`${row.endpoint} ${row.path}`);
-}
-
 /** Stable short hash of a JSON value (key order as given: the inventory's order is stable). */
 export function shapeHash(value) {
   return createHash("sha256")
@@ -276,7 +271,6 @@ export function buildCatalogue({
   const actions = [];
   const seen = new Set();
   for (const row of inventory.endpoints) {
-    if (isExcluded(row)) continue;
     const key = `${row.service}.${row.endpoint}`;
     if (seen.has(key)) throw new Error(`duplicate action key ${key}`);
     seen.add(key);
@@ -336,7 +330,7 @@ export function buildCatalogue({
   }
   if (findings && declared)
     for (const [key, decl] of declared)
-      if (!seen.has(key) && !isExcluded({ endpoint: decl.name, path: decl.path ?? "" }))
+      if (!seen.has(key))
         findings.push(
           finding({
             check: "api-catalogue",

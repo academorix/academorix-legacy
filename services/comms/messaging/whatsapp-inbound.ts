@@ -18,6 +18,15 @@
  * and a replay never interleave. A live reply's provider id is kept too (a row with no body), so a
  * redelivery of it after the gate closes is never held and replayed a second time. Audit: ids and counts only (`message.held`, `message.sent` with
  * `replayed`, `message.replayed`); a body never enters the audit chain or a log line.
+ *
+ * The automatic reply (rule 6, ACA-2889 follow-up): while the gate is closed by the academy's own
+ * stored OFF (the shared gate's reason "academy_off", messagingVerdictForAcademy; never an outage,
+ * an unknown state or the kill switch), a held reply's sender gets one generic reply ("This
+ * academy isn't receiving messages here right now...", the notifications text catalogue), at most
+ * once per 24 hours. The held row is the ledger (`auto_replied_at`, migration 10); the send goes
+ * through notifications' WhatsApp path (`inboundAutoReply`) after the commit, on the channel the
+ * reply came in on, keyed per sender and window. Its audit is a field on `message.held`
+ * (`autoReply`), ids and counts only.
  */
 import {
   messageIntents,
@@ -31,6 +40,7 @@ import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error as logError, info } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
+import { notifications } from "~encore/clients";
 
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import type { AuditFieldChangeV1 } from "../../platform/audit/events";
@@ -38,7 +48,8 @@ import { whatsappInbound, type WhatsAppInboundV1 } from "../../platform/notifica
 import { notify } from "./api";
 import { recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { messagingOnForAcademy } from "./gate";
+import { assertFakesAllowed } from "../../lib/provider-mode";
+import { messagingVerdictForAcademy } from "./gate";
 import {
   DeadLetterRow,
   MemberRow,
@@ -48,8 +59,10 @@ import {
   type Thread,
 } from "./entities";
 import {
+  inboundGate,
   receiveInbound,
   sweepAcademy,
+  type AutoReply,
   type HeldReply,
   type InboundPort,
   type InboundReply,
@@ -195,14 +208,21 @@ export function inboundStore(
    * One row per provider id (unique per academy): a held reply with its body, or (`body` null) a
    * live reply's id remembered as already replayed. False when the provider id was already kept.
    */
-  const keep = async (reply: InboundReply, thread: Thread, id: string, body: string | null) => {
+  const keep = async (
+    reply: InboundReply,
+    thread: Thread,
+    id: string,
+    body: string | null,
+    autoReplyAt: Date | null,
+  ) => {
     const at = reply.receivedAt.toISOString();
     const inserted = await em.execute<{ id: string }[]>(
       `INSERT INTO inbound_dead_letters
          (id, tenant_id, channel, provider_message_id, thread_id, sender_user_id, body,
-          received_at, held_at, replayed_at, retain_until)
+          received_at, held_at, replayed_at, retain_until, auto_replied_at)
        VALUES (?::uuid, ?::uuid, ?, ?, ?::uuid, ?::uuid, ?, ?::timestamptz, clock_timestamp(),
-               CASE WHEN ?::text IS NULL THEN clock_timestamp() END, ?::timestamptz)
+               CASE WHEN ?::text IS NULL THEN clock_timestamp() END, ?::timestamptz,
+               ?::timestamptz)
        ON CONFLICT (tenant_id, provider_message_id) DO NOTHING
        RETURNING id::text AS id`,
       [
@@ -216,15 +236,16 @@ export function inboundStore(
         at,
         body,
         messageRetainUntil(at, thread.involvesMinor),
+        autoReplyAt ? autoReplyAt.toISOString() : null,
       ],
     );
     return inserted.length > 0;
   };
   return {
     resolve: (reply, pinned) => resolveTarget(em, tenantId, reply, pinned),
-    hold: async (reply, { thread }) => {
+    hold: async (reply, { thread }, autoReplyAt) => {
       const id = newPublicId("message");
-      if (!(await keep(reply, thread, id, reply.text.trim()))) return false;
+      if (!(await keep(reply, thread, id, reply.text.trim(), autoReplyAt))) return false;
       await recordSystemAudit(tenantId, SYSTEM, {
         action: "message.held",
         scopePath: "",
@@ -238,12 +259,24 @@ export function inboundStore(
         changes: [
           { field: "channel", after: CHANNEL, class: "internal" },
           { field: "length", after: reply.text.trim().length, class: "internal" },
+          // Rule 6: the sender is answered automatically (the words are the catalogue's).
+          ...(autoReplyAt ? [{ field: "autoReply", after: true, class: "internal" as const }] : []),
         ],
       });
       return true;
     },
+    autoRepliedSince: async (senderUserId, since) => {
+      const rows = await em.execute<{ n: number }[]>(
+        `SELECT 1 AS n FROM inbound_dead_letters
+          WHERE tenant_id = ?::uuid AND sender_user_id = ?::uuid
+            AND auto_replied_at > ?::timestamptz
+          LIMIT 1`,
+        [tenant, fromPublicId("user", senderUserId), since.toISOString()],
+      );
+      return rows.length > 0;
+    },
     remember: async (reply, { thread }) => {
-      await keep(reply, thread, newPublicId("message"), null);
+      await keep(reply, thread, newPublicId("message"), null, null);
     },
     seen: async (providerMessageId) => (await em.count(DeadLetterRow, { providerMessageId })) > 0,
     pending: async () => {
@@ -291,7 +324,8 @@ export function inboundStore(
  */
 export function inboundPort(tenantId: string): InboundPort<ReplyTarget, Intents> {
   return {
-    isOpen: () => messagingOnForAcademy(tenantId),
+    gate: async () => inboundGate(await messagingVerdictForAcademy(tenantId)),
+    now: () => new Date(),
     transaction: async (work) =>
       withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
         await em.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", [
@@ -305,6 +339,49 @@ export function inboundPort(tenantId: string): InboundPort<ReplyTarget, Intents>
 /** The notifications of what a transaction appended, in order, once it has committed. */
 async function notifyAll(placed: readonly Intents[]): Promise<void> {
   for (const intents of placed) await notify(intents);
+}
+
+/** What notifications answered for one automatic reply (never the number or the words). */
+type AutoReplyStatus = "sent" | "failed" | "bounced" | "skipped";
+
+/** Sends one automatic reply through notifications' outbound path (rule 6). */
+type AutoReplySender = (tenantId: string, r: AutoReply) => Promise<AutoReplyStatus>;
+
+const viaNotifications: AutoReplySender = async (tenantId, r) =>
+  (
+    await notifications.inboundAutoReply({
+      tenantId,
+      recipientUserId: r.senderUserId,
+      channel: CHANNEL,
+      idempotencyKey: r.idempotencyKey,
+    })
+  ).status;
+
+let autoReplySender: AutoReplySender = viaNotifications;
+
+/**
+ * Tests only (`encore test` and previews): record the automatic replies instead of sending them;
+ * `undefined` restores notifications' path.
+ */
+export function setAutoReplySenderForTests(sender: AutoReplySender | undefined): void {
+  if (sender) assertFakesAllowed("setAutoReplySenderForTests");
+  autoReplySender = sender ?? viaNotifications;
+}
+
+/**
+ * The automatic reply decided with a hold, after the commit (rule 6). A failure is logged with
+ * the status only and never retried here: the ledger already counts the window, so a sender is
+ * never answered twice (at most once, by design).
+ */
+async function sendAutoReply(tenantId: string, r: AutoReply): Promise<void> {
+  try {
+    const status = await autoReplySender(tenantId, r);
+    info("messaging: automatic reply to a held whatsapp reply", { status });
+  } catch (e) {
+    logError("messaging: automatic reply not sent", {
+      error: e instanceof Error ? e.name : "unknown",
+    });
+  }
 }
 
 /**
@@ -329,8 +406,10 @@ export async function onWhatsappInbound(msg: WhatsAppInboundV1): Promise<void> {
   );
   await notifyAll(r.placed);
   if (!r.open) {
-    // Closed: held (never lost) or, as the live path would, dropped. Nothing shown, nobody told.
+    // Closed: held (never lost) or, as the live path would, dropped. Nothing shown, no member
+    // told; the sender alone gets the automatic reply when the academy's own OFF closed it.
     info(`messaging: whatsapp reply ${r.live} (messaging is closed for this academy)`);
+    if (r.autoReply) await sendAutoReply(msg.tenantId, r.autoReply);
     return;
   }
   if (r.replayed > 0)

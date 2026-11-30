@@ -170,7 +170,36 @@ export interface MatchVideoStorage {
    * local fake keeps nothing there and answers 0.
    */
   countTenantObjects(tenantUuid: string): Promise<number>;
+  /**
+   * A stored video's bytes in order, for a copy the server makes itself (a session's recording filed as its match
+   * video, ACA-2831): never handed to anyone, never logged. Refuses as every other read does.
+   */
+  readObject(
+    objectKey: string,
+    sizeBytes: number,
+    partSize: number,
+  ): Promise<AsyncIterable<Uint8Array>>;
+  /**
+   * Store a new video from bytes the server reads itself (a copy, ACA-2831), at most `maxBytes`; answers its size.
+   * Create only: an object already under the key is refused. On any failure nothing is left under the key.
+   */
+  writeObject(
+    slot: { objectKey: string; mime: string; tenantId: string },
+    bytes: AsyncIterable<Uint8Array>,
+    maxBytes: number,
+  ): Promise<{ sizeBytes: number }>;
 }
+
+/** A copy larger than the slot may hold: nothing is kept. */
+export const videoCopyTooLarge = () =>
+  coded.invalidArgument(
+    "files_session_video_too_large",
+    "The recording is larger than a match video may be",
+  );
+
+/** A copy with no bytes: nothing is kept. */
+export const videoCopyEmpty = () =>
+  coded.failedPrecondition("files_session_video_empty", "The recording has no video in it");
 
 const partCount = (sizeBytes: number, partSize: number) => Math.ceil(sizeBytes / partSize);
 const partKey = (objectKey: string, n: number) => `${objectKey}/p/${n}`;
@@ -293,6 +322,62 @@ export class LocalFakeVideoStorage implements MatchVideoStorage {
   async countTenantObjects(): Promise<number> {
     return 0;
   }
+
+  async readObject(objectKey: string, sizeBytes: number, partSize: number) {
+    return fakeParts(objectKey, sizeBytes, partSize);
+  }
+
+  /** The bytes cut into this store's parts (`<object key>/p/<n>`, 8 MiB but the last), as an upload would leave them. */
+  async writeObject(
+    slot: { objectKey: string; mime: string; tenantId: string },
+    bytes: AsyncIterable<Uint8Array>,
+    maxBytes: number,
+  ) {
+    const written: string[] = [];
+    let pending: Uint8Array[] = [];
+    let buffered = 0;
+    let total = 0;
+    /** Store the next part (`n` bytes of what is held); answers how many bytes are still held. */
+    const flush = async (n: number): Promise<number> => {
+      const all = Buffer.concat(pending);
+      const key = partKey(slot.objectKey, written.length + 1);
+      if (await careFiles.exists(key)) throw new Error("a video is already stored under this key");
+      await careFiles.upload(key, all.subarray(0, n), { contentType: slot.mime });
+      written.push(key);
+      const rest = all.subarray(n);
+      pending = rest.length ? [rest] : [];
+      return rest.length;
+    };
+    try {
+      for await (const chunk of bytes) {
+        total += chunk.length;
+        if (total > maxBytes) throw videoCopyTooLarge();
+        pending.push(chunk);
+        buffered += chunk.length;
+        while (buffered >= FAKE_PART_BYTES) buffered = await flush(FAKE_PART_BYTES);
+      }
+      if (total === 0) throw videoCopyEmpty();
+      if (buffered > 0) buffered = await flush(buffered);
+    } catch (e) {
+      for (const key of written) await careFiles.remove(key).catch(() => undefined);
+      throw e;
+    }
+    return { sizeBytes: total };
+  }
+}
+
+/** The local fake's stored bytes in order: one object, or its parts. */
+async function* fakeParts(
+  objectKey: string,
+  sizeBytes: number,
+  partSize: number,
+): AsyncGenerator<Uint8Array> {
+  if (await careFiles.exists(objectKey)) {
+    yield await careFiles.download(objectKey);
+    return;
+  }
+  for (let i = 1; i <= partCount(sizeBytes, partSize); i++)
+    yield await careFiles.download(partKey(objectKey, i));
 }
 
 const refusal = () =>
@@ -486,7 +571,27 @@ export class S3MultipartVideoStorage implements MatchVideoStorage {
     for (const p of VIDEO_PREFIXES) left += await countPrefix(env, `${tenantUuid}/${p}/`);
     return left;
   }
+
+  /**
+   * The superseded bucket (ADR 0073) never takes a server-side copy: a session's recording is filed only into the
+   * Doha store or the local fake.
+   */
+  async readObject(): Promise<AsyncIterable<Uint8Array>> {
+    await this.env();
+    throw supersededCopy();
+  }
+
+  async writeObject(): Promise<{ sizeBytes: number }> {
+    await this.env();
+    throw supersededCopy();
+  }
 }
+
+const supersededCopy = () =>
+  coded.failedPrecondition(
+    "files_video_copy_needs_doha_store",
+    "A recording is copied into the Doha video store only",
+  );
 
 let gcsIdentity: GcsIdentity | null = null;
 
@@ -629,6 +734,8 @@ export function withRealBucketDeletion(
     completedSize: (k, size, part) => primary.completedSize(k, size, part),
     stageLocal: (k, size, part, ext) => primary.stageLocal(k, size, part, ext),
     readUrls: (k, size, part, ttl) => primary.readUrls(k, size, part, ttl),
+    readObject: (k, size, part) => primary.readObject(k, size, part),
+    writeObject: (slot, bytes, max) => primary.writeObject(slot, bytes, max),
     async remove(k, size, part) {
       await primary.remove(k, size, part);
       // Each other storage removes with ITS OWN part layout: the fake keeps 8 MiB parts, S3 64 MiB

@@ -1,7 +1,12 @@
+/**
+ * messaging's module gate (`messages`): the shared gate's answer for a member and for the academy,
+ * and the academy's answer with its reason for the inbound path (ACA-2889 follow-up).
+ */
 import { config } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { coded } from "../../lib/errors";
+import type { ModuleVerdict } from "../../lib/flag-answer";
 import { gateKey as moduleGateKey, makeModuleGate } from "../../lib/module-gate";
 
 /*
@@ -32,7 +37,10 @@ import { gateKey as moduleGateKey, makeModuleGate } from "../../lib/module-gate"
  * and the settings cache.
  *
  * Work nobody asked for (subscriptions, the held-reply replay sweep) uses `messagingOnForAcademy`:
- * the academy's own answer, with no member's override.
+ * the academy's own answer, with no member's override. The inbound reply path reads the same answer
+ * with its reason (`messagingVerdictForAcademy`), so it can tell the academy's own stored OFF
+ * ("academy_off": a family who writes then gets one automatic reply a day) from an outage, an
+ * unknown state or the kill switch (nobody is answered; ACA-2889 follow-up, inbound-replay.ts).
  */
 
 /** This gate answers `messages` only, so the read names the key (tools/scripts/module-gates.mjs). */
@@ -77,6 +85,14 @@ export async function gatedCaller(): Promise<ReturnType<typeof tenantCaller>> {
  */
 export async function messagingOnForAcademy(tenantId: string): Promise<boolean> {
   return gate.moduleOnForAcademy("messages", tenantId);
+}
+
+/**
+ * The academy's own answer with its reason (the same cached answer as `messagingOnForAcademy`):
+ * "academy_off" only for a stored OFF the store answered for the academy itself.
+ */
+export async function messagingVerdictForAcademy(tenantId: string): Promise<ModuleVerdict> {
+  return gate.academyVerdict("messages", tenantId);
 }
 
 /** Tests: drop the cached and the last-known answers (an operator override changes them). */

@@ -11,8 +11,9 @@ import { stepUp } from "@/lib/step-up";
  * "Confirm it's you" for a sensitive change. The server refused a write because the session's
  * second factor is no longer fresh (`operator_step_up_required`); the transport is waiting on
  * `lib/step-up.ts`. Proving a factor here (a code or a passkey, each a step-up on this session; the
- * passkey prompt opens only from a press, never by itself, and "Use another way" names every way,
- * the emailed code among them: ui.md "Lock screen", ACA-2901) answers yes, and the client sends the same request again with the same
+ * passkey prompt opens only from a press, never by itself, and "Use another way" names every way;
+ * the emailed code only when the server's answer allows it, never for an operator: ui.md "Lock
+ * screen", ACA-2901) answers yes, and the client sends the same request again with the same
  * Idempotency-Key, so the change the operator asked for happens once. Closing answers no and the
  * write's own error shows where it was started. Nothing is decided here: the server checks again.
  */
@@ -43,6 +44,7 @@ export function StepUpDialog() {
             ) : plan.kind === "confirm" ? (
               <ConfirmFactor
                 backupCodes={plan.backup}
+                emailCode={security.data?.emailCode === true}
                 body={t("ops.stepUp.body")}
                 passkey={plan.passkey}
                 title={t("ops.stepUp.title")}

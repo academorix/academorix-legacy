@@ -1,3 +1,7 @@
+/**
+ * The ops console's list of every Encore cron in services/ (ACA-505), kept in step with the source
+ * by `ops-jobs.test.ts`; people's registration kit put-back relay (ACA-1912) is one of them.
+ */
 import type { OperatorCronWire } from "./wire";
 
 /*
@@ -237,6 +241,37 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "care/documents",
   },
   {
+    name: "facilities-hire-contact-retention",
+    title:
+      "Clear an outside hirer's name, email and phone 24 months after the hire (first run: dry run)",
+    schedule: "20 3 * * *",
+    service: "academy/facilities",
+  },
+  {
+    name: "facilities-recorder-retention",
+    title: "Purge venue recordings 30 days after they were made",
+    schedule: "40 3 * * *",
+    service: "academy/facilities",
+  },
+  {
+    name: "facilities-session-videos",
+    title: "File recorded sessions as their match videos",
+    schedule: "*/5 * * * *",
+    service: "academy/facilities",
+  },
+  {
+    name: "facilities-stream-gate",
+    title: "Run the consent gate for cameras that stream themselves",
+    schedule: "* * * * *",
+    service: "academy/facilities",
+  },
+  {
+    name: "facilities-stream-retention",
+    title: "Tidy camera drafts and purge camera stream recordings after 30 days",
+    schedule: "50 3 * * *",
+    service: "academy/facilities",
+  },
+  {
     name: "files-export-purge",
     title: "Remove export files a day after they were made",
     schedule: "every 1h",
@@ -340,6 +375,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/identity",
   },
   {
+    name: "marketing-boost-sync",
+    title: "Boost: pause adverts whose switch or add-on ended, end finished boosts, refresh counts",
+    schedule: "every 1h",
+    service: "comms/marketing",
+  },
+  {
     name: "marketing-crm-leads-sync",
     title: "Send website leads to the Twenty CRM (retry with backoff + 30-day purge)",
     schedule: "every 5m",
@@ -406,6 +447,18 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "comms/marketing",
   },
   {
+    name: "mediaday-meter-jobs",
+    title: "Media day: charge unmetered portraits",
+    schedule: "every 10m",
+    service: "coaching/mediaday",
+  },
+  {
+    name: "mediaday-run-jobs",
+    title: "Media day: run queued portrait jobs",
+    schedule: "every 1m",
+    service: "coaching/mediaday",
+  },
+  {
     name: "medical-alert-flag-republish",
     title:
       "Medical alert flag: republish records still on an older rule (emergency information only)",
@@ -418,6 +471,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
       "Medical clearances: expiry reminders (30 / 14 / 7 / 0 days) and the lapse to ineligible",
     schedule: "30 4 * * *",
     service: "care/medical",
+  },
+  {
+    name: "messaging-inbound-replay",
+    title: "Replay inbound replies held while messaging was closed, once it is open again",
+    schedule: "every 5m",
+    service: "comms/messaging",
   },
   {
     name: "messaging-retention",
@@ -477,6 +536,30 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/support",
   },
   {
+    name: "oversight-answer-media-purge",
+    title: "Oversight: delete video and voice answers past their retention",
+    schedule: "15 3 * * *",
+    service: "oversight/oversight",
+  },
+  {
+    name: "oversight-device-key-purge",
+    title: "Oversight: delete inspectors' device keys past their last usable day",
+    schedule: "45 3 * * *",
+    service: "oversight/oversight",
+  },
+  {
+    name: "oversight-figures",
+    title: "Oversight: work out every authority's figures from its register",
+    schedule: "every 1h",
+    service: "oversight/oversight",
+  },
+  {
+    name: "people-consent-legacy-export",
+    title: "Hand staff-recorded consents to the Consent Centre as legacy paper records (once each)",
+    schedule: "every 5m",
+    service: "academy/people",
+  },
+  {
     name: "people-enrollment-sweep",
     title: "Expire place offers, auto-offer freed places, complete due transfers",
     schedule: "every 5m",
@@ -494,6 +577,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Delete queued-job input (may hold personal data) a day after its last use",
     schedule: "every 1h",
     service: "academy/people",
+  },
+  {
+    name: "people-registration-kit-relay",
+    title:
+      "Put back kit of declined or withdrawn registrations; retry, then alert on a dead letter",
+    schedule: "every 1m",
+    service: "academy/people/crm",
   },
   {
     name: "people-website-leads-purge",
@@ -649,6 +739,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/tenancy",
   },
   {
+    name: "tenancy-erasure-tombstone-sweep",
+    title: "Replay erasure for academies a restored backup brought back; drop expired tombstones",
+    schedule: "every 24h",
+    service: "platform/tenancy",
+  },
+  {
     name: "tenancy-founding-notice-sweep",
     title: "Founding academies: notice of the first charge before the free months end",
     schedule: "every 1h",
@@ -658,12 +754,6 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "tenancy-job-inputs-sweep",
     title: "Delete queued-job input (may hold personal data) a day after its last use",
     schedule: "every 1h",
-    service: "platform/tenancy",
-  },
-  {
-    name: "tenancy-type-modules-move",
-    title: "Business type: move config's overrides of true into each academy's added modules, once",
-    schedule: "every 10m",
     service: "platform/tenancy",
   },
   {
@@ -703,6 +793,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/tenancy",
   },
   {
+    name: "tenancy-type-modules-move",
+    title: "Business type: move config's overrides of true into each academy's added modules, once",
+    schedule: "every 10m",
+    service: "platform/tenancy",
+  },
+  {
     name: "tenancy-workflows",
     title: "Run due workflow steps: scope-node provisioning, retries, crashed-worker leases",
     schedule: "every 1m",
@@ -730,6 +826,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "video-raw-retention",
     title: "Video analysis: purge raw match video 30 days after upload",
     schedule: "15 3 * * *",
+    service: "coaching/video-analysis",
+  },
+  {
+    name: "video-tracking-tick",
+    title: "Video analysis: move tracking files on (rewrites owed, recomputes, retention)",
+    schedule: "every 10m",
     service: "coaching/video-analysis",
   },
   {

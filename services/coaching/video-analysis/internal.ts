@@ -18,6 +18,8 @@ import { consentPurgeAudit, type ConsentPurgeCounts } from "./consent-purge-rule
 import { VideoEventRow, VideoJobRow, VideoMatchRow } from "./entities";
 import { getOrm } from "./orm";
 import { inTenant, ingestResult, RAW_RETENTION_MS, unlinkAthlete } from "./pipeline";
+import { eraseAthleteFromPlatform, platformMatchesOf } from "./tracking-jobs";
+import { deleteTrackingFile } from "./tracking-store";
 import type { VideoSummaryWire } from "./wire";
 
 /*
@@ -97,7 +99,11 @@ export async function onConsentChanged(
       "video-analysis",
       consentPurgeAudit(msg.tenantId, msg, purged),
     );
+  // The data platform (ADR 0080): the matches they appear in, read before the links are cleared.
+  const platformMatches = await platformMatchesOf(msg.tenantId, msg.athleteId);
   const unlinked = await inTenant(msg.tenantId, (em) => unlinkAthlete(em, msg.athleteId));
+  // Aggregates, edges, search entries and the tracking files without them (whatever the flag says).
+  await eraseAthleteFromPlatform(msg.tenantId, platformMatches);
   await development.forgetVideoMeasurements({ tenantId: msg.tenantId, athleteId: msg.athleteId });
   if (unlinked)
     await recordSystemAudit(msg.tenantId, "video-analysis", {
@@ -185,8 +191,9 @@ export async function runRetention(
         em.find(VideoMatchRow, { videoState: "stored", retentionUntil: { $lte: now } }),
       );
       for (const m of due) {
-        // A blurred copy never outlives its original (blur.ts).
+        // A blurred copy never outlives its original (blur.ts), nor does the tracking file (ADR 0080).
         await purgeBlursOf(tenantId, m.id);
+        await deleteTrackingFile(tenantId, String(m.id), "retention");
         await files.purgeMatchVideo({ tenantId, ownerId: m.id });
         await inTenant(tenantId, async (em) => {
           const row = await em.findOne(VideoMatchRow, { id: m.id as never });

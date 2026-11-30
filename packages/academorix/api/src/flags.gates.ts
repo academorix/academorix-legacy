@@ -359,6 +359,7 @@ export const MODULE_SERVER_GATES = {
     gate: "server",
     paths: [
       "academy/people/crm/leads.ts",
+      "academy/people/crm/registration-kit.ts",
       "academy/people/crm/registrations.ts",
       "academy/people/crm/search.ts",
       "academy/people/crm/waitlist.ts",
@@ -530,12 +531,16 @@ export const MODULE_SERVER_GATES = {
   },
   // Orders, refunds and returns: the files that hold them (commerce's other files are invoices,
   // memberships, the price book, entitlements, Connect and ZATCA, none of them this module's).
+  // The Shop's stock ledger and stocktakes too (ACA-776, CTO ruling 30 Nov 2026): the console
+  // shows the Shop under /commerce/orders (this key), so stock is off wherever the Shop is off.
   payments: {
     gate: "server",
     paths: [
       "money/commerce/api-admin.ts",
       "money/commerce/api-family.ts",
       "money/commerce/desk-card.ts",
+      "money/commerce/shop/stock.ts",
+      "money/commerce/shop/stocktake.ts",
     ],
     calls: ["paymentsCaller", "deskOrdersCaller"],
     open: commerceShared,

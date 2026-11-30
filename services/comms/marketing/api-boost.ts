@@ -24,6 +24,7 @@ import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { cleanFilters, evaluate } from "./audiences";
 import { recordAudit } from "./audit-publish";
+import { boostImageKeyOf } from "./boost-picture-key";
 import {
   attachOwnCampaign,
   BoostAccountChanged,
@@ -246,7 +247,9 @@ async function detail(a: Caller, b: BoostRecord): Promise<BoostDetailWire> {
     namesOf([b.createdBy, b.submittedBy, b.approvedBy]),
     pictureOf(a, b.meta?.imageKey),
   ]);
-  const name = (id: string | null) => (id ? (names.get(id) ?? "") : "");
+  // A member identity can't name answers "A member" (as campaigns, imports and the library do), so
+  // a step someone took never shows a blank name; no one took it: "".
+  const name = (id: string | null) => (id ? (names.get(id) ?? "A member") : "");
   return {
     ...summary(b),
     meta: b.meta
@@ -335,10 +338,16 @@ async function checkInput(a: Caller, req: BoostInputWire): Promise<BoostWrite> {
     const promote = req.meta.promote;
     if (promote !== undefined && !isBoostPromote(promote))
       throw coded.invalidArgument("marketing_boost_invalid_input", "Pick what the advert promotes");
-    const imageKey =
-      typeof req.meta.imageKey === "string" && req.meta.imageKey ? req.meta.imageKey : null;
-    // A draft may hold any picture of the media (the check is shown, and enforced at send); a key
-    // that is not a picture of this academy's media is refused here.
+    // A malformed key or another kind of id (a staff photo `stf_…`) is invalid input, before any
+    // lookup; a well-formed `img_…` key that is not in this academy's media is picture_missing. A
+    // draft may hold any picture of the media (the check is shown, and enforced at send).
+    const picked = boostImageKeyOf(req.meta.imageKey);
+    if (picked.kind === "invalid")
+      throw coded.invalidArgument(
+        "marketing_boost_invalid_input",
+        "Choose a picture from your academy's media",
+      );
+    const imageKey = picked.kind === "key" ? picked.key : null;
     if (imageKey && !(await inTenant(a, (em) => boostPictureRow(em, imageKey))))
       throw pictureRefused(true);
     meta = {

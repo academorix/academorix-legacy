@@ -116,6 +116,26 @@ deletes zero rows.`,
       { export: "academyPrivilegedHolders", file: "./org-guest-grants" },
       // hand-written on a branch that landed in train 22d after this service was declared
       { export: "guestForbiddenAcademyGrants", file: "./org-guest-grants" },
+      // hand-written on the DSL dev3b branch (ACA-2881) that landed in chain-a862 after this service was declared
+      { export: "safeguardingLead", file: "./dsl-nominations" },
+      // hand-written on the DSL dev3b branch (ACA-2881) that landed in chain-a862 after this service was declared
+      { export: "nominateSafeguardingLead", file: "./dsl-nominations" },
+      // hand-written on the DSL dev3b branch (ACA-2881) that landed in chain-a862 after this service was declared
+      { export: "cancelSafeguardingLeadNomination", file: "./dsl-nominations" },
+      // hand-written on the DSL dev3b branch (ACA-2881) that landed in chain-a862 after this service was declared
+      { export: "mySafeguardingLeadOffer", file: "./dsl-nominations" },
+      // hand-written on the DSL dev3b branch (ACA-2881) that landed in chain-a862 after this service was declared
+      { export: "acceptSafeguardingLead", file: "./dsl-nominations" },
+      // hand-written on the DSL dev3b branch (ACA-2881) that landed in chain-a862 after this service was declared
+      { export: "declineSafeguardingLead", file: "./dsl-nominations" },
+      // hand-written on the DSL stack branch (ACA-2885/2886/2894) that landed in chain-a862 after this service was declared
+      { export: "confirmSafeguardingLeadGrant", file: "./dsl-confirmations" },
+      // hand-written on the DSL stack branch (ACA-2885/2886/2894) that landed in chain-a862 after this service was declared
+      { export: "dslNominationSweep", file: "./dsl-nomination-sweep" },
+      // hand-written on the DSL stack branch (ACA-2885/2886/2894) that landed in chain-a862 after this service was declared
+      { export: "opsSafeguardingLeadConfirmations", file: "./dsl-ops-confirm" },
+      // hand-written on the DSL stack branch (ACA-2885/2886/2894) that landed in chain-a862 after this service was declared
+      { export: "opsConfirmSafeguardingLeadGrant", file: "./dsl-ops-confirm" },
     ],
   },
 });

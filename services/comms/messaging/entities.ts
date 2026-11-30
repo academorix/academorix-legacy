@@ -1,8 +1,9 @@
 /**
  * messaging's MikroORM entities: threads, their members, messages and what hangs off a message
  * (hidden marks, reports, edits, reactions, first reads, link previews), and the inbound replies
- * held while the `messages` module is closed (ACA-2889). Every table is tenant-owned (RLS ENABLE +
- * FORCE, migrations/); `tenantFilters()` scopes every query to the academy of the transaction.
+ * held while the `messages` module is closed (ACA-2889; with the automatic reply's time, its
+ * follow-up). Every table is tenant-owned (RLS ENABLE + FORCE, migrations/); `tenantFilters()`
+ * scopes every query to the academy of the transaction.
  */
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
@@ -207,6 +208,8 @@ export const DeadLetterRow = defineEntity({
     heldAt: ts(),
     replayedAt: ts().nullable(),
     retainUntil: ts(),
+    /** When this hold decided its sender's automatic reply (ACA-2889 follow-up); else null. */
+    autoRepliedAt: ts().nullable(),
   },
 });
 

@@ -97,7 +97,7 @@ describe("the switches in front of the connector", () => {
     await setFlag(A.tenantId, "marketing.metaAds", true);
     expect(
       await outcomeOf(marketing.connectMetaAds({ idempotencyKey: idem() }, { authData: A.coach })),
-    ).toBe("permission_denied");
+    ).toBe("missing_permission");
   });
 
   it("refuses an academy whose plan does not include the add-on", async () => {

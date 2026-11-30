@@ -91,6 +91,8 @@ const AI_DAY1_OFF = [
   "video.skillsChallenges",
   "video.analysis.calibration",
   "video.analysis.playerStats",
+  "video.analysis.matchData",
+  "video.analysis.dataPlatform",
   "video.studioMoment",
   "billing.packs.video",
 ] as const;
@@ -109,6 +111,8 @@ const STAGING_ONLY = new Set([
   "ai.video.summaries",
   "video.analysis.calibration",
   "video.analysis.playerStats",
+  "video.analysis.matchData",
+  "video.analysis.dataPlatform",
   "video.studioMoment",
   "ai.video.ask",
   "video.highlights",
@@ -605,6 +609,8 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
     "ai.video.summaries": "tenant",
     "video.analysis.calibration": "tenant",
     "video.analysis.playerStats": "tenant",
+    "video.analysis.matchData": "tenant",
+    "video.analysis.dataPlatform": "tenant",
     // AI scope wave 2, video core (slice w2-studio-moment-ask).
     "video.studioMoment": "tenant",
     "ai.video.ask": "tenant",
@@ -881,12 +887,31 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
       "community.externalPublishing.available",
       // Cloudflare Stream stores community video outside the UAE.
       "community.video.available",
+      // Venue cameras (ACA-2830): the platform kill switch; live video sits on Cloudflare Stream.
+      "venue.cameras.available",
     ]) {
       for (const env of ENVS) expect([key, env, at(env, key)]).toEqual([key, env, false]);
       expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBe("not_overridable");
       expect(overrideRefusal(FLAG_CATALOGUE, key, "user", true)).toBe("not_overridable");
       expect(overrideRefusal(FLAG_CATALOGUE, key, "global", true)).toBeNull();
     }
+  });
+
+  it("venue cameras (ACA-2830): the academy Ops switch is off everywhere and per academy only", () => {
+    for (const env of ENVS) expect([env, at(env, "venue.cameras")]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "venue.cameras", "tenant", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "venue.cameras", "user", true)).toBe("not_overridable");
+  });
+
+  it("coach live view (ACA-2833): off everywhere, per academy only, in no all-on list", () => {
+    for (const env of ENVS) expect([env, at(env, "venue.cameras.liveView")]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "venue.cameras.liveView", "tenant", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "venue.cameras.liveView", "user", true)).toBe(
+      "not_overridable",
+    );
+    // Not on in staging either, and not part of the AI day-1 lists.
+    expect(STAGING_ONLY.has("venue.cameras.liveView")).toBe(false);
+    expect(AI_DAY1_OFF.map(String).includes("venue.cameras.liveView")).toBe(false);
   });
 
   it("what the owner kept off stays off, and the video runner stays the fake", () => {

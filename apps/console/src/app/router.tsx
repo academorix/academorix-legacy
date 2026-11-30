@@ -1,3 +1,10 @@
+/**
+ * @file router.tsx
+ * @description Purpose: The console's route table: every page, drawer and redirect, lazily loaded, behind the shell and RouteGate.
+ * Boundary: routes only; a page decides its own reads and writes, and the server decides access (RouteGate mirrors it).
+ * Runtime: console (React Router, browser and desktop).
+ * Governing contract: docs/standards/ui.md; console-conventions.md; ACA-2881 adds /me/safeguarding-lead.
+ */
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useFlag } from "@academorix/api/react";
 import {
@@ -253,6 +260,15 @@ const VenueLive = named(
   () => import("@/components/dashboard/venue/live/venue-live-view"),
   "VenueLiveView",
 );
+const VenueCameras = named(
+  () => import("@/components/dashboard/venue/cameras/venue-cameras-view"),
+  "VenueCamerasView",
+);
+// The Vision home's camera part (ACA-2830, board VisionAddStream): behind venue.cameras.available + venue.cameras.
+const VisionHome = named(
+  () => import("@/components/dashboard/vision/vision-home-view"),
+  "VisionHomeView",
+);
 const VenueWall = named(
   () => import("@/components/dashboard/venue/wall/venue-wall-view"),
   "VenueWallView",
@@ -328,6 +344,11 @@ const RequirementsSettings = named(
   () => import("@/components/dashboard/setup/requirements-page"),
   "RequirementsPage",
 );
+// ACA-2881: the person asked to be the safeguarding lead answers here (the notice links to it).
+const SafeguardingLeadOffer = named(
+  () => import("@/components/dashboard/setup/safeguarding-lead-offer-page"),
+  "SafeguardingLeadOfferPage",
+);
 const RequirementDocument = named(
   () => import("@/components/dashboard/setup/requirement-documents"),
   "RequirementDocumentRoute",
@@ -395,6 +416,8 @@ const OAuthAuthorize = named(() => import("@/routes/oauth-authorize"), "default"
 const AiApprove = named(() => import("@/routes/ai-approve"), "default");
 const AiBriefStop = named(() => import("@/routes/ai-brief-stop"), "default");
 const LinkChat = named(() => import("@/routes/link-chat"), "default");
+// "This wasn't me" on an email-unlock notice (ACA-2901 f4).
+const WasntMe = named(() => import("@/routes/wasnt-me"), "default");
 const SearchResults = named(() => import("@/routes/search"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // "Get the apps" (X19): a sub-page reached from the account menu and the help panel.
@@ -956,6 +979,13 @@ export const routes: RouteObject[] = [
       // A chat linking to the Academorix Assistant, or stepping up (public; the token is in the
       // fragment; confirming needs the session, ACA-2718).
       { path: "link/chat", element: fullPage("auth.chatLink.docTitle", <LinkChat />) },
+      // "This wasn't me" from an email-unlock notice (public like sign-in; ending needs the
+      // session and a fresh second factor, ACA-2901 f4). Outside the gate, so its confirmation
+      // stays once every session has ended.
+      {
+        path: "security/wasnt-me",
+        element: fullPage("auth.wasntMe.docTitle", <WasntMe />),
+      },
       // A plugin or app asking to connect a shop (public like sign-in; Allow needs the session).
       {
         path: "connect/:platform",
@@ -1306,6 +1336,15 @@ export const routes: RouteObject[] = [
             element: page("console.facilities.hire.title", <HireSettings />),
           },
           { path: "venue", element: page("nav.item.venue", <VenueLive />) },
+          // Venue cameras and the venue recorder (ACA-2832): behind venue.cameras.available + venue.cameras.
+          {
+            path: "venue/cameras",
+            element: page("nav.item.venue-cameras", <VenueCameras />, "list"),
+          },
+          {
+            path: "vision",
+            element: page("console.visionHome.title", <VisionHome />, "list"),
+          },
           {
             path: "academy/facilities/venue-bench",
             element: page("nav.item.venue-bench", <VenueBench />),
@@ -1756,6 +1795,10 @@ export const routes: RouteObject[] = [
             element: page("console.apps.streaming.title", <StreamingAppPage />),
           },
           { path: "search", element: page("console.search.title", <SearchResults />) },
+          {
+            path: "me/safeguarding-lead",
+            element: page("console.setup.requirements.lead.offer.title", <SafeguardingLeadOffer />),
+          },
           {
             path: "me/notifications",
             element: <ByShell old={page("console.me.notifications.title", <MyNotifications />)} />,

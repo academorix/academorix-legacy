@@ -3,17 +3,9 @@ import { readAppSecret } from "../../lib/secrets";
 
 /*
  * Application secrets — names only. A human sets each value per environment:
- *   encore secret set --type <local|dev|prod> IntercomIdentitySecret
+ *   encore secret set --type <local|dev|prod> <Name>
  * Never in a file, test, fixture, log or chat. Tests run with none set.
  */
-
-/** Intercom Messenger API secret for JWT signing (Intercom › Settings › Authentication › Messenger API Secret). */
-const intercomIdentitySecret = secret("IntercomIdentitySecret");
-
-/** The secret, or undefined when it is not set (local / test): no hash, so no Messenger. */
-export function intercomSecret(): string | undefined {
-  return readAppSecret(intercomIdentitySecret);
-}
 
 /**
  * Slack incoming-webhook URL for ops lifecycle posts (row 20.41, `ops-slack.ts`). Unset = no posts

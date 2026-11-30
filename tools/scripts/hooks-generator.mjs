@@ -8,6 +8,9 @@
  *   <outDir>/hooks/<domain>.ts      useX · useInfiniteX (cursor lists) · useXMutation · useXStream
  *   <outDir>/fixtures/<domain>.ts   one typed fake response per endpoint (+ fixtures/index.ts)
  *   <outDir>/query-keys.ts          the endpoint specs and the query keys built from them
+ *   <refine.out>                    the console's Refine map: per data resource, the registry endpoint
+ *                                   and client method behind getList · getOne · create · update ·
+ *                                   deleteOne (ACA-184); the data provider dispatches over it
  *
  * Every hook is one call into the runtime helpers (`useEndpointQuery`, `useEndpointInfiniteQuery`,
  * `useEndpointMutation`, `useEndpointStream`), so a rule lives there once. The generator refuses to
@@ -195,6 +198,37 @@ function readMethods(body) {
   return methods;
 }
 
+/** Where a type alias ends in `rest` (its text after `=`): at a newline outside every bracket that is followed by a new declaration. */
+function aliasEnd(rest) {
+  let depth = 0;
+  for (let i = 0; i < rest.length; i++) {
+    const c = rest[i];
+    if (c === "/" && (rest[i + 1] === "*" || rest[i + 1] === "/")) {
+      i = endOfComment(rest, i) - 1;
+      continue;
+    }
+    if (c === '"' || c === "`") {
+      i = endOfString(rest, i) - 1;
+      continue;
+    }
+    if (c === "=" && rest[i + 1] === ">") {
+      i++;
+      continue;
+    }
+    if ("{[(<".includes(c)) depth++;
+    else if (")}]>".includes(c)) {
+      if (depth === 0) return i; // the namespace's own closing brace
+      depth--;
+    } else if (
+      c === "\n" &&
+      depth === 0 &&
+      /^\s*(?:export |\/\*\*|\/\/|\}|$)/.test(rest.slice(i + 1, i + 40))
+    )
+      return i;
+  }
+  return rest.length;
+}
+
 function readTypes(body) {
   const types = {};
   const re = /^ {4}export (interface|type) (\w+)(?: =)? /gm;
@@ -203,10 +237,10 @@ function readTypes(body) {
     if (m[1] === "interface") {
       types[m[2]] = body.slice(from, closeOf(body, body.indexOf("{", from - 1)));
     } else {
-      // an alias runs to the next declaration at namespace level (or the namespace's end)
+      // an alias runs to the next declaration at namespace level (or the namespace's end); the
+      // closing brace of a union member (`} | {`) sits at the same indent, so brackets are counted
       const rest = body.slice(from);
-      const stop = /\n {4}(?:export |\/\*\*|\}|\/\/)|\n\}/.exec(rest);
-      types[m[2]] = rest.slice(0, stop ? stop.index : rest.length).trim();
+      types[m[2]] = rest.slice(0, aliasEnd(rest)).trim();
     }
   }
   return types;
@@ -605,6 +639,22 @@ export function buildModel({ registry, client, config }) {
           );
         if (h.staleTime !== undefined && h.staleTime !== "Infinity" && !(h.staleTime >= 0))
           fail(`${name}: "staleTime" is milliseconds or "Infinity"`);
+        if (h.gcTime !== undefined && !(h.gcTime >= 0)) fail(`${name}: "gcTime" is milliseconds`);
+        if (h.retryWhen && !(h.retryWhen.module && h.retryWhen.name && h.retryWhen.times > 0))
+          fail(
+            `${name}: "retryWhen" is { "module", "name", "times" } (retry while the rule holds)`,
+          );
+        if (h.retryWhen && h.retry !== undefined)
+          fail(`${name}: "retry" and "retryWhen" are two answers to one question`);
+      } else if (kind === "mutation" && h.arg) {
+        const fields = meta.params.filter((p) => p !== "idempotencyKey" && p !== "idempotency-key");
+        if (h.arg.kind !== "scalar" || !ident(h.arg.name ?? "") || fields.length !== 1)
+          fail(
+            `${name}: a write's "arg" is { "kind": "scalar", "name" } for a write with one field`,
+          );
+        else if (fields[0] !== h.arg.name)
+          fail(`${name}: the write's one field is "${fields[0]}", not "${h.arg.name}"`);
+        arg = { kind: "scalar", name: h.arg.name };
       } else if (
         h.gate ||
         h.pollWhile ||
@@ -615,6 +665,16 @@ export function buildModel({ registry, client, config }) {
       }
       if (h.refreshAll && kind !== "mutation") {
         fail(`${name}: "refreshAll" is for writes`);
+      }
+      if (h.callbacks && kind !== "mutation") fail(`${name}: "callbacks" is for writes`);
+      if (h.extra && kind !== "query") fail(`${name}: "extra" is for reads`);
+      if (h.defaults) {
+        const keys = Object.keys(h.defaults);
+        const fields = meta.params;
+        if (kind !== "mutation" || h.arg || keys.length === 0 || !keys.every((k) => ident(k)))
+          fail(`${name}: "defaults" is { field: value } on a write with no bare argument`);
+        for (const k of keys)
+          if (!fields.includes(k)) fail(`${name}: "defaults" names "${k}", which is not a field`);
       }
       if (h.key && (!Array.isArray(h.key) || h.key.length !== 2 || kind !== "query"))
         fail(`${name}: "key" is [root, name] on a read`);
@@ -630,12 +690,17 @@ export function buildModel({ registry, client, config }) {
         arg,
         key: h.key ?? null,
         keepPrevious: Boolean(h.keepPrevious),
-        gate: Boolean(h.gate),
+        gate: h.gate === "opts" ? "opts" : Boolean(h.gate),
         refreshAll: Boolean(h.refreshAll),
+        callbacks: Boolean(h.callbacks),
+        extra: Boolean(h.extra),
+        defaults: h.defaults ?? null,
         refetchInterval: h.refetchInterval,
         refetchOnFocus: h.refetchOnFocus,
         pollWhile: h.pollWhile ?? null,
+        retryWhen: h.retryWhen ?? null,
         staleTime: h.staleTime,
+        gcTime: h.gcTime,
         retry: h.retry,
         infinite: kind === "query" && paginated && h.infinite !== false && arg?.kind === "object",
         open: h.open ?? null,
@@ -829,7 +894,7 @@ function emitQueryKeys(model, paths) {
 /** `staleTime` as code: milliseconds, or "Infinity" (a read that never goes stale on its own). */
 const staleTimeOf = (h) => (h.staleTime === "Infinity" ? "Infinity" : JSON.stringify(h.staleTime));
 
-function emitHooks(d, paths) {
+export function emitHooks(d, paths) {
   const file = join(paths.outDir, "hooks", `${d.name}.ts`);
   const C = paths.clientType;
   const used = new Set();
@@ -844,10 +909,29 @@ function emitHooks(d, paths) {
     if (h.kind === "mutation") {
       used.add("useEndpointMutation");
       used.add("type EndpointMutationOptions");
+      const scalar = h.arg?.kind === "scalar" ? h.arg.name : null;
+      const defaults = h.defaults ? Object.entries(h.defaults) : [];
+      const variables = scalar
+        ? `${In}["${scalar}"]`
+        : defaults.length
+          ? `WithDefaults<${In}, ${defaults.map(([k]) => JSON.stringify(k)).join(" | ")}>`
+          : `WriteVariables<${In}>`;
+      if (defaults.length) used.add("type WithDefaults");
+      else if (h.callbacks && !scalar) used.add("type WriteVariables");
+      const optionsType = h.callbacks
+        ? `EndpointMutationOptions<${Out}, ${variables}, C>`
+        : "EndpointMutationOptions";
+      const adapt = scalar
+        ? `, (${scalar}: ${variables}) => ({ ${scalar} })`
+        : defaults.length
+          ? `, (input: ${variables}) => ({ ...input, ${defaults.map(([k, v]) => `${k}: input.${k} ?? ${JSON.stringify(v)}`).join(", ")} })`
+          : "";
       body.push(
-        `${doc}; the idempotency key is added here. Refreshes: ${h.refreshAll ? "every read" : h.invalidates.join(", ")}. */`,
-        `export const ${h.hookName} = (options?: EndpointMutationOptions) =>`,
-        `  useEndpointMutation(${spec}, (api, input: ${In}) => api.${h.call}(input), options);`,
+        `${doc}; the idempotency key is added here${scalar ? `, and \`mutate\` takes the bare \`${scalar}\`` : ""}${defaults.length ? `; ${defaults.map(([k]) => `\`${k}\``).join(", ")} may be left out (filled in here)` : ""}. Refreshes: ${h.refreshAll ? "every read" : h.invalidates.join(", ")}.${h.callbacks ? " Takes the screen's own `onSuccess`." : ""} */`,
+        `export const ${h.hookName} = ${h.callbacks ? "<C = unknown>" : ""}(options?: ${optionsType}) =>`,
+        h.callbacks
+          ? `  useEndpointMutation<${In}, ${Out}, ${variables}, C>(${spec}, (api, input) => api.${h.call}(input), options${adapt});`
+          : `  useEndpointMutation(${spec}, (api, input: ${In}) => api.${h.call}(input), options${adapt});`,
         "",
       );
       continue;
@@ -866,12 +950,25 @@ function emitHooks(d, paths) {
     const opts = [];
     const ready = [];
     if (h.arg.nullable) ready.push(`${h.arg.kind === "scalar" ? h.arg.name : "params"} != null`);
-    if (h.gate) ready.push("enabled");
+    // `gate: true` is a trailing `enabled = true`; `gate: "opts"` the `opts: { enabled?: boolean } = {}`
+    // the hand-written hooks took (a caller passes `{ enabled }`).
+    const gateOpts = h.gate === "opts";
+    if (h.gate)
+      ready.push(
+        gateOpts ? (ready.length ? "(opts.enabled ?? true)" : "opts.enabled ?? true") : "enabled",
+      );
     if (ready.length)
-      opts.push(ready.length === 1 && h.gate ? "enabled" : `enabled: ${ready.join(" && ")}`);
+      opts.push(
+        ready.length === 1 && h.gate && !gateOpts ? "enabled" : `enabled: ${ready.join(" && ")}`,
+      );
     if (h.keepPrevious) opts.push("keepPrevious: true");
     if (h.staleTime !== undefined) opts.push(`staleTime: ${staleTimeOf(h)}`);
+    if (h.gcTime !== undefined) opts.push(`gcTime: ${JSON.stringify(h.gcTime)}`);
     if (h.retry !== undefined) opts.push(`retry: ${JSON.stringify(h.retry)}`);
+    if (h.retryWhen)
+      opts.push(
+        `retry: (count, error) => count < ${JSON.stringify(h.retryWhen.times)} && ${h.retryWhen.name}(error)`,
+      );
     if (h.refetchOnFocus === false) opts.push("refetchOnWindowFocus: false");
     if (h.refetchInterval !== undefined)
       opts.push(`refetchInterval: ${JSON.stringify(h.refetchInterval)}`);
@@ -879,11 +976,22 @@ function emitHooks(d, paths) {
       opts.push(
         `refetchInterval: (data) => (${h.pollWhile.name}(data) ? ${JSON.stringify(h.pollWhile.ms)} : false)`,
       );
-    const gate = h.gate ? ", enabled = true" : "";
+    // `extra`: a caller that polls on what it knows (a socket is up) passes `refetchInterval` itself.
+    if (h.extra) {
+      used.add("type EndpointQueryOptions");
+      opts.push("...extra");
+    }
+    const gate =
+      (h.gate === "opts"
+        ? ", opts: { enabled?: boolean } = {}"
+        : h.gate
+          ? ", enabled = true"
+          : "") +
+      (h.extra ? `, extra: Pick<EndpointQueryOptions<${Out}>, "refetchInterval"> = {}` : "");
     const optArg = opts.length ? `, { ${opts.join(", ")} }` : "";
     const sensitive = h.entry.sensitive ? " Never cached (gcTime 0)." : "";
     body.push(
-      `${doc}.${sensitive}${h.arg.nullable ? " Pass null (or undefined) until ready." : ""}${h.gate ? " Idle while `enabled` is false." : ""}${h.pollWhile ? ` Polls every ${h.pollWhile.ms} ms while ${h.pollWhile.name}(data).` : ""} */`,
+      `${doc}.${sensitive}${h.arg.nullable ? " Pass null (or undefined) until ready." : ""}${h.gate ? (gateOpts ? " Idle while `opts.enabled` is false." : " Idle while `enabled` is false.") : ""}${h.pollWhile ? ` Polls every ${h.pollWhile.ms} ms while ${h.pollWhile.name}(data).` : ""} */`,
     );
     if (h.arg.kind === "none") {
       body.push(
@@ -920,7 +1028,7 @@ function emitHooks(d, paths) {
       const q = h.arg.optional ? "?" : "";
       const value = h.arg.optional ? "params ?? {}" : "params";
       const pageOpts = [
-        ...(h.gate ? ["enabled"] : []),
+        ...(h.gate ? [gateOpts ? "enabled: opts.enabled ?? true" : "enabled"] : []),
         ...(h.staleTime !== undefined ? [`staleTime: ${staleTimeOf(h)}`] : []),
       ];
       const pageOptArg = pageOpts.length ? `, { ${pageOpts.join(", ")} }` : "";
@@ -935,10 +1043,11 @@ function emitHooks(d, paths) {
 
   const opens = new Map();
   for (const h of d.hooks) {
-    const ref = h.kind === "stream" ? h.open : h.pollWhile;
-    if (!ref) continue;
-    const mod = importPath(file, resolve(paths.configDir, ref.module));
-    opens.set(mod, [...(opens.get(mod) ?? []), ref.name]);
+    const refs = [h.kind === "stream" ? h.open : h.pollWhile, h.retryWhen].filter(Boolean);
+    for (const ref of refs) {
+      const mod = importPath(file, resolve(paths.configDir, ref.module));
+      opens.set(mod, [...(opens.get(mod) ?? []), ref.name]);
+    }
   }
   const out = [header([paths.registryLabel, paths.clientLabel, paths.configLabel])];
   out.push(`import type { ${C} } from "${importPath(file, paths.clientModule)}";`);
@@ -967,7 +1076,25 @@ function emitHooks(d, paths) {
   return { file, text: out.join("\n").replace(/\n+$/, "\n") };
 }
 
-function emitFixtures(d, client, paths) {
+/**
+ * Export names that more than one registry endpoint uses (`verification.myCases` and
+ * `commerce.myCases`): their fixtures are named after the namespace too, so the fixtures index
+ * re-exports every one without a clash.
+ */
+function sharedExportNames(model) {
+  const seen = new Map();
+  for (const d of model.domains)
+    for (const e of d.endpoints) seen.set(e.exportName, (seen.get(e.exportName) ?? 0) + 1);
+  return new Set([...seen].filter(([, n]) => n > 1).map(([name]) => name));
+}
+
+function fixtureName(e, shared) {
+  if (!shared.has(e.exportName)) return `${e.exportName}Fixture`;
+  const ns = e.ns.replace(/_(\w)/g, (_all, c) => c.toUpperCase());
+  return `${ns}${upper(e.exportName)}Fixture`;
+}
+
+function emitFixtures(d, client, paths, shared = new Set()) {
   const file = join(paths.outDir, "fixtures", `${d.name}.ts`);
   const dc = domainConst(d.name);
   const namespaces = [...new Set(d.endpoints.map((e) => e.ns))].sort();
@@ -989,7 +1116,7 @@ function emitFixtures(d, client, paths) {
   const rows = [];
   for (const e of d.endpoints) {
     if (e.meta.stream) continue; // a stream has frames, not one response
-    const name = `${e.exportName}Fixture`;
+    const name = fixtureName(e, shared);
     const value = fakeValue(client, e.ns, e.meta.returns);
     out.push(
       `/** \`${e.entry.method} ${e.entry.path}\` (${e.name}) */`,
@@ -1013,6 +1140,156 @@ function emitFixtures(d, client, paths) {
 // ---------------------------------------------------------------------------------------------
 // Run
 // ---------------------------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------------------------
+// The Refine map (ACA-184): the console's data provider dispatches over it
+// ---------------------------------------------------------------------------------------------
+
+/** Refine's operations a registry endpoint can serve, and whether each one reads. */
+const REFINE_OPS = {
+  getList: { read: true, byId: false },
+  getOne: { read: true, byId: true },
+  create: { read: false },
+  update: { read: false },
+  deleteOne: { read: false },
+};
+const REFINE_KEYS = new Set([
+  "endpoint",
+  "call",
+  "filters",
+  "rows",
+  "id",
+  "extra",
+  "stampId",
+  "idParam",
+]);
+
+/**
+ * `{ <resource>: { <operation>: { endpoint, method, path, call, … } } }` from the config's
+ * `refine.resources`. Refuses an operation whose endpoint is not in the registry or the client, a
+ * read served by a write (or the reverse), a write without an idempotency key, a list filter the
+ * endpoint does not take, and an update that does not say where the record id goes.
+ */
+export function buildRefineMap({ registry, client, refine }) {
+  const errors = [];
+  const fail = (msg) => errors.push(msg);
+  const map = {};
+  for (const [resource, ops] of Object.entries(refine?.resources ?? {})) {
+    if (!/^[a-z][a-z0-9-]*$/.test(resource)) fail(`refine "${resource}": not a resource name`);
+    const out = {};
+    for (const [op, cfg] of Object.entries(ops)) {
+      if (op === "why") continue;
+      const at = `refine ${resource}.${op}`;
+      const rule = REFINE_OPS[op];
+      if (!rule) {
+        fail(`${at}: not a Refine operation (${Object.keys(REFINE_OPS).join(", ")})`);
+        continue;
+      }
+      for (const k of Object.keys(cfg)) if (!REFINE_KEYS.has(k)) fail(`${at}: unknown key "${k}"`);
+      const entry = registry[cfg.endpoint];
+      if (!entry) {
+        fail(`${at}: ${cfg.endpoint} is not in the registry`);
+        continue;
+      }
+      const [service, exportName] = cfg.endpoint.split(".");
+      const meta = client.services[namespaceOf(service)]?.methods[exportName];
+      if (!meta) {
+        fail(`${at}: ${cfg.endpoint} is not in the generated client`);
+        continue;
+      }
+      if (meta.method !== entry.method || meta.path !== entry.path) {
+        fail(
+          `${at}: the registry says ${entry.method} ${entry.path}, the client ${meta.method} ${meta.path}`,
+        );
+        continue;
+      }
+      const write = isWrite(entry);
+      if (rule.read && write) fail(`${at}: ${cfg.endpoint} is a write; ${op} reads`);
+      if (!rule.read && !write) fail(`${at}: ${cfg.endpoint} is a read; ${op} writes`);
+      if (write && entry.idempotent !== true) fail(`${at}: every write carries an idempotency key`);
+      if (rule.read && (meta.pathParams.length === 1) !== rule.byId)
+        fail(
+          rule.byId
+            ? `${at}: one record is read by its id (one path parameter)`
+            : `${at}: a list takes no path parameter`,
+        );
+      if (!ident(cfg.call ?? "")) fail(`${at}: "call" names the client method`);
+      for (const f of cfg.filters ?? [])
+        if (!meta.params.includes(f))
+          fail(`${at}: filter "${f}" is not a parameter of ${cfg.endpoint}`);
+      if (op !== "getList" && (cfg.filters || cfg.rows || cfg.id || cfg.extra))
+        fail(`${at}: "filters", "rows", "id" and "extra" are for getList`);
+      if (op !== "getOne" && cfg.stampId) fail(`${at}: "stampId" is for getOne`);
+      if (op === "update" && !cfg.idParam)
+        fail(`${at}: "idParam" names the input field the id goes in`);
+      if (op !== "update" && cfg.idParam) fail(`${at}: "idParam" is for update`);
+      if (cfg.idParam && !meta.params.includes(cfg.idParam))
+        fail(`${at}: "${cfg.idParam}" is not a parameter of ${cfg.endpoint}`);
+      if (entry.resource === undefined) fail(`${at}: ${cfg.endpoint} has no registry resource`);
+      out[op] = {
+        endpoint: cfg.endpoint,
+        method: entry.method,
+        path: entry.path,
+        call: cfg.call,
+        ...(cfg.filters?.length ? { filters: cfg.filters } : {}),
+        ...(cfg.rows ? { rows: cfg.rows } : {}),
+        ...(cfg.id ? { id: cfg.id } : {}),
+        ...(cfg.extra?.length ? { extra: cfg.extra } : {}),
+        ...(cfg.stampId ? { stampId: true } : {}),
+        ...(cfg.idParam ? { idParam: cfg.idParam } : {}),
+      };
+    }
+    map[resource] = out;
+  }
+  if (errors.length)
+    throw new Error(
+      `hooks-generator: ${errors.length} problem(s)\n  ${[...new Set(errors)].join("\n  ")}`,
+    );
+  return map;
+}
+
+function emitRefine(map, refine, paths) {
+  const file = resolve(paths.configDir, refine.out);
+  const C = paths.clientType;
+  const text = [
+    header([paths.registryLabel, paths.clientLabel, paths.configLabel]),
+    `import type { ${C} } from "${refine.clientImport}";`,
+    "",
+    "/*",
+    " * The Refine map (ACA-184): per data resource, the registry endpoint and the client method behind",
+    " * each operation. The data provider dispatches over it; a resource or an operation that is not",
+    " * here is one of the provider's special cases. To change it, edit `refine` in hooks.config.json.",
+    " */",
+    "",
+    "/** One Refine operation: a registry endpoint and the client method that calls it. */",
+    "export interface RefineOp {",
+    "  /** The registry name (`services/endpoints.json`). */",
+    "  readonly endpoint: string;",
+    "  readonly method: string;",
+    "  readonly path: string;",
+    `  readonly call: keyof ${C};`,
+    "  /** getList: `eq` filters sent as parameters of the same name; the provider applies the rest. */",
+    "  readonly filters?: readonly string[];",
+    "  /** getList: the response field that holds the rows (the response itself when unset). */",
+    "  readonly rows?: string;",
+    "  /** getList: the row field (a dot path) that is the record id; rows keep their own `id` when unset. */",
+    "  readonly id?: string;",
+    "  /** getList: response fields handed back beside the rows (`canManage` …). */",
+    "  readonly extra?: readonly string[];",
+    "  /** getOne: the record gets the requested id. */",
+    "  readonly stampId?: boolean;",
+    "  /** update: the input field the record id goes in. */",
+    "  readonly idParam?: string;",
+    "}",
+    "",
+    'export type RefineOperation = "getList" | "getOne" | "create" | "update" | "deleteOne";',
+    "export type RefineOps = Readonly<Partial<Record<RefineOperation, RefineOp>>>;",
+    "",
+    `export const REFINE_MAP = ${literal(map)} as const satisfies Readonly<Record<string, RefineOps>>;`,
+    "",
+  ].join("\n");
+  return { file, text };
+}
 
 export function generate(configPath) {
   const configFile = resolve(configPath);
@@ -1042,7 +1319,9 @@ export function generate(configPath) {
     configLabel: label(configFile),
   };
   const files = [emitQueryKeys(model, paths)];
-  for (const d of model.domains) files.push(emitHooks(d, paths), emitFixtures(d, client, paths));
+  const shared = sharedExportNames(model);
+  for (const d of model.domains)
+    files.push(emitHooks(d, paths), emitFixtures(d, client, paths, shared));
   files.push({
     file: join(paths.outDir, "fixtures", "index.ts"),
     text: [
@@ -1052,6 +1331,13 @@ export function generate(configPath) {
       "",
     ].join("\n"),
   });
+  if (config.refine) {
+    if (!config.refine.out || !config.refine.clientImport)
+      throw new Error('hooks-generator: "refine" needs "out" and "clientImport"');
+    files.push(
+      emitRefine(buildRefineMap({ registry, client, refine: config.refine }), config.refine, paths),
+    );
+  }
   return { files, model, paths, label };
 }
 
@@ -1089,7 +1375,7 @@ function main(argv) {
     for (const f of drift) console.error(`hooks-generator: ${label(f.file)} is out of date`);
     for (const p of orphans) console.error(`hooks-generator: ${label(p)} is no longer generated`);
     if (drift.length || orphans.length) {
-      console.error("hooks-generator: run `pnpm gen:hooks` and commit the result");
+      console.error("hooks-generator: run `pnpm gen` and commit the result");
       process.exit(1);
     }
     console.log(`hooks-generator: ok (${files.length} files up to date)`);

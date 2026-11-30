@@ -11,7 +11,10 @@
   one-athlete reads (`wearableSessions?athleteId`, `wearableSession`, `eptsTimeline`) answer
   `wearables_family_consent_required` (after the access check, so another family's child stays
   not_found); team / event reads (`wearableSessions?teamId`, `teamLoad`, `eventLoad`) leave the
-  child out; imports skip the child (webhook outcome `skipped_family_consent`); a job confirmed
+  child out; imports skip the child (webhook outcome `skipped_family_consent`; one delivery
+  reaches every academy holding the Footbar user, each academy is asked for its own child before
+  any import, and the delivery reads `skipped_family_consent` when any academy skipped,
+  `src/modules/wearables/functions/webhook-fanout.function.ts`); a job confirmed
   before a withdrawal is skipped before any paid call (`epts_request.skipped`, ids only). A
   `data_processing` withdrawal (`consent-changed`, subscription `wearables-family-consent`,
   `src/modules/wearables/listeners/family-withdrawal.listener.ts`) pauses the child's live Footbar links through `purgeConnection`: tokens

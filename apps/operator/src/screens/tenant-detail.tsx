@@ -50,6 +50,7 @@ import { FoundingOfferSection } from "@/components/founding-offer";
 import { StackingSection } from "@/components/stacking-section";
 import { AcademyAddOnsSection } from "@/components/academy-add-ons";
 import { ModuleFlags } from "@/components/module-flags";
+import { SafeguardingLeadConfirmations } from "@/components/safeguarding-lead-confirmations";
 import { TypeModules } from "@/components/type-modules";
 import { canDo } from "@/lib/capabilities";
 import { creditAmountMinor } from "@/lib/credit-amount";
@@ -329,6 +330,7 @@ export function TenantDetailScreen() {
 
       <StackingSection detail={d} />
       <AcademyAddOnsSection detail={d} />
+      <SafeguardingLeadConfirmations canAct={canDo(caps, "safeguardingLead")} tenantId={a.id} />
 
       <LiveMoney detail={d} />
 

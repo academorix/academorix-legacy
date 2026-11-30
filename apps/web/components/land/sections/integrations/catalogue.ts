@@ -196,7 +196,7 @@ const DEFS: readonly EntryDef[] = [
     ownAccount: false,
   },
   // Support desks an academy may connect later through Apps (PAGE-TYPES section 5, owner 15 Nov;
-  // Intercom is out, owner 15 and 16 Nov): always Coming, never Live, and never a provider or
+  // the outside support chat is out, owner 15 and 16 Nov): always Coming, never Live, and never a provider or
   // processor of Academorix's own. No connector exists in the product's code yet.
   {
     slug: "zendesk",

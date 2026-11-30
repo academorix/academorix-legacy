@@ -10,12 +10,13 @@ import { makeRecord, BaseClient } from "./base";
 import type { video_analysis } from "./video_analysis";
 import type { assistant } from "./assistant";
 import type { ai } from "./ai";
+import type { iam } from "./iam";
 import type { tenancy } from "./tenancy";
 
 /**
  * support — consented, audited support access (spec 046): Support Grants (account / academy,
  * time-boxed, revocable), Impersonation Sessions and every request served in them, the operator
- * roster, Support Tickets, route help and the Intercom identity hash for console staff.
+ * roster, Support Tickets, route help and the support chat provider (none: in-app support only).
  * 
  * It mounts neither `readOnlyGuard` (granting support must work while an academy is read-only)
  * nor `impersonationGuard` (an Impersonation Session can never manage support access itself —
@@ -269,10 +270,9 @@ export namespace support {
     }
 
     export interface DraftWrite {
-        subject?: string | null
         body: string
         /**
-         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -280,9 +280,10 @@ export namespace support {
     }
 
     export interface DraftWrite {
+        subject?: string | null
         body: string
         /**
-         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -424,42 +425,6 @@ export namespace support {
          * Help Centre search, shown when `articles` is empty (criterion 6.6); "" = none, as above.
          */
         searchUrl: string
-    }
-
-    /**
-     * The Intercom Attributes allow-list (criterion 6.9).
-     */
-    export interface IntercomAttributes {
-        "user_id": string
-        role: string
-        "academy_id": string
-        "academy_name": string
-        plan: string | null
-        locale: string
-    }
-
-    export interface IntercomIdentityWire {
-        /**
-         * False = do not load the Messenger (flag off, not staff, inside a session, not configured).
-         */
-        enabled: boolean
-
-        reason: string | null
-        appId: string | null
-        /**
-         * JWT signed with IntercomIdentitySecret (Messenger identity verification secret), expires in 1h; null when disabled.
-         */
-        intercomUserJwt: string | null
-
-        /**
-         * Exactly the Intercom Attributes allow-list; null when disabled.
-         */
-        attributes: IntercomAttributes | null
-
-        /**
-         * Workspace region for the privacy notice (criterion 6.11).
-         */
-        region: "us" | "eu" | "au"
     }
 
     export interface IssueInviteRequest {
@@ -1028,6 +993,17 @@ export namespace support {
          * Roster `support`: may retry a dead letter.
          */
         canRetry: boolean
+    }
+
+    /**
+     * The answer of an operator's kit put-back retry (ACA-1912 follow-up): how many of the
+     * registration's dead-lettered put-backs went back on people's queue (0 when asked again) and how
+     * many of its put-backs are queued or retrying now. Ids and counts only.
+     */
+    export interface OperatorKitPutBackRetryWire {
+        registrationId: string
+        requeued: number
+        open: number
     }
 
     /**
@@ -2041,11 +2017,10 @@ export namespace support {
 
     /**
      * The support chat answer for the apps (`GET /support/chat/identity`): which provider the platform
-     * runs (`support.chat.provider`). The apps load nothing while it is "none"; for "intercom" they go
-     * on to `GET /support/intercom/identity`, which decides whether the Messenger may load.
+     * runs (`support.chat.provider`). "none", the only choice: the apps load no chat (in-app support).
      */
     export interface SupportChatIdentityWire {
-        provider: "none" | "intercom"
+        provider: "none"
     }
 
     /**
@@ -2364,7 +2339,6 @@ export namespace support {
             this.grantTenantAddOn = this.grantTenantAddOn.bind(this)
             this.help = this.help.bind(this)
             this.holdDunning = this.holdDunning.bind(this)
-            this.intercomIdentity = this.intercomIdentity.bind(this)
             this.inviteOperator = this.inviteOperator.bind(this)
             this.issueAcademyInvite = this.issueAcademyInvite.bind(this)
             this.listGrants = this.listGrants.bind(this)
@@ -2379,6 +2353,7 @@ export namespace support {
             this.operatorAnnouncement = this.operatorAnnouncement.bind(this)
             this.operatorAssistant = this.operatorAssistant.bind(this)
             this.operatorChangeHistory = this.operatorChangeHistory.bind(this)
+            this.operatorConfirmSafeguardingLead = this.operatorConfirmSafeguardingLead.bind(this)
             this.operatorDecideRequirement = this.operatorDecideRequirement.bind(this)
             this.operatorErasure = this.operatorErasure.bind(this)
             this.operatorErasureConfirmation = this.operatorErasureConfirmation.bind(this)
@@ -2407,7 +2382,9 @@ export namespace support {
             this.operatorRequirementsQueue = this.operatorRequirementsQueue.bind(this)
             this.operatorResolveTicket = this.operatorResolveTicket.bind(this)
             this.operatorRetryDeadLetter = this.operatorRetryDeadLetter.bind(this)
+            this.operatorRetryKitPutBack = this.operatorRetryKitPutBack.bind(this)
             this.operatorRoster = this.operatorRoster.bind(this)
+            this.operatorSafeguardingLeadConfirmations = this.operatorSafeguardingLeadConfirmations.bind(this)
             this.operatorStarterPolicies = this.operatorStarterPolicies.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
             this.operatorTenant = this.operatorTenant.bind(this)
@@ -3049,19 +3026,6 @@ export namespace support {
 }
         }
 
-        public async intercomIdentity(params: {
-    locale?: string
-}): Promise<IntercomIdentityWire> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                locale: params.locale,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/support/intercom/identity`, undefined, {query})
-            return await resp.json() as IntercomIdentityWire
-        }
-
         /**
          * Invite an operator by email (passwordless Ops): the account is created if the address has none
          * (no password; identity is idempotent on the address) and put on the roster "invited, not yet
@@ -3302,6 +3266,28 @@ export namespace support {
     entries: OperatorChangeWire[]
     sources: OperatorChangeSource[]
 }
+        }
+
+        public async operatorConfirmSafeguardingLead(confirmationId: string, params: {
+    idempotencyKey: string
+    /**
+     * Why Ops confirms it (the platform's reason rule, 10 to 500 characters by default).
+     */
+    reason: string
+}): Promise<iam.OpsDslConfirmResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/safeguarding-lead/confirmations/${encodeURIComponent(confirmationId)}/confirm`, JSON.stringify(body), {headers})
+            return await resp.json() as iam.OpsDslConfirmResult
         }
 
         public async operatorDecideRequirement(itemId: string, params: {
@@ -3694,6 +3680,31 @@ export namespace support {
 }
         }
 
+        /**
+         * Put one registration's dead-lettered kit put-backs back on people's relay queue (ACA-1912).
+         * Roster `support`, a reason; trail always, the academy's audit entry when a row was re-queued.
+         * Idempotent: the key replays the first answer, and a registration with nothing dead-lettered
+         * re-queues nothing.
+         */
+        public async operatorRetryKitPutBack(registrationId: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<OperatorKitPutBackRetryWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/jobs/kit-put-backs/${encodeURIComponent(registrationId)}/retry`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorKitPutBackRetryWire
+        }
+
         public async operatorRoster(): Promise<{
     operators: OperatorRosterEntryWire[]
 }> {
@@ -3702,6 +3713,12 @@ export namespace support {
             return await resp.json() as {
     operators: OperatorRosterEntryWire[]
 }
+        }
+
+        public async operatorSafeguardingLeadConfirmations(id: string): Promise<iam.OpsDslConfirmationsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}/safeguarding-lead/confirmations`)
+            return await resp.json() as iam.OpsDslConfirmationsWire
         }
 
         public async operatorStarterPolicies(): Promise<OperatorStarterPoliciesWire> {

@@ -19,12 +19,81 @@
  * 4. Open: everything held is replayed BEFORE the live reply, so the thread reads in order.
  * 5. A held reply that has no thread to go to now stays held (kept until its retention) and never
  *    blocks the replies after it.
+ * 6. One automatic reply (ACA-2889 follow-up, CTO 30 Nov), at most once per sender per 24 hours
+ *    (rolling, per academy), and ONLY while the gate is closed by the academy's own stored OFF
+ *    (the shared gate's reason "academy_off", inboundGate): never during an outage, an unknown
+ *    state, the global kill switch, or an OFF that is only a default. Only a reply held now gets
+ *    one (a duplicate, or a reply with no thread to go to, gets none). The held row itself is the
+ *    ledger (`auto_replied_at`, written with the hold in one transaction under the academy's
+ *    inbound lock, never changed after); the send goes out after the commit on the channel the
+ *    reply came in on, with one idempotency key per sender and window (autoReplyKey). Generic
+ *    words only (no child's name): the notifications text catalogue holds them.
  *
  * This file is the rules only, free of Encore and the database, so plain Vitest holds each one
  * (inbound-replay.test.ts); whatsapp-inbound.ts supplies the store (one academy, one transaction,
  * RLS) and the gate. The store is always ONE academy's: tenant isolation is the store's (RLS ENABLE
  * + FORCE, tested in the Encore suite inbound-dead-letter.test.ts).
  */
+
+import type { ModuleVerdict } from "../../lib/flag-answer";
+
+/** Why the academy's gate is closed, as the shared gate's reason tells it (rule 6). */
+export type ClosedBy =
+  /** The academy's own stored OFF, read from the store now: the only one that auto-replies. */
+  | "academy_off"
+  /** The global kill switch (stored, or last known engaged / never known while config is down). */
+  | "kill_switch"
+  /** Nothing known for the academy while config can't answer (`whenUnknown: "closed"`). */
+  | "unknown"
+  /** Config can't answer: the last-known or the catalogue default answer is off. */
+  | "outage"
+  /** The store answered off, but not by the academy's own OFF (a default, the business type). */
+  | "off";
+
+/** The academy's gate as the inbound path reads it. */
+export type InboundGate = { open: true } | { open: false; closedBy: ClosedBy };
+
+/** The shared gate's verdict (flag-answer.ts moduleDecision) as the inbound path reads it. */
+export function inboundGate(v: ModuleVerdict): InboundGate {
+  if (v.on) return { open: true };
+  switch (v.reason) {
+    case "academy_off":
+      return { open: false, closedBy: "academy_off" };
+    case "kill_switch":
+      return { open: false, closedBy: "kill_switch" };
+    case "when_unknown_closed":
+      return { open: false, closedBy: "unknown" };
+    case "last_known":
+    case "catalogue_default":
+      return { open: false, closedBy: "outage" };
+    case "store":
+    case "core":
+      return { open: false, closedBy: "off" };
+  }
+}
+
+/** The automatic reply's window (rule 6): at most one per sender per this long, rolling. */
+export const AUTO_REPLY_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** Whether a closed gate answers a held reply automatically at all (rule 6). */
+export const autoReplies = (gate: InboundGate): boolean =>
+  !gate.open && gate.closedBy === "academy_off";
+
+/**
+ * The idempotency key of one automatic reply: the sender and the start of their window (the time
+ * the reply was decided), so a retried send of the same reply is one send, and a new window a new
+ * one. Ids and a time only.
+ */
+export const autoReplyKey = (senderUserId: string, at: Date): string =>
+  `auto-reply:${senderUserId}:${at.getTime()}`;
+
+/** An automatic reply decided with a hold (rule 6), to send once the transaction has committed. */
+export interface AutoReply {
+  senderUserId: string;
+  /** When it was decided: the start of the sender's 24-hour window. */
+  at: Date;
+  idempotencyKey: string;
+}
 
 /** One inbound reply as the provider delivered it. */
 export interface InboundReply {
@@ -56,8 +125,13 @@ export interface InboundStore<T, P> {
    * sender's latest direct thread. Null when there is none, or the text is invalid.
    */
   resolve(reply: InboundReply, pinnedThreadId: string | null): Promise<T | null>;
-  /** Holds the reply; false when a reply with its provider id is already held (or replayed). */
-  hold(reply: InboundReply, target: T): Promise<boolean>;
+  /**
+   * Holds the reply; false when a reply with its provider id is already held (or replayed).
+   * `autoReplyAt` (rule 6) is kept with it: the sender's automatic reply was decided then.
+   */
+  hold(reply: InboundReply, target: T, autoReplyAt: Date | null): Promise<boolean>;
+  /** Whether the sender got an automatic reply in this academy after `since` (rule 6). */
+  autoRepliedSince(senderUserId: string, since: Date): Promise<boolean>;
   /** Whether a reply with this provider id was ever held (pending or replayed). */
   seen(providerMessageId: string): Promise<boolean>;
   /** The held replies not replayed yet, in any order. */
@@ -74,8 +148,10 @@ export interface InboundStore<T, P> {
 
 /** The academy's gate and a way to run work in one transaction of its store. */
 export interface InboundPort<T, P> {
-  /** The academy's own answer from the shared messaging gate (no member's override). */
-  isOpen(): Promise<boolean>;
+  /** The academy's own answer from the shared messaging gate (no member's override), with why. */
+  gate(): Promise<InboundGate>;
+  /** The time now (the automatic reply's window, rule 6). */
+  now(): Date;
   /** Runs `work` in one transaction of the academy's store. */
   transaction<R>(work: (store: InboundStore<T, P>) => Promise<R>): Promise<R>;
 }
@@ -96,6 +172,8 @@ export interface InboundResult<P> extends ReplayResult<P> {
   live: LiveOutcome;
   /** How many held replies this call replayed (the first of `placed`). */
   replayed: number;
+  /** The automatic reply to send once committed (rule 6), or null. */
+  autoReply: AutoReply | null;
 }
 
 /** Held replies in received order: received time, then held time, then id. */
@@ -140,24 +218,46 @@ export async function receiveInbound<T, P>(
   reply: InboundReply,
   liveAlreadyHandled = false,
 ): Promise<InboundResult<P>> {
-  if (!(await port.isOpen()))
+  const gate = await port.gate();
+  if (!gate.open)
     return port.transaction<InboundResult<P>>(async (store) => {
-      const closed = { open: false, replayed: 0, placed: [], waiting: 0 };
+      const closed = { open: false, replayed: 0, placed: [], waiting: 0, autoReply: null };
       if (liveAlreadyHandled) return { ...closed, live: "duplicate" };
       const target = await store.resolve(reply, null);
       if (!target) return { ...closed, live: "dropped" };
-      return { ...closed, live: (await store.hold(reply, target)) ? "held" : "duplicate" };
+      // Rule 6: decided inside the transaction (the academy's inbound lock), from the ledger.
+      const at = port.now();
+      const due =
+        autoReplies(gate) &&
+        !(await store.autoRepliedSince(
+          reply.senderUserId,
+          new Date(at.getTime() - AUTO_REPLY_WINDOW_MS),
+        ));
+      if (!(await store.hold(reply, target, due ? at : null)))
+        return { ...closed, live: "duplicate" };
+      return {
+        ...closed,
+        live: "held",
+        autoReply: due
+          ? {
+              senderUserId: reply.senderUserId,
+              at,
+              idempotencyKey: autoReplyKey(reply.senderUserId, at),
+            }
+          : null,
+      };
     });
   return port.transaction<InboundResult<P>>(async (store) => {
     const { placed, waiting } = await replayHeld(store);
     const replayed = placed.length;
+    const open = { open: true, replayed, placed, waiting, autoReply: null };
     if (liveAlreadyHandled || (await store.seen(reply.providerMessageId)))
-      return { open: true, live: "duplicate", replayed, placed, waiting };
+      return { ...open, live: "duplicate" };
     const target = await store.resolve(reply, null);
-    if (!target) return { open: true, live: "dropped", replayed, placed, waiting };
+    if (!target) return { ...open, live: "dropped" };
     placed.push(await store.append(reply, target, null));
     await store.remember(reply, target);
-    return { open: true, live: "appended", replayed, placed, waiting };
+    return { ...open, live: "appended" };
   });
 }
 
@@ -170,6 +270,6 @@ export async function sweepAcademy<T, P>(
   heldCount: () => Promise<number>,
 ): Promise<ReplayResult<P> | null> {
   if ((await heldCount()) === 0) return { placed: [], waiting: 0 };
-  if (!(await port.isOpen())) return null;
+  if (!(await port.gate()).open) return null;
   return port.transaction((store) => replayHeld(store));
 }

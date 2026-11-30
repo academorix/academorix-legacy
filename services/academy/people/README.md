@@ -80,6 +80,29 @@ rebase that died after commit), so a photo-consent withdrawal is never lost. It 
 from the partial index (`athletes_owing_facts_tenants()`, no marker table) and a row that keeps
 failing is skipped for the rest of the run.
 
+`people-registration-kit-relay` (every 1m → `relayRegistrationKitReversals`, ACA-1912): puts back
+the kit of a declined or withdrawn registration. The decision only commits a row in
+`registration_kit_outbox` (migration 25), so it is never refused because commerce is down; the
+relay asks commerce's idempotent `reverseRegistrationKit` under the row's key, retries with
+backoff (30 s doubling, capped at an hour) and after the tenth failure (or one refusal no retry can
+change) dead-letters the row and raises the `people.kit_reversal_dead_letter` alert (ids only).
+Academies are found through `registration_kit_outbox_due_tenants()` (tenant ids only); done rows go
+after 30 days.
+
+Follow-ups (ACA-1912, 30 Nov, migration 26): a hand-out arms a guard row (phase `hand_out_guard`)
+and marks `registrations.kit_state` attempted before commerce takes stock, and removes the guard
+once commerce answered (staging its own put-back if the request closed meanwhile); a hand-out that
+died in between leaves the guard, which the relay runs after a 15-minute hold (it puts the kit
+back if the request is closed, and finishes without calling commerce if it is still open). A
+decline or withdrawal stages no row when `kit_state` is `none` (no hand-out was ever started).
+The column defaults to NULL ("not decided yet", read as unknown, never as issued, and a decline on
+NULL still stages its row); every create path sets `none` explicitly.
+A dead letter is re-queued by `POST /people/registrations/:id/kit/put-backs/retry`
+(`workflows.manage`) or, for a platform operator, the Support Service's
+`POST /support/operator/jobs/kit-put-backs/:registrationId/retry` (internal
+`opsRetryRegistrationKitPutBack`, which finds the academy through
+`registration_kit_outbox_tenant_of()`).
+
 ## Read models (interim)
 
 `team_refs` (structure owns teams, seasons, age rules, windows; commerce owns plans) and

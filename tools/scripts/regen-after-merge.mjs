@@ -10,7 +10,7 @@
 //
 // A step runs only when its scripts exist on this branch (package.json of the root or of its package), so the
 // same command works on every lane branch. Order: what a later generator reads comes first (settings before the
-// client, the encore client before the contract client and hooks, the inventory before the catalogues).
+// API pipeline, which runs the encore client before the contract client and hooks; the inventory before the catalogues).
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -30,13 +30,13 @@ export const STEPS = [
   // the Encore client (Encore parses the service). ACA-1540.
   { id: "tours-seed", pkg: null, gen: "tours:seed:gen", check: "tours:seed:gen:check" },
   { id: "settings", pkg: null, gen: "settings:gen", check: "settings:gen:check" },
-  // The services' generated files from each service.declaration.ts, before the Encore client and the inventory
-  // that read their endpoints (ACA-2464).
+  // The services' generated files from each service.declaration.ts, before the API pipeline (its Encore client)
+  // and the inventory that read their endpoints (ACA-2464).
   { id: "service-declarations", pkg: null, gen: "gen:service", check: "gen:service:check" },
-  { id: "encore-client", pkg: null, gen: "gen:client", check: "gen:client:check" },
-  { id: "contract-client", pkg: null, gen: "gen:contract", check: "gen:contract:check" },
+  // The API pipeline (tools/scripts/gen.mjs): the Encore client, then the contract client, then hooks + the
+  // console's Refine map, in that order.
+  { id: "api", pkg: null, gen: "gen", check: "gen:check" },
   { id: "contract-parts", pkg: null, gen: "gen:contract-part", check: "gen:contract-part:check" },
-  { id: "hooks", pkg: null, gen: "gen:hooks", check: "gen:hooks:check" },
   { id: "api-inventory", pkg: null, gen: "api:inventory", check: ["api:inventory", "--check"] },
   { id: "api-catalogue", pkg: null, gen: "api:catalogue", check: "api:catalogue:check" },
   { id: "addon-facts", pkg: null, gen: "addons:facts", check: "addons:facts:check" },
@@ -69,6 +69,9 @@ export const STEPS = [
   },
   // The locale catalogues' Oversight coverage file; `check` also checks the merged catalogues themselves.
   { id: "locale-coverage", pkg: "@academorix/i18n", gen: "oversight:coverage", check: "check" },
+  // The product-boundaries map reads the tracked tree under services, packages, apps, workers, infra and tests
+  // (units, sizes, imports, tables), so it runs last, after every generator above has written (ACA-2838).
+  { id: "product-map", pkg: null, gen: "product:map", check: "product:map:check" },
 ];
 
 const PACKAGE_DIRS = {

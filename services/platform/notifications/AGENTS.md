@@ -27,6 +27,11 @@
   stays refused.
 - Email addresses are fetched per send from identity and not stored; SMS numbers from people
   (`contactPhones`), the same way.
+- The automatic reply (`inbound-auto-reply.ts`, ACA-2889 follow-up) is internal and messaging's to
+  decide: it sends the text catalogue's generic line (`inboundAutoReplyText`, never a child's name
+  or the academy's own copy) as a WhatsApp session text, only to a member's number that wrote to the
+  academy within the 24-hour window, never after a STOP, once per idempotency key. It answers a
+  status word; the number and the words are never logged or stored.
 - SMS goes only through `providers/` (the port). Never log a number, a body or a credential; a
   provider error is its code (`ProviderError.providerCode`). WhatsApp the same, through
   `providers/whatsapp.ts` only.

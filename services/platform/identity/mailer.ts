@@ -45,7 +45,8 @@ export type AuthEmailKind =
   | "password_changed"
   | "factor_added"
   | "factor_removed"
-  | "step_up_code";
+  | "step_up_code"
+  | "email_unlock";
 
 /** What each kind needs. `url` is always a credential or leads to one — never logged. */
 export type AuthEmail =
@@ -112,6 +113,19 @@ export type AuthEmail =
       expiresInMinutes: number;
       /** Dedupes provider retries of this one send (the code's issue time). */
       dedupe: string;
+    }
+  | {
+      /**
+       * The console was unlocked, or a step-up passed, with the emailed code while the account has
+       * a passkey or an authenticator app (ACA-2901 f4, email-unlock.ts). `url` is the signed,
+       * single-use "This wasn't me" link: never logged.
+       */
+      kind: "email_unlock";
+      to: string;
+      surface: "idle_lock" | "step_up";
+      at: Date;
+      url: string;
+      firstName?: string | null;
     }
   | {
       kind: "factor_added" | "factor_removed";
@@ -404,6 +418,15 @@ export function renderAuthEmail(
       return renderEmail("one-time-code", {
         code: input.code,
         expiresInMinutes: input.expiresInMinutes,
+        locale,
+      });
+    case "email_unlock":
+      return renderEmail("email-unlocked", {
+        firstName: input.firstName,
+        surface: input.surface,
+        at: formatAt(input.at, locale),
+        wasntMeUrl: input.url,
+        reviewUrl: consolePage("/me/security"),
         locale,
       });
     case "factor_added":

@@ -17,6 +17,7 @@ The Footbar integration: consent and PKCE connect with sealed tokens and single-
 - events: 1 file
 - listeners: 2 files
 - services: 3 files
+- functions: 1 file
 - drivers: 1 file
 - access: 1 file
 
@@ -35,6 +36,8 @@ The Footbar integration: consent and PKCE connect with sealed tokens and single-
 | `teamLoad` | query | `GET /wearables/teams/:teamId/load` | `member` |
 | `wearableSession` | query | `GET /wearables/sessions/:id` | `member` |
 | `wearableSessions` | query | `GET /wearables/sessions` | `member` |
+
+The table lists the endpoints declared in this module's per-action files. An endpoint declared by a hand-written file stays at the service root (Encore names a client type by the directory that declares it): see the service's `README.md`.
 
 ## Personal data (PII)
 

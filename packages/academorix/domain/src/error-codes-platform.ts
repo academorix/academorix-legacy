@@ -1,3 +1,11 @@
+/**
+ * @file error-codes-platform.ts
+ * @description Purpose: the stable error codes of the platform services and the shared guards.
+ * Boundary: data only; spread into ERROR_CODES (error-codes.ts); the console words each code in
+ * the i18n catalogues (`error.code.<code>`).
+ * Runtime: any (services, apps, tests).
+ * Governing contract: backlog K1 (stable error codes).
+ */
 /*
  * Stable error codes: platform services (services/platform/**) and the shared guards in services/lib
  * (backlog K1). Spread into ERROR_CODES (error-codes.ts). Codes are never renamed once a client
@@ -172,6 +180,30 @@ export const PLATFORM_ERROR_CODES = [
   "iam_verified_identity_required",
   "iam_you_can_only_give_access_you",
   "iam_you_cannot_give",
+  // naming the safeguarding lead (ACA-2881)
+  "iam_dsl_self_nomination",
+  "iam_dsl_round_trip",
+  "iam_dsl_nomination_pending",
+  "iam_dsl_already_lead",
+  "iam_dsl_nominee_not_staff",
+  "iam_dsl_nomination_not_found",
+  "iam_dsl_nomination_closed",
+  "iam_dsl_nomination_expired",
+  "iam_dsl_support_session",
+  // the 90-day owner confirmation (ACA-2885)
+  "iam_dsl_confirm_required",
+  "iam_dsl_confirmation_not_found",
+  "iam_dsl_confirmation_closed",
+  "iam_dsl_confirmer_not_allowed",
+  // the safeguarding lead drawer: in-date training only (ACA-2886)
+  "iam_dsl_training_required",
+  // owner rank and the self-made confirmer (ACA-2894); a restricted grant's end never moved later
+  "iam_owner_change_needs_owner",
+  "iam_dsl_confirmer_self_made",
+  "iam_grant_more_time_refused",
+  // Academorix Ops confirms a dsl change in a one-owner academy (ACA-2885 s2)
+  "iam_dsl_ops_confirm_not_single_owner",
+  "iam_dsl_ops_confirmer_in_grant",
   // identity
   "identity_academy_can_have_active_keys_revoke",
   "identity_academy_not_found",
@@ -287,10 +319,15 @@ export const PLATFORM_ERROR_CODES = [
   "identity_turnstile_unavailable",
   "identity_use_8_to_128_characters",
   "identity_user_not_found",
+  "identity_wasnt_me_link_expired",
+  "identity_wasnt_me_link_invalid",
+  "identity_wasnt_me_link_used",
   "identity_you_can_ask_for_one_copy",
   // notifications
   "notifications_add_title",
   "notifications_announcement_not_found",
+  // the automatic reply to a held inbound reply goes out on WhatsApp only (ACA-2889 follow-up)
+  "notifications_auto_reply_channel",
   "notifications_cannot_be_turned_off",
   "notifications_choose_provider_and_sender_first",
   "notifications_delivery_is_instant_or_digest",
@@ -983,6 +1020,16 @@ export const PLATFORM_ERROR_CODES = [
   "files_job_output_not_found",
   "files_local_video_staging_runs_on_developer_machine",
   "files_pendingbefore_must_be_date",
+  "files_recording_doesnt_match_declared",
+  "files_recording_is_too_large",
+  "files_recording_not_uploaded_yet",
+  // a session's recording filed as its match video (ACA-2831, session-video.ts)
+  "files_session_video_empty",
+  "files_session_video_files_count",
+  "files_session_video_not_joinable",
+  "files_session_video_source_missing",
+  "files_session_video_too_large",
+  "files_video_copy_needs_doha_store",
   "files_result_is_not_json",
   "files_result_too_large",
   "files_sizebytes_must_be_positive_whole_number",
@@ -997,6 +1044,9 @@ export const PLATFORM_ERROR_CODES = [
   // the Doha blur pass and per-attempt job outputs (ADR 0073 phase B, video-job-files.ts)
   "files_blurred_video_not_found",
   "files_job_attempt_required",
+  // a match's tracking file (ADR 0080, video-tracking.ts)
+  "files_not_a_tracking_file",
+  "files_tracking_file_not_found",
   "tenancy_choose_paid_plan_before_buying_video_packs",
   "tenancy_count_must_be_1_100",
   "tenancy_refid_is_required_1_64_letters_digits",

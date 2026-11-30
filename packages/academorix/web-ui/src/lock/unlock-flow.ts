@@ -16,9 +16,11 @@ import {
  *     "Passkey" way in the choice) starts a passkey prompt.
  *   - There is always another way. "Use another way" opens the choice, which names every way the
  *     account has: Passkey (when this page can run one), Authenticator app, Backup code (only with
- *     unused codes) and, always, Code by email. Whether the emailed code may confirm is the
- *     server's answer when it is asked for (services/platform/identity/step-up.ts): the page never
- *     decides it.
+ *     unused codes) and Code by email: always on the console, where the server answers when it is
+ *     asked for (services/platform/identity/step-up.ts); on Ops only when the server's factor
+ *     answer says it may confirm (`emailCode`, never for an operator: ACA-2901 f3). The page never
+ *     decides it from a role. When nothing but a passkey is left (an operator with no authenticator
+ *     and no backup codes), the choice says who can help instead of showing an empty list.
  *   - A passkey prompt runs under our own AbortController: choosing another way, submitting a
  *     code, our own timeout (a little after the server's) and leaving the screen all abort it.
  *   - A passkey prompt that ends without a passkey (cancelled, aborted, timed out) or fails is NOT
@@ -46,6 +48,11 @@ export interface UnlockFactors {
   backupCodes: boolean;
   /** This page can run a passkey ceremony (WebAuthn, a secure context). */
   passkeyUsable: boolean;
+  /**
+   * "Code by email" is listed. Absent or true: listed (the console lists it always). False: the
+   * server's factor answer says it can't confirm here (Ops for an operator, factors.ts).
+   */
+  emailCode?: boolean;
 }
 
 /** The server calls the flow makes (the app wires them to `@academorix/api`). */
@@ -119,8 +126,8 @@ export function unlockNoticeOf(e: unknown, path: "passkey" | "code" | "send"): U
 }
 
 /**
- * Every way this account may use here, in the order offered. The emailed code is always there:
- * the server answers whether it may confirm when it is asked for.
+ * Every way this account may use here, in the order offered. The emailed code is last, and there
+ * unless the server's answer said no (`emailCode: false`, Ops for an operator).
  */
 export function waysOf(f: UnlockFactors): UnlockMode[] {
   const ways: UnlockMode[] = [];
@@ -128,7 +135,7 @@ export function waysOf(f: UnlockFactors): UnlockMode[] {
   if (f.totp) ways.push("totp");
   // Backup codes prove an enrolled factor, never stand alone (ACA-2707, the server's rule).
   if (f.backupCodes && (f.totp || f.passkey)) ways.push("backup");
-  ways.push("email");
+  if (f.emailCode !== false) ways.push("email");
   return ways;
 }
 
@@ -137,25 +144,37 @@ export function otherWays(f: UnlockFactors, mode: UnlockMode): UnlockMode[] {
   return waysOf(f).filter((w) => w !== mode);
 }
 
+/**
+ * Whether there is a way other than the passkey (the authenticator, a backup code or the emailed
+ * code). Without one, the choice says who can help (the app's line) instead of an empty list.
+ */
+export function hasFallback(f: UnlockFactors): boolean {
+  return waysOf(f).some((way) => way !== "passkey");
+}
+
 /** The way the screen opens on (nothing starts: a passkey waits for the press). */
 export function firstMode(f: UnlockFactors): UnlockMode {
   if (f.passkey && f.passkeyUsable) return "passkey";
   if (f.totp) return "totp";
-  return "email";
+  if (f.emailCode !== false) return "email";
+  if (f.backupCodes) return "backup";
+  // No way at all on this page: the screen opens on the choice, which says who can help.
+  return "passkey";
 }
 
 /**
  * Whether the screen opens on the choice: the account's passkey can't run on this page and there
- * is no authenticator app, so the person sees why and picks another way.
+ * is no authenticator app, so the person sees why and picks another way; or there is no way at all
+ * here, so the choice says who can help.
  */
 export function opensOnChoice(f: UnlockFactors): boolean {
-  return f.passkey && !f.passkeyUsable && !f.totp;
+  return (f.passkey && !f.passkeyUsable && !f.totp) || waysOf(f).length === 0;
 }
 
 export interface UnlockFlow {
   state(): UnlockState;
   subscribe(listener: () => void): () => void;
-  /** Every way offered (always ends with the emailed code). */
+  /** Every way offered (ends with the emailed code unless the server said no). */
   ways(): readonly UnlockMode[];
   /** The primary press in passkey mode: start one prompt. */
   unlock(): void;
@@ -224,7 +243,8 @@ export function createUnlockFlow(opts: {
   };
 
   const startPasskey = () => {
-    if (disposed || s.done || s.mode !== "passkey" || s.busy) return;
+    // A passkey this page can't run (or none at all) never starts a prompt.
+    if (disposed || s.done || s.mode !== "passkey" || s.busy || !ways.includes("passkey")) return;
     const controller = new AbortController();
     const mine = {
       controller,

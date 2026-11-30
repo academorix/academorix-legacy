@@ -46,8 +46,17 @@ import { hasPdfMagic, needsPdfMagic, NOT_A_PDF_CODE, NOT_A_PDF_MESSAGE } from ".
 import { SITE_DOWNLOAD_MIME, SITE_DOWNLOAD_PURPOSE } from "./site-download-purpose";
 import { SITE_IMAGE_PURPOSE } from "./site-image-purpose";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
+import { VENUE_RECORDING_PURPOSE } from "./venue-recording-purpose";
 import { REMOVING_STATUS, withStorageRetry } from "./storage-retry";
 import { CLIP_OUTPUT_FILE, readJobOutput } from "./video-job-files";
+import {
+  isParquet,
+  TRACKING_MAX_BYTES,
+  TRACKING_MIME,
+  TRACKING_OUTPUT_NAME,
+  trackingOwnerOk,
+  VIDEO_TRACKING_PURPOSE,
+} from "./video-tracking-rules";
 import {
   FAKE_PART_BYTES,
   MATCH_VIDEO_PURPOSE,
@@ -177,6 +186,16 @@ const PURPOSES = [
   // through the owner service's `ownedFileUrl` after its own check (safety: the child's guardians
   // and staff who see the consent report; people: trial staff and the trialist's guardian).
   "consent_paper_form",
+  // video-analysis (ADR 0080): a match's tracking file (every track's position per analysed frame,
+  // Parquet), copied from the analysis job's outputs and owned by the match. Sealed: never signed
+  // by `downloadUrl` or `ownedFileUrl`; only the Doha CPU job reads it (`videoJobTrackingInputUrl`).
+  // Strict removal; removed with the raw video (30 days), the match and the academy, and replaced
+  // by its rewrite without a withdrawn athlete's tracks.
+  VIDEO_TRACKING_PURPOSE,
+  // facilities (ACA-2832): a venue recorder's recording of a session, uploaded by the box itself in
+  // parts like a match video and owned by the recording (`vcr_`). Sealed like a match video: never
+  // signed by `downloadUrl` or `ownedFileUrl`, its uploader included; purged after 30 days.
+  VENUE_RECORDING_PURPOSE,
 ] as const;
 
 /**
@@ -787,6 +806,10 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     MEDIADAY_PURPOSES.has(f.purpose) ||
     // A skills challenge clip is sealed the same way (only the worker reads it).
     f.purpose === SKILL_CLIP_PURPOSE ||
+    // A match's tracking file (ADR 0080): only the Doha CPU job reads it, through its own link.
+    f.purpose === VIDEO_TRACKING_PURPOSE ||
+    // A venue recorder's recording (ACA-2832) answers nobody, like a match's raw video.
+    f.purpose === VENUE_RECORDING_PURPOSE ||
     // A media item taken down (ACA-893: staff with media.manage, or a consent withdrawal) is
     // signed for nobody, its uploader included, from the moment it is hidden.
     f.hiddenAt != null;
@@ -901,6 +924,9 @@ const STRICT_REMOVAL_PURPOSES: ReadonlySet<string> = new Set([
   // A scan of a signed paper consent form shows a child's name and a guardian's signature
   // (ACA-2584): a failed delete keeps the row for the owner's retry.
   "consent_paper_form",
+  // A match's tracking file holds children's positions: a rewrite after a consent withdrawal must
+  // leave no old copy, so its removal is retried until the object is gone (ADR 0080).
+  VIDEO_TRACKING_PURPOSE,
 ]);
 
 /**
@@ -940,7 +966,11 @@ export function fileObjectKeys(
 ): CleanupKey[] {
   const keys: CleanupKey[] = [];
   const care = (objectKey: string) => keys.push({ bucket: "care-files", objectKey });
-  if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
+  if (
+    f.purpose === MATCH_VIDEO_PURPOSE ||
+    f.purpose === SKILL_CLIP_PURPOSE ||
+    f.purpose === VENUE_RECORDING_PURPOSE
+  )
     for (const k of videoPartKeys(f.objectKey, f.sizeBytes, FAKE_PART_BYTES)) care(k);
   else care(f.objectKey);
   const variants = f.variants.filter(isVariant);
@@ -1106,7 +1136,11 @@ export const removeOwnedFiles = api(
         // A video's copy in the real bucket goes with that bucket's own part layout (K10); its parts
         // in care-files (the local fake) are among `fileObjectKeys`. A real bucket error throws:
         // the rows stay `removing` for the owner's retry.
-        if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
+        if (
+          f.purpose === MATCH_VIDEO_PURPOSE ||
+          f.purpose === SKILL_CLIP_PURPOSE ||
+          f.purpose === VENUE_RECORDING_PURPOSE
+        )
           await removeFromVideoBucket(f.objectKey, f.sizeBytes);
         if (STRICT_REMOVAL_PURPOSES.has(f.purpose)) await removeStrictFile(f);
         else {
@@ -1223,6 +1257,8 @@ const GENERATED: Record<string, readonly string[]> = {
   // Media day (services/coaching/mediaday): the portrait a job made, owned by the athlete;
   // removed with the athlete's consent withdrawal. Image types as `checkPortraitResult` accepts.
   portrait_result: ["image/png", "image/jpeg", "image/webp"],
+  // A match's tracking file (ADR 0080), copied from the analysis job's outputs by video-analysis.
+  [VIDEO_TRACKING_PURPOSE]: [TRACKING_MIME],
 };
 const GENERATED_MAX_BYTES = 10 * 1024 * 1024;
 /** An export is a day's temporary file, not kept storage: a larger cap and no plan allowance. */
@@ -1282,7 +1318,9 @@ async function storeGeneratedBytes(
     ? EXPORT_MAX_BYTES
     : HIGHLIGHT_PURPOSES.has(req.purpose)
       ? HIGHLIGHT_MAX_BYTES
-      : GENERATED_MAX_BYTES;
+      : req.purpose === VIDEO_TRACKING_PURPOSE
+        ? TRACKING_MAX_BYTES
+        : GENERATED_MAX_BYTES;
   if (bytes.length === 0 || bytes.length > max)
     throw coded.invalidArgument(
       "files_generated_file_is_empty_or_too",
@@ -1337,10 +1375,12 @@ async function storeGeneratedBytes(
 }
 
 /**
- * Copy one clip a Doha CPU job wrote into its file slot, as the person who started the job
+ * Copy one file a Doha CPU job wrote into its file slot, as the person who started the job
  * (video-analysis' server-built caller; the tenant comes from the caller, never the request): a
- * blurred MP4 named by its clip or reel id, at most a reel's size, stored like a generated file
- * (scan queue, plan storage room, `file-uploaded`). The job's copy goes when the job settles.
+ * blurred MP4 named by its clip or reel id, at most a reel's size, or a match's tracking file
+ * (`tracking.parquet`, ADR 0080: a Parquet file, owned by a match, at most 128 MB), stored like a
+ * generated file (scan queue, plan storage room, `file-uploaded`). The job's copy goes when the job
+ * settles.
  */
 export const storeVideoJobOutput = api(
   {
@@ -1361,15 +1401,19 @@ export const storeVideoJobOutput = api(
   }): Promise<{ file: StoredFileWire }> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!HIGHLIGHT_PURPOSES.has(req.purpose) || !CLIP_OUTPUT_FILE.test(req.name))
-        throw coded.invalidArgument("files_unknown_output_name", "unknown output name");
-      assertGeneratedKind(req.purpose, "video/mp4");
+      const tracking = req.purpose === VIDEO_TRACKING_PURPOSE;
+      const known = tracking
+        ? req.name === TRACKING_OUTPUT_NAME && trackingOwnerOk(req.ownerId)
+        : HIGHLIGHT_PURPOSES.has(req.purpose) && CLIP_OUTPUT_FILE.test(req.name);
+      if (!known) throw coded.invalidArgument("files_unknown_output_name", "unknown output name");
+      const mime = tracking ? TRACKING_MIME : "video/mp4";
+      assertGeneratedKind(req.purpose, mime);
       const bytes = await readJobOutput(
         a.tenantID,
         req.jobId,
         req.attempt,
         req.name,
-        HIGHLIGHT_MAX_BYTES,
+        tracking ? TRACKING_MAX_BYTES : HIGHLIGHT_MAX_BYTES,
         () =>
           coded.invalidArgument(
             "files_generated_file_is_empty_or_too",
@@ -1377,9 +1421,12 @@ export const storeVideoJobOutput = api(
           ),
       );
       if (!bytes) throw coded.notFound("files_job_output_not_found", "the job left no such file");
+      // A tracking file is Parquet or nothing (the worker writes no other format).
+      if (tracking && !isParquet(bytes))
+        throw coded.invalidArgument("files_not_a_tracking_file", "not a tracking file");
       return storeGeneratedBytes(
         a,
-        { purpose: req.purpose, ownerId: req.ownerId, name: req.fileName, mime: "video/mp4" },
+        { purpose: req.purpose, ownerId: req.ownerId, name: req.fileName, mime },
         bytes,
       );
     }),
@@ -1418,6 +1465,9 @@ export const ownedFileUrl = api(
       fromPublicId("file", req.fileId);
       if (req.variant != null && !isVariant(req.variant))
         throw coded.invalidArgument("files_unknown_variant", "unknown variant");
+      // A tracking file (ADR 0080) is read by the Doha CPU job only, never through a signed link.
+      if (req.purpose === VIDEO_TRACKING_PURPOSE || req.purpose === VENUE_RECORDING_PURPOSE)
+        throw coded.notFound("files_file_not_found", "file not found");
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, {
           id: req.fileId as never,

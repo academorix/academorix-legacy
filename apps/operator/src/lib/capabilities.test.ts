@@ -22,6 +22,7 @@ const SUPPORT: OpsAction[] = [
   "reinstate",
   "erasure",
   "note",
+  "safeguardingLead",
 ];
 
 test("support alone is no longer offered flags, the banner or billing", () => {

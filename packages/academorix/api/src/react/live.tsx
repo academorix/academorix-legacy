@@ -93,7 +93,7 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   theme: [["theming"], ["tenant"], ["config", "member"]],
   region: [["regions"], ["tenancy"], ["data"], ["commerce"]],
   // Finance › Invoices is a Refine list (`["data", …, "invoices", "list"]`), so it needs "data" too.
-  invoice: [["admin", "invoices"], ["admin", "overview"], ["commerce", "admin"], ["data"]],
+  invoice: [["admin", "invoices"], ["admin", "overview"], ["commerce"], ["data"]],
   // The live Venue page and wall screen show "13 of 14 in": a register or check-in change refreshes them.
   attendance: [
     ["registers"],
@@ -116,7 +116,12 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   day_pass: [["frontDesk"]],
   approval: [["frontDesk"]],
   // A venue's shape published or restored (`venue`): the model and the live state redraw.
-  venue: [["facilities", "venues"]],
+  // The model and the versions are generated reads, keyed under their own names (facilities.tsx).
+  venue: [
+    ["facilities", "venues"],
+    ["facilities", "venueModel"],
+    ["facilities", "venueVersions"],
+  ],
   facility: [["facilities"]],
   facility_block: [["facilities"]],
   facility_booking: [["facilities"]],

@@ -346,7 +346,6 @@ Google verification before going beyond 100 test users).
 | `CloudflareStream` | Cloudflare dashboard → Stream (API token with Stream: Edit, a signing key, the customer code); built by `tools/scripts/secrets/cloudflare-stream-setup.sh` | none; clips upload straight to Cloudflare and playback is signed by the backend | community video (spec 055, ADR 0034). Empty or `off` = video off. Must exist in every environment before the community code deploys. Owner checklist, sync commands and the real-account smoke test: `docs/runbooks/cloudflare-stream-setup.md` |
 | Buffer API key (per academy, **not** an Encore secret) | the academy's own Buffer account → publish.buffer.com/settings/api → API key | none; `POST https://api.buffer.com` (GraphQL) | community sharing to social channels (spec 055 CD-22). Each academy's owner or admin pastes its own key in Console → Settings → Privacy → Community (`community.externalPublishing.buffer.token`, write-only settings secret sealed under the academy data key; never returned, logged or audited). Off unless `community.externalPublishing` is on. Text only. Local development and tests use the fake publisher and never reach Buffer |
 | `UaePassClientId` / `UaePassClientSecret` | UAE PASS onboarding team — staging pair after the SPA (16.1), production pair after the Go-Live form (16.8) | redirect `{API}/auth/oauth2/callback/uaepass` | staging pair in `--env staging` only, production pair in `--type production` only; either unset = provider off. Checklist: `docs/integrations/uae-pass-onboarding.md` §5 |
-| `IntercomIdentitySecret` | Intercom → Settings → Security → Messenger → Identity verification secret | — | signs `intercom_user_jwt`. **`IntercomToken` is a duplicate set on 2026-10-13 — delete it** after confirming nothing reads it (`git grep IntercomToken` → none) |
 | `AnthropicApiKey` | the Anthropic console, one key per environment — see [Academorix AI providers](#academorix-ai-providers--anthropicapikey-bedrockapikey) | — | Academorix AI on the Claude API (launch provider); empty = provider off. Setting the key turns nothing on: the platform switch `ai.engine` is on by default in staging and off in production (until the AI addendum is signed); an operator turns it on in production in the operator app → Flags → `ai.engine` (global override, reason required, audited) |
 | `BedrockApiKey` | a Bedrock long-term API key, eu-north-1 — see [Academorix AI providers](#academorix-ai-providers--anthropicapikey-bedrockapikey) | — | Academorix AI on Amazon Bedrock (Z.ai GLM-5 only); empty = provider off; also gated by `ai.engine` and `ai.provider.bedrock` |
 | `ExpoAccessToken` | expo.dev → Account → Access tokens (robot user preferred) | — | server-side push via Expo |
@@ -451,8 +450,17 @@ CI or under a test runner. In a deployed environment, a Platform Operator can al
 
 ## Gaps to close
 
-Open work: `REMAINING-TASKS.md` rows 18.15 (missing staging / prod values, duplicate `IntercomToken`, expiry reminders,
-verify bulk-set values), 18.3 (provider ids and secrets) and 0.3 (deploy).
+Open work: `REMAINING-TASKS.md` rows 18.15 (missing staging / prod values, expiry reminders, verify bulk-set
+values), 18.3 (provider ids and secrets) and 0.3 (deploy), and the owner step below.
+
+### Owner step: delete the declined support chat's secret values (ACA-2884)
+
+The owner declined Intercom on 23 Nov 2026 and support runs on Zoho Desk. No code declares or reads these two
+secrets any more (ACA-2884 removed the declaration, the manifest entry and the sentinel name), so only their stored
+values are left. Delete each value in every environment that has one, in Encore Cloud and in Infisical
+(`/services/backend`): `IntercomIdentitySecret` (dev, staging, production) and `IntercomToken` (the duplicate set on
+2026-10-13). Nothing reads either name, so the deletion changes no behaviour. This section is removed once the owner
+has run it.
 
 ## Automated checks (row 15.39)
 

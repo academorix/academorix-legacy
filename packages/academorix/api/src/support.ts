@@ -10,12 +10,16 @@
  *     request is recorded, payments / payouts / bank details and credentials are refused, and the
  *     apps show a non-dismissible banner from `supportSession().actingFor`.
  *   - Help: articles per route, the Help Centre, contact-support tickets, and the support chat
- *     (the provider from `support.chat.provider`; Intercom's identity carries allow-listed
- *     attributes only).
+ *     provider (`support.chat.provider`: none, the only choice, so the apps load no chat).
  *
  * Tenant, operator and grant never come from the client: the server reads them from the session.
  */
 import type { AcademyPlanId, CatalogueCurrency, DataRegionId, Iso } from "@academorix/domain";
+
+import type {
+  OperatorSafeguardingLeadConfirmations,
+  SafeguardingLeadConfirmation,
+} from "./safeguarding-lead";
 
 export type SupportGrantScope = "account" | "academy";
 export type SupportGrantStatus = "active" | "revoked" | "expired";
@@ -1339,33 +1343,13 @@ export interface OperatorTrailEntry {
   origin?: OperatorActionOrigin | null;
 }
 
-/** The only attributes Intercom ever receives (criterion 6.9). */
-export const INTERCOM_ATTRIBUTE_KEYS = [
-  "user_id",
-  "role",
-  "academy_id",
-  "academy_name",
-  "plan",
-  "locale",
-] as const;
-export type IntercomAttributeKey = (typeof INTERCOM_ATTRIBUTE_KEYS)[number];
-
-export interface IntercomIdentity {
-  enabled: boolean;
-  reason: string | null;
-  appId: string | null;
-  intercomUserJwt: string | null;
-  attributes: Record<IntercomAttributeKey, string | null> | null;
-  region: "us" | "eu" | "au";
-}
-
-/** Which support chat the platform runs (`support.chat.provider`; "none" until an operator picks one). */
-export type SupportChatProvider = "none" | "intercom";
-
 /**
- * `GET /support/chat/identity`: the provider only. For "intercom" the apps go on to
- * `GET /support/intercom/identity`, which decides whether the Messenger may load.
+ * Which support chat the platform runs (`support.chat.provider`): "none", the only choice. Support
+ * is in the app (help articles, the Help Centre, contact-support tickets) and runs on Zoho Desk.
  */
+export type SupportChatProvider = "none";
+
+/** `GET /support/chat/identity`: the provider only, and no identity. */
 export interface SupportChatIdentity {
   provider: SupportChatProvider;
 }
@@ -1714,6 +1698,23 @@ export interface SupportApi {
     status: OpsProposalStatus;
     note?: string;
   }): Promise<OpsProposal>;
+  /**
+   * `GET /support/operator/tenants/:id/safeguarding-lead/confirmations` (ACA-2885 s2) — the
+   * academy's open safeguarding-lead confirmation requests. Roster `support`.
+   */
+  operatorSafeguardingLeadConfirmations(id: string): Promise<OperatorSafeguardingLeadConfirmations>;
+  /**
+   * `POST /support/operator/safeguarding-lead/confirmations/:confirmationId/confirm` (ACA-2885 s2) —
+   * Academorix Ops confirms a waiting safeguarding-lead change in an academy with exactly one owner.
+   * Roster `support`, a fresh second factor and a reason (10–500), audited with the operator's id.
+   * Refused with two or more owners (`iam_dsl_ops_confirm_not_single_owner`) and for an operator in
+   * the grant or an owner (`iam_dsl_ops_confirmer_in_grant`).
+   */
+  confirmOperatorSafeguardingLead(input: {
+    idempotencyKey: string;
+    confirmationId: string;
+    reason: string;
+  }): Promise<{ tenantId: string; confirmation: SafeguardingLeadConfirmation }>;
   /** `GET /support/operator/starter-policies` — every operator reads; the roster's `platform_config` writes. */
   operatorStarterPolicies(): Promise<OperatorStarterPolicies>;
   /**
@@ -1897,7 +1898,6 @@ export interface SupportApi {
   apiKeyRequests(q: { keyId: string; cursor?: string; limit?: number }): Promise<ApiKeyRequests>;
   /** `GET /support/routing` (ACA-949): premium support routing for the caller's academy. */
   supportRouting(): Promise<SupportRouting>;
-  intercomIdentity(q?: { locale?: string }): Promise<IntercomIdentity>;
-  /** `GET /support/chat/identity` — the chat provider (none / intercom). */
+  /** `GET /support/chat/identity` — the chat provider (none). */
   supportChatIdentity(): Promise<SupportChatIdentity>;
 }

@@ -1,7 +1,7 @@
 /**
  * Support access + help (spec 046) — services/platform/support. Grants (create, list, revoke, activity),
  * the session marker for the Impersonation Banner, the Operator Console (academies, open grants,
- * enter / exit), route help, contact-support tickets and the Intercom identity for staff.
+ * enter / exit), route help, contact-support tickets and the support chat provider.
  */
 import type { AcademorixClient } from "../client";
 import type { HttpRoute } from "./routes";
@@ -525,6 +525,22 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  operatorSafeguardingLeadConfirmations: {
+    service: "support",
+    endpoint: "GET /support/operator/tenants/:id/safeguarding-lead/confirmations",
+    impl: (c) => (id) => wire(c.enc.support.operatorSafeguardingLeadConfirmations(id)),
+  },
+  confirmOperatorSafeguardingLead: {
+    service: "support",
+    endpoint: "POST /support/operator/safeguarding-lead/confirmations/:confirmationId/confirm",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.operatorConfirmSafeguardingLead(i.confirmationId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
   operatorStarterPolicies: {
     service: "support",
     endpoint: "GET /support/operator/starter-policies",
@@ -899,12 +915,6 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     service: "support",
     endpoint: "GET /support/routing",
     impl: (c) => () => wire(c.enc.support.supportRouting()),
-  },
-  intercomIdentity: {
-    service: "support",
-    endpoint: "GET /support/intercom/identity",
-    impl: (c) => (q) =>
-      wire(c.enc.support.intercomIdentity(q?.locale !== undefined ? { locale: q.locale } : {})),
   },
   supportChatIdentity: {
     service: "support",

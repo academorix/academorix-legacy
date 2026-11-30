@@ -21,6 +21,12 @@ export interface MySecurity {
   accepted: ("totp" | "passkey")[];
   /** The account has a password. Two-step asks for it, so without one: add a passkey or set a password first (an operator-roster account is the exception, N8). */
   hasPassword: boolean;
+  /**
+   * The emailed code may confirm a step-up for this caller now (ACA-2901 f3): never for an
+   * operator. Ops lists "Code by email" only when this is true; the console always lists it.
+   * Absent (an older server) reads as no.
+   */
+  emailCode?: boolean;
 }
 
 /** One of the member's own sign-ins (BL 12.10). */

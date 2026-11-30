@@ -24,6 +24,8 @@ import { AthleteConsentRow, type AthleteConsentEntity } from "./entities";
  * latest decision safety had on record and when it read the answer, never the newer `decidedAt`. A
  * guardian's own "no" (t1) stands over a later desk yes (t2) (CTO rule R1), so the standing
  * decision's time can be older than what the mirror already saw; ordering by it would drop the no.
+ * An announcement with the key the row already holds never turns a lapsed row back on (ACA-2630):
+ * only a later read or a later decision can (`announcementReplaces`).
  * Only safety's resolved answers are written here (the guardian's write through people, the legacy
  * hand-over, the events): people never mirrors a raw yes of its own (D2).
  */
@@ -96,9 +98,71 @@ export function mirrorGranted(
   return until === null || now.getTime() < until.getTime();
 }
 
+/** The parts of a mirror row the write rule reads, as stored. */
+export interface StoredMirrorRow {
+  granted: boolean;
+  inForceUntil: Date | null;
+  basis: string;
+  decidedAt: Date;
+  decisionsThrough: Date | null;
+  resolvedAt: Date | null;
+  unattributed: boolean;
+  pendingPaper: boolean;
+}
+
+/** -1, 0 or 1: how the (`decisionsThrough`, `resolvedAt`) key of `d` orders against the row's. */
+function keyOrder(
+  stored: StoredMirrorRow,
+  d: Pick<MirroredDecision, "decisionsThrough" | "resolvedAt">,
+): number {
+  const through = (stored.decisionsThrough ?? stored.decidedAt).getTime();
+  const read = (stored.resolvedAt ?? stored.decidedAt).getTime();
+  const dThrough = Date.parse(d.decisionsThrough);
+  if (dThrough !== through) return dThrough < through ? -1 : 1;
+  const dRead = Date.parse(d.resolvedAt);
+  return dRead === read ? 0 : dRead < read ? -1 : 1;
+}
+
 /**
- * Upsert one kind's current answer as safety resolved it; an announcement with smaller
- * (`decisionsThrough`, `resolvedAt`) never overwrites a greater one, and an identical answer writes
+ * Does this announcement replace the stored mirror row (pure)? `mirrorDecision`'s upsert is the
+ * same rule in SQL (atomic there, against concurrent deliveries); this is what the pure tests pin.
+ *
+ * - No row yet: it is written.
+ * - A smaller (`decisionsThrough`, `resolvedAt`) never overwrites a greater one (D1, D4).
+ * - The same key never turns a no into a yes (ACA-2630, R4 grace end). An announcement with the
+ *   key the row already holds is the same read of the Consent Centre: a redelivery, or the
+ *   hand-over's own `consent-changed` twin of the answer it mirrored directly. Once the facts sweep
+ *   lapsed that row at its grace end (`athlete_consents_lapse` keeps the key), the twin delivered
+ *   after it must not turn it back on with the grace end it carries: that end is judged on this
+ *   process's clock, the lapse on the database's, and the stricter answer wins. Only a later read
+ *   (a re-announcement) or a later decision (the guardian's confirmation) can.
+ * - An identical answer writes nothing (no snapshot republish for a redelivery or a re-run).
+ */
+export function announcementReplaces(
+  stored: StoredMirrorRow | null,
+  d: MirroredDecision,
+  now: Date = new Date(),
+): boolean {
+  if (stored === null) return true;
+  const order = keyOrder(stored, d);
+  if (order < 0) return false;
+  const next = storedAnswer(d, now);
+  if (order === 0 && next.granted && !stored.granted) return false;
+  const until = next.inForceUntil === null ? null : Date.parse(next.inForceUntil);
+  const same =
+    stored.granted === next.granted &&
+    (stored.inForceUntil?.getTime() ?? null) === until &&
+    stored.basis === d.basis &&
+    stored.decidedAt.getTime() === Date.parse(d.decidedAt) &&
+    stored.unattributed === d.unattributed &&
+    stored.pendingPaper === d.pendingPaper;
+  return !same;
+}
+
+/**
+ * Upsert one kind's current answer as safety resolved it, by `announcementReplaces`: an
+ * announcement with smaller (`decisionsThrough`, `resolvedAt`) never overwrites a greater one, the
+ * same key never turns a lapsed no back into a yes (ACA-2630), and an identical answer writes
  * nothing (no snapshot republish for a redelivery or a hand-over re-run). True when it wrote.
  */
 export async function mirrorDecision(
@@ -130,6 +194,10 @@ export async function mirrorDecision(
      WHERE (COALESCE(athlete_consents.decisions_through, athlete_consents.decided_at),
             COALESCE(athlete_consents.resolved_at, athlete_consents.decided_at))
            <= (EXCLUDED.decisions_through, EXCLUDED.resolved_at)
+       AND NOT (EXCLUDED.granted AND NOT athlete_consents.granted
+                AND (COALESCE(athlete_consents.decisions_through, athlete_consents.decided_at),
+                     COALESCE(athlete_consents.resolved_at, athlete_consents.decided_at))
+                    = (EXCLUDED.decisions_through, EXCLUDED.resolved_at))
        AND (athlete_consents.granted, athlete_consents.in_force_until, athlete_consents.basis,
             athlete_consents.decided_at, athlete_consents.unattributed,
             athlete_consents.pending_paper)

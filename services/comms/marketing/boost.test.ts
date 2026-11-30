@@ -3,7 +3,13 @@ import { emptyAudience, META_AGE_MIN, type MarketingContent } from "@academorix/
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, marketing, people } from "~encore/clients";
 
-import { buildTestWorld, letters, type TestWorld } from "../../academy/people/testing";
+import {
+  buildTestWorld,
+  letters,
+  recipientMarketingConsent,
+  untilSafetyKnowsGuardian,
+  type TestWorld,
+} from "../../academy/people/testing";
 import { getOrm as tenancyOrm } from "../../platform/tenancy/orm";
 import { gateTestOperator, idem, outcomeOf } from "../../lib/testing";
 import { onBoostAthleteUpdated, onBoostConsentChanged } from "./boost-consent";
@@ -179,7 +185,6 @@ beforeAll(async () => {
           email: `mona.${letters()}@example.com`,
           phone: "+971 50 111 2222",
           relationship: "mother",
-          consents: { photo: true, medical: true },
           communication: { channels: ["email"], language: "en" },
         },
       ],
@@ -191,19 +196,17 @@ beforeAll(async () => {
   );
   guardian = kid.guardians[0]?.userId ?? "";
   await A.claim(guardian);
-  const s = await marketing.marketingSettings({ authData: A.owner });
-  await marketing.recordMarketingConsent(
-    {
-      idempotencyKey: idem(),
-      userId: guardian,
-      channels: ["email"],
-      value: "opt_in",
-      source: "console_staff",
-      textVersion: s.consentTextVersion,
-      evidence: "Paper form",
-    },
-    { authData: A.owner },
+  // Photo and emergency treatment are the guardian's own answer in the app (staff can never record
+  // a guardian's consent, ACA-2584): the Consent Centre must know her as the child's guardian first.
+  const asMona = A.guardianAuth(guardian, "Mona Nasser");
+  await untilSafetyKnowsGuardian(kid.athlete.id, asMona);
+  await people.setConsents(
+    { idempotencyKey: idem(), athleteId: kid.athlete.id, consents: { photo: true, medical: true } },
+    { authData: asMona },
   );
+  // Her email opt-in is her own answer too: staff can never record a marketing opt-in (ACA-2584,
+  // marketing_staff_cannot_record_opt_in). She ticks it herself against the current consent text.
+  await recipientMarketingConsent(A, guardian, ["email"]);
 });
 
 afterAll(() => setMetaAdsFetchForTests(null));
@@ -228,7 +231,7 @@ describe("switches", () => {
     expect(own).toMatchObject({ state: "draft", onMeta: false, meta: null });
     await setFlag(A.tenantId, "marketing.metaAds", true);
     expect(await outcomeOf(marketing.createBoost(input(), { authData: A.coach }))).toBe(
-      "permission_denied",
+      "missing_permission",
     );
   });
 });
@@ -315,7 +318,7 @@ describe("approval: two people, once", () => {
           { authData: A.coach },
         ),
       ),
-    ).toBe("permission_denied");
+    ).toBe("missing_permission");
   });
 
   it("launches on Meta for adults in the circle only, with no member data, and schedules the campaign", async () => {
@@ -632,6 +635,9 @@ describe("an ad account in use", () => {
 describe("failures", () => {
   it("a Meta refusal leaves the boost failed and deletes what was made", async () => {
     const w = await waiting();
+    const adSetsBefore = madeOnMeta("adset").length;
+    const callsBefore = fake.calls.length;
+    // The ad step (the last one) is refused: the campaign, ad set and creative were made by then.
     fake.failNext("/ads", { code: 100, message: "Invalid parameter" });
     const r = await marketing.approveBoost(
       { idempotencyKey: idem(), boostId: w.id, version: w.version },
@@ -639,8 +645,19 @@ describe("failures", () => {
     );
     expect(r.state).toBe("failed");
     expect(r.failureReason).toMatch(/Meta refused/);
-    expect(madeOnMeta("campaign").at(-1)?.deleted).toBe(true);
-    expect(madeOnMeta("adset").at(-1)?.deleted).toBe(true);
+    expect(madeOnMeta("adset")).toHaveLength(adSetsBefore + 1);
+    const campaign = madeOnMeta("campaign").at(-1);
+    const adset = madeOnMeta("adset").at(-1);
+    const creative = madeOnMeta("adcreative").at(-1);
+    expect(campaign?.deleted).toBe(true);
+    expect(adset?.deleted).toBe(true);
+    expect(creative?.deleted).toBe(true);
+    // Newest first: the creative, then the ad set, then the campaign.
+    const deletes = fake.calls
+      .slice(callsBefore)
+      .filter((c) => c.method === "DELETE")
+      .map((c) => c.path);
+    expect(deletes).toEqual([`/${creative?.id}`, `/${adset?.id}`, `/${campaign?.id}`]);
   });
 
   it("a launch stopped while it runs leaves the advert paused and schedules no message", async () => {
@@ -917,7 +934,25 @@ describe("the advert's picture and photo consent (b1)", () => {
   });
 
   it("an untagged picture of athletes never goes in an advert", async () => {
-    const key = await addPicture(A, "athletes", []);
+    // The table can't hold an upload of athletes with no tag (site_images_check: people =
+    // 'athletes' exactly when athletes are tagged). The untagged case is a picture uploaded as
+    // nobody that the website's draft uses as a picture of athletes, tagging no one: the strictest
+    // declaration of all its uses (athletes, none tagged) is what Boost checks.
+    const key = await addPicture(A, "none", []);
+    await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO site_documents (tenant_id, draft, version, updated_by, updated_at)
+         VALUES (?::uuid, ?::jsonb, 1, ?::uuid, now())
+         ON CONFLICT (tenant_id) DO UPDATE SET draft = EXCLUDED.draft`,
+        [
+          tid(em),
+          JSON.stringify({
+            blocks: [{ type: "image", image: { key, people: "athletes", athletes: [] } }],
+          }),
+          fromPublicId("user", A.owner.userID),
+        ],
+      ),
+    );
     const d = await marketing.createBoost(input(withPicture(key)), { authData: A.owner });
     expect(
       await outcomeOf(
@@ -946,7 +981,7 @@ describe("the advert's picture and photo consent (b1)", () => {
     );
     await setFlag(A.tenantId, "marketing.boost", true);
     expect(await outcomeOf(marketing.boostPictures({ authData: A.coach }))).toBe(
-      "permission_denied",
+      "missing_permission",
     );
   });
 

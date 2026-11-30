@@ -15,6 +15,7 @@ import { CERTIFICATE_DIR } from "./erasure-certificate";
 import { brandAssetsOps } from "./object-cleanup";
 import { getOrm } from "./orm";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
+import { VENUE_RECORDING_PURPOSE } from "./venue-recording-purpose";
 import { REMOVING_STATUS, withStorageRetry } from "./storage-retry";
 import { careFilesOps, removePrefix, type PrefixBucket } from "./video-job-files";
 import {
@@ -146,7 +147,11 @@ async function removeObjects(tenantId: string): Promise<number> {
     const key = row.object_key;
     // A match video (video analysis) is stored in parts (the prefix pass below removes any part
     // left behind and the final listing proves it), each storage with its own part layout (K10).
-    if (row.purpose === MATCH_VIDEO_PURPOSE || row.purpose === SKILL_CLIP_PURPOSE) {
+    if (
+      row.purpose === MATCH_VIDEO_PURPOSE ||
+      row.purpose === SKILL_CLIP_PURPOSE ||
+      row.purpose === VENUE_RECORDING_PURPOSE
+    ) {
       const size = Number(row.size_bytes);
       await withStorageRetry(async () => {
         const s = (storage ??= await videoDeletionStorage());

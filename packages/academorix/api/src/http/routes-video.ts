@@ -9,11 +9,21 @@ import type {
   VideoEventView,
   VideoIdentities,
   VideoIdentityView,
+  VideoAthleteAnalyticsView,
+  VideoLibraryView,
+  VideoMatchAnalyticsView,
+  VideoMatchDataView,
+  VideoRecomputeView,
+  VideoSearchView,
+  VideoTeamAnalyticsView,
   VideoMatchView,
   VideoMoment,
   VideoMomentBoard,
   VideoOperatorRuns,
+  VideoPlaylistView,
   VideoSummary,
+  VideoTagMarkView,
+  VideoTagView,
   VideoUploadStart,
 } from "../video";
 import type { ActivityJob } from "../assistant";
@@ -138,6 +148,9 @@ export const VIDEO_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
           trackId: i.trackId,
           xM: i.xM,
           yM: i.yM,
+          setPiece: i.setPiece,
+          outcome: i.outcome,
+          receiverTrackId: i.receiverTrackId,
         }),
       ),
   },
@@ -153,6 +166,9 @@ export const VIDEO_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
           trackId: i.trackId,
           xM: i.xM,
           yM: i.yM,
+          setPiece: i.setPiece,
+          outcome: i.outcome,
+          receiverTrackId: i.receiverTrackId,
         }),
       ),
   },
@@ -203,6 +219,154 @@ export const VIDEO_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
           idempotencyKey: i.idempotencyKey,
           points: i.points.map((p) => ({ landmark: p.landmark, u: p.u, v: p.v })),
           pitch: i.pitch ?? null,
+        }),
+      ),
+  },
+  videoMatchAnalytics: {
+    service: "video-analysis",
+    endpoint: "GET /video/matches/:id/analytics",
+    impl: (c) => (id) =>
+      wire<VideoMatchAnalyticsView>(c.enc.video_analysis.videoMatchAnalytics(id)),
+  },
+  recomputeVideoMatch: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches/:id/recompute",
+    impl: (c) => (i) =>
+      wire<VideoRecomputeView>(
+        c.enc.video_analysis.recomputeVideoMatch(i.id, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
+  videoTeamAnalytics: {
+    service: "video-analysis",
+    endpoint: "GET /video/teams/:teamId/analytics",
+    impl: (c) => (i) =>
+      wire<VideoTeamAnalyticsView>(
+        c.enc.video_analysis.videoTeamAnalytics(
+          i.teamId,
+          i.season !== undefined ? { season: i.season } : {},
+        ),
+      ),
+  },
+  videoAthleteAnalytics: {
+    service: "video-analysis",
+    endpoint: "GET /video/athletes/:athleteId/analytics",
+    impl: (c) => (i) =>
+      wire<VideoAthleteAnalyticsView>(
+        c.enc.video_analysis.videoAthleteAnalytics(i.athleteId, {
+          teamId: i.teamId,
+          ...(i.season !== undefined ? { season: i.season } : {}),
+          ...(i.matchId !== undefined ? { matchId: i.matchId } : {}),
+        }),
+      ),
+  },
+  searchVideoMoments: {
+    service: "video-analysis",
+    endpoint: "GET /video/search",
+    impl: (c) => (i) =>
+      wire<VideoSearchView>(
+        c.enc.video_analysis.searchVideoMoments({
+          teamId: i.teamId,
+          q: i.q,
+          ...(i.matchId !== undefined ? { matchId: i.matchId } : {}),
+          ...(i.athleteId !== undefined ? { athleteId: i.athleteId } : {}),
+          ...(i.limit !== undefined ? { limit: i.limit } : {}),
+        }),
+      ),
+  },
+  videoMatchData: {
+    service: "video-analysis",
+    endpoint: "GET /video/matches/:id/match-data",
+    impl: (c) => (id) => wire<VideoMatchDataView>(c.enc.video_analysis.videoMatchData(id)),
+  },
+  setMatchPeriods: {
+    service: "video-analysis",
+    endpoint: "PUT /video/matches/:id/periods",
+    impl: (c) => (i) =>
+      wire<VideoMatchDataView>(
+        c.enc.video_analysis.setMatchPeriods(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          periods: i.periods.map((p) => ({ startMs: p.startMs, endMs: p.endMs })),
+        }),
+      ),
+  },
+  videoLibrary: {
+    service: "video-analysis",
+    endpoint: "GET /video/matches/:id/library",
+    impl: (c) => (id) => wire<VideoLibraryView>(c.enc.video_analysis.videoLibrary(id)),
+  },
+  createVideoTag: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches/:id/tags",
+    impl: (c) => (i) =>
+      wire<VideoTagView>(
+        c.enc.video_analysis.createVideoTag(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          presetKey: i.presetKey,
+          name: i.name,
+          colour: i.colour,
+        }),
+      ),
+  },
+  addVideoTagMark: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches/:id/tag-marks",
+    impl: (c) => (i) =>
+      wire<VideoTagMarkView>(
+        c.enc.video_analysis.addVideoTagMark(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          tagId: i.tagId,
+          tMs: i.tMs,
+          durationMs: i.durationMs,
+          eventId: i.eventId,
+          trackId: i.trackId,
+          note: i.note,
+        }),
+      ),
+  },
+  removeVideoTagMark: {
+    service: "video-analysis",
+    endpoint: "DELETE /video/matches/:id/tag-marks/:markId",
+    impl: (c) => (i) =>
+      wire<{ ok: boolean }>(
+        c.enc.video_analysis.removeVideoTagMark(i.id, i.markId, {
+          idempotencyKey: i.idempotencyKey,
+        }),
+      ),
+  },
+  createVideoPlaylist: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches/:id/playlists",
+    impl: (c) => (i) =>
+      wire<VideoPlaylistView>(
+        c.enc.video_analysis.createVideoPlaylist(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          title: i.title,
+          note: i.note,
+          markIds: i.markIds ? [...i.markIds] : i.markIds,
+          tagId: i.tagId,
+        }),
+      ),
+  },
+  updateVideoPlaylist: {
+    service: "video-analysis",
+    endpoint: "PATCH /video/matches/:id/playlists/:playlistId",
+    impl: (c) => (i) =>
+      wire<VideoPlaylistView>(
+        c.enc.video_analysis.updateVideoPlaylist(i.id, i.playlistId, {
+          idempotencyKey: i.idempotencyKey,
+          title: i.title,
+          note: i.note,
+          items: i.items?.map((x) => ({ markId: x.markId, note: x.note })),
+        }),
+      ),
+  },
+  deleteVideoPlaylist: {
+    service: "video-analysis",
+    endpoint: "DELETE /video/matches/:id/playlists/:playlistId",
+    impl: (c) => (i) =>
+      wire<{ ok: boolean }>(
+        c.enc.video_analysis.deleteVideoPlaylist(i.id, i.playlistId, {
+          idempotencyKey: i.idempotencyKey,
         }),
       ),
   },

@@ -1,0 +1,1759 @@
+{
+  "schemaVersion": 1,
+  "kind": "tracking",
+  "op": "recompute",
+  "file": {
+    "rows": 40800,
+    "trackIds": [
+      "ball",
+      "t1",
+      "t10",
+      "t11",
+      "t12",
+      "t13",
+      "t2",
+      "t3",
+      "t4",
+      "t5",
+      "t6",
+      "t7",
+      "t8",
+      "t9"
+    ],
+    "bytes": 0,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "metrics": [
+    {
+      "trackId": "t10",
+      "period": 0,
+      "metric": "distance_m",
+      "value": 597.1,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t10",
+      "period": 0,
+      "metric": "high_speed_distance_m",
+      "value": 137.1,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t10",
+      "period": 0,
+      "metric": "top_speed_mps",
+      "value": 7.7,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t10",
+      "period": 0,
+      "metric": "sprints",
+      "value": 10.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t10",
+      "period": 0,
+      "metric": "passes",
+      "value": 6.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t10",
+      "period": 0,
+      "metric": "shots",
+      "value": 0.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t10",
+      "period": 0,
+      "metric": "minutes_on_pitch",
+      "value": 10.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t10",
+      "period": 0,
+      "metric": "involvements",
+      "value": 6.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t10",
+      "period": 0,
+      "metric": "passes_received",
+      "value": 0.0,
+      "confidence": 0.64
+    },
+    {
+      "trackId": "t10",
+      "period": 0,
+      "metric": "presses",
+      "value": 1.0,
+      "confidence": 0.55
+    },
+    {
+      "trackId": "t11",
+      "period": 0,
+      "metric": "distance_m",
+      "value": 687.9,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t11",
+      "period": 0,
+      "metric": "high_speed_distance_m",
+      "value": 151.9,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t11",
+      "period": 0,
+      "metric": "top_speed_mps",
+      "value": 8.09,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t11",
+      "period": 0,
+      "metric": "sprints",
+      "value": 11.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t11",
+      "period": 0,
+      "metric": "passes",
+      "value": 0.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t11",
+      "period": 0,
+      "metric": "shots",
+      "value": 1.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t11",
+      "period": 0,
+      "metric": "minutes_on_pitch",
+      "value": 10.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t11",
+      "period": 0,
+      "metric": "involvements",
+      "value": 11.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t11",
+      "period": 0,
+      "metric": "passes_received",
+      "value": 6.0,
+      "confidence": 0.64
+    },
+    {
+      "trackId": "t11",
+      "period": 0,
+      "metric": "presses",
+      "value": 0.0,
+      "confidence": 0.55
+    },
+    {
+      "trackId": "t12",
+      "period": 0,
+      "metric": "distance_m",
+      "value": 482.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t12",
+      "period": 0,
+      "metric": "high_speed_distance_m",
+      "value": 107.4,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t12",
+      "period": 0,
+      "metric": "top_speed_mps",
+      "value": 7.14,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t12",
+      "period": 0,
+      "metric": "sprints",
+      "value": 8.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t12",
+      "period": 0,
+      "metric": "passes",
+      "value": 6.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t12",
+      "period": 0,
+      "metric": "shots",
+      "value": 1.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t12",
+      "period": 0,
+      "metric": "minutes_on_pitch",
+      "value": 10.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t12",
+      "period": 0,
+      "metric": "involvements",
+      "value": 6.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t12",
+      "period": 0,
+      "metric": "passes_received",
+      "value": 6.0,
+      "confidence": 0.64
+    },
+    {
+      "trackId": "t12",
+      "period": 0,
+      "metric": "presses",
+      "value": 0.0,
+      "confidence": 0.55
+    },
+    {
+      "trackId": "t7",
+      "period": 0,
+      "metric": "distance_m",
+      "value": 205.1,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t7",
+      "period": 0,
+      "metric": "high_speed_distance_m",
+      "value": 0.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t7",
+      "period": 0,
+      "metric": "top_speed_mps",
+      "value": 0.46,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t7",
+      "period": 0,
+      "metric": "sprints",
+      "value": 0.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t7",
+      "period": 0,
+      "metric": "passes",
+      "value": 0.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t7",
+      "period": 0,
+      "metric": "shots",
+      "value": 0.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t7",
+      "period": 0,
+      "metric": "minutes_on_pitch",
+      "value": 10.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t7",
+      "period": 0,
+      "metric": "involvements",
+      "value": 1.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t7",
+      "period": 0,
+      "metric": "passes_received",
+      "value": 0.0,
+      "confidence": 0.64
+    },
+    {
+      "trackId": "t7",
+      "period": 0,
+      "metric": "presses",
+      "value": 0.0,
+      "confidence": 0.55
+    },
+    {
+      "trackId": "t8",
+      "period": 0,
+      "metric": "distance_m",
+      "value": 451.6,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t8",
+      "period": 0,
+      "metric": "high_speed_distance_m",
+      "value": 56.1,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t8",
+      "period": 0,
+      "metric": "top_speed_mps",
+      "value": 6.71,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t8",
+      "period": 0,
+      "metric": "sprints",
+      "value": 4.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t8",
+      "period": 0,
+      "metric": "passes",
+      "value": 0.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t8",
+      "period": 0,
+      "metric": "shots",
+      "value": 0.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t8",
+      "period": 0,
+      "metric": "minutes_on_pitch",
+      "value": 10.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t8",
+      "period": 0,
+      "metric": "involvements",
+      "value": 6.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t8",
+      "period": 0,
+      "metric": "passes_received",
+      "value": 6.0,
+      "confidence": 0.64
+    },
+    {
+      "trackId": "t8",
+      "period": 0,
+      "metric": "presses",
+      "value": 0.0,
+      "confidence": 0.55
+    },
+    {
+      "trackId": "t9",
+      "period": 0,
+      "metric": "distance_m",
+      "value": 478.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t9",
+      "period": 0,
+      "metric": "high_speed_distance_m",
+      "value": 89.5,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t9",
+      "period": 0,
+      "metric": "top_speed_mps",
+      "value": 6.95,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t9",
+      "period": 0,
+      "metric": "sprints",
+      "value": 7.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t9",
+      "period": 0,
+      "metric": "passes",
+      "value": 6.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t9",
+      "period": 0,
+      "metric": "shots",
+      "value": 0.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t9",
+      "period": 0,
+      "metric": "minutes_on_pitch",
+      "value": 10.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t9",
+      "period": 0,
+      "metric": "involvements",
+      "value": 8.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t9",
+      "period": 0,
+      "metric": "passes_received",
+      "value": 0.0,
+      "confidence": 0.64
+    },
+    {
+      "trackId": "t9",
+      "period": 0,
+      "metric": "presses",
+      "value": 0.0,
+      "confidence": 0.55
+    },
+    {
+      "trackId": "t10",
+      "period": 1,
+      "metric": "distance_m",
+      "value": 597.1,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t10",
+      "period": 1,
+      "metric": "high_speed_distance_m",
+      "value": 137.1,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t10",
+      "period": 1,
+      "metric": "top_speed_mps",
+      "value": 7.7,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t10",
+      "period": 1,
+      "metric": "sprints",
+      "value": 10.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t10",
+      "period": 1,
+      "metric": "passes",
+      "value": 6.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t10",
+      "period": 1,
+      "metric": "shots",
+      "value": 0.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t10",
+      "period": 1,
+      "metric": "minutes_on_pitch",
+      "value": 10.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t10",
+      "period": 1,
+      "metric": "involvements",
+      "value": 6.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t10",
+      "period": 1,
+      "metric": "passes_received",
+      "value": 0.0,
+      "confidence": 0.64
+    },
+    {
+      "trackId": "t10",
+      "period": 1,
+      "metric": "presses",
+      "value": 1.0,
+      "confidence": 0.55
+    },
+    {
+      "trackId": "t11",
+      "period": 1,
+      "metric": "distance_m",
+      "value": 687.9,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t11",
+      "period": 1,
+      "metric": "high_speed_distance_m",
+      "value": 151.9,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t11",
+      "period": 1,
+      "metric": "top_speed_mps",
+      "value": 8.09,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t11",
+      "period": 1,
+      "metric": "sprints",
+      "value": 11.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t11",
+      "period": 1,
+      "metric": "passes",
+      "value": 0.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t11",
+      "period": 1,
+      "metric": "shots",
+      "value": 1.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t11",
+      "period": 1,
+      "metric": "minutes_on_pitch",
+      "value": 10.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t11",
+      "period": 1,
+      "metric": "involvements",
+      "value": 11.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t11",
+      "period": 1,
+      "metric": "passes_received",
+      "value": 6.0,
+      "confidence": 0.64
+    },
+    {
+      "trackId": "t11",
+      "period": 1,
+      "metric": "presses",
+      "value": 0.0,
+      "confidence": 0.55
+    },
+    {
+      "trackId": "t12",
+      "period": 1,
+      "metric": "distance_m",
+      "value": 482.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t12",
+      "period": 1,
+      "metric": "high_speed_distance_m",
+      "value": 107.4,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t12",
+      "period": 1,
+      "metric": "top_speed_mps",
+      "value": 7.14,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t12",
+      "period": 1,
+      "metric": "sprints",
+      "value": 8.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t12",
+      "period": 1,
+      "metric": "passes",
+      "value": 6.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t12",
+      "period": 1,
+      "metric": "shots",
+      "value": 1.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t12",
+      "period": 1,
+      "metric": "minutes_on_pitch",
+      "value": 10.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t12",
+      "period": 1,
+      "metric": "involvements",
+      "value": 6.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t12",
+      "period": 1,
+      "metric": "passes_received",
+      "value": 6.0,
+      "confidence": 0.64
+    },
+    {
+      "trackId": "t12",
+      "period": 1,
+      "metric": "presses",
+      "value": 0.0,
+      "confidence": 0.55
+    },
+    {
+      "trackId": "t7",
+      "period": 1,
+      "metric": "distance_m",
+      "value": 205.1,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t7",
+      "period": 1,
+      "metric": "high_speed_distance_m",
+      "value": 0.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t7",
+      "period": 1,
+      "metric": "top_speed_mps",
+      "value": 0.46,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t7",
+      "period": 1,
+      "metric": "sprints",
+      "value": 0.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t7",
+      "period": 1,
+      "metric": "passes",
+      "value": 0.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t7",
+      "period": 1,
+      "metric": "shots",
+      "value": 0.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t7",
+      "period": 1,
+      "metric": "minutes_on_pitch",
+      "value": 10.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t7",
+      "period": 1,
+      "metric": "involvements",
+      "value": 1.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t7",
+      "period": 1,
+      "metric": "passes_received",
+      "value": 0.0,
+      "confidence": 0.64
+    },
+    {
+      "trackId": "t7",
+      "period": 1,
+      "metric": "presses",
+      "value": 0.0,
+      "confidence": 0.55
+    },
+    {
+      "trackId": "t8",
+      "period": 1,
+      "metric": "distance_m",
+      "value": 451.6,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t8",
+      "period": 1,
+      "metric": "high_speed_distance_m",
+      "value": 56.1,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t8",
+      "period": 1,
+      "metric": "top_speed_mps",
+      "value": 6.71,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t8",
+      "period": 1,
+      "metric": "sprints",
+      "value": 4.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t8",
+      "period": 1,
+      "metric": "passes",
+      "value": 0.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t8",
+      "period": 1,
+      "metric": "shots",
+      "value": 0.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t8",
+      "period": 1,
+      "metric": "minutes_on_pitch",
+      "value": 10.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t8",
+      "period": 1,
+      "metric": "involvements",
+      "value": 6.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t8",
+      "period": 1,
+      "metric": "passes_received",
+      "value": 6.0,
+      "confidence": 0.64
+    },
+    {
+      "trackId": "t8",
+      "period": 1,
+      "metric": "presses",
+      "value": 0.0,
+      "confidence": 0.55
+    },
+    {
+      "trackId": "t9",
+      "period": 1,
+      "metric": "distance_m",
+      "value": 478.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t9",
+      "period": 1,
+      "metric": "high_speed_distance_m",
+      "value": 89.5,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t9",
+      "period": 1,
+      "metric": "top_speed_mps",
+      "value": 6.95,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t9",
+      "period": 1,
+      "metric": "sprints",
+      "value": 7.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t9",
+      "period": 1,
+      "metric": "passes",
+      "value": 6.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t9",
+      "period": 1,
+      "metric": "shots",
+      "value": 0.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t9",
+      "period": 1,
+      "metric": "minutes_on_pitch",
+      "value": 10.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t9",
+      "period": 1,
+      "metric": "involvements",
+      "value": 8.0,
+      "confidence": 0.83
+    },
+    {
+      "trackId": "t9",
+      "period": 1,
+      "metric": "passes_received",
+      "value": 0.0,
+      "confidence": 0.64
+    },
+    {
+      "trackId": "t9",
+      "period": 1,
+      "metric": "presses",
+      "value": 0.0,
+      "confidence": 0.55
+    }
+  ],
+  "windows": [
+    {
+      "trackId": "t10",
+      "startMs": 0,
+      "metric": "distance_m",
+      "value": 301.7,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t10",
+      "startMs": 0,
+      "metric": "high_speed_distance_m",
+      "value": 71.2,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t10",
+      "startMs": 0,
+      "metric": "top_speed_mps",
+      "value": 7.7,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t10",
+      "startMs": 0,
+      "metric": "sprints",
+      "value": 5.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t10",
+      "startMs": 300000,
+      "metric": "distance_m",
+      "value": 295.5,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t10",
+      "startMs": 300000,
+      "metric": "high_speed_distance_m",
+      "value": 65.9,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t10",
+      "startMs": 300000,
+      "metric": "top_speed_mps",
+      "value": 7.7,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t10",
+      "startMs": 300000,
+      "metric": "sprints",
+      "value": 5.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t11",
+      "startMs": 0,
+      "metric": "distance_m",
+      "value": 343.7,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t11",
+      "startMs": 0,
+      "metric": "high_speed_distance_m",
+      "value": 64.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t11",
+      "startMs": 0,
+      "metric": "top_speed_mps",
+      "value": 7.33,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t11",
+      "startMs": 0,
+      "metric": "sprints",
+      "value": 5.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t11",
+      "startMs": 300000,
+      "metric": "distance_m",
+      "value": 344.3,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t11",
+      "startMs": 300000,
+      "metric": "high_speed_distance_m",
+      "value": 87.9,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t11",
+      "startMs": 300000,
+      "metric": "top_speed_mps",
+      "value": 8.09,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t11",
+      "startMs": 300000,
+      "metric": "sprints",
+      "value": 6.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t12",
+      "startMs": 0,
+      "metric": "distance_m",
+      "value": 246.4,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t12",
+      "startMs": 0,
+      "metric": "high_speed_distance_m",
+      "value": 51.8,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t12",
+      "startMs": 0,
+      "metric": "top_speed_mps",
+      "value": 6.73,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t12",
+      "startMs": 0,
+      "metric": "sprints",
+      "value": 4.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t12",
+      "startMs": 300000,
+      "metric": "distance_m",
+      "value": 235.7,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t12",
+      "startMs": 300000,
+      "metric": "high_speed_distance_m",
+      "value": 55.6,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t12",
+      "startMs": 300000,
+      "metric": "top_speed_mps",
+      "value": 7.14,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t12",
+      "startMs": 300000,
+      "metric": "sprints",
+      "value": 4.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t7",
+      "startMs": 0,
+      "metric": "distance_m",
+      "value": 101.9,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t7",
+      "startMs": 0,
+      "metric": "high_speed_distance_m",
+      "value": 0.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t7",
+      "startMs": 0,
+      "metric": "top_speed_mps",
+      "value": 0.46,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t7",
+      "startMs": 0,
+      "metric": "sprints",
+      "value": 0.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t7",
+      "startMs": 300000,
+      "metric": "distance_m",
+      "value": 103.2,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t7",
+      "startMs": 300000,
+      "metric": "high_speed_distance_m",
+      "value": 0.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t7",
+      "startMs": 300000,
+      "metric": "top_speed_mps",
+      "value": 0.46,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t7",
+      "startMs": 300000,
+      "metric": "sprints",
+      "value": 0.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t8",
+      "startMs": 0,
+      "metric": "distance_m",
+      "value": 227.5,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t8",
+      "startMs": 0,
+      "metric": "high_speed_distance_m",
+      "value": 30.5,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t8",
+      "startMs": 0,
+      "metric": "top_speed_mps",
+      "value": 6.57,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t8",
+      "startMs": 0,
+      "metric": "sprints",
+      "value": 2.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t8",
+      "startMs": 300000,
+      "metric": "distance_m",
+      "value": 224.1,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t8",
+      "startMs": 300000,
+      "metric": "high_speed_distance_m",
+      "value": 25.6,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t8",
+      "startMs": 300000,
+      "metric": "top_speed_mps",
+      "value": 6.71,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t8",
+      "startMs": 300000,
+      "metric": "sprints",
+      "value": 2.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t9",
+      "startMs": 0,
+      "metric": "distance_m",
+      "value": 242.9,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t9",
+      "startMs": 0,
+      "metric": "high_speed_distance_m",
+      "value": 50.8,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t9",
+      "startMs": 0,
+      "metric": "top_speed_mps",
+      "value": 6.9,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t9",
+      "startMs": 0,
+      "metric": "sprints",
+      "value": 4.0,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t9",
+      "startMs": 300000,
+      "metric": "distance_m",
+      "value": 235.1,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t9",
+      "startMs": 300000,
+      "metric": "high_speed_distance_m",
+      "value": 38.7,
+      "confidence": 0.92
+    },
+    {
+      "trackId": "t9",
+      "startMs": 300000,
+      "metric": "top_speed_mps",
+      "value": 6.95,
+      "confidence": 0.87
+    },
+    {
+      "trackId": "t9",
+      "startMs": 300000,
+      "metric": "sprints",
+      "value": 3.0,
+      "confidence": 0.92
+    }
+  ],
+  "passEdges": [
+    {
+      "fromTrackId": "t10",
+      "toTrackId": "t11",
+      "period": 0,
+      "count": 6
+    },
+    {
+      "fromTrackId": "t12",
+      "toTrackId": "t8",
+      "period": 0,
+      "count": 6
+    },
+    {
+      "fromTrackId": "t9",
+      "toTrackId": "t12",
+      "period": 0,
+      "count": 6
+    },
+    {
+      "fromTrackId": "t10",
+      "toTrackId": "t11",
+      "period": 1,
+      "count": 6
+    },
+    {
+      "fromTrackId": "t12",
+      "toTrackId": "t8",
+      "period": 1,
+      "count": 6
+    },
+    {
+      "fromTrackId": "t9",
+      "toTrackId": "t12",
+      "period": 1,
+      "count": 6
+    }
+  ],
+  "togetherEdges": [
+    {
+      "aTrackId": "t10",
+      "bTrackId": "t11",
+      "period": 0,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t10",
+      "bTrackId": "t12",
+      "period": 0,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t10",
+      "bTrackId": "t7",
+      "period": 0,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t10",
+      "bTrackId": "t8",
+      "period": 0,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t10",
+      "bTrackId": "t9",
+      "period": 0,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t11",
+      "bTrackId": "t12",
+      "period": 0,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t11",
+      "bTrackId": "t7",
+      "period": 0,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t11",
+      "bTrackId": "t8",
+      "period": 0,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t11",
+      "bTrackId": "t9",
+      "period": 0,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t12",
+      "bTrackId": "t7",
+      "period": 0,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t12",
+      "bTrackId": "t8",
+      "period": 0,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t12",
+      "bTrackId": "t9",
+      "period": 0,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t7",
+      "bTrackId": "t8",
+      "period": 0,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t7",
+      "bTrackId": "t9",
+      "period": 0,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t8",
+      "bTrackId": "t9",
+      "period": 0,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t10",
+      "bTrackId": "t11",
+      "period": 1,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t10",
+      "bTrackId": "t12",
+      "period": 1,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t10",
+      "bTrackId": "t7",
+      "period": 1,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t10",
+      "bTrackId": "t8",
+      "period": 1,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t10",
+      "bTrackId": "t9",
+      "period": 1,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t11",
+      "bTrackId": "t12",
+      "period": 1,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t11",
+      "bTrackId": "t7",
+      "period": 1,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t11",
+      "bTrackId": "t8",
+      "period": 1,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t11",
+      "bTrackId": "t9",
+      "period": 1,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t12",
+      "bTrackId": "t7",
+      "period": 1,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t12",
+      "bTrackId": "t8",
+      "period": 1,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t12",
+      "bTrackId": "t9",
+      "period": 1,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t7",
+      "bTrackId": "t8",
+      "period": 1,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t7",
+      "bTrackId": "t9",
+      "period": 1,
+      "seconds": 600
+    },
+    {
+      "aTrackId": "t8",
+      "bTrackId": "t9",
+      "period": 1,
+      "seconds": 600
+    }
+  ],
+  "network": [
+    {
+      "trackId": "t10",
+      "period": 0,
+      "metric": "passes_made",
+      "value": 6.0
+    },
+    {
+      "trackId": "t10",
+      "period": 0,
+      "metric": "passes_received",
+      "value": 0.0
+    },
+    {
+      "trackId": "t10",
+      "period": 0,
+      "metric": "partners",
+      "value": 1.0
+    },
+    {
+      "trackId": "t10",
+      "period": 0,
+      "metric": "betweenness",
+      "value": 0.0
+    },
+    {
+      "trackId": "t11",
+      "period": 0,
+      "metric": "passes_made",
+      "value": 0.0
+    },
+    {
+      "trackId": "t11",
+      "period": 0,
+      "metric": "passes_received",
+      "value": 6.0
+    },
+    {
+      "trackId": "t11",
+      "period": 0,
+      "metric": "partners",
+      "value": 1.0
+    },
+    {
+      "trackId": "t11",
+      "period": 0,
+      "metric": "betweenness",
+      "value": 0.0
+    },
+    {
+      "trackId": "t12",
+      "period": 0,
+      "metric": "passes_made",
+      "value": 6.0
+    },
+    {
+      "trackId": "t12",
+      "period": 0,
+      "metric": "passes_received",
+      "value": 6.0
+    },
+    {
+      "trackId": "t12",
+      "period": 0,
+      "metric": "partners",
+      "value": 2.0
+    },
+    {
+      "trackId": "t12",
+      "period": 0,
+      "metric": "betweenness",
+      "value": 0.05
+    },
+    {
+      "trackId": "t7",
+      "period": 0,
+      "metric": "passes_made",
+      "value": 0.0
+    },
+    {
+      "trackId": "t7",
+      "period": 0,
+      "metric": "passes_received",
+      "value": 0.0
+    },
+    {
+      "trackId": "t7",
+      "period": 0,
+      "metric": "partners",
+      "value": 0.0
+    },
+    {
+      "trackId": "t7",
+      "period": 0,
+      "metric": "betweenness",
+      "value": 0.0
+    },
+    {
+      "trackId": "t8",
+      "period": 0,
+      "metric": "passes_made",
+      "value": 0.0
+    },
+    {
+      "trackId": "t8",
+      "period": 0,
+      "metric": "passes_received",
+      "value": 6.0
+    },
+    {
+      "trackId": "t8",
+      "period": 0,
+      "metric": "partners",
+      "value": 1.0
+    },
+    {
+      "trackId": "t8",
+      "period": 0,
+      "metric": "betweenness",
+      "value": 0.0
+    },
+    {
+      "trackId": "t9",
+      "period": 0,
+      "metric": "passes_made",
+      "value": 6.0
+    },
+    {
+      "trackId": "t9",
+      "period": 0,
+      "metric": "passes_received",
+      "value": 0.0
+    },
+    {
+      "trackId": "t9",
+      "period": 0,
+      "metric": "partners",
+      "value": 1.0
+    },
+    {
+      "trackId": "t9",
+      "period": 0,
+      "metric": "betweenness",
+      "value": 0.0
+    },
+    {
+      "trackId": "t10",
+      "period": 1,
+      "metric": "passes_made",
+      "value": 6.0
+    },
+    {
+      "trackId": "t10",
+      "period": 1,
+      "metric": "passes_received",
+      "value": 0.0
+    },
+    {
+      "trackId": "t10",
+      "period": 1,
+      "metric": "partners",
+      "value": 1.0
+    },
+    {
+      "trackId": "t10",
+      "period": 1,
+      "metric": "betweenness",
+      "value": 0.0
+    },
+    {
+      "trackId": "t11",
+      "period": 1,
+      "metric": "passes_made",
+      "value": 0.0
+    },
+    {
+      "trackId": "t11",
+      "period": 1,
+      "metric": "passes_received",
+      "value": 6.0
+    },
+    {
+      "trackId": "t11",
+      "period": 1,
+      "metric": "partners",
+      "value": 1.0
+    },
+    {
+      "trackId": "t11",
+      "period": 1,
+      "metric": "betweenness",
+      "value": 0.0
+    },
+    {
+      "trackId": "t12",
+      "period": 1,
+      "metric": "passes_made",
+      "value": 6.0
+    },
+    {
+      "trackId": "t12",
+      "period": 1,
+      "metric": "passes_received",
+      "value": 6.0
+    },
+    {
+      "trackId": "t12",
+      "period": 1,
+      "metric": "partners",
+      "value": 2.0
+    },
+    {
+      "trackId": "t12",
+      "period": 1,
+      "metric": "betweenness",
+      "value": 0.05
+    },
+    {
+      "trackId": "t7",
+      "period": 1,
+      "metric": "passes_made",
+      "value": 0.0
+    },
+    {
+      "trackId": "t7",
+      "period": 1,
+      "metric": "passes_received",
+      "value": 0.0
+    },
+    {
+      "trackId": "t7",
+      "period": 1,
+      "metric": "partners",
+      "value": 0.0
+    },
+    {
+      "trackId": "t7",
+      "period": 1,
+      "metric": "betweenness",
+      "value": 0.0
+    },
+    {
+      "trackId": "t8",
+      "period": 1,
+      "metric": "passes_made",
+      "value": 0.0
+    },
+    {
+      "trackId": "t8",
+      "period": 1,
+      "metric": "passes_received",
+      "value": 6.0
+    },
+    {
+      "trackId": "t8",
+      "period": 1,
+      "metric": "partners",
+      "value": 1.0
+    },
+    {
+      "trackId": "t8",
+      "period": 1,
+      "metric": "betweenness",
+      "value": 0.0
+    },
+    {
+      "trackId": "t9",
+      "period": 1,
+      "metric": "passes_made",
+      "value": 6.0
+    },
+    {
+      "trackId": "t9",
+      "period": 1,
+      "metric": "passes_received",
+      "value": 0.0
+    },
+    {
+      "trackId": "t9",
+      "period": 1,
+      "metric": "partners",
+      "value": 1.0
+    },
+    {
+      "trackId": "t9",
+      "period": 1,
+      "metric": "betweenness",
+      "value": 0.0
+    }
+  ],
+  "team": [
+    {
+      "period": 0,
+      "metric": "tracks",
+      "value": 6.0
+    },
+    {
+      "period": 0,
+      "metric": "passes",
+      "value": 18.0
+    },
+    {
+      "period": 0,
+      "metric": "density",
+      "value": 0.1
+    },
+    {
+      "period": 0,
+      "metric": "reciprocity",
+      "value": 0.0
+    },
+    {
+      "period": 1,
+      "metric": "tracks",
+      "value": 6.0
+    },
+    {
+      "period": 1,
+      "metric": "passes",
+      "value": 18.0
+    },
+    {
+      "period": 1,
+      "metric": "density",
+      "value": 0.1
+    },
+    {
+      "period": 1,
+      "metric": "reciprocity",
+      "value": 0.0
+    }
+  ],
+  "droppedTracks": []
+}

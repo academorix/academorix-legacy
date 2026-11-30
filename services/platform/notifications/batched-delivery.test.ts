@@ -255,14 +255,29 @@ describe("1,200-recipient emergency hand-off (ACA-2249)", () => {
       pushes.set(delivery, (pushes.get(delivery) ?? 0) + 1);
       pushTimes.push(performance.now());
     };
+    // The work the hand-off does, counted (ACA-2630 r8): every call reads its recipients' contacts,
+    // digits and multi-academy answers once for its chunk, never once per recipient, so the time
+    // asserted below grows with the number of calls, not with recipients times a round trip.
+    const reads = {
+      contacts: vi.spyOn(identity, "contacts"),
+      digits: vi.spyOn(settings, "memberDigitsInternal"),
+      multiAcademy: vi.spyOn(identity, "multiAcademyMembers"),
+    };
+    let calls = 0;
     const t0 = performance.now();
     for (let from = 0, n = 0; from < intents.length; n++) {
       const chunk = intents.slice(from, from + (n === 0 ? FIRST_CHUNK : HANDOFF_CHUNK));
       const r = await record(A.tenantId, chunk, new Date(), { pushesOnlyInline: true });
+      calls++;
       expect(r.filter((x) => !x.duplicate)).toHaveLength(chunk.length);
       from += chunk.length;
     }
     const handOffMs = performance.now() - t0;
+    const readCalls = Object.fromEntries(
+      Object.entries(reads).map(([k, spy]) => [k, spy.mock.calls.length]),
+    );
+    expect(calls).toBe(Math.ceil((1_200 - FIRST_CHUNK) / HANDOFF_CHUNK) + 1);
+    for (const n of Object.values(readCalls)) expect(n).toBeLessThanOrEqual(calls);
     const push = await rowsOf(A, "broadcastId", id);
     expect(count(push, "sent")).toBe(1_200);
     expect(push.find((x) => x.status === "sent")?.attempts).toBe(1);
@@ -276,7 +291,7 @@ describe("1,200-recipient emergency hand-off (ACA-2249)", () => {
     const allMs = Math.max(...pushTimes) - t0;
     // Proof numbers for box 2's isolated run: stated bounds, asserted.
     console.info(
-      `ACA-2249 load: 1,200 recipients in ${Math.ceil((1_200 - FIRST_CHUNK) / HANDOFF_CHUNK) + 1} hand-off calls, first push ${Math.round(firstMs)} ms, every push ${Math.round(allMs)} ms, hand-off ${Math.round(handOffMs)} ms`,
+      `ACA-2249 load: 1,200 recipients in ${calls} hand-off calls, first push ${Math.round(firstMs)} ms, every push ${Math.round(allMs)} ms, hand-off ${Math.round(handOffMs)} ms, reads ${JSON.stringify(readCalls)}`,
     );
     expect(firstMs).toBeLessThanOrEqual(10_000);
     expect(allMs).toBeLessThanOrEqual(30_000);

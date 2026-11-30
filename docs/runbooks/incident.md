@@ -35,8 +35,10 @@ Setup (**You**, in the Better Stack status-page settings): switch on the automat
 ## 2. Incident steps
 
 The full process (severity levels, roles, the privacy and safeguarding track, planned maintenance and the
-postmortem) is in `docs/runbooks/incident-response.md`. Status posts use
-`docs/runbooks/status-page-templates.md`. Where this page and those differ, they win.
+postmortem) is in `docs/runbooks/incident-standard.md`, the product-neutral standard. The Academorix part
+(monitors, status page, maintenance switch, lead and audiences) is in
+`docs/runbooks/incident-annex-academorix.md`. Status posts use `docs/runbooks/status-page-templates.md`.
+Where this page and those differ, they win.
 
 1. **Acknowledge** the alert. Open an incident on the status page ("Investigating") within 10 minutes.
 2. **Triage.** Which surface: landing, console, API, mobile? Did a deploy go out in the last hour (Encore MCP `rollout_list`, Actions run list, `wrangler deployments list`)?

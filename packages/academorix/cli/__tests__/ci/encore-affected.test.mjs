@@ -732,7 +732,7 @@ test("importing the selection needs no TypeScript loader (the pre-push hook on N
   assert.doesNotMatch(source, /^\s*import\s[^;]*?from\s*["'][^"']+\.ts["']/ms);
   assert.match(
     source,
-    /await import\("\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/services\/scripts\/test-shards\.ts"\)/,
+    /await import\("\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/services\/scripts\/test-shards\.ts"\)/,
   );
 });
 

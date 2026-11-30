@@ -90,7 +90,7 @@ export const ALLOW = {
 const EXT = /\.(?:[cm]?[jt]sx?|json|html?|mdx|hbs|njk|liquid|txt|ya?ml)$/i;
 const TEST = /\.(?:test|spec)\.[^.]+$/i;
 const SELF =
-  /(?:^|\/)packages\/academorix\/cli\/(?:src\/scripts\/check\/check-links\.script|__tests__\/check\/check-links\.test)\.mjs$/;
+  /(?:^|\/)packages\/academorix\/cli\/(?:src\/core\/scripts\/check\/check-links\.script|__tests__\/check\/check-links\.test)\.mjs$/;
 
 const SKIP_DIRS = new Set([
   "node_modules",

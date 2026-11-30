@@ -94,7 +94,7 @@ test("an unknown Infisical app folder fails; a test fixture is not a deploy file
 
 test("a row whose rename is not done, or whose app folder is missing, fails", () => {
   assert.match(
-    check(repo({ "apps/landing/package.json": "{}" })).join("\n"),
+    check(repo({ "apps/web/package.json": "{}" })).join("\n"),
     /apps\/web still exists beside apps\/landing/,
   );
   const tree = repo();

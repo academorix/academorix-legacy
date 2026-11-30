@@ -59,7 +59,7 @@ export function accountRefusal(rootDoc, env, account) {
 /** The driver module for a name of the root file's `drivers` map; null when there is none. */
 async function loadDriver(name) {
   if (!/^[a-z][a-z0-9-]*$/.test(name ?? "") || name === "common") return null;
-  const file = join(here, "drivers", `${name}.function.mjs`);
+  const file = join(here, "..", "drivers", "functions", `${name}.function.mjs`);
   if (!existsSync(file)) return null;
   return import(pathToFileURL(file).href);
 }

@@ -82,7 +82,7 @@ const GLASS_FILES = [
   },
   {
     role: "the generated theme layer that carries the glass utility",
-    test: (p) => /^packages\/figentra\/theming\/css\/(?:roles|native)\.css$/.test(p),
+    test: (p) => /^packages\/figentra\/theming\/assets\/css\/(?:roles|native)\.css$/.test(p),
   },
   {
     role: "the landing's tone-aware glass",

@@ -210,6 +210,6 @@ test("an unknown scope is a usage error", (t) => {
   assert.equal(out.status, 2, out.out);
   assert.match(
     out.out,
-    /usage: packages\/academorix\/cli\/src\/scripts\/ci\/secret-scan\.sh \[train\|all\]/,
+    /usage: packages\/academorix\/cli\/src\/core\/scripts\/ci\/secret-scan\.sh \[train\|all\]/,
   );
 });

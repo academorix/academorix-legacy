@@ -148,7 +148,7 @@ const ROOT_FILE_PATTERNS = [/^\.gitleaks/];
 
 /** Where a loose root file goes, when the standard says so. */
 const ROOT_FILE_HINTS = {
-  "docs/history/REMAINING-TASKS.md": "moves to docs/history/ (section 1)",
+  "REMAINING-TASKS.md": "moves to docs/history/ (section 1)",
 };
 
 /** Section 2: the files at a unit's top. */

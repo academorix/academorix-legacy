@@ -158,7 +158,7 @@ test("a Worker unit explains staging, staging-aws, production and preview with t
   assert.equal(staging.equivalence.ok, true);
   assert.ok(
     staging.notes.some((n) =>
-      /inside packages\/academorix\/cli\/src\/scripts\/deploy\/deploy-frontends\.sh \(console\)/.test(
+      /inside packages\/academorix\/cli\/src\/core\/scripts\/deploy\/deploy-frontends\.sh \(console\)/.test(
         n,
       ),
     ),

@@ -53,7 +53,7 @@ test("the moved parts are written in the library only", () => {
 test("an import is resolved through the library's exports and put in its place", () => {
   assert.match(
     librarySheet("site/button-flat.css"),
-    /packages\/figentra\/theming\/css\/site\/button-flat\.css$/,
+    /packages\/figentra\/theming\/assets\/css\/site\/button-flat\.css$/,
   );
   assert.throws(() => librarySheet("site/../src/index.ts"), /does not export the stylesheet/);
   const css = inlineLibrary(

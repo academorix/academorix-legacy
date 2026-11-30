@@ -300,7 +300,7 @@ test("a moved package is named in the services tsconfig paths, before the wildca
   );
   assert.deepEqual(entries, [
     ["@academorix/venue", "../packages/venue/venue/src/index.ts"],
-    ["@academorix/venue/scene", "../packages/venue/venue/src/core/scene/index.ts"],
+    ["@academorix/venue/scene", "../packages/venue/venue/src/scene/index.ts"],
   ]);
   const text = '{\n  "paths": {\n      "@academorix/*": [\n        "../x"\n      ]\n  }\n}\n';
   const once = addPathEntries(text, entries);

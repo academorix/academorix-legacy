@@ -207,8 +207,8 @@ name, a code only when it is one word, numbers as counts and scopes as ids, and 
 an outside app's own name), free-text values and the child's id. Special-category words (medical, safeguarding,
 clinical, injuries, clearances, pickup) are hidden without `audit.reveal_special`, and a CSV cell a spreadsheet would
 run as a formula is neutralised. The audit service is a never-tool service and `export` is a never-pattern, so none
-of these endpoints can become a tool. Tests: `ai-activity-rules.test.ts` (`services/platform/audit`); the Encore
-suite `ai-activity.test.ts` lands with the regenerated Encore client.
+of these endpoints can become a tool. Tests: `ai-activity-rules.test.ts` and the Encore suite `ai-activity.test.ts`
+(`services/platform/audit`).
 
 ### CD. Confused deputy
 

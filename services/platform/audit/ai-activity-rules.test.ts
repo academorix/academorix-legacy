@@ -104,6 +104,43 @@ describe("classification", () => {
     expect(aiActionsOf("refusal")).toContain("assistant.mcp_tool_refused");
     expect(aiActionsOf("approval")).toContain("assistant.outside_approval_approved");
     expect(aiActionsOf("channel_link")).toContain("assistant.channel_consent_changed");
+    expect(aiActionsOf("channel_link")).toEqual(
+      expect.arrayContaining([
+        "assistant.channel_linked",
+        "assistant.channel_link_moved",
+        "assistant.channel_stepped_up",
+      ]),
+    );
+  });
+
+  it("shows a chat link made from the chat as the member's, on that channel, ids only", () => {
+    const item = aiActivityItem(
+      event({
+        action: "assistant.channel_linked",
+        actor: {
+          userId: null,
+          personId: null,
+          name: "Assistant chat channel",
+          role: "system",
+          onBehalfOf: null,
+        },
+        target: { type: "ai_channel", id: "telegram", label: null },
+        changes: [ch("link", "chl_1"), ch("member", OTHER), ch("replaced", false)],
+        reason: "Linked after the member signed in and confirmed it from the chat",
+      }),
+      NONE,
+    );
+    expect(item).toMatchObject({
+      kind: "channel_link",
+      channel: "telegram",
+      person: { userId: OTHER, name: null },
+      by: { kind: "system" },
+      subject: { type: "ai_channel", id: "telegram" },
+      client: null,
+      counts: [],
+      redacted: false,
+    });
+    expect(JSON.stringify(item)).not.toContain("signed in");
   });
 
   it("leaves the hourly token lines and the export itself out", () => {

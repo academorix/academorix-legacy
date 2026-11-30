@@ -94,7 +94,7 @@ const rule = (kind: AiActivityKind, channel: AiChannelSource, client = false): A
  * Every audit action the view shows, with its kind. Keyed by the typed catalogue, so a renamed
  * or removed action fails to compile; `AI_ACTIVITY_EXCLUDED` names the AI actions it leaves out,
  * and the test fails on an `assistant.`, `oauth.` or `ai_` action that is in neither (a new
- * writer, such as ACA-2718's `assistant.channel_linked`, has to be placed here when it lands).
+ * writer has to be placed here when it lands, as ACA-2718's chat-link actions were).
  */
 export const AI_ACTIVITY_ACTIONS: Readonly<Partial<Record<AuditAction, AiActionRule>>> = {
   // connections made
@@ -107,8 +107,11 @@ export const AI_ACTIVITY_ACTIONS: Readonly<Partial<Record<AuditAction, AiActionR
   "assistant.channel_unlinked": rule("revoke", "target"),
   "assistant.channel_stopped": rule("revoke", "target"),
   "assistant.channels_erased": rule("revoke", "none"),
-  // a member's chat-app channel switched on or off
+  // a member's chat-app channel switched on or off, linked, moved or confirmed (ACA-2718)
   "assistant.channel_consent_changed": rule("channel_link", "target"),
+  "assistant.channel_linked": rule("channel_link", "target"),
+  "assistant.channel_link_moved": rule("channel_link", "target"),
+  "assistant.channel_stepped_up": rule("channel_link", "target"),
   // tools used
   "assistant.tool_executed": rule("tool_call", "changes"),
   "assistant.connector_used": rule("tool_call", "mcp", true),

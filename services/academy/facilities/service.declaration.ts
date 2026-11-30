@@ -47,6 +47,7 @@ against scheduling's sessions by the same conflict engine.`,
       "StreamWindowRow",
       "StreamRetiredRow",
       "StreamArmIntentRow",
+      "SessionVideoRow",
     ],
   },
   idempotency: { keyspace: "idempotencyStore", hours: 24 },
@@ -82,6 +83,13 @@ against scheduling's sessions by the same conflict engine.`,
         title: "Tidy camera drafts and purge camera stream recordings after 30 days",
         schedule: "50 3 * * *",
         endpoint: { file: "./stream-retention", export: "streamRetentionDaily" },
+      },
+      {
+        name: "facilities-session-videos",
+        export: "_sessionVideos",
+        title: "File recorded sessions as their match videos",
+        schedule: "*/5 * * * *",
+        endpoint: { file: "./session-videos", export: "sessionVideosTick" },
       },
     ],
   },
@@ -266,6 +274,11 @@ against scheduling's sessions by the same conflict engine.`,
       { export: "streamGateTick", file: "./stream-gate" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "streamRetentionDaily", file: "./stream-retention" },
+      // A session's recording filed as its match video (ACA-2831).
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "sessionVideosTick", file: "./session-videos" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "recordCameraPitch", file: "./camera-pitch" },
     ],
   },
 });

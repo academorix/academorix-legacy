@@ -25,6 +25,16 @@ export interface StreamIngest {
   keyTail: string;
 }
 
+/** A recording the provider made of an input (one per broadcast it recorded), ACA-2831. */
+export interface ProviderRecording {
+  uid: string;
+  createdAt: Date;
+  /** Its length in seconds, or null while the provider does not know it yet. */
+  durationS: number | null;
+  /** The provider has finished it (it can be read). */
+  ready: boolean;
+}
+
 export interface CameraStreamProvider {
   /** The provider's key, stored with each input (`camera_stream_inputs.provider`). */
   readonly key: string;
@@ -47,6 +57,14 @@ export interface CameraStreamProvider {
   stop(inputRef: string): Promise<void>;
   /** Switch a stopped input on again, still not recording, so the camera can reconnect. */
   resume(inputRef: string): Promise<void>;
+  /** The recordings the input made (Cameras 2 files the one of a recorded session as its match video). */
+  recordings(inputRef: string): Promise<ProviderRecording[]>;
+  /**
+   * A short-lived signed address to read one recording as an MP4, for the server's own copy into the region's video
+   * store (Cameras 2): null while the provider is still preparing the file (ask again later). It is passed to the copy
+   * at once and never stored, logged, audited or shown to anyone.
+   */
+  downloadLink(uid: string, ttlSeconds: number): Promise<string | null>;
   /** Delete the recordings the input made before `before` (the 30-day rule). Returns how many went. */
   purgeRecordings(inputRef: string, before: Date): Promise<number>;
   /** Delete the input and every recording it made; deleting one that is gone is not an error. */

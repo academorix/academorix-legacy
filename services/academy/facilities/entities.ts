@@ -346,6 +346,15 @@ export const VenueCameraRow = defineEntity({
     picture: p.boolean().nullable(),
     lastPictureAt: ts().nullable(),
     offlineSince: ts().nullable(),
+    /** The sport's landmarks marked on this camera's picture (keys and shares of the frame only), ACA-2831. */
+    pitchMarks: p.json<CameraPitchMark[] | null>().nullable(),
+    pitchSport: p.text().nullable(),
+    pitchLengthM: p.double().$type<number>().runtimeType("number").nullable(),
+    pitchWidthM: p.double().$type<number>().runtimeType("number").nullable(),
+    /** How much of the pitch the marks say the camera sees (0 to 1), or null when they can't say. */
+    pitchShare: p.double().$type<number>().runtimeType("number").nullable(),
+    pitchMarkedAt: ts().nullable(),
+    pitchMarkedBy: publicIdRef("user").nullable(),
     removedAt: ts().nullable(),
     removedBy: publicIdRef("user").nullable(),
     version: p.integer(),
@@ -354,6 +363,13 @@ export const VenueCameraRow = defineEntity({
     updatedAt: ts(),
   },
 });
+
+/** One landmark of the sport marked on a camera's picture (u, v: shares of the frame). */
+export interface CameraPitchMark {
+  landmark: string;
+  u: number;
+  v: number;
+}
 
 /** A session's recording switch: without it on, nothing records the session. */
 export const SessionRecordingRow = defineEntity({
@@ -531,6 +547,34 @@ export const StreamWindowRow = defineEntity({
   },
 });
 
+/**
+ * Where filing one recorded session as its match video stands (ACA-2831): the camera and recording chosen, the match
+ * it became, or why not and when it is tried again. Ids, words, times and counts only.
+ */
+export const SessionVideoRow = defineEntity({
+  name: "SessionVideoRow",
+  tableName: "camera_session_videos",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("cameraSessionVideo"),
+    ...scopedColumns(),
+    eventId: publicIdRef("event"),
+    state: p.text(),
+    reason: p.text().nullable(),
+    cameraId: publicIdRef("venueCamera").nullable(),
+    source: p.text().nullable(),
+    files: p.integer(),
+    pitchShare: p.double().$type<number>().runtimeType("number").nullable(),
+    matchId: publicIdRef("videoMatch").nullable(),
+    attempts: p.integer(),
+    nextTryAt: ts().nullable(),
+    decidedAt: ts().nullable(),
+    version: p.integer(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
 /** A live input no camera uses any more, switched off and kept until its recordings reach the 30-day rule. */
 export const StreamRetiredRow = defineEntity({
   name: "StreamRetiredRow",
@@ -593,6 +637,7 @@ export const ENTITIES = [
   StreamWindowRow,
   StreamRetiredRow,
   StreamArmIntentRow,
+  SessionVideoRow,
 ];
 export type Profile = InferEntity<typeof ProfileRow>;
 export type Block = InferEntity<typeof BlockRow>;
@@ -615,3 +660,4 @@ export type StreamInputRecord = InferEntity<typeof StreamInputRow>;
 export type StreamWindowRecord = InferEntity<typeof StreamWindowRow>;
 export type StreamRetiredRecord = InferEntity<typeof StreamRetiredRow>;
 export type StreamArmIntentRecord = InferEntity<typeof StreamArmIntentRow>;
+export type SessionVideoRecord = InferEntity<typeof SessionVideoRow>;

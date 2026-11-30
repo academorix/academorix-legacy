@@ -478,6 +478,7 @@ export function cameraWire(
     now: running ? lineOf(running, ctx.names, ctx.on) : null,
     next: next ? lineOf(next, ctx.names, ctx.on) : null,
     lastRecording,
+    pitchShare: c.pitchShare ?? null,
     version: c.version,
   };
 }

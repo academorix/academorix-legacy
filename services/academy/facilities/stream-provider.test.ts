@@ -54,11 +54,13 @@ describe("safeIngest", () => {
 });
 
 describe("parseStreamAccount", () => {
-  it("reads the account and token of the five-part secret, and nothing else", () => {
+  it("reads the account, customer code and token of the five-part secret, and nothing else", () => {
     expect(parseStreamAccount(`${ACCOUNT}|cust|tok|kid|cGVt`)).toEqual({
       accountId: ACCOUNT,
+      customerCode: "cust",
       apiToken: "tok",
     });
+    expect(parseStreamAccount(`${ACCOUNT}|Not A Code|tok|kid|cGVt`)).toBeNull();
     expect(parseStreamAccount(undefined)).toBeNull();
     expect(parseStreamAccount("off")).toBeNull();
     expect(parseStreamAccount(`nothex|cust|tok|kid|cGVt`)).toBeNull();
@@ -89,7 +91,10 @@ function cloudflare(answer: (s: Sent) => { status: number; json?: unknown }) {
   };
   return {
     sent,
-    p: new CloudflareCameraStreams({ accountId: ACCOUNT, apiToken: "tok" }, fetchImpl),
+    p: new CloudflareCameraStreams(
+      { accountId: ACCOUNT, customerCode: "f33zs165nr7gyfy4", apiToken: "tok" },
+      fetchImpl,
+    ),
   };
 }
 
@@ -273,5 +278,90 @@ describe("the fake", () => {
     expect(f.inputs.get(inputRef)).toMatchObject({ recording: false, enabled: false });
     f.reset();
     expect(f.failingAfter.size).toBe(0);
+  });
+});
+
+describe("a recorded session's recording, read once for its copy (ACA-2831)", () => {
+  const TOKEN = "fake-download-token-v1";
+
+  it("lists an input's recordings with their start, length and whether they are finished", async () => {
+    const { p } = cloudflare(() => ({
+      status: 200,
+      json: {
+        success: true,
+        result: [
+          {
+            uid: "v1",
+            created: "2026-11-30T17:00:00Z",
+            duration: 3540.5,
+            readyToStream: true,
+            status: { state: "ready" },
+          },
+          { uid: "v2", created: "2026-11-30T18:00:00Z", duration: -1, readyToStream: false },
+          { uid: "v3", created: "not a date" },
+        ],
+      },
+    }));
+    expect(await p.recordings("uid1")).toEqual([
+      { uid: "v1", createdAt: new Date("2026-11-30T17:00:00Z"), durationS: 3540.5, ready: true },
+      { uid: "v2", createdAt: new Date("2026-11-30T18:00:00Z"), durationS: null, ready: false },
+    ]);
+  });
+
+  it("asks for the MP4 first, then a short downloadable token, on the account's own host", async () => {
+    let downloadState = "inprogress";
+    const { sent, p } = cloudflare((s) =>
+      s.url.endsWith("/downloads")
+        ? { status: 200, json: { success: true, result: { default: { status: downloadState } } } }
+        : { status: 200, json: { success: true, result: { token: TOKEN } } },
+    );
+    expect(await p.downloadLink("v1", 900)).toBeNull();
+    downloadState = "ready";
+    const link = await p.downloadLink("v1", 900);
+    expect(link).toBe(
+      `https://customer-f33zs165nr7gyfy4.cloudflarestream.com/${TOKEN}/downloads/default.mp4`,
+    );
+    const token = sent.at(-1);
+    expect(token?.url).toBe(
+      `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/stream/v1/token`,
+    );
+    expect(token?.body).toMatchObject({ downloadable: true });
+    const body = token?.body;
+    const exp =
+      body && typeof body === "object" && "exp" in body && typeof body.exp === "number"
+        ? body.exp
+        : 0;
+    expect(exp - Math.floor(Date.now() / 1000)).toBeLessThanOrEqual(900);
+  });
+
+  it("a failed download or a token in another shape is an error with no body", async () => {
+    const failed = cloudflare(() => ({
+      status: 200,
+      json: { success: true, result: { default: { status: "error" } } },
+    }));
+    await expect(failed.p.downloadLink("v1", 900)).rejects.toBeInstanceOf(StreamProviderError);
+    const odd = cloudflare((s) =>
+      s.url.endsWith("/downloads")
+        ? { status: 200, json: { success: true, result: { default: { status: "ready" } } } }
+        : { status: 200, json: { success: true, result: { token: "a b<script>" } } },
+    );
+    await expect(odd.p.downloadLink("v1", 900)).rejects.toBeInstanceOf(StreamProviderError);
+  });
+
+  it("the fake lists what it made and hands an inline body once its download is made", async () => {
+    const f = new FakeCameraStreams();
+    const { inputRef } = await f.createInput({ tenantId: "ten_1", cameraId: "vcm_1" });
+    const ready = f.addRecording(inputRef, new Date("2026-11-30T17:00:00Z"), {
+      downloadNow: false,
+    });
+    const live = f.addRecording(inputRef, new Date("2026-11-30T18:00:00Z"), { ready: false });
+    expect((await f.recordings(inputRef)).map((r) => [r.uid, r.ready])).toEqual([
+      [ready, true],
+      [live, false],
+    ]);
+    expect(await f.downloadLink(live, 900)).toBeNull();
+    expect(await f.downloadLink(ready, 900)).toBeNull();
+    expect(await f.downloadLink(ready, 900)).toBeNull();
+    expect(await f.downloadLink(ready, 900)).toMatch(/^data:video\/mp4;base64,/);
   });
 });

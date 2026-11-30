@@ -11,14 +11,14 @@
  "summary": {
   "services": 43,
   "servicesWithClasses": 7,
-  "entities": 388,
-  "fields": 4558,
-  "classed": 773,
+  "entities": 389,
+  "fields": 4587,
+  "classed": 802,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 699,
+   "internal": 728,
    "personal": 38,
    "special": 28,
    "secret": 2
@@ -510,6 +510,31 @@
      "missing": [],
      "unknown": []
     },
+    "SessionVideoRow": {
+     "table": "camera_session_videos",
+     "fields": {
+      "attempts": "internal",
+      "cameraId": "internal",
+      "createdAt": "internal",
+      "decidedAt": "internal",
+      "eventId": "internal",
+      "files": "internal",
+      "id": "internal",
+      "matchId": "internal",
+      "nextTryAt": "internal",
+      "pitchShare": "internal",
+      "reason": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "source": "internal",
+      "state": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
     "StreamArmIntentRow": {
      "table": "camera_stream_arm_intents",
      "fields": {
@@ -594,6 +619,13 @@
       "name": "internal",
       "offlineSince": "internal",
       "picture": "internal",
+      "pitchLengthM": "internal",
+      "pitchMarkedAt": "internal",
+      "pitchMarkedBy": "internal",
+      "pitchMarks": "internal",
+      "pitchShare": "internal",
+      "pitchSport": "internal",
+      "pitchWidthM": "internal",
       "recorderId": "internal",
       "removedAt": "internal",
       "removedBy": "internal",
@@ -1084,6 +1116,7 @@
      "fields": {
       "approvedAt": "internal",
       "approvedBy": "internal",
+      "copyStartedAt": "internal",
       "createdAt": "internal",
       "createdBy": "internal",
       "durationS": "internal",
@@ -1094,6 +1127,9 @@
       "pitchLengthM": "internal",
       "pitchWidthM": "internal",
       "retentionUntil": "internal",
+      "source": "internal",
+      "sourceCameraId": "internal",
+      "sourceEventId": "internal",
       "sportKey": "internal",
       "startsAt": "internal",
       "status": "internal",

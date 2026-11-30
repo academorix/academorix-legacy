@@ -2,6 +2,7 @@ import {
   StreamProviderError,
   type CameraStreamProvider,
   type ProviderIngest,
+  type ProviderRecording,
 } from "./stream-provider";
 
 /*
@@ -14,10 +15,17 @@ import {
  * stops working at once); the old input is kept, retired, until its recordings reach the 30-day rule.
  * Keys come back from Cloudflare on every read of an input: this adapter returns them to the caller only and never
  * logs them; an error carries the operation and HTTP status, never a body. Metadata holds ids only.
+ *
+ * A recorded session's recording (Cameras 2, ACA-2831) is read once, by the server, for its copy into the region's
+ * video store: the MP4 download is asked for (`POST /stream/<uid>/downloads`, ready after the provider has made it),
+ * then a signed token that allows the download for a few minutes (`POST /stream/<uid>/token`, `downloadable`), and the
+ * address on the account's own customer host. The address is handed to the copy and kept nowhere.
  */
 
 export interface CloudflareStreamAccount {
   accountId: string;
+  /** The account's customer code (its playback and download host `customer-<code>.cloudflarestream.com`). */
+  customerCode: string;
   /** An API token with Stream: Edit on the account. */
   apiToken: string;
 }
@@ -32,9 +40,11 @@ export function parseStreamAccount(raw: string | undefined): CloudflareStreamAcc
   const parts = raw.trim().split("|");
   if (parts.length !== 5 || parts.some((x) => !x.trim())) return null;
   const accountId = (parts[0] ?? "").trim();
+  const customerCode = (parts[1] ?? "").trim();
   const apiToken = (parts[2] ?? "").trim();
   if (!/^[a-f0-9]{32}$/i.test(accountId) || !apiToken) return null;
-  return { accountId, apiToken };
+  if (!/^[a-z0-9]{3,40}$/.test(customerCode)) return null;
+  return { accountId, customerCode, apiToken };
 }
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
@@ -173,7 +183,9 @@ export class CloudflareCameraStreams implements CameraStreamProvider {
     });
   }
 
-  private async videos(inputRef: string): Promise<{ uid: string; created?: string }[]> {
+  private async videos(
+    inputRef: string,
+  ): Promise<{ uid: string; created?: string; duration?: number; ready: boolean }[]> {
     try {
       const list = await this.call(
         "recordings",
@@ -181,11 +193,21 @@ export class CloudflareCameraStreams implements CameraStreamProvider {
         `/live_inputs/${encodeURIComponent(inputRef)}/videos`,
       );
       if (!Array.isArray(list)) return [];
-      return list.flatMap((v: unknown) =>
-        isRecord(v) && typeof v.uid === "string"
-          ? [{ uid: v.uid, created: typeof v.created === "string" ? v.created : undefined }]
-          : [],
-      );
+      return list.flatMap((v: unknown) => {
+        if (!isRecord(v) || typeof v.uid !== "string") return [];
+        const status = isRecord(v.status) ? v.status : {};
+        return [
+          {
+            uid: v.uid,
+            created: typeof v.created === "string" ? v.created : undefined,
+            duration:
+              typeof v.duration === "number" && Number.isFinite(v.duration) && v.duration >= 0
+                ? v.duration
+                : undefined,
+            ready: v.readyToStream === true && status.state === "ready",
+          },
+        ];
+      });
     } catch (e) {
       if (e instanceof StreamProviderError && e.status === 404) return [];
       throw e;
@@ -198,6 +220,32 @@ export class CloudflareCameraStreams implements CameraStreamProvider {
     } catch (e) {
       if (!(e instanceof StreamProviderError && e.status === 404)) throw e;
     }
+  }
+
+  async recordings(inputRef: string): Promise<ProviderRecording[]> {
+    return (await this.videos(inputRef)).flatMap((v) => {
+      const at = v.created ? Date.parse(v.created) : Number.NaN;
+      if (!Number.isFinite(at)) return [];
+      return [
+        { uid: v.uid, createdAt: new Date(at), durationS: v.duration ?? null, ready: v.ready },
+      ];
+    });
+  }
+
+  async downloadLink(uid: string, ttlSeconds: number): Promise<string | null> {
+    const id = encodeURIComponent(uid);
+    const made = await this.call("download", "POST", `/${id}/downloads`);
+    const file = isRecord(made) && isRecord(made.default) ? made.default : {};
+    if (file.status === "error") throw new StreamProviderError("download", 502);
+    if (file.status !== "ready") return null;
+    const signed = await this.call("downloadToken", "POST", `/${id}/token`, {
+      exp: Math.floor(Date.now() / 1000) + Math.max(60, Math.min(ttlSeconds, 3600)),
+      downloadable: true,
+    });
+    const token = isRecord(signed) ? str(signed.token) : undefined;
+    if (!token || !/^[A-Za-z0-9._-]{16,4096}$/.test(token))
+      throw new StreamProviderError("downloadToken", 502);
+    return `https://customer-${this.account.customerCode}.cloudflarestream.com/${token}/downloads/default.mp4`;
   }
 
   async purgeRecordings(inputRef: string, before: Date): Promise<number> {

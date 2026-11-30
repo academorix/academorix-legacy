@@ -664,6 +664,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "facilities_camera_not_added",
   "facilities_camera_not_found",
   "facilities_camera_setup_expired",
+  "facilities_camera_pitch_invalid",
   "facilities_camera_space_invalid",
   "facilities_camera_stream_unavailable",
   "facilities_cameras_not_available",

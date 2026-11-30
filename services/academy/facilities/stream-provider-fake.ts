@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 
-import type { CameraStreamProvider, ProviderIngest } from "./stream-provider";
+import type { CameraStreamProvider, ProviderIngest, ProviderRecording } from "./stream-provider";
 
 /*
  * The fake camera stream provider (ACA-2830, ADR 0017 style): deterministic shapes, a call log tests assert on, no
@@ -18,7 +18,9 @@ export interface FakeStreamCall {
     | "stop"
     | "resume"
     | "purgeRecordings"
-    | "deleteInput";
+    | "deleteInput"
+    | "recordings"
+    | "downloadLink";
   ref: string;
 }
 
@@ -27,7 +29,18 @@ interface FakeInput {
   enabled: boolean;
   recording: boolean;
   connected: boolean | null;
-  recordings: { uid: string; created: Date }[];
+  recordings: FakeRecording[];
+}
+
+/** A recording the fake "made": made-up bytes, never video. */
+interface FakeRecording {
+  uid: string;
+  created: Date;
+  durationS: number | null;
+  ready: boolean;
+  /** Whether its MP4 download is ready yet (the first ask starts making it). */
+  download: "none" | "making" | "ready";
+  bytes: Uint8Array;
 }
 
 export class FakeCameraStreams implements CameraStreamProvider {
@@ -70,9 +83,30 @@ export class FakeCameraStreams implements CameraStreamProvider {
     this.get(ref).connected = connected;
   }
 
-  /** Tests: the provider made a recording at `created`. */
-  addRecording(ref: string, created: Date): void {
-    this.get(ref).recordings.push({ uid: randomUUID(), created });
+  /**
+   * Tests: the provider made a recording at `created` (by default finished, 60 minutes long, its download made on the
+   * first ask). Answers its id.
+   */
+  addRecording(
+    ref: string,
+    created: Date,
+    opts: {
+      durationS?: number | null;
+      ready?: boolean;
+      downloadNow?: boolean;
+      bytes?: Uint8Array;
+    } = {},
+  ): string {
+    const uid = randomUUID();
+    this.get(ref).recordings.push({
+      uid,
+      created,
+      durationS: opts.durationS === undefined ? 3600 : opts.durationS,
+      ready: opts.ready ?? true,
+      download: opts.downloadNow === false ? "none" : "ready",
+      bytes: opts.bytes ?? new TextEncoder().encode(`fake recording ${uid}`),
+    });
+    return uid;
   }
 
   reset(): void {
@@ -168,5 +202,34 @@ export class FakeCameraStreams implements CameraStreamProvider {
   async deleteInput(inputRef: string): Promise<void> {
     this.log("deleteInput", inputRef);
     this.inputs.delete(inputRef);
+  }
+
+  async recordings(inputRef: string): Promise<ProviderRecording[]> {
+    this.log("recordings", inputRef);
+    const i = this.inputs.get(inputRef);
+    if (!i) return [];
+    return i.recordings.map((r) => ({
+      uid: r.uid,
+      createdAt: r.created,
+      durationS: r.durationS,
+      ready: r.ready,
+    }));
+  }
+
+  /** The fake's "address" is the made-up bytes inline (`data:`), which only test and local copies accept. */
+  async downloadLink(uid: string, ttlSeconds: number): Promise<string | null> {
+    this.log("downloadLink", uid);
+    void ttlSeconds;
+    for (const input of this.inputs.values())
+      for (const r of input.recordings)
+        if (r.uid === uid) {
+          if (!r.ready) return null;
+          if (r.download !== "ready") {
+            r.download = r.download === "none" ? "making" : "ready";
+            return null;
+          }
+          return `data:video/mp4;base64,${Buffer.from(r.bytes).toString("base64")}`;
+        }
+    throw new Error("fake stream recording not found");
   }
 }

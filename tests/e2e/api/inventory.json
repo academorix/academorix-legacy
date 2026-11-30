@@ -126836,7 +126836,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/media-library.ts:435"
+   "source": "services/platform/files/media-library.ts:480"
   },
   {
    "service": "files",
@@ -126907,7 +126907,7 @@
     ],
     "name": "MediaTakedownWire"
    },
-   "source": "services/platform/files/media-library.ts:355"
+   "source": "services/platform/files/media-library.ts:400"
   },
   {
    "service": "files",
@@ -127004,7 +127004,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/files/media-library.ts:263"
+   "source": "services/platform/files/media-library.ts:304"
   },
   {
    "service": "files",
@@ -128419,7 +128419,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/media-library.ts:672"
+   "source": "services/platform/files/media-library.ts:738"
   },
   {
    "service": "files",
@@ -128516,7 +128516,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/files/media-library.ts:614"
+   "source": "services/platform/files/media-library.ts:661"
   },
   {
    "service": "files",
@@ -128570,13 +128570,20 @@
         "ownerId"
        ]
       }
+     },
+     "noticePending": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
      }
     },
     "required": [
-     "items"
+     "items",
+     "noticePending"
     ]
    },
-   "source": "services/platform/files/media-library.ts:632"
+   "source": "services/platform/files/media-library.ts:684"
   },
   {
    "service": "files",
@@ -128637,7 +128644,7 @@
      "hidden"
     ]
    },
-   "source": "services/platform/files/media-library.ts:562"
+   "source": "services/platform/files/media-library.ts:607"
   },
   {
    "service": "files",
@@ -130050,7 +130057,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/media-library.ts:873"
+   "source": "services/platform/files/media-library.ts:943"
   },
   {
    "service": "files",
@@ -130102,7 +130109,7 @@
      "objects"
     ]
    },
-   "source": "services/platform/files/media-library.ts:767"
+   "source": "services/platform/files/media-library.ts:837"
   },
   {
    "service": "files",
@@ -130154,7 +130161,7 @@
      "hidden"
     ]
    },
-   "source": "services/platform/files/media-library.ts:718"
+   "source": "services/platform/files/media-library.ts:788"
   },
   {
    "service": "files",
@@ -376634,7 +376641,7 @@
     ],
     "name": "ShowcaseHomeWire"
    },
-   "source": "services/comms/showcase/api-pieces.ts:213"
+   "source": "services/comms/showcase/api-pieces.ts:214"
   },
   {
    "service": "showcase",
@@ -376728,7 +376735,7 @@
     ],
     "name": "Page"
    },
-   "source": "services/comms/showcase/api-pieces.ts:858"
+   "source": "services/comms/showcase/api-pieces.ts:864"
   },
   {
    "service": "showcase",
@@ -376786,7 +376793,7 @@
      "name"
     ]
    },
-   "source": "services/comms/showcase/api-outputs.ts:254"
+   "source": "services/comms/showcase/api-outputs.ts:266"
   },
   {
    "service": "showcase",
@@ -377126,7 +377133,7 @@
      "jobs"
     ]
    },
-   "source": "services/comms/showcase/api-render.ts:54"
+   "source": "services/comms/showcase/api-render.ts:55"
   },
   {
    "service": "showcase",
@@ -377448,7 +377455,7 @@
     ],
     "name": "PieceDetailWire"
    },
-   "source": "services/comms/showcase/api-pieces.ts:781"
+   "source": "services/comms/showcase/api-pieces.ts:787"
   },
   {
    "service": "showcase",
@@ -377769,7 +377776,7 @@
     ],
     "name": "PieceDetailWire"
    },
-   "source": "services/comms/showcase/api-pieces.ts:687"
+   "source": "services/comms/showcase/api-pieces.ts:688"
   },
   {
    "service": "showcase",
@@ -377821,7 +377828,7 @@
      "deleted"
     ]
    },
-   "source": "services/comms/showcase/api-pieces.ts:615"
+   "source": "services/comms/showcase/api-pieces.ts:616"
   },
   {
    "service": "showcase",
@@ -378124,7 +378131,7 @@
     ],
     "name": "PieceDetailWire"
    },
-   "source": "services/comms/showcase/api-pieces.ts:377"
+   "source": "services/comms/showcase/api-pieces.ts:378"
   },
   {
    "service": "showcase",
@@ -378595,7 +378602,7 @@
     ],
     "name": "PieceDetailWire"
    },
-   "source": "services/comms/showcase/api-pieces.ts:414"
+   "source": "services/comms/showcase/api-pieces.ts:415"
   },
   {
    "service": "showcase",
@@ -378697,7 +378704,7 @@
     ],
     "name": "Page"
    },
-   "source": "services/comms/showcase/api-pieces.ts:240"
+   "source": "services/comms/showcase/api-pieces.ts:241"
   },
   {
    "service": "showcase",
@@ -379038,7 +379045,7 @@
     ],
     "name": "PieceDetailWire"
    },
-   "source": "services/comms/showcase/api-pieces.ts:293"
+   "source": "services/comms/showcase/api-pieces.ts:294"
   },
   {
    "service": "showcase",
@@ -379144,7 +379151,7 @@
     ],
     "name": "JobWire"
    },
-   "source": "services/comms/showcase/api-render.ts:272"
+   "source": "services/comms/showcase/api-render.ts:282"
   },
   {
    "service": "showcase",
@@ -379404,7 +379411,7 @@
     ],
     "name": "JobWire"
    },
-   "source": "services/comms/showcase/api-render.ts:287"
+   "source": "services/comms/showcase/api-render.ts:297"
   },
   {
    "service": "showcase",
@@ -379588,7 +379595,7 @@
     ],
     "name": "RenderQueueWire"
    },
-   "source": "services/comms/showcase/api-render.ts:164"
+   "source": "services/comms/showcase/api-render.ts:174"
   },
   {
    "service": "site-sync",
@@ -423884,6 +423891,15 @@
        ]
       }
      }
+    },
+    {
+     "name": "forFamilies",
+     "wireName": "forFamilies",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "boolean"
+     }
     }
    ],
    "response": {
@@ -423894,13 +423910,20 @@
       "items": {
        "type": "string"
       }
+     },
+     "noticePending": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
      }
     },
     "required": [
-     "fileIds"
+     "fileIds",
+     "noticePending"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1819"
+   "source": "services/platform/tenancy/staff-photos.ts:1824"
   },
   {
    "service": "tenancy",

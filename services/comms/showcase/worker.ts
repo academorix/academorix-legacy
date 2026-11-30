@@ -23,11 +23,12 @@ import {
   type RenderJobEntity,
 } from "./entities";
 import { pid } from "./ids";
-import { listedItems, notify, pictureBytes, removeOutputFiles, storeOutput } from "./media";
+import { familyListing, notify, pictureBytes, removeOutputFiles, storeOutput } from "./media";
 import { renderSettings } from "./month";
 import { getOrm } from "./orm";
 import { rendererFor, type RenderedFile } from "./renderer";
 import { readRoster } from "./roster";
+import { noticeBlocks } from "./rules";
 
 /*
  * The render worker. `claimJob` takes ONE queued job across academies in a database function
@@ -37,7 +38,8 @@ import { readRoster } from "./roster";
  *
  *   1. the module must still be on;
  *   2. everything is checked again (requirement 3.2): every picture still listed by the media
- *      library, every athlete's consent for this format, the words name-free. Anything failing
+ *      library (a staff photo only once its staff member acknowledged the photo notice, ACA-683),
+ *      every athlete's consent for this format, the words name-free. Anything failing
  *      fails the job for good with a closed word, nothing rendered, nothing counted;
  *   3. the pictures' derived copies are read through files for this call only;
  *   4. the renderer makes the files in memory (no scratch on disk, nothing sent outside);
@@ -124,7 +126,14 @@ async function settleFailure(
 async function recheck(job: RenderJobEntity, tenantId: string): Promise<ShowcaseFailure | null> {
   const as = { authData: systemAuth(tenantId) };
   const fileIds = job.spec.sources.map((s) => s.fileId);
-  const [listed, roster] = await Promise.all([listedItems(fileIds, as), readRoster(as)]);
+  const [{ listed, noticePending }, roster] = await Promise.all([
+    familyListing(fileIds, as),
+    readRoster(as),
+  ]);
+  // A staff photo whose staff member has not acknowledged the photo notice line (ACA-683
+  // promotion #8b): the job was queued by a stale client or before a new notice version. It fails
+  // for good, like a consent that changed; nothing is rendered or counted.
+  if (noticeBlocks(fileIds, noticePending)) return "consent_changed";
   if (!listed || !fileIds.every((id) => listed.has(id))) return "source_missing";
   const video = isShowcaseFormat(job.format) && isShowcaseVideoFormat(job.format);
   if (!roster.ok) return "consent_changed";

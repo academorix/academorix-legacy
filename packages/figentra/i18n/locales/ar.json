@@ -35984,6 +35984,7 @@
   "error.code.showcase_already_published": "تم نشر هذا بالفعل.",
   "error.code.showcase_piece_rendering": "انتظر انتهاء عمليات إنتاجه أو ألغِها أولًا.",
   "error.code.showcase_output_taken_down": "أُزيلت عملية الإنتاج هذه. أنشئ واحدة جديدة.",
+  "error.code.showcase_staff_photo_notice_pending": "لا يمكن أن تصل صورة أحد الموظفين هنا إلى العائلات حتى يُقرّ صاحبها بإشعار الصور. أزِلها أو اطلب منه الإقرار.",
   "console.showcase.intro": "صور مجمّعة ومجموعات صور من صور تملكها الأكاديمية بموافقة. يُتحقَّق من كل من يظهر قبل نشر أي شيء.",
   "console.showcase.figures": "أرقام المعرض",
   "console.showcase.pieces": "الأعمال",

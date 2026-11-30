@@ -5,11 +5,13 @@ import {
   audienceFits,
   inChunks,
   jobTakenDown,
+  noticeBlocks,
   outputShowable,
   reviewHoldChange,
   SHOWCASE_ASK_MAX,
   takedownReason,
   takenDownExpired,
+  withoutNoticePending,
   type OutputFacts,
 } from "./rules";
 
@@ -249,5 +251,58 @@ describe("review hold (requirement 6.6)", () => {
     const o = { takenDownAt, reviewHeldAt: null, reviewClosedAt: null };
     expect(takenDownExpired(o, new Date(takenDownAt.getTime() + 29 * day))).toBe(false);
     expect(takenDownExpired(o, new Date(takenDownAt.getTime() + 30 * day))).toBe(true);
+  });
+});
+
+/*
+ * ACA-683 promotion #8b: a staff photo whose staff member has not acknowledged the photo notice
+ * line is never added, rendered or posted (files names it in `noticePending`; Showcase's moments
+ * read the family listing). The take-down sweep reads the staff listing and never acts on the wait.
+ */
+describe("the staff photo notice line in Showcase", () => {
+  const STAFF = "fil_staff";
+  const item = (fileId: string) => ({ fileId, purpose: "staff_official_photo", ownerId: "stf_1" });
+  const answer = (pending: string[]) => ({
+    listed: new Map([
+      ["fil_a", item("fil_a")],
+      [STAFF, item(STAFF)],
+    ]),
+    noticePending: new Set(pending),
+  });
+  const staffCarried = [{ kind: "file", refId: STAFF }];
+
+  it("before the acknowledgement: not listed for a family moment, and the moment refuses", () => {
+    const family = withoutNoticePending(answer([STAFF]));
+    expect([...(family.listed?.keys() ?? [])]).toEqual(["fil_a"]);
+    // Render (queueing, the worker's start): the piece's pictures.
+    expect(noticeBlocks(["fil_a", STAFF], family.noticePending)).toBe(true);
+    // Post: an output rendered before the acknowledgement is refused too.
+    const familyListed = new Set(family.listed?.keys());
+    expect(outputShowable(out, staffCarried, familyListed, roster({}), "community")).toBe(false);
+    expect(noticeBlocks([STAFF], family.noticePending)).toBe(true);
+  });
+
+  it("after the acknowledgement (or with the setting off: files names none) it is listed again", () => {
+    const family = withoutNoticePending(answer([]));
+    expect([...(family.listed?.keys() ?? [])]).toEqual(["fil_a", STAFF]);
+    expect(noticeBlocks(["fil_a", STAFF], family.noticePending)).toBe(false);
+    const familyListed = new Set(family.listed?.keys());
+    expect(outputShowable(out, staffCarried, familyListed, roster({}), "community")).toBe(true);
+  });
+
+  it("an unreadable library stays unreadable, so every check refuses", () => {
+    const family = withoutNoticePending({ listed: null, noticePending: new Set<string>() });
+    expect(family.listed).toBeNull();
+    expect(outputShowable(out, staffCarried, null, roster({}))).toBe(false);
+  });
+
+  it("only the waiting picture blocks; another piece's waiting photo does not", () => {
+    expect(noticeBlocks(["fil_a"], new Set([STAFF]))).toBe(false);
+    expect(noticeBlocks([], new Set([STAFF]))).toBe(false);
+  });
+
+  it("the take-down sweep reads the staff listing: a wait is never a take-down", () => {
+    const staffListed = new Set(answer([STAFF]).listed.keys());
+    expect(takedownReason(out, staffCarried, staffListed, roster({}), null)).toBeNull();
   });
 });

@@ -1622,3 +1622,62 @@ describe("the staff photo notice line gates family and athlete reads", () => {
     expect(await links(rev.auth, [C.userId])).toHaveLength(1);
   });
 });
+
+/* ACA-683 promotion #8b: the media library's family-facing uses (Showcase) ask for the notice. */
+describe("the media library check names staff photos waiting for the notice (Showcase)", () => {
+  async function waiting(t: Academy, reviewer: AuthData, name: string) {
+    const m = await member(t, "coach", name, newPublicId("user"), false);
+    const fileId = await upload(m.auth);
+    const staffId = (await submit(m.auth, fileId)).staffId!;
+    await review(reviewer, staffId, fileId, "approve");
+    return { ...m, item: { fileId, ownerId: staffId } };
+  }
+  const shown = (t: Academy, item: { fileId: string; ownerId: string }, forFamilies?: boolean) =>
+    tenancy.staffPhotosShown({
+      tenantId: t.tenantId,
+      items: [item],
+      ...(forFamilies === undefined ? {} : { forFamilies }),
+    });
+
+  it("before the acknowledgement it is shown but waiting; after it, it doesn't wait", async () => {
+    const N = await academy("spsc");
+    const rev = await member(N, "admin", "Rhea Reviewer");
+    const C = await waiting(N, rev.auth, "Sami Showcase");
+    expect(await shown(N, C.item, true)).toEqual({
+      fileIds: [C.item.fileId],
+      noticePending: [C.item.fileId],
+    });
+    // The staff media library (no forFamilies) is unchanged.
+    expect(await shown(N, C.item)).toEqual({ fileIds: [C.item.fileId], noticePending: [] });
+    await acknowledgeNotice(C.auth);
+    expect(await shown(N, C.item, true)).toEqual({
+      fileIds: [C.item.fileId],
+      noticePending: [],
+    });
+  });
+
+  it("with the academy setting off nothing waits", async () => {
+    const N = await academy("spscoff");
+    const rev = await member(N, "admin", "Rhea Reviewer");
+    const C = await waiting(N, rev.auth, "Omar Off");
+    await settings.putValue(
+      {
+        idempotencyKey: idem(),
+        scope: "tenant",
+        key: "staff.photo.requireAcknowledgement",
+        value: false,
+      },
+      as(N.owner),
+    );
+    expect((await shown(N, C.item, true)).noticePending).toEqual([]);
+  });
+
+  it("fails safe: an unreadable acknowledgement is waiting", async () => {
+    const N = await academy("spscfs");
+    const rev = await member(N, "admin", "Rhea Reviewer");
+    const C = await waiting(N, rev.auth, "Fadi Failsafe");
+    await acknowledgeNotice(C.auth);
+    vi.spyOn(settings, "memberAnswers").mockRejectedValue(new Error("settings unavailable"));
+    expect((await shown(N, C.item, true)).noticePending).toEqual([C.item.fileId]);
+  });
+});

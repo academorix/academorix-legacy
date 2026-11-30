@@ -12,8 +12,9 @@ import {
   type ShowcaseRefusalCode,
 } from "@academorix/domain";
 
+import { coded } from "../../lib/errors";
 import type { PieceEntity, PieceSourceEntity } from "./entities";
-import { listedItems, picturePeople, type As, type ListedItem } from "./media";
+import { familyListing, picturePeople, type As, type ListedItem } from "./media";
 import { readRoster, type Roster } from "./roster";
 
 /*
@@ -32,6 +33,17 @@ import { readRoster, type Roster } from "./roster";
 export const WEBSITE_ENABLED = false;
 export const VIDEO_RENDERER = false;
 
+/**
+ * The refusal when a picture is a staff photo whose staff member has not acknowledged the photo
+ * notice line yet (ACA-683 promotion #8b): adding it, queueing a render and publishing all say
+ * this. Never a picture id or a name in the words; the maker knows which staff photo they chose.
+ */
+export const staffPhotoNoticeRefused = () =>
+  coded.failedPrecondition(
+    "showcase_staff_photo_notice_pending",
+    "A staff photo here can't reach families until that staff member acknowledges the photo notice. Remove it, or ask them to acknowledge.",
+  );
+
 export interface AthleteState {
   athleteId: string;
   inherited: boolean;
@@ -41,8 +53,13 @@ export interface AthleteState {
 
 export interface PieceEvaluation {
   check: ShowcaseCheck;
-  /** The library's answer per picture (file id → item), null when it couldn't be read. */
+  /**
+   * The library's answer per picture (file id → item), null when it couldn't be read. A staff
+   * photo waiting for its notice acknowledgement is not in it (ACA-683 promotion #8b).
+   */
   listed: Map<string, ListedItem> | null;
+  /** The piece's staff photos waiting for their staff member's notice acknowledgement. */
+  noticePending: Set<string>;
   /** The athletes every listed picture carries now (fresh inheritance). */
   inherited: string[];
   athletes: AthleteState[];
@@ -100,8 +117,10 @@ export async function evaluatePiece(
   opts: { altTextMissing?: boolean; destinations?: ShowcaseDestination[] } = {},
 ): Promise<PieceEvaluation> {
   const live = sources.filter((s) => !s.takenDownAt);
-  const [listed, roster] = await Promise.all([
-    listedItems(
+  // A piece is made to reach families: a staff photo waiting for its notice acknowledgement
+  // counts as not listed at every moment (ACA-683 promotion #8b).
+  const [{ listed, noticePending }, roster] = await Promise.all([
+    familyListing(
       live.map((s) => s.fileId),
       as,
     ),
@@ -155,6 +174,7 @@ export async function evaluatePiece(
   return {
     check,
     listed,
+    noticePending,
     inherited,
     roster,
     audiences,

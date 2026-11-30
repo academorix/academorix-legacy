@@ -121,35 +121,76 @@ export const _mediaOwners: {
     purpose: MediaPurpose,
     items: readonly MediaOwnerItem[],
   ) => Promise<readonly string[]>;
+  /** Stands in for tenancy's `noticePending` answer (staff photos asked `forFamilies`). */
+  noticePending?: (
+    tenantId: string,
+    items: readonly MediaOwnerItem[],
+  ) => Promise<readonly string[]>;
 } = {};
+
+/** What an owner service answers: the items shown now, and those a family-facing use must skip. */
+interface OwnerAnswer {
+  shown: ReadonlySet<string>;
+  /**
+   * Shown staff photos whose staff member has not acknowledged the notice line yet (ACA-683
+   * promotion #8b): asked only for a use that reaches families (Showcase), empty otherwise.
+   */
+  noticePending: ReadonlySet<string>;
+}
 
 /**
  * The file ids its owner service says may be shown now. A failed check shows nothing of that
- * purpose (fail closed); the other purposes still list.
+ * purpose (fail closed); the other purposes still list. With `forFamilies`, tenancy also names the
+ * staff photos still waiting for the notice acknowledgement (its own unknown counts as waiting).
  */
-async function shownByOwner(
+async function ownerAnswer(
   tenantId: string,
   purpose: MediaPurpose,
   items: readonly MediaOwnerItem[],
-): Promise<ReadonlySet<string>> {
-  if (items.length === 0) return new Set();
+  forFamilies = false,
+): Promise<OwnerAnswer> {
+  const none: OwnerAnswer = { shown: new Set(), noticePending: new Set() };
+  if (items.length === 0) return none;
+  const askNotice = forFamilies && purpose === "staff_official_photo";
   try {
-    if (_mediaOwners.check) return new Set(await _mediaOwners.check(tenantId, purpose, items));
+    if (_mediaOwners.check)
+      return {
+        shown: new Set(await _mediaOwners.check(tenantId, purpose, items)),
+        noticePending: new Set(
+          askNotice && _mediaOwners.noticePending
+            ? await _mediaOwners.noticePending(tenantId, items)
+            : [],
+        ),
+      };
     const req = { tenantId, items: [...items] };
+    if (purpose === "staff_official_photo") {
+      const r = await tenancy.staffPhotosShown({ ...req, forFamilies: askNotice });
+      return {
+        shown: new Set(r.fileIds),
+        noticePending: new Set(askNotice ? r.noticePending : []),
+      };
+    }
     const r =
       purpose === "community_media"
         ? await community.communityMediaShown(req)
-        : purpose === "goal_photo"
-          ? await development.goalPhotosShown(req)
-          : await tenancy.staffPhotosShown(req);
-    return new Set(r.fileIds);
+        : await development.goalPhotosShown(req);
+    return { shown: new Set(r.fileIds), noticePending: new Set() };
   } catch (e) {
     warn("files: a media library consent check failed; its items are left out", {
       purpose,
       error: errorClass(e),
     });
-    return new Set();
+    return none;
   }
+}
+
+/** The file ids its owner service says may be shown now (staff semantics; see `ownerAnswer`). */
+async function shownByOwner(
+  tenantId: string,
+  purpose: MediaPurpose,
+  items: readonly MediaOwnerItem[],
+): Promise<ReadonlySet<string>> {
+  return (await ownerAnswer(tenantId, purpose, items)).shown;
 }
 
 // --- helpers ------------------------------------------------------------------------------------------
@@ -277,11 +318,14 @@ export const mediaLibrary = api(
 /**
  * The library's listing for one caller (the media library page, and Showcase for `showcase.edit`):
  * newest first, only clean attached items with their 256 px copy, each passing its owner's
- * consent check now. Only derived copies are signed (5 minutes).
+ * consent check now. Only derived copies are signed (5 minutes). `forFamilies` (Showcase's picker,
+ * whose renders reach families) also leaves out a staff photo still waiting for its staff member's
+ * notice acknowledgement (ACA-683 promotion #8b); a page may then hold fewer than `limit` items.
  */
 async function listLibrary(
   a: AuthData & { tenantID: string },
   req: { purpose?: string; cursor?: string; limit?: number },
+  forFamilies = false,
 ): Promise<{ items: MediaItemWire[]; nextCursor: string | null }> {
   const purposes: readonly MediaPurpose[] = req.purpose
     ? [libraryPurpose(req.purpose)]
@@ -320,7 +364,8 @@ async function listLibrary(
     const items = ready
       .filter((f) => f.purpose === purpose)
       .map((f) => ({ fileId: String(f.id), ownerId: f.ownerId ?? "" }));
-    for (const id of await shownByOwner(a.tenantID, purpose, items)) shown.add(id);
+    const r = await ownerAnswer(a.tenantID, purpose, items, forFamilies);
+    for (const id of r.shown) if (!r.noticePending.has(id)) shown.add(id);
   }
   const expiresAt = new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString();
   const items: MediaItemWire[] = [];
@@ -609,7 +654,9 @@ export const takeDownOwnedMedia = api(
 /**
  * The library as Showcase lists it for its makers (`showcase.edit`; Showcase checks the
  * permission and its module before calling): the same items through the same owner consent
- * checks, without `media.manage` and never a take-down (requirement 7.2).
+ * checks, without `media.manage` and never a take-down (requirement 7.2). A Showcase render
+ * reaches families, so a staff photo whose staff member has not acknowledged the notice line yet
+ * is not offered (ACA-683 promotion #8b); it appears once they acknowledge.
  */
 export const showcaseLibrary = api(
   { expose: false, auth: true, method: "POST", path: "/internal/files/media/showcase-library" },
@@ -618,7 +665,7 @@ export const showcaseLibrary = api(
     cursor?: string;
     limit?: number;
   }): Promise<{ items: MediaItemWire[]; nextCursor: string | null }> =>
-    guard(async () => listLibrary(tenantCaller(), req)),
+    guard(async () => listLibrary(tenantCaller(), req, true)),
 );
 
 const fileIdOf = (id: string) =>
@@ -628,18 +675,26 @@ const fileIdOf = (id: string) =>
  * Which of these files the library lists right now (clean, attached, not taken down, a derived
  * copy made, the owner's consent check passing), with their purpose and owner record. Showcase
  * asks at every moment the spec names (adding, queueing, rendering, publishing, every read).
+ *
+ * `noticePending` names the listed staff photos whose staff member has not acknowledged the notice
+ * line yet (ACA-683 promotion #8b): Showcase refuses to add, render or publish them, since a
+ * render reaches families. They stay in `items`, so the take-down sweep (a final act) never reads
+ * a wait for the acknowledgement as a take-down.
  */
 export const libraryMediaShown = api(
   { expose: false, auth: true, method: "POST", path: "/internal/files/media/shown" },
   async (req: {
     fileIds: string[];
-  }): Promise<{ items: { fileId: string; purpose: string; ownerId: string }[] }> =>
+  }): Promise<{
+    items: { fileId: string; purpose: string; ownerId: string }[];
+    noticePending: string[];
+  }> =>
     guard(async () => {
       const a = tenantCaller();
       const ids = [...new Set(req.fileIds.slice(0, 500).map(fileIdOf))].filter(
         (x): x is NonNullable<typeof x> => x !== null,
       );
-      if (ids.length === 0) return { items: [] };
+      if (ids.length === 0) return { items: [], noticePending: [] };
       const rows = await withTenant(await getOrm(), a, (em) =>
         em.find(FileRow, {
           id: { $in: ids },
@@ -651,16 +706,25 @@ export const libraryMediaShown = api(
       );
       const ready = rows.filter((f) => f.variants.includes(THUMB));
       const shown = new Set<string>();
+      const noticePending = new Set<string>();
       for (const purpose of MEDIA_LIBRARY_PURPOSES) {
         const items = ready
           .filter((f) => f.purpose === purpose)
           .map((f) => ({ fileId: String(f.id), ownerId: f.ownerId ?? "" }));
-        for (const id of await shownByOwner(a.tenantID, purpose, items)) shown.add(id);
+        const r = await ownerAnswer(a.tenantID, purpose, items, true);
+        for (const id of r.shown) {
+          shown.add(id);
+          if (r.noticePending.has(id)) noticePending.add(id);
+        }
       }
+      const listed = ready.filter((f) => shown.has(f.id));
       return {
-        items: ready
-          .filter((f) => shown.has(f.id))
-          .map((f) => ({ fileId: String(f.id), purpose: f.purpose, ownerId: f.ownerId ?? "" })),
+        items: listed.map((f) => ({
+          fileId: String(f.id),
+          purpose: f.purpose,
+          ownerId: f.ownerId ?? "",
+        })),
+        noticePending: listed.filter((f) => noticePending.has(f.id)).map((f) => String(f.id)),
       };
     }),
 );
@@ -668,6 +732,8 @@ export const libraryMediaShown = api(
 /**
  * The bytes of a listed item's derived copy (the EXIF-free 1024 px WebP, else the 256 px one),
  * for Showcase's renderer only: checked again here, never the original, never stored by the caller.
+ * A staff photo still waiting for its staff member's notice acknowledgement is refused like an
+ * unlisted item (ACA-683 promotion #8b: a render reaches families).
  */
 export const libraryMediaContent = api(
   {
@@ -693,10 +759,14 @@ export const libraryMediaContent = api(
           : null;
       if (!variant)
         throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
-      const shown = await shownByOwner(a.tenantID, purpose, [
-        { fileId: String(f.id), ownerId: f.ownerId },
-      ]);
-      if (!shown.has(f.id)) throw coded.notFound("files_file_not_found", "file not found");
+      const r = await ownerAnswer(
+        a.tenantID,
+        purpose,
+        [{ fileId: String(f.id), ownerId: f.ownerId }],
+        true,
+      );
+      if (!r.shown.has(f.id) || r.noticePending.has(f.id))
+        throw coded.notFound("files_file_not_found", "file not found");
       const bytes = await careFiles.download(variantKey(f.objectKey, variant));
       return { mime: variantMime(variant), base64: Buffer.from(bytes).toString("base64") };
     }),

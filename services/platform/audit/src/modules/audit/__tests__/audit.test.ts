@@ -9,7 +9,7 @@ import type { AuditRecordedV1 } from "../../../infra/topics";
 
 /*
  * Ported from packages/academorix/api/src/fixtures/audit.test.ts, against the real audit service. The
- * pure chain / redaction / projection cases live in packages/figentra/audit/src/audit.test.ts.
+ * pure chain / redaction / projection cases live in packages/figentra/audit/src/__tests__/audit.test.ts.
  */
 
 const code = async (p: Promise<unknown>) => {

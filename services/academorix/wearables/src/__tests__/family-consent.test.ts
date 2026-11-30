@@ -35,7 +35,7 @@ import { processFootbarWebhook } from "../modules/wearables/actions/footbar-webh
  * before the child's family has given it. Refused with a typed answer the apps render
  * (`wearables_family_consent_required`), checked after the caller is known to reach the athlete;
  * imports skip the child. The answer comes from safety's ledger (`safety.familyConsents`, covered
- * in services/care/safety/family-consent.test.ts); here the world says which families gave it.
+ * in services/care/safety/src/modules/family_safety/__tests__/family-consent.test.ts); here the world says which families gave it.
  */
 
 const refusal = async (p: Promise<unknown>) => {

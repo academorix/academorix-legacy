@@ -17,7 +17,7 @@ import { buildTestWorld, draft, idem, type TestWorld } from "../../../__tests__/
  * Spec 057 V.26: `minor.ownLogin.minAge` decides from which age an athlete may have their own
  * login. Linking a younger athlete is refused; raising or lowering the academy value moves the line.
  * G-1 (store listing 13+): the line never goes below 13. The setting refuses a lower value, a lower
- * stored value reads as 13 (services/platform/settings/own-login-floor.test.ts), and the server
+ * stored value reads as 13 (services/platform/settings/src/__tests__/own-login-floor.test.ts), and the server
  * refuses an own login under 13 itself: no link, and a login linked earlier reaches nothing.
  */
 

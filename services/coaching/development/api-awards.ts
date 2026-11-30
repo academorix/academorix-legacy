@@ -12,6 +12,7 @@ import {
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
+import { tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
@@ -56,7 +57,8 @@ import type {
   CertificateViewWire,
   CertificateWire,
 } from "./wire";
-import { renderCertificatesPdf } from "./pdf/certificates-pdf";
+import { renderCertificatesPdf, type CertificateLetterhead } from "./pdf/certificates-pdf";
+import { letterheadLogo, letterheadOf } from "../../money/commerce/pdf/invoice-document";
 import type { ActionContext } from "../../lib/kit/action";
 import { gate } from "./gate";
 
@@ -619,6 +621,21 @@ export async function grantMilestoneAward(
 
 const MAX_EXPORT = 200;
 
+/**
+ * Spec 057 V.19 (ACA-2517): the academy letterhead for the certificates, from the same
+ * `brandingFor` answer the invoice reads; only an entitled academy gets one (logo bytes only from
+ * our own brand-assets copy). An unreachable branding read or logo prints the plain name line.
+ */
+async function certificateLetterhead(tenantId: string): Promise<CertificateLetterhead | null> {
+  const branding = await tenancy
+    .brandingFor({ tenantId })
+    .then((r) => r.branding)
+    .catch(() => null);
+  const letterhead = letterheadOf(branding);
+  if (!letterhead) return null;
+  return { ...letterhead, logo: await letterheadLogo(branding) };
+}
+
 interface CertificatesPdfRequest {
   /** The awards to print, or every live award matching the filters below. */
   awardIds?: string[];
@@ -631,6 +648,7 @@ interface CertificatesPdfRequest {
  * Row 2.34: live certificates as one printable PDF (one page each), for the academy to print
  * and hand out. Academy staff only — award managers, or the coaches of each award's team
  * (`awards.issue`); anything outside the caller's reach is left out. At most 200 per file.
+ * Each page carries the academy letterhead when the academy has one (spec 057 V.19).
  * Built in memory, never stored; the export is audited (count only, never a name).
  */
 export const exportCertificatesPdf = api(
@@ -687,7 +705,7 @@ export const exportCertificatesPdf = api(
         const views = await awardViews(em, v, allowed);
         return { certs: views.map((x) => x.certificate) };
       });
-      const bytes = await renderCertificatesPdf(out.certs);
+      const bytes = await renderCertificatesPdf(out.certs, await certificateLetterhead(a.tenantID));
       await recordAudit(a, a.tenantID, {
         action: "award.certificates_exported",
         scopePath: rootOf(a),

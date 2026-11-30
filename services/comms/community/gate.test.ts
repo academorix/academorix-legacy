@@ -293,12 +293,18 @@ describe("community gate: the flag store is unreadable (S1, owner review 2026-11
   });
 
   it("nothing known for the academy: refused (whenUnknown closed), not the catalogue default", async () => {
-    await setCommunity(W.tenantId, null);
+    // An academy of its own, whose override was never set. W's own was just written, and the real
+    // `community` flag subscriber (Pub/Sub is delivered in tests) reads W's flag afresh from the
+    // store a few hundred ms later; the gate rightly remembers that store answer for W (rule 3), so
+    // W is no longer an academy nothing is known for, and it would answer that last-known ON.
+    const U = await communityWorld("cmgateunknown");
+    // The world's own requests read the store for U (the facts copy): forget it, as a cold one.
+    resetGateCache();
     await learnKillSwitch();
     flagStoreUnreachableForTest(true);
     try {
-      expect(await communityOnForAcademy(W.tenantId)).toBe(false);
-      expect(await code(community.communityHome(as(W.owner)))).toBe("failed_precondition");
+      expect(await communityOnForAcademy(U.tenantId)).toBe(false);
+      expect(await code(community.communityHome(as(U.owner)))).toBe("failed_precondition");
     } finally {
       flagStoreUnreachableForTest(false);
       resetGateCache();
@@ -735,12 +741,15 @@ describe("community gate: while the facts copy is gone", () => {
     // The academy is off, but this member is still answered "on": another instance's 30-second
     // cache, or a member's own override. The academy's own answer (no member) stays off.
     resetGateCache();
-    const flag = vi.spyOn(config, "moduleFlag").mockImplementation((async (
-      _req: unknown,
-      // A member's answer is asked with the request's own caller (no options); the academy's
-      // own answer with a synthetic one.
-      opts?: { authData?: AuthData },
-    ) => ({ on: opts === undefined })) as never);
+    // A member's answer is asked with the request's own caller (no options); the academy's own
+    // answer with a synthetic one. Each is a store answer with the kill switch clear, as config's
+    // moduleFlag gives it: the shared gate treats anything else as config being unreadable
+    // (22d rounds 3 and 4) and, with nothing known after the reset, refuses the member too.
+    const flag = vi.spyOn(config, "moduleFlag").mockImplementation(async (_req, opts) => ({
+      on: opts === undefined,
+      source: "store",
+      killSwitch: "clear",
+    }));
     try {
       const seen = await feedIds(W.guardian);
       // Hidden for this request (no facts = no consent to show it) ...

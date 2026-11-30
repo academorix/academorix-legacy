@@ -186,10 +186,11 @@ write their own copy.
   academy's `writeStepUp` (unread counts as required), so the host's form never approves there and the press goes
   through `oauthWriteStepUp`. Postgres keeps the confirmation token only as SHA-256; the cache keeps the token itself
   for the confirmation's 15 minutes at most, as the confirmation store does, deleted on the decision.
+  The person presses on the console's `/ai/approvals` page or the app's Approvals sheet (`app/ai/approvals.tsx`),
+  opened from the "waiting for your approval" push with `?id=`; both send the hash of the card shown and show the
+  server's fixed sentence on any refusal (`@academorix/api` `useApproveOutsideApproval`, no idempotency key).
   Tests: `approvals/outside-rule.test.ts`, `approvals/elicitation-rule.test.ts`, `approvals/outside.test.ts`.
 - **Must apply:**
-  - ACA-2723: the approval card in the console (`/ai/approvals`) and the app's Approvals screen. The server side
-    (endpoints, elicitation, notice, academy mode) is applied; the card waits on the generated client.
   - ACA-2724 adds channel buttons: each takes its id from `issueOutsideChannelButton` and presses with it; a press
     without it is refused, and typed text never approves.
   - Also ACA-2735, ACA-2737 and ACA-2739.

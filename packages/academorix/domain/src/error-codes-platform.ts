@@ -191,6 +191,10 @@ export const PLATFORM_ERROR_CODES = [
   "iam_dsl_confirmer_not_allowed",
   // the safeguarding lead drawer: in-date training only (ACA-2886)
   "iam_dsl_training_required",
+  // owner rank and the self-made confirmer (ACA-2894); a restricted grant's end never moved later
+  "iam_owner_change_needs_owner",
+  "iam_dsl_confirmer_self_made",
+  "iam_grant_more_time_refused",
   // identity
   "identity_academy_can_have_active_keys_revoke",
   "identity_academy_not_found",

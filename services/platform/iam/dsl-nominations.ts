@@ -128,6 +128,7 @@ import { publishGrant } from "./events";
 import { assertStaffLoginRoom } from "./founder";
 import { bumpVersion } from "./grants";
 import { getOrm } from "./orm";
+import { ownerRankOn } from "./owner-rank-flag";
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
@@ -414,6 +415,8 @@ export const safeguardingLead = api(
       requirePermission(a, "iam.grants.view", root.path);
       const canNominate = mayNominate(a, root.path);
       const now = new Date();
+      // ACA-2894: whether an owner made lately by someone in a grant may confirm it (the flag).
+      const selfMadeRule = await ownerRankOn();
       const { rows, staff, dslGrants, confirmations, holders } = await withTenant(
         await getOrm(),
         a,
@@ -421,7 +424,7 @@ export const safeguardingLead = api(
           rows: await loadRows(em),
           staff: canNominate ? await roleGrants(em) : [],
           dslGrants: await dslGrantEdges(em),
-          confirmations: await openConfirmations(em, a, root.path, now),
+          confirmations: await openConfirmations(em, a, root.path, now, selfMadeRule),
           holders: await dslHolders(em, now),
         }),
       );
@@ -760,6 +763,8 @@ export const acceptSafeguardingLead = api(
           const root = await tenancy.rootScope();
           const tenantUuid = fromPublicId("tenant", a.tenantID);
           const now = new Date();
+          // ACA-2894: read once, before the transaction (the self-made owner rule's flag).
+          const selfMadeRule = await ownerRankOn();
           const out = await withTenant(await getOrm(), a, async (em): Promise<AcceptOutcome> => {
             await lockAcademy(em, tenantUuid);
             const cur = await ownOpenOffer(em, a, id, now);
@@ -801,6 +806,7 @@ export const acceptSafeguardingLead = api(
                 nominationId: f.id,
                 rootPath: root.path,
                 now,
+                selfMadeRule,
               });
               if (check.kind === "refused")
                 return { kind: "refused", guard: check, nominatedBy: f.nominatedBy };

@@ -18,10 +18,14 @@
  * (`iam_dsl_support_session`). Ids, the rule and the outcome only: never a case or a child.
  *
  * Purpose: the 90-day guard both grant paths call, and the owner's confirmation endpoint.
+ * ACA-2894: an owner one of those people made in the last 90 days is not a different owner either
+ * (`selfMadeOwners`, `iam_dsl_confirmer_self_made`), behind the `iam.ownerRank` flag; a confirmer
+ * refusal is audited (`dsl_grant.confirm_refused`).
+ *
  * Boundary: tenant and member from AuthData only; the confirmer is re-checked as an academy-wide
  * owner when the grant spends the confirmation; nothing here gives a role by itself.
  * Runtime: Encore service (iam).
- * Governing contract: Linear ACA-2885; services/platform/iam/AGENTS.md.
+ * Governing contract: Linear ACA-2885, ACA-2894; services/platform/iam/AGENTS.md.
  */
 import { safeguardingLeadConfirmIntents } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
@@ -43,12 +47,14 @@ import {
   DSL_ROLE,
   dslGrantCheck,
   excludedConfirmers,
+  partyConfirmers,
   type ConfirmationStatus,
   type ConfirmationVia,
   type NominationFact,
+  type OwnerGrantFact,
 } from "./dsl-nominations-rules";
 import {
-  academyOwners,
+  academyOwnership,
   CONF_COLS,
   confirmationFact,
   dslFactsIn,
@@ -58,9 +64,13 @@ import {
   type ConfirmationRow,
 } from "./dsl-store";
 import { getOrm } from "./orm";
+import { ownerRankOn } from "./owner-rank-flag";
 
 /** The rule a refusal names in the audit line. */
 export const RECENT_NOMINATOR_RULE = "asked_or_cancelled_within_90_days";
+
+/** The rule a confirmer refusal names when the owner was made lately by someone in it (ACA-2894). */
+export const SELF_MADE_OWNER_RULE = "owner_made_by_party_within_90_days";
 
 /** A confirmation request, as owners and admins see it. Names from identity per request. */
 export interface DslConfirmationWire {
@@ -131,18 +141,22 @@ export async function guardDslGrant(
     nominationId: string | null;
     rootPath: string;
     now: Date;
+    /** ACA-2894 (`iam.ownerRank`): an owner made by someone in the grant lately doesn't count. */
+    selfMadeRule: boolean;
   },
 ): Promise<GuardResult> {
   const facts = await dslFactsIn(em, input.subject, input.rootPath, input.now);
+  const ownerGrants = input.selfMadeRule ? facts.ownerGrants : [];
   const check = dslGrantCheck({
     ...input,
     nominations: facts.nominations,
     confirmations: facts.confirmations,
     owners: facts.owners,
+    ownerGrants,
   });
   if (check.kind === "clear") return check;
   if (check.kind === "confirmed") return check;
-  const excluded = excludedConfirmers({ ...input, nominations: facts.nominations });
+  const excluded = excludedConfirmers({ ...input, nominations: facts.nominations, ownerGrants });
   const confirmers = [...facts.owners].filter((id) => !excluded.has(id));
   if (check.waitingId) return { kind: "refused", confirmationId: check.waitingId, confirmers };
   const id = newPublicId("dslConfirmation");
@@ -232,17 +246,32 @@ export async function refuseForConfirmation(
   throw confirmRequired();
 }
 
-/** Who may never confirm `row`: its grantee, its giver, and whoever asked the grantee. */
-function excludedFor(row: ConfirmationRow, nominations: readonly NominationFact[], now: Date) {
+/**
+ * Who may never confirm `row`: its grantee, its giver, whoever asked the grantee and, with the
+ * ACA-2894 rule on (`ownerGrants` read; empty while the flag is off), an owner one of them made in
+ * the last 90 days. `selfMade` is that last group on its own, so a refusal can say why.
+ */
+function excludedFor(
+  row: ConfirmationRow,
+  nominations: readonly NominationFact[],
+  ownerGrants: readonly OwnerGrantFact[],
+  rootPath: string,
+  now: Date,
+): { excluded: Set<string>; selfMade: Set<string> } {
   const c = confirmationFact(row);
   const asked = c.nominationId ? nominations.find((n) => n.id === c.nominationId) : undefined;
-  return excludedConfirmers({
+  const input = {
     subject: c.subject,
     grantor: c.grantor,
     nominator: asked?.nominatedBy ?? null,
     nominations,
+    ownerGrants,
+    rootPath,
     now,
-  });
+  };
+  const excluded = excludedConfirmers(input);
+  const parties = partyConfirmers(input);
+  return { excluded, selfMade: new Set([...excluded].filter((id) => !parties.has(id))) };
 }
 
 /** The academy's confirmation requests still open, as the drawer shows them to `a`. */
@@ -251,6 +280,8 @@ export async function openConfirmations(
   a: AuthData,
   rootPath: string,
   now: Date,
+  /** ACA-2894 (`iam.ownerRank`, read by the caller): self-made owners can't confirm. */
+  selfMadeRule: boolean,
 ): Promise<{ rows: ConfirmationRow[]; canConfirm: Map<string, boolean> }> {
   const rows = await em.execute<ConfirmationRow[]>(
     `SELECT ${CONF_COLS} FROM dsl_grant_confirmations
@@ -258,7 +289,8 @@ export async function openConfirmations(
       ORDER BY created_at DESC, id DESC LIMIT 50`,
     [now],
   );
-  const owners = await academyOwners(em, rootPath, now);
+  const { owners, ownerGrants } = await academyOwnership(em, rootPath, now);
+  const ownerFacts = selfMadeRule ? ownerGrants : [];
   const nominations = (await loadRows(em)).map(factOf);
   const canConfirm = new Map<string, boolean>();
   for (const r of rows)
@@ -269,7 +301,7 @@ export async function openConfirmations(
           confirmer: a.userID,
           confirmation: confirmationFact(r),
           owners,
-          excluded: excludedFor(r, nominations, now),
+          excluded: excludedFor(r, nominations, ownerFacts, rootPath, now).excluded,
           now,
         }) === null,
     );
@@ -307,7 +339,9 @@ export const confirmationUserIds = (r: ConfirmationRow): string[] => {
 
 /**
  * Confirm a waiting `dsl` grant: an academy-wide owner (role `owner` on the root, in force), in
- * their own session, who is not the grantee, the giver nor whoever asked the grantee. The grant
+ * their own session, who is not the grantee, the giver nor whoever asked the grantee, nor (ACA-2894)
+ * an owner one of them made in the last 90 days. A refusal is audited (`dsl_grant.confirm_refused`:
+ * ids, the rule, the outcome). The grant
  * itself still waits for the giver (or the person accepting) to try again; it spends this once.
  */
 export const confirmSafeguardingLeadGrant = api(
@@ -329,6 +363,9 @@ export const confirmSafeguardingLeadGrant = api(
       const root = await tenancy.rootScope();
       requirePermission(a, "iam.grants.manage", root.path);
       refuseSupportSession(a);
+      // ACA-2894: an owner made by someone in the grant in the last 90 days is not a different
+      // owner (read once, outside the transactions; on unless the flag store says off).
+      const selfMadeRule = await ownerRankOn();
       const asked = await withTenant(await getOrm(), a, async (em) => {
         const [cur] = await em.execute<ConfirmationRow[]>(
           `SELECT ${CONF_COLS} FROM dsl_grant_confirmations WHERE id = ?::uuid`,
@@ -336,12 +373,19 @@ export const confirmSafeguardingLeadGrant = api(
         );
         if (!cur) return null;
         const now = new Date();
+        const { owners, ownerGrants } = await academyOwnership(em, root.path, now);
+        const { excluded, selfMade } = excludedFor(
+          cur,
+          (await loadRows(em)).map(factOf),
+          selfMadeRule ? ownerGrants : [],
+          root.path,
+          now,
+        );
+        const refusal = confirmerRefusal({ confirmer: a.userID, owners, excluded });
         return {
-          refusal: confirmerRefusal({
-            confirmer: a.userID,
-            owners: await academyOwners(em, root.path, now),
-            excluded: excludedFor(cur, (await loadRows(em)).map(factOf), now),
-          }),
+          refusal,
+          selfMade: refusal === "excluded" && selfMade.has(a.userID),
+          fact: confirmationFact(cur),
         };
       });
       if (!asked)
@@ -349,11 +393,31 @@ export const confirmSafeguardingLeadGrant = api(
           "iam_dsl_confirmation_not_found",
           "That confirmation request was not found",
         );
-      if (asked.refusal)
+      if (asked.refusal) {
+        // ACA-2894: every refusal is audited (ids, the rule and the outcome only).
+        const rule = asked.selfMade ? SELF_MADE_OWNER_RULE : `confirmer_${asked.refusal}`;
+        await recordAudit(a, a.tenantID, {
+          action: "dsl_grant.confirm_refused",
+          scopePath: root.path,
+          target: { type: "dsl_grant_confirmation", id: asked.fact.id, label: DSL_ROLE },
+          changes: [
+            { field: "subjectUserId", after: asked.fact.subject, class: "internal" },
+            { field: "grantorUserId", after: asked.fact.grantor, class: "internal" },
+            { field: "rule", after: rule, class: "public" },
+            { field: "outcome", after: "refused", class: "public" },
+          ],
+          idempotencyKey: req.idempotencyKey,
+        });
+        if (asked.selfMade)
+          throw coded.permissionDenied(
+            "iam_dsl_confirmer_self_made",
+            "An owner made in the last 90 days by the person giving the role, the person getting it, or whoever asked them can't confirm it. Ask another owner.",
+          );
         throw coded.permissionDenied(
           "iam_dsl_confirmer_not_allowed",
           "Only another academy owner can confirm this: not the person giving the role, the person getting it, or whoever asked them",
         );
+      }
       return idempotent(
         idempotencyStore,
         {
@@ -373,13 +437,20 @@ export const confirmSafeguardingLeadGrant = api(
               `SELECT ${CONF_COLS} FROM dsl_grant_confirmations WHERE id = ?::uuid FOR UPDATE`,
               [id],
             );
+            const ownership = await academyOwnership(em, root.path, now);
             const changed =
               !cur ||
               confirmRefusal({
                 confirmer: a.userID,
                 confirmation: confirmationFact(cur),
-                owners: await academyOwners(em, root.path, now),
-                excluded: excludedFor(cur, (await loadRows(em)).map(factOf), now),
+                owners: ownership.owners,
+                excluded: excludedFor(
+                  cur,
+                  (await loadRows(em)).map(factOf),
+                  selfMadeRule ? ownership.ownerGrants : [],
+                  root.path,
+                  now,
+                ).excluded,
                 now,
               }) !== null;
             const [done] = changed

@@ -1009,6 +1009,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "grant.given": a("Access given", "access", "grant", "create", "security"),
   "grant.changed": a("Access changed", "access", "grant", "update", "security"),
   "grant.revoked": a("Access revoked", "access", "grant", "transition", "security"),
+  // ACA-2894: a grant of owner rank refused (not an owner over the node); ids, the rule, the outcome
+  "grant.refused": a("Access refused", "access", "grant", "transition", "security"),
   // naming the safeguarding lead (ACA-2881): who asked whom (ids), and the outcome; never a case
   "dsl_nomination.created": a(
     "Safeguarding lead asked",
@@ -1049,6 +1051,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "dsl_grant.confirmed": a(
     "Safeguarding lead grant confirmed",
+    "access",
+    "dsl_grant_confirmation",
+    "transition",
+    "security",
+  ),
+  // ACA-2894: a confirmer refused (not an owner, in the grant, or an owner made lately by someone
+  // in it); ids, the rule and the outcome only
+  "dsl_grant.confirm_refused": a(
+    "Safeguarding lead confirmation refused",
     "access",
     "dsl_grant_confirmation",
     "transition",

@@ -13,7 +13,9 @@
  * Runtime: Encore service (iam).
  * ACA-2886 adds each request's position (lead or deputy), the grant its acceptance gave, and the
  * holders' `dsl` facts the drawer reads to say who holds each position now.
- * Governing contract: Linear ACA-2881, ACA-2885, ACA-2886; services/platform/iam/AGENTS.md.
+ * ACA-2894 adds who gave each `owner` grant and when (`academyOwnership`), for the self-made owner
+ * rule of the 90-day confirmation.
+ * Governing contract: Linear ACA-2881, ACA-2885, ACA-2886, ACA-2894; services/platform/iam/AGENTS.md.
  */
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -31,6 +33,7 @@ import {
   type HeldGrantFact,
   type NominationFact,
   type NominationStatus,
+  type OwnerGrantFact,
 } from "./dsl-nominations-rules";
 import { getOrm } from "./orm";
 
@@ -195,10 +198,29 @@ export async function academyOwners(
   rootPath: string,
   now: Date,
 ): Promise<Set<string>> {
-  const rows = await em.execute<GrantSqlRow[]>(
-    `SELECT ${GRANT_COLS} FROM grants WHERE role = 'owner' AND revoked_at IS NULL`,
+  return (await academyOwnership(em, rootPath, now)).owners;
+}
+
+/**
+ * The academy-wide owners and every `owner` grant not revoked, with who gave it and when
+ * (ACA-2894: an owner made by someone in a `dsl` grant in the last 90 days is not a different
+ * owner, `selfMadeOwners`). One read, inside the academy's transaction (RLS).
+ */
+export async function academyOwnership(
+  em: EntityManager,
+  rootPath: string,
+  now: Date,
+): Promise<{ owners: Set<string>; ownerGrants: OwnerGrantFact[] }> {
+  const rows = await em.execute<(GrantSqlRow & { created_by: string | null; created_at: Date })[]>(
+    `SELECT ${GRANT_COLS}, created_by::text AS created_by, created_at
+       FROM grants WHERE role = 'owner' AND revoked_at IS NULL`,
   );
-  return new Set(academyWide(rows.map(heldFact), ["owner"], rootPath, now));
+  const ownerGrants = rows.map((r): OwnerGrantFact => ({
+    ...heldFact(r),
+    createdBy: r.created_by ? toPublicId("user", r.created_by) : null,
+    createdAt: new Date(r.created_at),
+  }));
+  return { owners: new Set(academyWide(ownerGrants, ["owner"], rootPath, now)), ownerGrants };
 }
 
 /** One stored confirmation request (ids as text). */
@@ -256,6 +278,8 @@ export interface DslFacts {
   dslGrants: DslGrantEdge[];
   confirmations: ConfirmationFact[];
   owners: Set<string>;
+  /** Every `owner` grant not revoked, with its giver and date (ACA-2894, `selfMadeOwners`). */
+  ownerGrants: OwnerGrantFact[];
 }
 
 /** Read the facts for a `dsl` grant to `subject` inside `em` (bound to the academy). */
@@ -265,11 +289,13 @@ export async function dslFactsIn(
   rootPath: string,
   now: Date,
 ): Promise<DslFacts> {
+  const { owners, ownerGrants } = await academyOwnership(em, rootPath, now);
   return {
     nominations: (await loadRows(em)).map(factOf),
     dslGrants: await dslGrantEdges(em),
     confirmations: (await loadConfirmations(em, subject)).map(confirmationFact),
-    owners: await academyOwners(em, rootPath, now),
+    owners,
+    ownerGrants,
   };
 }
 

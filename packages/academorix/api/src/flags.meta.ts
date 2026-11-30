@@ -313,6 +313,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason: "off until the CRM secrets exist and sales wants the hand-off",
   },
+  "iam.ownerRank": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "owner rank guards (ACA-2894): on in development and staging, off in production until the staging run; then on everywhere and the flag removed",
+    removal: "services/platform/iam/AGENTS.md (Owner rank)",
+  },
   "identity.operatorSignIn": {
     owner: "platform",
     permanent: true,

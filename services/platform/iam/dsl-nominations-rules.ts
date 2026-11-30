@@ -21,7 +21,9 @@
  *                 DIFFERENT academy-wide owner to confirm it first: never the person giving it,
  *                 the person receiving it, nor whoever asked them (`excludedConfirmers`). A
  *                 confirmation is for one grantee, one giver and one path, used once, 7 days.
- *                 Anyone else joining the rota is not affected.
+ *                 Anyone else joining the rota is not affected. Since ACA-2894 an owner one of
+ *                 those people made in the last 90 days is not a different owner either
+ *                 (`selfMadeOwners`, behind the `iam.ownerRank` flag).
  *
  * The same round-trip rule guards a direct `dsl` grant through iam (`createGrant`, api.ts): a
  * lead who also manages access can't give the role back up the chain either. Candidates
@@ -310,10 +312,10 @@ export const confirmationOpen = (c: Pick<ConfirmationFact, "status" | "expiresAt
   c.status !== "used" && c.expiresAt.getTime() > now.getTime();
 
 /**
- * Who may never confirm a `dsl` grant to `subject`: the person giving it, the person receiving it,
- * the person who asked them (the offer being accepted), and anyone who asked them in the window.
+ * The people in a `dsl` grant, who may never confirm it: the person giving it, the person receiving
+ * it, the person who asked them (the offer being accepted), and anyone who asked them in the window.
  */
-export function excludedConfirmers(input: {
+export function partyConfirmers(input: {
   subject: string;
   grantor: string;
   nominator: string | null;
@@ -326,6 +328,78 @@ export function excludedConfirmers(input: {
   for (const n of input.nominations)
     if (n.nomineeUserId === input.subject && n.createdAt.getTime() > since) out.add(n.nominatedBy);
   return out;
+}
+
+/**
+ * An academy-wide `owner` grant with who gave it and when (ACA-2894): the self-made owner rule
+ * reads where an owner's rank came from. `createdBy` is null for a grant no member gave (the
+ * founder's own, an organization's).
+ */
+export interface OwnerGrantFact extends HeldGrantFact {
+  createdBy: string | null;
+  createdAt: Date;
+}
+
+/**
+ * Owners made by one of `makers` in the last 90 days (ACA-2894): an owner whose every academy-wide
+ * `owner` grant in force was given by one of them, strictly inside the window, is not a different
+ * owner. Applied until nothing changes, so an owner made by such an owner is not one either (the
+ * chain "A makes B owner, B makes C owner, C confirms A's grant" closes too). An owner who also holds
+ * an owner grant from anyone else, or one given 90 days ago or more, or by no member, still counts.
+ * Only academy-wide owner grants in force are read (`academyWide`'s test); others never make an
+ * owner.
+ */
+export function selfMadeOwners(input: {
+  makers: ReadonlySet<string>;
+  ownerGrants: readonly OwnerGrantFact[];
+  rootPath: string;
+  now: Date;
+}): Set<string> {
+  const since = input.now.getTime() - CONFIRM_WINDOW_DAYS * DAY_MS;
+  const byOwner = new Map<string, OwnerGrantFact[]>();
+  for (const g of input.ownerGrants)
+    if (
+      g.role === "owner" &&
+      g.scopePath === input.rootPath &&
+      g.conditions.length === 0 &&
+      inForce(g, input.now)
+    )
+      byOwner.set(g.userId, [...(byOwner.get(g.userId) ?? []), g]);
+  const tainted = new Set(input.makers);
+  const out = new Set<string>();
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const [owner, grants] of byOwner) {
+      if (tainted.has(owner)) continue;
+      const made = grants.every(
+        (g) => g.createdBy !== null && tainted.has(g.createdBy) && g.createdAt.getTime() > since,
+      );
+      if (made) {
+        tainted.add(owner);
+        out.add(owner);
+        changed = true;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Who may never confirm a `dsl` grant to `subject`: the people in it (`partyConfirmers`) and, since
+ * ACA-2894, any owner one of them made in the last 90 days (`selfMadeOwners`). `ownerGrants` is
+ * empty while the `iam.ownerRank` flag is off (the caller reads it).
+ */
+export function excludedConfirmers(input: {
+  subject: string;
+  grantor: string;
+  nominator: string | null;
+  nominations: readonly NominationFact[];
+  ownerGrants: readonly OwnerGrantFact[];
+  rootPath: string;
+  now: Date;
+}): Set<string> {
+  const parties = partyConfirmers(input);
+  return new Set([...parties, ...selfMadeOwners({ ...input, makers: parties })]);
 }
 
 /** Why `confirmer` may not confirm `c` now, or null. */
@@ -434,6 +508,9 @@ export function dslGrantCheck(input: {
   nominations: readonly NominationFact[];
   confirmations: readonly ConfirmationFact[];
   owners: ReadonlySet<string>;
+  /** Academy-wide owner grants with their giver (ACA-2894); empty while the flag is off. */
+  ownerGrants: readonly OwnerGrantFact[];
+  rootPath: string;
   now: Date;
 }): DslGrantCheck {
   if (!recentlyNominatedOrCancelled(input.subject, input.nominations, input.now))

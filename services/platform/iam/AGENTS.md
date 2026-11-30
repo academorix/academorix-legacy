@@ -29,6 +29,17 @@
   left out. "Change": a new request for a held position leaves the holder until the new person
   accepts; the acceptance revokes only the grant the holder's own request gave
   (`replaced_grant_id`, `grant.revoked`, `iam.grant-changed`) and tells them (`replaced`).
+- Owner rank (ACA-2894, `owner-rank.ts`, flag `iam.ownerRank`: on in development and staging, OFF in
+  production until the staging run): a grant that gives owner rank (the `owner` role, a permission only
+  the owner role holds, or a custom role holding one) is given only by someone holding the `owner` role
+  over that node (in force, unconditioned, at or above it) in their own session; an admin never can,
+  at any node. A refusal is `iam_owner_change_needs_owner` and is audited (`grant.refused`). For the
+  90-day `dsl` confirmation, an owner whose every academy-wide owner grant was given in the last 90
+  days by someone in the grant (giver, grantee, whoever asked them), or by such an owner, is not a
+  different owner (`selfMadeOwners`; `iam_dsl_confirmer_self_made`; refusals audited
+  `dsl_grant.confirm_refused`). A restricted grant (`dsl`, `owner`, `admin`, `medical`) never gets more
+  time: `iam_grant_more_time_refused`, "Revoke this access and grant it again with the new end date"
+  (catalogue text in 15 languages; revoke-and-regrant is the only path).
 - Organization grants (BL 2.12, ADR 0030): `origin_account_id` tags a grant materialised from a
   tenancy organization role (`syncOrganizationGrant`, internal, AuthData bound per academy).
   Only that endpoint writes or revokes tagged grants by origin; it never touches a grant with

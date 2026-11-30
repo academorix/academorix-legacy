@@ -8,14 +8,16 @@
  * membership, and notices to academy-wide owners and admins only. ACA-2886: one open request per
  * position (lead and deputy side by side, never two for one person), who holds each position now,
  * which grant a Change takes back, and the training filter. ACA-2885 B2: what counts as giving a
- * grant more time (an ended grant brought back, a later or open end; never an earlier one). Runs
- * without Encore (no database, no clients).
+ * grant more time (an ended grant brought back, a later or open end; never an earlier one).
+ * ACA-2894: an owner made in the last 90 days by someone in the grant is not a different owner
+ * (`selfMadeOwners`), through a chain too, with a mutation per fact. Runs without Encore (no
+ * database, no clients).
  *
  * Purpose: pin each rule of dsl-nominations-rules.ts on its own, including mutation-style cases
  * that flip a single fact and expect the opposite answer.
  * Boundary: imports only the pure rules file; never a service, a client or the database.
  * Runtime: vitest (node).
- * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov, option c); ACA-2885; ACA-2886.
+ * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov, option c); ACA-2885; ACA-2886; ACA-2894.
  */
 import { describe, expect, it } from "vitest";
 
@@ -55,7 +57,10 @@ import {
   type HeldGrantFact,
   type NominationFact,
   type NominationStatus,
+  type OwnerGrantFact,
   type TrainingFact,
+  partyConfirmers,
+  selfMadeOwners,
 } from "./dsl-nominations-rules";
 
 const NOW = new Date("2026-11-30T10:00:00.000Z");
@@ -461,6 +466,8 @@ describe("who may confirm", () => {
       grantor: "usr_g",
       nominator: "usr_k",
       nominations: n,
+      ownerGrants: [],
+      rootPath: "t_abc",
       now: NOW,
     });
     for (const id of ["usr_a", "usr_g", "usr_k", "usr_n"]) expect(ex.has(id), id).toBe(true);
@@ -476,6 +483,8 @@ describe("who may confirm", () => {
       grantor: "usr_g",
       nominator: null,
       nominations: n,
+      ownerGrants: [],
+      rootPath: "t_abc",
       now: NOW,
     });
     const waiting = conf({ status: "requested", confirmedBy: null });
@@ -577,6 +586,8 @@ describe("the 90-day check on one dsl grant", () => {
     via: "grant" as const,
     nominationId: null,
     owners,
+    ownerGrants: [],
+    rootPath: "t_abc",
     now: NOW,
   };
 
@@ -895,5 +906,145 @@ describe("the training filter (ACA-2886)", () => {
     );
     expect(before.offered).toEqual([]);
     expect(after.offered).toEqual([{ userId: "usr_x", validTo: "2027-01-01" }]);
+  });
+});
+
+describe("ACA-2894: an owner made lately by someone in the grant is not a different owner", () => {
+  const ROOT = "t_abc";
+  /** An academy-wide owner grant to `userId`, given by `by` `ago` days ago. */
+  const ownerGrant = (
+    userId: string,
+    by: string | null,
+    ago: number,
+    over: Partial<OwnerGrantFact> = {},
+  ): OwnerGrantFact => ({
+    role: "owner",
+    startsAt: null,
+    expiresAt: null,
+    revokedAt: null,
+    userId,
+    scopePath: ROOT,
+    conditions: [],
+    createdBy: by,
+    createdAt: daysAgo(ago),
+    ...over,
+  });
+  // usr_g gives the role (and asked the grantee); usr_a receives it.
+  const grantInput = (ownerGrants: OwnerGrantFact[]) => ({
+    subject: "usr_a",
+    grantor: "usr_g",
+    nominator: "usr_g",
+    nominations: [made("usr_a", "usr_b", 10)],
+    ownerGrants,
+    rootPath: ROOT,
+    now: NOW,
+  });
+
+  it("an owner the nominating owner made 10 days ago can't confirm; one made by someone else can", () => {
+    const grants = [ownerGrant("usr_fresh", "usr_g", 10), ownerGrant("usr_o2", "usr_founder", 10)];
+    const ex = excludedConfirmers(grantInput(grants));
+    expect(ex.has("usr_fresh")).toBe(true);
+    expect(ex.has("usr_o2")).toBe(false);
+    // The people in the grant themselves are still excluded, as before.
+    for (const id of ["usr_a", "usr_g"]) expect(ex.has(id)).toBe(true);
+    // The party set alone does not name the self-made owner (the refusal says why).
+    expect(partyConfirmers(grantInput(grants)).has("usr_fresh")).toBe(false);
+  });
+
+  it("a self-made confirmer is refused end to end: confirmRefusal and a spent confirmation", () => {
+    const grants = [ownerGrant("usr_fresh", "usr_g", 10)];
+    const owners = new Set(["usr_g", "usr_fresh"]);
+    const excluded = excludedConfirmers(grantInput(grants));
+    const waiting = conf({ status: "requested", confirmedBy: null });
+    expect(
+      confirmRefusal({ confirmer: "usr_fresh", confirmation: waiting, owners, excluded, now: NOW }),
+    ).toBe("excluded");
+    // A confirmation the self-made owner gave earlier is never usable.
+    const byFresh = conf({ confirmedBy: "usr_fresh" });
+    expect(
+      dslGrantCheck({
+        ...grantInput(grants),
+        via: "grant",
+        nominationId: null,
+        confirmations: [byFresh],
+        owners,
+      }).kind,
+    ).toBe("confirm_required");
+    // Mutation: with the rule off (no owner grants read), the same confirmation goes through.
+    expect(
+      dslGrantCheck({
+        ...grantInput([]),
+        via: "grant",
+        nominationId: null,
+        confirmations: [byFresh],
+        owners,
+      }).kind,
+    ).toBe("confirmed");
+  });
+
+  it("made by the grantee, or by someone who asked the grantee lately, counts too", () => {
+    const grants = [ownerGrant("usr_x", "usr_a", 5), ownerGrant("usr_y", "usr_b", 5)];
+    const ex = excludedConfirmers(grantInput(grants));
+    // usr_b is not in the grant (usr_a asked usr_b, not the other way round).
+    expect(ex.has("usr_x")).toBe(true);
+    expect(ex.has("usr_y")).toBe(false);
+    const asked = { ...grantInput(grants), nominations: [made("usr_b", "usr_a", 3)] };
+    expect(excludedConfirmers(asked).has("usr_y")).toBe(true);
+  });
+
+  it("through a chain: an owner made by a self-made owner is not a different owner either", () => {
+    const grants = [ownerGrant("usr_b1", "usr_g", 20), ownerGrant("usr_c1", "usr_b1", 5)];
+    const out = selfMadeOwners({
+      makers: new Set(["usr_g"]),
+      ownerGrants: grants,
+      rootPath: ROOT,
+      now: NOW,
+    });
+    expect([...out].sort()).toEqual(["usr_b1", "usr_c1"]);
+    // Mutation: break the first link (made by someone else) and the chain stops.
+    const broken = [ownerGrant("usr_b1", "usr_z", 20), ownerGrant("usr_c1", "usr_b1", 5)];
+    expect(
+      selfMadeOwners({ makers: new Set(["usr_g"]), ownerGrants: broken, rootPath: ROOT, now: NOW })
+        .size,
+    ).toBe(0);
+  });
+
+  it("mutations: each fact flipped makes the owner count again", () => {
+    const makers = new Set(["usr_g"]);
+    const check = (grants: OwnerGrantFact[]) =>
+      selfMadeOwners({ makers, ownerGrants: grants, rootPath: ROOT, now: NOW }).has("usr_o");
+    expect(check([ownerGrant("usr_o", "usr_g", 89)])).toBe(true);
+    for (const [label, grants] of [
+      ["made exactly 90 days ago", [ownerGrant("usr_o", "usr_g", 90)]],
+      ["made 120 days ago", [ownerGrant("usr_o", "usr_g", 120)]],
+      ["made by someone else", [ownerGrant("usr_o", "usr_other", 5)]],
+      ["made by no member (founder, organization)", [ownerGrant("usr_o", null, 5)]],
+      [
+        "also holds an owner grant from someone else",
+        [ownerGrant("usr_o", "usr_g", 5), ownerGrant("usr_o", "usr_other", 200)],
+      ],
+    ] as const)
+      expect(check([...grants]), label).toBe(false);
+  });
+
+  it("only academy-wide owner grants in force make an owner, and only those can taint one", () => {
+    const makers = new Set(["usr_g"]);
+    const run = (grants: OwnerGrantFact[]) =>
+      selfMadeOwners({ makers, ownerGrants: grants, rootPath: ROOT, now: NOW });
+    // A branch, conditioned, revoked or ended owner grant isn't read at all.
+    for (const g of [
+      ownerGrant("usr_o", "usr_g", 5, { scopePath: `${ROOT}.north` }),
+      ownerGrant("usr_o", "usr_g", 5, { conditions: ["own-records"] }),
+      ownerGrant("usr_o", "usr_g", 5, { revokedAt: EARLIER }),
+      ownerGrant("usr_o", "usr_g", 5, { expiresAt: NOW }),
+    ])
+      expect(run([g]).size).toBe(0);
+    // An independent owner grant that has ended no longer protects a self-made owner.
+    expect(
+      run([
+        ownerGrant("usr_o", "usr_g", 5),
+        ownerGrant("usr_o", "usr_other", 200, { expiresAt: EARLIER }),
+      ]).has("usr_o"),
+    ).toBe(true);
   });
 });

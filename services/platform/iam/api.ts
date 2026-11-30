@@ -1,7 +1,7 @@
 /**
  * @file api.ts
  * @description Purpose: iam's grant endpoints: list, read, give, change and revoke access on scope nodes, the permission check, and the resolve path behind the authHandler.
- * Boundary: grants and decisions only; restricted roles (dsl) are never given by someone who doesn't hold them (whatever conditions the grant carries; a change never drops a condition to widen a grant to one, ACA-2885 B1, nor gives a restricted grant more time or brings an ended one back, ACA-2885 B2), never back up the chain of who handed the role to whom (ACA-2881, ACA-2885), and never to someone who asked or cancelled a safeguarding-lead request in the last 90 days unless another academy-wide owner confirmed it (ACA-2885, dsl-confirmations.ts).
+ * Boundary: grants and decisions only; restricted roles (dsl) are never given by someone who doesn't hold them (whatever conditions the grant carries; a change never drops a condition to widen a grant to one, ACA-2885 B1, nor gives a restricted grant more time or brings an ended one back, ACA-2885 B2), never back up the chain of who handed the role to whom (ACA-2881, ACA-2885), and never to someone who asked or cancelled a safeguarding-lead request in the last 90 days unless another academy-wide owner confirmed it (ACA-2885, dsl-confirmations.ts). Owner rank (the owner role, an owner-only permission, a custom role holding one) is given only by an owner over that node in their own session, never an admin, and a refusal is audited (ACA-2894, owner-rank.ts, flag `iam.ownerRank`); a restricted grant's end is never moved later, its refusal in plain catalogue words (`iam_grant_more_time_refused`).
  * Runtime: Encore service (iam).
  * Governing contract: services/platform/iam/AGENTS.md; @academorix/iam catalog.
  */
@@ -61,6 +61,8 @@ import { customRoleIdOf, isCustomRole } from "./custom-roles-core";
 import { loadCustomRole, refuseAbove } from "./custom-roles";
 import { assertStaffLoginRoom } from "./founder";
 import { getOrm } from "./orm";
+import { givesOwnerRank, ownerRankRefusal } from "./owner-rank";
+import { ownerRankOn } from "./owner-rank-flag";
 import { rebaseParams, rebaseSql } from "../../lib/ltree";
 
 interface ListGrantsRequest {
@@ -163,10 +165,12 @@ export const createGrant = api(
       requirePermission(a, "iam.grants.manage", scope.path);
       // The business type sets the grantable roles (row 2.49, as on invites): a gym has no
       // head coach. The tenant comes from AuthData, never the request.
+      let customPermissions: readonly string[] | null = null;
       if (isCustomRole(req.role)) {
         // ADR 0032: the role must exist here, and the giver must hold all of it at this node.
         const cr = await loadCustomRole(a, customRoleIdOf(req.role));
         refuseAbove(a, cr.permissions, scope.path);
+        customPermissions = cr.permissions;
       } else if (req.role) {
         const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
         if (!roleAllowedFor(profile?.businessType ?? "academy", req.role))
@@ -193,9 +197,56 @@ export const createGrant = api(
       };
       const problems = validateGrant(draft);
       if (problems.length) throw coded.invalidArgument("iam_invalid_argument", problems[0]!);
+      // ACA-2894: only an owner gives owner rank (the owner role, an owner-only permission, or a
+      // custom role holding one), at any node, in their own session; an admin never can. Behind
+      // `iam.ownerRank` (read only for such a grant, or a dsl grant's self-made owner rule below).
+      const ownerRank = givesOwnerRank({
+        role: draft.role,
+        permission: draft.permission,
+        customPermissions,
+      });
+      const conferred = restrictedConferred(draft);
+      const givesDsl = conferred.includes("safeguarding.cases.read");
+      const rankRules = ownerRank || givesDsl ? await ownerRankOn() : false;
+      const rankRefusal =
+        ownerRank && rankRules
+          ? ownerRankRefusal({
+              role: draft.role,
+              permission: draft.permission,
+              customPermissions,
+              scopePath: scope.path,
+              callerGrants: a.grants,
+              supportSession: !!a.actingFor,
+              now,
+            })
+          : null;
+      if (rankRefusal) {
+        // Every refusal is audited: who, for whom, what, the rule and the outcome (ids only).
+        await recordAudit(a, a.tenantID, {
+          action: "grant.refused",
+          scopePath: scope.path,
+          target: { type: "grant", id: draft.id, label: draft.role ?? draft.permission ?? null },
+          changes: [
+            { field: "subjectUserId", after: req.subjectUserId, class: "internal" },
+            {
+              field: draft.role ? "role" : "permission",
+              after: draft.role ?? draft.permission,
+              class: "public",
+            },
+            { field: "scopePath", after: scope.path, class: "public" },
+            { field: "rule", after: rankRefusal, class: "public" },
+            { field: "outcome", after: "refused", class: "public" },
+          ],
+          reason: null,
+          idempotencyKey: req.idempotencyKey,
+        });
+        throw coded.permissionDenied(
+          "iam_owner_change_needs_owner",
+          "Only an owner can make someone an owner or give an owner's access.",
+        );
+      }
       // No escalation: a restricted permission can only be given by someone who holds it there,
       // whatever conditions the grant carries (a condition can be removed later; ACA-2885 B1).
-      const conferred = restrictedConferred(draft);
       for (const p of conferred)
         if (!can(a, p as AcademorixPermission, scope.path))
           throw coded.permissionDenied("iam_you_cannot_give", `you can't give ${p}`);
@@ -210,7 +261,6 @@ export const createGrant = api(
       // named through a request or given here by a lead; and someone who asked or cancelled a
       // request in the last 90 days gets it only once another academy-wide owner confirmed it.
       // Decided by the role or permission itself, never narrowed away by a condition (B1).
-      const givesDsl = conferred.includes("safeguarding.cases.read");
       const root = givesDsl ? await tenancy.rootScope() : null;
       if (root) {
         const facts = await dslFacts(a, req.subjectUserId, root.path, now);
@@ -256,6 +306,7 @@ export const createGrant = api(
                 nominationId: null,
                 rootPath: root.path,
                 now,
+                selfMadeRule: rankRules,
               });
             });
             if (dslCheck.kind === "refused")
@@ -385,11 +436,13 @@ export const updateGrant = api(
             // ACA-2885 B2: a restricted grant never gets more time here (a later or open end, or an
             // ended grant brought back): that would give the role again without who may give it
             // and the round-trip and 90-day rules. Ending it sooner stays allowed; nothing is written.
+            // ACA-2894: plain words from the catalogue, never a raw permission key; revoke-and-regrant
+            // stays the way to a new end date (no extension path).
             const extended = restrictedExtension(beforeInner, afterInner);
             if (extended.length)
               throw coded.permissionDenied(
-                "iam_you_cannot_give",
-                `Giving this grant more time would give ${extended[0]} again. Revoke the grant and give a new one instead.`,
+                "iam_grant_more_time_refused",
+                "Revoke this access and grant it again with the new end date.",
               );
             gInner2.updatedAt = new Date();
             await em.flush();

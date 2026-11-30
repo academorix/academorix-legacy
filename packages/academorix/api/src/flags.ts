@@ -743,6 +743,23 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Owner rank (ACA-2894, `services/platform/iam/owner-rank.ts`): only an owner gives owner rank (the
+   * owner role, an owner-only permission, or a custom role holding one), at any node and in their own
+   * session, never an admin; and an owner made in the last 90 days by someone in a safeguarding lead
+   * grant (the giver, the grantee or whoever asked them) is not a different owner for the 90-day
+   * confirmation (ACA-2885). Read per request by iam; a read that fails keeps the guards on. On in
+   * development and staging; OFF in production until the staging run (owner law, FIG-88 30 Nov:
+   * HIGH items ship with their flag off), then a Platform Operator turns it on. Global only.
+   */
+  "iam.ownerRank": {
+    label: "Owner rank: only an owner makes an owner; self-made owners don't confirm",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
    * every environment from launch (owner decision 2026-11-14); a Platform Operator can turn it off
    * for one academy. With it off, boards open single-editor.

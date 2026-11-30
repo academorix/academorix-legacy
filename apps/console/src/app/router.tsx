@@ -391,6 +391,8 @@ const AuthReturn = named(authStatus, "AuthReturnPage");
 const SsoComplete = named(() => import("@/routes/sso-complete"), "default");
 const ChooseRealm = named(() => import("@/routes/choose-realm"), "default");
 const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
+// "This wasn't me" on an email-unlock notice (ACA-2901 f4).
+const WasntMe = named(() => import("@/routes/wasnt-me"), "default");
 const SearchResults = named(() => import("@/routes/search"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // "Get the apps" (X19): a sub-page reached from the account menu and the help panel.
@@ -928,6 +930,13 @@ export const routes: RouteObject[] = [
       {
         path: "desktop/authorize",
         element: fullPage("auth.desktop.docTitle", <DesktopAuthorize />),
+      },
+      // "This wasn't me" from an email-unlock notice (public like sign-in; ending needs the
+      // session and a fresh second factor, ACA-2901 f4). Outside the gate, so its confirmation
+      // stays once every session has ended.
+      {
+        path: "security/wasnt-me",
+        element: fullPage("auth.wasntMe.docTitle", <WasntMe />),
       },
       // A plugin or app asking to connect a shop (public like sign-in; Allow needs the session).
       {

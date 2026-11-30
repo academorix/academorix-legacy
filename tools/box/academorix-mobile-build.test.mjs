@@ -400,6 +400,25 @@ function identityFile(secret = SECRETS.identity) {
   return p;
 }
 
+// The API gate stub (deploy split w2): records its argv and which secret values its environment holds, prints one
+// verdict line and exits FAKE_GATE_RC.
+const GATE_STUB = `import { appendFileSync, readFileSync } from "node:fs";
+const argv = process.argv.slice(2).join(" ");
+const env = Object.values(process.env).join("\\n");
+let envleak = "";
+let argleak = "";
+for (const n of ["identity", "access", "expo"]) {
+  for (const v of readFileSync(\`\${process.env.FAKE_SECRETS}/\${n}\`, "utf8").split("\\n").filter(Boolean)) {
+    if (env.includes(v)) envleak += \`\${n},\`;
+    if (argv.includes(v)) argleak += \`\${n},\`;
+  }
+}
+appendFileSync(process.env.FAKE_LOG, \`api-gate\\tenv=\${envleak}\\targv=\${argleak}\\t\${argv}\\n\`);
+const rc = Number(process.env.FAKE_GATE_RC ?? "0");
+console.log(rc === 0 ? "OK: all 3 API calls of the release are served unchanged" : "REFUSED: 1 of the 3 API calls are missing or changed\\n  POST /people/athletes/archive (people.archiveAthlete): missing: the deployed API has no POST /people/athletes/archive");
+process.exit(rc);
+`;
+
 let runN = 0;
 // run(args, opts): one tool run in a fresh state/work/store; returns status, outputs, the fake log and paths.
 function run(args, opts = {}) {
@@ -423,6 +442,9 @@ function run(args, opts = {}) {
   mkdirSync(tools);
   // The pinned eas-cli tree, unless the test says it is missing (opts.eas === false) or tampered (opts.eas = {...}).
   if (opts.eas !== false) installEas(join(tools, "eas-cli"), opts.eas ?? {});
+  // The installed API gate (w2): a stub that records its call and answers FAKE_GATE_RC (0 unless the test says),
+  // unless the test says it is missing (opts.gate === false).
+  if (opts.gate !== false) writeFileSync(join(tools, "api-compat-gate.mjs"), GATE_STUB);
   const fakeLog = join(base, "fake.log");
   writeFileSync(fakeLog, "");
   // The kernel's core pattern, per run: a plain "core" unless the test asks for a piped one (box 1 has apport).
@@ -670,6 +692,74 @@ test("a clean build: token only in eas's environment, artifact + sha256 recorded
   assert.doesNotMatch(r.stderr, /EXPO_TOKEN=|Bearer/);
   // the export and the run folder are gone; the work root keeps only the lock.
   assert.deepEqual(readdirSync(r.work), [".academorix-mobile-build.lock"]);
+});
+
+// --- API-compatibility release gate (deploy split w2, ACA-2928) ---------------------------------------------------
+
+test("API gate: a production build is checked against production first, read from the hub without fetching, then builds", () => {
+  const r = run([SHA, "android", "production"]);
+  assert.equal(r.status, 0, r.stderr);
+  const gate = calls(r, "api-gate");
+  assert.equal(gate.length, 1, r.fake);
+  assert.match(
+    gate[0],
+    new RegExp(`\tlive --env production --release ${SHA} --git-dir ${HUB} --fetch no$`),
+  );
+  assert.match(gate[0], /^api-gate\tenv=\targv=\t/, "no secret near the gate");
+  const lines = r.fake.split("\n");
+  const first = (p) => lines.findIndex((l) => l.startsWith(p));
+  assert.ok(first("api-gate\t") < first("pnpm\t"), "the gate runs before the install");
+  assert.ok(
+    first("api-gate\t") < first("infisical-login\t"),
+    "the gate runs before any token is read",
+  );
+  assert.match(r.log, new RegExp(`API GATE ok sha=${SHA} profile=production env=production`));
+  assert.match(r.stderr, /api gate: OK: all 3 API calls/);
+});
+
+test("API gate: an incompatible release (or one the gate cannot decide) is refused with exit 5, nothing built, no token read", () => {
+  for (const rc of ["1", "2"]) {
+    for (const extra of [[], ["--check"]]) {
+      const r = run([SHA, "android", "production", ...extra], { env: { FAKE_GATE_RC: rc } });
+      assert.equal(r.status, 5, `${rc} ${extra}: ${r.stderr}`);
+      assert.match(
+        r.stderr,
+        /api gate: {3}POST \/people\/athletes\/archive \(people\.archiveAthlete\): missing/,
+      );
+      assert.match(
+        r.stderr,
+        new RegExp(
+          `refused by the API gate: the production API lacks or changed a call this app makes, or could not be checked \\(rc=${rc}`,
+        ),
+      );
+      assert.match(
+        r.log,
+        new RegExp(`API GATE refused sha=${SHA} profile=production env=production rc=${rc}`),
+      );
+      for (const tool of ["pnpm", "infisical-login", "infisical-secrets", "eas", "curl"])
+        assert.equal(calls(r, tool).length, 0, `${tool} ran after a refusal`);
+      assert.ok(!existsSync(join(r.work, `${SHA}-android-production`)), "nothing exported");
+    }
+  }
+});
+
+test("API gate: a non-release profile is not gated; a release profile without the installed gate is an owner step", () => {
+  const preview = run([SHA, "android", "preview"]);
+  assert.equal(preview.status, 0, preview.stderr);
+  assert.equal(calls(preview, "api-gate").length, 0);
+  assert.match(
+    preview.log,
+    new RegExp(`API GATE skipped sha=${SHA} profile=preview \\(not a release profile\\)`),
+  );
+
+  const missing = run([SHA, "android", "production"], { gate: false });
+  assert.equal(missing.status, 1, missing.stderr);
+  assert.match(
+    missing.stderr,
+    /the API gate \S+api-compat-gate\.mjs is missing \(a copy of ci\/scripts\/api-compat-gate\.mjs/,
+  );
+  for (const tool of ["api-gate", "pnpm", "infisical-login", "eas"])
+    assert.equal(calls(missing, tool).length, 0, tool);
 });
 
 test("a missing, empty or unreadable token fails closed before eas, naming the secret only", () => {

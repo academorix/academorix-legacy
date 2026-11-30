@@ -18,7 +18,7 @@ steps.
 | `edge`       | `deploy-frontends.sh <env> edge`: staging bindings check, deploy, route step; prod bindings check and deploy only, **no route step** | staging, prod |
 | `everything` | `all`, `sites`, then `edge` (Oversight is deployed before the edge)          | staging only   |
 | `seed`       | `tools/scripts/seed-env.sh staging-gcp`                                      | staging only   |
-| `frontends-only` | `all`, `sites`, then `edge`, **without a matching backend** (deploy split, below) | staging only |
+| `frontends-only` | staging: `all`, `sites`, then `edge`; prod: `all`, then `sites`. **Without a backend deploy**, once the API gate passes (deploy split, below) | staging; prod only while its switch is on, with the owner's approval marker |
 | `edge-maintenance` | `deploy-frontends.sh prod edge` alone, **without a matching backend**, behind the owner's approval marker (deploy split, below) | prod only |
 
 `all` on staging covers the console, the ops console, Oversight, the landing, the help centre, the host routes and
@@ -46,14 +46,44 @@ rollout must be the sha), except these two, each behind its own gate. `academori
 `sudo -u academorix-deploy /usr/local/bin/academorix-deploy frontends-staging-launch <sha> frontends-only [--dry-run]`
 
 - Deploys every Cloudflare front end and the edge Worker (the same steps as `everything`).
-- Still needs `/work/state/quickcheck-ok/<sha>` for that exact sha.
-- **Manual only.** The sha must be the tip of a hand-made `launch/*` branch: staging-autodeploy's
-  `launch/staging-auto-*` branches never count. It is also refused while staging-autodeploy runs (its lock
-  `/work/state/staging-autodeploy.lock` is held). So the autodeploy can never select it.
+- Still needs `/work/state/quickcheck-ok/<sha>` for that exact sha and the tip of a hub branch `launch/*`.
+- **The API-compatibility gate must pass** (w2, below) against the `staging-gcp` backend deployed now. Manual runs
+  and staging-autodeploy (its `launch/staging-auto-*` branches) may both use it: the autodeploy when, and only when,
+  the gate passes.
 - Logs `FRONTENDS-ONLY WARNING …` when the front ends are ahead of (or off the line of) the last successful
-  `staging-gcp` rollout, or when no rollout is recorded. Logs one `AUDIT deploy-split target=frontends-only
-  env=staging-gcp sha=… by=<sudo user> branch=… backend=… quickcheck=…` line (the time is the line's own). No secret.
-- Refused for production: production front ends stay locked to their backend version.
+  `staging-gcp` rollout. Logs one `AUDIT deploy-split target=frontends-only env=staging-gcp sha=… by=<sudo user>
+  branch=… backend=… quickcheck=… via=<manual|autodeploy> api_gate=ok` line (the time is the line's own). No secret.
+
+`sudo -u academorix-deploy /usr/local/bin/academorix-deploy frontends-production-launch <sha> frontends-only [--dry-run]`
+
+- **Off** until `/etc/academorix-deploy/production-frontends-only` exists (the switch; its content is not read). Lukas
+  places it only after the gate is verified on staging. While it is absent the run is refused, as in w1: production
+  front ends stay locked to their backend version.
+- With the switch on: every production gate (launch tip, quick check, Doha region), then the API gate against the
+  `production-gcp` backend, then the owner's approval marker `<sha>.frontends-only` (the same format and rules as
+  edge-maintenance's below, with `target=frontends-only`). The gate runs first: a refused gate never uses an approval.
+- Deploys `all`, then `sites` (never the edge: that is `edge-maintenance`). One `AUDIT … api_gate=ok approval=#<n>`
+  line.
+
+### The API-compatibility gate (w2, CTO 30 Nov, FIG-88)
+
+- **Stored at every backend deploy.** After each successful backend rollout, `academorix-deploy` stores that
+  release's `tests/e2e/api/inventory.json` (every endpoint, method, path, request and response shape) as
+  `/work/state/deploy/api-inventory/<staging-gcp|production-gcp>/<sha>.json` (line `API INVENTORY stored env=… sha=…
+  endpoints=… sha256=…`). A backend rolled before this was installed has none: store it once with
+  `sudo -u academorix-deploy /usr/local/bin/academorix-deploy store-api-inventory <sha> <staging-gcp|production-gcp>`,
+  which works only when `<sha>` is that environment's last successful rollout in the deploy log.
+- **Checked before every `frontends-only`.** The installed gate (`/usr/local/lib/academorix-deploy/api-compat-gate.mjs`,
+  a copy of `ci/scripts/api-compat-gate.mjs`) compares every call the generated client
+  (`packages/academorix/api/src/generated/academorix-client.ts`) at `<sha>` makes, with the request and response shape
+  of the release's own inventory, against the stored inventory of the deployed backend. Pure additions on the API side
+  are fine. Anything missing or changed refuses, one `API GATE   <METHOD> <path> (<service.endpoint>): <what differs>`
+  line per call. No recorded backend, no stored inventory, no installed gate or an unreadable file refuses too
+  (fail closed).
+- **Release gate for the apps.** `academorix-mobile-build` runs the same gate (`live` mode: the API's `GET /health`
+  names the commit it serves; both inventories come from the hub) before a `production` build against production and
+  a `staging` build against staging, exit 5 when refused. `release.yml` (EAS Build production) and
+  `desktop-release.yml` (publish) run it in CI the same way.
 
 `sudo -u academorix-deploy /usr/local/bin/academorix-deploy frontends-production-launch <sha> edge-maintenance [--dry-run]`
 
@@ -197,18 +227,25 @@ sudo -u academorix-deploy /usr/bin/env PATH=/usr/local/lib/academorix-deploy/bin
 ## Deploy split install (Lukas, with ACA-2928)
 
 The deploy tool itself changes too (the deploy split's gates live there). Keep the installed copy, then install both
-files from the deployed checkout at the landed sha, create the approvals folder and place the approver list (GitHub
-logins only, no secret):
+files and the API gate (w2) from the deployed checkout at the landed sha, create the approvals folder and place the
+approver list (GitHub logins only, no secret):
 
 ```bash
 cd /work/state/deploy/wt-frontends && sudo cp -p /usr/local/bin/academorix-deploy /usr/local/bin/academorix-deploy.before-split && sudo install -m 0755 tools/box/academorix-deploy /usr/local/bin/academorix-deploy && sudo install -m 0755 tools/box/academorix-deploy-frontends /usr/local/lib/academorix-deploy/academorix-deploy-frontends && sudo install -d -m 0755 /work/state/deploy-approvals/production
 ```
 
+```bash
+cd /work/state/deploy/wt-frontends && sudo install -m 0644 ci/scripts/api-compat-gate.mjs /usr/local/lib/academorix-deploy/api-compat-gate.mjs
+```
+
 Then write `/etc/academorix-deploy/production-approvers` (mode 0644, root-owned, one login per line). Roll back by
-copying `academorix-deploy.before-split` back.
+copying `academorix-deploy.before-split` back. After the install, store the inventory of the backend each environment
+serves now (`store-api-inventory`, above); until then every `frontends-only` is refused (fail closed). Production
+`frontends-only` stays off: `/etc/academorix-deploy/production-frontends-only` is placed only after the gate is
+verified on staging (owner / CTO call). `academorix-mobile-build` reads the same installed gate.
 
 ## Tests
 
 `node --test tools/box/academorix-deploy.test.mjs tools/box/academorix-deploy-frontends.test.mjs
-tools/scripts/deploy-frontends.test.mjs` (Linux: the tools need `flock`, GNU `stat` and GNU `date`). They use stubs, a fake Infisical CLI that answers from
+tools/scripts/deploy-frontends.test.mjs ci/scripts/api-compat-gate.test.mjs` (Linux: the tools need `flock`, GNU `stat` and GNU `date`). They use stubs, a fake Infisical CLI that answers from
 fixture files and a throwaway hub: no network, no Infisical or Cloudflare call, fake values only.

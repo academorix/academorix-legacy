@@ -30,7 +30,16 @@
 # `dump manifest` (jar pinned by version and sha256) gives the proof, written next to the artifact as .proof.json and
 # .proof.txt; 9. the export is removed. One line per step goes to /work/state/idris-box/logs/mobile-build/.
 # Exit: 0 built (and the proof passed), or with --check ready; 1 failure (tools, Infisical, EAS, download); 2 refused arguments;
-# 3 the EAS build errored, was cancelled or timed out; 4 built, but the manifest proof failed.
+# 3 the EAS build errored, was cancelled or timed out; 4 built, but the manifest proof failed; 5 refused by the API gate.
+#
+# API-compatibility release gate (deploy split w2, ACA-2928; CTO ~20:45Z 30 Nov 2026, FIG-88): never ship an app that
+# calls an endpoint, or expects a shape, the API it talks to lacks. The production profile is checked against
+# production, the staging profile against staging (other profiles are not store releases and are not gated). Right
+# after the lock, before the export, the install or any token: the INSTALLED gate ($tools_dir/api-compat-gate.mjs, a
+# fixed copy of ci/scripts/api-compat-gate.mjs) makes ONE GET of that API's /health (no credential) for the commit it
+# serves, reads that commit's tests/e2e/api/inventory.json and <sha>'s generated client and inventory from the hub
+# (never fetching: --fetch no, T7) and compares every call. Anything missing or changed, an unreachable API, or a
+# revision the hub lacks refuses with exit 5, each call named (fail closed). --check runs it too.
 #
 # Threat model (the token is EXPO_TOKEN, an Expo robot token that can start paid builds):
 #   T1 stdout/stderr: eas's stderr reaches ours only through redact_stream (the token's value replaced, lines that
@@ -533,6 +542,10 @@ done
 case "$platform_in" in android | ios) platform="$platform_in" ;; *) fail 2 "refused: the platform must be android or ios" ;; esac
 [[ "$profile_in" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$ ]] || fail 2 "refused: the profile name has unexpected characters"
 profile="$profile_in"
+# The API a store build of this profile talks to, for the API gate (empty: not a release profile, not gated).
+gate_env=""
+case "$profile" in production) gate_env=production ;; staging) gate_env=staging ;; esac
+gate_js="$tools_dir/api-compat-gate.mjs"
 if ! [[ "$timeout_min" =~ ^[1-9][0-9]{0,2}$ ]] || [ "$timeout_min" -gt 600 ]; then fail 2 "refused: --timeout-min must be 1-600"; fi
 [ -z "$expect_version_name" ] || [[ "$expect_version_name" =~ ^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$ ]] ||
   fail 2 "refused: --expect-version-name must look like 1.1.0"
@@ -670,6 +683,9 @@ if [ ! -d "$store" ]; then
 elif [ ! -w "$store" ] || { [ -e "$store/index.db" ] && [ ! -w "$store/index.db" ]; }; then
   owner_steps+=("the pnpm store $store is not writable by $(id -un) (installs update its index and hard-link its files): sudo usermod -aG build academorix-deploy")
 fi
+if [ -n "$gate_env" ] && [ ! -r "$gate_js" ]; then
+  owner_steps+=("the API gate $gate_js is missing (a copy of ci/scripts/api-compat-gate.mjs from the hub's development or main: docs/runbooks/box-frontends-deploy.md, section 'Deploy split install')")
+fi
 for d in "$artifacts_dir" "$log_dir"; do
   if [ ! -d "$d" ] || [ ! -w "$d" ]; then owner_steps+=("folder $d missing or not writable: sudo install -d -o academorix-deploy -g build -m 2750 $d"); fi
 done
@@ -691,6 +707,23 @@ fi
 # Append, never truncate: nothing is written to the lock, and a link planted after the check cannot empty a file.
 exec 9>>"$lock_file"
 flock -n 9 || fail 1 "another academorix-mobile-build is running"
+
+# ---------------------------------------------------------------------------------------------------------------
+# 2a. API-compatibility release gate (w2, see the header): before anything is exported, installed or read
+# ---------------------------------------------------------------------------------------------------------------
+if [ -n "$gate_env" ]; then
+  gate_rc=0
+  gate_out="$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$hub" timeout 120 \
+    node "$gate_js" live --env "$gate_env" --release "$full_sha" --git-dir "$hub" --fetch no </dev/null 9>&- 2>&1)" || gate_rc=$?
+  { printf '%s\n' "$gate_out" | head -n 60 | while IFS= read -r line; do say "api gate: ${line:0:300}"; done; } || true
+  if [ "$gate_rc" -ne 0 ]; then
+    log "API GATE refused sha=$full_sha profile=$profile env=$gate_env rc=$gate_rc"
+    fail 5 "refused by the API gate: the $gate_env API lacks or changed a call this app makes, or could not be checked (rc=$gate_rc; each call above); nothing was built"
+  fi
+  log "API GATE ok sha=$full_sha profile=$profile env=$gate_env"
+else
+  log "API GATE skipped sha=$full_sha profile=$profile (not a release profile)"
+fi
 
 # ---------------------------------------------------------------------------------------------------------------
 # 3. Clean export and frozen offline install (T7, T10)

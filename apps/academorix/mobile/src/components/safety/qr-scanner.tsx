@@ -1,6 +1,6 @@
 import { parsePickupQr } from "@academorix/domain";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { X } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { Button } from "heroui-native";

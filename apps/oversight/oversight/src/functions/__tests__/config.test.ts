@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { CONFIG_VARIABLES, DEFAULT_MAP_STYLES, hostOf, parseConfig } from "../config.ts";
+import { CONFIG_VARIABLES, DEFAULT_MAP_STYLES, hostOf, parseConfig } from "../config.function.ts";
 
 const readme = readFileSync(new URL("../../../README.md", import.meta.url), "utf8");
 
@@ -109,7 +109,11 @@ describe("the table of variables", () => {
   it("covers every VITE_OVERSIGHT_ variable the source reads (except the per-domain switches and the dev flags)", () => {
     const own = new Set(CONFIG_VARIABLES.map((v) => v.name));
     const readByTheApp = new Set<string>();
-    for (const file of ["../backend.ts", "../mode.ts", "../map-config.ts"])
+    for (const file of [
+      "../backend.function.ts",
+      "../mode.function.ts",
+      "../map-config.function.ts",
+    ])
       for (const m of readFileSync(new URL(file, import.meta.url), "utf8").matchAll(
         /VITE_OVERSIGHT_[A-Z_]+/g,
       ))

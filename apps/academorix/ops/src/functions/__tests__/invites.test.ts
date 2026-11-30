@@ -10,7 +10,7 @@ import {
   NOTE_MAX,
   signUpLink,
   visibleInvites,
-} from "../invites.ts";
+} from "../invites.function.ts";
 
 const form = { email: "founder@example.com", note: "", ttlDays: 14, language: "en" as const };
 

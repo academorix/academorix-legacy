@@ -11,7 +11,7 @@ import { formFieldKindProps, formFieldLtr } from "../form-field-model";
  * them for `kind="email"`, and nothing at the call site overrides them.
  */
 const src = (p: string) => readFileSync(resolve(__dirname, p), "utf8");
-const signIn = src("../../../../app/sign-in.tsx");
+const signIn = src("../../../app/sign-in.tsx");
 const field = src("../form-field.tsx");
 
 describe("the sign-in email field", () => {

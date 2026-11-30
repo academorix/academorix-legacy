@@ -16,13 +16,13 @@ import { defaultAvatar, isSitePictogram } from "@academorix/domain";
 import { initialOf } from "@academorix/ui/names";
 import { createElement, type ReactNode } from "react";
 
-import { qrPath } from "@/src/functions/qr";
+import { qrPath } from "@/src/functions/qr.function";
 import {
   siteAvatarSrc,
   siteAvatarSrcSet,
   siteImageSrc,
   siteImageSrcSet,
-} from "@/src/functions/site-image";
+} from "@/src/functions/site-image.function";
 
 /*
  * The site's pictures: the academy's mark (its logo, else the crest shield with its initial), the
@@ -320,7 +320,7 @@ export function StaffCharacter({
 
 /**
  * A QR code for a link (canvas SiteGetApp, SiteAppDone: "On a computer? Scan with your phone's
- * camera"), drawn on the server by src/functions/qr.ts: no script, no outside service, no picture request.
+ * camera"), drawn on the server by src/functions/qr.function.ts: no script, no outside service, no picture request.
  * Dark modules in the current colour on the light tile the kit draws around it; the tile carries
  * the accessible name (the caller's `ap-qr .code` span), so the drawing itself is hidden.
  */

@@ -11,7 +11,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useReducedMotion } from "@/src/components/motion/motion";
 

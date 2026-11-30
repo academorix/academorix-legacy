@@ -2,7 +2,7 @@ import { Text, type TextProps } from "react-native";
 
 import { useScript } from "@/src/components/i18n/i18n";
 import { useSession } from "@/src/components/session/session";
-import { arabicTextStyle } from "@/src/functions/typography";
+import { arabicTextStyle } from "@/src/functions/typography.function";
 
 type Props = TextProps & { className?: string };
 

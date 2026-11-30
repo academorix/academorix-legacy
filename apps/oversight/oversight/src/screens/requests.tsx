@@ -18,11 +18,11 @@ import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { Notice } from "@/components/notice/notice";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit/request-kit";
 import { RequestSheet } from "@/components/request-sheet/request-sheet";
-import { RECORD_LISTS, useDrawers } from "@/functions/drawer";
-import { useFmt } from "@/functions/format";
+import { RECORD_LISTS, useDrawers } from "@/functions/drawer.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
-import { useTextRef } from "@/functions/text-ref";
+import { useNames } from "@/functions/names.function";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * Named record requests (design canvas, board CcRequests): the one way a record about one child

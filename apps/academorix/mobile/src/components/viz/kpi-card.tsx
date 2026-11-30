@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 
 import { Card } from "@/src/components/ui/section";
 import { DataNum, Eyebrow } from "@/src/components/ui/typography";
-import type { KpiTrend } from "@/src/functions/kpi-trend";
+import type { KpiTrend } from "@/src/functions/kpi-trend.function";
 
 /**
  * One headline number: eyebrow label, `DataNum` value, an optional HeroUI Pro `TrendChip` for

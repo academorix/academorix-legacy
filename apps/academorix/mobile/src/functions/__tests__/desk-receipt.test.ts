@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { buildDeskReceipt, recordedAmount } from "../desk-receipt";
+import { buildDeskReceipt, recordedAmount } from "../desk-receipt.function";
 
 const typed = { invoiceNumber: "INV-1", method: "cash" as const, reference: "R-9" };
 const read = (rel: string) => readFileSync(resolve(__dirname, "..", "..", "..", rel), "utf8");
@@ -59,7 +59,7 @@ describe("desk receipt (M8: the server's recorded amount, never a client figure)
   });
 
   it("the payment screen no longer falls back to the amount asked", () => {
-    const src = read("app/staff/(desk)/payment.tsx");
+    const src = read("src/app/staff/(desk)/payment.tsx");
     expect(src).toContain("buildDeskReceipt(recorded");
     expect(src).not.toMatch(/paidAtDesk/);
   });

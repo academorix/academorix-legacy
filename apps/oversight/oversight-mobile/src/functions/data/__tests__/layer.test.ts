@@ -4,24 +4,33 @@ import type { OversightApi } from "@academorix/oversight-api";
 import { createFixtureOversightApi } from "@academorix/oversight-api/fixture";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createFakeDeviceFiles } from "../../device/files";
-import { createFakeLocation } from "../../device/location";
-import { onlineOf, createFakeNetwork } from "../../device/network";
-import { createFakePush, parsePushMessage } from "../../device/push";
-import { createFakeRealtime, createPollingRealtime } from "../../device/realtime";
-import { prng } from "../../outbox/testing/kit";
-import type { Timers } from "../../outbox/runner";
-import { createFileStore, FileStoreError, MAX_FILE_BYTES } from "../../../stores/data/file-store";
-import { DATABASE_KEY_NAME } from "../key-vault";
-import { openDataLayer, signOutAndForget, type DataLayerDeps, type DeviceServices } from "../layer";
-import { openSecureStore } from "../../../stores/data/store";
-import { pullChanges, syncedRecords } from "../sync";
+import { createFakeDeviceFiles } from "../../device/files.function";
+import { createFakeLocation } from "../../device/location.function";
+import { onlineOf, createFakeNetwork } from "../../device/network.function";
+import { createFakePush, parsePushMessage } from "../../device/push.function";
+import { createFakeRealtime, createPollingRealtime } from "../../device/realtime.function";
+import { prng } from "../../outbox/testing/kit.function";
+import type { Timers } from "../../outbox/runner.function";
+import {
+  createFileStore,
+  FileStoreError,
+  MAX_FILE_BYTES,
+} from "../../../stores/data/file-store.store";
+import { DATABASE_KEY_NAME } from "../key-vault.function";
+import {
+  openDataLayer,
+  signOutAndForget,
+  type DataLayerDeps,
+  type DeviceServices,
+} from "../layer.function";
+import { openSecureStore } from "../../../stores/data/store.store";
+import { pullChanges, syncedRecords } from "../sync.function";
 import {
   createMemorySecrets,
   createNodeSqliteHost,
   seededRandom,
   type NodeSqliteHost,
-} from "../testing/node-sqlite-host";
+} from "../testing/node-sqlite-host.function";
 
 /*
  * The data layer over the fixture's sample world (`syncPull`, the push device, the outbox through

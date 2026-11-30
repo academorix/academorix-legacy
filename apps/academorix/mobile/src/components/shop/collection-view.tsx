@@ -8,7 +8,7 @@ import { Empty } from "@/src/components/ui/empty";
 import { HeroPoster } from "@/src/components/ui/hero-poster";
 import { ListScreen } from "@/src/components/ui/screen";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { Programme } from "@/src/functions/programme";
+import type { Programme } from "@/src/functions/programme.function";
 
 import { pairUp, ProductRow } from "./product-card";
 import type { ShopProductView } from "./types";

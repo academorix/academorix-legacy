@@ -11,7 +11,7 @@ import {
   tapToEventPoint,
   TAG_PERIODS,
   zoneCentre,
-} from "../event-tagging";
+} from "../event-tagging.function";
 
 describe("event tagging (ACA-315)", () => {
   it("undo / redo walk the stack and a new tag clears redo", () => {

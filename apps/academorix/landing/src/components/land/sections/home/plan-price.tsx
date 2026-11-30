@@ -2,7 +2,7 @@
 
 import { money } from "@academorix/domain";
 
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 import type { PriceTable } from "@/src/constants/marketing/content";
 
 import { formatPrice } from "../pricing/format";

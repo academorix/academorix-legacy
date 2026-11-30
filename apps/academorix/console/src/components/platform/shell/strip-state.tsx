@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { useLocation } from "react-router";
 
 import { useSetup } from "@/components/dashboard/setup/use-setup";
-import { BOOT_WAIT_MS } from "@/boot/boot-wait";
+import { BOOT_WAIT_MS } from "@/functions/boot/boot-wait.function";
 import { useConsoleSession } from "@/components/console-session/console-session";
 
 import { StripContext, type StripDecision } from "./strip-context";

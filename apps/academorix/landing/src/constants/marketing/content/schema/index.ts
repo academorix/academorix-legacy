@@ -5,32 +5,32 @@
  */
 import type { PictogramName } from "@academorix/brand/pictograms";
 
-import type { AboutSection } from "./about";
-import type { AiSection } from "./ai";
-import type { CoreSection, LinkRef, PatternKey, SanityImageRef, Seo } from "./core";
-import type { HomeSection, PersonaKey } from "./home";
-import type { LandCoreSection } from "./land";
+import type { AboutSection } from "./about.constant";
+import type { AiSection } from "./ai.constant";
+import type { CoreSection, LinkRef, PatternKey, SanityImageRef, Seo } from "./core.constant";
+import type { HomeSection, PersonaKey } from "./home.constant";
+import type { LandCoreSection } from "./land.constant";
 import type { LandAreaSection } from "./land/index";
-import type { LibraryListSection } from "./library";
-import type { PricingSection } from "./pricing";
-import type { SafetySection } from "./safety";
-import type { SolutionSection } from "./solutions";
-import type { SportSection, SportTheme } from "./sports";
+import type { LibraryListSection } from "./library.constant";
+import type { PricingSection } from "./pricing.constant";
+import type { SafetySection } from "./safety.constant";
+import type { SolutionSection } from "./solutions.constant";
+import type { SportSection, SportTheme } from "./sports.constant";
 
-export type * from "./about";
-export type * from "./ai";
-export type * from "./core";
-export type * from "./home";
-export type * from "./land";
+export type * from "./about.constant";
+export type * from "./ai.constant";
+export type * from "./core.constant";
+export type * from "./home.constant";
+export type * from "./land.constant";
 export type * from "./land/index";
-export type * from "./library";
-export type * from "./pricing";
-export type * from "./safety";
-export type * from "./solutions";
-export type * from "./site";
-export type * from "./sports";
-export type { IconKey } from "./icons";
-import type { IconKey } from "./icons";
+export type * from "./library.constant";
+export type * from "./pricing.constant";
+export type * from "./safety.constant";
+export type * from "./solutions.constant";
+export type * from "./site.constant";
+export type * from "./sports.constant";
+export type { IconKey } from "./icons.constant";
+import type { IconKey } from "./icons.constant";
 
 export type Section =
   | CoreSection
@@ -174,7 +174,7 @@ export interface NavModule {
   badge?: string;
   body: string;
   link: LinkRef;
-  /** Library photo behind the play mark (`src/functions/marketing/photos.ts`). */
+  /** Library photo behind the play mark (`src/functions/marketing/photos.function.ts`). */
   photo?: string;
   /** Length of the clip the card stands for, in seconds (shown as "12 s"). */
   seconds?: number;
@@ -311,7 +311,7 @@ export interface NavBarTopic {
 
 /**
  * The product bar of one page (PAGE-TYPES section 3; data generated into
- * `src/functions/marketing/product-bar.ts` from the design kit's `pages.json`).
+ * `src/functions/marketing/product-bar.function.ts` from the design kit's `pages.json`).
  */
 export interface NavProductBar {
   /** The page's own address. */

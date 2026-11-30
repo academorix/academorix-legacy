@@ -32,11 +32,11 @@ import { MemberFace } from "@/src/components/messages/faces";
 import { LinkCard, MessageAttachments } from "@/src/components/messages/attachments";
 import { ReactionRow } from "@/src/components/messages/reactions";
 import { Icon } from "@/src/components/ui/icon";
-import { dayLabel, time } from "@/src/functions/format";
-import * as Haptics from "@/src/functions/haptics";
+import { dayLabel, time } from "@/src/functions/format.function";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
-import type { AudioModule } from "@/src/functions/voice";
+import { memberText } from "@/src/functions/member-text.function";
+import type { AudioModule } from "@/src/functions/voice.function";
 
 const DELIVERY_LABEL = {
   sent: "mobile.messages.delivery.sent",

@@ -14,11 +14,11 @@ import { dirname, join, relative, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { ARTICLE_IDS } from "../../src/functions/article-ids.mjs";
+import { ARTICLE_IDS } from "../../src/functions/article-ids.function.mjs";
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const root = resolve(app, "../..");
-const content = join(app, "content", "docs");
+const content = join(app, "src", "content", "docs");
 
 /** Every file under `dir`, relative to it. */
 function files(dir) {
@@ -184,7 +184,7 @@ test("the assistant's help corpus is current with these articles", () => {
 // ACA-2265: the home steps down one heading level at a time, and the language button's accessible
 // name starts with its visible text.
 test("help home has a section heading and the language button names itself with its visible text", () => {
-  const copy = readFileSync(join(app, "src", "constants", "copy.ts"), "utf8");
+  const copy = readFileSync(join(app, "src", "constants", "copy.constant.ts"), "utf8");
   assert.equal(
     (copy.match(/^\s+browseTitle: "[^"]+",$/gm) ?? []).length,
     3,
@@ -195,7 +195,10 @@ test("help home has a section heading and the language button names itself with 
     3,
     "chooseLanguage in en, ar and ru",
   );
-  const page = readFileSync(join(app, "app", "[lang]", "[[...slug]]", "page.tsx"), "utf8");
+  const page = readFileSync(
+    join(app, "src", "src", "app", "[lang]", "[[...slug]]", "page.tsx"),
+    "utf8",
+  );
   assert.match(page, /\{home && <h2 className="sr-only">\{copy\.browseTitle\}<\/h2>\}/);
   const select = readFileSync(
     join(app, "src", "components", "language-select", "language-select.tsx"),
@@ -210,7 +213,7 @@ test("help home has a section heading and the language button names itself with 
     prefs,
     /aria-label=\{languageButtonLabel\(current, COPY\[lang\]\.chooseLanguage\)\}/,
   );
-  const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
+  const layout = readFileSync(join(app, "src", "src", "app", "[lang]", "layout.tsx"), "utf8");
   assert.match(layout, /languageSelect: false/, "the spec's language list, not Fumadocs' select");
 });
 
@@ -228,7 +231,7 @@ test("theme switch is a labelled radiogroup with words in en/ar/ru and no Fumado
   assert.match(sw, /\{copy\[id\]\}/, "a visible word on every choice");
   assert.match(sw, /from "@gravity-ui\/icons"/, "the site's icons, not lucide");
   assert.doesNotMatch(sw, /fumadocs-ui/, "not Fumadocs' ThemeSwitch");
-  const copy = readFileSync(join(app, "src", "constants", "copy.ts"), "utf8");
+  const copy = readFileSync(join(app, "src", "constants", "copy.constant.ts"), "utf8");
   const words = [
     ...copy.matchAll(
       /^\s+theme: \{ label: "([^"]+)", light: "([^"]+)", dark: "([^"]+)", system: "([^"]+)" \},$/gm,
@@ -236,7 +239,7 @@ test("theme switch is a labelled radiogroup with words in en/ar/ru and no Fumado
   ];
   assert.equal(words.length, 3, "theme words in en, ar and ru");
   assert.equal(new Set(words.map((m) => m[2])).size, 3, "each language has its own words");
-  const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
+  const layout = readFileSync(join(app, "src", "src", "app", "[lang]", "layout.tsx"), "utf8");
   assert.match(layout, /themeSwitch: false/, "Fumadocs' bordered row stays empty and hidden");
   assert.match(layout, /sidebar=\{\{ footer: <SidebarFoot lang=\{lang\} \/> \}\}/);
   const prefs = readFileSync(
@@ -285,15 +288,15 @@ test("help home cards each carry a guide frame, with one video placeholder", () 
   );
 });
 
-// ACA-2351: the visual list (src/functions/guides.ts) names real guides and real brand illustrations; the home's
+// ACA-2351: the visual list (src/functions/guides.function.ts) names real guides and real brand illustrations; the home's
 // Popular and New lists and the search results carry its frames. (The help centre's own section pages,
 // article parts and screenshots are the ones above; the guide frame does not replace them.)
 test("the guide visual list names real guides and drawings, and the lists and search show frames", () => {
-  const guides = readFileSync(join(app, "src", "functions", "guides.ts"), "utf8");
+  const guides = readFileSync(join(app, "src", "functions", "guides.function.ts"), "utf8");
   const listed = [...guides.matchAll(/"(\/[a-z-]+\/[a-z-]+)"/g)].map((m) => m[1]);
   assert.ok(listed.length > 20, "the list names guides");
   for (const path of listed)
-    assert.ok(paths.has(path), `src/functions/guides.ts names ${path}, not an article`);
+    assert.ok(paths.has(path), `src/functions/guides.function.ts names ${path}, not an article`);
   const art = readFileSync(
     join(root, "packages", "academorix", "brand", "illustrations.ts"),
     "utf8",
@@ -303,7 +306,10 @@ test("the guide visual list names real guides and drawings, and the lists and se
   const sections = readdirSync(content).filter((n) => statSync(join(content, n)).isDirectory());
   for (const s of sections)
     assert.match(guides, new RegExp(`"?${s}"?: \\{ picture`), `${s} has a picture`);
-  const page = readFileSync(join(app, "app", "[lang]", "[[...slug]]", "page.tsx"), "utf8");
+  const page = readFileSync(
+    join(app, "src", "src", "app", "[lang]", "[[...slug]]", "page.tsx"),
+    "utf8",
+  );
   assert.match(page, /<HomeLists copy=\{copy\} lang=\{lang\} \/>/);
   assert.match(
     readFileSync(join(app, "src", "components", "help-home", "help-home.tsx"), "utf8"),
@@ -311,7 +317,7 @@ test("the guide visual list names real guides and drawings, and the lists and se
   );
   for (const f of ["search-dialog/search-dialog.tsx", "search-page/search-page.tsx"])
     assert.match(readFileSync(join(app, "src", "components", f), "utf8"), /size="thumb"/, f);
-  const copy = readFileSync(join(app, "src", "constants", "copy.ts"), "utf8");
+  const copy = readFileSync(join(app, "src", "constants", "copy.constant.ts"), "utf8");
   assert.equal((copy.match(/popular: "/g) ?? []).length, 3, "Popular in en, ar and ru");
 });
 

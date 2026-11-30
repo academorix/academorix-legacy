@@ -7,7 +7,7 @@ import type { ShopPicture } from "@/src/components/shop/types";
 import { MediaStage } from "@/src/components/ui/media-stage";
 import { Pill } from "@/src/components/ui/pill";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import { shortDate } from "@/src/functions/format";
+import { shortDate } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 import { ORDER_KIND_KEY, ORDER_STATUS } from "./labels";

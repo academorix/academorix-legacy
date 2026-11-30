@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { expandAudiencePaths } from "../audience-paths";
+import { expandAudiencePaths } from "../audience-paths.function";
 
 const tree = [
   { path: "elite" },

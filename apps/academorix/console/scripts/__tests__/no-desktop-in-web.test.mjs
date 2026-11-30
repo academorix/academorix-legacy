@@ -17,7 +17,7 @@ import {
   DESKTOP_ONLY_SOURCES,
   desktopBuild,
   desktopLeaks,
-} from "../../build/desktop.ts";
+} from "../../src/build/desktop.plugin.ts";
 import { checkWebDist } from "../no-desktop-in-web.mjs";
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
@@ -45,7 +45,9 @@ test("only a build Tauri's CLI runs is the desktop app's", () => {
 test("a clean web dist passes, and so does a desktop build holding desktop code", () => {
   const clean = dist({
     "assets/index.js": 'import("./sign-in.js");export const x="console.signIn.title";',
-    "assets/index.js.map": JSON.stringify({ sources: ["../../src/functions/desktop-env.ts"] }),
+    "assets/index.js.map": JSON.stringify({
+      sources: ["../../src/functions/desktop-env.function.ts"],
+    }),
   });
   assert.equal(checkWebDist(clean, false, quiet), 0);
   const desktop = dist({ "assets/menu.js": 'invoke("auth_get_token")' });

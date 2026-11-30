@@ -13,7 +13,7 @@
   (``backends.py``: ``onnx``, ``onnx-int8``, ``openvino``; ADR 0073), the verified model is
   exported at start into a private temporary directory and that artifact runs instead, on the CPU.
 
-Ultralytics code or weights are never used here (AGPL-3.0; ``tools/ci/check-ai-deps.mjs``).
+Ultralytics code or weights are never used here (AGPL-3.0; ``packages/academorix/cli/src/scripts/check/check-ai-deps.script.mjs``).
 """
 
 from __future__ import annotations

@@ -32,7 +32,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const FOLDERS = ["app", "src/components"];
+const FOLDERS = ["src/app", "src/components"];
 /** Where the one link that leaves and the one code field are written. */
 const EXT_FILES = new Set(["src/components/site/ext.tsx", "src/components/site/icons.tsx"]);
 const CODE_FILES = new Set(["src/components/site/code-field.tsx"]);
@@ -44,7 +44,7 @@ const SPA_FREE = (rel) =>
   rel === "src/components/site/nav-link.tsx" ||
   rel === "src/components/site/ext.tsx" ||
   rel.startsWith("src/components/site/widgets/") ||
-  rel === "app/[locale]/[[...path]]/page.tsx";
+  rel === "src/app/[locale]/[[...path]]/page.tsx";
 /** An address that is not a page of the site: a hand-off the browser opens itself. */
 const NOT_A_PAGE = /^(#|mailto:|tel:)/;
 const NOT_A_PAGE_EXPR = /(callHref|telHref|siteDownloadHref|\bmail\b|\bics\b)/;

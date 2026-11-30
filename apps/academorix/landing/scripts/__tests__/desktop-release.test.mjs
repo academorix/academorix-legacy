@@ -1,5 +1,5 @@
 /**
- * 3D.13: `/download`'s desktop installers (src/functions/marketing/desktop-release.ts): reading the
+ * 3D.13: `/download`'s desktop installers (src/functions/marketing/desktop-release.function.ts): reading the
  * release manifest on our download host, and which stable address each button opens.
  * Run: `pnpm --filter @academorix/landing test`.
  */
@@ -9,8 +9,9 @@ import { test } from "node:test";
 import "../../../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 const { parseRelease, primaryInstallers } =
-  await import("../../src/functions/marketing/desktop-release.ts");
-const { DESKTOP_DOWNLOADS, DOWNLOADS_URL } = await import("../../src/functions/marketing/site.ts");
+  await import("../../src/functions/marketing/desktop-release.function.ts");
+const { DESKTOP_DOWNLOADS, DOWNLOADS_URL } =
+  await import("../../src/functions/marketing/site.function.ts");
 
 const HEX = "a".repeat(64);
 const file = (os, name, extra = {}) => ({
@@ -84,7 +85,7 @@ test("primaryInstallers opens the stable addresses, and only for what the releas
 });
 
 const { parseReleaseExtras, installerSize } =
-  await import("../../src/functions/marketing/desktop-release.ts");
+  await import("../../src/functions/marketing/desktop-release.function.ts");
 
 const manifestWith = (os, url, name = "Academorix_1.2.0_installer") => ({
   version: "1.2.0",

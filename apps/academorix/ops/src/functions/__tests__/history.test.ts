@@ -8,7 +8,7 @@ import {
   paramsOf,
   queryOf,
   readValue,
-} from "../history.ts";
+} from "../history.function.ts";
 
 test("filters come from the address and survive a round trip", () => {
   const f = filtersFrom(

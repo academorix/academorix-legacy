@@ -15,11 +15,13 @@ import {
   outageResponse,
   outageText,
   rememberOutageWords,
-} from "../../src/functions/outage.ts";
-import { hostsFrom, wantsWords, WORDS_TAG } from "../../src/functions/revalidate.ts";
+} from "../../src/functions/outage.function.ts";
+import { hostsFrom, wantsWords, WORDS_TAG } from "../../src/functions/revalidate.function.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const shipped = JSON.parse(readFileSync(join(root, "outage/words.json"), "utf8"));
+const shipped = JSON.parse(
+  readFileSync(join(root, "src", "content", "src", "content", "outage", "words.json"), "utf8"),
+);
 
 test("the language of an outage page: the path's prefix, else the browser's, else English", () => {
   assert.equal(outageLocale("/ar/programmes", null), "ar");
@@ -138,14 +140,17 @@ test("a words purge names no host and expires every host's answer; a host purge 
   assert.deepEqual(hostsFrom({ words: true, hosts: ["a.sites.example"] }), ["a.sites.example"]);
   assert.equal(hostsFrom({}), null);
   assert.equal(hostsFrom({ hosts: [] }), null);
-  const src = readFileSync(join(root, "src", "functions", "site.ts"), "utf8");
+  const src = readFileSync(join(root, "src", "functions", "site.function.ts"), "utf8");
   assert.match(src, /tags: \[siteTag\(host\), WORDS_TAG\]/);
-  const route = readFileSync(join(root, "app/api/revalidate/route.ts"), "utf8");
+  const route = readFileSync(
+    join(root, "src", "src", "app", "api", "revalidate", "route.ts"),
+    "utf8",
+  );
   assert.match(route, /revalidateTag\(WORDS_TAG/);
 });
 
 test("the Worker entry turns an app failure on a page into the outage page", () => {
-  const src = readFileSync(join(root, "custom-worker.mjs"), "utf8");
+  const src = readFileSync(join(root, "src", "worker", "custom-worker.mjs"), "utf8");
   assert.match(src, /res\.status >= 500 && isPageRequest\(request\)/);
   assert.match(src, /outageResponse\(request\)/);
 });

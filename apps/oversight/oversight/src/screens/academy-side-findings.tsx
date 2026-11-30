@@ -33,10 +33,10 @@ import { PageHeader } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { Notice } from "@/components/notice/notice";
 import { Pressable } from "@/components/pressable/pressable";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
+import { isPersonRefusal } from "@/functions/person.function";
 import { Code } from "@/components/public-layout/public-layout";
 
 /*

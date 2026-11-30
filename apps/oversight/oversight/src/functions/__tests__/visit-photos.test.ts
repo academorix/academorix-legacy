@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { photoNames, photoWrite } from "../visit-photos.ts";
+import { photoNames, photoWrite } from "../visit-photos.function.ts";
 
 const LIST = [
   { name: "gate.jpg", fileId: "fil_1", state: "clean" },

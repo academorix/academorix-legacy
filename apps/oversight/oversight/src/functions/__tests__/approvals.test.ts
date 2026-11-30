@@ -19,7 +19,7 @@ import {
   stateTabsFor,
   stepStatus,
   ungoverned,
-} from "../approvals.ts";
+} from "../approvals.function.ts";
 
 const step = (over: Partial<ApprovalStep> = {}): ApprovalStep =>
   ({

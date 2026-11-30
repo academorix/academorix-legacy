@@ -10,7 +10,7 @@ import {
 import { scheduleOnRN } from "react-native-worklets";
 
 import { useReducedMotion } from "@/src/components/motion/motion";
-import { EASE, KIT_MS } from "@/src/constants/motion-tokens";
+import { EASE, KIT_MS } from "@/src/constants/motion-tokens.constant";
 
 /*
  * A whole number that counts up once (replaces the kit's `mk-num`; ui.md 5f "Numbers": a big figure uses

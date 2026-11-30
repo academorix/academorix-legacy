@@ -14,7 +14,7 @@ import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { PressableScale } from "@/src/components/ui/press";
 import { Face } from "@/src/components/ui/staff-avatar";
-import { dayLabel, time } from "@/src/functions/format";
+import { dayLabel, time } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 export function IncidentRow({ incident: i }: { incident: IncidentView }) {

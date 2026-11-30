@@ -1,5 +1,5 @@
 import { useExitSupportSession, useSupportSession } from "@academorix/api/react";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { Button, useThemeColor } from "heroui-native";
 import { Headset, ShieldAlert } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -15,7 +15,7 @@ import { Icon } from "@/src/components/ui/icon";
 import { analytics } from "@/src/components/analytics/analytics";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useSession } from "@/src/components/session/session";
-import { formatCountdown, onSupportSessionEnded } from "@/src/functions/support-session";
+import { formatCountdown, onSupportSessionEnded } from "@/src/functions/support-session.function";
 
 /**
  * The Impersonation Banner (spec 046, criteria 3.2, 3.8, 8.3). While an operator's support

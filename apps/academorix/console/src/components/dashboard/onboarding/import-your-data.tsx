@@ -2,7 +2,7 @@ import { ArrowUpFromLine } from "@gravity-ui/icons";
 import { Link } from "react-router";
 
 import { IMPORT_LINKS } from "@/components/platform/command-center/quick-links";
-import { useCanOpen } from "@/functions/access";
+import { useCanOpen } from "@/functions/access.function";
 import { useT } from "@/components/i18n/i18n";
 
 /*

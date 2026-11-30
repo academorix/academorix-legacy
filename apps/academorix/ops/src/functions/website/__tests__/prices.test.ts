@@ -18,7 +18,7 @@ import {
   versionPhase,
   withValue,
   workingVersion,
-} from "../prices.ts";
+} from "../prices.function.ts";
 
 test("minor units show with two decimals and parse back without floats", () => {
   assert.equal(minorToText(44900), "449.00");

@@ -12,7 +12,7 @@ import {
   recipientsToInput,
   removeRecipientAt,
   sameRecipients,
-} from "../report-recipients.ts";
+} from "../report-recipients.function.ts";
 
 const official = (id: string): ReportRecipientInput => ({ kind: "official", id });
 const role = (r: string): ReportRecipientInput => ({ kind: "role", role: r as never });

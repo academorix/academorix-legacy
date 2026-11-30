@@ -12,7 +12,7 @@
  */
 import { cn } from "@heroui/styles";
 
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 
 import { More } from "../../kit/base";
 import { OfferGate } from "./gate";

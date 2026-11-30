@@ -49,7 +49,7 @@ import {
   needsAcademyReason,
   requirementDecisionProblem,
   USUAL_REQUESTER,
-} from "@/functions/requirement-review";
+} from "@/functions/requirement-review.function";
 import { Choice, Empty, Facts, LoadError, Loading, ReasonDialog, Trail } from "@/components/ui";
 
 type T = ReturnType<typeof useI18n>["t"];

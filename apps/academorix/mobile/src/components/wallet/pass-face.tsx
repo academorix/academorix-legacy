@@ -19,9 +19,9 @@ import { programmeTone } from "@/src/components/brand/programme-tone";
 import { Avatar } from "@/src/components/ui/avatar";
 import { Icon } from "@/src/components/ui/icon";
 import { leanSkew } from "@/src/components/ui/lean";
-import { shortDate } from "@/src/functions/format";
+import { shortDate } from "@/src/functions/format.function";
 import { useI18n, useScript } from "@/src/components/i18n/i18n";
-import { arabicTextStyle } from "@/src/functions/typography";
+import { arabicTextStyle } from "@/src/functions/typography.function";
 
 import { FACE_STATE_KEY, type PassFacts, type PassReason } from "./pass-model";
 

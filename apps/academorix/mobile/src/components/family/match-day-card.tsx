@@ -7,10 +7,10 @@ import { Icon } from "@/src/components/ui/icon";
 import { leanSkew } from "@/src/components/ui/lean";
 import { Pill } from "@/src/components/ui/pill";
 import { Card } from "@/src/components/ui/section";
-import { localizedSport } from "@/src/functions/domain-labels";
-import { time } from "@/src/functions/format";
+import { localizedSport } from "@/src/functions/domain-labels.function";
+import { time } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { isMatchDay } from "@/src/functions/match-day";
+import { isMatchDay } from "@/src/functions/match-day.function";
 
 /*
  * Match-day card (spec 057 A6): on the athlete's and family's home, today's match at a glance —

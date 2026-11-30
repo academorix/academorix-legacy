@@ -9,12 +9,12 @@ import type {
 } from "@academorix/domain";
 import { headers } from "next/headers";
 
-import type { EmbedWidget } from "@/src/functions/embed";
-import { zonedDay } from "@/src/functions/intl";
+import type { EmbedWidget } from "@/src/functions/embed.function";
+import { zonedDay } from "@/src/functions/intl.function";
 
 /*
  * What a widget frame reads: the same public live data the site uses (`GET /sites/data?host=`,
- * src/functions/live.ts), with one difference: a rate-limited answer (429) is told apart from an outage, so
+ * src/functions/live.function.ts), with one difference: a rate-limited answer (429) is told apart from an outage, so
  * the frame can show the "too many requests" notice of the board EmbedFallback. The host is the
  * only input; nothing is cached here (the API keeps it per published version for at most 120 s).
  */
@@ -30,7 +30,7 @@ export async function widgetLive(host: string | null): Promise<WidgetLive> {
     resolveAppEnv(process.env.ACADEMORIX_APP_ENV),
   );
   if (mode.mode !== "http" || !host) return { state: "unavailable" };
-  // Per visitor IP, like src/functions/live.ts: the edge-set address, never the Worker's own.
+  // Per visitor IP, like src/functions/live.function.ts: the edge-set address, never the Worker's own.
   const ip = (await headers()).get("cf-connecting-ip")?.trim();
   try {
     const res = await fetch(`${mode.baseURL}/sites/data?host=${encodeURIComponent(host)}`, {

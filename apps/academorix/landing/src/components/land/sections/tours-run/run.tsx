@@ -30,8 +30,8 @@ import type {
   ShipStatus,
   SiteSettingsDoc,
 } from "@/src/constants/marketing/content";
-import { inReviewWord } from "@/src/functions/marketing/status-words";
-import type { Locale } from "@/src/functions/i18n/locale";
+import { inReviewWord } from "@/src/functions/marketing/status-words.function";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 
 import { Icon } from "../../brand/icon";
 import { Bars, Eyebrow, More, Section, Status } from "../../kit/base";

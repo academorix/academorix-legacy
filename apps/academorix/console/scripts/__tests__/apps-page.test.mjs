@@ -18,7 +18,7 @@ import {
   desktopPlatform,
   frontDeskActions,
   FRONT_DESK_PATHS,
-} from "../../src/functions/apps-page-model.ts";
+} from "../../src/functions/apps-page-model.function.ts";
 
 const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15";
 const WINDOWS =

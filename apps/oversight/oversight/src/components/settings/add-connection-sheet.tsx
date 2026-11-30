@@ -11,7 +11,7 @@ import { Picker } from "@/components/picker/picker";
 import { SubSheet, useFail, useSettingsStack } from "@/components/settings/parts";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
+import { isPersonRefusal } from "@/functions/person.function";
 
 /*
  * Add a connection (board CcConnections, the button beside the title): another system or partner

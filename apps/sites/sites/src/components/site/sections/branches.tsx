@@ -1,6 +1,6 @@
 import { SITE_MAP_PROVIDER, type PublicBranchesSection } from "@academorix/domain";
 
-import { liveItems } from "@/src/functions/v2-view";
+import { liveItems } from "@/src/functions/v2-view.function";
 
 import type { SiteCtx } from "../ctx";
 import { SecHead, Section, Unavailable } from "../kit";

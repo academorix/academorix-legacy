@@ -12,8 +12,8 @@ import { describe, expect, it } from "vitest";
 const read = (rel: string) =>
   readFileSync(join(import.meta.dirname, "..", "..", "..", "..", rel), "utf8");
 
-const thread = read("app/messages/[id].tsx");
-const inbox = read("app/messages/index.tsx");
+const thread = read("src/app/messages/[id].tsx");
+const inbox = read("src/app/messages/index.tsx");
 const bubble = read("src/components/messages/bubble.tsx");
 const reactions = read("src/components/messages/reactions.tsx");
 const flags = read("src/components/messages/thread-flags.ts");

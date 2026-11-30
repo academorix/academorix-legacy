@@ -2,12 +2,12 @@ import { ApiError, CancelledError, networkError } from "@academorix/oversight-ap
 import { createFixtureOversightApi } from "@academorix/oversight-api/fixture";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { backoffMs, DEFAULT_BACKOFF } from "../outbox";
-import { classifySendError } from "../outcome";
-import { startOutboxRunner, type NetworkWatch, type Timers } from "../runner";
-import { isQueueableCall, sendThrough } from "../send";
-import { createFakeServer, makeRig, prng, type Behaviour, type Rig } from "../testing/kit";
-import type { OutboxItem } from "../../../types/outbox/types";
+import { backoffMs, DEFAULT_BACKOFF } from "../outbox.function";
+import { classifySendError } from "../outcome.function";
+import { startOutboxRunner, type NetworkWatch, type Timers } from "../runner.function";
+import { isQueueableCall, sendThrough } from "../send.function";
+import { createFakeServer, makeRig, prng, type Behaviour, type Rig } from "../testing/kit.function";
+import type { OutboxItem } from "../../../types/outbox/types.type";
 
 const rigs: Rig[] = [];
 const rig = async (...args: Parameters<typeof makeRig>) => {

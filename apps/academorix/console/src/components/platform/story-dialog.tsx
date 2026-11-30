@@ -8,9 +8,9 @@ import { NAV } from "@/components/dashboard/nav";
 import { SpotIllustration, type SpotName } from "@/components/dashboard/spot-illustration";
 import { Pictogram } from "@/components/dashboard/pictogram";
 import { useI18n } from "@/components/i18n/i18n";
-import { GuideProgress } from "@/walkthroughs/guide-player";
-import { arrowStep } from "@/walkthroughs/guide-player-model";
-import type { ConsoleStory } from "@/walkthroughs/model";
+import { GuideProgress } from "@/components/walkthroughs/guide-player";
+import { arrowStep } from "@/components/walkthroughs/guide-player-model";
+import type { ConsoleStory } from "@/components/walkthroughs/model";
 
 /** How a story dialog ended; the host records it and runs the follow-up. */
 export type StoryEnd =

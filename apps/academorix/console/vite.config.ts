@@ -19,10 +19,10 @@ import {
   LANGUAGE_ALT,
   TRANSLATED_ALT,
   type CONSOLE_LANGUAGES,
-} from "./build/aria-locales.ts";
-import { indexCatalog, indexedModule } from "./build/catalog-index.ts";
-import { catalogParts, withoutParts } from "./build/catalog-parts.ts";
-import { trieModule, trieOrder } from "./build/catalog-trie.ts";
+} from "./src/build/aria-locales.plugin.ts";
+import { indexCatalog, indexedModule } from "./src/build/catalog-index.plugin.ts";
+import { catalogParts, withoutParts } from "./src/build/catalog-parts.plugin.ts";
+import { trieModule, trieOrder } from "./src/build/catalog-trie.plugin.ts";
 import {
   dropSameAsSource,
   onlyDeferred,
@@ -31,12 +31,12 @@ import {
   readSources,
   withoutDeferred,
   type DeferredNamespace,
-} from "./build/catalog-prune.ts";
-import { buildRecord, bundleMeta, deployEnvNames } from "./build/bundle-meta.ts";
-import { desktopBuild } from "./build/desktop.ts";
-import { devToolsBuild, withoutDevTools } from "./build/dev-tools.ts";
-import { isEncoreClient, stripServiceBinds } from "./build/encore-binds.ts";
-import { heroUiProCss } from "./build/heroui-pro-css.ts";
+} from "./src/build/catalog-prune.plugin.ts";
+import { buildRecord, bundleMeta, deployEnvNames } from "./src/build/bundle-meta.plugin.ts";
+import { desktopBuild } from "./src/build/desktop.plugin.ts";
+import { devToolsBuild, withoutDevTools } from "./src/build/dev-tools.plugin.ts";
+import { isEncoreClient, stripServiceBinds } from "./src/build/encore-binds.plugin.ts";
+import { heroUiProCss } from "./src/build/heroui-pro-css.plugin.ts";
 import {
   isMaplibreSource,
   isMltImport,
@@ -45,9 +45,9 @@ import {
   mltProblems,
   NO_MLT_ID,
   NO_MLT_MODULE,
-} from "./build/maplibre-core.ts";
-import { routeSectionChunks, type ModuleGraph } from "./build/route-sections.ts";
-import { sideEffectFree } from "./build/side-effect-free.ts";
+} from "./src/build/maplibre-core.plugin.ts";
+import { routeSectionChunks, type ModuleGraph } from "./src/build/route-sections.plugin.ts";
+import { sideEffectFree } from "./src/build/side-effect-free.plugin.ts";
 
 /*
  * The academy console: a static SPA. Deployed later as Cloudflare Workers static assets
@@ -94,10 +94,10 @@ function consoleCatalogs(devTools: boolean): Plugin {
       const ns = m[1] as DeferredNamespace;
       this.addWatchFile(localeFile(m[2]!));
       const strings = onlyDeferred(readLocale(m[2]!), ns);
-      // English as a trie of its keys, flattened on load (build/catalog-trie.ts).
+      // English as a trie of its keys, flattened on load (src/build/catalog-trie.plugin.ts).
       if (m[2] === "en") return trieModule(strings);
       // A translation's values in the order of the English chunk it is always loaded with
-      // (`useDeferredCatalog` fetches English too; build/catalog-index.ts): the order the English
+      // (`useDeferredCatalog` fetches English too; src/build/catalog-index.plugin.ts): the order the English
       // trie module yields its keys in.
       this.addWatchFile(localeFile("en"));
       const enKeys = trieOrder(onlyDeferred(readLocale("en"), ns));
@@ -108,7 +108,7 @@ function consoleCatalogs(devTools: boolean): Plugin {
       if (!lang) return null;
       const reach = reachable();
       // The help and story strings ride in their own chunks (`virtual:console-i18n/*`); a
-      // production build carries no Dev tools strings (build/dev-tools.ts).
+      // production build carries no Dev tools strings (src/build/dev-tools.plugin.ts).
       const catalog = withoutDevTools(
         withoutDeferred(pruneCatalog(JSON.parse(code), reach)),
         devTools,
@@ -122,11 +122,11 @@ function consoleCatalogs(devTools: boolean): Plugin {
 }
 
 /**
- * The translated catalogues as values in the English key order (build only; `build/catalog-index.ts`):
+ * The translated catalogues as values in the English key order (build only; `src/build/catalog-index.plugin.ts`):
  * the keys were over a third of each file (~110 KiB gzip apiece). An import of `ar.json` /
  * `ru.json` resolves to a module that imports the English catalogue (loaded with every language) and
  * rebuilds the same object the plugins above would have produced. The English module itself ships as
- * a trie of its keys, flattened on load (build/catalog-trie.ts; ≈46 KiB gzip of its 342), so the
+ * a trie of its keys, flattened on load (src/build/catalog-trie.plugin.ts; ≈46 KiB gzip of its 342), so the
  * values are laid out in the order that flattening yields (`trieOrder`). buildEnd checks that the
  * English module really yields the keys, in the order, the values were laid out against.
  */
@@ -192,7 +192,7 @@ function indexedCatalogs(devTools: boolean): Plugin {
 
 /**
  * The generated Encore client without its per-method `.bind(this)` lines (~8 KiB gzip of the first
- * load; `build/encore-binds.ts`). The console only ever calls the methods on their service client.
+ * load; `src/build/encore-binds.plugin.ts`). The console only ever calls the methods on their service client.
  */
 function encoreClientBinds(): Plugin {
   return {
@@ -206,7 +206,7 @@ function encoreClientBinds(): Plugin {
 
 /**
  * React Aria's built-in strings in the console's languages only (the fifteen languages;
- * `build/aria-locales.ts`): the other 31 locales were never read.
+ * `src/build/aria-locales.plugin.ts`): the other 31 locales were never read.
  */
 function ariaLocales(): Plugin {
   return {
@@ -228,10 +228,10 @@ function ariaLocales(): Plugin {
  * src/index.ts and the worker chunk is emitted from src/source/worker.ts, so the modules both use
  * land in shared chunks once, and MapLibre starts the worker as a module worker. The sources are
  * compiled with MapLibre's own TypeScript settings (`MAPLIBRE_TSCONFIG`), as its dist/ is.
- * `maplibreBundleProblems` (build/maplibre-core.ts) fails the build if the core is ever emitted
+ * `maplibreBundleProblems` (src/build/maplibre-core.plugin.ts) fails the build if the core is ever emitted
  * twice again or the worker would load app code. Dev keeps dist/ and Vite's `?worker&url`.
  * MapLibre's MLT tile decoder (`@maplibre/mlt`) resolves to a stub: the console's tiles are MVT
- * (`mltProblems`, build/maplibre-core.ts, fails the build if the decoder ships or MVT can't decode).
+ * (`mltProblems`, src/build/maplibre-core.plugin.ts, fails the build if the decoder ships or MVT can't decode).
  */
 function maplibreWorker(): Plugin {
   const ID = "virtual:maplibre-worker-url";
@@ -396,13 +396,13 @@ export default defineConfig(({ mode }) => {
   apiPolicy(viteEnv);
   // Dev tools (R1-07; owner, 26 Nov): development, staging and preview builds carry the drawer; a
   // production build defines `__DEV_TOOLS__` as false, so the sign-in page's import of it folds
-  // away, and its strings leave the catalogues (build/dev-tools.ts, scripts/no-dev-tools-in-prod.mjs).
+  // away, and its strings leave the catalogues (src/build/dev-tools.plugin.ts, scripts/no-dev-tools-in-prod.mjs).
   const devTools = devToolsBuild(viteEnv.VITE_APP_ENV);
   const tailwindVariants = sharedTailwindVariants();
   return {
     // The desktop app's own code (menu, first-run welcome, keychain sign-in, shell sockets, window
     // feel, desktop strings) ships in the desktop app's build only, the one Tauri's CLI runs
-    // (build/desktop.ts); in the web console its imports fold away (scripts/no-desktop-in-web.mjs).
+    // (src/build/desktop.plugin.ts); in the web console its imports fold away (scripts/no-desktop-in-web.mjs).
     define: {
       __DEV_TOOLS__: JSON.stringify(devTools),
       __DESKTOP__: JSON.stringify(desktopBuild(process.env)),
@@ -411,7 +411,7 @@ export default defineConfig(({ mode }) => {
       consoleCatalogs(devTools),
       encoreClientBinds(),
       ariaLocales(),
-      // papaparse is dropped while nothing reads it (Refine's unused CSV hooks import it; build/side-effect-free.ts).
+      // papaparse is dropped while nothing reads it (Refine's unused CSV hooks import it; src/build/side-effect-free.plugin.ts).
       sideEffectFree(),
       maplibreWorker(),
       // The route-section map is built once per build; watch mode rebuilds it (ACA-2021).
@@ -440,13 +440,13 @@ export default defineConfig(({ mode }) => {
           ),
         ),
       ),
-      // HeroUI Pro's CSS for the components the console uses only (build/heroui-pro-css.json, generated
+      // HeroUI Pro's CSS for the components the console uses only (src/build/heroui-pro-css.json, generated
       // and checked by scripts/heroui-pro-css.mjs): `@heroui-pro/react/css` in src/styles/styles.css resolves
       // to that subset of Pro's compiled sheet. Fails the build when the list is out of date.
       heroUiProCss({
         consoleDir: fileURLToPath(new URL(".", import.meta.url)),
         repoRoot: fileURLToPath(new URL("../..", import.meta.url)),
-        listFile: fileURLToPath(new URL("./build/heroui-pro-css.json", import.meta.url)),
+        listFile: fileURLToPath(new URL("./src/build/heroui-pro-css.json", import.meta.url)),
         outFile: fileURLToPath(
           new URL("./node_modules/.cache/heroui-pro-css/heroui-pro.css", import.meta.url),
         ),
@@ -518,17 +518,19 @@ export default defineConfig(({ mode }) => {
           ? [{ find: /^tailwind-variants$/, replacement: tailwindVariants }]
           : []),
         // Pro's CodeBlock (pulled in by ChatTool) wants the optional `shiki` peer; the console
-        // renders no highlighted code, so it gets a stub and plain text (src/functions/no-shiki.ts).
+        // renders no highlighted code, so it gets a stub and plain text (src/functions/no-shiki.function.ts).
         {
           find: "shiki",
-          replacement: fileURLToPath(new URL("./src/functions/no-shiki.ts", import.meta.url)),
+          replacement: fileURLToPath(
+            new URL("./src/functions/no-shiki.function.ts", import.meta.url),
+          ),
         },
         // `qs` (Refine's URL parsing) is the only browser importer of `side-channel`, which links
         // object-inspect, get-intrinsic and ten more modules for an `assert` error qs never raises.
         {
           find: "side-channel",
           replacement: fileURLToPath(
-            new URL("./src/functions/side-channel-lite.cjs", import.meta.url),
+            new URL("./src/functions/side-channel-lite.function.cjs", import.meta.url),
           ),
         },
       ],
@@ -561,7 +563,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           // Three groups, in order: the vendor chunks above, the shared icons, then the small
-          // lazy route modules by section (build/route-sections.ts). `codeSplitting` replaces
+          // lazy route modules by section (src/build/route-sections.plugin.ts). `codeSplitting` replaces
           // `manualChunks`.
           codeSplitting: {
             groups: [

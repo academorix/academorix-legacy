@@ -5,8 +5,8 @@ import { Text } from "react-native";
 import { StripeRow } from "@/src/components/ui/stripe-row";
 import { Face } from "@/src/components/ui/staff-avatar";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
-import { programmeOf } from "@/src/functions/programme";
+import { memberText } from "@/src/functions/member-text.function";
+import { programmeOf } from "@/src/functions/programme.function";
 
 type Test = TestBatteryView["tests"][number];
 

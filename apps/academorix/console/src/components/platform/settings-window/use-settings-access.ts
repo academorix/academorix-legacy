@@ -7,7 +7,7 @@ import {
   useSettingsFlags,
   type SettingsItem,
 } from "@/components/dashboard/settings/registry";
-import { useCanOpen } from "@/functions/access";
+import { useCanOpen } from "@/functions/access.function";
 
 import { settingsAccessOf, type SettingsAccess as SettingsAccessOf } from "./access-model";
 

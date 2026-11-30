@@ -23,11 +23,11 @@ import { NAV_ITEMS } from "@/components/dashboard/nav";
 import { Pictogram } from "@/components/dashboard/pictogram";
 import { ShortcutKbd, StatusChip } from "@/components/platform";
 import { SHORTCUTS } from "@/components/platform/command-center/shortcuts";
-import { useCanOpen } from "@/functions/access";
-import { moduleOn } from "@/functions/config";
+import { useCanOpen } from "@/functions/access.function";
+import { moduleOn } from "@/functions/config.function";
 import { useI18n, useLabel } from "@/components/i18n/i18n";
-import { moduleForPath } from "@/functions/modules";
-import { useLiveModulesVersion } from "@/functions/remote-config";
+import { moduleForPath } from "@/functions/modules.function";
+import { useLiveModulesVersion } from "@/functions/remote-config.function";
 
 import { RowsSkeleton } from "../../ui";
 import { useScopeLabels } from "../framework/framework-page";

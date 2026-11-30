@@ -13,9 +13,9 @@ import { TemplateText } from "@/src/components/care/template-text";
 import { Pill } from "@/src/components/ui/pill";
 import { Card } from "@/src/components/ui/section";
 import { Title } from "@/src/components/ui/typography";
-import { longDate } from "@/src/functions/format";
+import { longDate } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { verticalScrollProps } from "@/src/functions/scroll";
+import { verticalScrollProps } from "@/src/functions/scroll.function";
 
 export function DocumentSignedCopy({
   doc,

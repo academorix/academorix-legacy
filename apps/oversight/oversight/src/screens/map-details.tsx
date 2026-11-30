@@ -6,8 +6,8 @@ import { Loading } from "@/components/kit/kit";
 import { Notice } from "@/components/notice/notice";
 import { DetailsHead } from "@/components/work-surface/selection-aside";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
-import { entityRefOf, type Selection } from "@/functions/work-surface";
+import { useNames } from "@/functions/names.function";
+import { entityRefOf, type Selection } from "@/functions/work-surface.function";
 
 import { GapDetails } from "./map-layer-coverage";
 import { CellCard } from "./map-layer-heat";

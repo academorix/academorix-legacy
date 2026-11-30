@@ -17,16 +17,16 @@ const FILES: {
   /** True when the file has a converted site and so must import toastFailure. */
   usesHelper: boolean;
 }[] = [
-  { file: "app/safety/pickup/[athleteId].tsx", kept: null, usesHelper: true },
-  { file: "app/safety/consents/[athleteId].tsx", kept: null, usesHelper: true },
-  { file: "app/staff/clearance/[athleteId].tsx", kept: null, usesHelper: true },
+  { file: "src/app/safety/pickup/[athleteId].tsx", kept: null, usesHelper: true },
+  { file: "src/app/safety/consents/[athleteId].tsx", kept: null, usesHelper: true },
+  { file: "src/app/staff/clearance/[athleteId].tsx", kept: null, usesHelper: true },
   { file: "src/components/safety/emergency-alert-card.tsx", kept: null, usesHelper: true },
-  { file: "app/safety/session/[eventId].tsx", kept: null, usesHelper: true },
+  { file: "src/app/safety/session/[eventId].tsx", kept: null, usesHelper: true },
   { file: "src/components/safety/medical-card-prompt.tsx", kept: null, usesHelper: true },
-  { file: "app/safety/code.tsx", kept: null, usesHelper: true },
-  { file: "app/safety/incident/[id].tsx", kept: null, usesHelper: true },
-  { file: "app/safety/verify/[eventId].tsx", kept: null, usesHelper: true },
-  { file: "app/community/report.tsx", kept: null, usesHelper: true },
+  { file: "src/app/safety/code.tsx", kept: null, usesHelper: true },
+  { file: "src/app/safety/incident/[id].tsx", kept: null, usesHelper: true },
+  { file: "src/app/safety/verify/[eventId].tsx", kept: null, usesHelper: true },
+  { file: "src/app/community/report.tsx", kept: null, usesHelper: true },
   { file: "src/components/community/moderation-actions.tsx", kept: null, usesHelper: true },
   {
     file: "src/components/shared/photo-field.tsx",
@@ -35,7 +35,7 @@ const FILES: {
   },
   { file: "src/components/care/use-upload-document.ts", kept: null, usesHelper: true },
   {
-    file: "app/official-photo.tsx",
+    file: "src/app/official-photo.tsx",
     kept: {
       count: 1,
       reason: "photo picker reported 'unavailable'; no error object (failures use `fail`)",

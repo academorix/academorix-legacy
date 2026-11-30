@@ -12,10 +12,10 @@ import { Text, View } from "react-native";
 import { splitName } from "@/src/components/safety/labels";
 import { Icon } from "@/src/components/ui/icon";
 import { Face } from "@/src/components/ui/staff-avatar";
-import { time } from "@/src/functions/format";
-import { memberText } from "@/src/functions/member-text";
+import { time } from "@/src/functions/format.function";
+import { memberText } from "@/src/functions/member-text.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 const ROLE: Record<EmergencyRecipient["role"], AcademorixMessageKey> = {
   guardian: "mobile.safety.rollCall.role.guardian",

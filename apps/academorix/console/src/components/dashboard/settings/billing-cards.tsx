@@ -17,7 +17,7 @@ import { notify } from "@/components/platform/notify";
 import { PageState } from "@/components/platform/page-states";
 import { StatusChip, type StatusTone } from "@/components/platform/status";
 import { useI18n } from "@/components/i18n/i18n";
-import { heldUntilLabel, planPrice, serverListPrice } from "@/functions/plan-price";
+import { heldUntilLabel, planPrice, serverListPrice } from "@/functions/plan-price.function";
 
 import { trialCopy, trialStatusText } from "../plan/trial-copy";
 import { KpiStrip } from "../analytics/kpi-strip";
@@ -25,7 +25,7 @@ import { MetricKpi } from "../analytics/metric-kpi";
 import { AiCapRows } from "./billing-usage-caps";
 import { SettingsRow, SettingsRows } from "./kit";
 import { useCheckoutReturn } from "./plan-shared";
-import { flowReturnUrl } from "@/functions/return-origin";
+import { flowReturnUrl } from "@/functions/return-origin.function";
 
 /*
  * Settings → Billing (S.10, L.39): how the academy pays Academorix. The plan record

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { attemptKey } from "../idempotency";
+import { attemptKey } from "../idempotency.function";
 
 describe("attemptKey", () => {
   it("the same content keeps its key, edited content gets a new one", () => {

@@ -1,6 +1,6 @@
 import type { SiteFormView } from "@academorix/domain";
 
-import { fill } from "@/src/functions/words";
+import { fill } from "@/src/functions/words.function";
 
 import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";

@@ -6,10 +6,10 @@ import { useRef } from "react";
 import { AppState, Platform, Text, View } from "react-native";
 
 import { Icon } from "@/src/components/ui/icon";
-import { consoleSignupUrl } from "@/src/functions/console-url";
-import * as Haptics from "@/src/functions/haptics";
+import { consoleSignupUrl } from "@/src/functions/console-url.function";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useT } from "@/src/components/i18n/i18n";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 
 /**
  * Resolves the next time the app comes back to the foreground. Android's Custom Tab answers

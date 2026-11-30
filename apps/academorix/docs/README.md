@@ -41,7 +41,7 @@ A translation is a sibling file, `<article>.ar.mdx` / `<article>.ru.mdx`. Withou
 still exists in that language and shows the English article with a notice, left to right, with a
 canonical link to English, `noindex`, and outside the sitemap. `TRANSLATIONS.md` lists what is
 translated; the test checks it against the files. Section titles are in `meta.ar.json` /
-`meta.ru.json`, the site's own words in `src/constants/copy.ts`.
+`meta.ru.json`, the site's own words in `src/constants/copy.constant.ts`.
 
 ## One source with the assistant's help answers
 
@@ -74,20 +74,20 @@ docs/standards/ui.md applies: Fumadocs UI is themed only with the brand's tokens
 
 ## Search, SEO, privacy
 
-- **Search**: Fumadocs' built-in static search. `app/api/search/route.ts` writes one
+- **Search**: Fumadocs' built-in static search. `src/app/api/search/route.ts` writes one
   multilingual index at build; the browser downloads it and searches locally, filtered to the
   page's language (`src/components/search-dialog/search-dialog.tsx`, ⌘K). `/search` is the page the in-app Help panel
   opens.
-- **SEO**: per-page title, description, canonical, hreflang and Open Graph (`src/functions/seo.ts`);
-  `app/sitemap.ts` and `app/robots.ts`. Only a production build (`NEXT_PUBLIC_APP_ENV=production`)
+- **SEO**: per-page title, description, canonical, hreflang and Open Graph (`src/functions/seo.function.ts`);
+  `src/app/sitemap.ts` and `src/app/robots.ts`. Only a production build (`NEXT_PUBLIC_APP_ENV=production`)
   is indexable.
 - **Privacy**: no analytics, no cookies. The Worker entry (`custom-worker.mjs`, checked by
   `scripts/check-worker-entry.mjs` before every `build:cf`) drops the visitor's Cookie and
   Authorization (the console's session cookie is `Domain=academorix.com`), removes any Set-Cookie,
-  and sets CSP, HSTS and `X-Robots-Tag: noindex` outside production (`src/functions/edge.mjs`). Theme and
+  and sets CSP, HSTS and `X-Robots-Tag: noindex` outside production (`src/functions/edge.function.mjs`). Theme and
   language choices stay in the browser.
 - **In-app links**: `/<lang>/articles/<id>` (the ids in `services/platform/support/help-articles.ts`)
-  redirect to the matching article (`src/functions/article-ids.mjs`).
+  redirect to the matching article (`src/functions/article-ids.function.mjs`).
 
 ## Environment
 

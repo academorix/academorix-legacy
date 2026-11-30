@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync(
-  join(fileURLToPath(new URL("../../..", import.meta.url)), "global.css"),
+  join(fileURLToPath(new URL("../../..", import.meta.url)), "src", "styles", "global.css"),
   "utf8",
 );
 

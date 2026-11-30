@@ -9,7 +9,7 @@ import {
   type SVGProps,
 } from "react";
 
-import { segmentFits } from "@/functions/segment-fit";
+import { segmentFits } from "@/functions/segment-fit.function";
 
 import { Picker } from "../picker/picker";
 

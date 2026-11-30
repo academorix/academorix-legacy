@@ -71,7 +71,7 @@
   "apps/oversight/oversight/src/screens/demo-sign-in.tsx": "the authority's areas drawn as dots with their names (a map of data, not an illustration)",
   "packages/oversight/api/src/http-parity-inputs.ts": "a one-circle SVG as the bytes of a logo upload in the parity harness (test input, not an illustration)",
   "apps/academorix/landing/src/components/site/spot-illustration.tsx": "renderer of the brand illustration set",
-  "apps/academorix/landing/src/functions/marketing/og/assets.embedded.ts": "embedded brand logos for share images",
+  "apps/academorix/landing/src/functions/marketing/og/assets.embedded.function.ts": "embedded brand logos for share images",
   "packages/figentra/analytics/src/web/consent-banner.tsx": "UI glyphs (close, shield, chevron) inline, so the shared consent banner carries no icon library",
   "packages/figentra/tenancy/src/web/parts.tsx": "UI glyphs (check, chevron) inline, so the shared tenancy switcher carries no icon library",
   "packages/academorix/web-ui/src/wordmark.tsx": "the brand wordmark (the one Academorix lockup for the console and Ops, moved from the two apps, ACA-1252)",

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { catalogPart, withoutParts } from "../../build/catalog-parts.ts";
+import { catalogPart, withoutParts } from "../../src/build/catalog-parts.plugin.ts";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 

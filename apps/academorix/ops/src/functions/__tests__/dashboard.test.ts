@@ -14,7 +14,7 @@ import {
   trialsEnding,
   usageRanking,
   type TenantLike,
-} from "../dashboard.ts";
+} from "../dashboard.function.ts";
 
 const NOW = Date.parse("2026-11-10T12:00:00Z");
 const day = (n: number) => new Date(NOW + n * 86_400_000).toISOString();

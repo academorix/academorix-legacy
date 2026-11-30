@@ -9,9 +9,9 @@ import { LanguageChips } from "@/components/website/language-readiness";
 import { PolicyEditorDrawer } from "@/components/website/policy-editor";
 import { LoadFailed, NoWebsiteAccess } from "@/components/website/states";
 import { useI18n } from "@/components/i18n/i18n";
-import { usePoliciesLoad } from "@/functions/policies-data";
-import { policyReadiness, type PolicyCard } from "@/functions/policies-view";
-import { moment } from "@/functions/website-dates";
+import { usePoliciesLoad } from "@/functions/policies-data.function";
+import { policyReadiness, type PolicyCard } from "@/functions/policies-view.function";
+import { moment } from "@/functions/website-dates.function";
 import { PageHeader } from "@/components/ui";
 
 /*

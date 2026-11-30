@@ -37,10 +37,10 @@ import {
   secondsLeft,
   secondsRunning,
   type AnswerBlock,
-} from "@/functions/call-desk";
-import { useFmt } from "@/functions/format";
+} from "@/functions/call-desk.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 import { notify } from "@/components/notify/notify";
 
 /*

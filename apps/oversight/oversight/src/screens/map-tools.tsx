@@ -18,15 +18,15 @@ import { Notice } from "@/components/notice/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { Picker } from "@/components/picker/picker";
 import { useI18n } from "@/components/i18n/i18n";
-import { isDemo } from "@/functions/mode";
+import { isDemo } from "@/functions/mode.function";
 import {
   MAP_BANDS,
   MAP_SPORTS,
   MAP_STATUSES,
   type FigureLayer,
   type MapView,
-} from "@/functions/map-view";
-import { useNames } from "@/functions/names";
+} from "@/functions/map-view.function";
+import { useNames } from "@/functions/names.function";
 
 /*
  * The tools of the map workspace's head (design canvas, boards CcMapAcademies, CcMapExplore and

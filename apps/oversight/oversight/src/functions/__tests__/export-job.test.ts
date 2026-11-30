@@ -13,7 +13,7 @@ import {
   minutesLeft,
   type ExportView,
   type JobLike,
-} from "../export-job.ts";
+} from "../export-job.function.ts";
 
 const job = (over: Partial<JobLike> = {}): JobLike => ({
   state: "queued",

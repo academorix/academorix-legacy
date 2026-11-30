@@ -7,7 +7,7 @@ import {
   REASON_MIN_KEY,
   reasonOkFor,
   reasonRuleFrom,
-} from "../reason-rule.ts";
+} from "../reason-rule.function.ts";
 
 const entries = (min: unknown, max: unknown) => [
   { key: REASON_MIN_KEY, value: min },

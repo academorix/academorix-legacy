@@ -12,13 +12,7 @@ export default defineConfig({
   // No `module` condition (see services/vite.config.ts): Vitest also hands these to Node.
   ssr: { resolve: { conditions: ["academorix-source", "node", "development|production"] } },
   test: {
-    include: [
-      "src/**/*.test.ts",
-      "walkthroughs/**/*.test.ts",
-      "scripts/**/*.test.ts",
-      "scripts/**/*.test.mjs",
-      "store/**/*.test.ts",
-    ],
+    include: ["src/**/*.test.ts", "scripts/**/*.test.ts", "scripts/**/*.test.mjs"],
     environment: "node",
   },
 });

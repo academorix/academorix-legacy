@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 
 import { useI18n } from "@/components/i18n/i18n";
-import { failureBus } from "@/functions/failure-bus";
-import { failureMessageOf, isAnnouncedEverywhere } from "@/functions/failure-message";
+import { failureBus } from "@/functions/failure-bus.function";
+import { failureMessageOf, isAnnouncedEverywhere } from "@/functions/failure-message.function";
 import { notify } from "@/components/notify/notify";
-import { writeFailureOf } from "@/functions/write-failure";
+import { writeFailureOf } from "@/functions/write-failure.function";
 
 /*
  * Says, once and the same on every screen, what a refused write means when no screen has a better

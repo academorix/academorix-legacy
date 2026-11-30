@@ -1,7 +1,7 @@
 import { ApiError } from "@academorix/api";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/src/functions/haptics", () => ({
+vi.mock("@/src/functions/haptics.function", () => ({
   notificationAsync: () => Promise.resolve(),
   NotificationFeedbackType: { Error: "error", Success: "success", Warning: "warning" },
 }));

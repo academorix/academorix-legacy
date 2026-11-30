@@ -19,9 +19,12 @@ import {
 } from "../../../../packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs";
 import { V3_STYLESHEET_GZIP_BUDGET } from "./budgets.mjs";
 import { normalizeDocument, oneChunkTag } from "./classic-snapshot.mjs";
-import { CONTENT_SECURITY_POLICY, responseHeaders } from "../security-headers.mjs";
-import { LOCALE_CODES } from "../locale-codes.mjs";
-import { firstPaintFonts, isRtl, scriptSheetHref } from "../src/functions/locales.ts";
+import {
+  CONTENT_SECURITY_POLICY,
+  responseHeaders,
+} from "../src/functions/security-headers.function.mjs";
+import { LOCALE_CODES } from "../src/constants/locale-codes.constant.mjs";
+import { firstPaintFonts, isRtl, scriptSheetHref } from "../src/functions/locales.function.ts";
 import { payload } from "./fixtures/words.mjs";
 import { sampleText } from "./fixtures/sample-text.mjs";
 
@@ -271,14 +274,20 @@ const learnNextScripts = (res) => {
 };
 /**
  * The one inline script the revamp adds: the visitor's light / dark choice, applied before first
- * paint (src/functions/site-theme.ts THEME_SCRIPT). It reads one localStorage key and sets a class on <html>:
+ * paint (src/functions/site-theme.function.ts THEME_SCRIPT). It reads one localStorage key and sets a class on <html>:
  * no network, no cookie. Allowed by its exact text, once per page; `themeScriptIsLocal` pins that
  * it stays that small.
  */
 const THEME_SCRIPT = /THEME_SCRIPT = `([^`]*)`/
   .exec(
     readFileSync(
-      join(dirname(fileURLToPath(import.meta.url)), "..", "src", "functions", "site-theme.ts"),
+      join(
+        dirname(fileURLToPath(import.meta.url)),
+        "..",
+        "src",
+        "functions",
+        "site-theme.function.ts",
+      ),
       "utf8",
     ),
   )[1]
@@ -577,7 +586,7 @@ const problems = await runWorkerSmoke({
       },
     })),
     // Another case of a language code is a permanent redirect to the exact code, query kept, answered
-    // before the app runs (src/functions/edge-request.ts `canonicalLocaleRedirect`), with the edge headers and no cookie.
+    // before the app runs (src/functions/edge-request.function.ts `canonicalLocaleRedirect`), with the edge headers and no cookie.
     ...[
       ["/zh-hans", "/zh-Hans"],
       ["/pt-br/trial?step=2", "/pt-BR/trial?step=2"],
@@ -744,14 +753,22 @@ const previewHeaders = (res) => {
   return null;
 };
 
-/** The published v2 stylesheet, as app/[locale]/layout.tsx links it (the preview must match). */
+/** The published v2 stylesheet, as src/app/[locale]/layout.tsx links it (the preview must match). */
 const publishedStylesheet = () =>
   /const V2_STYLESHEET = "([^"]+)"/.exec(
     readFileSync(
-      join(dirname(fileURLToPath(import.meta.url)), "..", "app", "[locale]", "layout.tsx"),
+      join(
+        dirname(fileURLToPath(import.meta.url)),
+        "..",
+        "src",
+        "src",
+        "app",
+        "[locale]",
+        "layout.tsx",
+      ),
       "utf8",
     ),
-  )?.[1] ?? "(no V2_STYLESHEET in app/[locale]/layout.tsx)";
+  )?.[1] ?? "(no V2_STYLESHEET in src/app/[locale]/layout.tsx)";
 
 /** Preview pages may carry the same-origin bridge as well, and nothing else of ours (plan §11). */
 const onlyOurScriptsOnPreview = (res) => {

@@ -4,10 +4,10 @@ import { StatusChip } from "@/components/kit-console/status-chip";
 import { CircleCheck, Clock, TriangleExclamation } from "@gravity-ui/icons";
 import { useChecklistWords } from "@/components/checklist/use-words";
 import { useAnswerSummary } from "@/components/checklist/answer-summary";
-import type { HistoryEntry } from "@/functions/answer-ledger";
-import { changesOf } from "@/functions/answer-ledger";
+import type { HistoryEntry } from "@/functions/answer-ledger.function";
+import { changesOf } from "@/functions/answer-ledger.function";
 import type { ChecklistPackItem } from "@academorix/oversight-api";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 const STATE = {

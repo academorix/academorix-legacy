@@ -1670,7 +1670,7 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   }),
   // Staff push (spec 054 B5): ids only. The mobile link is the record under the app's staff mode
   // (a tap switches the app to the staff persona and the academy the push came from first,
-  // apps/academorix/mobile/src/functions/deep-link.ts); the console link is a route the console has today.
+  // apps/academorix/mobile/src/functions/deep-link.function.ts); the console link is a route the console has today.
   "staff.approval_requested": (d) => ({
     mobile: `/staff/approval/${s(d.approvalId)}`,
     console: `/front-desk/approvals?id=${s(d.approvalId)}`,

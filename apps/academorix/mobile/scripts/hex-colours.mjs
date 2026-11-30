@@ -13,9 +13,9 @@ export const HEX_ALLOWED = [
   // why: third-party sign-in marks keep the provider's own colours
   "src/components/auth/social-buttons.tsx",
   // why: QR codes stay black on white in both themes so every scanner reads them
-  "app/safety/code.tsx",
-  "app/security/two-factor.tsx",
-  "app/staff/(desk)/payment.tsx",
+  "src/app/safety/code.tsx",
+  "src/app/security/two-factor.tsx",
+  "src/app/staff/(desk)/payment.tsx",
   // why: a white glyph on a black scrim over a camera feed / photo swatch, theme-independent
   "src/components/safety/qr-scanner.tsx",
   "src/components/appearance/appearance-editor.tsx",

@@ -36,8 +36,8 @@ import type {
   PlayerCardLabels,
   PlayerCardValue,
 } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
-import { BELT_ORDER } from "@/src/functions/marketing/sport-cards";
+import { fill } from "@/src/constants/marketing/copy.constant";
+import { BELT_ORDER } from "@/src/functions/marketing/sport-cards.function";
 
 import { Pictogram } from "../brand/pictogram";
 import { PlayerCardShell, type PlayerCardMode } from "./player-card-client";

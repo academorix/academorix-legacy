@@ -12,7 +12,7 @@
  *   is reported as a warning, not a failure, so one broken screen does not hide the rest.
  *
  * shortcut: routes with a `[param]` are skipped (they need a seeded id); add per-persona ids when
- * the seed exports them (apps/e2e/mobile-contract/seed-expectations.ts).
+ * the seed exports them (apps/e2e/src/__tests__/mobile-contract/seed-expectations.ts).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -154,7 +154,7 @@ export function generate(inventoryMd, flagsSrc) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = fileURLToPath(new URL("..", import.meta.url));
-  const outDir = join(root, ".maestro/generated");
+  const outDir = join(root, "__tests__", "maestro", "generated");
   const files = generate(
     readFileSync(join(root, "../../docs/specs/050-mobile-e2e/inventory.generated.md"), "utf8"),
     readFileSync(join(root, "../../packages/academorix/api/src/flags.ts"), "utf8"),

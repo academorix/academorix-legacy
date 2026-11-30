@@ -1,8 +1,8 @@
 import type { SiteLink as SiteLinkValue, SiteLiveItem } from "@academorix/domain";
 
-import { latestLine } from "@/src/functions/latest";
-import { fill } from "@/src/functions/words";
-import { agesLine, daysLine } from "@/src/functions/v2-view";
+import { latestLine } from "@/src/functions/latest.function";
+import { fill } from "@/src/functions/words.function";
+import { agesLine, daysLine } from "@/src/functions/v2-view.function";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";

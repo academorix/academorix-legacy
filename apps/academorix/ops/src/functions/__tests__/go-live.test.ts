@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { liveNoticeKey, REASON_MAX, REASON_MIN, reasonOk } from "../go-live.ts";
+import { liveNoticeKey, REASON_MAX, REASON_MIN, reasonOk } from "../go-live.function.ts";
 
 test("a reason is 10 to 500 characters after trimming", () => {
   assert.equal(reasonOk(""), false);

@@ -9,20 +9,20 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import * as edge from "../../src/functions/edge-request.ts";
+import * as edge from "../../src/functions/edge-request.function.ts";
 import {
   CREDENTIAL_HEADERS,
   headersToDrop,
   keepsAuthorization,
   withoutCredentials,
   withoutSetCookie,
-} from "../../src/functions/edge-request.ts";
+} from "../../src/functions/edge-request.function.ts";
 import {
   CONTENT_SECURITY_POLICY,
   SECURITY_HEADERS,
   responseHeaders,
   withResponseHeaders,
-} from "../../security-headers.mjs";
+} from "../../src/functions/security-headers.function.mjs";
 import { edgeBehaviourProblems, workerEntryProblems } from "../check-worker-entry.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -93,11 +93,14 @@ test("no response sets a cookie", () => {
 
 test("the Worker entry is the credential-stripping wrapper in every environment (review S3)", () => {
   const wrangler = read("wrangler.jsonc");
-  const entry = read("custom-worker.mjs");
+  const entry = read("src", "worker", "custom-worker.mjs");
   assert.deepEqual(workerEntryProblems(wrangler, entry), []);
   // The gate catches the ways a deploy could lose the wrapper.
   assert.notDeepEqual(
-    workerEntryProblems(wrangler.replace('"custom-worker.mjs"', '".open-next/worker.js"'), entry),
+    workerEntryProblems(
+      wrangler.replace('"src/worker/custom-worker.mjs"', '".open-next/worker.js"'),
+      entry,
+    ),
     [],
   );
   // An environment that names its own entry must name the wrapper too.
@@ -210,7 +213,7 @@ test("the Worker sets the headers on every answer; noindex outside production (r
   assert.equal(prod.headers.get("x-robots-tag"), null);
   assert.equal(prod.headers.get("strict-transport-security"), "max-age=31536000");
   assert.match(
-    code(read("custom-worker.mjs")),
+    code(read("src", "worker", "custom-worker.mjs")),
     /withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV, path\)/,
   );
 });
@@ -236,23 +239,23 @@ test("pages and static assets get the same headers", () => {
 });
 
 test("the app itself never reads a cookie, and reads Authorization only for the purge", () => {
-  const sources = ["app", "src"].flatMap(walk).filter((f) => /\.tsx?$/.test(f));
+  const sources = ["src"].flatMap(walk).filter((f) => /\.tsx?$/.test(f));
   for (const f of sources) {
-    if (f === join("src", "functions", "edge-request.ts")) continue;
+    if (f === join("src", "functions", "edge-request.function.ts")) continue;
     const src = code(read(f));
     assert.equal(
       /cookies\(\)|["'`]cookie["'`]|set-cookie/i.test(src),
       false,
       `${f} reads a cookie`,
     );
-    if (f !== join("app", "api", "revalidate", "route.ts"))
+    if (f !== join("src", "app", "api", "revalidate", "route.ts"))
       assert.equal(/authorization/i.test(src), false, `${f} reads Authorization`);
     assert.equal(/console\.(log|info|warn|error|debug)/.test(src), false, `${f} logs`);
   }
 });
 
 test("the API lookup forwards the host and the visitor IP only", () => {
-  const lib = code(read("src", "functions", "site.ts"));
+  const lib = code(read("src", "functions", "site.function.ts"));
   const call = lib.slice(lib.indexOf("await fetch("), lib.indexOf("if (res.status === 404)"));
   // The visitor IP goes only with the Worker's edge proof: the API trusts X-Forwarded-For only
   // with it (without it, it limits by the Worker's own address), and a redirect never carries it.
@@ -281,7 +284,10 @@ test("slug hosts under academorix.com reach this Worker, not the console's wildc
   // Staging slug hosts come through the edge Worker (ACA-2088): it owns the route and reaches this
   // Worker by service binding, so staging declares no route of its own. ACA-2171: the single-level
   // `<slug>-sites-staging.academorix.com` (Universal SSL covers it), never the two-level host.
-  assert.match(read("../edge/src/functions/owned.ts"), /"\*-sites-staging\.academorix\.com\/\*"/);
+  assert.match(
+    read("../edge/src/functions/owned.function.ts"),
+    /"\*-sites-staging\.academorix\.com\/\*"/,
+  );
   assert.equal(/"\*[.-]sites-staging\.academorix\.com\/\*"/.test(wrangler), false);
   // staging-aws: its own zone, never production's or staging's.
   assert.match(
@@ -348,13 +354,19 @@ test("a 404 page is filled with the server-rendered not-found view, in the visit
     ),
     original,
   );
-  const entry = code(read("custom-worker.mjs"));
+  const entry = code(read("src", "worker", "custom-worker.mjs"));
   assert.match(
     entry,
     /if \(res\.status === 404\) \{\s*const view = notFoundViewRequest\(request\);/,
   );
   assert.match(entry, /res\.status === 200 && isNotFoundViewPath\(/);
   // The same constant on both sides of the Worker boundary.
-  assert.match(read("src", "functions", "site-url.ts"), /NOT_FOUND_VIEW_PATH = "\/~not-found"/);
-  assert.match(read("src", "functions", "edge-request.ts"), /NOT_FOUND_VIEW = "\/~not-found"/);
+  assert.match(
+    read("src", "functions", "site-url.function.ts"),
+    /NOT_FOUND_VIEW_PATH = "\/~not-found"/,
+  );
+  assert.match(
+    read("src", "functions", "edge-request.function.ts"),
+    /NOT_FOUND_VIEW = "\/~not-found"/,
+  );
 });

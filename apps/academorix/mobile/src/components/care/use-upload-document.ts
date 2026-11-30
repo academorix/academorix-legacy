@@ -1,10 +1,10 @@
 import type { QueueDocument } from "@academorix/api";
 import { useAttachDocumentFile } from "@academorix/api/react";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 
 import { pickFile } from "./pick-file";
 

@@ -30,7 +30,7 @@ import { EntityCombobox, EnumCombobox } from "../pickers";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsRow, SettingsRows } from "../settings/kit";
 import { isProviderUnavailable } from "../settings/pay-model";
-import { flowReturnUrl } from "@/functions/return-origin";
+import { flowReturnUrl } from "@/functions/return-origin.function";
 
 /*
  * Identity checks, the person's side (row 17.6):

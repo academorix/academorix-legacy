@@ -9,7 +9,7 @@ import type {
 } from "@academorix/domain";
 import { headers } from "next/headers";
 
-import { requestAccess, requestHost } from "@/src/functions/site";
+import { requestAccess, requestHost } from "@/src/functions/site.function";
 
 /*
  * The website's forms on marketing (`services/comms/marketing/site-forms.ts`, plan sites-builder
@@ -35,7 +35,7 @@ async function callHeaders(): Promise<Record<string, string>> {
   if (token) h["X-Sites-Forms-Token"] = token;
   const ip = (await headers()).get("cf-connecting-ip")?.trim();
   if (ip) h["X-Forwarded-For"] = ip;
-  // A password-mode site's visitor: their access value, checked by the API (src/functions/site-access.ts).
+  // A password-mode site's visitor: their access value, checked by the API (src/functions/site-access.function.ts).
   const access = await requestAccess();
   if (access) h["X-Site-Access"] = access;
   return h;

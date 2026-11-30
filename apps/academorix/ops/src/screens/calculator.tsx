@@ -30,7 +30,7 @@ import {
   type AddOnTerms,
   type BillingPeriod,
   type Cadence,
-} from "@/functions/calculator";
+} from "@/functions/calculator.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   Choice,

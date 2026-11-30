@@ -4,7 +4,7 @@ import { Pictogram } from "@/src/components/brand/pictogram";
 import { LinkCard } from "@/src/components/ui/link-card";
 import { Rise } from "@/src/components/ui/rise";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { programmeOf } from "@/src/functions/programme";
+import { programmeOf } from "@/src/functions/programme.function";
 
 /**
  * The way into skills challenges (AI scope wave 2): on the coach's Today and on a child's

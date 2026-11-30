@@ -81,7 +81,7 @@ describe("one semantic theme for every app (drift)", () => {
       expect(read(f), f).toMatch(
         /@import "@academorix\/theming\/theme\.css";\s*(\/\*[\s\S]*?\*\/\s*)?@import "@academorix\/theming\/roles\.css";/,
       );
-    expect(read("../../../../apps/academorix/mobile/global.css")).toContain(
+    expect(read("../../../../apps/academorix/mobile/src/styles/global.css")).toContain(
       '@import "@academorix/theming/native.css";',
     );
   });

@@ -7,7 +7,7 @@ import {
   FOOTBAR_FAMILY_CONSENT_ERROR,
   footbarConnectOutcome,
   footbarReturnedError,
-} from "../footbar-connect";
+} from "../footbar-connect.function";
 
 describe("Footbar connect outcome (what the sheet's toast says)", () => {
   it("says connected only when no error came back and the server says connected", () => {

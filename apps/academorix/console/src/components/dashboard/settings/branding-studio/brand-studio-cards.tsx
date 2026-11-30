@@ -5,7 +5,7 @@ import { useMemo } from "react";
 
 import { useI18n } from "@/components/i18n/i18n";
 import { useTheme } from "@/components/theme/theme";
-import { THEME_DEFS } from "@/functions/theme-defs";
+import { THEME_DEFS } from "@/functions/theme-defs.function";
 
 import { BrandOwnAppPage } from "../../apps/brand-own-app";
 import { BrandKit, BrandKitInUse } from "./brand-kit-card";

@@ -1,7 +1,7 @@
 import { useChecklistWords } from "@/components/checklist/use-words";
 import type { AnswerControlProps } from "@/components/checklist/types";
 import { DayField } from "@/components/fields/fields";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /** A date (family `date`): a calendar day. The pack says when a date in the past counts as not met. */

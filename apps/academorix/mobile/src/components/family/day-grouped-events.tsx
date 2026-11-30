@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 
 import { SessionRow } from "@/src/components/schedule/session-row";
 import { Rise } from "@/src/components/ui/rise";
-import { dayLabel } from "@/src/functions/format";
+import { dayLabel } from "@/src/functions/format.function";
 
 import { RsvpActions, rsvpOpen } from "./rsvp-actions";
 

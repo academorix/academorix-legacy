@@ -12,10 +12,10 @@ The root `AGENTS.md` rules apply here; for the look, `docs/standards/ui.md`.
   (`pnpm --filter @academorix/backend help-corpus:gen`) and commit it. `assistant: false` keeps a mostly
   special-category article out of the corpus.
 - The Worker entry drops the visitor's Cookie and Authorization and every Set-Cookie
-  (`custom-worker.mjs`, `src/functions/edge.mjs`); keep it that way.
+  (`custom-worker.mjs`, `src/functions/edge.function.mjs`); keep it that way.
 
 ## PII
 
 | Data | Where | Notes |
 | --- | --- | --- |
-| None: this unit stores and sends no personal data | static pages and a static search index searched in the browser | no analytics, no cookies (the console's session cookie is dropped at the edge, `src/functions/edge.mjs`); theme and language choices stay in the browser |
+| None: this unit stores and sends no personal data | static pages and a static search index searched in the browser | no analytics, no cookies (the console's session cookie is dropped at the edge, `src/functions/edge.function.mjs`); theme and language choices stay in the browser |

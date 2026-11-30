@@ -30,7 +30,7 @@ import {
   saveIdleMinutes,
   savePin,
   verifyPin,
-} from "../../src/functions/kiosk-lock.ts";
+} from "../../src/functions/kiosk-lock.function.ts";
 
 const memory = () => {
   const m = new Map();

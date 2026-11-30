@@ -4,7 +4,7 @@
  * about itself (its sections, a playbook's steps and tasks, the templates its steps link to).
  * No words live here.
  */
-import { localePath, type Locale } from "@/src/functions/i18n/locale";
+import { localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import {
   getLibrary,
   getPage,
@@ -16,8 +16,8 @@ import {
   type RichText,
   type TemplateDoc,
 } from "@/src/constants/marketing/content";
-import { HELP_CENTRE_URL } from "@/src/constants/marketing/content/collections";
-import { fill } from "@/src/constants/marketing/copy";
+import { HELP_CENTRE_URL } from "@/src/constants/marketing/content/collections.constant";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 /** The kit on a document's sections (the hub page carries it). */
 export function kitOf(sections: readonly { _type: string }[] | undefined) {

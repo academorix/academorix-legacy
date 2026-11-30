@@ -18,7 +18,7 @@ import { ArrowDownToLine, CircleCheck, CircleXmark } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
-import { fill } from "@/src/constants/marketing/copy";
+import { fill } from "@/src/constants/marketing/copy.constant";
 import type {
   PressDownloadsSection,
   PressFactsSection,
@@ -26,9 +26,9 @@ import type {
   PressPicturesSection,
 } from "@/src/constants/marketing/content";
 
-import { LOGO_RULES } from "@/src/functions/marketing/brand-facts";
-import type { PressMark } from "@/src/constants/marketing/content/schema/land/company";
-import { pressValues } from "@/src/functions/marketing/press-kit";
+import { LOGO_RULES } from "@/src/functions/marketing/brand-facts.function";
+import type { PressMark } from "@/src/constants/marketing/content/schema/land/company.constant";
+import { pressValues } from "@/src/functions/marketing/press-kit.function";
 
 import { Pictogram } from "../../brand/pictogram";
 import { Wordmark } from "../../brand/wordmark";

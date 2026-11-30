@@ -7,7 +7,7 @@ import { Text, View } from "react-native";
 import { ExternalMark } from "@/src/components/ui/external-mark";
 import { Icon } from "@/src/components/ui/icon";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import type { Programme } from "@/src/functions/programme";
+import type { Programme } from "@/src/functions/programme.function";
 
 import {
   linkMetrics,

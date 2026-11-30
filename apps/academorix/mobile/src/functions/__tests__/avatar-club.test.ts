@@ -16,7 +16,7 @@ import {
 import { AVATAR_EXTRAS, avatarCharacter, parseAvatarConfig } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { KITS_IN_OUR_COLOURS, avatarClubTheme, kitsInOurColours } from "../avatar-club";
+import { KITS_IN_OUR_COLOURS, avatarClubTheme, kitsInOurColours } from "../avatar-club.function";
 
 const NAVY = "#1f3a93";
 const GOLD = "#f2c230";

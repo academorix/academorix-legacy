@@ -27,11 +27,11 @@ import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { Picker } from "@/components/picker/picker";
 import { InspectorAtTheDoor } from "@/components/settings/official-photo";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
+import { isPersonRefusal } from "@/functions/person.function";
 
 /*
  * The academy's side: an inspection visit, before the day and on it (design canvas, board

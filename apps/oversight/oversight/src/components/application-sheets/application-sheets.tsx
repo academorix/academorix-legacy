@@ -20,11 +20,11 @@ import {
   decisionsFor,
   type Decision,
   type DecisionResult,
-} from "@/functions/applications";
-import { useFmt } from "@/functions/format";
+} from "@/functions/applications.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { knownFields } from "@/functions/write-failure";
+import { knownFields } from "@/functions/write-failure.function";
 
 /*
  * The two things an official does to an application: ask the academy for more information (the application is

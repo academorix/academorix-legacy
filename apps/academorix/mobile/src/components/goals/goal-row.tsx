@@ -7,8 +7,8 @@ import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { StripeRow } from "@/src/components/ui/stripe-row";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
-import { programmeOf } from "@/src/functions/programme";
+import { memberText } from "@/src/functions/member-text.function";
+import { programmeOf } from "@/src/functions/programme.function";
 
 import { GoalRing } from "./goal-ring";
 import { goalChip, isoDay, TYPE_KEY, typeLine } from "./labels";

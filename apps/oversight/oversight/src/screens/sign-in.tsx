@@ -9,7 +9,7 @@ import { PoweredBy } from "@/components/powered-by/powered-by";
 import { ActionLink } from "@/components/pressable/pressable";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences/preferences";
 import { useI18n } from "@/components/i18n/i18n";
-import { nextPath, signInStartUrl, type SignInHint } from "@/functions/signin-url";
+import { nextPath, signInStartUrl, type SignInHint } from "@/functions/signin-url.function";
 
 /*
  * The authority's own sign-in (design canvas, board CcSignIn): two panels. The brand panel says whose Oversight

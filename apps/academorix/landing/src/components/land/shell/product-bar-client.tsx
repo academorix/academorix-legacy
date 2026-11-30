@@ -15,8 +15,8 @@ import {
 } from "react";
 
 import type { LandCopy, NavBarTopic, NavProductBar } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
-import { barOf } from "@/src/functions/marketing/product-bar";
+import { fill } from "@/src/constants/marketing/copy.constant";
+import { barOf } from "@/src/functions/marketing/product-bar.function";
 
 import { Status } from "../kit/base";
 import { Cta } from "../kit/cta";

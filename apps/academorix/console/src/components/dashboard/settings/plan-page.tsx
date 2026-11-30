@@ -25,20 +25,20 @@ import { notify } from "@/components/platform/notify";
 
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { useI18n } from "@/components/i18n/i18n";
-import { landingUrl } from "@/functions/landing";
+import { landingUrl } from "@/functions/landing.function";
 import {
   firstChargeKind,
   heldUntilLabel,
   planPrice,
   serverListPrice,
-} from "@/functions/plan-price";
+} from "@/functions/plan-price.function";
 
 import { PlanChangeFlow } from "../plan/plan-change-flow";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { useCheckoutReturn } from "./plan-shared";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { ReadOnlyNote, SettingsCard, SettingsPage } from "./kit";
-import { flowReturnUrl } from "@/functions/return-origin";
+import { flowReturnUrl } from "@/functions/return-origin.function";
 
 /*
  * Settings → Plan: the academy's REAL Academorix plan (`GET /tenancy/plan`, the tenant's

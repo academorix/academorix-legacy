@@ -4,8 +4,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { EDGE_HEADER, type Env, handle, sitesResolveLookup } from "../index.ts";
-import { OWNED } from "../functions/owned.ts";
+import { EDGE_HEADER, type Env, handle, sitesResolveLookup } from "../main.ts";
+import { OWNED } from "../functions/owned.function.ts";
 import {
   type AppKey,
   BINDINGS,
@@ -18,7 +18,7 @@ import {
   resolveHost,
   ROUTES,
   TABLES,
-} from "../functions/table.ts";
+} from "../functions/table.function.ts";
 
 const appsDir = join(import.meta.dirname, "..", "..", "..");
 
@@ -505,7 +505,7 @@ for (const e of EDGE_ENVS) {
     assert.deepEqual(
       c.routes,
       [],
-      "zone routes are set by packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs from src/functions/owned.ts",
+      "zone routes are set by packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs from src/functions/owned.function.ts",
     );
     assert.equal(c.workers_dev, false);
     const t = TABLES[e];
@@ -553,7 +553,7 @@ test("edge logging is off in every wrangler block: no log keeps a full URL (?cod
       !f.startsWith("__tests__"),
   );
   assert.ok(
-    sources.includes("index.ts") && sources.includes("functions/table.ts"),
+    sources.includes("main.ts") && sources.includes("functions/table.function.ts"),
     "the Worker's sources",
   );
   for (const file of sources) {

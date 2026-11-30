@@ -6,7 +6,7 @@ import {
   checklistItems,
   shouldPromptVerify,
   VERIFY_SNOOZE_MS,
-} from "../first-run";
+} from "../first-run.function";
 
 describe("verify-email prompt", () => {
   it("prompts only for an unverified address, and not again for a week after Skip", () => {

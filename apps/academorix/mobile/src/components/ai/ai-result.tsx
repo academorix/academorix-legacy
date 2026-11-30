@@ -1,5 +1,5 @@
 import type { AiFailure, AiNotice } from "@academorix/api";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { Button } from "heroui-native";
 import { RotateCcw, Share2 } from "lucide-react-native";
 import { useState } from "react";
@@ -8,7 +8,7 @@ import { Share, Text, View } from "react-native";
 import { AiDraftLabel } from "@/src/components/ui/ai-draft-label";
 import { AiThinking } from "@/src/components/ui/ai-thinking";
 import { Icon } from "@/src/components/ui/icon";
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { FormField } from "@/src/components/ui/form-field";
 

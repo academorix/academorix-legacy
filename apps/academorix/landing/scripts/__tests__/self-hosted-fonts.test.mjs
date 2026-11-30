@@ -11,7 +11,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const SOURCE_DIRS = ["app", "src"];
+const SOURCE_DIRS = ["src"];
 
 function* files(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

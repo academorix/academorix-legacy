@@ -9,9 +9,9 @@ import {
   VIDEO_ANALYSES_PER_MONTH,
   VIDEO_MINUTES_PER_UNIT,
   type AcademyPlanId,
-} from "@/src/functions/marketing/plan-facts";
+} from "@/src/functions/marketing/plan-facts.function";
 
-import { intlTag, type Locale } from "@/src/functions/i18n/locale";
+import { intlTag, type Locale } from "@/src/functions/i18n/locale.function";
 
 const PLANS: readonly AcademyPlanId[] = ["starter", "pro", "business", "enterprise"];
 

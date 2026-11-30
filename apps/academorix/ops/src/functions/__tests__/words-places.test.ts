@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { placeOf, placesOf } from "../words-places.ts";
+import { placeOf, placesOf } from "../words-places.function.ts";
 
 test("a source file maps to the place an operator reads", () => {
   assert.equal(placeOf("booking-forms/trial-start"), "trial");

@@ -1,6 +1,6 @@
 import { defineCliConfig } from "sanity/cli";
 
-import { dataset, projectId } from "./src/constants/env";
+import { dataset, projectId } from "./src/constants/env.constant";
 
 export default defineCliConfig({
   api: { projectId, dataset },
@@ -12,7 +12,7 @@ export default defineCliConfig({
     path: "../landing/src/functions/sanity/**/*.{ts,tsx}",
     schema: "schema.json",
     // TYPEGEN_OUT is for `typegen:check`, which writes to a temporary file and compares.
-    generates: process.env.TYPEGEN_OUT ?? "../landing/src/types/sanity/sanity.types.ts",
+    generates: process.env.TYPEGEN_OUT ?? "../landing/src/types/sanity/sanity.types.type.ts",
     // The landing reaches @sanity/client only through next-sanity, so we type results
     // explicitly (`PAGE_QUERY_RESULT`) rather than augmenting the client module.
     overloadClientMethods: false,

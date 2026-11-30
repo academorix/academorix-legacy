@@ -38,10 +38,10 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { ExternalLink } from "@/components/platform/external-link";
 import { useI18n } from "@/components/i18n/i18n";
-import { landingUrl } from "@/functions/landing";
-import { isNetworkFailure } from "@/functions/network-error";
-import { fireSignupConversion, signupAttribution } from "@/functions/signup-ads";
-import { workspaceHost } from "@/functions/workspace-host";
+import { landingUrl } from "@/functions/landing.function";
+import { isNetworkFailure } from "@/functions/network-error.function";
+import { fireSignupConversion, signupAttribution } from "@/functions/signup-ads.function";
+import { workspaceHost } from "@/functions/workspace-host.function";
 import { Notice } from "@/components/platform";
 
 import { RegionChoice } from "./region-choice";

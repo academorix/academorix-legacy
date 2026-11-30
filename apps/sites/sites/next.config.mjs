@@ -1,5 +1,8 @@
-import { LOCALE_ALT } from "./locale-codes.mjs";
-import { SECURITY_HEADERS, contentSecurityPolicy } from "./security-headers.mjs";
+import { LOCALE_ALT } from "./src/constants/locale-codes.constant.mjs";
+import {
+  SECURITY_HEADERS,
+  contentSecurityPolicy,
+} from "./src/functions/security-headers.function.mjs";
 import { sourceAliases } from "../../../packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs";
 
 /** @type {import('next').NextConfig} */
@@ -41,7 +44,7 @@ const nextConfig = {
         // language prefix, goes to its own route (app/embed), never to a published page. After
         // the preview rules for the same reason (every matching rule applies in turn); unprefixed,
         // the catch-all has already turned `/~embed/…` into `/_/~embed/…`. The query (look,
-        // theme, id) rides along. Off (a 404) unless SITES_WIDGETS=on (src/functions/embed.ts).
+        // theme, id) rides along. Off (a 404) unless SITES_WIDGETS=on (src/functions/embed.function.ts).
         { source: "/_/~embed/:widget", destination: "/embed/_/:widget" },
         { source: `/:locale(${LOCALE_ALT})/~embed/:widget`, destination: "/embed/:locale/:widget" },
         // Website pictures (content contract §2): `/~img/<key>?w=` goes to its own route
@@ -82,7 +85,7 @@ const nextConfig = {
   },
   // Soft navigation (SiteNavLink, src/components/site/nav-link.tsx): the client keeps a page it was
   // given by a full prefetch (the main menu's links) for a minute, as long as the site's own copy
-  // of `sites/resolve` is reused (src/functions/site.ts), so a publish shows within the minute it did before;
+  // of `sites/resolve` is reused (src/functions/site.function.ts), so a publish shows within the minute it did before;
   // a page that was only asked for on a click is never kept (dynamic: 0), and Back and Forward
   // restore what the browser remembers whatever these say.
   experimental: { staleTimes: { dynamic: 0, static: 60 } },

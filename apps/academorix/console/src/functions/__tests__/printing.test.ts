@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { printDocument, sanitizePrinterChoice } from "../printing";
+import { printDocument, sanitizePrinterChoice } from "../printing.function";
 
 describe("sanitizePrinterChoice", () => {
   it("keeps known kinds with a printer name", () => {

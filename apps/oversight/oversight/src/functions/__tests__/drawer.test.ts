@@ -9,7 +9,7 @@ import {
   replaceDrawer,
   withoutSheet,
   withSheet,
-} from "../drawer.ts";
+} from "../drawer.function.ts";
 
 test("the address round-trips a stack of drawers", () => {
   const stack = parseDrawers(["academy:aca_elite", "area:area_x"]);

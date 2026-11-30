@@ -1,7 +1,7 @@
 import type { PublicSiteDocument, SiteLocale } from "@academorix/domain";
 
-import { LOCALES } from "@/src/functions/locales";
-import { fill, hasOwnWords, wordsFor, type SiteWordsData } from "@/src/functions/words";
+import { LOCALES } from "@/src/functions/locales.function";
+import { fill, hasOwnWords, wordsFor, type SiteWordsData } from "@/src/functions/words.function";
 
 import {
   AppFeats,

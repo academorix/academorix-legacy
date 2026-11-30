@@ -12,7 +12,7 @@ import { test } from "node:test";
 const { createThemeStorage, MANAGED_VARS } =
   await import("../../../../../packages/figentra/theming/src/web/index.ts");
 const { resetAcademyBrand, mayStoreBrand, onAuthHost } =
-  await import("../../src/functions/theme-reset.ts");
+  await import("../../src/functions/theme-reset.function.ts");
 const { readFileSync } = await import("node:fs");
 
 function memoryStore(seed) {

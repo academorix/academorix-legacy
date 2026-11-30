@@ -1,6 +1,6 @@
 import type { PublicFormSection } from "@academorix/domain";
 
-import { localizeHref } from "@/src/functions/site-url";
+import { localizeHref } from "@/src/functions/site-url.function";
 
 import { FallbackLine } from "../authored/words";
 import { formsConfig } from "../booking-forms/api";

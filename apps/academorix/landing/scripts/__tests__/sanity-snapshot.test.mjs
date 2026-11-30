@@ -9,7 +9,7 @@ import { beforeEach, test } from "node:test";
 import "../../../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 const { isUnreachable, mayServeSnapshot, orSnapshot, resetSnapshotState } =
-  await import("../../src/functions/sanity/snapshot.ts");
+  await import("../../src/functions/sanity/snapshot.function.ts");
 
 beforeEach(() => resetSnapshotState());
 

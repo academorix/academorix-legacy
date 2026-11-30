@@ -2,7 +2,7 @@ import type { OperatorTenant } from "@academorix/api";
 import { ListScreen } from "@/components/list-screen/list-screen";
 import { OpsDialogFrame } from "@/components/ops-dialog/ops-dialog";
 import { OpsGrid } from "@/components/ops-grid/ops-grid";
-import { reasonOkFor } from "@/functions/reason-rule";
+import { reasonOkFor } from "@/functions/reason-rule.function";
 import { useReasonRule } from "@/components/reason-rule/reason-rule";
 import {
   useOperatorSubscriptions,
@@ -34,7 +34,7 @@ import {
   matchesRegion,
   type PlanFilter,
   type RegionFilter,
-} from "@/functions/filter";
+} from "@/functions/filter.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   BILLINGS,
@@ -45,7 +45,7 @@ import {
   subscriptionsByTenant,
   type Billing,
   type Lifecycle,
-} from "@/functions/lifecycle";
+} from "@/functions/lifecycle.function";
 import { Choice, Facts } from "@/components/ui";
 
 /*

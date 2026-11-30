@@ -26,13 +26,13 @@ import {
 import { useState } from "react";
 
 import { OpsGrid } from "@/components/ops-grid/ops-grid";
-import { nextChoices } from "@/functions/choice";
+import { nextChoices } from "@/functions/choice.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   operatorInviteInput,
   operatorInviteProblems,
   type OperatorInviteField,
-} from "@/functions/operator-invite";
+} from "@/functions/operator-invite.function";
 import { ActionError, LoadError, Loading, PageHeader, ReasonDialog } from "@/components/ui";
 
 /*

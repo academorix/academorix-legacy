@@ -2,8 +2,8 @@ import { Stack } from "expo-router";
 import { useThemeColor } from "heroui-native";
 
 import { useI18n } from "@/src/components/i18n/i18n";
-import { scriptOf } from "@/src/functions/locales";
-import { scriptFonts } from "@/src/functions/typography";
+import { scriptOf } from "@/src/functions/locales.function";
+import { scriptFonts } from "@/src/functions/typography.function";
 
 export type Board = "today" | "academies" | "map" | "settings";
 

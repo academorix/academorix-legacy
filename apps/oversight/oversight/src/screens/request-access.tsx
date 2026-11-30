@@ -24,9 +24,9 @@ import { Loading, LoadError, PersonAvatar } from "@/components/kit/kit";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink } from "@/components/pressable/pressable";
 import { SuccessState } from "@/components/success-state/success-state";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { isDemo } from "@/functions/mode";
+import { isDemo } from "@/functions/mode.function";
 import { notify } from "@/components/notify/notify";
 
 /*

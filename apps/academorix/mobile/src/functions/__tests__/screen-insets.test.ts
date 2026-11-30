@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { screenSafeEdges } from "../screen-insets";
+import { screenSafeEdges } from "../screen-insets.function";
 
 describe("screenSafeEdges", () => {
   it("pads the top on Android, where edge-to-edge draws a header-less screen under the status bar", () => {

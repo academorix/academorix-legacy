@@ -28,7 +28,7 @@ import { ScrollView, Text, View } from "react-native";
 import { useChalk } from "@/src/components/story/dark";
 import { Icon } from "@/src/components/ui/icon";
 import { PressableScale } from "@/src/components/ui/press";
-import { formatNumber } from "@/src/functions/format";
+import { formatNumber } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 type T = ReturnType<typeof useI18n>["t"];

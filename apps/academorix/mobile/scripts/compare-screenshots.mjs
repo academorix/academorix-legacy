@@ -2,14 +2,14 @@
 /**
  * Screenshot assertions (spec 050, task 9.1). Compares every PNG Maestro wrote under
  * `--shots` against `.maestro/baselines/<device>/<locale>/<theme>/<name>.png`, ignoring the
- * rectangles in `.maestro/baselines/masks.json`, and fails when more than 1 % of the unmasked
+ * rectangles in `__tests__/maestro/baselines/masks.json`, and fails when more than 1 % of the unmasked
  * pixels differ. Diff images go to `--diffs` (uploaded as a CI artefact).
  *
  *   node scripts/compare-screenshots.mjs --device phone-s --locale en --theme light \
  *     [--text-size default|largest] [--shots .maestro/screenshots] [--diffs .maestro/diffs] [--update]
  *
  * `--text-size largest` (the device QA pass, ACA-75) compares shots taken at the largest
- * accessibility text size against `<device>/<locale>/<theme>/largest/` (scripts/functions/baseline-dir.mjs).
+ * accessibility text size against `<device>/<locale>/<theme>/largest/` (scripts/functions/baseline-dir.function.mjs).
  *
  * `--update` copies the run over the baselines. It is for a human reviewing the run, never CI
  * (refused when CI is set). A screenshot with no baseline fails the check.
@@ -26,8 +26,8 @@ import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { baselineDir, TEXT_SIZES } from "./functions/baseline-dir.mjs";
-import { compareImages, decodePng, encodePng, maskedAt } from "./functions/png-diff.mjs";
+import { baselineDir, TEXT_SIZES } from "./functions/baseline-dir.function.mjs";
+import { compareImages, decodePng, encodePng, maskedAt } from "./functions/png-diff.function.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const DEVICES = ["phone-s", "tablet-l"];
@@ -59,13 +59,13 @@ if (!TEXT_SIZES.includes(textSize)) fail(`--text-size must be one of ${TEXT_SIZE
 if (values.update && process.env.CI) fail("--update is for a human reviewing the run, never CI");
 if (!existsSync(values.shots)) fail(`no screenshots at ${values.shots}`);
 
-const baselines = baselineDir(join(root, ".maestro/baselines"), {
+const baselines = baselineDir(join(root, "__tests__", "maestro", "baselines"), {
   device: values.device,
   locale: values.locale,
   theme: values.theme,
   textSize,
 });
-const masksFile = join(root, ".maestro/baselines/masks.json");
+const masksFile = join(root, "__tests__", "maestro", "baselines", "masks.json");
 const masks = existsSync(masksFile) ? JSON.parse(readFileSync(masksFile, "utf8")) : {};
 const shots = readdirSync(values.shots)
   .filter((f) => f.endsWith(".png"))

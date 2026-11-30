@@ -9,7 +9,7 @@ import { useState } from "react";
 import { Image, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
-import { PEOPLE_ART } from "@/src/functions/people-art";
+import { PEOPLE_ART } from "@/src/functions/people-art.function";
 
 /*
  * The one avatar of a person in this app, the web app's rule (docs/standards/ui.md 5h): the approved

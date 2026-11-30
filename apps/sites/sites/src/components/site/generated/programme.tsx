@@ -13,8 +13,8 @@ import {
   generatedLocales,
   generatedOn,
   hasGeneratedSource,
-} from "@/src/functions/generated-pages";
-import { fill, wordsFor } from "@/src/functions/words";
+} from "@/src/functions/generated-pages.function";
+import { fill, wordsFor } from "@/src/functions/words.function";
 import {
   coursesLd,
   daysLine,
@@ -23,7 +23,7 @@ import {
   tx,
   weekdayName,
   weekOrder,
-} from "@/src/functions/v2-view";
+} from "@/src/functions/v2-view.function";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
@@ -45,7 +45,7 @@ import { AcademyShell, generatedCtx } from "../page";
 import { CoachCard } from "../sections/coaches";
 import { TrialRow } from "../sections/trials";
 import type { GeneratedInput, GeneratedPage } from "./types";
-import { siteMoney } from "@/src/functions/intl";
+import { siteMoney } from "@/src/functions/intl.function";
 
 /*
  * The generated programme page (decision G; canvas SiteProgrammeP1, SiteProgrammeP2,

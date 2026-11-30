@@ -4,12 +4,12 @@ import { ExternalLink } from "lucide-react-native";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { LinkRow } from "@/src/components/safety/link-row";
-import type { ConsoleTarget } from "@/src/functions/console-url";
-import * as Haptics from "@/src/functions/haptics";
+import type { ConsoleTarget } from "@/src/functions/console-url.function";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { openInConsole } from "@/src/functions/open-in-console";
+import { openInConsole } from "@/src/functions/open-in-console.function";
 import { useSession } from "@/src/components/session/session";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 
 /**
  * "Open in console" for a record (spec 054 D12, OD-4). The workspace slug is the session's active

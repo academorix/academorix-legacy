@@ -12,9 +12,9 @@ const files = [
   ...readdirSync(join(__dirname, ".."))
     .filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith(".test.ts"))
     .map((f) => join(__dirname, "..", f)),
-  join(ROOT, "app", "wallet.tsx"),
+  join(ROOT, "src", "src", "app", "wallet.tsx"),
   // The routes that open the pass sheet and the hub rows that lead to it.
-  join(ROOT, "app", "wallet-pass", "[athleteId].tsx"),
+  join(ROOT, "src", "src", "app", "wallet-pass", "[athleteId].tsx"),
 ];
 
 /** Code without comments (the explanations name what they forbid). */

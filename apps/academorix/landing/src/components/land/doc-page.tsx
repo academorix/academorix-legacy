@@ -1,4 +1,4 @@
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 import { getAll, getSiteSettings, type AnyDoc } from "@/src/constants/marketing/content";
 
 import { SectionRenderer } from "./sections/registry";

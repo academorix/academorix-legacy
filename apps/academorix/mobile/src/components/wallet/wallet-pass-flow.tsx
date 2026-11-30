@@ -26,10 +26,10 @@ import { Platform } from "react-native";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { QueryState, Screen } from "@/src/components/ui/screen";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { dropPassMutations } from "@/src/functions/pass-secret-cache";
-import { useToast } from "@/src/functions/toast";
+import { dropPassMutations } from "@/src/functions/pass-secret-cache.function";
+import { useToast } from "@/src/functions/toast.function";
 
 import { sweepPassFiles } from "./hand-off";
 import { handOffFor, latestPassFor, passLocale, passStateOf } from "./pass-model";

@@ -1,5 +1,5 @@
 # runway.yaml (version 2): the deploy description of the edge Worker, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan docs/plans/runway-standard-implementation-2026-11-17.md).
-# Purpose: one Cloudflare Worker (ACA-2088) that owns the academorix.com zone routes listed in workers/platform/edge/src/functions/owned.ts and hands each host to its app Worker by service binding.
+# Purpose: one Cloudflare Worker (ACA-2088) that owns the academorix.com zone routes listed in workers/platform/edge/src/functions/owned.function.ts and hands each host to its app Worker by service binding.
 # Scope: workers/platform/edge.
 # Owner: build-lane (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value
@@ -76,6 +76,6 @@ legacy:
     - .github/workflows/frontends.yml
 
 notes:
-  - "The owned hosts (staging: help, sites-staging slugs, ops, console and the apex on staging) are routes applied by cf-edge-routes.mjs from src/functions/owned.ts, not wrangler.jsonc, so `hosts` stays empty here."
-  - Production starts with no owned host (src/functions/owned.ts); one host moves per change, after the owner's word.
-  - Routes are not in wrangler.jsonc on purpose; cf-edge-routes.mjs applies src/functions/owned.ts after each deploy, so a host that moves to the edge appears in its app unit's hosts only through here.
+  - "The owned hosts (staging: help, sites-staging slugs, ops, console and the apex on staging) are routes applied by cf-edge-routes.mjs from src/functions/owned.function.ts, not wrangler.jsonc, so `hosts` stays empty here."
+  - Production starts with no owned host (src/functions/owned.function.ts); one host moves per change, after the owner's word.
+  - Routes are not in wrangler.jsonc on purpose; cf-edge-routes.mjs applies src/functions/owned.function.ts after each deploy, so a host that moves to the edge appears in its app unit's hosts only through here.

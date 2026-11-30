@@ -9,7 +9,7 @@ import {
   parseMapView,
   registerLink,
   withMapView,
-} from "../map-view.ts";
+} from "../map-view.function.ts";
 
 const parse = (query: string) => parseMapView(new URLSearchParams(query));
 

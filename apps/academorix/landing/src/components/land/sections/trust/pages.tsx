@@ -9,7 +9,7 @@
  * Their labels are the boards' slash and bold words (`tr-label`), not the uppercase eyebrow.
  */
 import { ArrowDown, Check, Clock } from "@gravity-ui/icons";
-import { dataRegion } from "@/src/functions/marketing/residency";
+import { dataRegion } from "@/src/functions/marketing/residency.function";
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 

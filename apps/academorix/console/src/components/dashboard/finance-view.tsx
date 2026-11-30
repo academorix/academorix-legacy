@@ -24,7 +24,7 @@ import { GuideAnchor } from "@/components/platform/guide-anchor";
 import { INVOICE_LIST_CAP, ListCutNote, listCut } from "@/components/platform/list-cut";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useI18n } from "@/components/i18n/i18n";
-import { saveFile } from "@/functions/save-file";
+import { saveFile } from "@/functions/save-file.function";
 
 import {
   ResourceDetail,

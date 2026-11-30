@@ -8,7 +8,7 @@ import { Link } from "react-router";
 import { ListScreen } from "@/components/list-screen/list-screen";
 import { OpsGrid } from "@/components/ops-grid/ops-grid";
 import { KpiTile, KpiTiles } from "@/components/kpi-tiles/kpi-tiles";
-import { matchesAcademy } from "@/functions/filter";
+import { matchesAcademy } from "@/functions/filter.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   LEADS_VIEWS,
@@ -16,7 +16,7 @@ import {
   parseLeadsView,
   pipelineColumns,
   type LeadsView,
-} from "@/functions/pipeline";
+} from "@/functions/pipeline.function";
 import { Choice, LoadError, Loading } from "@/components/ui";
 
 const VIEW_KEY = "academorix.ops.leads.view";

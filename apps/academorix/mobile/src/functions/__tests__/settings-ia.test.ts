@@ -1,7 +1,7 @@
 import { SETTINGS_FORM, SETTINGS_PAGES } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import { SETTINGS_GROUP_SECTION, groupsInSection } from "../settings-ia";
+import { SETTINGS_GROUP_SECTION, groupsInSection } from "../settings-ia.function";
 
 const userGroups = SETTINGS_PAGES.flatMap((p) => p.groups)
   .filter((g) =>

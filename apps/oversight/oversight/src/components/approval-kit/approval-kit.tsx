@@ -13,11 +13,11 @@ import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink } from "@/components/pressable/pressable";
 import { SuccessState } from "@/components/success-state/success-state";
-import { daysLeft, nextStep } from "@/functions/approvals";
-import { useFmt } from "@/functions/format";
+import { daysLeft, nextStep } from "@/functions/approvals.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useSessionContext } from "@/functions/session";
-import { useTextRef } from "@/functions/text-ref";
+import { useSessionContext } from "@/functions/session.function";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * What every approvals screen shares (boards CcApprovals, CcApprovalChain): the words of an

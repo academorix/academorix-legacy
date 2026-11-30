@@ -7,7 +7,7 @@ import {
   breakpointFor,
   isWideBreakpoint,
   masterPaneWidth,
-} from "../layout";
+} from "../layout.function";
 
 describe("breakpointFor", () => {
   it("treats phones as compact", () => {

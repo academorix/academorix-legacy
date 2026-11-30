@@ -6,11 +6,16 @@ import { useNavigate } from "react-router";
 import { FocusModeShell } from "@/components/platform/focus-mode";
 import { Notice } from "@/components/platform/notice";
 import { useConsoleSession } from "@/components/console-session/console-session";
-import { identity } from "@/functions/identity";
+import { identity } from "@/functions/identity.function";
 import { useT } from "@/components/i18n/i18n";
-import { endStationSession } from "@/functions/kiosk-signout";
-import { pinStorageKey, readPin, type LockStorage, type PinRecord } from "@/functions/kiosk-lock";
-import { setKioskLocked } from "@/functions/desktop";
+import { endStationSession } from "@/functions/kiosk-signout.function";
+import {
+  pinStorageKey,
+  readPin,
+  type LockStorage,
+  type PinRecord,
+} from "@/functions/kiosk-lock.function";
+import { setKioskLocked } from "@/functions/desktop.function";
 
 import { LockScreen } from "../front-desk/kiosk/lock-screen";
 import { PinConfirm } from "../front-desk/kiosk/pin-confirm";

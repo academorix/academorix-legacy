@@ -2,7 +2,7 @@ import type { CoachRole, SquadRole, TeamLevel } from "@academorix/domain";
 
 import type { StatusSpec } from "@/src/components/status/status";
 import type { Tone } from "@/src/components/ui/pill";
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 export const COACH_ROLE_KEY: Record<CoachRole, AcademorixMessageKey> = {
   head_coach: "mobile.labels.coachRole.head",

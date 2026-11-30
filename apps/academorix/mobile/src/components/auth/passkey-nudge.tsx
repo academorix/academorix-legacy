@@ -3,12 +3,12 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, usePathname } from "expo-router";
 import { useEffect, useRef } from "react";
 
-import { passkeysSupported, shouldNudgePasskey } from "@/src/functions/passkey";
-import { PERSONAS } from "@/src/functions/persona";
+import { passkeysSupported, shouldNudgePasskey } from "@/src/functions/passkey.function";
+import { PERSONAS } from "@/src/functions/persona.function";
 import { useSession } from "@/src/components/session/session";
 
 /*
- * After a password sign-in, once per app run: offer a passkey (`app/security/add-passkey.tsx`)
+ * After a password sign-in, once per app run: offer a passkey (`src/app/security/add-passkey.tsx`)
  * when the device can hold one, the account has none and the person hasn't said "Don't ask
  * again" on this device. It waits until the persona's home is showing, so it never lands on
  * top of the personal journey, the security gate or another first-run sheet. Renders nothing.

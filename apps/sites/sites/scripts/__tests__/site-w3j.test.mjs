@@ -11,10 +11,13 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { latestLine } from "../../src/functions/latest.ts";
-import { inline, plainText, policyBlocks } from "../../src/functions/policy-text.ts";
-import { hubForwardTo } from "../../src/functions/seo.ts";
-import { contentSecurityPolicy, isFormPath } from "../../security-headers.mjs";
+import { latestLine } from "../../src/functions/latest.function.ts";
+import { inline, plainText, policyBlocks } from "../../src/functions/policy-text.function.ts";
+import { hubForwardTo } from "../../src/functions/seo.function.ts";
+import {
+  contentSecurityPolicy,
+  isFormPath,
+} from "../../src/functions/security-headers.function.mjs";
 import { W } from "../fixtures/words.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -35,7 +38,7 @@ test("the policy text uses the server's expressions for the address, the link an
     serverPolicy.indexOf("/** What is wrong with a policy"),
   );
   assert.ok(fn.includes("policyRichProblems"), "the server's check was found");
-  const site = read("src", "functions", "policy-text.ts");
+  const site = read("src", "functions", "policy-text.function.ts");
   // The three address rules (https, mailto / tel, a page of the site) and the whole-link shape.
   const address = regexes(fn.slice(0, fn.indexOf("/** What is wrong with one paragraph")));
   assert.equal(address.length >= 3, true);

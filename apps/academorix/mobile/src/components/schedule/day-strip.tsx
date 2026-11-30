@@ -3,8 +3,8 @@ import { ToggleButton, ToggleButtonGroup } from "heroui-native-pro";
 import { ScrollView, Text, View } from "react-native";
 
 import { DataNum } from "@/src/components/ui/typography";
-import * as Haptics from "@/src/functions/haptics";
-import { dayLabel, formatDate } from "@/src/functions/format";
+import * as Haptics from "@/src/functions/haptics.function";
+import { dayLabel, formatDate } from "@/src/functions/format.function";
 import { useT } from "@/src/components/i18n/i18n";
 
 /** Local calendar-day key (device time) used to bucket events under the strip. */

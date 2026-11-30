@@ -14,9 +14,9 @@ import { useSafetyText } from "@/components/kit/kit";
 import { FigureThumb, LayerMark, type FigureThumbKind } from "@/components/map/thumbs";
 import { Picker } from "@/components/picker/picker";
 import { ActionLink } from "@/components/pressable/pressable";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { settingsHref } from "@/functions/settings-window";
+import { settingsHref } from "@/functions/settings-window.function";
 import {
   DEFAULT_COVERAGE_SPORT,
   FIGURE_LAYERS,
@@ -24,7 +24,7 @@ import {
   type FigureLayer,
   type MapView,
   type SwitchLayer,
-} from "@/functions/map-view";
+} from "@/functions/map-view.function";
 
 import { InfoHelp, PrivacyLetter } from "./map-parts";
 

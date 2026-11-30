@@ -1,17 +1,23 @@
 import type { Metadata } from "next";
 
-import { breadcrumbLd } from "@/src/functions/ld";
-import { ogLocale, pageUrl, shareCardUrl, shareImage, siteOrigin } from "@/src/functions/seo";
-import { siteIndexable } from "@/src/functions/site";
-import { httpsUrl } from "@/src/functions/site-url";
-import { tx } from "@/src/functions/v2-view";
+import { breadcrumbLd } from "@/src/functions/ld.function";
+import {
+  ogLocale,
+  pageUrl,
+  shareCardUrl,
+  shareImage,
+  siteOrigin,
+} from "@/src/functions/seo.function";
+import { siteIndexable } from "@/src/functions/site.function";
+import { httpsUrl } from "@/src/functions/site-url.function";
+import { tx } from "@/src/functions/v2-view.function";
 
 import type { GeneratedInput } from "../generated/types";
 import { bookingLocales } from "./model";
 
 /*
  * Search and share tags of a booking hand-off page, by the same rules as a page the academy wrote
- * (app/[locale]/[[...path]]/page.tsx): every URL on the primary host, hreflang for each language
+ * (src/app/[locale]/[[...path]]/page.tsx): every URL on the primary host, hreflang for each language
  * the site publishes plus x-default, closed outside production and when the academy says so. A
  * page is indexable only with real content (dates or groups to show) and only at its base path: a
  * picked date or a place filter is a thin copy, canonical to the base and never indexed.

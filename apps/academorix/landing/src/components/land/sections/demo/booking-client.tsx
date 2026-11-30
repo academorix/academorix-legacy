@@ -20,10 +20,10 @@ import {
   type ReactNode,
 } from "react";
 
-import { localizeFieldErrors } from "@/src/functions/forms/submit";
-import type { Locale } from "@/src/functions/i18n/locale";
+import { localizeFieldErrors } from "@/src/functions/forms/submit.function";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 import type { FormsCopy, LabeledOption } from "@/src/constants/marketing/content";
-import type { DemoBookingCopy } from "@/src/constants/marketing/content/schema/land/demo";
+import type { DemoBookingCopy } from "@/src/constants/marketing/content/schema/land/demo.constant";
 
 import { DemoAckEmail, DemoDoneIntro, type DoneInfo } from "./done";
 import { DemoFailed } from "./failed";

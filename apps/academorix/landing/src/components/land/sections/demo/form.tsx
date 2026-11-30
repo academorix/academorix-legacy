@@ -28,8 +28,8 @@ import {
 import type { FormEvent } from "react";
 
 import type { FormsCopy, LabeledOption } from "@/src/constants/marketing/content";
-import type { DemoBookingCopy } from "@/src/constants/marketing/content/schema/land/demo";
-import { fill, fillNodes } from "@/src/constants/marketing/copy";
+import type { DemoBookingCopy } from "@/src/constants/marketing/content/schema/land/demo.constant";
+import { fill, fillNodes } from "@/src/constants/marketing/copy.constant";
 
 import { SmartLink } from "../../util/smart-link";
 import { CountryFlag } from "../../kit/country-flag";

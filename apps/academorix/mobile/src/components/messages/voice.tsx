@@ -18,9 +18,9 @@ import {
 } from "@/src/components/messages/audio-player-hooks";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { Icon } from "@/src/components/ui/icon";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { discardRecording, voiceNoteDraft, type AudioModule } from "@/src/functions/voice";
+import { discardRecording, voiceNoteDraft, type AudioModule } from "@/src/functions/voice.function";
 
 /*
  * Voice messages (row 2.70). The recorder replaces the composer row while it runs: it asks for

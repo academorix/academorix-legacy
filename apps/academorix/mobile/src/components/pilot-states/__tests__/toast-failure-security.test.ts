@@ -16,7 +16,7 @@ const FILES: {
   usesHelper: boolean;
 }[] = [
   {
-    file: "app/switch-academy.tsx",
+    file: "src/app/switch-academy.tsx",
     kept: {
       count: 1,
       reason:
@@ -24,17 +24,17 @@ const FILES: {
     },
     usesHelper: false,
   },
-  { file: "app/security/identity-checks.tsx", kept: null, usesHelper: true },
+  { file: "src/app/security/identity-checks.tsx", kept: null, usesHelper: true },
   { file: "src/components/security/device-list.tsx", kept: null, usesHelper: true },
-  { file: "app/security/passkeys.tsx", kept: null, usesHelper: true },
-  { file: "app/verify-email.tsx", kept: null, usesHelper: true },
+  { file: "src/app/security/passkeys.tsx", kept: null, usesHelper: true },
+  { file: "src/app/verify-email.tsx", kept: null, usesHelper: true },
   { file: "src/components/shared/me-screen.tsx", kept: null, usesHelper: true },
   { file: "src/components/onboarding/journey-frame.tsx", kept: null, usesHelper: true },
   { file: "src/components/notifications/marketing-consent.tsx", kept: null, usesHelper: true },
   { file: "src/components/notifications/push-primer.tsx", kept: null, usesHelper: true },
-  { file: "app/ai/permissions.tsx", kept: null, usesHelper: true },
+  { file: "src/app/ai/permissions.tsx", kept: null, usesHelper: true },
   { file: "src/components/family/membership-actions.tsx", kept: null, usesHelper: true },
-  { file: "app/messages/[id].tsx", kept: null, usesHelper: true },
+  { file: "src/app/messages/[id].tsx", kept: null, usesHelper: true },
 ];
 
 describe("failure toasts go through toastFailure (security)", () => {

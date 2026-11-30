@@ -30,8 +30,8 @@ import {
   WORDING_LOCALES,
   type ChipLook,
   type LanguageState,
-} from "@/functions/website/format";
-import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
+} from "@/functions/website/format.function";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n.function";
 import { Loading, PageHeader, StatusNote, SummaryTable, type SummaryColumn } from "@/components/ui";
 
 /*

@@ -86,11 +86,11 @@ export const GENERATORS = [
   },
   {
     name: "inventory",
-    what: "the endpoint inventory (apps/e2e/api/inventory.json)",
+    what: "the endpoint inventory (apps/e2e/src/__tests__/api/inventory.json)",
     regen: ["node", "packages/academorix/cli/src/scripts/api/api-inventory.script.mjs"],
     check: ["node", "packages/academorix/cli/src/scripts/api/api-inventory.script.mjs", "--check"],
     heavy: true,
-    writes: ["apps/e2e/api/inventory.json"],
+    writes: ["apps/e2e/src/__tests__/api/inventory.json"],
   },
   {
     name: "actions",

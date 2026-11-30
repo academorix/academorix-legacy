@@ -13,7 +13,7 @@ import {
   missingBeforeApply,
   SHAPES_SHOWN,
   type JobLike,
-} from "../boundary-job.ts";
+} from "../boundary-job.function.ts";
 
 const job = (over: Partial<JobLike> = {}): JobLike => ({
   status: "needs_you",

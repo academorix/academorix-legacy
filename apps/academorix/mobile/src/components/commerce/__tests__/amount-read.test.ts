@@ -32,7 +32,7 @@ const catalogue = (l: string) =>
 
 describe("the amount as read, before sending", () => {
   it("the refund field shows the parsed amount through formatMoney", () => {
-    const src = read("app/refund/[orderId].tsx");
+    const src = read("src/app/refund/[orderId].tsx");
     expect(src).toContain(
       "const amountStr = amountMinor !== null ? formatMoney(money(amountMinor, o.currency))",
     );
@@ -40,7 +40,7 @@ describe("the amount as read, before sending", () => {
   });
 
   it("the wallet split field shows the amount the request will carry", () => {
-    const src = read("app/pay-split.tsx");
+    const src = read("src/app/pay-split.tsx");
     expect(src).toContain("const walletStr = formatMoney(money(fromWallet, currency))");
     expect(src).toContain('t("mobile.pay.split.walletRead", { amount: walletStr })');
     // the request sends the same fromWallet

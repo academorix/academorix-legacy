@@ -9,13 +9,13 @@ import { Text, View } from "react-native";
 
 import { familySafeMessage, toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 
 /*
  * Pay by card in the browser (money audit B1). This build's in-app card form takes a Stripe test
- * key only (`src/functions/stripe.ts`, unchanged); when it is not ready and the academy takes cards, Pay mints
+ * key only (`src/functions/stripe.function.ts`, unchanged); when it is not ready and the academy takes cards, Pay mints
  * the payer's own pay link (`POST /commerce/invoices/:id/pay-link`, the server checks the payer and
  * that the invoice is payable) and opens Academorix's pay page in the system browser. On return the
  * invoice is refreshed (the signed webhook settles it). The link is a bearer URL: it is never

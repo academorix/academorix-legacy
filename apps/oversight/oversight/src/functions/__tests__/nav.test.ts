@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { homeFor, locate, NAV, NAV_ITEMS, visibleNav } from "../nav.ts";
+import { homeFor, locate, NAV, NAV_ITEMS, visibleNav } from "../nav.function.ts";
 
 test("the rail shows only the sections the server granted", () => {
   const groups = visibleNav(["overview"]);

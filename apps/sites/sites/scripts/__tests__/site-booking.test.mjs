@@ -28,7 +28,7 @@ import {
   wallNow,
 } from "../../src/components/site/booking/model.ts";
 import { W } from "../fixtures/words.mjs";
-import { tx } from "../../src/functions/v2-view.ts";
+import { tx } from "../../src/functions/v2-view.function.ts";
 
 const BOOKING = { en: W.en.booking, ar: W.ar.booking, ru: W.ru.booking };
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -333,7 +333,7 @@ test("/app follows the document's app; store addresses only from the app's own i
   assert.match(app, /matches: \(path, doc\) => path === PATH && on\(doc\)/);
   assert.match(app, /!!doc\.app && doc\.app\.page !== false/);
   assert.equal(/apps\.apple\.com|play\.google\.com/.test(app), false);
-  const links = read("src", "functions", "app-links.ts");
+  const links = read("src", "functions", "app-links.function.ts");
   assert.match(links, /`https:\/\/apps\.apple\.com\/app\/id\$\{id\}`/);
   assert.match(links, /\/\^\\d\{6,12\}\$\/\.test\(id\)/);
 });

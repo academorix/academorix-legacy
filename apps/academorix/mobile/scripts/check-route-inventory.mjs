@@ -2,7 +2,7 @@
 /**
  * Route inventory (spec 050, task 1.1). Walks `app/`, collects the `@academorix/api/react` hooks each
  * route uses (following `@/` imports up to three levels), maps it to a module flag via
- * `src/functions/route-modules.ts`, and writes `docs/specs/050-mobile-e2e/inventory.generated.md`.
+ * `src/functions/route-modules.function.ts`, and writes `docs/specs/050-mobile-e2e/inventory.generated.md`.
  * `--check` exits 1 when the committed file differs.
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -106,14 +106,14 @@ function hooksOf(file, depth, seen) {
 }
 
 const modules = [
-  ...readFileSync(join(root, "src", "functions", "route-modules.ts"), "utf8").matchAll(
+  ...readFileSync(join(root, "src", "functions", "route-modules.function.ts"), "utf8").matchAll(
     /\["(\/[^"]*)",\s*"(\w+)"\]/g,
   ),
 ].map((m) => [m[1], m[2]]);
 const moduleFor = (path) =>
   modules.find(([p]) => path === p || path.startsWith(`${p}/`))?.[1] ?? "—";
 
-const appDir = join(root, "app");
+const appDir = join(root, "src", "app");
 /** Development-only routes (in no navigation list, redirected away in release builds): not part of the inventory or the tours. */
 const DEV_ONLY_ROUTES = new Set(["kit.tsx"]);
 const rows = walk(appDir)

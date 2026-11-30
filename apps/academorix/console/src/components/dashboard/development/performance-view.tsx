@@ -32,7 +32,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useT } from "@/components/i18n/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";
-import { useHolds } from "@/functions/access";
+import { useHolds } from "@/functions/access.function";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";

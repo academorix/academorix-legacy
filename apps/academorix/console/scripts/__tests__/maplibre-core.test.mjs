@@ -1,8 +1,8 @@
-/** One MapLibre core in the console bundle: the build guard (build/maplibre-core.ts). */
+/** One MapLibre core in the console bundle: the build guard (src/build/maplibre-core.plugin.ts). */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { maplibreBundleProblems } from "../../build/maplibre-core.ts";
+import { maplibreBundleProblems } from "../../src/build/maplibre-core.plugin.ts";
 
 const ml = "/repo/node_modules/.pnpm/maplibre-gl@6.18.0/node_modules/maplibre-gl";
 const dep =

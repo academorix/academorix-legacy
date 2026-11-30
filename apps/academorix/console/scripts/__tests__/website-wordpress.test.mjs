@@ -42,7 +42,7 @@ test("a branch key the plugin would refuse is left out", () => {
 test("every widget of the set-up is a widget the plugin has a block for", () => {
   const php = readFileSync(
     new URL(
-      "../../../../../packages/integrations/wordpress/academorix-widgets/includes/widgets.php",
+      "../../../../../packages/integrations/wordpress/src/core/academorix-widgets/includes/widgets.php",
       import.meta.url,
     ),
     "utf8",

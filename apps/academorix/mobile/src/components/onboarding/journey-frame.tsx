@@ -1,5 +1,5 @@
 import type { Answers } from "@academorix/api";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { router } from "expo-router";
 import { Button, ListGroup } from "heroui-native";
 import { Check } from "lucide-react-native";
@@ -15,7 +15,7 @@ import {
 import Animated, { FadeIn, FadeOut, SlideInLeft, SlideInRight } from "react-native-reanimated";
 import { useReducedMotion } from "@/src/components/motion/motion";
 
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { Illustration, type SpotName } from "@/src/components/brand/illustration";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
@@ -24,10 +24,10 @@ import { PressableScale } from "@/src/components/ui/press";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
 import { Title } from "@/src/components/ui/typography";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { verticalScrollProps } from "@/src/functions/scroll";
+import { verticalScrollProps } from "@/src/functions/scroll.function";
 
 /*
- * The journey frame shared by every coded journey on the app (`app/onboarding.tsx`): the
+ * The journey frame shared by every coded journey on the app (`src/app/onboarding.tsx`): the
  * progress bar with "Finish later", the slide transition (off under reduced motion), the step
  * shell (a title that takes accessibility focus, Continue / Back / Skip) and the option row.
  */

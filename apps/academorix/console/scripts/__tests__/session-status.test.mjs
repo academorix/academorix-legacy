@@ -9,7 +9,7 @@ import {
   signedOutTarget,
   markSignedOut,
   takeSignedOutNote,
-} from "../../src/functions/session-status.ts";
+} from "../../src/functions/session-status.function.ts";
 
 const base = { signedIn: true, hasMe: true, hasRole: false, meFailed: false };
 

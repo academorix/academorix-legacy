@@ -9,7 +9,7 @@ import {
   networkBannerOf,
   queryPhaseOf,
   staleKindOf,
-} from "../network.ts";
+} from "../network.function.ts";
 
 test("reads pause with no network and writes are never queued", () => {
   assert.equal(QUERY_NETWORK_MODE, "online");

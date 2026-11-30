@@ -7,11 +7,18 @@ import type {
 } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import { ldJson, organizationId } from "@/src/functions/ld";
-import { siteOrigin } from "@/src/functions/seo";
-import { httpsUrl } from "@/src/functions/site-url";
-import type { PublicSite } from "@/src/functions/site";
-import { coursesLd, faqLd, liveItems, pageAt, placesLd, tx } from "@/src/functions/v2-view";
+import { ldJson, organizationId } from "@/src/functions/ld.function";
+import { siteOrigin } from "@/src/functions/seo.function";
+import { httpsUrl } from "@/src/functions/site-url.function";
+import type { PublicSite } from "@/src/functions/site.function";
+import {
+  coursesLd,
+  faqLd,
+  liveItems,
+  pageAt,
+  placesLd,
+  tx,
+} from "@/src/functions/v2-view.function";
 
 import { ctxWords, type SiteCtx, type SiteQuery, type Surface } from "./ctx";
 import { Announcement, SiteFooter, SiteHeader, SkipLink } from "./frame";
@@ -23,7 +30,7 @@ import { AppBanner } from "./app/banner";
 
 /*
  * One page of a revamped academy site (sites revamp, 14 Nov 2026; replaces the Stage 1 V2Page with
- * the same inputs). The route (`app/[locale]/[[...path]]/page.tsx`) resolves the host, the
+ * the same inputs). The route (`src/app/[locale]/[[...path]]/page.tsx`) resolves the host, the
  * language and the page exactly as before and hands over here when the API answered
  * `renderer: "v2"`. `ld` is the route's own JSON-LD (organization, breadcrumb, typed events); this
  * adds the nodes of the live sections, built from real published data only.

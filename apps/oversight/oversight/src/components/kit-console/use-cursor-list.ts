@@ -6,7 +6,12 @@ import {
 } from "@academorix/oversight-api/react";
 import { useCallback, useMemo } from "react";
 
-import { footState, snapshotOf, type FootState, type PageOf } from "@/functions/cursor-list";
+import {
+  footState,
+  snapshotOf,
+  type FootState,
+  type PageOf,
+} from "@/functions/cursor-list.function";
 
 import { DEFAULT_PAGE_SIZE, useTableMemory, type PageSize } from "./table-memory";
 

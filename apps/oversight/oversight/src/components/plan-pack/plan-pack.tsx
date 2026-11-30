@@ -20,7 +20,7 @@ import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summa
 import { MenuButton } from "@/components/menu-button/menu-button";
 import { Notice } from "@/components/notice/notice";
 import { Picker } from "@/components/picker/picker";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   addableAfter,
@@ -30,7 +30,7 @@ import {
   reasonProblemOf,
   undoChange,
   type PendingChange,
-} from "@/functions/plan-pack";
+} from "@/functions/plan-pack.function";
 
 /*
  * The checklist pack of a visit, in the plan sheet (design canvas, board CcInspectionPlan "the module proposal

@@ -13,7 +13,7 @@ import { CountedText } from "@/components/fields/fields";
 import { Notice } from "@/components/notice/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
-import type { LedgerEntry } from "@/functions/answer-ledger";
+import type { LedgerEntry } from "@/functions/answer-ledger.function";
 import {
   amendReasonProblem,
   AMEND_REASON_MAX,
@@ -23,12 +23,12 @@ import {
   FAMILY_OF,
   type Draft,
   type Problem,
-} from "@/functions/checklist-draft";
-import { useFmt } from "@/functions/format";
+} from "@/functions/checklist-draft.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { useRecordAmendment } from "@/components/inspector-outbox/inspector-outbox";
 import { notify } from "@/components/notify/notify";
-import { isStepUpFailure, writeFailureOf } from "@/functions/write-failure";
+import { isStepUpFailure, writeFailureOf } from "@/functions/write-failure.function";
 
 /**
  * Amending an answer after the visit is closed (`amendVisit`): nothing is edited after the close, a correction

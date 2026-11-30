@@ -39,12 +39,12 @@ import {
 } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { useAssistantPanel } from "@/components/assistant/assistant";
-import { useAddressValue } from "@/functions/address";
+import { useAddressValue } from "@/functions/address.function";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
-import { isBuilt } from "@/functions/nav";
+import { useNames } from "@/functions/names.function";
+import { isBuilt } from "@/functions/nav.function";
 import { OverviewFirstRun } from "@/screens/overview-first-run";
 import { Clock, House } from "@gravity-ui/icons";
 import { Code } from "@/components/public-layout/public-layout";

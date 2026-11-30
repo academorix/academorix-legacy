@@ -44,7 +44,7 @@ import { AuditEventDrawer } from "@/components/dashboard/audit/event-drawer";
 import { actionLabel, changeSummary, roleLabel } from "@/components/dashboard/audit/kit";
 import { EntityCombobox } from "@/components/dashboard/pickers";
 import { useI18n } from "@/components/i18n/i18n";
-import { scrollBehavior } from "@/functions/reduced-motion";
+import { scrollBehavior } from "@/functions/reduced-motion.function";
 
 import { EmptyState } from "../empty-state";
 import { ErrorState } from "../error-state";

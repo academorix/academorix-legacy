@@ -1,12 +1,12 @@
 import { ListGroup } from "heroui-native";
 
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import {
   setCommunitySoundsEnabled,
   useCommunitySoundsEnabled,
-} from "@/src/functions/community-sound";
+} from "@/src/functions/community-sound.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useModuleOn } from "@/src/functions/modules";
+import { useModuleOn } from "@/src/functions/modules.function";
 import { SwitchRow } from "@/src/components/ui/switch-row";
 
 /**

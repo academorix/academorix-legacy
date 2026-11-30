@@ -26,20 +26,20 @@ describe("money follow-ups (11, 12, 56, 53, 135, 134, 133, 131, 54, 59, 63, 58)"
   });
 
   it("a request with no answer is unconfirmed, never 'didn't go through'", () => {
-    const s = read("../../../../app/pay-split.tsx");
+    const s = read("../../../app/pay-split.tsx");
     expect(s).toContain(
       'serviceCode(e) === "payment_unconfirmed" || outcomeOfError(e) === "unknown"',
     );
   });
 
   it("the credit amount follows a smaller allowance after a refresh", () => {
-    const s = read("../../../../app/pay-split.tsx");
+    const s = read("../../../app/pay-split.tsx");
     expect(s).toContain("nowMax < maxSeen");
   });
 
   it("a card form that never opened is not called a refusal", () => {
-    expect(read("../../../functions/stripe.ts")).toContain("opened: false");
-    expect(read("../../../../app/payment-methods/new.tsx")).toContain("done.opened === false");
+    expect(read("../../../functions/stripe.function.ts")).toContain("opened: false");
+    expect(read("../../../app/payment-methods/new.tsx")).toContain("done.opened === false");
   });
 
   it("the decision bar stays shut after a decision", () => {

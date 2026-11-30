@@ -12,7 +12,7 @@ import { cn } from "@heroui/styles";
 import type { CSSProperties } from "react";
 import { ToggleButton } from "react-aria-components";
 
-import { copyLocale } from "@/src/functions/i18n/locale";
+import { copyLocale } from "@/src/functions/i18n/locale.function";
 import type { StudioChip, StudioLayerWords } from "@/src/constants/marketing/content";
 
 import { PictureChoice, PicturePress, useExampleState } from "../../kit/example-picture";

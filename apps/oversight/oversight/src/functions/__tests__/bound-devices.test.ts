@@ -13,7 +13,7 @@ import {
   rememberDevice,
   rememberedDevice,
   thisDeviceOf,
-} from "../bound-devices.ts";
+} from "../bound-devices.function.ts";
 
 const official = (id: string) => ({ id, name: { en: id }, initials: "XX" }) as never;
 const device = (id: string, over: Partial<BoundDevice> = {}): BoundDevice => ({

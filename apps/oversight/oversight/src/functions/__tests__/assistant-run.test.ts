@@ -12,7 +12,7 @@ import {
   needsPolling,
   phaseOf,
   writtenBlocks,
-} from "../assistant-run.ts";
+} from "../assistant-run.function.ts";
 
 const run = (state: AssistantRun["state"], over: Partial<AssistantRun> = {}) =>
   ({ runId: "r1", state, blocks: [], lookingAt: [], startedAt: "x", ...over }) as AssistantRun;

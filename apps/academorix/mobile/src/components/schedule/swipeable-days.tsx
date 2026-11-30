@@ -5,8 +5,8 @@ import { ScrollView, Text, View } from "react-native";
 import { EventCard } from "@/src/components/event-card/event-card";
 import { Empty } from "@/src/components/ui/empty";
 import { dayKey } from "@/src/components/schedule/day-strip";
-import * as Haptics from "@/src/functions/haptics";
-import { dayLabel, formatDate } from "@/src/functions/format";
+import * as Haptics from "@/src/functions/haptics.function";
+import { dayLabel, formatDate } from "@/src/functions/format.function";
 import { useT } from "@/src/components/i18n/i18n";
 import { useReducedMotion } from "@/src/components/motion/motion";
 

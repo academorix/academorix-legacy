@@ -5,15 +5,15 @@ import { useEffect, useState } from "react";
 
 import { BannerBar } from "@/src/components/ui/banner-bar";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { passkeysSupported } from "@/src/functions/passkey";
-import { PERSONAS } from "@/src/functions/persona";
+import { passkeysSupported } from "@/src/functions/passkey.function";
+import { PERSONAS } from "@/src/functions/persona.function";
 import { useSession } from "@/src/components/session/session";
 
 /*
  * The academy's second-factor rule, inside its grace period (BL 3.1, `GET /identity/me/security`
  * → requirement "required", not enrolled, `graceEndsAt` ahead): a banner over the persona's home
  * with "Set up now" (a passkey where the phone can hold one, else two-step). Nothing is blocked
- * yet; after the grace period `app/security/required.tsx` takes over. "Later" hides it for this
+ * yet; after the grace period `src/app/security/required.tsx` takes over. "Later" hides it for this
  * run of the app. Only on the home tabs, so it never sits over a sheet or a flow.
  */
 export function FactorGraceBanner() {

@@ -2,7 +2,7 @@ import type { VisitChecklist, VisitReport } from "@academorix/oversight-api";
 import { CircleCheck, Clock, Minus, TriangleExclamation } from "@gravity-ui/icons";
 
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { factKey, handshakeFactsOf } from "@/functions/handshake";
+import { factKey, handshakeFactsOf } from "@/functions/handshake.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

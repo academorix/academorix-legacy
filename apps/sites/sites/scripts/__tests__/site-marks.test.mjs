@@ -14,10 +14,10 @@ import {
   HOW_VERIFIED_PATH,
   howVerifiedLink,
   landingOrigin,
-} from "../../src/functions/app-links.ts";
-import { markDay } from "../../src/functions/intl.ts";
-import { LOCALES } from "../../src/functions/locales.ts";
-import { fill } from "../../src/functions/words.ts";
+} from "../../src/functions/app-links.function.ts";
+import { markDay } from "../../src/functions/intl.function.ts";
+import { LOCALES } from "../../src/functions/locales.function.ts";
+import { fill } from "../../src/functions/words.function.ts";
 import { SEED_ENTRIES, W } from "../fixtures/words.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -100,7 +100,7 @@ test("the section draws the server's marks and works none out", () => {
 test("only Verified academy and Verified coach ever appear: no other mark, no document, number or result", () => {
   const FORBIDDEN =
     /identity checked|guardian verified|identityChecked|guardianVerified|licen[cs]e number|checkResult|background check|trade licen|bank account|tax number|emirates id|passport|reference number/i;
-  const files = ["app", "src"].flatMap(walk).filter((f) => /\.tsx?$/.test(f));
+  const files = ["src"].flatMap(walk).filter((f) => /\.tsx?$/.test(f));
   for (const f of files) assert.equal(FORBIDDEN.test(code(read(f))), false, f);
   // Neither the shape nor the words the site carries can name them.
   const shape = read("..", "..", "packages", "academorix", "domain", "src", "site-marks.ts");
@@ -193,12 +193,12 @@ test("the Verified academy chip stands beside the name on every page, from the s
   assert.match(frame, /<span className="w11-w">\{c\.verifiedAcademy\}<\/span>/);
   // The shell reads the mark from /sites/resolve (`academyMark`), cleaned by the domain, in the
   // published site's answer and the editor's preview; no page fetches anything for it.
-  const site = code(read("src", "functions", "site.ts"));
+  const site = code(read("src", "functions", "site.function.ts"));
   assert.match(site, /academyMark: v2 \? cleanAcademyMark\(found\.academyMark\) : null/);
   const ctx = code(read("src", "components", "site", "ctx.ts"));
   assert.match(ctx, /mark: site\.academyMark \?\? null/);
   assert.match(
-    read("src", "functions", "preview-site.ts"),
+    read("src", "functions", "preview-site.function.ts"),
     /academyMark: own\?\.academyMark \?\? null/,
   );
   assert.equal(/fetch\(/.test(frame), false);
@@ -248,7 +248,7 @@ test("the marks sheet is its own and loads only where a mark is drawn; no rule o
   assert.match(c, /<div className="w10-mrow">\s*<MarksSheet \/>/);
   // Every class the sheet's source styles is drawn by some component (no dead rule).
   const src = read("src", "styles", "v3", "marks", "57-marks.css").replace(/\/\*[\s\S]*?\*\//g, "");
-  const words = ["app", "src"]
+  const words = ["src"]
     .flatMap(walk)
     .filter((f) => /\.tsx?$/.test(f))
     .map((f) => code(read(f)))

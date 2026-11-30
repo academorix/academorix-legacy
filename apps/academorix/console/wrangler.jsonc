@@ -21,8 +21,8 @@
   "name": "academorix-console",
   "account_id": "8c6048c0174bc3ae148c88792e7db5a9", // Cloudflare account "Academorix" (an id, not a secret)
   "compatibility_date": "2026-09-28",
-  // Rewrites head meta of the public routes only (worker/index.ts, backlog 11.9).
-  "main": "worker/index.ts",
+  // Rewrites head meta of the public routes only (src/worker/index.ts, backlog 11.9).
+  "main": "src/worker/index.ts",
   "assets": {
     "binding": "ASSETS",
     "run_worker_first": true,
@@ -36,10 +36,10 @@
   // hosts with their own Custom Domain (www, api, staging …) take precedence over this route.
   // ADR 0014 §1 (row 20.37), owner 25 Nov: `console.` (the console, no academy chosen), `auth.`
   // (every sign-in screen) and the retired `app.` (kept only to 301 to `console.`,
-  // worker/hosts.ts appHostRedirect) are Custom Domains of this Worker.
-  // The base domain of the host map (worker/hosts.ts): `<slug>.`, `app.`, `auth.`, `console.`, `go.`.
-  // Must match the build's VITE_CONSOLE_APEX (src/functions/workspace-host.ts).
-  // API_ORIGIN: the API academy custom domains proxy to at `/api` (worker/custom-host.ts; not a secret).
+  // src/worker/hosts.ts appHostRedirect) are Custom Domains of this Worker.
+  // The base domain of the host map (src/worker/hosts.ts): `<slug>.`, `app.`, `auth.`, `console.`, `go.`.
+  // Must match the build's VITE_CONSOLE_APEX (src/functions/workspace-host.function.ts).
+  // API_ORIGIN: the API academy custom domains proxy to at `/api` (src/worker/custom-host.ts; not a secret).
   // Production never sets DEV_TOOLS_PROXY, CF_ACCESS_TEAM_DOMAIN or CF_ACCESS_AUD, and no env here
   // sets CF_ACCESS_AUD at all (scripts/__tests__/dev-tools-proxy.test.mjs).
   "vars": { "APEX": "academorix.com", "API_ORIGIN": "https://api.academorix.com" },
@@ -66,8 +66,8 @@
       // APEX "academorix.dev", build with VITE_CONSOLE_APEX=academorix.dev, and add the
       // app. / auth. / go. Custom Domains plus a `*.academorix.dev/*` route on that zone.
       // DEV_TOOLS_PROXY: Dev tools' two prefixes (/api/dev/*, /api/auth/dev/*) go to API_ORIGIN
-      // with the Cloudflare Access token; nothing else is forwarded (worker/dev-tools-proxy.ts).
-      // The Worker verifies that token itself first (worker/access-jwt.ts) against
+      // with the Cloudflare Access token; nothing else is forwarded (src/worker/dev-tools-proxy.ts).
+      // The Worker verifies that token itself first (src/worker/access-jwt.ts) against
       // CF_ACCESS_TEAM_DOMAIN and CF_ACCESS_AUD, the AUD tag of the Access app "Academorix console
       // dev routes (staging)", which covers /api/dev/* and /api/auth/dev/* on
       // staging.console.academorix.com (CTO / Idris, 27 Nov). CF_ACCESS_AUD is never in this file:
@@ -106,7 +106,7 @@
     },
     // Dev (tracks integrate/launch; the Encore Cloud environment, fake demo data only): workers.dev
     // only, https://academorix-console-dev.academorix.workers.dev. No host map; the API is served
-    // on this origin (worker/same-origin-api.ts) so the session cookie is first-party. The deploy
+    // on this origin (src/worker/same-origin-api.ts) so the session cookie is first-party. The deploy
     // passes the API origin of DEV_ENCORE_ENV with `--var API_ORIGIN:…`.
     "dev": {
       "name": "academorix-console-dev",

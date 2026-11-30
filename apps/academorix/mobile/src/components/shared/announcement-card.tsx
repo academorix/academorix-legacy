@@ -1,5 +1,5 @@
 import type { Announcement } from "@academorix/domain";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { ChevronDown, Pin } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -8,7 +8,7 @@ import { Icon } from "@/src/components/ui/icon";
 import { GlassTag, MediaStage } from "@/src/components/ui/media-stage";
 import { Pill } from "@/src/components/ui/pill";
 import { PressableScale } from "@/src/components/ui/press";
-import { relativeFromNow } from "@/src/functions/format";
+import { relativeFromNow } from "@/src/functions/format.function";
 import { useT } from "@/src/components/i18n/i18n";
 
 /**

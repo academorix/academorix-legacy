@@ -57,8 +57,11 @@ describe("next.config.mjs redirects", () => {
         );
   });
 
-  it("the Intercom integration page redirects to /integrations for every language of src/functions/i18n/locale.ts", () => {
-    const localeSource = readFileSync(join(WEB, "src", "functions", "i18n", "locale.ts"), "utf8");
+  it("the Intercom integration page redirects to /integrations for every language of src/functions/i18n/locale.function.ts", () => {
+    const localeSource = readFileSync(
+      join(WEB, "src", "functions", "i18n", "locale.function.ts"),
+      "utf8",
+    );
     const LOCALES = [
       ...localeSource
         .match(/export const LOCALES = \[([\s\S]*?)\] as const;/)[1]

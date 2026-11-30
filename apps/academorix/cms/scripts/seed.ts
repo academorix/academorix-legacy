@@ -56,7 +56,7 @@ import { resolve } from "node:path";
 import { createSchema } from "sanity";
 
 import { AR, conflictingEntries } from "../../landing/src/constants/marketing/content/ar";
-import { toDictionary } from "../../landing/src/constants/marketing/content/dictionaries";
+import { toDictionary } from "../../landing/src/constants/marketing/content/dictionaries.constant";
 import {
   RU,
   conflictingEntries as conflictingRussian,
@@ -66,7 +66,7 @@ import {
   LOCAL_DOCS,
   LOCAL_NAVIGATION,
   LOCAL_SITE_SETTINGS,
-} from "../../landing/src/constants/marketing/content/local";
+} from "../../landing/src/constants/marketing/content/local.constant";
 import type { AnyDoc } from "../../landing/src/constants/marketing/content/schema";
 import {
   dictionaryFor,
@@ -75,15 +75,15 @@ import {
   isTechnical,
   translate,
   type Dictionary,
-} from "../../landing/src/constants/marketing/content/translate";
+} from "../../landing/src/constants/marketing/content/translate.constant";
 import {
   toDoc,
   toLibraryDoc,
   toNavigation,
   type RawDoc,
   type RawLibraryDoc,
-} from "../../landing/src/functions/sanity/normalize";
-import { BASE_LANGUAGE, LANGUAGES } from "../src/constants/env";
+} from "../../landing/src/functions/sanity/normalize.function";
+import { BASE_LANGUAGE, LANGUAGES } from "../src/constants/env.constant";
 import { LIBRARY_TYPES, PAGE_BUILDER_TYPES, schemaTypes } from "../src/constants/schema-types";
 import { activeDebt } from "../../../../packages/academorix/cli/src/scripts/check/temporary-debts.script.mjs";
 // The assembler's own integrity rule (`.mjs`: the web app's build scripts are plain Node).

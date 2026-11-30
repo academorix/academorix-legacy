@@ -21,7 +21,7 @@ import { programmeTone } from "@/src/components/brand/programme-tone";
 import { leanSkew } from "@/src/components/ui/lean";
 import { Rise } from "@/src/components/ui/rise";
 import { useScript } from "@/src/components/i18n/i18n";
-import { arabicTextStyle } from "@/src/functions/typography";
+import { arabicTextStyle } from "@/src/functions/typography.function";
 
 /**
  * The slanted field: each bar is `end` from the end edge, `w` wide, at a chalk tint. All are

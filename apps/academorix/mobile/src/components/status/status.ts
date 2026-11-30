@@ -6,7 +6,7 @@ import type {
   RsvpStatus,
 } from "@academorix/domain";
 
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 import type { Tone } from "../ui/pill";
 

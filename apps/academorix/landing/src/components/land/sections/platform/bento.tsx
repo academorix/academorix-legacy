@@ -17,7 +17,7 @@
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 import type { PlatformBentoSection, PlatformBentoTile } from "@/src/constants/marketing/content";
 
 import { More, MoreLabel, Section } from "../../kit/base";

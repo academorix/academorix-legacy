@@ -8,7 +8,7 @@
 #   packages/academorix/cli/src/scripts/ci/full-checks.sh tools           the tools' own tests
 #   packages/academorix/cli/src/scripts/ci/full-checks.sh secrets         gitleaks over the train's own history and tree
 #                                                (packages/academorix/cli/src/scripts/ci/secret-scan.sh train, .gitleaks.toml)
-#   packages/academorix/cli/src/scripts/ci/full-checks.sh pilot           the two pilot specs (apps/e2e/pilot); needs `encore run`
+#   packages/academorix/cli/src/scripts/ci/full-checks.sh pilot           the two pilot specs (apps/e2e/src/__tests__/pilot); needs `encore run`
 #                                                seeded on API_URL and ACADEMORIX_DEMO_PASSWORD. Run it as
 #                                                full-checks.yml does, clear of e2e's ports and databases:
 #                                                `encore run --browser=never --namespace <own> --port 4600`,

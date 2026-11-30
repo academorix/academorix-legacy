@@ -12,8 +12,8 @@ import { Text, View } from "react-native";
 import { Card } from "@/src/components/ui/section";
 import { DataNum, Heading } from "@/src/components/ui/typography";
 import { Empty } from "@/src/components/ui/empty";
-import { formatNumber } from "@/src/functions/format";
-import { SWIM_ZONE_KEY } from "@/src/functions/domain-labels";
+import { formatNumber } from "@/src/functions/format.function";
+import { SWIM_ZONE_KEY } from "@/src/functions/domain-labels.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /** A swim session as the set builder wrote it; the athlete's lane send-offs when known. */

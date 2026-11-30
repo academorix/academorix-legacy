@@ -8,7 +8,7 @@ import {
   startGuard,
   stepGuard,
   withRevision,
-} from "../conflict.ts";
+} from "../conflict.function.ts";
 
 const aborted = (reason?: string) => ({ code: "aborted", ...(reason ? { reason } : {}) });
 

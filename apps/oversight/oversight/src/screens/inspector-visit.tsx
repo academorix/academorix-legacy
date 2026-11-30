@@ -28,9 +28,9 @@ import { StartVisit } from "@/components/presence/start-visit";
 import { IncidentSheet } from "@/components/visit-mode/incident-sheet";
 import { ReportCard } from "@/components/visit-mode/report-card";
 import { VisitModeBar } from "@/components/visit-mode/mode-bar";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useSessionContext } from "@/functions/session";
+import { useSessionContext } from "@/functions/session.function";
 import {
   useVisitPackView,
   useVisitView,

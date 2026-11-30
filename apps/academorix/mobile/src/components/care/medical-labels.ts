@@ -2,7 +2,7 @@ import type { InjuryStatus, MedicalClearance } from "@academorix/domain";
 
 import type { StatusSpec } from "@/src/components/status/status";
 import type { Tone } from "@/src/components/ui/pill";
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 /** Status words for medical (M11): tone + word, never colour alone. */
 export const STATUS_TONE: Record<InjuryStatus, Tone> = {

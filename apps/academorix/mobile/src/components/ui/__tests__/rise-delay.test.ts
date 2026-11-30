@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { RISE } from "@/src/constants/motion-tokens";
+import { RISE } from "@/src/constants/motion-tokens.constant";
 
 import { riseDelayMs } from "../rise-delay";
 

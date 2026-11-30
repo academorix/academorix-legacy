@@ -14,10 +14,10 @@ import { Text } from "react-native";
 
 import { PayOfflineNote } from "@/src/components/commerce/pay-offline-note";
 import { heroPressAnimation } from "@/src/components/ui/press";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useReducedMotion } from "@/src/components/motion/motion";
-import { useRouteOn } from "@/src/functions/modules";
+import { useRouteOn } from "@/src/functions/modules.function";
 import { useCardPayments } from "@/src/components/stripe-provider/stripe-provider";
 
 /** "Pay …" (the one accent action), or why there is none: not the payer, or the academy is paid directly. */

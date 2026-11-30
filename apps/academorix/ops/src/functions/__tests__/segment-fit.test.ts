@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { segmentFits } from "../segment-fit.ts";
+import { segmentFits } from "../segment-fit.function.ts";
 
 test("equal parts: the widest label times the count must fit", () => {
   assert.equal(segmentFits({ widths: [80, 80, 80], available: 240, equalParts: true }), true);

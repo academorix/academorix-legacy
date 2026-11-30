@@ -1,9 +1,9 @@
 import type { SiteLink as SiteLinkValue } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import { embedGoHref, type EmbedWidget } from "@/src/functions/embed";
-import { fill, type WidgetStrings } from "@/src/functions/words";
-import { anchorId, OUTBOUND_REL } from "@/src/functions/v2-view";
+import { embedGoHref, type EmbedWidget } from "@/src/functions/embed.function";
+import { fill, type WidgetStrings } from "@/src/functions/words.function";
+import { anchorId, OUTBOUND_REL } from "@/src/functions/v2-view.function";
 
 import type { SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";

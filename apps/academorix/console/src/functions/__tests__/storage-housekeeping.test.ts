@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { dropRetiredKeys } from "../storage-housekeeping";
+import { dropRetiredKeys } from "../storage-housekeeping.function";
 
 /* The retired Focus toggle's per-page keys go on load; every other key stays. */
 function fakeStorage(entries: Record<string, string>) {

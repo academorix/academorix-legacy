@@ -15,7 +15,7 @@ import {
   providersCsv,
   trustList,
   wordingFor,
-} from "../providers-list.ts";
+} from "../providers-list.function.ts";
 
 const provider = (over: Partial<WebsiteProvider>): WebsiteProvider => ({
   key: "stripe",

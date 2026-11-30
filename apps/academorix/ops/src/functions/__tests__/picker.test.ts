@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { matchesQuery } from "../picker.ts";
+import { matchesQuery } from "../picker.function.ts";
 
 test("matches ignoring case and diacritics", () => {
   assert.equal(matchesQuery({ id: "a", label: "Côte d'Ivoire" }, "cote"), true);

@@ -24,12 +24,12 @@ import {
 } from "react";
 
 import { AiMark } from "@/src/components/land/brand/ai-mark";
-import { intlTag, isLocale } from "@/src/functions/i18n/locale";
+import { intlTag, isLocale } from "@/src/functions/i18n/locale.function";
 import {
   AI_SIDEKICK_VISION,
   type AiSidekickVisionCopy,
-} from "@/src/constants/marketing/content/ai-sidekick-vision";
-import { AI_SIDEKICK_VISION_AR } from "@/src/constants/marketing/content/ar/ai-sidekick-vision";
+} from "@/src/constants/marketing/content/ai-sidekick-vision.constant";
+import { AI_SIDEKICK_VISION_AR } from "@/src/constants/marketing/content/ar/ai-sidekick-vision.constant";
 
 import {
   CLIPS,

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-// The demo's simulated proofs: a production build has none (`src/functions/demo/device-proofs.ts`).
-import "../demo/device-proofs.ts";
+// The demo's simulated proofs: a production build has none (`src/functions/demo/device-proofs.function.ts`).
+import "../demo/device-proofs.function.ts";
 
 import { PRESENCE_CASES } from "@academorix/oversight-api";
 
-import type { OutboxItem } from "../outbox.ts";
+import type { OutboxItem } from "../outbox.function.ts";
 import {
   distanceParts,
   FORM_WAYS,
@@ -22,7 +22,7 @@ import {
   WAY_ORDER,
   WAYS,
   wayAvailability,
-} from "../presence.ts";
+} from "../presence.function.ts";
 
 const place = {
   at: [55.3, 25.2] as [number, number],

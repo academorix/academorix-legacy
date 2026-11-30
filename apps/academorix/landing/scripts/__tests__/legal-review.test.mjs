@@ -28,7 +28,7 @@ const { LEGAL, LEGAL_CONFIRMED, LEGAL_HUB_INTRO, legalDoc, legalHubIntro } = awa
 );
 const { LEGAL_V1 } = await import(`${C}/docs/legal-v1.generated.ts`);
 const { isLegalDraft } = await import(`${C}/translate.ts`);
-const { noticeKind } = await import("../../src/functions/marketing/translation-notice.ts");
+const { noticeKind } = await import("../../src/functions/marketing/translation-notice.function.ts");
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 
@@ -93,7 +93,7 @@ test("3: the /legal intro names no Draft badge and no review, in en, ar and ru",
 
 test("4: the review notice's words are gone from the sources and every dictionary", () => {
   const src = (f) => readFileSync(resolve(WEB, f), "utf8");
-  assert.doesNotMatch(src("src/constants/marketing/content/docs/legal.ts"), REVIEW_WORDS);
+  assert.doesNotMatch(src("src/constants/marketing/content/docs/legal.constant.ts"), REVIEW_WORDS);
   for (const dict of [AR, RU])
     for (const key of Object.keys(dict.strings)) assert.doesNotMatch(key, NOTICE_KEYS, key);
   const I18N = resolve(WEB, "public/i18n");

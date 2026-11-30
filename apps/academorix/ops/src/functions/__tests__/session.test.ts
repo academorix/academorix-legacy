@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { endSessionCache, SESSION_KEY } from "../session.ts";
+import { endSessionCache, SESSION_KEY } from "../session.function.ts";
 
 /** A tiny query cache: keys → data, with the two calls the sign-out uses. */
 function cache(initial: [readonly unknown[], unknown][]) {

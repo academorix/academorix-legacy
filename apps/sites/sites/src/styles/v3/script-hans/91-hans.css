@@ -1,5 +1,5 @@
 /* Chinese, Simplified.
-   Linked only by a page in that language (app/[locale]/layout.tsx, src/functions/locales.ts `scriptSheet`); built into
+   Linked only by a page in that language (src/app/[locale]/layout.tsx, src/functions/locales.function.ts `scriptSheet`); built into
    public/v3/generated/script-hans.css by scripts/build-css.mjs. No web font: a full Noto Sans SC is far over the budget, so
    Han characters take the system's CJK face (PingFang, YaHei, Noto CJK) and Latin letters stay Barlow. */
 

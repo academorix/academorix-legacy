@@ -13,7 +13,7 @@ import {
   offerValue,
   placesLine,
   type OfferStatusInput,
-} from "../founding-offer.ts";
+} from "../founding-offer.function.ts";
 
 const base: OfferStatusInput = {
   key: "founding_2026",

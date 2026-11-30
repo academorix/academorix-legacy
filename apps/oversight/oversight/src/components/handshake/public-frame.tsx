@@ -7,14 +7,14 @@ import { LanguageMenu, ThemeToggle } from "@/components/preferences/preferences"
 import { PoweredBy } from "@/components/powered-by/powered-by";
 import { useMode } from "@/components/brand/brand";
 import { useI18n, usePublishProfile } from "@/components/i18n/i18n";
-import { usePublicWords } from "@/functions/public";
+import { usePublicWords } from "@/functions/public.function";
 
 /*
  * The frame of the public confirmation page (`/confirm-visit`): no session, no menu, no register. It shows the
  * authority's name and mark when its public context has arrived (the page works without them), the language and
  * light / dark switches, how to reach the authority to check a visit is real, and the Academorix line. The page's
  * title is generic and never carries the token; search engines are told not to list it (the host's `X-Robots-Tag`,
- * `worker/headers.ts`: every page but the register's is `noindex, nofollow`).
+ * `src/worker/headers.ts`: every page but the register's is `noindex, nofollow`).
  */
 
 export function PublicFrame({ children }: { children: ReactNode }) {

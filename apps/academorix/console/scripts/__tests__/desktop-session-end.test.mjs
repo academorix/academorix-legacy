@@ -7,7 +7,7 @@ import {
   endDesktopSession,
   resumePendingEnd,
   shellFlag,
-} from "../../src/functions/desktop-session-end.ts";
+} from "../../src/functions/desktop-session-end.function.ts";
 
 /** The keychain (token + marker) outlives a run; `run()` is one launch of the app. */
 function computer({ pending = false } = {}) {

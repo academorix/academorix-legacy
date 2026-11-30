@@ -18,7 +18,7 @@ import {
   photoUsable,
   pollAgain,
   PHOTO_STATUS_LIFECYCLE,
-} from "@/functions/staff-photo";
+} from "@/functions/staff-photo.function";
 
 import { ConfirmDialog } from "../crud";
 import { RoleAvatar } from "../role-avatar";

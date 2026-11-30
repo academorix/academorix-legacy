@@ -14,7 +14,7 @@ import {
   previewUrl,
   sectionsTouched,
   staysAsIs,
-} from "../page-detail.ts";
+} from "../page-detail.function.ts";
 
 const preview = (over: Partial<WebsitePublishPreview> = {}): WebsitePublishPreview => ({
   docType: "page",

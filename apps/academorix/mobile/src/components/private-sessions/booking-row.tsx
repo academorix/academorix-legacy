@@ -8,7 +8,7 @@ import { PRIVATE_BOOKING } from "@/src/components/status/status";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import { dayLabel, timeRange } from "@/src/functions/format";
+import { dayLabel, timeRange } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /**

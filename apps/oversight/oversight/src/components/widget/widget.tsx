@@ -1,7 +1,7 @@
 import { Component, Fragment, type ErrorInfo, type ReactNode } from "react";
 
 import { ErrorState } from "@/components/kit-console/error-state";
-import { reportError } from "@/functions/error-reporting";
+import { reportError } from "@/functions/error-reporting.function";
 
 /*
  * One part of a page that fails alone (docs/standards/ui.md 5g.7, "Partial": what loaded shows, the part

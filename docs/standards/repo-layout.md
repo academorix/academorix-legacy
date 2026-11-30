@@ -62,17 +62,29 @@ src/modules/<module>/
 
 ```
 src/main.tsx  src/env.d.ts
+src/app/         route tree         Next.js and Expo Router read it from src/app
 src/boot/        *.function.ts      start-up
-src/build/       *.plugin.ts        build plugins
+src/build/       *.plugin.ts        build plugins (a local native module, a Metro shim)
 src/components/<name>/{<name>.tsx, <name>.props.ts, index.ts, __tests__/}
+src/content/     the app's own content (MDX collections, store listing, decks, state-page words)
 src/screens/<name>/ …               (or routes/, per framework)
 src/constants/   *.constant.ts
 src/functions/   *.function.ts      replaces lib/
 src/stores/      *.store.ts
 src/types/       *.type.ts
-src/styles/      app.css, languages.css …
-public/  assets/
+src/styles/      app.css, languages.css, global.css …
+src/assets/      fonts and images the code imports
+src/worker/      the Worker entry of an app that deploys as one
+public/          served as it is (Next.js reads it from the root)
+__tests__/  scripts/
 ```
+
+- **Everything an app owns goes under `src/`** (owner rule b, 30 Nov 2026). The app root keeps only tool config files
+  (`package.json`, `tsconfig.json`, `vite.config.ts`, `next.config.mjs`, `wrangler.jsonc`, `app.json` …), the package docs
+  (`README.md`, `AGENTS.md`, `CHANGELOG.md`, `TRANSLATIONS.md`), `public/`, `__tests__/` and `scripts/`. A framework folder
+  (`src-tauri/`, `ios/`, `android/`, `.eas/`) stays where its tool reads it.
+- **A worker is not an app.** The edge Worker lives in `workers/platform/edge`, and the video worker in
+  `workers/vision/video-analysis`; an app folder holds a UI.
 
 - **Hooks:** `use-<name>.ts` sits beside the component that uses it, and moves to `hooks/` only once two or more
   files import it.
@@ -112,10 +124,10 @@ scripts/  runway.yaml  wrangler.jsonc  tsdown.config.ts
 - **Each file opens with the four-line file contract:** Purpose, Boundary, Runtime, Governing contract.
 - **Tests sit in `__tests__/` beside their subject,** named after it (`create-grant.action.test.ts`). The tier goes
   in the name: `.int.test.ts`, `.contract.test.ts`, `.e2e.test.ts`.
-- **The e2e unit is the exception to "beside their subject".** `apps/e2e` holds only Playwright journeys, and a spec
-  sits in the folder of its journey (`console/`, `api/`, `smoke/`, `journeys/` …), with the helpers in `support/`. It
-  is not in `__tests__/`, and the layout check does not report it as a test outside `__tests__/`. Every other unit
-  keeps the rule.
+- **The e2e unit keeps its specs by journey.** `apps/e2e` holds only Playwright journeys: a spec sits in
+  `src/__tests__/<journey>/` (`console/`, `api/`, `smoke/`, `journeys/` …), with the helpers in the `support/` folder of that
+  journey tree, and `playwright.config.ts` points every project's `testDir` there. The shell scripts that start the backend
+  are in `scripts/ci/`. Every other unit keeps tests in `__tests__/` beside the subject.
 - **`index.ts` is the only barrel name, and it never uses `export *`.**
 
 ## 8. Repo-level homes
@@ -123,7 +135,8 @@ scripts/  runway.yaml  wrangler.jsonc  tsdown.config.ts
 | What | Home |
 |---|---|
 | Internal documents | `docs/` with fixed folders: `adr/`, `standards/`, `runbooks/`, `plans/`, `specs/`, `product/` (design, sales), `policies/` (legal, privacy), `history/` (reviews, audits, trains, old lists). No loose files. One `release/` folder (`releases/` merges into it). |
-| The public help site | `apps/academorix/docs`. Internal documents never go there. |
+| The public help site | `apps/academorix/docs`; its public collection is `src/content/docs` (`source.config.ts` reads it). Internal documents never go there. |
+| Integrations | `packages/integrations/<name>` (`shopify`, `wordpress`): anything shipped into someone else's platform. A shared scope like `packages/figentra`, not one of the 17 products, and never called "plugins" (the product has its own Apps store). The strict layout check accepts the scope. |
 | CI scripts | `ci/scripts` and `tools/ci` merge into `tools/ci/` (stage 1). Workflows stay in `.github/workflows`. When deploy units land, each unit gets its `runway.yaml` plus one root `runway.yaml`, and `ci/` disappears. |
 | Agent setup | `.agents/` is the one home: agents (roles), hooks, rules, skills, specs, `roster.yml`, `models.yaml`. `.claude/` holds only `settings.json` plus generated copies. `.opencode/` is deleted. |
 | The team | Role files for the build in `.agents/agents/` (with `roster.yml`). Characters, personas, bios and social material are company material and live in the Hub at `content/team/`, not in product code. The bot bridge code stays in `tools/bots/` and becomes a package only if apps start importing it. |

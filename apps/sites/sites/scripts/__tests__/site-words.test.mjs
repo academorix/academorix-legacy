@@ -24,8 +24,8 @@ import {
   percentText,
   splitOffers,
   vatLine,
-} from "../../src/functions/offers.ts";
-import { WORD_LOCALES, fill, plural, wordsFor } from "../../src/functions/words.ts";
+} from "../../src/functions/offers.function.ts";
+import { WORD_LOCALES, fill, plural, wordsFor } from "../../src/functions/words.function.ts";
 import { violations } from "../check-no-copy.mjs";
 import { DATA, SEED_ENTRIES, W, payload } from "../fixtures/words.mjs";
 
@@ -110,11 +110,11 @@ test("the seed: the same placeholders in every language, no English left in Arab
   }
 });
 
-/** The leaf keys a words type declares (`src/types/words-types.ts`), as dotted paths; lists are `[]`. */
+/** The leaf keys a words type declares (`src/types/words-types.type.ts`), as dotted paths; lists are `[]`. */
 function typedKeys() {
   const sf = ts.createSourceFile(
     "words-types.ts",
-    read("src", "types", "words-types.ts"),
+    read("src", "types", "words-types.type.ts"),
     ts.ScriptTarget.Latest,
     true,
   );
@@ -410,7 +410,7 @@ test("offers: the ones on now, the recently ended ones, never an upcoming one; a
 /** Runs the pre-paint script against a fake page and storage. */
 function runThemeScript({ on = true, stored, throws = false, classes = ["ax", "st-auto"] }) {
   const src = /THEME_SCRIPT = `([^`]*)`/
-    .exec(read("src", "functions", "site-theme.ts"))[1]
+    .exec(read("src", "functions", "site-theme.function.ts"))[1]
     .replace("${THEME_KEY}", "st-theme");
   const list = new Set(classes);
   const html = {
@@ -439,14 +439,14 @@ test("the visitor's choice: stored in the browser only, applied before first pai
   // A fixed mode has no control and ignores a stored choice; blocked storage never breaks the page.
   assert.deepEqual(runThemeScript({ on: false, stored: "dark" }), ["ax", "st-auto"]);
   assert.deepEqual(runThemeScript({ stored: "dark", throws: true }), ["ax", "st-auto"]);
-  const theme = read("src", "functions", "site-theme.ts");
+  const theme = read("src", "functions", "site-theme.function.ts");
   assert.match(
     theme,
     /\(design\.mode \?\? "system"\) === "system" &&\s+design\.preset !== "night"/,
   );
   assert.match(theme, /visitorThemeSwitchOn\(design\)/);
   // The script is in the head of a page whose control is on, and the page says so.
-  const layout = read("app", "[locale]", "layout.tsx");
+  const layout = read("src", "src", "app", "[locale]", "layout.tsx");
   assert.match(layout, /data-theme-switch=\{switchOn \? "on" : undefined\}/);
   assert.match(layout, /\{switchOn \? \(\s*<head>[\s\S]*<script>\{THEME_SCRIPT\}<\/script>/);
   // The control keeps its choice in localStorage and nowhere else: no cookie, no request.
@@ -488,7 +488,7 @@ test("check-no-copy: finds a word in JSX text and in alt, aria-label, title and 
 });
 
 test("check-no-copy: the app and its components carry no visible literal, and it runs with the lint", () => {
-  for (const folder of ["app", "src/components"]) {
+  for (const folder of ["src/app", "src/components"]) {
     const walk = (dir) =>
       readdirSync(join(SITES, dir)).flatMap((f) => {
         const rel = join(dir, f);
@@ -500,13 +500,16 @@ test("check-no-copy: the app and its components carry no visible literal, and it
   assert.match(JSON.parse(read("package.json")).scripts.lint, /node scripts\/check-no-copy\.mjs/);
   // The words files are gone: nothing writes a phrase any more.
   for (const f of [
-    "src/functions/labels.ts",
+    "src/functions/labels.function.ts",
     "src/functions/v2-labels.ts",
     "src/functions/strings",
   ])
     assert.equal(existsSync(join(SITES, f)), false, f);
   // The loader and the Worker entry carry none either (the loader asks the site for its words).
-  const loaderCode = read("embed", "loader.src.js").replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
+  const loaderCode = read("src", "assets", "src", "assets", "embed", "loader.src.js").replace(
+    /\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm,
+    "",
+  );
   assert.equal(/Book a trial|Training times|Close"/.test(loaderCode), false);
   assert.equal(existsSync(join(SITES, "public", "embed", "v1", "loader.js")), true);
 });
@@ -520,7 +523,7 @@ test("the stylesheet build leaves out the brand-kit rules no page draws, whateve
     .exec(read("scripts", "build-css.mjs"))[1]
     .match(/"([^"]+)"/g)
     .map((s) => s.slice(1, -1));
-  const src = ["app", "src/components"]
+  const src = ["src/app", "src/components"]
     .flatMap(function walk(d) {
       return readdirSync(join(SITES, d)).flatMap((f) => {
         const rel = join(d, f);

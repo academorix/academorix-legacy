@@ -11,10 +11,10 @@ import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import { useWriteFail } from "@/components/settings/write-fail";
 import { SuccessState } from "@/components/success-state/success-state";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { knownFields } from "@/functions/write-failure";
+import { knownFields } from "@/functions/write-failure.function";
 
 /*
  * The academy files its appeal (board CcAppeal, from the academy's portal): its own words (20 to 1000

@@ -2,7 +2,7 @@ import type { CardHistoryEntry } from "@academorix/domain";
 import { ScrollView, Text, View } from "react-native";
 
 import { Eyebrow } from "@/src/components/ui/typography";
-import { PLAYER_TIER_KEY } from "@/src/functions/domain-labels";
+import { PLAYER_TIER_KEY } from "@/src/functions/domain-labels.function";
 import { transition, useI18n } from "@/src/components/i18n/i18n";
 
 import { PlayerCard } from "./player-card";

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { isModeChoice, MODE_CHOICES, resolveChoice, THEME_KEY } from "../theme.ts";
+import { isModeChoice, MODE_CHOICES, resolveChoice, THEME_KEY } from "../theme.function.ts";
 
 test("a person can choose light, dark or the device, and nothing else", () => {
   assert.deepEqual([...MODE_CHOICES], ["light", "dark", "system"]);

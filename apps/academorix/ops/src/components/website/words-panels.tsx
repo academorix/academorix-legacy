@@ -14,10 +14,20 @@ import type { ReactNode } from "react";
 
 import { Picker } from "@/components/picker/picker";
 import { useI18n } from "@/components/i18n/i18n";
-import { DUBAI, moment } from "@/functions/website-dates";
-import { dirOfLocale } from "@/functions/words-languages";
-import { diffWords, WORD_LOCALES, type DiffPart, type WordLocale } from "@/functions/words-text";
-import type { WordApprover, WordRow, WordsDraft, WordsVersion } from "@/functions/words-view";
+import { DUBAI, moment } from "@/functions/website-dates.function";
+import { dirOfLocale } from "@/functions/words-languages.function";
+import {
+  diffWords,
+  WORD_LOCALES,
+  type DiffPart,
+  type WordLocale,
+} from "@/functions/words-text.function";
+import type {
+  WordApprover,
+  WordRow,
+  WordsDraft,
+  WordsVersion,
+} from "@/functions/words-view.function";
 
 import { ArrowMark } from "./arrow-link";
 import { Card } from "./card";

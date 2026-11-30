@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { compareImages, decodePng, encodePng, maskedAt } from "../png-diff.mjs";
+import { compareImages, decodePng, encodePng, maskedAt } from "../png-diff.function.mjs";
 
 const solid = (w: number, h: number, rgba: number[]) => {
   const data = new Uint8Array(w * h * 4);

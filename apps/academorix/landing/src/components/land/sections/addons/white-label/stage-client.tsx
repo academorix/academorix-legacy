@@ -20,7 +20,7 @@ import { cn } from "@heroui/styles";
 import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
 import { Button, Radio, RadioGroup } from "react-aria-components";
 
-import { copyLocale, type CopyLocale } from "@/src/functions/i18n/locale";
+import { copyLocale, type CopyLocale } from "@/src/functions/i18n/locale.function";
 
 import { useSiteCopyOptional } from "../../../../site/site-copy";
 import { ExampleChoice, type ChoiceOption } from "../../../kit/example-controls";

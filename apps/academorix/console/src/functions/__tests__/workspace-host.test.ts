@@ -8,7 +8,7 @@ import {
   movedWorkspaceUrl,
   workspaceAddressForms,
   workspaceFromLocation,
-} from "../workspace-host";
+} from "../workspace-host.function";
 
 /* Rows 20.15 / 20.27 / 20.37, ADR 0014: one-level workspace hosts and custom-domain hints. */
 

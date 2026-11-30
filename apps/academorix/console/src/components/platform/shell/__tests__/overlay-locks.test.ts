@@ -53,7 +53,7 @@ describe("no page lock outlives a self-opening overlay", () => {
   });
 
   it("the welcome tour is never modal and its spotlight lets every press through", () => {
-    const player = read("../../../../walkthroughs/guide-player.tsx");
+    const player = read("../../../walkthroughs/guide-player.tsx");
     assert.ok(!/\bModal\b|\binert\b/.test(player), "the guide bubble is not a modal");
     // A non-modal dialog: it says so, and nothing outside it is hidden or locked.
     assert.match(player, /aria-modal=\{inline \? undefined : false\}/);

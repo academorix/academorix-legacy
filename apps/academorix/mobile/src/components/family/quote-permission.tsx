@@ -1,4 +1,4 @@
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { Alert, Text, View } from "react-native";
 
 import { Pill } from "@/src/components/ui/pill";

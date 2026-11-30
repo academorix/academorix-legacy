@@ -9,9 +9,9 @@ import { useMediaQuery } from "@/components/dashboard/crud";
 import { PHONE_QUERY } from "@/components/dashboard/drawer";
 import { NAV, currentNavItem, groupOf, navItemById } from "@/components/dashboard/nav";
 import { HelpButton } from "@/components/help/help-panel";
-import { useCanOpen } from "@/functions/access";
+import { useCanOpen } from "@/functions/access.function";
 import { useLabel, useT } from "@/components/i18n/i18n";
-import type { SupportChatNotice } from "@/functions/support-chat";
+import type { SupportChatNotice } from "@/functions/support-chat.function";
 
 import { ActivityBadge, useActivityBadge } from "../activity";
 import { AiMark } from "../ai-mark";

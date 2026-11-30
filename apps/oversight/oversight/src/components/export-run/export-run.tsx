@@ -15,14 +15,14 @@ import {
   isMaking,
   type ExportLine,
   type ExportView,
-} from "@/functions/export-job";
-import { stepUpWhyOf } from "@/functions/auth-errors";
-import { useFmt } from "@/functions/format";
+} from "@/functions/export-job.function";
+import { stepUpWhyOf } from "@/functions/auth-errors.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { saveBlob } from "@/functions/save-file";
-import { linkFailureOf } from "@/functions/signed-link";
-import { isStepUpFailure, writeFailureOf } from "@/functions/write-failure";
+import { saveBlob } from "@/functions/save-file.function";
+import { linkFailureOf } from "@/functions/signed-link.function";
+import { isStepUpFailure, writeFailureOf } from "@/functions/write-failure.function";
 
 /*
  * One export of a screen, over `useExportJob` (docs/standards/ui.md "Exports"): the file is made by

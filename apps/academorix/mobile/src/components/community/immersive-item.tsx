@@ -10,11 +10,11 @@ import { ChromeIconButton } from "@/src/components/story/chrome";
 import { AlwaysDark, useChalk } from "@/src/components/story/dark";
 import { ToneGround } from "@/src/components/ui/media-stage";
 import { PressableScale } from "@/src/components/ui/press";
-import { exclusiveGestures, longPressGesture, tapGesture } from "@/src/functions/gestures";
-import { relativeFromNow } from "@/src/functions/format";
+import { exclusiveGestures, longPressGesture, tapGesture } from "@/src/functions/gestures.function";
+import { relativeFromNow } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
-import { programmeOf } from "@/src/functions/programme";
+import { memberText } from "@/src/functions/member-text.function";
+import { programmeOf } from "@/src/functions/programme.function";
 
 import { AudienceGlyph } from "./audience-glyph";
 import { useReact } from "./hooks";

@@ -47,10 +47,10 @@ import {
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { SPORTS, useOffices } from "@/components/map-filters/map-filters";
 import { PlanInspectionSheet } from "@/components/plan-inspection-sheet/plan-inspection-sheet";
-import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/functions/drawer";
-import { useFmt } from "@/functions/format";
+import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/functions/drawer.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 
 /*
  * The academies register (design canvas, board CcRegister): every academy inside the official's

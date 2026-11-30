@@ -8,7 +8,7 @@ import {
   requirementState,
   requirementView,
   stripeGroup,
-} from "../requirements.ts";
+} from "../requirements.function.ts";
 
 const NOW = Date.parse("2026-11-12T12:00:00.000Z");
 const HOUR = 60 * 60 * 1000;

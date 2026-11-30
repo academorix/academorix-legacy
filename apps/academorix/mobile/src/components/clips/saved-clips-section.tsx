@@ -12,9 +12,9 @@ import { View } from "react-native";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { Eyebrow } from "@/src/components/ui/typography";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 
 import type { SavedClip } from "./saved-clip-model";
 import { SavedClipsList } from "./saved-clips-list";

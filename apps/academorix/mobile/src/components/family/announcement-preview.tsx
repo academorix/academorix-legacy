@@ -7,9 +7,9 @@ import { Icon } from "@/src/components/ui/icon";
 import { GlassTag } from "@/src/components/ui/media-stage";
 import { PhotoCard } from "@/src/components/ui/photo-card";
 import { PressableScale } from "@/src/components/ui/press";
-import { relativeFromNow } from "@/src/functions/format";
+import { relativeFromNow } from "@/src/functions/format.function";
 import { useT } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
+import { memberText } from "@/src/functions/member-text.function";
 
 /**
  * A one-card teaser of the latest (pinned first) announcement, opening the announcements list.

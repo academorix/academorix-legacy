@@ -31,11 +31,11 @@ import { ActionLink } from "@/components/pressable/pressable";
 import { LazyOversightMap, type MapCluster, type MapPin } from "@/components/map";
 import { OfficeBandKey } from "@/components/map/office-key";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { useAddressValue } from "@/functions/address";
-import { useDrawers } from "@/functions/drawer";
-import { sameDay, useFmt } from "@/functions/format";
+import { useAddressValue } from "@/functions/address.function";
+import { useDrawers } from "@/functions/drawer.function";
+import { sameDay, useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useAlertText, useNames } from "@/functions/names";
+import { useAlertText, useNames } from "@/functions/names.function";
 
 /*
  * The command centre (design canvas, boards CcWall and CcWallLaptop): the live picture of the

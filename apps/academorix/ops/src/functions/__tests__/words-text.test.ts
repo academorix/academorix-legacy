@@ -11,7 +11,7 @@ import {
   lengthOf,
   pluralFormOf,
   WORD_LOCALES,
-} from "../words-text.ts";
+} from "../words-text.function.ts";
 
 test("length counts characters, trimmed", () => {
   assert.equal(lengthOf("Book your free trial"), 20);

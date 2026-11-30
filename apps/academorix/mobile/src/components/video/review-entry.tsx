@@ -7,7 +7,7 @@ import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { StripeRow } from "@/src/components/ui/stripe-row";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { programmeOf } from "@/src/functions/programme";
+import { programmeOf } from "@/src/functions/programme.function";
 
 /*
  * The coach's way into a match's video analysis (the results screen `match/[fixtureId]/video-results`

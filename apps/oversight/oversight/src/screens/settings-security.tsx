@@ -9,9 +9,9 @@ import { LoadMoreFoot, PageSizePicker } from "@/components/kit-console/load-more
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { Notice } from "@/components/notice/notice";
 import { Block, SettingsPage, StateChip, useRoleName } from "@/components/settings/parts";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { countsOf, groupByDay, markOf, whoOf } from "@/functions/security-log";
+import { countsOf, groupByDay, markOf, whoOf } from "@/functions/security-log.function";
 
 /*
  * Settings: the security log (spec 7.8, identity `GET /authority/security-events`). Sign-ins and their

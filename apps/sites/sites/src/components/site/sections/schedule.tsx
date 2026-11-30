@@ -1,7 +1,7 @@
 import type { PublicScheduleSection } from "@academorix/domain";
 
-import { fill, plural } from "@/src/functions/words";
-import { liveItems } from "@/src/functions/v2-view";
+import { fill, plural } from "@/src/functions/words.function";
+import { liveItems } from "@/src/functions/v2-view.function";
 
 import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";

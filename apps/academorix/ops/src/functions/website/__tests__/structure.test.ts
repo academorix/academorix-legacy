@@ -18,7 +18,7 @@ import {
   topicProblems,
   topicsEdit,
   toDraft,
-} from "../structure.ts";
+} from "../structure.function.ts";
 
 const page = (href: string, over: Partial<WebsiteStructurePage> = {}): WebsiteStructurePage => ({
   href,

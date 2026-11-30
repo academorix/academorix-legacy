@@ -1,4 +1,4 @@
-import { useModuleOn } from "@/src/functions/modules";
+import { useModuleOn } from "@/src/functions/modules.function";
 
 /**
  * Whether the academy's `community` module is on (the Member Config's answer). Every hook that

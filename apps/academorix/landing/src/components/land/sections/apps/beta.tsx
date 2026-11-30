@@ -4,9 +4,9 @@
  * buttons show only for a store with a listing or a public beta: the others would lead here.
  */
 import type { AppBetaSection } from "@/src/constants/marketing/content";
-import { getDownloadLinks } from "@/src/functions/marketing/desktop-release";
-import { APP_LINKS, STORE_URLS } from "@/src/functions/marketing/site";
-import { inReviewWord } from "@/src/functions/marketing/status-words";
+import { getDownloadLinks } from "@/src/functions/marketing/desktop-release.function";
+import { APP_LINKS, STORE_URLS } from "@/src/functions/marketing/site.function";
+import { inReviewWord } from "@/src/functions/marketing/status-words.function";
 
 import { Checks, Head, Section } from "../../kit/base";
 import type { SectionProps } from "../types";

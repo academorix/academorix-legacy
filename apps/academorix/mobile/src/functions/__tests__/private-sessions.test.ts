@@ -10,7 +10,7 @@ import {
   toggleDay,
   toggleSlot,
   upcomingPrivate,
-} from "../private-sessions";
+} from "../private-sessions.function";
 
 const b = (id: string, startsAt: string, endsAt: string, status = "booked") =>
   ({ id, startsAt, endsAt, status }) as unknown as PrivateBookingView;

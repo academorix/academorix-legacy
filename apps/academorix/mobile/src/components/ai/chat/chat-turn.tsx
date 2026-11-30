@@ -24,10 +24,10 @@ import { AiPanel } from "@/src/components/ai/ai-panel";
 import { SpeedBars } from "@/src/components/ui/speed-bars";
 import { Icon } from "@/src/components/ui/icon";
 import { Notice } from "@/src/components/ui/notice";
-import { formatNumber } from "@/src/functions/format";
-import * as Haptics from "@/src/functions/haptics";
+import { formatNumber } from "@/src/functions/format.function";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
+import { memberText } from "@/src/functions/member-text.function";
 
 import { AnswerBlocks } from "./answer-blocks";
 import { AnswerText } from "./answer-text";

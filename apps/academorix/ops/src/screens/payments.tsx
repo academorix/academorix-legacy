@@ -9,7 +9,7 @@ import { ListScreen } from "@/components/list-screen/list-screen";
 import { OpsGrid } from "@/components/ops-grid/ops-grid";
 import { KpiTile, KpiTiles } from "@/components/kpi-tiles/kpi-tiles";
 import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip/tone-chip";
-import { matchesAcademy } from "@/functions/filter";
+import { matchesAcademy } from "@/functions/filter.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { LoadError, Loading } from "@/components/ui";
 

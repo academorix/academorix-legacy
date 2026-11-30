@@ -3,7 +3,7 @@ const path = require("path");
 // Sentry wraps Expo's default config: it adds debug ids so source maps match (ADR 0008).
 const { getSentryExpoConfig } = require("@sentry/react-native/metro");
 const { withUniwindConfig } = require("uniwind/metro");
-const { bypassesUniwind } = require("./metro-react-native-passthrough");
+const { bypassesUniwind } = require("./scripts/metro-react-native-passthrough");
 
 /** @type {import('expo/metro-config').MetroConfig} */
 const config = getSentryExpoConfig(__dirname);
@@ -12,12 +12,24 @@ const config = getSentryExpoConfig(__dirname);
 const SINGLETONS = ["react", "@tanstack/react-query"];
 // lib0 (Yjs) asks for isomorphic-webcrypto on native; serve a shim over expo-crypto instead.
 const SHIMS = {
-  "isomorphic-webcrypto/src/react-native": path.join(__dirname, "shims/isomorphic-webcrypto.js"),
+  "isomorphic-webcrypto/src/react-native": path.join(
+    __dirname,
+    "src",
+    "build",
+    "shims",
+    "isomorphic-webcrypto.plugin.js",
+  ),
 };
-// 4.22: every <Text> gets the layout's base direction in RTL (see shims/rtl-jsx-runtime.js).
+// 4.22: every <Text> gets the layout's base direction in RTL (see src/build/shims/rtl-jsx-runtime.plugin.js).
 const RTL_RUNTIMES = {
-  "react/jsx-runtime": path.join(__dirname, "shims/rtl-jsx-runtime.js"),
-  "react/jsx-dev-runtime": path.join(__dirname, "shims/rtl-jsx-dev-runtime.js"),
+  "react/jsx-runtime": path.join(__dirname, "src", "build", "shims", "rtl-jsx-runtime.plugin.js"),
+  "react/jsx-dev-runtime": path.join(
+    __dirname,
+    "src",
+    "build",
+    "shims",
+    "rtl-jsx-dev-runtime.plugin.js",
+  ),
 };
 // Structure Wave D: workspace packages resolve to src/ (docs/plans/structure-v2.md).
 config.resolver.unstable_conditionNames = [
@@ -28,7 +40,7 @@ const upstreamResolve = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (
     RTL_RUNTIMES[moduleName] &&
-    !context.originModulePath.startsWith(path.join(__dirname, "shims"))
+    !context.originModulePath.startsWith(path.join(__dirname, "src", "build", "shims"))
   ) {
     return { type: "sourceFile", filePath: RTL_RUNTIMES[moduleName] };
   }
@@ -47,8 +59,8 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 };
 
 const uniwindConfig = withUniwindConfig(config, {
-  cssEntryFile: "./global.css",
-  dtsFile: "./uniwind-types.d.ts",
+  cssEntryFile: "./src/styles/global.css",
+  dtsFile: "./src/uniwind-types.d.ts",
 });
 
 // Web only: Uniwind Pro 1.7.0 redirects react-native-web's InputAccessoryView to a

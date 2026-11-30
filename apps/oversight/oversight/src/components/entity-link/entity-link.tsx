@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
 import { Pressable } from "@/components/pressable/pressable";
-import { useDrawers } from "@/functions/drawer";
+import { useDrawers } from "@/functions/drawer.function";
 
 /**
  * A thing that opens its drawer when pressed: an academy's name, an area, an alert, a visit.

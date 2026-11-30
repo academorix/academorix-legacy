@@ -10,7 +10,7 @@ import {
   type QueueEntry,
   type QueuePayload,
   type QueueStorage,
-} from "../mutation-queue";
+} from "../mutation-queue.function";
 
 // ——— Test Helpers ———————————————————————————————————————————————————————————
 

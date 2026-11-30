@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import type { TenancyModel } from "@academorix/tenancy";
 
-import { consoleCan } from "../../../../functions/console-can";
+import { consoleCan } from "../../../../functions/console-can.function";
 import { showRaiseConcern } from "../raise-concern-access";
 
 /*

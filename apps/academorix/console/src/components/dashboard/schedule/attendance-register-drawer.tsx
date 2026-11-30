@@ -20,7 +20,7 @@ import { errorText } from "../commerce/kit";
 import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { ReasonDialog } from "../reason-dialog";
 import { formatShortDate, formatTimeRange } from "../format";
-import { useHolds } from "@/functions/access";
+import { useHolds } from "@/functions/access.function";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { Notice } from "@/components/platform";
 import { SessionMedicalCardSheet, type MedicalCardTarget } from "../care/session-medical-card";

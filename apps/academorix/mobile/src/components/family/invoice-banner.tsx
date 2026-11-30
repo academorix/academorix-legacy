@@ -7,7 +7,7 @@ import { Pictogram } from "@/src/components/brand/pictogram";
 import { Icon } from "@/src/components/ui/icon";
 import { PressableScale } from "@/src/components/ui/press";
 import { DisplayNum, Eyebrow } from "@/src/components/ui/typography";
-import { shortDate } from "@/src/functions/format";
+import { shortDate } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 import { formatTotals } from "./money";

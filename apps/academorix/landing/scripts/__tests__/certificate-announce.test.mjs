@@ -5,7 +5,7 @@
  * worked out while rendering, once the region is in the DOM (`useSyncExternalStore` on the region's
  * ref: empty in the server's, the hydrating and the first client render, filled after that render
  * has committed, as the effect did), and still keeps what it last said between its moments. The old
- * effect is copied here word for word; both run on scripts/functions/hook-harness.mjs over the same
+ * effect is copied here word for word; both run on scripts/functions/hook-harness.function.mjs over the same
  * inputs, for a hydrating client and for a client-side navigation: a countdown that every second is
  * seen, one that skips seconds (a throttled tab catching up), a wait that starts at zero or under
  * 30, no countdown words, a form that is not limited, a limit that appears and goes, a wait that
@@ -20,7 +20,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 
-import { loadFunction, mount, react } from "../functions/hook-harness.mjs";
+import { loadFunction, mount, react } from "../functions/hook-harness.function.mjs";
 
 const FILE = "src/components/land/sections/flows/certificate-form.tsx";
 

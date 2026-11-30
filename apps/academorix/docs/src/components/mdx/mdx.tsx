@@ -13,9 +13,9 @@ import {
   Video,
   WhoFor,
 } from "@/src/components/parts/parts";
-import type { HelpRole } from "@/src/constants/copy";
-import { localiseHref, type Lang } from "@/src/functions/i18n";
-import type { ShotId } from "@/src/functions/shots";
+import type { HelpRole } from "@/src/constants/copy.constant";
+import { localiseHref, type Lang } from "@/src/functions/i18n.function";
+import type { ShotId } from "@/src/functions/shots.function";
 
 import { GuideFrame } from "../guide-frame/guide-frame";
 

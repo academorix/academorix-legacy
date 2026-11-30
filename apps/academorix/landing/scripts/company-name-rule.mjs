@@ -162,7 +162,6 @@ export const SCOPE = [
   "LICENSE",
   "README.md",
   "AGENTS.md",
-  "REMAINING-TASKS.md",
 ];
 
 /** The file types the rule reads (by name): scripts (shell, Python, Go) too (ACA-2174). */
@@ -312,11 +311,11 @@ const stripHistory = (text) => text.replace(UNREGISTERED_ALONE, (m) => m.replace
 export const LEGAL_TEXT_PATHS = {
   "apps/academorix/landing/public/i18n/":
     "the language dictionaries: the translation of each sentence of the legal text (the documents' pages)",
-  "apps/academorix/landing/src/constants/marketing/content/ar/legal.ts":
+  "apps/academorix/landing/src/constants/marketing/content/ar/legal.constant.ts":
     "the Arabic dictionary of the legal documents (source of public/i18n/ar.json)",
-  "apps/academorix/landing/src/constants/marketing/content/ru/legal.ts":
+  "apps/academorix/landing/src/constants/marketing/content/ru/legal.constant.ts":
     "the Russian dictionary of the legal documents (source of public/i18n/ru.json)",
-  "apps/academorix/landing/src/constants/marketing/content/ru/pages.ts":
+  "apps/academorix/landing/src/constants/marketing/content/ru/pages.constant.ts":
     "the Russian dictionary of the pages: the legal documents' own summaries (their hero)",
 };
 
@@ -327,7 +326,7 @@ export const LEGAL_TEXT_PATHS = {
  */
 export const CODE_ONLY_FIELDS = {
   "siteSettings.footer.copyright":
-    "the footer's copyright line: the settings loader always serves the snapshot's (`withLegalFooter`, `src/functions/marketing/legal-footer.ts`)",
+    "the footer's copyright line: the settings loader always serves the snapshot's (`withLegalFooter`, `src/functions/marketing/legal-footer.function.ts`)",
   "siteSettings.footer.legalNotice":
     "the legal notice (footer, /facts, llms.txt): the settings loader always serves the snapshot's (`withLegalFooter`)",
   "siteSettings.legalEntity.legalName":
@@ -337,7 +336,7 @@ export const CODE_ONLY_FIELDS = {
 /**
  * The English content sources that may type the company's name: the module generated from the
  * versioned legal text we serve (`docs/policies/legal/v1.0.1`, its own source of truth, SHA256SUMS-pinned).
- * Every other English content source reads it from `LEGAL_ENTITY` (`src/functions/marketing/site.ts`).
+ * Every other English content source reads it from `LEGAL_ENTITY` (`src/functions/marketing/site.function.ts`).
  */
 export const TYPED_NAME_SOURCES = {
   "apps/academorix/landing/src/constants/marketing/content/docs/legal-v1.generated.ts":

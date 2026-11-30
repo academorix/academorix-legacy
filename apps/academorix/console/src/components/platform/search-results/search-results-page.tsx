@@ -8,7 +8,7 @@ import { Link, useSearchParams } from "react-router";
 import { useAssistant } from "@/components/dashboard/assistant";
 import { useDebounced } from "@/components/dashboard/filters";
 import { PageShell } from "@/components/dashboard/layout/page-shell";
-import { useCanOpen } from "@/functions/access";
+import { useCanOpen } from "@/functions/access.function";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { useT } from "@/components/i18n/i18n";
 

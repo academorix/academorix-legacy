@@ -6,8 +6,8 @@
  */
 import { ILLUSTRATION_ART, type BrandIllustrationName } from "@academorix/brand/illustrations";
 
-import { LOCALE_META } from "@/src/functions/i18n/locale";
-import type { AiJourneySection } from "@/src/constants/marketing/content/schema/land/ai";
+import { LOCALE_META } from "@/src/functions/i18n/locale.function";
+import type { AiJourneySection } from "@/src/constants/marketing/content/schema/land/ai.constant";
 
 import type { SectionProps } from "../types";
 import { ScrollJourney, type JourneyChapterData } from "./scroll-journey";

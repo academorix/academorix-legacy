@@ -4,7 +4,7 @@ import { BUSINESS_TYPES, type BusinessType } from "@academorix/domain";
 import type { ReactNode } from "react";
 
 import type { FormField, FormValues } from "../crud";
-import { moduleOn } from "@/functions/config";
+import { moduleOn } from "@/functions/config.function";
 import type { useT } from "@/components/i18n/i18n";
 
 import type { SettingsScope } from "./scope";

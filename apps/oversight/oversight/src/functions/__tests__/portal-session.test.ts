@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { clockOfMs, portalExpiryOf, portalPhaseOf, portalWhyOf } from "../portal-session.ts";
+import {
+  clockOfMs,
+  portalExpiryOf,
+  portalPhaseOf,
+  portalWhyOf,
+} from "../portal-session.function.ts";
 
 const base = { gated: true, isPending: false, isError: false, paused: false };
 

@@ -31,13 +31,13 @@ import {
 
 import { AiMark } from "@/src/components/land/brand/ai-mark";
 import { PhoneFrame } from "@/src/components/land/kit/frames";
-import { intlTag } from "@/src/functions/i18n/locale";
+import { intlTag } from "@/src/functions/i18n/locale.function";
 import {
   AI_SIDEKICK_FAMILY,
   type AiSidekickFamilyCopy,
   type FamilyWeekVars,
-} from "@/src/constants/marketing/content/ai-sidekick-family";
-import { AI_SIDEKICK_FAMILY_AR } from "@/src/constants/marketing/content/ar/ai-sidekick-family";
+} from "@/src/constants/marketing/content/ai-sidekick-family.constant";
+import { AI_SIDEKICK_FAMILY_AR } from "@/src/constants/marketing/content/ar/ai-sidekick-family.constant";
 
 import {
   FAMILY_FIXTURE,

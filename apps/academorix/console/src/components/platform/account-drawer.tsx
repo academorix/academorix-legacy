@@ -35,11 +35,15 @@ import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { RowsSkeleton } from "@/components/dashboard/ui";
 import { WorkspaceLogo } from "@/components/dashboard/workspace/workspace-picker";
-import { APP_VERSION } from "@/functions/config";
+import { APP_VERSION } from "@/functions/config.function";
 import { useConsoleSession } from "@/components/console-session/console-session";
-import { promptInstall, useCanInstall } from "@/functions/install-prompt";
+import { promptInstall, useCanInstall } from "@/functions/install-prompt.function";
 import { useT } from "@/components/i18n/i18n";
-import { currentWebPushToken, subscribeWebPush, webPushAvailable } from "@/functions/web-push";
+import {
+  currentWebPushToken,
+  subscribeWebPush,
+  webPushAvailable,
+} from "@/functions/web-push.function";
 
 import { OPEN_HELP_EVENT, OPEN_SHORTCUTS_EVENT } from "./events";
 import { notify } from "./notify";

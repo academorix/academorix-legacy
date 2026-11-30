@@ -15,9 +15,9 @@ import UsersIcon from "@sanity/icons/Users";
 import type { ComponentType } from "react";
 import { defineArrayMember, defineField, defineType, type FieldDefinition } from "sanity";
 
-import { isUniquePerLanguage, languageField } from "./shared";
-import { isRepoPinned, REPO_PINNED_NOTE } from "./repo-pinned";
-import { LIBRARY_DOCUMENT_TYPES, richText } from "./library";
+import { isUniquePerLanguage, languageField } from "./shared.constant";
+import { isRepoPinned, REPO_PINNED_NOTE } from "./repo-pinned.constant";
+import { LIBRARY_DOCUMENT_TYPES, richText } from "./library.constant";
 import { SECTION_TYPES } from "../sections";
 import {
   bool,
@@ -31,16 +31,16 @@ import {
   text,
   typed,
   typedList,
-} from "../helpers";
+} from "../helpers.constant";
 import {
   NAV_BANNER_VISUALS,
   NAV_GROUP_LAYOUTS,
   RESOURCE_STATUSES,
   SOLUTION_KINDS,
   SPORT_STATUSES,
-} from "../lists";
-import { siteSettings } from "./site-settings";
-import { HELP_DOCUMENT_TYPES } from "./help";
+} from "../lists.constant";
+import { siteSettings } from "./site-settings.constant";
+import { HELP_DOCUMENT_TYPES } from "./help.constant";
 
 /** Document types rendered through the page builder (and translated per document). */
 export const PAGE_BUILDER_TYPES = ["page", "sport", "solution", "resource", "legal"] as const;
@@ -53,7 +53,7 @@ const GROUPS = [
   { name: "seo", title: "SEO" },
 ];
 
-export { isUniquePerLanguage, languageField } from "./shared";
+export { isUniquePerLanguage, languageField } from "./shared.constant";
 
 /** Group the ~65 section types in the "Add item" menu. */
 const SECTION_GROUPS: { name: string; title: string; of: string[] }[] = [
@@ -240,7 +240,7 @@ export const page = {
     (d) => String(d.path ?? ""),
   ),
   // The /legal index (`page-legal` and its translations) is served from the repo, never from the
-  // dataset (`./repo-pinned.ts`): read-only here. Every other page stays editable.
+  // dataset (`./repo-pinned.constant.ts`): read-only here. Every other page stays editable.
   readOnly: ({ document }: { document?: { _id?: string; slug?: { current?: string } } }) =>
     isRepoPinned("page", document?._id, document?.slug?.current),
 };
@@ -287,7 +287,7 @@ export const resource = pageBuilderDoc(
 );
 
 /**
- * Read-only (`./repo-pinned.ts`): the site serves every legal document from `docs/policies/legal/v1.0.1` in the
+ * Read-only (`./repo-pinned.constant.ts`): the site serves every legal document from `docs/policies/legal/v1.0.1` in the
  * repo, never from the dataset. The type and its documents stay; only edits are switched off.
  */
 export const legal = {
@@ -717,6 +717,6 @@ export const DOCUMENT_TYPES = [
   siteSettings,
 ];
 export const LIBRARY_SUPPORT_TYPES = [richText];
-export { LIBRARY_TYPES } from "./library";
-export { HELP_TYPES } from "./help";
+export { LIBRARY_TYPES } from "./library.constant";
+export { HELP_TYPES } from "./help.constant";
 export const NAVIGATION_TYPES = [navMenu, ...FEATURED_TYPES];

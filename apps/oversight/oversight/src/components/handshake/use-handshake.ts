@@ -19,10 +19,10 @@ import {
   type HandshakeState,
   type HeldSeed,
   type InspectorPhase,
-} from "@/functions/handshake";
+} from "@/functions/handshake.function";
 import { useOnline } from "@/hooks/use-online";
 import { useTick } from "@/hooks/use-tick";
-import { writeFailureOf } from "@/functions/write-failure";
+import { writeFailureOf } from "@/functions/write-failure.function";
 
 /*
  * The inspector's side of one handshake (a phase of one visit): makes the seed, keeps it in THIS hook's state only

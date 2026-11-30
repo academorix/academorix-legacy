@@ -73,7 +73,7 @@ export function footbarClientSecret(): string {
 /**
  * The webhook path token, or null when not configured (the endpoint then answers 404). A
  * preview uses the fixed `PREVIEW_SIGNING.footbarPathToken`, so a recorded session upload can be
- * replayed (apps/e2e/preview).
+ * replayed (apps/e2e/src/__tests__/preview).
  */
 export function footbarWebhookToken(): string | null {
   if (fakeProviders()) return PREVIEW_SIGNING.footbarPathToken;

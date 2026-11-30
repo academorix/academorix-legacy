@@ -15,7 +15,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { useI18n, useT } from "@/components/i18n/i18n";
-import { saveFile } from "@/functions/save-file";
+import { saveFile } from "@/functions/save-file.function";
 
 import {
   ResourcePageHeader,

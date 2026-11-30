@@ -1,6 +1,6 @@
 /**
  * The "From your academy" sections and the generated branch and programme pages (sites revamp,
- * 14 Nov 2026): the pure helpers (src/components/site/live/model.ts, src/functions/generated-pages.ts), the
+ * 14 Nov 2026): the pure helpers (src/components/site/live/model.ts, src/functions/generated-pages.function.ts), the
  * words in three languages, and source guards: server components only, filters as plain links,
  * a map with no outside tile or script, typed outbound links marked, sitemap entries only where
  * the site is indexable.
@@ -39,8 +39,8 @@ import {
   generatedPaths,
   generatedSitemapEntries,
   hasGeneratedSource,
-} from "../../src/functions/generated-pages.ts";
-import { pageUrl } from "../../src/functions/seo.ts";
+} from "../../src/functions/generated-pages.function.ts";
+import { pageUrl } from "../../src/functions/seo.function.ts";
 import { W } from "../fixtures/words.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -143,7 +143,7 @@ test("generated pages exist in every published language, default first, with x-d
     ar: `${origin}/ar/branches/b1`,
     "x-default": `${origin}/branches/b1`,
   });
-  // The same URL rule as every written page (src/functions/seo.ts).
+  // The same URL rule as every written page (src/functions/seo.function.ts).
   assert.equal(generatedAlternates(origin, doc, "/x").ar, pageUrl(origin, "/x", "ar", "en"));
 });
 
@@ -174,7 +174,7 @@ test("sitemap: generated pages only on an indexable site, every language, primar
   assert.deepEqual(generatedSitemapEntries({ ...o, live: null }), []);
   assert.equal("lastModified" in generatedSitemapEntries({ ...o, publishedAt: "x" })[0], false);
   // The route asks for live data by the primary host, never builds a URL from the request host.
-  const route = code(read("app", "sitemap.ts"));
+  const route = code(read("src", "src", "app", "sitemap.ts"));
   assert.match(route, /generatedSitemapEntries\(/);
   assert.match(route, /getLiveData\(found\.primaryHost\)/);
   assert.match(route, /!indexable \|\| doc\.seo\.noIndex\) return pages/);
@@ -205,8 +205,8 @@ test("generated branch and programme pages: live data, 404 for an unknown key or
   );
   assert.match(prog, /body: <TakenOffPage input=\{input\} \/>/);
   // The route answers it as a 404; the Worker fills the answer from the not-found view, which
-  // draws that body for `?from=<path>` (src/functions/edge-request.ts notFoundViewRequest).
-  const route = code(read("app", "[locale]", "[[...path]]", "page.tsx"));
+  // draws that body for `?from=<path>` (src/functions/edge-request.function.ts notFoundViewRequest).
+  const route = code(read("src", "src", "app", "[locale]", "[[...path]]", "page.tsx"));
   assert.match(route, /if \(view\?\.gone\) return view\.gone\.body;/);
   assert.match(route, /const from = typeof raw === "string" \? raw : null;/);
   assert.match(route, /if \(view\?\.gone\) return view\.gone\.metadata;/);
@@ -554,7 +554,7 @@ test("feature pictograms: the site's list is the brand set without the mark, dra
 });
 
 test("a page with a results section reads the live data (fixtures and results come with it)", () => {
-  const route = code(read("app", "[locale]", "[[...path]]", "page.tsx"));
+  const route = code(read("src", "src", "app", "[locale]", "[[...path]]", "page.tsx"));
   assert.match(
     route,
     /\[\s*"programmes",\s*"schedule",\s*"trials",\s*"fees",\s*"branches",\s*"coaches",\s*"results",[^\]]*"form",?\s*\]\.includes\(/,

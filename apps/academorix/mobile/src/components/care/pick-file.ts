@@ -1,6 +1,6 @@
 import type { FileDraft } from "@academorix/domain";
 
-import { assetDraft, loadImagePicker } from "@/src/functions/picker-asset";
+import { assetDraft, loadImagePicker } from "@/src/functions/picker-asset.function";
 
 /**
  * Pick a photo / scan for a file slot. Until object storage exists the file stays on the

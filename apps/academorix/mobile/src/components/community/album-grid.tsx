@@ -15,7 +15,7 @@ import { ActivityIndicator, FlatList, View, useWindowDimensions } from "react-na
 
 import { PressableScale } from "@/src/components/ui/press";
 import { Empty } from "@/src/components/ui/empty";
-import { formatNumber } from "@/src/functions/format";
+import { formatNumber } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 import { ImageSlot } from "./media";

@@ -17,9 +17,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { CardRow } from "@/components/card-row/card-row";
 import { MenuButton } from "@/components/menu-button/menu-button";
-import { selectionNote, skeletonRows } from "@/functions/cursor-list";
-import { useDensity } from "@/functions/density";
-import { useFmt } from "@/functions/format";
+import { selectionNote, skeletonRows } from "@/functions/cursor-list.function";
+import { useDensity } from "@/functions/density.function";
+import { useFmt } from "@/functions/format.function";
 import { useT } from "@/components/i18n/i18n";
 import { OfflineState, StaleLine } from "@/components/stale-line/stale-line";
 

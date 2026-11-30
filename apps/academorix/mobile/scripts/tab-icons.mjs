@@ -26,7 +26,7 @@ import "../../../../packages/academorix/cli/src/scripts/structure/ts-resolve.scr
 const { PICTOGRAMS } = await import("@academorix/brand/pictograms");
 
 const here = dirname(fileURLToPath(import.meta.url));
-const out = join(here, "..", "assets", "tabs");
+const out = join(here, "..", "src", "assets", "tabs");
 mkdirSync(out, { recursive: true });
 
 /** Nav glyphs from the brand mocks (flags: see the header). */

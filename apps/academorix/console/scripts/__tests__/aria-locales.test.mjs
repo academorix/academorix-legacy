@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isAriaModule, keepLocales } from "../../build/aria-locales.ts";
+import { isAriaModule, keepLocales } from "../../src/build/aria-locales.plugin.ts";
 
 const MAP = [
   'import $a$intlarAEmjs from "../intl/dnd/ar-AE.mjs";',

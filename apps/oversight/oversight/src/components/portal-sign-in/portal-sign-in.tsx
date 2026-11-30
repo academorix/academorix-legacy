@@ -14,7 +14,7 @@ import { LoadError, Loading } from "@/components/kit/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { Notice } from "@/components/notice/notice";
 import { OfflineState } from "@/components/stale-line/stale-line";
-import { dataMode } from "@/functions/backend";
+import { dataMode } from "@/functions/backend.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 import {
@@ -23,8 +23,8 @@ import {
   portalPhaseOf,
   portalWhyOf,
   type PortalWhy,
-} from "@/functions/portal-session";
-import { signInStartUrl } from "@/functions/signin-url";
+} from "@/functions/portal-session.function";
+import { signInStartUrl } from "@/functions/signin-url.function";
 import { useTick } from "@/hooks/use-tick";
 
 /*

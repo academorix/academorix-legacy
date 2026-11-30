@@ -7,7 +7,7 @@ import {
   matchesPlan,
   matchesRegion,
   matchesText,
-} from "../filter.ts";
+} from "../filter.function.ts";
 
 test("plan filter: all, none (no plan record) or one plan id", () => {
   assert.equal(matchesPlan(null, "all"), true);

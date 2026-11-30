@@ -18,14 +18,14 @@ import { cn } from "@heroui/styles";
 import Link from "@/src/components/land/kit/page-link";
 import type { ComponentType, SVGProps } from "react";
 
-import { localePath, type Locale } from "@/src/functions/i18n/locale";
+import { localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import {
   libraryPath,
   type ChangeType,
   type LibraryDoc,
   type SiteSettingsDoc,
 } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { Status } from "../../kit/base";
 import { formatDate } from "./format";

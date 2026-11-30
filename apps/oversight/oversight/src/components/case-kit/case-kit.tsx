@@ -30,10 +30,10 @@ import type { ComponentType, ReactNode, SVGProps } from "react";
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { PersonAvatar } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { isCode } from "@/functions/record-code";
-import { useFmt } from "@/functions/format";
+import { isCode } from "@/functions/record-code.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useTextRef } from "@/functions/text-ref";
+import { useTextRef } from "@/functions/text-ref.function";
 import { TextBlock } from "@/components/text-block/text-block";
 
 /*

@@ -1,5 +1,5 @@
 /*
- * Console bundle diet, round 2: papaparse is dropped while nothing reads it (build/side-effect-free.ts).
+ * Console bundle diet, round 2: papaparse is dropped while nothing reads it (src/build/side-effect-free.plugin.ts).
  * The plugin marks only the listed packages side-effect free and resolves them as before; the
  * build registers it; and console code still never reads papaparse, so dropping it changes no
  * behaviour: no source imports it, and none calls Refine's CSV hooks (`useImport`, `useExport`,
@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { SIDE_EFFECT_FREE, sideEffectFree } from "../../build/side-effect-free.ts";
+import { SIDE_EFFECT_FREE, sideEffectFree } from "../../src/build/side-effect-free.plugin.ts";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 
@@ -53,7 +53,10 @@ test("anything else is left to the other resolvers", async () => {
 
 test("the console build registers the plugin", () => {
   const config = readFileSync(here("../../vite.config.ts"), "utf8");
-  assert.match(config, /import \{ sideEffectFree \} from "\.\/build\/side-effect-free\.ts";/);
+  assert.match(
+    config,
+    /import \{ sideEffectFree \} from "\.\/src\/build\/side-effect-free\.plugin\.ts";/,
+  );
   assert.match(config, /\n\s+sideEffectFree\(\),\n/);
 });
 

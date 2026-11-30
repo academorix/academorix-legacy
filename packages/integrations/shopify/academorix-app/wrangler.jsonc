@@ -20,7 +20,7 @@
   "compatibility_date": "2026-09-28",
   "compatibility_flags": ["global_fetch_strictly_public"],
   // The Worker runs first for every path (it adds the security headers to the static files too).
-  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": true },
+  "assets": { "directory": "assets", "binding": "ASSETS", "run_worker_first": true },
   // The application URL the owner gives Shopify (shopify.app.toml). Needs a proxied DNS record
   // for `shopify` in the academorix.com zone (owner). ZONE routes only, never `custom_domain`.
   "routes": [{ "pattern": "shopify.academorix.com/*", "zone_name": "academorix.com" }],
@@ -36,7 +36,7 @@
       "compatibility_date": "2026-09-28",
       "compatibility_flags": ["global_fetch_strictly_public"],
       "main": "src/index.ts",
-      "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": true },
+      "assets": { "directory": "assets", "binding": "ASSETS", "run_worker_first": true },
       "routes": [{ "pattern": "shopify.academorix.online/*", "zone_name": "academorix.online" }],
       "vars": {
         "ACADEMORIX_API_URL": "https://api.academorix.online",

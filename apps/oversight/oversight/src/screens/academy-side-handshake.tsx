@@ -23,7 +23,7 @@ import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import { useWriteFail } from "@/components/settings/write-fail";
 import { AcademyReceipts } from "@/screens/academy-side-receipt";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import {
   enteredCode,
   lookupFailureOf,
@@ -31,9 +31,9 @@ import {
   representativeOf,
   representativeProblemsOf,
   type RepresentativeProblem,
-} from "@/functions/handshake";
+} from "@/functions/handshake.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { isStepUpFailure, writeFailureOf } from "@/functions/write-failure";
+import { isStepUpFailure, writeFailureOf } from "@/functions/write-failure.function";
 
 /*
  * The academy's side of the handshake, as a sample page (in the real product it is the academy's own console, which

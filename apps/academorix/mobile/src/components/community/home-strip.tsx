@@ -8,10 +8,10 @@ import { Icon } from "@/src/components/ui/icon";
 import { PressableScale } from "@/src/components/ui/press";
 import { Rise } from "@/src/components/ui/rise";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useModuleOn } from "@/src/functions/modules";
+import { useModuleOn } from "@/src/functions/modules.function";
 
 import { StoryTray } from "./story-tray";
-import { communityNativeReady } from "@/src/functions/community-native";
+import { communityNativeReady } from "@/src/functions/community-native.function";
 
 /**
  * A compact Community strip for each Home: the title with "See all", the stories rail and a

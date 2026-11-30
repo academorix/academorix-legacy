@@ -14,7 +14,7 @@ import {
   paragraphs,
   pathFrom,
   safeColor,
-} from "../../src/functions/site-url.ts";
+} from "../../src/functions/site-url.function.ts";
 
 test("normalizeHost lowercases and drops the port and trailing dot; rejects junk", () => {
   assert.equal(normalizeHost("Falcons.Academorix.Site:443"), "falcons.academorix.site");

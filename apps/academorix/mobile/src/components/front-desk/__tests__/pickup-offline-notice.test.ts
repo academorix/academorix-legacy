@@ -10,7 +10,10 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const root = fileURLToPath(new URL("../../../..", import.meta.url));
-const screen = readFileSync(join(root, "app/staff/(desk)/pickup.tsx"), "utf8");
+const screen = readFileSync(
+  join(root, "src", "src", "app", "staff", "(desk)", "pickup.tsx"),
+  "utf8",
+);
 
 describe("desk pickup, offline with no board", () => {
   it("builds the offline notice before the pending gate", () => {

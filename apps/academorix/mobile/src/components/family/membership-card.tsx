@@ -6,9 +6,9 @@ import { MEMBERSHIP } from "@/src/components/status/status";
 import { Pill } from "@/src/components/ui/pill";
 import { Face } from "@/src/components/ui/staff-avatar";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import { shortDate } from "@/src/functions/format";
-import { programmeOf } from "@/src/functions/programme";
-import { primarySportKey } from "@/src/functions/sport-theme";
+import { shortDate } from "@/src/functions/format.function";
+import { programmeOf } from "@/src/functions/programme.function";
+import { primarySportKey } from "@/src/functions/sport-theme.function";
 
 import { MembershipActions } from "./membership-actions";
 import { PayerNote } from "./payer-note";

@@ -17,7 +17,7 @@ import { Bookmark, BookmarkCheck } from "lucide-react-native";
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { Icon } from "@/src/components/ui/icon";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 
 export function SaveClipButton({
   kind,

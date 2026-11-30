@@ -12,7 +12,7 @@
 //                    (CONVERSION_FREE_FIELDS); implies --strict
 //   --service <svc>  with --conversion: only that Encore service's endpoints (e.g. competition)
 //
-// It compares apps/e2e/api/inventory.json (the wire facts of every endpoint) at the base with
+// It compares apps/e2e/src/__tests__/api/inventory.json (the wire facts of every endpoint) at the base with
 // the working tree, and docs/api/actions.json (the permission of every endpoint) when the base
 // has one. An old client keeps working when nothing here is an error:
 //
@@ -39,7 +39,7 @@ import { finding, report } from "../../core/check/findings.function.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../..");
 const CHECK = "api-compat";
-const INVENTORY = "apps/e2e/api/inventory.json";
+const INVENTORY = "apps/e2e/src/__tests__/api/inventory.json";
 const CATALOGUE = "docs/api/actions.json";
 export const BASELINE = "docs/api/baseline/release.json";
 

@@ -10,7 +10,7 @@ import {
   type VaultStorage,
 } from "@academorix/oversight-api/device-vault";
 
-import { VAULT_STORAGE_KEYS, openInspectorVault } from "../outbox-vault.ts";
+import { VAULT_STORAGE_KEYS, openInspectorVault } from "../outbox-vault.function.ts";
 
 /*
  * The discard's audit line over the inspector's three vaults (ACA-862, CTO ruling 27 Nov 2026): one user discard is

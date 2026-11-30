@@ -9,7 +9,7 @@ import {
   retryAfterOf,
   secondsLeft,
   waitState,
-} from "../countdown.ts";
+} from "../countdown.function.ts";
 
 test("the wait is read from a refusal that named one, in whole seconds", () => {
   assert.equal(retryAfterOf({ code: "resource_exhausted", retryAfterSeconds: 45 }), 45);

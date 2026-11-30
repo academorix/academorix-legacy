@@ -1,11 +1,11 @@
 /**
- * HIGH RISK (forms that send personal data): the one `postForm` (src/functions/forms/post.ts) and the thin
+ * HIGH RISK (forms that send personal data): the one `postForm` (src/functions/forms/post.function.ts) and the thin
  * adapters over it (`submitForm`, `submitDemo`, `submitApplication`, `submitLeadForm`) must send
  * the same REQUEST and give the same RESULT as the functions they replaced.
  *
  * The oracles below are those functions copied from the tree before the switch (types removed,
  * nothing else changed): `ORACLE.formStates` was `kit/form-states.tsx:postForm`, `ORACLE.form` was
- * `src/functions/forms/submit.ts:submitForm`, `ORACLE.demo` was `demo/submit.ts:submitDemo`, `ORACLE.apply` was
+ * `src/functions/forms/submit.function.ts:submitForm`, `ORACLE.demo` was `demo/submit.ts:submitDemo`, `ORACLE.apply` was
  * `founding/submit.ts:submitApplication`, `ORACLE.inline` was the `post` function inside
  * `orgs/contact-form.tsx` (`/api/forms/enterprise`) and `oversight/briefing-form.tsx`
  * (`/api/forms/oversight`), which differed by the URL only. Every block runs oracle and new code
@@ -19,8 +19,8 @@ import { describe, it } from "node:test";
 
 import "../../../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
-const { PAGE_LOCALE_HEADER } = await import("../../src/functions/forms/acknowledge.ts");
-const { localeOfPath } = await import("../../src/functions/i18n/locale.ts");
+const { PAGE_LOCALE_HEADER } = await import("../../src/functions/forms/acknowledge.function.ts");
+const { localeOfPath } = await import("../../src/functions/i18n/locale.function.ts");
 
 /* ------------------------------------------------------------------ oracles (the old code) */
 
@@ -70,7 +70,7 @@ async function oracleFormStates(url, values) {
   }
 }
 
-// src/functions/forms/submit.ts:submitForm
+// src/functions/forms/submit.function.ts:submitForm
 const SF_FAILURES = {
   rate_limited: "rateLimited",
   unavailable: "unavailable",
@@ -434,20 +434,20 @@ function block(name, { oracle, adapter, args, url }) {
 
 block("kit/form-states postForm (the old oracle) against lib/forms/post postForm", {
   oracle: (url, values) => oracleFormStates(url, values),
-  adapter: async () => (await import("../../src/functions/forms/post.ts")).postForm,
+  adapter: async () => (await import("../../src/functions/forms/post.function.ts")).postForm,
   args: (values) => ["/api/forms/contact", values],
   url: () => "/api/forms/contact",
 });
 
 block("lib/forms/submit submitForm (dpa, beta) against the old submitForm", {
   oracle: (kind, values) => oracleSubmitForm(kind, values),
-  adapter: async () => (await import("../../src/functions/forms/submit.ts")).submitForm,
+  adapter: async () => (await import("../../src/functions/forms/submit.function.ts")).submitForm,
   args: (values) => ["dpa", values],
   url: () => "/api/forms/dpa",
 });
 block("lib/forms/submit submitForm for the beta endpoint", {
   oracle: (kind, values) => oracleSubmitForm(kind, values),
-  adapter: async () => (await import("../../src/functions/forms/submit.ts")).submitForm,
+  adapter: async () => (await import("../../src/functions/forms/submit.function.ts")).submitForm,
   args: (values) => ["beta", values],
   url: () => "/api/forms/beta",
 });
@@ -470,20 +470,22 @@ block("founding/submit submitApplication against the old submitApplication", {
 
 block("inline post of the enterprise form against submitLeadForm", {
   oracle: (url, values) => oracleInlinePost(url, values),
-  adapter: async () => (await import("../../src/functions/forms/submit.ts")).submitLeadForm,
+  adapter: async () =>
+    (await import("../../src/functions/forms/submit.function.ts")).submitLeadForm,
   args: (values) => ["/api/forms/enterprise", values],
   url: () => "/api/forms/enterprise",
 });
 block("inline post of the Oversight briefing form against submitLeadForm", {
   oracle: (url, values) => oracleInlinePost(url, values),
-  adapter: async () => (await import("../../src/functions/forms/submit.ts")).submitLeadForm,
+  adapter: async () =>
+    (await import("../../src/functions/forms/submit.function.ts")).submitLeadForm,
   args: (values) => ["/api/forms/oversight", values],
   url: () => "/api/forms/oversight",
 });
 
 describe("postForm, the table of answers", () => {
   it("reads each answer into one kind", async () => {
-    const { postForm } = await import("../../src/functions/forms/post.ts");
+    const { postForm } = await import("../../src/functions/forms/post.function.ts");
     const kinds = {};
     for (const r of ROWS) {
       const out = await run(postForm, ["/api/forms/newsletter", VALUES], r, "/", false);

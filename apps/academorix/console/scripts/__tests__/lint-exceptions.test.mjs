@@ -22,7 +22,7 @@ test("the studio's command callbacks read the latest options when picked", () =>
 });
 
 test("the actions registry rebuilds on what the palette shows, and reads defs when run", () => {
-  const src = read("components/platform/actions/registry.tsx");
+  const src = read("components/platform/actions/registry.action.tsx");
   assert.ok(src.includes("react/refs -- the callback reads the newest defs when a command runs"));
   assert.ok(src.includes("-- `signature` stands for `page`"));
   assert.ok(src.includes("-- `signature` is the trigger: a changed list declares again"));

@@ -2,7 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 import type { SiteSettingsDoc } from "@/src/constants/marketing/content";
 
 export interface SiteCopy {

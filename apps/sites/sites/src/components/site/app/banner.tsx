@@ -1,5 +1,5 @@
-import { playUrl } from "@/src/functions/app-links";
-import { fill } from "@/src/functions/words";
+import { playUrl } from "@/src/functions/app-links.function";
+import { fill } from "@/src/functions/words.function";
 
 import type { SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";

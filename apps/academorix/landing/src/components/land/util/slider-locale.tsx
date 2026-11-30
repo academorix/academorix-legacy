@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { I18nProvider } from "react-aria-components";
 
-import { intlTag } from "@/src/functions/i18n/locale";
+import { intlTag } from "@/src/functions/i18n/locale.function";
 
 import { useSiteCopy } from "./site-copy";
 

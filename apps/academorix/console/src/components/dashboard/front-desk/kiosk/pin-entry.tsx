@@ -7,7 +7,7 @@ import {
   verifyPin,
   type LockStorage,
   type PinRecord,
-} from "@/functions/kiosk-lock";
+} from "@/functions/kiosk-lock.function";
 
 import { PinPad } from "./pin-pad";
 

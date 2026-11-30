@@ -98,9 +98,9 @@ test("the repository's own baseline matches the tree", () => {
   const dirs = [
     "apps/academorix/console/src",
     "apps/academorix/ops/src",
-    "apps/academorix/landing/app",
+    "apps/academorix/landing/src/app",
     "apps/academorix/landing/src/components",
-    "apps/sites/sites/app",
+    "apps/sites/sites/src/app",
     "apps/sites/sites/src/components",
   ].map((d) => join(repo, d));
   const r = spawnSync(process.execPath, [script, ...dirs], { encoding: "utf8" });

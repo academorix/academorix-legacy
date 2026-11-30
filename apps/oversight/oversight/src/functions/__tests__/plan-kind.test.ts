@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { academyIsTold, kindAsks, kindNotes, noticeToSend } from "../plan-kind.ts";
+import { academyIsTold, kindAsks, kindNotes, noticeToSend } from "../plan-kind.function.ts";
 
 const rule = (notice: "announced" | "unannounced" | "either", days: number | null, open = false) =>
   ({ notice, noticeWorkingDays: days, fromOpenFindings: open }) as const;

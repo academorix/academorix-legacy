@@ -1,10 +1,10 @@
 import { birthYears, type SiteFormView } from "@academorix/domain";
 import { redirect } from "next/navigation";
 
-import { isolateLatin } from "@/src/functions/locales";
-import { wordsFor, type FormsStrings } from "@/src/functions/words";
-import { localizeHref } from "@/src/functions/site-url";
-import { daysLine } from "@/src/functions/v2-view";
+import { isolateLatin } from "@/src/functions/locales.function";
+import { wordsFor, type FormsStrings } from "@/src/functions/words.function";
+import { localizeHref } from "@/src/functions/site-url.function";
+import { daysLine } from "@/src/functions/v2-view.function";
 
 import { bookingLocales, groupPicks, REGISTER_BASE } from "../booking/model";
 import { renderRegister } from "../booking/register";
@@ -28,7 +28,7 @@ import {
 } from "./frame";
 import { formStep } from "./model";
 import { RegisterForm, type RegisterGroup } from "./register-form";
-import { siteMoney } from "@/src/functions/intl";
+import { siteMoney } from "@/src/functions/intl.function";
 import { AppBand } from "../app/band";
 import { FormsFrame } from "./forms-frame";
 

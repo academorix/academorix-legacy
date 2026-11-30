@@ -6,7 +6,7 @@ import { LifecycleChip, type Lifecycle } from "@/components/kit-console/status-c
 import { OverlaySheet, type OverlayWidth } from "@/components/overlay/overlay";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import type { SettingsSheetName } from "@/functions/settings-window";
+import type { SettingsSheetName } from "@/functions/settings-window.function";
 
 /*
  * The parts every section of the Settings window shares: the centred settings column, the sheet

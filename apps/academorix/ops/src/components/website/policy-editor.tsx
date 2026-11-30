@@ -21,7 +21,7 @@ import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
 import { PillGroup } from "@/components/website/controls";
 import { BetaTag, LanguageName, useLanguageName } from "@/components/website/words-languages";
 import { useI18n } from "@/components/i18n/i18n";
-import { issuesOf, SECTIONS_MAX } from "@/functions/policies-data";
+import { issuesOf, SECTIONS_MAX } from "@/functions/policies-data.function";
 import {
   blankSection,
   canAddSection,
@@ -34,9 +34,14 @@ import {
   type PolicyFormSection,
   type PolicyIssue,
   type PolicyVersion,
-} from "@/functions/policies-view";
-import { dirOfLocale, isBetaByDefault, languageInfo } from "@/functions/words-languages";
-import { isCoreLocale, SOURCE_LOCALE, WORD_LOCALES, type WordLocale } from "@/functions/words-text";
+} from "@/functions/policies-view.function";
+import { dirOfLocale, isBetaByDefault, languageInfo } from "@/functions/words-languages.function";
+import {
+  isCoreLocale,
+  SOURCE_LOCALE,
+  WORD_LOCALES,
+  type WordLocale,
+} from "@/functions/words-text.function";
 import { PolicyTextField } from "@/components/website/policy-text-field";
 import { ActionError } from "@/components/ui";
 

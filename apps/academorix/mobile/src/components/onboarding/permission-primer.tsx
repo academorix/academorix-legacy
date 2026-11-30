@@ -1,6 +1,6 @@
 import * as Calendar from "expo-calendar";
 import { Camera, type PermissionResponse } from "expo-camera";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import * as Linking from "expo-linking";
 import { BottomSheet, Button } from "heroui-native";
 import { Check } from "lucide-react-native";
@@ -11,16 +11,16 @@ import { Illustration, type SpotName } from "@/src/components/brand/illustration
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { Icon } from "@/src/components/ui/icon";
 import { Title } from "@/src/components/ui/typography";
-import { useSheetAnnouncement } from "@/src/functions/announce";
+import { useSheetAnnouncement } from "@/src/functions/announce.function";
 import {
   biometricName,
   readBiometricPrefs,
   setBiometricPref,
 } from "@/src/components/biometrics/biometrics";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { biometricGate } from "@/src/functions/identity";
-import type { AcademorixMessageKey, T } from "@/src/types/message";
-import { verticalScrollProps } from "@/src/functions/scroll";
+import { biometricGate } from "@/src/functions/identity.function";
+import type { AcademorixMessageKey, T } from "@/src/types/message.type";
+import { verticalScrollProps } from "@/src/functions/scroll.function";
 
 /*
  * The permission primer for camera, calendar and biometric unlock (spec 057 V.34), after the push
@@ -45,7 +45,7 @@ const ADAPTER: Record<
     get: () => Camera.getCameraPermissionsAsync().then(fromOs),
     request: () => Camera.requestCameraPermissionsAsync().then(fromOs),
   },
-  // Write-only (iOS 17+): the app adds events, never reads the calendar (src/functions/calendar.ts).
+  // Write-only (iOS 17+): the app adds events, never reads the calendar (src/functions/calendar.function.ts).
   calendar: {
     get: () => Calendar.getCalendarPermissions(true).then(fromOs),
     request: () => Calendar.requestCalendarPermissions(true).then(fromOs),

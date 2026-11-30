@@ -25,12 +25,12 @@ const PUBLISHED = {
     // The delete-account page; its translations are keyed by the English sentence.
     {
       days: 30,
-      file: "apps/academorix/landing/src/constants/marketing/content/ar/legal.ts",
+      file: "apps/academorix/landing/src/constants/marketing/content/ar/legal.constant.ts",
       sentence: "We erase your account data 30 days later.",
     },
     {
       days: 30,
-      file: "apps/academorix/landing/src/constants/marketing/content/ru/legal.ts",
+      file: "apps/academorix/landing/src/constants/marketing/content/ru/legal.constant.ts",
       sentence: "We erase your account data 30 days later.",
     },
   ],
@@ -41,12 +41,12 @@ const PUBLISHED = {
   "retention.ai.workingCopyDays": [
     {
       days: 90,
-      file: "apps/academorix/landing/src/constants/marketing/content/docs/land/ai.ts",
+      file: "apps/academorix/landing/src/constants/marketing/content/docs/land/ai.constant.ts",
       sentence: "Drafts are kept for 90 days, then deleted",
     },
     {
       days: 90,
-      file: "apps/academorix/landing/src/constants/marketing/content/docs/land/ai.ts",
+      file: "apps/academorix/landing/src/constants/marketing/content/docs/land/ai.constant.ts",
       sentence: "Saved conversations are kept for 90 days",
     },
     {

@@ -5,8 +5,8 @@ import { coachSport } from "@/src/components/private-sessions/coach-face";
 import { PrivateBookingRow } from "@/src/components/private-sessions/booking-row";
 import { Section } from "@/src/components/ui/section";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useModuleOn } from "@/src/functions/modules";
-import { upcomingPrivate } from "@/src/functions/private-sessions";
+import { useModuleOn } from "@/src/functions/modules.function";
+import { upcomingPrivate } from "@/src/functions/private-sessions.function";
 
 /** Coach Today: his next booked private sessions. Nothing when the module is off or none are booked. */
 export function CoachPrivateSessions({ now }: { now: Date }) {

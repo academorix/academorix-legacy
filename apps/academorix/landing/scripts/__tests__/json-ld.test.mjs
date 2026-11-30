@@ -17,12 +17,12 @@ import {
   webPageKind,
   webPageLd,
   websiteLd,
-} from "../../src/functions/marketing/ld.ts";
+} from "../../src/functions/marketing/ld.function.ts";
 import "../../../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 // site.ts reads the company facts from `@academorix/domain` (source, through ts-resolve).
 const { LEGAL_ENTITY, REGISTERED_IN, legalEntityOf } =
-  await import("../../src/functions/marketing/site.ts");
+  await import("../../src/functions/marketing/site.function.ts");
 const { FORBIDDEN } = await import("../company-name-rule.mjs");
 
 /** The former seat, spelled out here only as a planted value the site must drop. */
@@ -126,7 +126,7 @@ test("website and software application point at the organization by @id", () => 
 
 test("the site's organization node uses the price-book countries and configured profiles only", () => {
   const seo = readFileSync(
-    new URL("../../src/functions/marketing/seo.ts", import.meta.url),
+    new URL("../../src/functions/marketing/seo.function.ts", import.meta.url),
     "utf8",
   );
   // areaServed comes from the pricing page's regions (review C1), not the whole price book.
@@ -144,7 +144,7 @@ test("the site's organization node uses the price-book countries and configured 
   assert.match(seo, /legalName: entity\.legalName/);
   assert.match(seo, /legalEntityOf\(\{/);
   const site = readFileSync(
-    new URL("../../src/functions/marketing/site.ts", import.meta.url),
+    new URL("../../src/functions/marketing/site.function.ts", import.meta.url),
     "utf8",
   );
   // The company comes from the one facts source (ACA-2113), never typed here.
@@ -200,14 +200,14 @@ test("the legal NAME comes from the company facts only, a Sanity name is ignored
 
 test("the JSON-LD never reads the name from Sanity (ACA-2173)", () => {
   const seo = readFileSync(
-    new URL("../../src/functions/marketing/seo.ts", import.meta.url),
+    new URL("../../src/functions/marketing/seo.function.ts", import.meta.url),
     "utf8",
   );
   assert.equal(/settings\.legalEntity\?\.legalName/.test(seo), false);
   assert.match(seo, /legalName: entity\.legalName/);
   assert.match(seo, /parent: \{ name: entity\.legalName/);
   const site = readFileSync(
-    new URL("../../src/functions/marketing/site.ts", import.meta.url),
+    new URL("../../src/functions/marketing/site.function.ts", import.meta.url),
     "utf8",
   );
   assert.match(site, /legalName: facts\.legalName/);
@@ -243,8 +243,8 @@ test("the company facts hold no address: no Registered in row and no city (ACA-2
   assert.deepEqual(REGISTERED_IN, []);
   assert.equal("addressLocality" in LEGAL_ENTITY, false);
   for (const file of [
-    "../../src/constants/marketing/content/docs/about.ts",
-    "../../src/constants/marketing/content/docs/land/company.ts",
+    "../../src/constants/marketing/content/docs/about.constant.ts",
+    "../../src/constants/marketing/content/docs/land/company.constant.ts",
   ]) {
     const src = readFileSync(new URL(file, import.meta.url), "utf8");
     // The address rows come only from the facts (`REGISTERED_IN`), never typed.
@@ -270,7 +270,7 @@ const listOf = (source, name) => {
 
 test("sameAs publishes exactly the profiles the owner confirmed: Instagram and TikTok", () => {
   const site = readFileSync(
-    new URL("../../src/functions/marketing/site.ts", import.meta.url),
+    new URL("../../src/functions/marketing/site.function.ts", import.meta.url),
     "utf8",
   );
   assert.deepEqual(listOf(site, "SOCIAL_PROFILES"), [
@@ -308,7 +308,7 @@ test("sameAs publishes exactly the profiles the owner confirmed: Instagram and T
   assert.deepEqual(ld.sameAs, brand);
   assert.deepEqual(ld.parentOrganization.sameAs, parent);
   const seo = readFileSync(
-    new URL("../../src/functions/marketing/seo.ts", import.meta.url),
+    new URL("../../src/functions/marketing/seo.function.ts", import.meta.url),
     "utf8",
   );
   assert.equal(
@@ -361,7 +361,7 @@ test("the brand is the node, the company its legal name and parentOrganization",
   });
   assert.equal("parentOrganization" in organizationLd({ ...ORG, sameAs: [] }), false);
   const seo = readFileSync(
-    new URL("../../src/functions/marketing/seo.ts", import.meta.url),
+    new URL("../../src/functions/marketing/seo.function.ts", import.meta.url),
     "utf8",
   );
   assert.match(seo, /parent: \{ name: entity\.legalName, sameAs: PARENT_COMPANY_PROFILES \}/);
@@ -433,7 +433,7 @@ const REQUIRED = {
   Offer: ["url", "priceCurrency"],
   AggregateOffer: ["lowPrice", "highPrice", "priceCurrency", "offerCount"],
   UnitPriceSpecification: ["priceCurrency", "unitCode"],
-  // Academy sites (apps/sites/sites/src/functions/ld.ts, row 11.4); the same rules as its site-ld.test.mjs.
+  // Academy sites (apps/sites/sites/src/functions/ld.function.ts, row 11.4); the same rules as its site-ld.test.mjs.
   SportsOrganization: ["name", "url"],
   SportsActivityLocation: ["name", "address"],
   LocalBusiness: ["name", "address"],
@@ -593,7 +593,7 @@ test("every document page carries its own typed node, with the one Organization 
  * table validates (SEO-T01): a new node type cannot reach the site before its required properties
  * are listed. A `"@type": o.kind ?? "WebPage"` counts its literal fallback; the typed page kinds
  * are listed too. The academy sites run the same scan in apps/sites/sites/scripts/__tests__/site-ld.test.mjs.
- * No WebSite `SearchAction` until the site has a search endpoint (src/functions/marketing/ld.ts).
+ * No WebSite `SearchAction` until the site has a search endpoint (src/functions/marketing/ld.function.ts).
  */
 test("every JSON-LD @type the marketing site emits has its required properties validated", () => {
   const found = new Map();
@@ -619,7 +619,7 @@ test("every JSON-LD @type the marketing site emits has its required properties v
     "../../src/functions",
     "../../src/constants",
     "../../src/components",
-    "../../app",
+    "../../src/app",
   ])
     walk(r);
   for (const page of ["/about", "/contact", "/pricing"])

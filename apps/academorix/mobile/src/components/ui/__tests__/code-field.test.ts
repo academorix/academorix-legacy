@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { DIGIT_STAGGER_MS, KIT_MS, WAVE_STAGGER_MS } from "@/src/constants/motion-tokens";
+import { DIGIT_STAGGER_MS, KIT_MS, WAVE_STAGGER_MS } from "@/src/constants/motion-tokens.constant";
 
 import {
   announcement,
@@ -178,7 +178,7 @@ describe("code-field.tsx", () => {
 
   it("takes haptics from @/lib/haptics only", () => {
     expect(source).not.toMatch(/from\s+["']expo-haptics["']/);
-    expect(source).toMatch(/from\s+["']@\/src\/functions\/haptics["']/);
+    expect(source).toMatch(/from\s+["']@\/src\/functions\/haptics\.function["']/);
   });
 
   it("types no hex colour and no duration of its own", () => {

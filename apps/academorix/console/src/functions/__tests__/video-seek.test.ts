@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { hasVideoPlayer, registerVideoPlayer, seekVideo } from "../video-seek.ts";
+import { hasVideoPlayer, registerVideoPlayer, seekVideo } from "../video-seek.function.ts";
 
 describe("video seek channel", () => {
   it("offers a jump only while a player is registered", () => {

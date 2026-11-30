@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import { AuthFrame } from "@/components/auth/auth-frame";
-import { appScheme, desktopOs } from "@/functions/app-promo";
+import { appScheme, desktopOs } from "@/functions/app-promo.function";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import {
   authorizePath,
@@ -13,9 +13,9 @@ import {
   authorizeView,
   desktopCallbackUrl,
   parseAuthorizeRequest,
-} from "@/functions/desktop-browser-sign-in";
+} from "@/functions/desktop-browser-sign-in.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { identity } from "@/functions/identity";
+import { identity } from "@/functions/identity.function";
 
 /*
  * `/desktop/authorize?state=…&code_challenge=…&code_challenge_method=S256` (backlog 3D.4): the

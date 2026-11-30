@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { sheetOptions, type SheetRow } from "../sheet-routes-model";
+import { sheetOptions, type SheetRow } from "../sheet-routes-model.function";
 
 const t = (key: string) => `[${key}]`;
 

@@ -12,7 +12,7 @@ import {
   readSignInSlides,
   type SignInContext,
   type SignInScene,
-} from "@/functions/sign-in-slides";
+} from "@/functions/sign-in-slides.function";
 
 /*
  * The Slide Registry (spec 044, Requirement 3): what the brand panel's carousel and the narrow

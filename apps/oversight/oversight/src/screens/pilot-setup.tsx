@@ -43,10 +43,10 @@ import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { ActionLink } from "@/components/pressable/pressable";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import { SuccessState } from "@/components/success-state/success-state";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { settingsHref } from "@/functions/settings-window";
+import { settingsHref } from "@/functions/settings-window.function";
 
 /*
  * Set up Oversight (design canvas, boards CcPilotSetup and CcPilotInvite): the pilot in six

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { forgetRequestKeys, registerRequestKeyReset } from "../request-keys";
+import { forgetRequestKeys, registerRequestKeyReset } from "../request-keys.function";
 
 describe("request key resets", () => {
   it("runs every registered reset, even when one throws", () => {

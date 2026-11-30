@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { arrivals, effectFor, normaliseCode, waveDelay } from "../code-field.ts";
+import { arrivals, effectFor, normaliseCode, waveDelay } from "../code-field.function.ts";
 
 test("folds Arabic-Indic digits to Latin and drops the rest", () => {
   assert.equal(normaliseCode("١٢٣-456٧", 6), "123456");

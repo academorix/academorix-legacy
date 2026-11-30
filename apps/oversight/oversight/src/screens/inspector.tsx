@@ -28,8 +28,8 @@ import { StatusChip } from "@/components/kit-console/status-chip";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { PhoneFrame } from "@/components/phone-frame/phone-frame";
 import { Pressable } from "@/components/pressable/pressable";
-import { dataMode } from "@/functions/backend";
-import { useFmt } from "@/functions/format";
+import { dataMode } from "@/functions/backend.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   useInspectorHost,
@@ -37,8 +37,8 @@ import {
   useOutbox,
   useQuickNotesView,
 } from "@/components/inspector-outbox/inspector-outbox";
-import { useNames } from "@/functions/names";
-import { visitsToPack } from "@/functions/visit-pack";
+import { useNames } from "@/functions/names.function";
+import { visitsToPack } from "@/functions/visit-pack.function";
 
 import { OutboxView } from "./inspector-outbox";
 

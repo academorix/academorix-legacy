@@ -4,7 +4,11 @@ import { resolve } from "node:path";
 import { MutationCache, MutationObserver, QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
-import { dropPassMutations, dropSettledPassSecret, holdsPassSecret } from "../pass-secret-cache";
+import {
+  dropPassMutations,
+  dropSettledPassSecret,
+  holdsPassSecret,
+} from "../pass-secret-cache.function";
 
 // The real answer's shape (`IssuedWalletPass`): the pass record and the secrets beside it.
 const ISSUED = {
@@ -108,7 +112,7 @@ describe("cache time zero when the sheet closes while the request runs (MV3, sec
   });
 
   it("the app's query client installs the guard", () => {
-    const q = readFileSync(resolve(__dirname, "..", "query.ts"), "utf8");
+    const q = readFileSync(resolve(__dirname, "..", "query.function.ts"), "utf8");
     expect(q).toContain("dropSettledPassSecret(mutationCache, data, mutation)");
   });
 });

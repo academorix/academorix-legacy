@@ -9,7 +9,7 @@ import { ScrollView, Text, View } from "react-native";
 import { SuccessTick } from "@/src/components/ui/success-tick";
 import { Title } from "@/src/components/ui/typography";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { verticalScrollProps } from "@/src/functions/scroll";
+import { verticalScrollProps } from "@/src/functions/scroll.function";
 
 export function DocumentSigned({ title, athlete }: { title: string; athlete: string }) {
   const { t } = useI18n();

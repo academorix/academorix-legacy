@@ -2,7 +2,7 @@ import type { OversightSession } from "@academorix/oversight-api";
 import { createPortal } from "react-dom";
 
 import { OrgTile } from "@/components/kit/kit";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

@@ -45,11 +45,11 @@ import { useOffices } from "@/components/map-filters/map-filters";
 import { PlanInspectionSheet } from "@/components/plan-inspection-sheet/plan-inspection-sheet";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { InspectionsTabs } from "@/components/inspections-tabs/inspections-tabs";
-import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/functions/drawer";
-import { useFmt } from "@/functions/format";
+import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/functions/drawer.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
-import { useTextRef } from "@/functions/text-ref";
+import { useNames } from "@/functions/names.function";
+import { useTextRef } from "@/functions/text-ref.function";
 import { Code } from "@/components/public-layout/public-layout";
 
 /*

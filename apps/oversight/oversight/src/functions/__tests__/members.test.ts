@@ -13,7 +13,7 @@ import {
   roleChoices,
   rowActions,
   sameGrant,
-} from "../members.ts";
+} from "../members.function.ts";
 
 const official = (over: Partial<AccessOfficial> = {}): AccessOfficial =>
   ({

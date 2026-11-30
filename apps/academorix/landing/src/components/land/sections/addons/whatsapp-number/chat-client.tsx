@@ -11,7 +11,7 @@
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
-import { copyLocale, type CopyLocale } from "@/src/functions/i18n/locale";
+import { copyLocale, type CopyLocale } from "@/src/functions/i18n/locale.function";
 
 import { useSiteCopyOptional } from "../../../../site/site-copy";
 import { PicturePress } from "../../../kit/example-picture";

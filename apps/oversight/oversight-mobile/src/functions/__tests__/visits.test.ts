@@ -1,7 +1,7 @@
 import type { MapAcademiesView, RouteStop } from "@academorix/oversight-api";
 import { describe, expect, it } from "vitest";
 
-import { daySummary, visitsOfMap, visitsOfRoute } from "../visits";
+import { daySummary, visitsOfMap, visitsOfRoute } from "../visits.function";
 
 const stop = (order: number, id: string, status: string): RouteStop =>
   ({

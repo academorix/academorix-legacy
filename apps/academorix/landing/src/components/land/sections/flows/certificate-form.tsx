@@ -31,7 +31,7 @@ export interface CertificateFormWords {
   countdown?: string;
 }
 
-/** What a visitor typed, made comparable (the same rule as `src/functions/recognition/client.ts`). */
+/** What a visitor typed, made comparable (the same rule as `src/functions/recognition/client.function.ts`). */
 const clean = (raw: string) => raw.trim().toUpperCase().slice(0, 64);
 
 const clock = (total: number) => `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
@@ -106,7 +106,7 @@ export function CertificateForm({
   const inFlight = useRef(false);
   // The address of a certificate check is private (a token in the path): it is reached by a FULL PAGE
   // LOAD, never a router push, so a destination that is already loaded (analytics, an ad pixel) is
-  // gone before the private address is shown (`src/functions/analytics-private-guard.ts`, F31). The page is
+  // gone before the private address is shown (`src/functions/analytics-private-guard.function.ts`, F31). The page is
   // leaving until the load starts; a restore from the back-forward cache brings the form back.
   const [leaving, setLeaving] = useState(false);
   const limited = wait !== undefined;

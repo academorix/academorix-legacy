@@ -14,7 +14,7 @@ import { matchRoutes } from "react-router";
 
 import { DEEP_LINKS } from "@academorix/domain";
 import { NAV_ITEMS } from "../../src/components/dashboard/nav.ts";
-import { canonicalPath, LEGACY_ROUTE_PATHS } from "../../src/functions/legacy-routes.ts";
+import { canonicalPath, LEGACY_ROUTE_PATHS } from "../../src/functions/legacy-routes.function.ts";
 
 /** legacy URL → canonical URL. Every legacy prefix is here, bare and with a sub-path / query. */
 const EXPECTED = [

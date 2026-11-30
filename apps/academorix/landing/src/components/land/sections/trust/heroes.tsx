@@ -6,11 +6,11 @@
  * (`residencyHero`, board LandDataResidency). Light, no slanted lime panel. Server components.
  */
 import { Check, CircleCheck } from "@gravity-ui/icons";
-import { dataRegion, defaultDataRegion } from "@/src/functions/marketing/residency";
+import { dataRegion, defaultDataRegion } from "@/src/functions/marketing/residency.function";
 import { cn } from "@heroui/styles";
 import type { CSSProperties } from "react";
 
-import { LOCALE_META } from "@/src/functions/i18n/locale";
+import { LOCALE_META } from "@/src/functions/i18n/locale.function";
 
 import type {
   Cta as CtaRef,

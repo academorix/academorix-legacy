@@ -11,9 +11,9 @@ import { CASE_STATUS } from "@/src/components/commerce/labels";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { PressableScale } from "@/src/components/ui/press";
-import { shortDate } from "@/src/functions/format";
+import { shortDate } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { CASE_CATEGORY_KEY } from "@/src/functions/link-case-labels";
+import { CASE_CATEGORY_KEY } from "@/src/functions/link-case-labels.function";
 
 export function CaseRow({ item: c }: { item: CaseView }) {
   const { t } = useI18n();

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 import { MessageScreen } from "@/src/components/ui/message-screen";
-import { reportError } from "@/src/functions/error-reporting";
+import { reportError } from "@/src/functions/error-reporting.function";
 import { useT } from "@/src/components/i18n/i18n";
 
 /**

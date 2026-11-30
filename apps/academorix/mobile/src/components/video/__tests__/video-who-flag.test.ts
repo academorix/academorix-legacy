@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const source = readFileSync(
-  join(__dirname, "..", "..", "..", "..", "app", "match", "[fixtureId]", "video-who.tsx"),
+  join(__dirname, "..", "..", "..", "src", "app", "match", "[fixtureId]", "video-who.tsx"),
   "utf8",
 );
 

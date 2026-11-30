@@ -8,7 +8,7 @@ import {
   placeOfPosition,
   readPlaceOnce,
   readPlaceWithin,
-} from "../device-place.ts";
+} from "../device-place.function.ts";
 
 const at = (latitude: number, longitude: number, accuracy: number) => ({
   coords: { latitude, longitude, accuracy },

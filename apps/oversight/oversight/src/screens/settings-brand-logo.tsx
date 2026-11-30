@@ -12,9 +12,9 @@ import { FileUpload } from "@/components/file-upload/file-upload";
 import { OrgTile } from "@/components/kit/kit";
 import { Block, Ltr } from "@/components/settings/parts";
 import { useFilePreview } from "@/components/signed-link/signed-link";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import type { Mode } from "@/functions/theme";
+import type { Mode } from "@/functions/theme.function";
 
 /*
  * Settings, brand: the logo files (design canvas, boards CcBrandSetupP1 and P2). Each version (on light

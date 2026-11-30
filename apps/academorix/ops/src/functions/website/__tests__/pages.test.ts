@@ -9,7 +9,7 @@ import {
   pagesQuery,
   parsePageParam,
   rangeOf,
-} from "../pages.ts";
+} from "../pages.function.ts";
 
 test("the list query sends only what is set; the all tab sends no status", () => {
   assert.deepEqual(pagesQuery(EMPTY_PAGE_FILTERS), { limit: 25 });

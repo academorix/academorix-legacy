@@ -5,9 +5,9 @@ import { Text, View } from "react-native";
 
 import { Icon } from "@/src/components/ui/icon";
 import { stepStatus } from "@/src/components/ui/timeline-status";
-import { time } from "@/src/functions/format";
+import { time } from "@/src/functions/format.function";
 import { useT } from "@/src/components/i18n/i18n";
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 import { SESSION_STAGE_KEYS } from "./domain-labels";
 

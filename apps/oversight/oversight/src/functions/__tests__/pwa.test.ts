@@ -9,7 +9,7 @@ import {
   registerWorker,
   themeColourOf,
   workerUrl,
-} from "../pwa.ts";
+} from "../pwa.function.ts";
 
 // The worker's own rules, loaded from the file the browser gets (`public/sw.js`), in a sandbox with no
 // `self`: only its pure functions are exported.

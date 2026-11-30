@@ -13,9 +13,9 @@ import { Icon } from "@/src/components/ui/icon";
 import { Notice } from "@/src/components/ui/notice";
 import { Rise } from "@/src/components/ui/rise";
 import { Section } from "@/src/components/ui/section";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useModuleOn } from "@/src/functions/modules";
+import { useModuleOn } from "@/src/functions/modules.function";
 
 import { openGoalForm } from "./goal-form";
 import { goalsSectionView } from "./goals-section-model";

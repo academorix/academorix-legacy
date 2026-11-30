@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createStoryGate, SESSION_BREAK_MS } from "../story-gate";
+import { createStoryGate, SESSION_BREAK_MS } from "../story-gate.function";
 
 describe("story gate", () => {
   it("allows one auto story per foreground session", () => {

@@ -1,8 +1,11 @@
 import { useCommunityHome } from "@academorix/api/react";
 import { useEffect } from "react";
 
-import { preloadCommunitySounds, setCommunitySoundContext } from "@/src/functions/community-sound";
-import { useModuleOn } from "@/src/functions/modules";
+import {
+  preloadCommunitySounds,
+  setCommunitySoundContext,
+} from "@/src/functions/community-sound.function";
+import { useModuleOn } from "@/src/functions/modules.function";
 import { useSession } from "@/src/components/session/session";
 
 /**

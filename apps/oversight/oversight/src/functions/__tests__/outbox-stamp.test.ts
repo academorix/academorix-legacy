@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-// The demo's simulated proofs: a production build has none (`src/functions/demo/device-proofs.ts`).
-import "../demo/device-proofs.ts";
+// The demo's simulated proofs: a production build has none (`src/functions/demo/device-proofs.function.ts`).
+import "../demo/device-proofs.function.ts";
 
 import type { VisitChecklist } from "@academorix/oversight-api";
 import { demoAssertionOf } from "@academorix/oversight-api/demo-proofs";
@@ -16,19 +16,25 @@ import {
   type OutboxDraft,
   type OutboxItem,
   type OutboxPayload,
-} from "../outbox.ts";
+} from "../outbox.function.ts";
 import {
   closeDraft,
   evidenceDraft,
   stampKeyOf,
   startDraft,
   type StampInput,
-} from "../outbox-draft.ts";
-import { classifySendError } from "../outbox-errors.ts";
-import { createSender, LATE_STAMP_MS, stampIdOf, writeFor, type SendApi } from "../outbox-send.ts";
-import { createMemoryStore } from "../outbox-store.ts";
-import { reasonWordOf } from "../outbox-words.ts";
-import { signChallenge } from "../passkey.ts";
+} from "../outbox-draft.function.ts";
+import { classifySendError } from "../outbox-errors.function.ts";
+import {
+  createSender,
+  LATE_STAMP_MS,
+  stampIdOf,
+  writeFor,
+  type SendApi,
+} from "../outbox-send.function.ts";
+import { createMemoryStore } from "../outbox-store.function.ts";
+import { reasonWordOf } from "../outbox-words.function.ts";
+import { signChallenge } from "../passkey.function.ts";
 
 /*
  * The proof of presence in the outbox (wave 4): a stamp is an item of its own in the visit's lane, written with the

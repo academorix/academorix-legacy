@@ -10,7 +10,7 @@ import {
   reasonProblemOf,
   undoChange,
   type PendingChange,
-} from "../plan-pack.ts";
+} from "../plan-pack.function.ts";
 
 const rules = { min: 10, max: 500, holdsAPerson: (t: string) => /@|\bMr\b/.test(t) };
 const title = { en: "Module" };

@@ -2,7 +2,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { dropSameAsSource, pruneCatalog, reachableForeign } from "../../build/catalog-prune.ts";
+import {
+  dropSameAsSource,
+  pruneCatalog,
+  reachableForeign,
+} from "../../src/build/catalog-prune.plugin.ts";
 
 const catalog = {
   "console.a": "A",

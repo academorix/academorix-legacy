@@ -1,4 +1,4 @@
-# api-e2e — the generated API sweeps + scenarios (apps/e2e/api) against a real `encore run`.
+# api-e2e — the generated API sweeps + scenarios (apps/e2e/src/__tests__/api) against a real `encore run`.
 #
 #   manual run only (workflow_dispatch) → optionally restrict to some services / GETs only.
 #   Not a pull-request gate (see `on:` below): it isn't part of #875's or any PR's checks.
@@ -67,16 +67,16 @@ jobs:
       - name: Findings in the job summary
         if: always()
         run: |
-          if [ -f apps/e2e/api/report/FINDINGS.md ]; then
-            head -c 60000 apps/e2e/api/report/FINDINGS.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -f apps/e2e/src/__tests__/api/report/FINDINGS.md ]; then
+            head -c 60000 apps/e2e/src/__tests__/api/report/FINDINGS.md >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: api-e2e-report
           path: |
-            apps/e2e/api/report/FINDINGS.md
-            apps/e2e/api/report/findings.json
+            apps/e2e/src/__tests__/api/report/FINDINGS.md
+            apps/e2e/src/__tests__/api/report/findings.json
             apps/e2e/test-results/results.json
           if-no-files-found: warn
           retention-days: 14

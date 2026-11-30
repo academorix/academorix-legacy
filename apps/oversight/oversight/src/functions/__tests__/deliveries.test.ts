@@ -11,7 +11,7 @@ import {
   isBounced,
   needsAttention,
   reasonKey,
-} from "../deliveries.ts";
+} from "../deliveries.function.ts";
 
 const d = (state: Delivery["state"]) => ({ state }) as Delivery;
 

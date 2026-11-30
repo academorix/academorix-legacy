@@ -9,7 +9,7 @@ import {
   savedMeanwhile,
   statusCounts,
   statusesCsv,
-} from "../status-chips.ts";
+} from "../status-chips.function.ts";
 
 const chip = (over: Partial<WebsiteStatusChip>): WebsiteStatusChip => ({
   key: "/product/schedule",

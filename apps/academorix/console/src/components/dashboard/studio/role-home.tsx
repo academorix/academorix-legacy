@@ -31,7 +31,7 @@ import { Notice } from "@/components/platform/notice";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { usePanelSlot } from "@/components/platform/shell";
 import { AttentionChip, LifecycleChip } from "@/components/platform/status";
-import { useBootWaited } from "@/boot/boot-wait";
+import { useBootWaited } from "@/functions/boot/boot-wait.function";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { useI18n } from "@/components/i18n/i18n";
 

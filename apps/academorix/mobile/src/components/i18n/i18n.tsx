@@ -31,10 +31,10 @@ import {
   View,
 } from "react-native";
 
-import { MOBILE_CATALOGS } from "../../functions/catalogs";
-import { applyScriptTypography, type Script } from "../../functions/typography";
+import { MOBILE_CATALOGS } from "../../functions/catalogs.function";
+import { applyScriptTypography, type Script } from "../../functions/typography.function";
 
-import { bindFormatLocale } from "@/src/functions/format";
+import { bindFormatLocale } from "@/src/functions/format.function";
 
 /*
  * Mobile i18n. The language and digits choice live in SecureStore (read synchronously, like

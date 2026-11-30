@@ -2,7 +2,7 @@
  * The owner demo's fake data (ACA-2386): an invented academy, invented families and invented
  * figures, so the scripted sidekick has a console to read. Nothing here is a real academy or person.
  * Money is integer minor units (AED, two decimals) and is printed only through `formatPrice` /
- * `formatAmount` (src/constants/marketing/prices/money.ts). Names carry an Arabic spelling for `/ar`.
+ * `formatAmount` (src/constants/marketing/prices/money.constant.ts). Names carry an Arabic spelling for `/ar`.
  */
 
 /** Every amount in this demo is in this currency. */

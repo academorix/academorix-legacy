@@ -8,7 +8,7 @@
  * the console (`aiHeart`), then what comes out
  * (`aiOutputs`), for coaches and for the office (`aiChecks`), credits (`aiAllowance`), consent and
  * data use (`aiConsent`), questions (`aiQuestions`), the previous / next cards (`aiNext`) and the
- * generic closing `cta`. Notes: `./JOURNEY-NOTES.md`.
+ * generic closing `cta`. Notes: `./journey-notes.md`.
  */
 import type { ComponentType } from "react";
 

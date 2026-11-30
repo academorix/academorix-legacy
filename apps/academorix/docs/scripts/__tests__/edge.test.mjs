@@ -5,7 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import * as edge from "../../src/functions/edge.mjs";
+import * as edge from "../../src/functions/edge.function.mjs";
 import { edgeBehaviourProblems, ENTRY, workerEntryProblems } from "../check-worker-entry.mjs";
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");

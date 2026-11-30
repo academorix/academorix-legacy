@@ -30,16 +30,20 @@
  *
  * The CSS is src/styles/land/live-frame.css. Behaviour is pinned by scripts/__tests__/live-frame.test.mjs.
  */
-import type { CopyLocale } from "@/src/functions/i18n/locale";
-import { fill } from "@/src/constants/marketing/copy";
-import { dropIndex, isAddLabel, nextCardPos } from "@/src/functions/marketing/live-frame-board";
+import type { CopyLocale } from "@/src/functions/i18n/locale.function";
+import { fill } from "@/src/constants/marketing/copy.constant";
+import {
+  dropIndex,
+  isAddLabel,
+  nextCardPos,
+} from "@/src/functions/marketing/live-frame-board.function";
 import {
   frameScreens,
   LIVE_FRAME_FLOWS,
   swapRootClass,
-} from "@/src/functions/marketing/live-frame-flows";
-import { LIVE_FRAME_REELS } from "@/src/functions/marketing/live-frame-reels";
-import { frameWords, type FrameWords } from "@/src/functions/marketing/live-frame-words";
+} from "@/src/functions/marketing/live-frame-flows.function";
+import { LIVE_FRAME_REELS } from "@/src/functions/marketing/live-frame-reels.function";
+import { frameWords, type FrameWords } from "@/src/functions/marketing/live-frame-words.function";
 import type { LiveShotData } from "@/src/constants/marketing/live-shots";
 
 import { inEnterBand } from "./enter-band";

@@ -9,7 +9,7 @@ import {
   ACADEMY_PLANS,
   AI_TOKEN_CREDITS_PER_MONTH,
   isAcademyPlanId,
-} from "@/src/functions/marketing/plan-facts";
+} from "@/src/functions/marketing/plan-facts.function";
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
@@ -21,7 +21,7 @@ import type {
   PricingPlansSection,
   PricingRegion,
 } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { Status } from "../../kit/base";
 import { Cta } from "../../kit/cta";

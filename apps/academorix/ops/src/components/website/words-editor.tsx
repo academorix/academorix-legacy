@@ -10,10 +10,10 @@ import { Button, Chip, Dropdown, FieldError, Label, TextArea, TextField } from "
 import { useId } from "react";
 
 import { useI18n } from "@/components/i18n/i18n";
-import { listJoin } from "@/functions/list-join";
-import { blockingOf, checksOf, missingOf, neededIn } from "@/functions/words-check";
-import { dirOfLocale, languageInfo, nativeName } from "@/functions/words-languages";
-import { cutOff, lengthOf, pluralFormOf, type WordLocale } from "@/functions/words-text";
+import { listJoin } from "@/functions/list-join.function";
+import { blockingOf, checksOf, missingOf, neededIn } from "@/functions/words-check.function";
+import { dirOfLocale, languageInfo, nativeName } from "@/functions/words-languages.function";
+import { cutOff, lengthOf, pluralFormOf, type WordLocale } from "@/functions/words-text.function";
 import {
   columnsOf,
   isChanged,
@@ -21,7 +21,7 @@ import {
   type PerLocale,
   type WordLanguage,
   type WordRow,
-} from "@/functions/words-view";
+} from "@/functions/words-view.function";
 
 import { ArrowMark } from "./arrow-link";
 import { Card } from "./card";

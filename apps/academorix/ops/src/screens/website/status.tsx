@@ -22,9 +22,9 @@ import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
 import { KpiTile, KpiTiles } from "@/components/kpi-tiles/kpi-tiles";
 import { ToneChip } from "@/components/tone-chip/tone-chip";
 import { useI18n } from "@/components/i18n/i18n";
-import { dubaiDayTime, SITE_STATUS } from "@/functions/website/format";
-import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
-import { useOperatorNames } from "@/functions/website/operator-names";
+import { dubaiDayTime, SITE_STATUS } from "@/functions/website/format.function";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n.function";
+import { useOperatorNames } from "@/functions/website/operator-names.function";
 import {
   changingCount,
   filterStatuses,
@@ -34,8 +34,8 @@ import {
   statusesCsv,
   type KindFilter,
   type StatusFilter,
-} from "@/functions/website/status-chips";
-import { statusStrings } from "@/constants/website/status-strings";
+} from "@/functions/website/status-chips.function";
+import { statusStrings } from "@/constants/website/status-strings.constant";
 import { Choice, PageHeader, SearchBox, StatusNote, Trail } from "@/components/ui";
 
 import { ActionDialog, FrameEmpty, QueryGate, ReadOnlyNote, SiteStatusChip, toastDone } from "./ui";

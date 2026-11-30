@@ -2,10 +2,10 @@ import Link from "fumadocs-core/link";
 import type { Item } from "fumadocs-core/page-tree";
 
 import { Pictogram } from "@/src/components/pictogram/pictogram";
-import { COPY } from "@/src/constants/copy";
-import { isLang, langPath, type Lang } from "@/src/functions/i18n";
-import { PAGE_ICONS, SECTION_ICONS } from "@/src/functions/nav-icons";
-import { source } from "@/src/functions/source";
+import { COPY } from "@/src/constants/copy.constant";
+import { isLang, langPath, type Lang } from "@/src/functions/i18n.function";
+import { PAGE_ICONS, SECTION_ICONS } from "@/src/functions/nav-icons.function";
+import { source } from "@/src/functions/source.function";
 
 /** A card on the surface (surface ladder): one edge, no shadow, a tint on hover. */
 function Tile({

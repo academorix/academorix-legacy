@@ -64,34 +64,34 @@ import {
   type DraftSet,
   type PickedPhoto,
   type StampLink,
-} from "../../functions/outbox-draft.ts";
-import { createLeader, createTabSignal } from "../../functions/outbox-leader.ts";
+} from "../../functions/outbox-draft.function.ts";
+import { createLeader, createTabSignal } from "../../functions/outbox-leader.function.ts";
 import {
   createOutboxEngine,
   type EngineSnapshot,
   type OutboxEngine,
-} from "../../functions/outbox-engine.ts";
-import { createSender, uploadKeyOf } from "../../functions/outbox-send.ts";
+} from "../../functions/outbox-engine.function.ts";
+import { createSender, uploadKeyOf } from "../../functions/outbox-send.function.ts";
 import {
   closableStore,
   createMemoryStore,
   META,
   type OutboxStore,
-} from "../../functions/outbox-store.ts";
+} from "../../functions/outbox-store.function.ts";
 import {
   openInspectorVault,
   vaultStore,
   type InspectorVault,
   type SeqLocks,
-} from "../../functions/outbox-vault.ts";
+} from "../../functions/outbox-vault.function.ts";
 import {
   countsOf,
   WORDS_REFUSED,
   type AppEventKind,
   type IncidentFields,
   type OutboxItem,
-} from "../../functions/outbox.ts";
-import { storableValue } from "../../functions/checklist-draft.ts";
+} from "../../functions/outbox.function.ts";
+import { storableValue } from "../../functions/checklist-draft.function.ts";
 import {
   readKeptHome,
   readKeptVisitPack,
@@ -99,12 +99,21 @@ import {
   targetsFromHome,
   type KeptHome,
   type KeptVisitPack,
-} from "../../functions/inspector-sync.ts";
-import type { LedgerEntry, VisitLedger } from "../../functions/answer-ledger.ts";
-import { ledgerFor } from "../../functions/visit-ledger.ts";
-import { isNetworkLike } from "../../functions/error-view.ts";
-import { overlayHome, overlayVisit, type VisitOverlay } from "../../functions/visit-overlay.ts";
-import { makePack, packAge, SYNC_EVERY_MS, type PackRecord } from "../../functions/visit-pack.ts";
+} from "../../functions/inspector-sync.function.ts";
+import type { LedgerEntry, VisitLedger } from "../../functions/answer-ledger.function.ts";
+import { ledgerFor } from "../../functions/visit-ledger.function.ts";
+import { isNetworkLike } from "../../functions/error-view.function.ts";
+import {
+  overlayHome,
+  overlayVisit,
+  type VisitOverlay,
+} from "../../functions/visit-overlay.function.ts";
+import {
+  makePack,
+  packAge,
+  SYNC_EVERY_MS,
+  type PackRecord,
+} from "../../functions/visit-pack.function.ts";
 
 /*
  * The inspector's outbox in the app: one engine per signed-in official who makes visits, kept for as long as the

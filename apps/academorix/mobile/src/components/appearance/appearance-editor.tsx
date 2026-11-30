@@ -1,5 +1,5 @@
 import { TEXT_SIZES, toHex, toOklch } from "@academorix/theming";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { ViewSegment } from "@/src/components/ui/view-segment";
 import { RadioButtonGroup } from "heroui-native-pro";
 import { Check } from "lucide-react-native";
@@ -8,7 +8,7 @@ import { Image, Text, View, type ImageSourcePropType } from "react-native";
 import { Eyebrow } from "@/src/components/ui/typography";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useAppTheme } from "@/src/components/theme-runtime/theme-runtime";
-import { THEME_DEFS } from "@/src/functions/theme-store";
+import { THEME_DEFS } from "@/src/functions/theme-store.function";
 
 /*
  * Settings → Appearance (spec 043, requirement 8): mode, colour preset and text size. Colours

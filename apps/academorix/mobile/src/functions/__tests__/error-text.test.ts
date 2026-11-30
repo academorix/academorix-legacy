@@ -2,9 +2,9 @@ import { ApiError } from "@academorix/api";
 import { HttpApiError } from "@academorix/api/http";
 import { describe, expect, it } from "vitest";
 
-import type { T } from "@/src/types/message";
+import type { T } from "@/src/types/message.type";
 
-import { errorText } from "../error-text";
+import { errorText } from "../error-text.function";
 
 /* Backlog K1: a toast shows the catalogue's text for a known stable code, else the server's words. */
 const catalogue: Record<string, string> = {

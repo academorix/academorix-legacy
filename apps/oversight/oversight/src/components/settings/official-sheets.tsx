@@ -28,7 +28,7 @@ import { ReachPicker } from "@/components/reach-picker/reach-picker";
 import { SwitchRow } from "@/components/settings/switch-row";
 import { Ltr, SubSheet, useRoleName, useSettingsStack } from "@/components/settings/parts";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   changesOf,
@@ -37,9 +37,9 @@ import {
   reachGrantOf,
   roleChoices,
   type MemberDraft,
-} from "@/functions/members";
+} from "@/functions/members.function";
 import { notify } from "@/components/notify/notify";
-import { knownFields } from "@/functions/write-failure";
+import { knownFields } from "@/functions/write-failure.function";
 
 /*
  * Settings, officials: the form that invites an official and the one that changes a member's role,

@@ -6,10 +6,16 @@ import {
   dropIndex,
   isAddLabel,
   nextCardPos,
-} from "../../src/functions/marketing/live-frame-board.ts";
-import { frameScreens, swapRootClass } from "../../src/functions/marketing/live-frame-flows.ts";
-import { LIVE_FRAME_REELS } from "../../src/functions/marketing/live-frame-reels.ts";
-import { FRAME_WORDS_EN, frameWords } from "../../src/functions/marketing/live-frame-words.ts";
+} from "../../src/functions/marketing/live-frame-board.function.ts";
+import {
+  frameScreens,
+  swapRootClass,
+} from "../../src/functions/marketing/live-frame-flows.function.ts";
+import { LIVE_FRAME_REELS } from "../../src/functions/marketing/live-frame-reels.function.ts";
+import {
+  FRAME_WORDS_EN,
+  frameWords,
+} from "../../src/functions/marketing/live-frame-words.function.ts";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const SHOTS = new Set([

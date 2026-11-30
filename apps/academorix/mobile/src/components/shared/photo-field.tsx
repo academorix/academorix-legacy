@@ -1,6 +1,6 @@
 import { useFileDownloadUrl } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { Image } from "expo-image";
 import { Button } from "heroui-native";
 import { Camera, ImagePlus, Trash2 } from "lucide-react-native";
@@ -8,10 +8,15 @@ import { useState } from "react";
 import { Linking, Text, View } from "react-native";
 
 import { PermissionPrimerModal, primerStatus } from "@/src/components/onboarding/permission-primer";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { Icon } from "@/src/components/ui/icon";
 import { useT } from "@/src/components/i18n/i18n";
-import { discardLocal, isLocalUri, pickImage, type ImageSource } from "@/src/functions/media";
+import {
+  discardLocal,
+  isLocalUri,
+  pickImage,
+  type ImageSource,
+} from "@/src/functions/media.function";
 
 /**
  * Take or choose one photo (pickup person, document scan). Shows the picked image, lets the

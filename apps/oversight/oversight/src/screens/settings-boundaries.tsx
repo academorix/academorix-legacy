@@ -51,8 +51,8 @@ import {
   isReading,
   jobPhase,
   missingBeforeApply,
-} from "@/functions/boundary-job";
-import { useFmt } from "@/functions/format";
+} from "@/functions/boundary-job.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 

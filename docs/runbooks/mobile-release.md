@@ -21,7 +21,7 @@ Identifiers (none secret):
 | Bundle id / Android package | `app.academorix.mobile` |
 | Apple Team | `X9L33G82W3` (a **temporary third-party team**, REMAINING-TASKS 4.9: transfer to Figentra pending) |
 | App Store Connect app | Apple ID (`ascAppId`) `6818081943`, in `eas.json` `submit.production.ios` |
-| Marketing version | `1.1.0` on `feat/community` (`apps/academorix/mobile/app.json` `version`, `store.config.json` `apple.version`); see §4a |
+| Marketing version | `1.1.0` on `feat/community` (`apps/academorix/mobile/src/app.json` `version`, `store.config.json` `apple.version`); see §4a |
 | Build numbers | remote counter (`cli.appVersionSource: "remote"`, `autoIncrement` on `staging` and `production`) |
 | OTA | `expo-updates`, `runtimeVersion.policy: "appVersion"`, channels `development` / `preview` / `staging` / `production` |
 | Firebase project | `academorix` (526761810384), iOS and Android apps registered for `app.academorix.mobile` |
@@ -101,7 +101,7 @@ Known doc drift to fix while automating (do not trust these without checking):
 7. **Push (APNs).** An APNs key is assigned (REMAINING-TASKS 4.4 marks it done). The team is at Apple's
    limit of APNs keys, so the **Sign in with Apple key** and push cannot be two separate new keys:
    one key can carry both capabilities. `TODO(verify)` which key id currently serves push and that a test push reaches a
-   TestFlight build (`apps/academorix/mobile/src/functions/push.ts`, `expo-notifications`). `.p8` and key ids live in
+   TestFlight build (`apps/academorix/mobile/src/functions/push.function.ts`, `expo-notifications`). `.p8` and key ids live in
    EAS credentials / Infisical, never in the repo.
 8. **TestFlight internal group.** Group named exactly `Academorix Internal`, automatic distribution
    off (the workflows add builds explicitly), testers are App Store Connect users. `TODO(verify)`
@@ -110,7 +110,7 @@ Known doc drift to fix while automating (do not trust these without checking):
 9. **Export compliance.** `ios.config.usesNonExemptEncryption: false` in `app.json`. If App Store
    Connect still shows "Missing Compliance", answer "None of the algorithms mentioned above" (HTTPS only).
 10. **Universal links / passkeys.** `associatedDomains: applinks:academorix.com`,
-    `webcredentials:academorix.com`. The AASA file is served by `apps/academorix/landing/app/.well-known/
+    `webcredentials:academorix.com`. The AASA file is served by `apps/academorix/landing/src/app/.well-known/
     apple-app-site-association/route.ts` with appID `X9L33G82W3.app.academorix.mobile`, paths
     `/s/*`, `/ar/s/*`, `/auth/magic*`, `/join/*`, `/pay/inv_*`, `/documents/sign/*` (verified in the route and live, 2026-10-25). Must be HTTPS, JSON, no
     redirect. Apple caches via CDN for up to a day. Identity's `passkeyRpId` must be `academorix.com`.
@@ -143,7 +143,7 @@ Known doc drift to fix while automating (do not trust these without checking):
    Notifications) after the owner regains Firebase access (the logged-in CLI account sees no
    projects, REMAINING-TASKS 18.6-18.7).
 7. **App Links.** `intent-filter` with `autoVerify` for `academorix.com` `/s/`, `/ar/s/`,
-   `/auth/magic`. `assetlinks.json` is served by `apps/academorix/landing/app/.well-known/assetlinks.json/route.ts`
+   `/auth/magic`. `assetlinks.json` is served by `apps/academorix/landing/src/app/.well-known/assetlinks.json/route.ts`
    from env `ANDROID_CERT_SHA256` (comma-separated SHA-256: the **Play App Signing** key and the
    **EAS upload** key; both public). **Pending:** set it once Play shows the app-signing fingerprint
    (Play Console, Test and release, App integrity) and read the upload fingerprint from
@@ -176,7 +176,7 @@ Known doc drift to fix while automating (do not trust these without checking):
 
 ## 3. Store listing
 
-Source of truth: `apps/academorix/mobile/store.config.json` (EAS Metadata), plus `docs/history/REMAINING-TASKS.md` section 19,
+Source of truth: `apps/academorix/mobile/src/content/store.config.json` (EAS Metadata), plus `docs/history/REMAINING-TASKS.md` section 19,
 `store/APP-PRIVACY.md`, `store/PLAY-CONSOLE.md`.
 
 - **Metadata (iOS).** `eas metadata:lint`, then `eas metadata:push` (prompts for Apple ID + 2FA;
@@ -194,7 +194,7 @@ Source of truth: `apps/academorix/mobile/store.config.json` (EAS Metadata), plus
   `supportsTablet: true`); Android phone 1080x1920, tablets 7"/10" 9:16. Six shots per locale (en-US, ar-SA RTL), in store order:
   family home, safe pickup code, coach register, schedule, invoices, documents / sign. No AI, Studio, Footbar,
   messaging or medical screens. No captured set is in the repo yet.
-- **Play graphics.** `node apps/academorix/mobile/store/graphics/generate.mjs` (needs `rsvg-convert` and
+- **Play graphics.** `node apps/academorix/mobile/src/content/store/graphics/generate.mjs` (needs `rsvg-convert` and
   ImageMagick) writes `icon-512.png` (opaque RGB) and `feature-graphic-{en,ar}.png` (1024x500) from brand assets.
 - **App Privacy (iOS).** Manual in App Store Connect, answers in `store/APP-PRIVACY.md`: tracking No;
   collected, linked, App Functionality: name, email, phone, health (incident reports and status),
@@ -329,7 +329,7 @@ from happening:
 1. **Runtime version.** `app.json` `version` and `store.config.json` `apple.version` are **1.1.0**.
    Under the `appVersion` policy every update published from this code carries runtime `1.1.0`, so
    no 1.0.0 binary (TestFlight, internal testing or store) ever receives it.
-2. **Native check.** `apps/academorix/mobile/src/functions/community-native.ts` checks for the `ExpoVideo` native
+2. **Native check.** `apps/academorix/mobile/src/functions/community-native.function.ts` checks for the `ExpoVideo` native
    module before `expo-video` is loaded. Without it the Home community strip is hidden and any
    community video screen shows "Update the app to watch video" instead of loading.
 
@@ -337,7 +337,7 @@ What the QA / release session does for the next store build:
 
 1. Build from the launch branch after `feat/community` is merged into it: version **1.1.0**, on the
    usual production profile. The build picks up `expo-video` and `expo-audio` from
-   `apps/academorix/mobile/package.json`. Both are also config plugins in `apps/academorix/mobile/app.json` `plugins`:
+   `apps/academorix/mobile/package.json`. Both are also config plugins in `apps/academorix/mobile/src/app.json` `plugins`:
    `expo-video` with no options (playback only, no permission prompt), and `expo-audio` with a
    microphone permission text and `recordAudioAndroid: true`. That microphone entry is for voice
    messages in a conversation (row 2.70), not the community: the community only plays sounds and
@@ -423,7 +423,7 @@ up here and not at the sign-in screen. Open the profile switcher from the avatar
 ### 4c. Account deletion on staging, with a throwaway account (ACA-278, before every App Store submit)
 
 CTO decision 26 Nov: an iOS simulator run against **staging** replaces the device test of account
-deletion (guideline 5.1.1(v)). The flow is `apps/academorix/mobile/.maestro/release/account-deletion-staging.yaml`;
+deletion (guideline 5.1.1(v)). The flow is `apps/academorix/mobile/__tests__/maestro/release/account-deletion-staging.yaml`;
 it is not part of the journeys (it needs the e2e inbox) and runs as the `account-deletion` suite of
 `.github/workflows/mobile-e2e.yml`.
 
@@ -458,7 +458,7 @@ file; the run masks them.
 maestro --device <udid> test -e API_URL=https://staging.api.academorix.com \
   -e STAFF_EMAIL="$EMAIL_HESSA" -e DEMO_PASSWORD="$DEMO_PASSWORD" \
   -e E2E_INBOX_DOMAIN="$E2E_INBOX_DOMAIN" -e E2E_INBOX_API_KEY="$E2E_INBOX_API_KEY" \
-  apps/academorix/mobile/.maestro/release/account-deletion-staging.yaml
+  apps/academorix/mobile/__tests__/maestro/release/account-deletion-staging.yaml
 ```
 
 The review notes keep the sentence about the demo account (`store.config.json`,
@@ -481,8 +481,8 @@ the same commit:
 | Arabic | `locale-ar-restart.yaml`: switch to Arabic, the in-app restart, two cold starts still Arabic, screenshots diffed against the `ar` baselines (broken glyphs in large titles) | the same flow |
 | Biometric re-auth | simulated Face ID: unlock turned on, no lock after 5 s away, the lock after 35 s away, a simulated match unlocks | (Face ID is iOS) |
 
-Files: `apps/academorix/mobile/.maestro/device-qa/` (Maestro), `apps/academorix/mobile/device-qa/ios/` (XcodeGen spec and
-the UI tests, generated in CI, XcodeGen pinned in the workflow), `apps/academorix/mobile/device-qa/android/`
+Files: `apps/academorix/mobile/__tests__/maestro/device-qa/` (Maestro), `apps/academorix/mobile/scripts/device-qa/ios/` (XcodeGen spec and
+the UI tests, generated in CI, XcodeGen pinned in the workflow), `apps/academorix/mobile/scripts/device-qa/android/`
 (the ATF test, added to the prebuild only with `ACADEMORIX_DEVICE_QA=1`, never to a store build),
 `apps/academorix/mobile/scripts/device-qa-ios.sh` and `device-qa-android.sh` (the orchestration).
 
@@ -492,7 +492,7 @@ findings (`audit/ios-<persona>-<size>.json`, `android/<persona>-<size>-audit.jso
 the xcresult bundles.
 
 **A finding.** Fix it in the app. When a finding is reviewed and must wait, park it in
-`apps/academorix/mobile/device-qa/allow.json` (`platform`, `check`, `element`, a Linear `issue` and a `reason`;
+`apps/academorix/mobile/scripts/device-qa/allow.json` (`platform`, `check`, `element`, a Linear `issue` and a `reason`;
 `scripts/functions/device-qa-allow.mjs` refuses an entry without them) in a pull request a reviewer reads.
 
 **Baselines.** A screenshot without a baseline fails the diff, so the first run is red by design. A
@@ -519,8 +519,8 @@ variable `CI_MAESTRO_VERSION`. None is written in a file; the runs mask them.
 shared dev one; values from your shell):
 
 ```bash
-(cd apps/academorix/mobile/device-qa/ios && xcodegen generate --spec project.yml)
-xcodebuild build-for-testing -project apps/academorix/mobile/device-qa/ios/DeviceQA.xcodeproj -scheme DeviceQA \
+(cd apps/academorix/mobile/scripts/device-qa/ios && xcodegen generate --spec project.yml)
+xcodebuild build-for-testing -project apps/academorix/mobile/scripts/device-qa/ios/DeviceQA.xcodeproj -scheme DeviceQA \
   -destination "id=<udid>" -derivedDataPath /tmp/device-qa-dd
 apps/academorix/mobile/scripts/device-qa-ios.sh --device <udid> --out /tmp/device-qa --derived-data /tmp/device-qa-dd
 ```

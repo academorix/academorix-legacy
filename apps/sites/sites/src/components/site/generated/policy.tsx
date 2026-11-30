@@ -1,9 +1,9 @@
 import { SITE_POLICY_PATHS, isSitePolicyRecordKind, type SitePolicyRecordKind } from "@academorix/domain";
 import type { Metadata } from "next";
 
-import { intl } from "@/src/functions/intl";
-import { plainText, policyBlocks, type Inline } from "@/src/functions/policy-text";
-import { fill } from "@/src/functions/words";
+import { intl } from "@/src/functions/intl.function";
+import { plainText, policyBlocks, type Inline } from "@/src/functions/policy-text.function";
+import { fill } from "@/src/functions/words.function";
 
 import { bookingMetadata, bookingTrail } from "../booking/meta";
 import { bookingLocales } from "../booking/model";

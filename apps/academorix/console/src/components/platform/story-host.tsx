@@ -16,15 +16,15 @@ import {
 } from "react";
 import { useLocation, useNavigate } from "react-router";
 
-import { useCanOpen } from "@/functions/access";
-import { moduleOn } from "@/functions/config";
+import { useCanOpen } from "@/functions/access.function";
+import { moduleOn } from "@/functions/config.function";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { useDeferredCatalog, useI18n } from "@/components/i18n/i18n";
-import { runStoryAction, storyActionAvailable } from "@/walkthroughs/actions";
-import { consoleFirstVisitHeld, consoleSectionOf } from "@/walkthroughs/first-visit";
-import type { ConsoleRoleKey, ConsoleStory } from "@/walkthroughs/model";
-import type * as StoriesExports from "@/walkthroughs/stories";
-import { useConsoleTours } from "@/walkthroughs/use-console-tours";
+import { runStoryAction, storyActionAvailable } from "@/components/walkthroughs/actions";
+import { consoleFirstVisitHeld, consoleSectionOf } from "@/components/walkthroughs/first-visit";
+import type { ConsoleRoleKey, ConsoleStory } from "@/components/walkthroughs/model";
+import type * as StoriesExports from "@/components/walkthroughs/stories";
+import { useConsoleTours } from "@/components/walkthroughs/use-console-tours";
 
 import { OPEN_HELP_EVENT } from "./events";
 import { modalOverlayOpen } from "./overlay-open";
@@ -95,7 +95,7 @@ export function StoryProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!enabled || storiesModule) return;
     let live = true;
-    void import("@/walkthroughs/stories").then((m) => {
+    void import("@/components/walkthroughs/stories").then((m) => {
       if (live) setStoriesModule(m);
     });
     return () => {

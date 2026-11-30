@@ -9,7 +9,7 @@ import {
   type SiteLiveResultsTeam,
 } from "@academorix/domain";
 
-import { fill, plural } from "@/src/functions/words";
+import { fill, plural } from "@/src/functions/words.function";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";

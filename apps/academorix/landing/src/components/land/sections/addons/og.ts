@@ -4,7 +4,7 @@
  * imports this file only, never the page renderer (a Worker size rule: an Open Graph route that
  * pulls in `DocPage` gets its own copy of the content snapshot, ACA-2031).
  */
-import { PRERENDERED_LOCALES, copyLocale, type Locale } from "@/src/functions/i18n/locale";
+import { PRERENDERED_LOCALES, copyLocale, type Locale } from "@/src/functions/i18n/locale.function";
 import { getAll, getPage } from "@/src/constants/marketing/content";
 import { OG_CONTENT_TYPE, OG_SIZE, renderDocOg } from "@/src/functions/marketing/og";
 

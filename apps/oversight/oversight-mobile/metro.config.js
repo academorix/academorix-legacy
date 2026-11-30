@@ -2,7 +2,7 @@
 const path = require("path");
 const { getDefaultConfig } = require("expo/metro-config");
 const { withUniwindConfig } = require("uniwind/metro");
-const { bypassesUniwind } = require("./metro-react-native-passthrough");
+const { bypassesUniwind } = require("./scripts/metro-react-native-passthrough");
 
 /** @type {import('expo/metro-config').MetroConfig} */
 const config = getDefaultConfig(__dirname);
@@ -30,8 +30,8 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 };
 
 const uniwindConfig = withUniwindConfig(config, {
-  cssEntryFile: "./global.css",
-  dtsFile: "./uniwind-types.d.ts",
+  cssEntryFile: "./src/styles/global.css",
+  dtsFile: "./src/uniwind-types.d.ts",
 });
 
 // expo-asset needs React Native's own `AssetRegistry`, which Uniwind's re-export lacks: without it

@@ -3,7 +3,7 @@ import { ComboBox, type ComboBoxOption } from "heroui-native-pro";
 import { CircleAlert } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { intlLocale } from "@/src/functions/format";
+import { intlLocale } from "@/src/functions/format.function";
 import { useT } from "@/src/components/i18n/i18n";
 
 import { Icon } from "./icon";

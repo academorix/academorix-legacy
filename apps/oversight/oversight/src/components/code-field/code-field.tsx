@@ -3,9 +3,9 @@ import { CircleCheck, CircleExclamation } from "@gravity-ui/icons";
 import { InputOTP, Label } from "@heroui/react";
 import { Fragment, useId, useState, type CSSProperties, type ReactNode } from "react";
 
-import { codeGroups } from "@/functions/code";
+import { codeGroups } from "@/functions/code.function";
 import { useT } from "@/components/i18n/i18n";
-import { motionMs } from "@/functions/motion";
+import { motionMs } from "@/functions/motion.function";
 
 /*
  * The one code field of the app (owner, 15 Nov, "motion all otp fields in all apps and all

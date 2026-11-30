@@ -89,8 +89,8 @@ test("1: only the generator, the legal modules and the tests name the v2.2 folde
     "apps/academorix/landing/scripts/__tests__/legal-v22.test.mjs",
     "apps/academorix/landing/scripts/company-name-rule.mjs",
     "apps/academorix/landing/src/constants/marketing/content/docs/legal-v22.generated.ts",
-    "apps/academorix/landing/src/constants/marketing/content/docs/legal.ts",
-    "apps/academorix/landing/src/constants/marketing/content/legal-pin.ts",
+    "apps/academorix/landing/src/constants/marketing/content/docs/legal.constant.ts",
+    "apps/academorix/landing/src/constants/marketing/content/legal-pin.constant.ts",
     "packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs",
   ]);
   // A whole-folder copy or serve of the legal folders (CI path filters on docs/** only trigger runs).

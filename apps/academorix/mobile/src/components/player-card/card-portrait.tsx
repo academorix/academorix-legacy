@@ -5,7 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
-import { cachedImageSource } from "@/src/functions/image-cache";
+import { cachedImageSource } from "@/src/functions/image-cache.function";
 
 /**
  * The card's portrait slot, over the tier ground:

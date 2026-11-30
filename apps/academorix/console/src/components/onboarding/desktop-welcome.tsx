@@ -39,17 +39,17 @@ import {
   setDesktopOpensAtLogin,
   setDesktopShellPrefs,
   type ShellPrefs,
-} from "@/functions/desktop";
-import { invokeShell } from "@/functions/desktop-env";
-import { finishWelcome } from "@/functions/desktop-welcome";
-import { useDesktopT, type DesktopKey, type DesktopT } from "@/functions/desktop-i18n";
+} from "@/functions/desktop.function";
+import { invokeShell } from "@/functions/desktop-env.function";
+import { finishWelcome } from "@/functions/desktop-welcome.function";
+import { useDesktopT, type DesktopKey, type DesktopT } from "@/functions/desktop-i18n.function";
 import {
   NOTIFY_START,
   notifyView,
   onAnswer,
   onOsState,
   type NotifyModel,
-} from "@/functions/desktop-welcome-model";
+} from "@/functions/desktop-welcome-model.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   openingSchedule,
@@ -57,7 +57,7 @@ import {
   startOpening,
   type OpeningClock,
   type OpeningState,
-} from "@/functions/opening-audio";
+} from "@/functions/opening-audio.function";
 
 /*
  * The desktop app's first-run welcome (docs/standards/ui.md, "First-run welcome"), shown once
@@ -99,7 +99,7 @@ type Platform = ReturnType<typeof desktopPlatform>;
  * computer's volume and is silent when the computer is muted; it does not play under reduced
  * motion, or when "Play sounds" is off in Preferences (on by default).
  *
- * The recording is `src/desktop-assets/opening.m4a` / `opening.ogg` (the first one this webview
+ * The recording is `src/assets/desktop/opening.m4a` / `opening.ogg` (the first one this webview
  * can play is used). Without them the glob below matches nothing and only the ticks sound.
  */
 const OPENING_SOUNDS = import.meta.glob<string>("../../desktop-assets/opening.{m4a,ogg}", {

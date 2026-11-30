@@ -1,5 +1,5 @@
 /**
- * L.6: the landing forms' limiter (src/functions/forms/rate-limit.ts) — the in-memory window, its
+ * L.6: the landing forms' limiter (src/functions/forms/rate-limit.function.ts) — the in-memory window, its
  * Retry-After, and the edge binding layered on top (refusal, outage = allowed).
  * Run: `pnpm --filter @academorix/landing test`.
  */
@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 const { EMAIL_RULE, IP_RULE, limitBoth, rateLimit, resetRateLimit } =
-  await import("../../src/functions/forms/rate-limit.ts");
+  await import("../../src/functions/forms/rate-limit.function.ts");
 
 const T0 = 1_800_000_000_000;
 
@@ -61,11 +61,11 @@ test("memory refuses before the binding is asked", async () => {
 test("the Oversight briefing endpoint exists, shares the one handler, and validates its own fields", async () => {
   const { readFileSync } = await import("node:fs");
   const route = readFileSync(
-    new URL("../../app/api/forms/oversight/route.ts", import.meta.url),
+    new URL("../../src/app/api/forms/oversight/route.ts", import.meta.url),
     "utf8",
   );
   assert.match(route, /formHandler\("oversight"\)/);
-  const { FORM_SCHEMAS } = await import("../../src/functions/forms/schemas.ts");
+  const { FORM_SCHEMAS } = await import("../../src/functions/forms/schemas.function.ts");
   const ok = {
     name: "Huda Al Mansoori",
     email: "huda@authority.example",

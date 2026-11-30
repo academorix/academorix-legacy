@@ -7,7 +7,7 @@
  * The first group is each plan's price in the visitor's currency and billing period; the others are
  * the document's rows (numbers there come from the price list, see the pricing document).
  */
-import { isAcademyPlanId, PLAN_CATALOGUE } from "@/src/functions/marketing/plan-facts";
+import { isAcademyPlanId, PLAN_CATALOGUE } from "@/src/functions/marketing/plan-facts.function";
 import { Check, ChevronDown, CircleCheck, CircleXmark, Minus } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 
@@ -17,7 +17,7 @@ import type {
   PricingPlan,
   PricingRegion,
 } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { Head, Status } from "../../kit/base";
 import type { StatusWords } from "../../kit/shot";

@@ -146,7 +146,7 @@
     "apps/academorix/landing/src/components/land/states/preview-banner.tsx": 1,
     "apps/academorix/landing/src/components/sanity/draft-mode-toolbar.tsx": 1,
     "apps/academorix/ops/src/screens/website/content-parts.tsx": 2,
-    "apps/sites/sites/app/[locale]/[[...path]]/page.tsx": 3,
+    "apps/sites/sites/src/app/[locale]/[[...path]]/page.tsx": 3,
     "apps/sites/sites/src/components/not-found/not-found.tsx": 2,
     "apps/sites/sites/src/components/sections/sections.tsx": 5
   },

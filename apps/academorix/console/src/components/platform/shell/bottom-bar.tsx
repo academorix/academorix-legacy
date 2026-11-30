@@ -11,7 +11,7 @@ import { PHONE_QUERY } from "@/components/dashboard/drawer";
 import { navItemById } from "@/components/dashboard/nav";
 import { Pictogram } from "@/components/dashboard/pictogram";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
-import { useCanOpen } from "@/functions/access";
+import { useCanOpen } from "@/functions/access.function";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { useLabel, useT } from "@/components/i18n/i18n";
 

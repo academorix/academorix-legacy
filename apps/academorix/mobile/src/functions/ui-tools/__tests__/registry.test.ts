@@ -7,8 +7,13 @@ import {
   MOBILE_SHEETS,
   mobileRecord,
   mobileRoute,
-} from "../registry";
-import { mobileAnnouncement, mobileStatus, MOBILE_UI_ACTIONS, planMobileOp } from "../runner-model";
+} from "../registry.function";
+import {
+  mobileAnnouncement,
+  mobileStatus,
+  MOBILE_UI_ACTIONS,
+  planMobileOp,
+} from "../runner-model.function";
 
 /*
  * Mobile's UI registry and runner rules (ADR 0037): the same ids as the console, expo-router

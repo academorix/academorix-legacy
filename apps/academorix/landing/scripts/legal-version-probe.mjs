@@ -25,7 +25,7 @@ const FETCH_STUB =
   encodeURIComponent("export const sanityFetch = (o) => globalThis.__legalVersionSanity(o);");
 registerHooks({
   resolve(specifier, ctx, next) {
-    if (specifier === "@/src/functions/sanity/fetch")
+    if (specifier === "@/src/functions/sanity/fetch.function")
       return { url: FETCH_STUB, shortCircuit: true };
     if (specifier.startsWith("@/")) {
       const p = resolve(WEB, specifier.slice(2));

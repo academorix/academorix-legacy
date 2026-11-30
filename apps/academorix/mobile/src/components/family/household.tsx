@@ -19,9 +19,9 @@ import { AvatarGroup, Face } from "@/src/components/ui/staff-avatar";
 import { StripeRow } from "@/src/components/ui/stripe-row";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useModuleOn } from "@/src/functions/modules";
-import type { AcademorixMessageKey } from "@/src/types/message";
-import { programmeOf } from "@/src/functions/programme";
+import { useModuleOn } from "@/src/functions/modules.function";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
+import { programmeOf } from "@/src/functions/programme.function";
 
 import { FamilyServices } from "./family-services";
 

@@ -13,7 +13,7 @@ import { ShareSheet } from "@/src/components/share/share-sheet";
 import { useShareLocale } from "@/src/components/share/use-share-sheet";
 import { useT } from "@/src/components/i18n/i18n";
 import { useSignedIn } from "@/src/components/session/session";
-import { shareGate, shortPublicName } from "@/src/functions/share";
+import { shareGate, shortPublicName } from "@/src/functions/share.function";
 
 import { ShareCardPicture } from "./share-card-picture";
 

@@ -40,11 +40,16 @@ import {
   useSettingsStack,
 } from "@/components/settings/parts";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { addedActions, addedTone, isWaiting, splitAdded } from "@/functions/connection-states";
-import { useFmt } from "@/functions/format";
+import {
+  addedActions,
+  addedTone,
+  isWaiting,
+  splitAdded,
+} from "@/functions/connection-states.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { useSettingsWindow } from "@/functions/settings-window";
+import { useSettingsWindow } from "@/functions/settings-window.function";
 
 /*
  * Settings: connections (design canvas, board CcConnections). One card per government system or

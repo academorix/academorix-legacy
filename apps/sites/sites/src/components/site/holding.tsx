@@ -6,12 +6,12 @@ import {
   type SiteLocale,
 } from "@academorix/domain";
 
-import { siteDate, siteList } from "@/src/functions/intl";
-import { LOCALES, shareLocale } from "@/src/functions/locales";
-import { SITE_ACCESS_PATH, isAccessNotice } from "@/src/functions/site-access";
-import type { HoldingSite } from "@/src/functions/site";
-import { httpsUrl, localizeHref } from "@/src/functions/site-url";
-import { fill, hasOwnWords } from "@/src/functions/words";
+import { siteDate, siteList } from "@/src/functions/intl.function";
+import { LOCALES, shareLocale } from "@/src/functions/locales.function";
+import { SITE_ACCESS_PATH, isAccessNotice } from "@/src/functions/site-access.function";
+import type { HoldingSite } from "@/src/functions/site.function";
+import { httpsUrl, localizeHref } from "@/src/functions/site-url.function";
+import { fill, hasOwnWords } from "@/src/functions/words.function";
 
 import { formsConfig } from "./booking-forms/api";
 import { telHref } from "./booking/model";
@@ -35,7 +35,7 @@ import { EnquiryWidgetBody } from "./widgets/forms-enquiry";
  *   maintenance  "We'll be back soon" and the end time, when the academy set one
  *
  * Drawn on every path of the host (the site's pages are not served). Never indexed: the page says
- * noindex, and robots.txt, the sitemap and llms.txt close for the host (app/robots.ts …). Plain
+ * noindex, and robots.txt, the sitemap and llms.txt close for the host (src/app/robots.ts …). Plain
  * server-rendered markup in the theming kit's classes; every word from the catalogue.
  */
 

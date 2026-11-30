@@ -17,10 +17,10 @@ import { QueryState } from "@/components/kit/kit";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { Notice } from "@/components/notice/notice";
 import { Picker } from "@/components/picker/picker";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { reachGrantOf } from "@/functions/members";
-import { useNames } from "@/functions/names";
+import { reachGrantOf } from "@/functions/members.function";
+import { useNames } from "@/functions/names.function";
 import {
   addPlace,
   addSport,
@@ -33,7 +33,7 @@ import {
   shortfall,
   sportsOf,
   switchKind,
-} from "@/functions/reach-draft";
+} from "@/functions/reach-draft.function";
 
 /*
  * The one reach picker (the invite sheet, the edit sheet and the sign-in groups): the whole authority, some

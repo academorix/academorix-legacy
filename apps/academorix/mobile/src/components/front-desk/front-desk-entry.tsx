@@ -6,7 +6,7 @@ import { DoorOpen, Nfc, UserCheck } from "lucide-react-native";
 import { LinkRow, RowGroup } from "@/src/components/safety/link-row";
 import { Section } from "@/src/components/ui/section";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useRouteOn } from "@/src/functions/modules";
+import { useRouteOn } from "@/src/functions/modules.function";
 
 /** Front desk: not offered (nor fetched) where its module is off in this environment. */
 export function FrontDeskEntry() {

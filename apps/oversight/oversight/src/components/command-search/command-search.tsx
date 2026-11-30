@@ -7,11 +7,11 @@ import { createContext, use, useEffect, useMemo, useState, type ReactNode } from
 import { useNavigate } from "react-router";
 
 import { LicenceChip, OrgTile } from "@/components/kit/kit";
-import { useDrawers } from "@/functions/drawer";
-import { useFmt } from "@/functions/format";
+import { useDrawers } from "@/functions/drawer.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
-import { visibleNav } from "@/functions/nav";
+import { useNames } from "@/functions/names.function";
+import { visibleNav } from "@/functions/nav.function";
 
 /*
  * The search at the head of the rail (design canvas, board CcRail: "Find an academy or licence",

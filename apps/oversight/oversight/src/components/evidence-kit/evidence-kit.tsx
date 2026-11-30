@@ -12,9 +12,9 @@ import type { ComponentType, SVGProps } from "react";
 
 import { Ltr } from "@/components/case-kit/case-kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useTextRef } from "@/functions/text-ref";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * Words and marks the evidence screens share (design canvas, boards CcEvidenceQueue and

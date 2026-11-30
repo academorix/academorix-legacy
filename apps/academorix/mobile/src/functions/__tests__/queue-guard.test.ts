@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { confirmLeaveWithQueue, type GuardChoice } from "../queue-guard";
+import { confirmLeaveWithQueue, type GuardChoice } from "../queue-guard.function";
 
 const unsent = [{ key: "k1" }, { key: "k2" }];
 const deps = (choice: GuardChoice, flushed = { remaining: 0, conflicts: 0 }) => ({

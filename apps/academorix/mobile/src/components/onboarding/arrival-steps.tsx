@@ -10,7 +10,7 @@ import {
 import { avatarRoleForAny, isStaffRole, type ArrivalStepId, type Id } from "@academorix/domain";
 import { useActiveScope } from "@academorix/tenancy";
 import { ScopeList } from "@academorix/tenancy/native";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { router, type Href } from "expo-router";
 import { Button, ListGroup } from "heroui-native";
 import {
@@ -51,16 +51,16 @@ import { NavRow } from "@/src/components/ui/nav-row";
 import { StripeRow } from "@/src/components/ui/stripe-row";
 import { Face } from "@/src/components/ui/staff-avatar";
 import { FootbarCard } from "@/src/components/wearables/footbar-card";
-import { CHARACTER_PICKER_AVAILABLE } from "@/src/functions/character-art";
-import { characterWrite, pickedCharacter } from "@/src/functions/character-pack";
+import { CHARACTER_PICKER_AVAILABLE } from "@/src/functions/character-art.function";
+import { characterWrite, pickedCharacter } from "@/src/functions/character-pack.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useRouteOn } from "@/src/functions/modules";
-import { programmeOf } from "@/src/functions/programme";
+import { useRouteOn } from "@/src/functions/modules.function";
+import { programmeOf } from "@/src/functions/programme.function";
 import { useSession } from "@/src/components/session/session";
 
 /*
  * The arrival journey's steps (spec 057 §6.3, V.35–V.39), rendered inside the shared journey
- * frame by `app/onboarding.tsx?journey=arrival`. Which steps a member gets is the server's answer
+ * frame by `src/app/onboarding.tsx?journey=arrival`. Which steps a member gets is the server's answer
  * (`summary.arrival.steps`). Each step points at the existing screens; every screen still asks
  * the server what the member may see or change, so nothing here grants or recomputes access.
  *

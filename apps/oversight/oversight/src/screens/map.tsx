@@ -46,9 +46,9 @@ import { WorkSurfaceLayout, type SurfaceApi } from "@/components/work-surface/la
 import { PanelToggle } from "@/components/work-surface/panels";
 import { SelectionAside, type AsideTab } from "@/components/work-surface/selection-aside";
 import { TopBarView } from "@/components/work-surface/top-bar-view";
-import { DRAWER_PARAM, parseDrawers } from "@/functions/drawer";
+import { DRAWER_PARAM, parseDrawers } from "@/functions/drawer.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { AREA_ZOOM } from "@/functions/map-config";
+import { AREA_ZOOM } from "@/functions/map-config.function";
 import {
   DEFAULT_COVERAGE_SPORT,
   inBounds,
@@ -58,10 +58,10 @@ import {
   withMapView,
   type MapMode,
   type MapView,
-} from "@/functions/map-view";
-import { useNames } from "@/functions/names";
+} from "@/functions/map-view.function";
+import { useNames } from "@/functions/names.function";
 import { notify } from "@/components/notify/notify";
-import { registerSurface } from "@/functions/surface-selection";
+import { registerSurface } from "@/functions/surface-selection.function";
 import {
   clearsSelection,
   clusterSelection,
@@ -73,7 +73,7 @@ import {
   shapeSelection,
   type Selection,
   type SelectionKind,
-} from "@/functions/work-surface";
+} from "@/functions/work-surface.function";
 
 import { CoverageFigures, useCoverageMarks } from "./map-layer-coverage";
 import { HeatFigures, useHeatMarks } from "./map-layer-heat";

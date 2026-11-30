@@ -27,7 +27,7 @@ import { ReportRecipients } from "@/components/report-recipients/report-recipien
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import { SwitchRow } from "@/components/settings/switch-row";
 import { SuccessState } from "@/components/success-state/success-state";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 import {
@@ -36,7 +36,7 @@ import {
   recipientsToInput,
   sameRecipients,
   type RecipientErrors,
-} from "@/functions/report-recipients";
+} from "@/functions/report-recipients.function";
 import { useEditionNames, useReportWords } from "@/components/report-words/report-words";
 
 /*

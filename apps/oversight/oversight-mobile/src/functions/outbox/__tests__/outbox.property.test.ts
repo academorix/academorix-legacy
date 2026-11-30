@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_BACKOFF } from "../outbox";
-import { createFakeServer, makeRig, prng, type Behaviour, type Rig } from "../testing/kit";
-import type { OutboxItem } from "../../../types/outbox/types";
+import { DEFAULT_BACKOFF } from "../outbox.function";
+import { createFakeServer, makeRig, prng, type Behaviour, type Rig } from "../testing/kit.function";
+import type { OutboxItem } from "../../../types/outbox/types.type";
 
 /*
  * PROPERTY TESTS of the outbox (ACA-1327): many seeded runs of random work against a server that

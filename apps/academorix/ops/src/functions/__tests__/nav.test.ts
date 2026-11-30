@@ -9,7 +9,7 @@ import {
   NAV_SECTIONS,
   titleKey,
   visibleSections,
-} from "../nav.ts";
+} from "../nav.function.ts";
 
 const ids = (caps: string[]) => visibleSections(caps).flatMap((s) => s.items.map((i) => i.id));
 

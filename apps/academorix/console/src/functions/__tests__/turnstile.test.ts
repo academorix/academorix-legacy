@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { turnstileRefusalCode, turnstileLanguage, turnstileMode } from "../turnstile";
+import { turnstileRefusalCode, turnstileLanguage, turnstileMode } from "../turnstile.function";
 
 /* ACA-2430: the widget is rendered and its script loaded only when the server asks. */
 

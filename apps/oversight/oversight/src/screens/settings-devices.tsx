@@ -20,17 +20,17 @@ import { StatusChip } from "@/components/kit-console/status-chip";
 import { OverlayConfirm } from "@/components/overlay/overlay";
 import { MyOfficialPhotoBlock } from "@/components/settings/official-photo";
 import { ActionLink } from "@/components/pressable/pressable";
-import { dataMode } from "@/functions/backend";
-import { useFmt } from "@/functions/format";
+import { dataMode } from "@/functions/backend.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { settingsHref } from "@/functions/settings-window";
+import { settingsHref } from "@/functions/settings-window.function";
 
 /*
  * Your devices (Settings, for every official): where this account is signed in to this authority, this
  * device marked, and the three ways to end one (spec 7.8.6): this session, one other, every other. The
  * API records each as `session.revoked`. A session is named by an opaque id, never a token: the page
- * never holds a credential (apps/oversight/oversight/worker/sessions.ts). "This sign-in" says who the identity
+ * never holds a credential (apps/oversight/oversight/src/worker/sessions.ts). "This sign-in" says who the identity
  * service says you are here: role, administrator, reach.
  */
 

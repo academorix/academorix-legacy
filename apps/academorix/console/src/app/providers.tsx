@@ -4,9 +4,9 @@ import { NotifyRegion } from "@academorix/ui/web";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
-import { api, backend } from "@/functions/api";
-import { APP_ENV } from "@/functions/config";
-import { reportRequestError } from "@/functions/error-reporting";
+import { api, backend } from "@/functions/api.function";
+import { APP_ENV } from "@/functions/config.function";
+import { reportRequestError } from "@/functions/error-reporting.function";
 import { NotifyBridge, PreferencesProvider } from "@/components/platform";
 import { promptSecurityFor } from "@/components/platform/security-prompt";
 import { ConsoleI18n } from "@/components/i18n/i18n";

@@ -9,7 +9,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
-import { useCanOpen } from "@/functions/access";
+import { useCanOpen } from "@/functions/access.function";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { WorkspaceHintSwitch } from "@/components/workspace-hint-switch/workspace-hint-switch";
 import { TenantLabels, useI18n, useLabel, useT } from "@/components/i18n/i18n";
@@ -44,7 +44,7 @@ import {
 } from "@/components/platform";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy } from "@/components/appearance/powered-by";
-import { useSupportChat } from "@/functions/support-chat";
+import { useSupportChat } from "@/functions/support-chat.function";
 import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";
 import {

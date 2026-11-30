@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { AudioModule } from "@/src/functions/voice";
+import type { AudioModule } from "@/src/functions/voice.function";
 
 const fakeAudio = (tag: string) =>
   ({

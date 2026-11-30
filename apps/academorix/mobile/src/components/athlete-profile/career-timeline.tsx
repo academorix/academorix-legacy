@@ -10,8 +10,8 @@ import { Empty } from "@/src/components/ui/empty";
 import { ERROR_COPY, errorKind } from "@/src/components/ui/error-kind";
 import { Pill } from "@/src/components/ui/pill";
 import { Card, Section } from "@/src/components/ui/section";
-import { shortDate } from "@/src/functions/format";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { shortDate } from "@/src/functions/format.function";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /**

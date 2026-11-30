@@ -19,14 +19,14 @@ import { Notice } from "@/components/notice/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import {
   representativeOf,
   representativeProblemsOf,
   type RepresentativeProblem,
-} from "@/functions/handshake";
+} from "@/functions/handshake.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { isStepUpFailure, writeFailureOf } from "@/functions/write-failure";
+import { isStepUpFailure, writeFailureOf } from "@/functions/write-failure.function";
 
 /*
  * The academy's receipt at the close of a visit, as a sample page (the academy's own console in the real product): the

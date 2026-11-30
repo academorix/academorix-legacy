@@ -30,7 +30,7 @@ import { hasPageHelp, usePageHelp } from "@/components/platform/page-info";
 import { useStories } from "@/components/platform/story-host";
 import { useOpenPageHelp } from "@/components/dashboard/help/page-help";
 import { useI18n } from "@/components/i18n/i18n";
-import type { SupportChatNotice } from "@/functions/support-chat";
+import type { SupportChatNotice } from "@/functions/support-chat.function";
 
 import { ContactSupportForm } from "./contact-form";
 import { MyRequests, RequestThread } from "./my-requests";

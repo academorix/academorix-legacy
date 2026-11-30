@@ -6,7 +6,7 @@ import { ScrollView, View } from "react-native";
 import { Icon } from "@/src/components/ui/icon";
 import { StoryRing } from "@/src/components/ui/story-ring";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { programmeOf } from "@/src/functions/programme";
+import { programmeOf } from "@/src/functions/programme.function";
 
 import { AuthorAvatar } from "./post-card";
 

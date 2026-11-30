@@ -33,10 +33,10 @@ import {
   tellLeft,
   type Fetch,
   type StoredConnection,
-} from "./functions/connect.ts";
-import { missingNames, readConfig, type Config, type Env } from "./functions/env.ts";
-import { bearerToken, SHOP_HOST, SessionTokenError, verifySessionToken } from "./functions/jwt.ts";
-import { contentSecurityPolicy, renderPage } from "./functions/page.ts";
+} from "./core/connect.ts";
+import { missingNames, readConfig, type Config, type Env } from "./core/env.ts";
+import { bearerToken, SHOP_HOST, SessionTokenError, verifySessionToken } from "./core/jwt.ts";
+import { contentSecurityPolicy, renderPage } from "./core/page.ts";
 import {
   ShopifyError,
   clearConnection,
@@ -47,9 +47,9 @@ import {
   unsubscribeUninstalled,
   writeConnection,
   type AdminSession,
-} from "./functions/shopify.ts";
-import { pickLang } from "./functions/texts.ts";
-import { verifyWebhook } from "./functions/webhooks.ts";
+} from "./core/shopify.ts";
+import { pickLang } from "./core/texts.ts";
+import { verifyWebhook } from "./core/webhooks.ts";
 
 export interface Deps {
   /** The network, for tests to replace. */

@@ -12,7 +12,7 @@ import { OptionalMark } from "@/components/field-label/field-label";
 import { QueryState } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { Picker } from "@/components/picker/picker";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   pickedPhoto,

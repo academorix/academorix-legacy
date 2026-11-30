@@ -2,7 +2,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { baselineDir, TEXT_SIZES } from "../baseline-dir.mjs";
+import { baselineDir, TEXT_SIZES } from "../baseline-dir.function.mjs";
 
 describe("baselineDir", () => {
   const run = { device: "phone-s", locale: "en", theme: "light" };

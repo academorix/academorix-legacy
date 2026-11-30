@@ -4,7 +4,7 @@ import { useSession } from "@academorix/oversight-api/react";
 import { AsOfLine } from "@/components/kit/kit";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink } from "@/components/pressable/pressable";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

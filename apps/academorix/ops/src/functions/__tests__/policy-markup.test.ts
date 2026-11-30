@@ -7,7 +7,7 @@ import {
   policyTextBlocks,
   prefixLines,
   wrapSelection,
-} from "../policy-markup.ts";
+} from "../policy-markup.function.ts";
 
 const safe = (a: string) => /^(https:\/\/|\/)/.test(a);
 

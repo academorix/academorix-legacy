@@ -18,19 +18,19 @@ import {
 
 /** Attendance register and the front-desk / staff-desk check-in flow: audit flow (attendance and check-in). */
 const FILES = [
-  "app/attendance/[eventId].tsx",
-  "app/front-desk/index.tsx",
-  "app/front-desk/gate.tsx",
-  "app/front-desk/visitors.tsx",
-  "app/front-desk/credentials.tsx",
+  "src/app/attendance/[eventId].tsx",
+  "src/app/front-desk/index.tsx",
+  "src/app/front-desk/gate.tsx",
+  "src/app/front-desk/visitors.tsx",
+  "src/app/front-desk/credentials.tsx",
   "src/components/front-desk/desk-session-grid.tsx",
   "src/components/front-desk/desk-walk-in-match.tsx",
   "src/components/front-desk/desk-arrival-row.tsx",
-  "app/staff/(desk)/index.tsx",
-  "app/staff/(desk)/pickup.tsx",
-  "app/staff/(desk)/walk-in.tsx",
-  "app/staff/(desk)/payment.tsx",
-  "app/staff/(desk)/register.tsx",
+  "src/app/staff/(desk)/index.tsx",
+  "src/app/staff/(desk)/pickup.tsx",
+  "src/app/staff/(desk)/walk-in.tsx",
+  "src/app/staff/(desk)/payment.tsx",
+  "src/app/staff/(desk)/register.tsx",
 ];
 
 /**
@@ -44,30 +44,30 @@ const gap = (file: string, rule: string) =>
 
 // Data screens that load through QueryState / QueryPending.
 const LOADS = [
-  "app/attendance/[eventId].tsx",
-  "app/front-desk/index.tsx",
-  "app/front-desk/gate.tsx",
-  "app/front-desk/visitors.tsx",
-  "app/front-desk/credentials.tsx",
-  "app/staff/(desk)/index.tsx",
-  "app/staff/(desk)/pickup.tsx",
+  "src/app/attendance/[eventId].tsx",
+  "src/app/front-desk/index.tsx",
+  "src/app/front-desk/gate.tsx",
+  "src/app/front-desk/visitors.tsx",
+  "src/app/front-desk/credentials.tsx",
+  "src/app/staff/(desk)/index.tsx",
+  "src/app/staff/(desk)/pickup.tsx",
 ];
 // Screens with their own skeleton or inline failure notice instead of the shared states.
 const OWN_FAILURE_NOTICE: [string, RegExp][] = [
-  ["app/staff/(desk)/walk-in.tsx", /lookup\.isError/],
-  ["app/staff/(desk)/payment.tsx", /\bpayers\.isError\b/],
+  ["src/app/staff/(desk)/walk-in.tsx", /lookup\.isError/],
+  ["src/app/staff/(desk)/payment.tsx", /\bpayers\.isError\b/],
 ];
 // Writes that are not queued offline: they say a connection is needed.
 const NOT_QUEUED_WRITES = [
-  "app/front-desk/gate.tsx",
-  "app/front-desk/visitors.tsx",
-  "app/front-desk/credentials.tsx",
-  "app/staff/(desk)/register.tsx",
-  "app/staff/(desk)/payment.tsx",
+  "src/app/front-desk/gate.tsx",
+  "src/app/front-desk/visitors.tsx",
+  "src/app/front-desk/credentials.tsx",
+  "src/app/staff/(desk)/register.tsx",
+  "src/app/staff/(desk)/payment.tsx",
 ];
 const EMPTY_IDS: [string, string][] = [
-  ["app/attendance/[eventId].tsx", "attendance.empty"],
-  ["app/front-desk/index.tsx", "frontDesk.roster.empty"],
+  ["src/app/attendance/[eventId].tsx", "attendance.empty"],
+  ["src/app/front-desk/index.tsx", "frontDesk.roster.empty"],
   ["src/components/front-desk/desk-session-grid.tsx", "desk.grid.empty"],
 ];
 
@@ -91,20 +91,20 @@ describe("attendance: loading and error", () => {
 
 describe("attendance: failed load never reads as empty", () => {
   it("pickup renders QueryPending while there is no board data", () => {
-    expect(readSource("app/staff/(desk)/pickup.tsx")).toMatch(
+    expect(readSource("src/app/staff/(desk)/pickup.tsx")).toMatch(
       /if\s*\(\s*!board\.data\s*\)\s*return\s*<QueryPending\b/,
     );
   });
 
   for (const name of ["payers", "invoices", "orders", "products"])
     it(`payment has an ${name}.isError branch before the empty text`, () => {
-      const src = readSource("app/staff/(desk)/payment.tsx");
+      const src = readSource("src/app/staff/(desk)/payment.tsx");
       const re = new RegExp(`\\b${name}\\.isError\\b`);
       expect(src).toMatch(re);
     });
 
   it("payment checks isError before showing each empty state", () => {
-    const src = readSource("app/staff/(desk)/payment.tsx");
+    const src = readSource("src/app/staff/(desk)/payment.tsx");
     expect(src.search(/\bpayers\.isError\b/)).toBeLessThan(
       src.indexOf("mobile.desk.payment.noPayers"),
     );
@@ -137,7 +137,7 @@ describe("attendance: offline", () => {
     });
 
   it("the front-desk roster reads the connection", () => {
-    expect(readSource("app/front-desk/index.tsx")).toMatch(/\buseIsOnline\b/);
+    expect(readSource("src/app/front-desk/index.tsx")).toMatch(/\buseIsOnline\b/);
   });
 });
 
@@ -155,9 +155,9 @@ describe("attendance: 44 pt targets", () => {
  */
 const APP_ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..", "..", "..", "..");
 const FRONT_DESK_FILES = [
-  ...readdirSync(join(APP_ROOT, "app", "front-desk"))
+  ...readdirSync(join(APP_ROOT, "src", "app", "front-desk"))
     .filter((f) => f.endsWith(".tsx"))
-    .map((f) => `app/front-desk/${f}`),
+    .map((f) => `src/app/front-desk/${f}`),
   ...readdirSync(join(APP_ROOT, "src", "components", "front-desk"))
     .filter((f) => f.endsWith(".tsx"))
     .map((f) => `src/components/front-desk/${f}`),
@@ -165,7 +165,7 @@ const FRONT_DESK_FILES = [
 
 describe("gate and front desk: 44 pt targets in every file", () => {
   it("covers the gate screen and the desk components", () => {
-    expect(FRONT_DESK_FILES).toContain("app/front-desk/gate.tsx");
+    expect(FRONT_DESK_FILES).toContain("src/app/front-desk/gate.tsx");
     expect(FRONT_DESK_FILES).toContain("src/components/front-desk/desk-receipt.tsx");
   });
   for (const f of FRONT_DESK_FILES)
@@ -191,7 +191,7 @@ describe("attendance: light and dark", () => {
 });
 
 describe("desk payment: one main action per view", () => {
-  const src = readSource("app/staff/(desk)/payment.tsx");
+  const src = readSource("src/app/staff/(desk)/payment.tsx");
 
   it("Create order is the flat secondary while the payer has an open invoice, primary otherwise", () => {
     expect(src).toMatch(/hasOpenInvoice\s*=/);

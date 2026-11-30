@@ -8,9 +8,9 @@ import {
   useSafetyText,
   usePrivacyText,
 } from "@/components/kit/kit";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 
 /*
  * The cells and labels of a report (design canvas, board CcReports): a report is data, and a

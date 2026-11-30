@@ -12,8 +12,8 @@
  */
 import type { IssuedWalletPass, WalletPass, WalletPassLocale } from "@academorix/api";
 
-import type { AcademorixMessageKey } from "@/src/types/message";
-import { PROGRAMMES, programmeOf, type Programme } from "@/src/functions/programme";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
+import { PROGRAMMES, programmeOf, type Programme } from "@/src/functions/programme.function";
 
 /** The five facts a pass shows. Nothing else is ever drawn on it. */
 export interface PassFacts {

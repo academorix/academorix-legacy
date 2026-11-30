@@ -4,10 +4,10 @@ import { Button } from "heroui-native";
 import { Text, View } from "react-native";
 
 import { Card, Section } from "@/src/components/ui/section";
-import { moduleOn } from "@/src/functions/config";
-import * as Haptics from "@/src/functions/haptics";
+import { moduleOn } from "@/src/functions/config.function";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
 

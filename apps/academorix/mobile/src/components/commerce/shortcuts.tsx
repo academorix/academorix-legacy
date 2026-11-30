@@ -7,7 +7,7 @@ import { View } from "react-native";
 
 import { Pill } from "@/src/components/ui/pill";
 import { Card } from "@/src/components/ui/section";
-import { useRouteOn } from "@/src/functions/modules";
+import { useRouteOn } from "@/src/functions/modules.function";
 
 import { useI18n } from "@/src/components/i18n/i18n";
 

@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { VideoRun } from "@academorix/api";
 
-import { usdFromMicros, VIDEO_RUNS_CSV_HEAD, videoRunsCsv } from "../video-runs-csv.ts";
+import { usdFromMicros, VIDEO_RUNS_CSV_HEAD, videoRunsCsv } from "../video-runs-csv.function.ts";
 
 const run = (over: Partial<VideoRun> = {}): VideoRun => ({
   jobId: "vjb_1",

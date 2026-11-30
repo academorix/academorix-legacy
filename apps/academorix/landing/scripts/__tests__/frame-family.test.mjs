@@ -29,7 +29,10 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 
-import { FRAME_WORDS_EN, frameWords } from "../../src/functions/marketing/live-frame-words.ts";
+import {
+  FRAME_WORDS_EN,
+  frameWords,
+} from "../../src/functions/marketing/live-frame-words.function.ts";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (...p) => readFileSync(resolve(WEB, ...p), "utf8");

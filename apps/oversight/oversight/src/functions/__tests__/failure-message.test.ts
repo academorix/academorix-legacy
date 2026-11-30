@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { failureMessageOf, isAnnouncedEverywhere } from "../failure-message.ts";
-import { writeFailureOf } from "../write-failure.ts";
+import { failureMessageOf, isAnnouncedEverywhere } from "../failure-message.function.ts";
+import { writeFailureOf } from "../write-failure.function.ts";
 
 const err = (code: string, extra: object = {}) => ({ code, details: [], ...extra });
 

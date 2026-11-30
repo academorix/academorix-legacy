@@ -8,10 +8,10 @@ const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 // FS-3 (frontend sweep): screens use the kit's field and toggle rows, not their own copies.
 describe("kit adoption (FS-3)", () => {
   const FIELDS = [
-    "../../../../app/staff/(desk)/register.tsx",
-    "../../../../app/front-desk/credentials.tsx",
+    "../../../app/staff/(desk)/register.tsx",
+    "../../../app/front-desk/credentials.tsx",
     "../../onboarding/arrival-steps.tsx",
-    "../../../../app/staff/(me)/expense-new.tsx",
+    "../../../app/staff/(me)/expense-new.tsx",
   ];
   it("labelled text fields are the kit's FormField, not a hand-built TextField", () => {
     for (const f of FIELDS) {
@@ -22,9 +22,9 @@ describe("kit adoption (FS-3)", () => {
   });
 
   const TOGGLES = [
-    "../../../../app/community/compose.tsx",
-    "../../../../app/match/[fixtureId]/live.tsx",
-    "../../../../app/ai/permissions.tsx",
+    "../../../app/community/compose.tsx",
+    "../../../app/match/[fixtureId]/live.tsx",
+    "../../../app/ai/permissions.tsx",
   ];
   it("a toggle row with a title and a hint is the kit's SwitchRow", () => {
     for (const f of TOGGLES) expect(read(f), f).toContain("<SwitchRow");
@@ -42,7 +42,7 @@ describe("no new copies of the kit's field and toggle rows (FS-3)", () => {
       if (statSync(p).isDirectory()) return walk(p);
       return name.endsWith(".tsx") && !name.endsWith(".test.tsx") ? [p] : [];
     });
-  const files = [...walk(join(ROOT, "app")), ...walk(join(ROOT, "src", "components"))]
+  const files = [...walk(join(ROOT, "src", "app")), ...walk(join(ROOT, "src", "components"))]
     .map((p) => relative(ROOT, p).split("\\").join("/"))
     .filter((p) => !p.startsWith("components/ui/"));
   const src = (p: string) => readFileSync(join(ROOT, p), "utf8");
@@ -55,7 +55,7 @@ describe("no new copies of the kit's field and toggle rows (FS-3)", () => {
   it("the last copies use the kit's pieces (ACA-1181)", () => {
     expect(src("src/components/shared/native-date-field.tsx")).toContain("<DateField");
     for (const f of [
-      "app/community/compose.tsx",
+      "src/app/community/compose.tsx",
       "src/components/onboarding/coach-availability.tsx",
       "src/components/staff/me-photo-where.tsx",
     ]) {
@@ -91,8 +91,8 @@ describe("no new RN Modal sheets or community date pickers (4.34, audit #28a, #4
       if (statSync(p).isDirectory()) return walk(p);
       return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [p] : [];
     });
-  const files = [...walk(join(ROOT, "app")), ...walk(join(ROOT, "src", "components"))].map((p) =>
-    relative(ROOT, p).split("\\").join("/"),
+  const files = [...walk(join(ROOT, "src", "app")), ...walk(join(ROOT, "src", "components"))].map(
+    (p) => relative(ROOT, p).split("\\").join("/"),
   );
   const src = (p: string) => readFileSync(join(ROOT, p), "utf8");
   const importsModal = (s: string) =>
@@ -120,7 +120,7 @@ describe("no new RN Modal sheets or community date pickers (4.34, audit #28a, #4
 
 describe("desk registration next steps (spec 054 8.5)", () => {
   it("after a registration the screen offers payment, the console and the desk, and does not just go back", () => {
-    const s = read("../../../../app/staff/(desk)/register.tsx");
+    const s = read("../../../app/staff/(desk)/register.tsx");
     expect(s).toContain("setRegistered(result)");
     expect(s).toContain('testID="desk.register.takePayment"');
     expect(s).toContain("<OpenInConsoleRow");
@@ -136,21 +136,21 @@ describe("desk registration next steps (spec 054 8.5)", () => {
 // section), with a brand pictogram, never a bare line of muted text.
 describe("designed empties, not bare text (4.24, audit #27)", () => {
   const EMPTIES: Record<string, string> = {
-    "../../../../app/tours.tsx": "mobile.tours.empty",
-    "../../../../app/development/skills/index.tsx": "mobile.skills.noChallenges",
-    "../../../../app/ai/usage.tsx": "mobile.ai.usage.noMembers",
-    "../../../../app/community/emoji.tsx": "mobile.community.emoji.none",
-    "../../../../app/wallet.tsx": "mobile.wallet.emptyCredit",
-    "../../../../app/medical/[athleteId].tsx": "mobile.medical.noneRecorded",
-    "../../../../app/return/[orderId].tsx": "mobile.return.noKit",
-    "../../../../app/footbar/session/[id].tsx": "mobile.footbar.session.noSplits",
-    "../../../../app/help/index.tsx": "support.help.noArticles",
-    "../../../../app/ai/settings.tsx": "mobile.ai.settings.noConversations",
-    "../../../../app/studio/lineup/[id].tsx": "mobile.studio.lineup.noSubs",
-    "../../../../app/private-sessions/availability.tsx": "mobile.availability.none",
-    "../../../../app/studio/event-map/[eventId].tsx": "console.studio.eventMap.noAthletes",
+    "../../../app/tours.tsx": "mobile.tours.empty",
+    "../../../app/development/skills/index.tsx": "mobile.skills.noChallenges",
+    "../../../app/ai/usage.tsx": "mobile.ai.usage.noMembers",
+    "../../../app/community/emoji.tsx": "mobile.community.emoji.none",
+    "../../../app/wallet.tsx": "mobile.wallet.emptyCredit",
+    "../../../app/medical/[athleteId].tsx": "mobile.medical.noneRecorded",
+    "../../../app/return/[orderId].tsx": "mobile.return.noKit",
+    "../../../app/footbar/session/[id].tsx": "mobile.footbar.session.noSplits",
+    "../../../app/help/index.tsx": "support.help.noArticles",
+    "../../../app/ai/settings.tsx": "mobile.ai.settings.noConversations",
+    "../../../app/studio/lineup/[id].tsx": "mobile.studio.lineup.noSubs",
+    "../../../app/private-sessions/availability.tsx": "mobile.availability.none",
+    "../../../app/studio/event-map/[eventId].tsx": "console.studio.eventMap.noAthletes",
     // Third pass (ACA-314): the inline empties left in other groups' screens.
-    "../../../../app/development/skills/[challengeId].tsx": "mobile.skills.boardEmpty",
+    "../../../app/development/skills/[challengeId].tsx": "mobile.skills.boardEmpty",
     "../../goals/goals-list.tsx": "mobile.goals.noCurrent",
     "../../settings/coach-exceptions.tsx": "mobile.availability.exceptions.empty",
     "../../shop/loyalty-panel.tsx": "mobile.loyalty.empty.title",
@@ -158,7 +158,7 @@ describe("designed empties, not bare text (4.24, audit #27)", () => {
     "../../studio/studio-ai-drafts.tsx": "mobile.studio.ai.empty",
     "../../coach/trial-sessions.tsx": "mobile.coach.today.trialsNone",
     "../../staff/today-academy.tsx": "mobile.staff.today.academy.noSessions",
-    "../../../../app/facilities/index.tsx": "mobile.facilities.nothingFree",
+    "../../../app/facilities/index.tsx": "mobile.facilities.nothingFree",
     "../language-switcher.tsx": "mobile.picker.noMatches",
   };
   // A file with more than one designed empty lists its other keys here.
@@ -185,6 +185,6 @@ describe("designed empties, not bare text (4.24, audit #27)", () => {
   });
 
   it("the guides screen refreshes on a pull", () => {
-    expect(read("../../../../app/tours.tsx")).toContain("onRefresh=");
+    expect(read("../../../app/tours.tsx")).toContain("onRefresh=");
   });
 });

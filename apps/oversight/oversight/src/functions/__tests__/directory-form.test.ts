@@ -28,7 +28,7 @@ import {
   testReport,
   testVerdict,
   validateDraft,
-} from "../directory-form.ts";
+} from "../directory-form.function.ts";
 
 const PEM =
   "-----BEGIN CERTIFICATE-----\nMIIBsampleCertificateBody0123456789\n-----END CERTIFICATE-----";

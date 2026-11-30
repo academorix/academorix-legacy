@@ -30,7 +30,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { LandConsent } from "@/src/components/land/states/consent";
 import { useSiteCopy } from "@/src/components/site/site-copy";
-import { localePath } from "@/src/functions/i18n/locale";
+import { localePath } from "@/src/functions/i18n/locale.function";
 import {
   adsOptOut,
   enforcePrivatePath,
@@ -40,20 +40,20 @@ import {
   ttqOptOut,
   watchHistoryNavigation,
   type GuardedDestination,
-} from "@/src/functions/analytics-private-guard";
+} from "@/src/functions/analytics-private-guard.function";
 import {
   drainPrivateCta,
   PRIVATE_CTA_AREA,
   tallyPrivateCta,
   type TallyStorage,
-} from "@/src/functions/analytics-private-cta";
-import { adPixelConfig } from "@/src/functions/ad-pixels";
+} from "@/src/functions/analytics-private-cta.function";
+import { adPixelConfig } from "@/src/functions/ad-pixels.function";
 import {
   isPrivatePath,
   maskClickHref,
   maskPrivatePath,
-} from "@/src/functions/recognition/private-path";
-import { isTokenPage } from "@/src/functions/recognition/token-pages";
+} from "@/src/functions/recognition/private-path.function";
+import { isTokenPage } from "@/src/functions/recognition/token-pages.function";
 
 /*
  * Landing analytics: GA4 (+ Search Console) is the landing's provider; PostHog only if its
@@ -70,7 +70,7 @@ import { isTokenPage } from "@/src/functions/recognition/token-pages";
  * Private paths (`isPrivatePath`: pay, join, share, signing, certificate, check, magic link) load
  * and fire NO destination: gtag.js, the Meta Pixel and posthog-js read the real address themselves,
  * so a token in the path would reach them. Every destination adapter is wrapped by
- * `guardDestination` (`src/functions/analytics-private-guard.ts`); `PrivatePathGuard` below re-evaluates on
+ * `guardDestination` (`src/functions/analytics-private-guard.function.ts`); `PrivatePathGuard` below re-evaluates on
  * each navigation and forces a full page load when a loaded destination meets a private path.
  * Back and Forward (and a back-forward cache restore) are not link clicks and not router pushes:
  * `watchHistoryNavigation` (installed in `buildAnalytics`, before any destination can load) listens
@@ -102,7 +102,7 @@ const tabStorage = (): TallyStorage | undefined => {
   }
 };
 const analyticsOn = (s: ConsentState) => s.status === "set" && s.choices.analytics;
-// G13 / ACA-2109: no advertising pixel loads in production for the pilot (`src/functions/ad-pixels.ts`).
+// G13 / ACA-2109: no advertising pixel loads in production for the pilot (`src/functions/ad-pixels.function.ts`).
 const {
   metaPixelId,
   googleAdsId,
@@ -392,7 +392,7 @@ export function isSignupHref(href: string): boolean {
 /**
  * A token page (a family invite, a sign link, a sign-in link, a share link) is a plain page: the
  * provider is not mounted at all, so no adapter is built, no script loads even for a visitor who
- * consented earlier, nothing is tracked and no banner asks anything (`src/functions/recognition/token-pages.ts`).
+ * consented earlier, nothing is tracked and no banner asks anything (`src/functions/recognition/token-pages.function.ts`).
  */
 export function LandingAnalytics({ children }: { children: ReactNode }) {
   const path = usePathname();

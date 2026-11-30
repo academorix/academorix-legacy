@@ -6,7 +6,7 @@ import { AuthFrame } from "@/components/auth-frame/auth-frame";
 import { ConfirmFactor } from "@/components/confirm-factor/confirm-factor";
 import { SpotIllustration } from "@/components/spot-illustration/spot-illustration";
 import { TwoStepSetup } from "@/components/two-step-setup/two-step-setup";
-import { gatePlanFor } from "@/functions/confirm";
+import { gatePlanFor } from "@/functions/confirm.function";
 import { useT } from "@/components/i18n/i18n";
 
 /*

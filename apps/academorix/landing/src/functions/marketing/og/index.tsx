@@ -1,4 +1,4 @@
-import { ADD_ONS, type AddOnId } from "@/src/functions/marketing/plan-facts";
+import { ADD_ONS, type AddOnId } from "@/src/functions/marketing/plan-facts.function";
 import { stegaClean } from "next-sanity";
 
 import {
@@ -7,10 +7,10 @@ import {
   isCopyLocale,
   type CopyLocale,
   type Locale,
-} from "@/src/functions/i18n/locale";
-import { fill } from "@/src/constants/marketing/copy";
-import { SHARE_LABELS } from "@/src/functions/share/labels";
-import { resolveShare } from "@/src/functions/share/resolve";
+} from "@/src/functions/i18n/locale.function";
+import { fill } from "@/src/constants/marketing/copy.constant";
+import { SHARE_LABELS } from "@/src/functions/share/labels.function";
+import { resolveShare } from "@/src/functions/share/resolve.function";
 
 import {
   COLLECTIONS,
@@ -28,14 +28,14 @@ import {
   type PostDoc,
   type PricingPlansSection,
 } from "../../../constants/marketing/content";
-import { SITE_NAME } from "../site";
-import { renderOgCard, type OgCardInput } from "./card";
-import { aed } from "./frames";
-import { OG_COLORS, OG_CONTENT_TYPE, OG_SIZE } from "./tokens";
+import { SITE_NAME } from "../site.function";
+import { renderOgCard, type OgCardInput } from "./card.function";
+import { aed } from "./frames.function";
+import { OG_COLORS, OG_CONTENT_TYPE, OG_SIZE } from "./tokens.function";
 
-export { renderOgCard, clip, type OgCardInput } from "./card";
-export { aed, type OgFrameKind } from "./frames";
-export { OG_COLORS, OG_CONTENT_TYPE, OG_SIZE, type OgTint } from "./tokens";
+export { renderOgCard, clip, type OgCardInput } from "./card.function";
+export { aed, type OgFrameKind } from "./frames.function";
+export { OG_COLORS, OG_CONTENT_TYPE, OG_SIZE, type OgTint } from "./tokens.function";
 
 /** The card's wordmark per locale. `alt` must be a static export (Next serialises it), so it is the English brand for every locale. */
 const BRAND_NAME: Record<CopyLocale, string> = { en: SITE_NAME, ar: "أكاديموريكس", ru: SITE_NAME };

@@ -2,7 +2,7 @@ import { useMemo } from "react";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { useT } from "@/components/i18n/i18n";
-import { IDLE_CHOICES, isIdleMinutes, type IdleMinutes } from "@/functions/kiosk-lock";
+import { IDLE_CHOICES, isIdleMinutes, type IdleMinutes } from "@/functions/kiosk-lock.function";
 
 /** How long the station may sit untouched before it locks (the searchable picker, ui.md §5). */
 export function IdlePicker({

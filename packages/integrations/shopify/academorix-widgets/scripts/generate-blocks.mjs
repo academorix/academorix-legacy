@@ -6,7 +6,7 @@
  * not exactly what this table makes.
  *
  * The widget list is the platform's (packages/academorix/domain/src/site-widget-keys.ts
- * SAVED_WIDGET_KINDS, apps/sites/sites/src/functions/embed.ts EMBED_WIDGETS); the test compares them.
+ * SAVED_WIDGET_KINDS, apps/sites/sites/src/functions/embed.function.ts EMBED_WIDGETS); the test compares them.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 const root = join(
   dirname(fileURLToPath(import.meta.url)),
   "..",
+  "assets",
   "extensions",
   "academorix-widgets",
 );

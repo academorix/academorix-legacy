@@ -11,7 +11,7 @@ import { INCIDENT_STATUS, splitName } from "@/src/components/safety/labels";
 import { Pill } from "@/src/components/ui/pill";
 import { Face } from "@/src/components/ui/staff-avatar";
 import { Title } from "@/src/components/ui/typography";
-import { dayLabel, time } from "@/src/functions/format";
+import { dayLabel, time } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 export function IncidentHeader({ incident: i }: { incident: IncidentView }) {

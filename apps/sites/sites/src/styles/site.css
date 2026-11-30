@@ -8,7 +8,7 @@
   --foreground: #14161a;
   --muted: #5b6270;
   --border: #e3e6eb;
-  /* Derived from the brand colour by src/functions/color.ts (set on <html> with --brand): a link colour
+  /* Derived from the brand colour by src/functions/color.function.ts (set on <html> with --brand): a link colour
      that reads at 4.5:1 on each scheme's grounds, and button text that reads on its fill. The
      values here are the ones for the default brand colour. */
   --link-light: #2563eb;
@@ -271,7 +271,7 @@ nav a[aria-current="true"] {
 }
 
 /* The brand set's illustration colours (packages/academorix/brand/illustrations.ts, the values
-   outage/art.json carries; scripts/__tests__/site-state-pages.test.mjs keeps them in step): brand colours,
+   src/content/outage/art.json carries; scripts/__tests__/site-state-pages.test.mjs keeps them in step): brand colours,
    never the academy's. A redesigned site sets its own on `.ax`. */
 :root {
   --illustration-panel: #ebffd5;

@@ -23,7 +23,7 @@ const SYSTEMS: readonly [RegExp, string][] = [
   [/Linux/, "Linux"],
 ];
 
-/** The phone app's own user agent (`Academorix/1.4.0 (iPhone 15; iOS 17.4)`, src/functions/app-user-agent.ts) and the
+/** The phone app's own user agent (`Academorix/1.4.0 (iPhone 15; iOS 17.4)`, src/functions/app-user-agent.function.ts) and the
  * stock ones of earlier builds (Expo, okhttp, CFNetwork); the server marks the same ones "Academorix app". */
 const APP_UA = /Academorix\/|Expo|okhttp|CFNetwork/i;
 

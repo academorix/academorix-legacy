@@ -9,7 +9,7 @@
 import { Clock } from "@gravity-ui/icons";
 import { Fragment } from "react";
 
-import { localePath, type Locale } from "@/src/functions/i18n/locale";
+import { localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import {
   libraryPath,
   type ArticleInsert,
@@ -21,8 +21,8 @@ import {
   type SiteSettingsDoc,
   type TemplateDoc,
 } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
-import { absoluteUrl } from "@/src/functions/marketing/site";
+import { fill } from "@/src/constants/marketing/copy.constant";
+import { absoluteUrl } from "@/src/functions/marketing/site.function";
 
 import { Bars, More } from "../../kit/base";
 import { ReadingBar, Contents, Share, Useful } from "./article-client";

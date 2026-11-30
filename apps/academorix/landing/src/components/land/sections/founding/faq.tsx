@@ -3,7 +3,7 @@
  * side, the questions as native disclosures beside it (FAQPage JSON-LD when asked).
  */
 import type { FoundingFaqSection } from "@/src/constants/marketing/content";
-import { faqLd } from "@/src/functions/marketing/ld";
+import { faqLd } from "@/src/functions/marketing/ld.function";
 
 import { Head, Section } from "../../kit/base";
 import { Faq } from "../../kit/faq";

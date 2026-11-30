@@ -8,7 +8,7 @@
  * no names, no lines — and its metadata never resolves it (generic title, `noindex`, no
  * Referer, the layout's brand card). A dead link (paid, void, expired, replaced) reads as one
  * "no longer valid" state. Settlement is the signed webhook; Stripe's `redirect_status` on the
- * return trip only chooses which message to show (`src/functions/pay/state.ts`: ready, declined, paid,
+ * return trip only chooses which message to show (`src/functions/pay/state.function.ts`: ready, declined, paid,
  * processing, gone, and an `error` view for a value it does not know).
  *
  * Board PayLinkPage: the plain public shell (logo, language, footer; `PlainShell`), one 520 px
@@ -28,10 +28,10 @@ import {
   localePath,
   type CopyLocale,
   type Locale,
-} from "@/src/functions/i18n/locale";
-import { formatPrice } from "@/src/constants/marketing/prices/money";
-import { resolvePayLink, type PayLinkView } from "@/src/functions/pay/api";
-import { payState, redirectStatusOf } from "@/src/functions/pay/state";
+} from "@/src/functions/i18n/locale.function";
+import { formatPrice } from "@/src/constants/marketing/prices/money.constant";
+import { resolvePayLink, type PayLinkView } from "@/src/functions/pay/api.function";
+import { payState, redirectStatusOf } from "@/src/functions/pay/state.function";
 import type { Metadata } from "next";
 
 import { PayForm, type PayFormLabels } from "./pay-form";

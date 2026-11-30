@@ -5,7 +5,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 "Academorix command centre"; never invent a pattern that is not on the canvas or in `ui.md`.
 
 1. **Screens use hooks from `@academorix/oversight-api/react` only.** Never an adapter, never
-   `fetch`. Only `src/functions/backend.ts` imports the fixture and HTTP adapters
+   `fetch`. Only `src/functions/backend.function.ts` imports the fixture and HTTP adapters
    (`scripts/check-no-fixtures.mjs`).
 1a. **Writes in a form use the form's intent key.** A sheet or page with a form calls `useIntentKey()`
     where the form mounts and passes `mutate(input, { intentKey })` (see `components/case-open-sheet.tsx`
@@ -53,7 +53,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
    `en` and `ar` only); dates and numbers through `useFmt()`. Logical `ms-` / `pe-` classes;
    geography never mirrors.
 5a. **Fifteen languages** (en, ar, hi, ur, bn, ml, fil, fa, ru, zh-Hans, fr, es, pt-BR, de, tr; the
-    landing page's and the console's list). One registry, `src/functions/locales.ts`: code, own-script
+    landing page's and the console's list). One registry, `src/functions/locales.function.ts`: code, own-script
     name (never a flag), direction (ar, ur, fa run right to left), script, Beta flag (every language
     but en and ar), type family. A screen never writes `locale === "ar"`: it reads `useI18n().dir`
     or the registry. A language is offered (`useOfferedLocales`) when the authority's profile lists
@@ -81,17 +81,17 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 7. **The strip** (`components/environment-strip.tsx`) says "Beta preview · sample data" on every screen of a demo
    build, and, in any build, "Preview environment · test data only" where the server's answer names the
    environment `beta` (a production server never does). A production build has no demo strip.
-8. **Navigation** lives in `src/functions/nav.ts` and follows board CcRail: one unnamed group (Command
+8. **Navigation** lives in `src/functions/nav.function.ts` and follows board CcRail: one unnamed group (Command
    centre, Overview, Academies, Map, Alerts), Work, Insight; a role's own start page (call centre,
    auditor, national view) comes first. A section without a built screen is not listed, nothing is
    listed twice, each item shows its count from the session (hot with the words "serious" when one
    is), and the Assistant opens from the top bar, never from the rail.
-9. **Maps** use `LazyOversightMap`; tile style URLs only in `src/functions/map-config.ts`. Heat maps come
+9. **Maps** use `LazyOversightMap`; tile style URLs only in `src/functions/map-config.function.ts`. Heat maps come
    from aggregated hexagons in a response, never from points for people. Every map has the same
    controls, alive pins and selected state (rule 15); `/map` is a work surface.
 10. **Nothing loads from another address** except the map's tile origins (`MAP_TILE_ORIGINS`) and, for the bytes of a
     file (a signed URL) and published crests, the object store's origin (`OBJECT_STORE_ORIGIN`). The Worker builds the
-    Content-Security-Policy from those bindings (`worker/headers.ts`; `public/_headers` is the static-only fallback):
+    Content-Security-Policy from those bindings (`src/worker/headers.ts`; `public/_headers` is the static-only fallback):
     no inline script (the before-paint script is `public/boot.js`), no other host. A new outside host is a binding
     and a line in the README's "Production mode", or not used.
 10a. **Files and exports.** A file a person sends is `FileUpload` and the write names it by `fileId`; a file the
@@ -103,10 +103,10 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
     filled in by `useI18n`; never write "1,000" or "6" into a catalogue message.
 12. **Deploy is prepared, not done.** `wrangler.jsonc` has the authority-host Worker (`worker/`, README "The
     authority host"): bindings are names only, no secret value is ever written in a file. The Worker's
-    handler functions are pure and tested under Node (`worker/__tests__/worker.test.ts`); the page calls only its own
+    handler functions are pure and tested under Node (`src/worker/__tests__/worker.test.ts`); the page calls only its own
     origin (`/api`). The build lane wires CI and deploys (`README.md`). A page never holds a session token:
     the cookie is HttpOnly and the three device calls are answered by the Worker without tokens.
-12b. **Demo and production are one flag** (`VITE_OVERSIGHT_MODE`, `src/functions/mode.ts`, README "Production mode"). The demo's
+12b. **Demo and production are one flag** (`VITE_OVERSIGHT_MODE`, `src/functions/mode.function.ts`, README "Production mode"). The demo's
     own screens (the Demo menu, the invitation-code page, the sample sign-in, the academy's side as a sample owner) are
     reached only by a dynamic `import()` inside an `isDemo` branch of `app.tsx` or `components/app-shell.tsx`, and the
     only file that names them otherwise is `scripts/check-no-fixtures.mjs`. A screen reads `isDemo` from `lib/mode.ts`
@@ -146,7 +146,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
     - Filters of a list are one `Filters` control (count, removable chips, Clear all). On a work
       surface's toolbar it is `chips={false}`: one menu with the count, "Clear all" inside it, never a
       row of chips.
-    - A table publishes its order under its `tableId` (`RECORD_LISTS` in `src/functions/drawer.ts`
+    - A table publishes its order under its `tableId` (`RECORD_LISTS` in `src/functions/drawer.function.ts`
       names the list of each kind of record); the entity drawer draws `RecordPager` from it. A
       list built another way calls `usePublishListOrder`.
     - An info icon is `InlineHelp`, a lock with a reason is `LockedReason`, an icon-only button
@@ -334,7 +334,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 Open work is never listed here: it is `docs/history/REMAINING-TASKS.md` section 21 (rows 21.1 to 21.12). This section says how the
 beta behaves today, so a reader is not surprised.
 
-- **Data.** The app runs on the fixture by default and can run on the real server. `src/functions/backend.ts` reads
+- **Data.** The app runs on the fixture by default and can run on the real server. `src/functions/backend.function.ts` reads
   `VITE_OVERSIGHT_DATA=fixture|http` (default `fixture`) and `VITE_OVERSIGHT_API_URL` (default `/api`); the fixture adapter is a
   dynamic import loaded in fixture mode only, so an `http` build holds no fixture code (`check-no-fixtures.mjs --dist` fails one
   that does, and a fixture build that does not). The HTTP adapter is tested against the package's mock server
@@ -442,7 +442,7 @@ beta behaves today, so a reader is not surprised.
   (`components/signed-link.tsx`, `lib/signed-link.ts`) asks `createDownload` on the press and opens a new tab with `noopener`; the
   demo's object store has no address a browser opens, so there the bytes are fetched into a blob; the link is never cached
   and an ended one gets "Open again". `public/_headers` names the object-store host as the placeholder `OBJECT_STORE_HOST`
-  for the deploy to fill (the authority host's `worker/headers.ts` needs the same host at deploy). The crest is still a path
+  for the deploy to fill (the authority host's `src/worker/headers.ts` needs the same host at deploy). The crest is still a path
   under `/crests`, not a signed URL; the schedule sheet and the reminder and invitation screens show no delivery state or retry. (21.3)
 - **Languages.** Only English and Arabic are written; the other thirteen languages of the profile (both sample authorities list
   all fifteen) show English until the translation run adds their catalogues and they reach 90% coverage, then they appear in the

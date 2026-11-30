@@ -69,7 +69,7 @@ describe("createSubmitGate (one submission only)", () => {
  * going next or back only moves the step, the send is behind the one-submission gate, and the incident
  * report finds a problem's step by a code, never by matching an English sentence.
  */
-const FORMS = ["app/safety/concern.tsx", "app/safety/report-incident.tsx"] as const;
+const FORMS = ["src/app/safety/concern.tsx", "src/app/safety/report-incident.tsx"] as const;
 
 /** The text of `const <name> = ... ;` up to the next top-level `const` of the screen. */
 const block = (src: string, name: string, until: string): string => {
@@ -120,7 +120,7 @@ describe("the multi-step safety forms", () => {
   });
 
   it("the incident screen does not branch on the domain's sentence either", () => {
-    const src = readSource("app/safety/report-incident.tsx");
+    const src = readSource("src/app/safety/report-incident.tsx");
     expect(src).not.toMatch(/sentence\.(startsWith|includes|match|indexOf)/);
     expect(src).not.toMatch(/\.startsWith\(\s*["'](Describe|Record)/);
   });

@@ -7,11 +7,11 @@ import { Alert, Text, View } from "react-native";
 import { Empty } from "@/src/components/ui/empty";
 import { Icon } from "@/src/components/ui/icon";
 import { Eyebrow } from "@/src/components/ui/typography";
-import { useIsOnline } from "@/src/functions/connectivity";
-import { relativeFromNow } from "@/src/functions/format";
-import * as Haptics from "@/src/functions/haptics";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import { relativeFromNow } from "@/src/functions/format.function";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
+import { memberText } from "@/src/functions/member-text.function";
 
 import { NeedsConnection, ReadFailed } from "../read-failed";
 import { FormField } from "@/src/components/ui/form-field";

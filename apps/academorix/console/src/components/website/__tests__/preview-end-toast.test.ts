@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 /*
  * ACA-2463 follow-up (AGENTS rule 4): a failed `DELETE /sites/preview` is a danger toast through
  * the console's notify, never swallowed and never blocking. The API package's tracker reports a
- * failure once and a success never (`packages/academorix/api/src/react/website.test.ts`); these
+ * failure once and a success never (`packages/academorix/api/src/react/__tests__/website.test.ts`); these
  * checks pin the console's two callers to `notify.apiError`, which is always a danger toast.
  */
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");

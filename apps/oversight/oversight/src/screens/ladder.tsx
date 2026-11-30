@@ -11,9 +11,9 @@ import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { Loading, Panel } from "@/components/kit/kit";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink } from "@/components/pressable/pressable";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useSessionContext } from "@/functions/session";
+import { useSessionContext } from "@/functions/session.function";
 
 /*
  * The enforcement ladder (design canvas, board CcEnforcementMap): how a case runs from a first

@@ -9,7 +9,7 @@ import { Card, Section } from "@/src/components/ui/section";
 import { Face } from "@/src/components/ui/staff-avatar";
 import { useSignedIn } from "@/src/components/session/session";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
+import { memberText } from "@/src/functions/member-text.function";
 
 /**
  * Family / athlete RSVP on the event screen (F2, agent-family): one row per own

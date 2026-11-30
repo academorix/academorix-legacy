@@ -8,7 +8,7 @@ import {
   type OutboxDraft,
   type OutboxItem,
   type OutboxPayload,
-} from "../outbox.ts";
+} from "../outbox.function.ts";
 
 /*
  * What the server refused for its words (a person named, or text where none is taken) is final, so the phone must

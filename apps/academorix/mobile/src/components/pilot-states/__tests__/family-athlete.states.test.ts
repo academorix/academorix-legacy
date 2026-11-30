@@ -13,20 +13,20 @@ import {
 } from "../contract";
 
 /** Family home, household, athlete profile, development card, athlete home and goals: display states only. */
-const FAMILY_HOME = "app/family/(home)/index.tsx";
+const FAMILY_HOME = "src/app/family/(home)/index.tsx";
 const HOUSEHOLD = "src/components/family/household.tsx";
 const MEMBERSHIP = "src/components/family/membership-actions.tsx";
 const ANNOUNCEMENT = "src/components/family/announcement-preview.tsx";
-const PLAYER = "app/players/[id].tsx";
+const PLAYER = "src/app/players/[id].tsx";
 const CAREER = "src/components/athlete-profile/career-timeline.tsx";
 const CONSENTS = "src/components/athlete-profile/consents-section.tsx";
 const DOCUMENTS = "src/components/athlete-profile/documents-section.tsx";
 const GUARDIANS = "src/components/athlete-profile/guardians-section.tsx";
 const PROFILE_HEADER = "src/components/athlete-profile/profile-header.tsx";
 const DEVELOPMENT = "src/components/development/development-card.tsx";
-const ATHLETE_HOME = "app/athlete/(home)/index.tsx";
-const GOALS_SCREEN = "app/athlete/(goals)/goals.tsx";
-const GOAL_SCREEN = "app/athlete/(goals)/goal/[id].tsx";
+const ATHLETE_HOME = "src/app/athlete/(home)/index.tsx";
+const GOALS_SCREEN = "src/app/athlete/(goals)/goals.tsx";
+const GOAL_SCREEN = "src/app/athlete/(goals)/goal/[id].tsx";
 const GOALS_LIST = "src/components/goals/goals-list.tsx";
 const GOAL_DETAIL = "src/components/goals/goal-detail.tsx";
 const GOAL_ROW = "src/components/goals/goal-row.tsx";

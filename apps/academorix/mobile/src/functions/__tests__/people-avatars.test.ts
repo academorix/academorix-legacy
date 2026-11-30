@@ -19,15 +19,15 @@ const read = (p: string) => readFileSync(join(app, p), "utf8");
 
 /** Every people list: athletes, families and guardians, staff, pickers, a community's people. */
 const PEOPLE_LISTS = [
-  "app/medical/team.tsx",
-  "app/checklist/[athleteId].tsx",
-  "app/staff/clearance/[athleteId].tsx",
-  "app/safety/tracker/[athleteId].tsx",
-  "app/safety/pickup/[athleteId].tsx",
-  "app/safety/verify/[eventId].tsx",
-  "app/front-desk/visitors.tsx",
-  "app/community/live/index.tsx",
-  "app/community/live/[id].tsx",
+  "src/app/medical/team.tsx",
+  "src/app/checklist/[athleteId].tsx",
+  "src/app/staff/clearance/[athleteId].tsx",
+  "src/app/safety/tracker/[athleteId].tsx",
+  "src/app/safety/pickup/[athleteId].tsx",
+  "src/app/safety/verify/[eventId].tsx",
+  "src/app/front-desk/visitors.tsx",
+  "src/app/community/live/index.tsx",
+  "src/app/community/live/[id].tsx",
   "src/components/community/post-card.tsx",
   "src/components/onboarding/character-picker.tsx",
   "src/components/presence/presence-avatars.tsx",
@@ -60,7 +60,7 @@ describe("people lists draw PersonAvatar, never the initials tile", () => {
     expect(avatar).toMatch(/<PersonAvatar\b/);
     expect(avatar).not.toMatch(/<RoleAvatar\b|InitialsTile|face\?:/);
     expect(read("src/components/ui/staff-avatar.tsx")).not.toMatch(LETTERS);
-    for (const f of [...walk("app"), ...walk("src/components")])
+    for (const f of [...walk("src/app"), ...walk("src/components")])
       expect(read(f), f).not.toMatch(/face="initials"|\bInitialsTile\b/);
   });
 
@@ -163,7 +163,7 @@ const NOT_SCANNED: Record<string, string> = {
 };
 
 describe("no screen draws a person's letters, in any spelling", () => {
-  const files = [...walk("app"), ...walk("src")].filter(
+  const files = [...walk("src")].filter(
     (p) => !Object.keys(NOT_SCANNED).some((x) => p.startsWith(x)),
   );
 
@@ -282,7 +282,7 @@ describe("no screen draws a person's letters, in any spelling", () => {
 
 describe("the bundled cast heads", () => {
   const web = join(app, "..", "web", "public", "cast");
-  const bundled = join(app, "assets", "cast");
+  const bundled = join(app, "src", "assets", "cast");
 
   it("one per CAST_IDS, byte-equal to the landing's, each in the require table", () => {
     const files = readdirSync(bundled).filter((f) => f.endsWith(".webp"));

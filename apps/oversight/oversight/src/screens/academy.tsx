@@ -52,13 +52,13 @@ import { PlanInspectionSheet } from "@/components/plan-inspection-sheet/plan-ins
 import { ErrorState } from "@/components/kit-console/error-state";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
-import { useRouteSheet } from "@/functions/drawer";
-import { useFmt } from "@/functions/format";
+import { useRouteSheet } from "@/functions/drawer.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
-import { useTextRef } from "@/functions/text-ref";
+import { isPersonRefusal } from "@/functions/person.function";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * One academy (design canvas, boards CcAcademy, CcScorecard, CcAcademyPeople): the head with its

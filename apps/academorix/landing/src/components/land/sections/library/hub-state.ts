@@ -1,18 +1,23 @@
 /**
  * How a `/resources/<hub>` address is served (PAGE-TYPES section 6, "no thin pages"; rules in
- * `src/constants/marketing/content/collections.ts`), without the page renderer: the hub route
+ * `src/constants/marketing/content/collections.constant.ts`), without the page renderer: the hub route
  * (`./hub-route.ts`) redirects by it and the hub's share image
- * (`app/[locale]/resources/[slug]/opengraph-image.tsx`) keeps only the hubs that are pages. The share
+ * (`src/app/[locale]/resources/[slug]/opengraph-image.tsx`) keeps only the hubs that are pages. The share
  * image imports this file only, never the page renderer (a Worker size rule: an Open Graph route
  * that pulls in `DocPage` gets its own copy of the content snapshot, ACA-2031).
  */
-import { DEFAULT_LOCALE, isLocale, localePath, type Locale } from "@/src/functions/i18n/locale";
+import {
+  DEFAULT_LOCALE,
+  isLocale,
+  localePath,
+  type Locale,
+} from "@/src/functions/i18n/locale.function";
 import {
   collectionOfHub,
   hubHref,
   hubMode,
   type HubMode,
-} from "@/src/constants/marketing/content/collections";
+} from "@/src/constants/marketing/content/collections.constant";
 
 import { loadCollection } from "./collection";
 

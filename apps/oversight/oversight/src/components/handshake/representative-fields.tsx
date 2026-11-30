@@ -2,12 +2,12 @@ import { Description, FieldError, Input, TextField } from "@heroui/react";
 
 import { FieldLabel } from "@/components/field-label/field-label";
 import { Picker } from "@/components/picker/picker";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import {
   REPRESENTATIVE_NAME_MAX,
   REPRESENTATIVE_ROLES,
   type RepresentativeProblem,
-} from "@/functions/handshake";
+} from "@/functions/handshake.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

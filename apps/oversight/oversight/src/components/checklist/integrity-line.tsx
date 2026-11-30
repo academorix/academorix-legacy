@@ -1,10 +1,10 @@
 import { ChoiceCards, CountedText } from "@/components/fields/fields";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import {
   INTEGRITY_MAX,
   type integrityProblem,
   type IntegrityDraft,
-} from "@/functions/integrity-line";
+} from "@/functions/integrity-line.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /**

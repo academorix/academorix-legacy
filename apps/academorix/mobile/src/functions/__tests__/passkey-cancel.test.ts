@@ -2,7 +2,7 @@ import { IdentityError } from "@academorix/identity";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { authErrorKey, passkeyCancelled, signInNotice } from "../auth-errors";
+import { authErrorKey, passkeyCancelled, signInNotice } from "../auth-errors.function";
 
 /*
  * CTO ruling 28 Nov 2026 (ACA-2521): the phone handles a closed passkey sheet the way the console
@@ -37,7 +37,7 @@ describe("a closed passkey sheet (ui.md 5g.8)", () => {
   });
 
   it("every phone passkey site reads a cancel through the shared helper", () => {
-    const signIn = read("../../../app/sign-in.tsx");
+    const signIn = read("../../app/sign-in.tsx");
     // A cancel from the email step or the methods step returns to the email field with the line.
     expect(signIn).toMatch(
       /const neutral = signInNotice\(e, method\);\s+if \(neutral\) \{\s+setStep\("email"\);\s+return setNotice\(t\(neutral\)\);\s+\}/,
@@ -52,11 +52,11 @@ describe("a closed passkey sheet (ui.md 5g.8)", () => {
     expect(emailStep).toMatch(/testID="signIn\.email"[\s\S]*\{noticeLine\}/);
     // The address is kept: the cancel path never clears it.
     expect(signIn).not.toMatch(/setEmail\(""\)/);
-    const add = read("../../../app/security/passkeys.tsx");
+    const add = read("../../app/security/passkeys.tsx");
     expect(add).toMatch(/if \(passkeyCancelled\(e\)\) return;/);
-    const offer = read("../../../app/security/add-passkey.tsx");
+    const offer = read("../../app/security/add-passkey.tsx");
     expect(offer).toMatch(/if \(passkeyCancelled\(e\)\) return router\.back\(\);/);
-    for (const source of [signIn, add, offer, read("../auth-errors.ts")])
+    for (const source of [signIn, add, offer, read("../auth-errors.function.ts")])
       expect(source).not.toMatch(/"(NotAllowedError|AbortError)"/);
   });
 });

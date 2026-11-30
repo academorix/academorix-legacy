@@ -2,9 +2,9 @@ import { cn } from "@heroui/styles";
 import Image from "next/image";
 
 import type { ProductShot, ShipStatus } from "@/src/constants/marketing/content";
-import { sanityLoader, urlFor } from "@/src/functions/sanity/image";
+import { sanityLoader, urlFor } from "@/src/functions/sanity/image.function";
 
-import { SHOT_THEMES } from "@/src/functions/marketing/shot-themes";
+import { SHOT_THEMES } from "@/src/functions/marketing/shot-themes.function";
 
 import { Cap, Status } from "./base";
 import { LiveShot, liveShotKey } from "./live-shot";

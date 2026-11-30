@@ -48,8 +48,8 @@ import {
   termsOf,
   TIE_BREAKER_KEY,
   tieBreakerLabel,
-} from "../domain-labels";
-import { validationMessage } from "../validation-messages";
+} from "../domain-labels.function";
+import { validationMessage } from "../validation-messages.function";
 
 const make = (locale: "en" | "ar") =>
   createI18n({ locales: ACADEMORIX_LOCALES, catalogs: ACADEMORIX_CATALOGS, locale }).t;

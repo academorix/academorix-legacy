@@ -9,7 +9,7 @@ import { ProgressRing } from "@/src/components/ui/progress-ring";
 import { Rise } from "@/src/components/ui/rise";
 import { Section } from "@/src/components/ui/section";
 import { useToneColour } from "@/src/components/ui/use-tone-colour";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /** One task or checklist step for the member. The words arrive already translated and already localised. */

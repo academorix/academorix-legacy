@@ -24,11 +24,11 @@ import { Notice } from "@/components/notice/notice";
 import { Pressable } from "@/components/pressable/pressable";
 import { StandardChangeSheet } from "@/components/standard-change-sheet/standard-change-sheet";
 import { PackStatusChip, useStandardWords } from "@/components/standards-kit/standards-kit";
-import { useRouteSheet } from "@/functions/drawer";
-import { useFmt } from "@/functions/format";
+import { useRouteSheet } from "@/functions/drawer.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
-import { useTextRef } from "@/functions/text-ref";
+import { useNames } from "@/functions/names.function";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * One standard (design canvas, board CcStandard): what it asks, word for word as academies read

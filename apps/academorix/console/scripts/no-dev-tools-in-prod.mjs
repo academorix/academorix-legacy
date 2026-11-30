@@ -3,7 +3,7 @@
  * R1-07: a production console bundle holds no Dev tools. Chained onto `pnpm --filter
  * @academorix/console build` after `vite build`: when the build's app env is production
  * (`VITE_APP_ENV=production`, as `build:prod`, the production deploy and the desktop release set it),
- * every text file in `dist` is scanned for the drawer's markers (`build/dev-tools.ts`: its module and
+ * every text file in `dist` is scanned for the drawer's markers (`src/build/dev-tools.plugin.ts`: its module and
  * test ids, its `console.dev.*` keys, its subtitle in en / ar / ru), and no source map may list
  * the drawer's own source. A development, staging or
  * preview build carries Dev tools on purpose and is not scanned.
@@ -17,7 +17,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { devToolsBuild, devToolsLeaks } from "../build/dev-tools.ts";
+import { devToolsBuild, devToolsLeaks } from "../src/build/dev-tools.plugin.ts";
 
 const TEXT = /\.(m?js|css|html|json|webmanifest|txt|map)$/i;
 

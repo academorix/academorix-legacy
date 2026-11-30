@@ -1,4 +1,4 @@
-/** Readable link and button colours from any brand colour (src/functions/color.ts). */
+/** Readable link and button colours from any brand colour (src/functions/color.function.ts). */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -17,7 +17,7 @@ import {
   v3Colors,
   v3Grounds,
   worstOnV3,
-} from "../../src/functions/color.ts";
+} from "../../src/functions/color.function.ts";
 
 const rgb = (hex) => parseColor(hex);
 const worst = (hex, mode) => Math.min(...GROUNDS[mode].map((g) => contrast(rgb(hex), rgb(g))));
@@ -101,7 +101,10 @@ test("hex and oklch() brand colours are read; anything else is not", () => {
 });
 
 test("the layout sets the derived colours and the stylesheet uses them", () => {
-  const layout = readFileSync(new URL("../../app/[locale]/layout.tsx", import.meta.url), "utf8");
+  const layout = readFileSync(
+    new URL("../../src/app/[locale]/layout.tsx", import.meta.url),
+    "utf8",
+  );
   assert.match(layout, /brandColors\(/);
   for (const v of ["--link-light", "--accent-dark", "--on-brand", "--on-accent-dark"])
     assert.ok(layout.includes(`"${v}"`), v);
@@ -170,6 +173,9 @@ test("an already readable brand colour is kept, and fill text stays ink or white
 });
 
 test("the revamped theme takes its derived colours from the revamped grounds", () => {
-  const theme = readFileSync(new URL("../../src/functions/site-theme.ts", import.meta.url), "utf8");
+  const theme = readFileSync(
+    new URL("../../src/functions/site-theme.function.ts", import.meta.url),
+    "utf8",
+  );
   assert.match(theme, /const derived = v3Colors\(brand\);/);
 });

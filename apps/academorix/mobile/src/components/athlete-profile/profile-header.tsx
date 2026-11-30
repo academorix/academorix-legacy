@@ -22,7 +22,7 @@ import { Eyebrow } from "@/src/components/ui/typography";
 import { attendanceTrend } from "@/src/components/shared/attendance-panel";
 import { TrendChart } from "@/src/components/viz/trend-chart";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { programmeOf } from "@/src/functions/programme";
+import { programmeOf } from "@/src/functions/programme.function";
 
 import { EligibilityBadges } from "./eligibility-card";
 

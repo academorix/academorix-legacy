@@ -38,9 +38,9 @@ import { AiMark } from "@/components/ai-mark/ai-mark";
 import { LanguageMenu, ThemeSegment } from "@/components/preferences/preferences";
 import { PageActionsSlot } from "@/components/page-actions/page-actions";
 import { Wordmark } from "@academorix/web-ui";
-import { sessionLock } from "@/functions/backend";
+import { sessionLock } from "@/functions/backend.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { crumbs, locate, titleKey, visibleSections, type NavIcon } from "@/functions/nav";
+import { crumbs, locate, titleKey, visibleSections, type NavIcon } from "@/functions/nav.function";
 import { NavGroup } from "@/screens/website/nav-group";
 
 /*

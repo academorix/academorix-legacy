@@ -1,9 +1,9 @@
 import { useCallback } from "react";
 
-import { failureMessageOf } from "@/functions/failure-message";
+import { failureMessageOf } from "@/functions/failure-message.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { writeFailureOf, type WriteFailure } from "@/functions/write-failure";
+import { writeFailureOf, type WriteFailure } from "@/functions/write-failure.function";
 
 /*
  * How a refused write of a screen is said. The failure is read once (`writeFailureOf`) and handed back,

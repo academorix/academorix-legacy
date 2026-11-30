@@ -5,7 +5,7 @@
  * and where certification stands. The hosting country's flag comes from the registry in code.
  */
 import { Clock, Xmark } from "@gravity-ui/icons";
-import { defaultDataRegion } from "@/src/functions/marketing/residency";
+import { defaultDataRegion } from "@/src/functions/marketing/residency.function";
 
 import { Checks, More } from "../../kit/base";
 import type { EntSecuritySection } from "@/src/constants/marketing/content";

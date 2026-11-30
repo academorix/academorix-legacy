@@ -417,7 +417,7 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
   (the caption beside it carries the meaning, in the reader's language). A capture comes from the sample academy only,
   never a real child, family or staff member, one per language and theme.
 - **MUST** Which picture, frame and video a guide shows, and the home's Popular and New lists, live in one data file
-  (`apps/academorix/docs/src/functions/guides.ts`) with defaults per section; "Popular" is an editor's list (the help centre keeps no
+  (`apps/academorix/docs/src/functions/guides.function.ts`) with defaults per section; "Popular" is an editor's list (the help centre keeps no
   analytics), "New" leaves the list 60 days after its date.
 
 ### Base components: `@stackra/ui` (console; owner, 25 Nov 2026; ADR 0071)
@@ -473,7 +473,7 @@ Inviting people to the apps → `AppLinks` (store buttons with QR codes + the de
 `GetAppsCard` (dashboard, dismissed per person) and `AppBanner` (a phone's browser, 30 days) from
 `components/dashboard/apps/get-apps`; links only from `lib/landing` (`phoneAppUrl`,
 `desktopDownloadUrl`), never a hand-written store or installer URL. The installer links themselves
-have one source, the landing's `APP_LINKS` (`apps/academorix/landing/src/functions/marketing/site.ts`).
+have one source, the landing's `APP_LINKS` (`apps/academorix/landing/src/functions/marketing/site.function.ts`).
 Several choices from a short fixed set (sports, age groups) → `MultiChoiceCards` (HeroUI Pro
 `CheckboxButtonGroup`, `components/platform/multi-choice-cards`; `card` or `chip` size), never
 hand-made `aria-pressed` buttons.
@@ -1196,7 +1196,7 @@ by page. The words always come from the app.
   face on every screen, in every app and after every reload. Never seeded by a name. A guardian never has a photo. A
   picture that fails falls back to the default head; if that fails, the plain ground, named by the person, with no
   letters. The cast heads ship with each app (`apps/academorix/landing/public/cast`, `apps/academorix/console/public/cast`,
-  `apps/academorix/mobile/assets/cast`, byte-equal, checked by the apps' tests) and as PNG for email (`apps/academorix/landing/public/cast/email`,
+  `apps/academorix/mobile/src/assets/cast`, byte-equal, checked by the apps' tests) and as PNG for email (`apps/academorix/landing/public/cast/email`,
   absolute URLs). `castImageUrl(id, size, base)` builds a web address and refuses anything that is not a lowercase id.
   Round, one edge, five sizes: xs 24, sm 32, md 40, lg 56, xl 80 (or a px size, or `auto` from the class). The name is
   the accessible name (`alt` on the image). Letters exist only for things that are not one person, from the one
@@ -1678,7 +1678,7 @@ lockup (as 5b, drawn in the pinned Academorix colours); "What's ready" lists don
 steps "to finish" with a hollow ring, the words and a "Finish now" button that reopens the step inside
 the journey; next steps are cards with one primary. Component: `Celebration` with `burst`
 (`apps/academorix/console/src/components/onboarding/celebration.tsx`); the decision is `shouldBurst`. The mobile finish
-page (`apps/academorix/mobile/app/onboarding.tsx`, the family arrival and the personal journey) has no burst yet: owed to the
+page (`apps/academorix/mobile/src/app/onboarding.tsx`, the family arrival and the personal journey) has no burst yet: owed to the
 mobile lane (ACA-2333), which reuses the piece model rather than copying it.
 
 ## 5d. Full-screen editors with a live preview (the Website editor)
@@ -2420,7 +2420,7 @@ is remembered per person on the device (ACA-2434). On a phone it is a sheet.
 ### Sign-in by realm (ADR 0056, 27 Nov 2026)
 
 The sign-in host (`auth.<apex>`) draws one page per realm; the HOST decides which, never what the person types
-(`apps/academorix/console/src/functions/sign-in-realm.ts`, boards `AuthRealmSignIn`, `AuthRealmStates`, `AuthRecovery`).
+(`apps/academorix/console/src/functions/sign-in-realm.function.ts`, boards `AuthRealmSignIn`, `AuthRealmStates`, `AuthRecovery`).
 
 - **Which realm.** The page's own `<slug>.<apex>` or custom domain; on the sign-in host, the `return` host of a realm
   host's hand-off (`/custom-host?…`, also inside `next`), else `?workspace=`. The public sign-in context of that host
@@ -2729,7 +2729,7 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
 | 1180 and up | an editor's sticky preview sits beside its controls (section 5 "Editors with a live result") |
 | 1280 and up | the full sidebar under "Automatic" (section 4); a live preview beside a drawer (below: a Preview tab) |
 
-Mobile keys on the window width class, never the device type (`apps/academorix/mobile/src/functions/layout.ts`): compact below 600,
+Mobile keys on the window width class, never the device type (`apps/academorix/mobile/src/functions/layout.function.ts`): compact below 600,
 medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone layout.
 
 - **MUST** No sideways page scroll at any width down to 320 px. Sideways scrolling lives only inside its own row
@@ -3126,7 +3126,7 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
   4 s, warning 6 s, danger until dismissed (D11); one sentence and at most one action; for the result of what the
   person just did, never for something to read later (5e notice table). The web toast keeps the library's
   announcement (assertive, no focus move); the full recipe is "Feedback: toasts, alerts and notices" (Shared parts).
-  On the phone the same times hold through `useToast` (`apps/academorix/mobile/src/functions/toast.ts`):
+  On the phone the same times hold through `useToast` (`apps/academorix/mobile/src/functions/toast.function.ts`):
   it fills in each toast's duration from its variant and action (`@academorix/ui/feedback`, the same rules as the
   web `notify`: danger `'persistent'`, a
   toast with an action 8 s) unless the caller passes its own, and announces it to the screen reader.
@@ -3282,7 +3282,7 @@ budget.
   list as soon as it no longer needs it.
 - **Catalogue:** every pattern live, with its tokens, light and dark, English and Arabic:
   [`/internal/motion`](https://academorix.com/internal/motion) (internal: noindex, in no sitemap or menu;
-  `apps/academorix/landing/app/[locale]/internal/motion`). A new pattern is added to the kit and the catalogue first.
+  `apps/academorix/landing/src/app/[locale]/internal/motion`). A new pattern is added to the kit and the catalogue first.
 
 **Carousels** (owner, 14 Nov; hero and showcase).
 
@@ -3414,7 +3414,7 @@ address and the help centre had none, so both showed a blank file icon.
   body in Barlow / Tajawal, the wordmark below; brand tokens only.
 - **MUST** No person, child, amount or document in a card; a share link's own card (`/s/<token>`) follows the
   privacy table in AGENTS.md.
-- **MUST** The release smoke checks it (`apps/e2e/smoke/og-images.spec.ts`).
+- **MUST** The release smoke checks it (`apps/e2e/src/__tests__/smoke/og-images.spec.ts`).
 
 ### 5g.16 Links: one rule (ADR, owner 23 Nov 2026)
 

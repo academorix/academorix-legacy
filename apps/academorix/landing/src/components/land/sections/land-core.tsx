@@ -15,8 +15,8 @@ import type {
   ShipStatus,
   SiteSettingsDoc,
 } from "@/src/constants/marketing/content";
-import type { Locale } from "@/src/functions/i18n/locale";
-import { SHOT_THEMES } from "@/src/functions/marketing/shot-themes";
+import type { Locale } from "@/src/functions/i18n/locale.function";
+import { SHOT_THEMES } from "@/src/functions/marketing/shot-themes.function";
 
 import { Checks, Eyebrow, More, MoreLabel, Picto, Section, Status, Title } from "../kit/base";
 import { Cta } from "../kit/cta";

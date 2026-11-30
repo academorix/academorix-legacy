@@ -108,11 +108,11 @@ function sources(dir) {
 }
 
 describe("no academy website draws a person's letters, in any spelling", () => {
-  const files = [...sources("app"), ...sources("src")];
+  const files = [...sources("src")];
 
   test("the scan reads the whole site", () => {
     assert.ok(files.length > 130, `only ${files.length} files read`);
-    for (const p of ["src/components/site/media.tsx", "src/functions/v2-view.ts"])
+    for (const p of ["src/components/site/media.tsx", "src/functions/v2-view.function.ts"])
       assert.ok(files.includes(p), `${p}: not read`);
   });
 
@@ -133,7 +133,7 @@ describe("no academy website draws a person's letters, in any spelling", () => {
 
   test("the crest draws initialOf, and the site keeps no letter rule of its own", () => {
     assert.match(code(read("src/components/site/media.tsx")), /\{initialOf\(name\)\}/);
-    assert.doesNotMatch(code(read("src/functions/v2-view.ts")), /export const initial\b/);
+    assert.doesNotMatch(code(read("src/functions/v2-view.function.ts")), /export const initial\b/);
   });
 
   test("the scan catches the regression it is for (the crest's own [...name.trim()][0])", () => {

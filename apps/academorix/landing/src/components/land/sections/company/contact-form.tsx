@@ -28,9 +28,9 @@ import { RadioButtonGroup } from "@heroui-pro/react/radio-button-group";
 import { cn } from "@heroui/styles";
 import { useEffect, useId, useState } from "react";
 
-import { postForm } from "@/src/functions/forms/post";
-import { localeOfPath, localePath } from "@/src/functions/i18n/locale";
-import { fill, fillNodes } from "@/src/constants/marketing/copy";
+import { postForm } from "@/src/functions/forms/post.function";
+import { localeOfPath, localePath } from "@/src/functions/i18n/locale.function";
+import { fill, fillNodes } from "@/src/constants/marketing/copy.constant";
 import type {
   ContactAudience,
   ContactFormCopy,

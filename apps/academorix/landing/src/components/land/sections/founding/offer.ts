@@ -25,17 +25,17 @@ import {
   priceBookVersionAt,
   quotableVersionAt,
   quotedMonthlyMinor,
-} from "@/src/functions/marketing/plan-facts";
+} from "@/src/functions/marketing/plan-facts.function";
 
-import type { Locale } from "@/src/functions/i18n/locale";
-import { fill } from "@/src/constants/marketing/copy";
+import type { Locale } from "@/src/functions/i18n/locale.function";
+import { fill } from "@/src/constants/marketing/copy.constant";
 import {
   foundingOfferOf,
   foundingPlacesLeftOf,
   getCatalogue,
   minorOf,
   type PublicCatalogue,
-} from "@/src/constants/website/catalogue";
+} from "@/src/constants/website/catalogue.constant";
 
 import { formatPrice } from "../pricing/format";
 

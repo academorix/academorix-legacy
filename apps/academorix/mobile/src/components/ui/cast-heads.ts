@@ -7,12 +7,12 @@ import type { CastId } from "@academorix/ui/person";
  */
 /** Metro asset ids (a bundled image is a number), for expo-image's `source`. */
 export const CAST_HEADS: Record<CastId, number> = {
-  "char-hana": require("@/assets/cast/char-hana.webp"),
-  "char-idris": require("@/assets/cast/char-idris.webp"),
-  "char-layla": require("@/assets/cast/char-layla.webp"),
-  "char-lina": require("@/assets/cast/char-lina.webp"),
-  "char-maya": require("@/assets/cast/char-maya.webp"),
-  "char-musa": require("@/assets/cast/char-musa.webp"),
-  "char-noura": require("@/assets/cast/char-noura.webp"),
-  "char-zayd": require("@/assets/cast/char-zayd.webp"),
+  "char-hana": require("@/src/assets/cast/char-hana.webp"),
+  "char-idris": require("@/src/assets/cast/char-idris.webp"),
+  "char-layla": require("@/src/assets/cast/char-layla.webp"),
+  "char-lina": require("@/src/assets/cast/char-lina.webp"),
+  "char-maya": require("@/src/assets/cast/char-maya.webp"),
+  "char-musa": require("@/src/assets/cast/char-musa.webp"),
+  "char-noura": require("@/src/assets/cast/char-noura.webp"),
+  "char-zayd": require("@/src/assets/cast/char-zayd.webp"),
 };

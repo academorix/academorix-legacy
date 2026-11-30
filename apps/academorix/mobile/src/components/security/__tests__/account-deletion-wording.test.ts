@@ -41,7 +41,7 @@ const rendered = (lang: string, key: string) =>
     period(lang, RETENTION_WINDOWS["retention.account.deletionGraceDays"].default),
   );
 const screen = readFileSync(
-  resolve(__dirname, "..", "..", "..", "..", "app", "account-deletion.tsx"),
+  resolve(__dirname, "..", "..", "..", "src", "app", "account-deletion.tsx"),
   "utf8",
 );
 

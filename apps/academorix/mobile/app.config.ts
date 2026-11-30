@@ -104,7 +104,7 @@ const withDeviceQaAndroid: ConfigPlugin = (config) =>
         );
         mkdirSync(dir, { recursive: true });
         copyFileSync(
-          join(c.modRequest.projectRoot, "device-qa/android/AccessibilityAuditTest.kt"),
+          join(c.modRequest.projectRoot, "scripts/device-qa/android/AccessibilityAuditTest.kt"),
           join(dir, "AccessibilityAuditTest.kt"),
         );
         return c;
@@ -130,7 +130,7 @@ const firebaseFile = (fromEnv: string | undefined, local: string) =>
   fromEnv ?? (existsSync(local) ? local : undefined);
 
 /**
- * Native Google sign-in (src/functions/social-sign-in.ts, docs/adr/0009). iOS needs the reversed iOS OAuth
+ * Native Google sign-in (src/functions/social-sign-in.function.ts, docs/adr/0009). iOS needs the reversed iOS OAuth
  * client id as a URL scheme, set per EAS environment (`GOOGLE_IOS_URL_SCHEME`, public). Without
  * it the plugin is left out and the app hides the Google button on iOS; Android needs no scheme.
  */

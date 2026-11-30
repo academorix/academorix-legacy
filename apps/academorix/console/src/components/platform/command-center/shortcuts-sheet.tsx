@@ -1,7 +1,7 @@
 import { Button, Kbd, Modal } from "@heroui/react";
 import { lazy, Suspense, type ReactNode } from "react";
 
-import { isDesktop } from "@/functions/desktop-env";
+import { isDesktop } from "@/functions/desktop-env.function";
 import { useT } from "@/components/i18n/i18n";
 
 import { OPEN_PREFERENCES_EVENT } from "../events";

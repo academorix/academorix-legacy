@@ -29,11 +29,11 @@ import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { ActionLink } from "@/components/pressable/pressable";
 import { useOffices } from "@/components/map-filters/map-filters";
-import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/functions/drawer";
-import { useFmt } from "@/functions/format";
+import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/functions/drawer.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
-import { useTextRef } from "@/functions/text-ref";
+import { useNames } from "@/functions/names.function";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * Cases (design canvas, board CcCases): every suspected breach from the first notice to

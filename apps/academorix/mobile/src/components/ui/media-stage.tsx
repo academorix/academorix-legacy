@@ -16,7 +16,7 @@ import { ImageSlot } from "@/src/components/community/media";
 import { GlassSurface, glassAvailable } from "@/src/components/ui/glass";
 import { counterLeanSkew, leanSkew } from "@/src/components/ui/lean";
 import { ratioValue, type MediaRatio } from "@/src/components/ui/media-stage-ratio";
-import type { Programme } from "@/src/functions/programme";
+import type { Programme } from "@/src/functions/programme.function";
 
 export type { MediaRatio } from "@/src/components/ui/media-stage-ratio";
 

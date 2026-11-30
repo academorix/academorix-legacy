@@ -7,14 +7,14 @@
 import { ArrowRight } from "@gravity-ui/icons";
 import Link from "@/src/components/land/kit/page-link";
 
-import { localePath } from "@/src/functions/i18n/locale";
+import { localePath } from "@/src/functions/i18n/locale.function";
 import {
   libraryPath,
   type LibraryHubTopSection,
   type LibraryMoreSection,
   type PostDoc,
 } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { More, Section, Title } from "../../kit/base";
 import type { SectionProps } from "../types";

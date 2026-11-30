@@ -14,10 +14,10 @@ import type {
 } from "@academorix/domain";
 import { redirect } from "next/navigation";
 
-import { codeDigits } from "@/src/functions/code-digits";
-import { EMBED_KEY, refererOrigin } from "@/src/functions/embed";
-import { LOCALES } from "@/src/functions/locales";
-import { localizeHref } from "@/src/functions/site-url";
+import { codeDigits } from "@/src/functions/code-digits.function";
+import { EMBED_KEY, refererOrigin } from "@/src/functions/embed.function";
+import { LOCALES } from "@/src/functions/locales.function";
+import { localizeHref } from "@/src/functions/site-url.function";
 
 import { confirmForm, formsConfig, handleOf, resendForm, startForm } from "./api";
 import { tickedOf } from "./ticked";

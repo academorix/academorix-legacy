@@ -11,7 +11,7 @@
 import { CARD_CONFIGS, formatSwimTime, sport, type SportKey } from "@academorix/domain";
 
 import type { PlatformCoachingSection } from "@/src/constants/marketing/content";
-import { siteTerminology } from "@/src/functions/marketing/sport-terms";
+import { siteTerminology } from "@/src/functions/marketing/sport-terms.function";
 
 import { More, Section } from "../../kit/base";
 import { SportPattern } from "../../brand/sport-pattern";

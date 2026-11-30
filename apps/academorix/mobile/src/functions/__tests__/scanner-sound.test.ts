@@ -19,7 +19,7 @@ describe("scanner sounds", () => {
       loaded();
       return {};
     });
-    const m = await import("../scanner-sound");
+    const m = await import("../scanner-sound.function");
     expect(() => m.preloadScanSounds()).not.toThrow();
     expect(() => m.playScanSound("success")).not.toThrow();
     expect(loaded).not.toHaveBeenCalled();
@@ -33,7 +33,7 @@ describe("scanner sounds", () => {
         throw new Error("no audio session");
       },
     }));
-    const m = await import("../scanner-sound");
+    const m = await import("../scanner-sound.function");
     expect(() => m.playScanSound("success")).not.toThrow();
   });
 });

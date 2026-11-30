@@ -32,14 +32,14 @@ import {
   type RowAction,
 } from "@/components/kit-console/resource-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import { inServerOrder } from "@/functions/cursor-list";
-import { useKeyedState } from "@/functions/keyed-state";
+import { inServerOrder } from "@/functions/cursor-list.function";
+import { useKeyedState } from "@/functions/keyed-state.function";
 import { useOffices } from "@/components/map-filters/map-filters";
 import { ActionLink } from "@/components/pressable/pressable";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
-import { useTextRef } from "@/functions/text-ref";
+import { useNames } from "@/functions/names.function";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * Evidence (design canvas, board CcEvidenceQueue): what academies sent for the authority's

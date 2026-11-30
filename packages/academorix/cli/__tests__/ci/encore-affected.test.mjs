@@ -544,7 +544,7 @@ test("a pull request into main runs the full suite for anything but notes (H1)",
   for (const path of [
     "packages/figentra/i18n/locales/en.json",
     "docs/domain-connect/academorix.com.custom-domain.json",
-    "apps/academorix/mobile/app/index.tsx",
+    "apps/academorix/mobile/src/app/index.tsx",
     "packages/academorix/cli/src/scripts/check/guard-queries.script.mjs",
     "services/academy/people/core.ts",
   ]) {
@@ -561,7 +561,7 @@ test("paths git would quote, or with spaces, run the full suite (M1)", () => {
   for (const path of ["services/academy/people/café.ts", "services/a b.ts", 'services/x"y.ts'])
     assert.equal(select([path]).mode, "full", path);
   assert.equal(isOddPath("services/academy/people/core.ts"), false);
-  assert.equal(isOddPath("apps/academorix/landing/app/[slug]/page.tsx"), false);
+  assert.equal(isOddPath("apps/academorix/landing/src/app/[slug]/page.tsx"), false);
   assert.equal(isOddPath("services/é.ts"), true);
   assert.equal(isOddPath("services/a\nb.ts"), true);
 });
@@ -699,8 +699,8 @@ test("a change under the marketing pages runs the public help corpus test", () =
   const r = scanRepo(d);
   // A file the test imports, and one only its imports reach (the scan stops at services/).
   for (const path of [
-    "apps/academorix/landing/src/constants/marketing/content/docs/ai.ts",
-    "apps/academorix/landing/src/functions/marketing/facts.ts",
+    "apps/academorix/landing/src/constants/marketing/content/docs/ai.constant.ts",
+    "apps/academorix/landing/src/functions/marketing/facts.function.ts",
   ]) {
     const s = selectEncoreTests([path], r);
     assert.equal(s.mode, "affected", path);

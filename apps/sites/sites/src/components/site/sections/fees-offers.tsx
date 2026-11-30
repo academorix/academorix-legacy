@@ -1,8 +1,14 @@
 import type { PublicFeesSection, SiteLiveItem, SiteLiveOffer } from "@academorix/domain";
 
-import { dayText, listText, offerAnchor, offerLine, splitOffers } from "@/src/functions/offers";
-import { anchorId } from "@/src/functions/v2-view";
-import { fill } from "@/src/functions/words";
+import {
+  dayText,
+  listText,
+  offerAnchor,
+  offerLine,
+  splitOffers,
+} from "@/src/functions/offers.function";
+import { anchorId } from "@/src/functions/v2-view.function";
+import { fill } from "@/src/functions/words.function";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";

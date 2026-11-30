@@ -22,12 +22,16 @@ import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { settingsHref } from "@/components/dashboard/settings/registry";
 import { useConsoleSession } from "@/components/console-session/console-session";
-import { sessionLock } from "@/functions/session-lock";
+import { sessionLock } from "@/functions/session-lock.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { promptInstall, useCanInstall } from "@/functions/install-prompt";
-import { landingUrl } from "@/functions/landing";
+import { promptInstall, useCanInstall } from "@/functions/install-prompt.function";
+import { landingUrl } from "@/functions/landing.function";
 import { useTheme } from "@/components/theme/theme";
-import { currentWebPushToken, subscribeWebPush, webPushAvailable } from "@/functions/web-push";
+import {
+  currentWebPushToken,
+  subscribeWebPush,
+  webPushAvailable,
+} from "@/functions/web-push.function";
 
 import { OPEN_HELP_EVENT, OPEN_SHORTCUTS_EVENT } from "../events";
 import { LanguageMenu } from "../language-menu";

@@ -1,4 +1,4 @@
-import { DIGIT_STAGGER_MS, KIT_MS, WAVE_STAGGER_MS } from "@/src/constants/motion-tokens";
+import { DIGIT_STAGGER_MS, KIT_MS, WAVE_STAGGER_MS } from "@/src/constants/motion-tokens.constant";
 
 /*
  * The pure part of `code-field.tsx` (mk-otp): which cells are filled, when each digit arrives, when each

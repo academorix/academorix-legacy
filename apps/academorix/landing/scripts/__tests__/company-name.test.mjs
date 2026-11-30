@@ -11,8 +11,7 @@
  * uses the same):
  *
  *   1. every tracked text file (shell, Python and Go scripts included, ACA-2174) of every app,
- *      every package, the services, docs, .github, LICENSE, README.md, AGENTS.md and
- *      REMAINING-TASKS.md;
+ *      every package, the services, docs, .github, LICENSE, README.md and AGENTS.md;
  *   2. `apps/academorix/cms/seed/change-legal-v1.ndjson` when the seed has written it (it is not committed).
  *
  * The legal text we serve (v1.0.1, ACA-2547) follows the rule too: it holds no company form. The
@@ -233,7 +232,7 @@ test("a dictionary entry of legal text v1.0 is exempt only in a dictionary file,
   const inline = `    ${JSON.stringify(V1_SENTENCE)}: ${JSON.stringify(translated)},`;
   for (const path of [
     "apps/academorix/landing/public/i18n/de.json",
-    "apps/academorix/landing/src/constants/marketing/content/ru/legal.ts",
+    "apps/academorix/landing/src/constants/marketing/content/ru/legal.constant.ts",
   ]) {
     assert.equal(holdsLegalText(path), true, path);
     assert.deepEqual(violations(entry, LEGAL, path), [], path);
@@ -281,9 +280,9 @@ test("a dictionary entry of legal text v1.0 is exempt only in a dictionary file,
 test("a v1.0 sentence outside the legal text paths fails", () => {
   // How finding 1 got through: a hub card (or any page) reusing a v1.0 summary.
   for (const path of [
-    "apps/academorix/landing/src/constants/marketing/content/docs/pages.ts",
-    "apps/academorix/landing/src/constants/marketing/content/docs/land/library.ts",
-    "apps/academorix/landing/src/functions/marketing/facts.ts",
+    "apps/academorix/landing/src/constants/marketing/content/docs/pages.constant.ts",
+    "apps/academorix/landing/src/constants/marketing/content/docs/land/library.constant.ts",
+    "apps/academorix/landing/src/functions/marketing/facts.function.ts",
     "apps/academorix/console/src/pages/legal.tsx",
     undefined,
   ]) {
@@ -294,7 +293,7 @@ test("a v1.0 sentence outside the legal text paths fails", () => {
 });
 
 test("planted regression: a 'Registered in' row naming the former emirate in about.ts fails", () => {
-  const path = "apps/academorix/landing/src/constants/marketing/content/docs/about.ts";
+  const path = "apps/academorix/landing/src/constants/marketing/content/docs/about.constant.ts";
   const about = readFileSync(resolve(ROOT, path), "utf8");
   assert.deepEqual(violations(about, LEGAL, path), [], "about.ts as committed");
   const planted = about.replace(
@@ -432,12 +431,12 @@ test("the allowlists give a reason for every path and keep legal v1.0 and the pi
     true,
   );
   assert.equal(
-    isEmirateOnly("apps/academorix/landing/src/constants/marketing/content/docs/about.ts"),
+    isEmirateOnly("apps/academorix/landing/src/constants/marketing/content/docs/about.constant.ts"),
     false,
   );
   assert.equal(isAllowlisted("docs/policies/legal/company-facts.md"), false);
   assert.equal(
-    isAllowlisted("apps/academorix/landing/src/constants/marketing/content/docs/about.ts"),
+    isAllowlisted("apps/academorix/landing/src/constants/marketing/content/docs/about.constant.ts"),
     false,
   );
   for (const s of [
@@ -476,7 +475,7 @@ test("the /legal hub's cards and llms.txt name no former form, in all 15 languag
       "marketing",
       "content",
       "docs",
-      "pages.ts",
+      "pages.constant.ts",
     ),
     "utf8",
   );
@@ -492,7 +491,7 @@ test("the /legal hub's cards and llms.txt name no former form, in all 15 languag
       "content",
       "docs",
       "land",
-      "library.ts",
+      "library.constant.ts",
     ),
     "utf8",
   );
@@ -507,12 +506,21 @@ test("the /legal hub's cards and llms.txt name no former form, in all 15 languag
       "marketing",
       "content",
       "docs",
-      "legal.ts",
+      "legal.constant.ts",
     ),
     "utf8",
   );
   const facts = readFileSync(
-    resolve(ROOT, "apps", "academorix", "landing", "src", "functions", "marketing", "facts.ts"),
+    resolve(
+      ROOT,
+      "apps",
+      "academorix",
+      "landing",
+      "src",
+      "functions",
+      "marketing",
+      "facts.function.ts",
+    ),
     "utf8",
   );
   // Both hubs use the card text, never a document's v1.0 summary.
@@ -547,8 +555,8 @@ test("ACA-2174: a translation of a v1.0 sentence names the emirate only where th
   const dictionaries = [
     "apps/academorix/landing/public/i18n/de.json",
     "apps/academorix/landing/public/i18n/ar.json",
-    "apps/academorix/landing/src/constants/marketing/content/ar/legal.ts",
-    "apps/academorix/landing/src/constants/marketing/content/ru/legal.ts",
+    "apps/academorix/landing/src/constants/marketing/content/ar/legal.constant.ts",
+    "apps/academorix/landing/src/constants/marketing/content/ru/legal.constant.ts",
   ];
   // Planted: the translation adds the former emirate to a sentence that does not name it.
   for (const added of [
@@ -643,7 +651,7 @@ test("ACA-2174: the Arabic for 'free zone' is a company form", () => {
     violations(
       planted,
       LEGAL,
-      "apps/academorix/landing/src/constants/marketing/content/ar/pages.ts",
+      "apps/academorix/landing/src/constants/marketing/content/ar/pages.constant.ts",
     ),
     [1],
   );
@@ -734,10 +742,10 @@ test("ACA-2547: the unregistered name fails in served copy, and only dated docs 
   assert.notEqual(UNREGISTERED_NAME, COMPANY_NAME);
   for (const [path, reason] of Object.entries(HISTORY)) assert.ok(reason.length > 20, path);
   const served = [
-    "apps/academorix/landing/src/constants/marketing/content/docs/site.ts",
+    "apps/academorix/landing/src/constants/marketing/content/docs/site.constant.ts",
     "apps/academorix/landing/public/i18n/de.json",
-    "apps/academorix/landing/src/constants/marketing/content/ar/site.ts",
-    "apps/academorix/mobile/store.config.json",
+    "apps/academorix/landing/src/constants/marketing/content/ar/site.constant.ts",
+    "apps/academorix/mobile/src/content/store.config.json",
     "packages/academorix/domain/src/company-facts.ts",
     "services/comms/notifications/email/footer.ts",
     "docs/policies/legal/company-facts.md",
@@ -754,7 +762,6 @@ test("ACA-2547: the unregistered name fails in served copy, and only dated docs 
     "docs/policies/legal/v1.0.10/terms.en.md",
     "docs/reviewsx/a.md",
     "LICENSE",
-    "REMAINING-TASKS.md",
     undefined,
   ];
   const history = [
@@ -894,7 +901,7 @@ test("r2c: whole-file skips are the dated evidence in EXEMPT and the rule's own 
 });
 
 test("r2c: a place carve-out may name a place or a third party's free zone, never the name or a licence detail", () => {
-  const ordinary = "apps/academorix/landing/src/constants/marketing/content/docs/about.ts";
+  const ordinary = "apps/academorix/landing/src/constants/marketing/content/docs/about.constant.ts";
   const places = [
     "Stripe accepts connected accounts licensed in a UAE free zone (DMCC, DIFC).",
     "Free zones such as ADGM have their own data protection law.",
@@ -1009,7 +1016,7 @@ test("r2c: planted name and licence details in carve-out files fail, on temp cop
 });
 
 test("r2a: a name split over two lines is read as one", () => {
-  const path = "apps/academorix/landing/src/constants/marketing/content/docs/about.ts";
+  const path = "apps/academorix/landing/src/constants/marketing/content/docs/about.constant.ts";
   // Must fail: another form of the name split after "Figentra": no line holds a form on its own,
   // only the join does (the verifier's case), in served copy and in Arabic copy.
   for (const text of [
@@ -1353,12 +1360,12 @@ test("ACA-2547: the rule's name is the company facts' name, built at the one swi
 
 test("ACA-2547: served copy passes with the legal name and fails with the unregistered one", () => {
   for (const path of [
-    "apps/academorix/landing/src/constants/marketing/content/docs/land/company.ts",
-    "apps/academorix/landing/src/constants/marketing/content/ar/site.ts",
-    "apps/academorix/landing/src/constants/marketing/content/ru/site.ts",
+    "apps/academorix/landing/src/constants/marketing/content/docs/land/company.constant.ts",
+    "apps/academorix/landing/src/constants/marketing/content/ar/site.constant.ts",
+    "apps/academorix/landing/src/constants/marketing/content/ru/site.constant.ts",
     "apps/academorix/landing/public/i18n/de.json",
     "apps/academorix/landing/public/i18n/ar.json",
-    "apps/academorix/mobile/store.config.json",
+    "apps/academorix/mobile/src/content/store.config.json",
     "LICENSE",
     `${SERVED}/terms.en.md`,
     `${SERVED}/privacy.ar.md`,
@@ -1505,19 +1512,19 @@ test("served legal fields never come from the CMS: each is built from the compan
     "return localizeHrefs(withLegalFooter(settings, await draft(LOCAL_SITE_SETTINGS, locale)), locale);",
   ]);
   assert.match(
-    web("src/functions/marketing/legal-footer.ts"),
+    web("src/functions/marketing/legal-footer.function.ts"),
     /LEGAL_FOOTER_FIELDS = \["copyright", "legalNotice"\] as const/,
   );
-  const site = web("src/constants/marketing/content/docs/site.ts");
+  const site = web("src/constants/marketing/content/docs/site.constant.ts");
   assert.match(site, /copyright: `© \{year\} \$\{LEGAL_ENTITY\.legalName\}/);
   assert.match(site, /legalNotice: `Academorix is a brand of \$\{LEGAL_ENTITY\.legalName\}/);
   // The Organization's legal name: legalEntityOf reads the facts, and seo.ts passes no name.
   assert.match(
-    web("src/functions/marketing/site.ts"),
+    web("src/functions/marketing/site.function.ts"),
     /return \{\n\s+legalName: facts\.legalName,/,
   );
   const call =
-    web("src/functions/marketing/seo.ts").match(/legalEntityOf\(\{[^}]*\}\)/s)?.[0] ?? "";
+    web("src/functions/marketing/seo.function.ts").match(/legalEntityOf\(\{[^}]*\}\)/s)?.[0] ?? "";
   assert.ok(call.length > 0, "organizationLd calls legalEntityOf");
   assert.equal(/legalName:/.test(call), false, call);
   // A dataset document holding a former form in any of these fields is still a violation for the
@@ -1595,11 +1602,11 @@ test(`the change set names the company only as ${COMPANY_NAME}`, (t) => {
  * (the former licence's authority, licence number and registered address), which won over the
  * snapshot's lines built from COMPANY_FACTS. The settings loader now always puts the snapshot's
  * `footer.copyright` and `footer.legalNotice`, drafted into the page's language, over the dataset's
- * (`withLegalFooter`, `src/functions/marketing/legal-footer.ts`).
+ * (`withLegalFooter`, `src/functions/marketing/legal-footer.function.ts`).
  */
 const C = "../../src/constants/marketing/content";
 const { LEGAL_FOOTER_FIELDS, withLegalFooter } =
-  await import("../../src/functions/marketing/legal-footer.ts");
+  await import("../../src/functions/marketing/legal-footer.function.ts");
 const { LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
 const { translate } = await import(`${C}/translate.ts`);
 const { COMPANY_FACTS } = await import("@academorix/domain/company-facts");
@@ -1696,7 +1703,7 @@ test("the code's lines come from COMPANY_FACTS, never a typed name", () => {
       "marketing",
       "content",
       "docs",
-      "site.ts",
+      "site.constant.ts",
     ),
     "utf8",
   );

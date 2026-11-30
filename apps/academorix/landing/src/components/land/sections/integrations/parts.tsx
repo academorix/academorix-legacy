@@ -14,8 +14,8 @@ import type {
   IntegrationsNextSection,
   IntegrationsWordsSection,
 } from "@/src/constants/marketing/content";
-import { stripLocale } from "@/src/functions/i18n/locale";
-import { DEMO_HREF } from "@/src/functions/marketing/site";
+import { stripLocale } from "@/src/functions/i18n/locale.function";
+import { DEMO_HREF } from "@/src/functions/marketing/site.function";
 
 import { Bars, Eyebrow, Status, Title } from "../../kit/base";
 import { Cta, type CtaVariant } from "../../kit/cta";

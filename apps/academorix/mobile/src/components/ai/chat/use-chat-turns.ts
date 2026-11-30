@@ -24,13 +24,13 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
-import * as Haptics from "@/src/functions/haptics";
-import type { AssistantContext } from "@/src/functions/assistant-context";
+import * as Haptics from "@/src/functions/haptics.function";
+import type { AssistantContext } from "@/src/functions/assistant-context.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { useToast } from "@/src/functions/toast";
-import { MOBILE_UI_ACTIONS } from "@/src/functions/ui-tools/runner-model";
-import { useMobileUiRunner } from "@/src/functions/ui-tools/runner";
+import { useToast } from "@/src/functions/toast.function";
+import { MOBILE_UI_ACTIONS } from "@/src/functions/ui-tools/runner-model.function";
+import { useMobileUiRunner } from "@/src/functions/ui-tools/runner.function";
 
 import type { AskAnswer } from "./ask-card";
 

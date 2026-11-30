@@ -2,8 +2,8 @@ import { Button } from "@heroui/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Picker } from "@/components/picker/picker";
-import { shouldAutoLoad } from "@/functions/cursor-list";
-import { useFmt } from "@/functions/format";
+import { shouldAutoLoad } from "@/functions/cursor-list.function";
+import { useFmt } from "@/functions/format.function";
 import { useT } from "@/components/i18n/i18n";
 
 import { PAGE_SIZES, type PageSize } from "./table-memory";

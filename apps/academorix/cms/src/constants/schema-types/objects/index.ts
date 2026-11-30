@@ -5,7 +5,7 @@
  */
 import { defineField, defineType } from "sanity";
 
-import { bool, iconField, num, pictogramField, str, strList, text } from "../helpers";
+import { bool, iconField, num, pictogramField, str, strList, text } from "../helpers.constant";
 import {
   CTA_VARIANTS,
   CURRENCIES,
@@ -19,7 +19,7 @@ import {
   SPORT_HERO_VARIANTS,
   SPORT_MOTIONS,
   SPORT_TINTS,
-} from "../lists";
+} from "../lists.constant";
 
 const HREF_RULE = {
   pattern: /^(\/|#|https?:\/\/|mailto:|tel:|console:\/)/,
@@ -371,7 +371,7 @@ export const photoRef = defineType({
     str("photo", {
       required: true,
       description:
-        "Library id, e.g. img-037 (apps/academorix/landing/src/functions/marketing/photos.ts).",
+        "Library id, e.g. img-037 (apps/academorix/landing/src/functions/marketing/photos.function.ts).",
       regex: { pattern: /^img-[0-9]{3}$/, name: "a library id (img-000)" },
     }),
     defineField({

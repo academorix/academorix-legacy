@@ -8,8 +8,8 @@ import { Text, View } from "react-native";
 import { Section } from "@/src/components/ui/section";
 import { KpiCard } from "@/src/components/viz/kpi-card";
 import { useT } from "@/src/components/i18n/i18n";
-import { kpiTrend, type KpiTrend } from "@/src/functions/kpi-trend";
-import type { T } from "@/src/types/message";
+import { kpiTrend, type KpiTrend } from "@/src/functions/kpi-trend.function";
+import type { T } from "@/src/types/message.type";
 
 /**
  * The academy snapshot for owners and branch managers who also use the app: attendance,

@@ -42,7 +42,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 
-import { moduleOn } from "@/functions/config";
+import { moduleOn } from "@/functions/config.function";
 import { useHiddenDocumentTypes } from "@/hooks/use-hidden-document-types";
 import { useT } from "@/components/i18n/i18n";
 

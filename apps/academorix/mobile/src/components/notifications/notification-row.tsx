@@ -1,26 +1,26 @@
 import { useActOnNotification, useMarkNotifications } from "@academorix/api/react";
 import type { InlineActionKind, Notification } from "@academorix/domain";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { router, type Href } from "expo-router";
 import { Button, Spinner } from "heroui-native";
 import { SwipeableRow } from "heroui-native-pro";
 import { Lock } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { Icon } from "@/src/components/ui/icon";
 import { programmeTone } from "@/src/components/brand/programme-tone";
 import { Pill } from "@/src/components/ui/pill";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import { useIsOnline } from "@/src/functions/connectivity";
-import { relativeFromNow } from "@/src/functions/format";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import { relativeFromNow } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
-import { programmeOf } from "@/src/functions/programme";
-import type { AcademorixMessageKey } from "@/src/types/message";
-import { staffNotificationKeys } from "@/src/functions/staff";
+import { memberText } from "@/src/functions/member-text.function";
+import { programmeOf } from "@/src/functions/programme.function";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
+import { staffNotificationKeys } from "@/src/functions/staff.function";
 
 import { CATEGORY_ICON, CATEGORY_SHORT } from "./labels";
 import { previewChildName } from "./preview-model";

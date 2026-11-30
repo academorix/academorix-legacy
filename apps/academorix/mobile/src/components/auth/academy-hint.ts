@@ -1,8 +1,8 @@
 import { useBootstrapConfig } from "@academorix/api/react";
 import { useMemo } from "react";
 
-import { workspaceSlugOf } from "@/src/functions/academy-address";
-import { APP_PLATFORM, APP_VERSION } from "@/src/functions/remote-config";
+import { workspaceSlugOf } from "@/src/functions/academy-address.function";
+import { APP_PLATFORM, APP_VERSION } from "@/src/functions/remote-config.function";
 
 /**
  * The public branding an academy address resolves to before sign-in (spec 057 V.32), from the

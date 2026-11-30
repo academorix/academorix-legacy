@@ -68,10 +68,13 @@ test("case studies and webinars are withdrawn and help is the Help Centre, whate
 });
 
 test("the Help Centre address is the one apps/academorix/docs is served at", () => {
-  const docsSite = readFileSync(join(WEB, "..", "docs", "src", "functions", "site.ts"), "utf8");
+  const docsSite = readFileSync(
+    join(WEB, "..", "docs", "src", "functions", "site.function.ts"),
+    "utf8",
+  );
   assert.ok(
     docsSite.includes(`"${HELP_CENTRE_URL}"`),
-    "apps/academorix/docs/src/functions/site.ts SITE_URL differs",
+    "apps/academorix/docs/src/functions/site.function.ts SITE_URL differs",
   );
 });
 
@@ -157,8 +160,8 @@ test("permanent redirects: withdrawn hubs to /resources, help to the Help Centre
 });
 
 test("the hub route decides from the content and the shelf is registered", () => {
-  assert.match(read("app/[locale]/resources/[slug]/page.tsx"), /libraryHubRoute\(\)/);
-  assert.match(read("app/[locale]/resources/[slug]/opengraph-image.tsx"), /servedHubParams/);
+  assert.match(read("src/app/[locale]/resources/[slug]/page.tsx"), /libraryHubRoute\(\)/);
+  assert.match(read("src/app/[locale]/resources/[slug]/opengraph-image.tsx"), /servedHubParams/);
   const route = read("src/components/land/sections/library/hub-route.ts");
   assert.match(read("src/components/land/sections/library/hub-state.ts"), /hubMode\(/);
   assert.match(route, /hubState\(/);

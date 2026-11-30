@@ -1,6 +1,6 @@
 import { cn } from "@heroui/styles";
 
-import { localePath } from "@/src/functions/i18n/locale";
+import { localePath } from "@/src/functions/i18n/locale.function";
 import { getAll, pathOf, type SolutionCardsSection } from "@/src/constants/marketing/content";
 
 import { MoreLabel, Picto, Section } from "../../kit/base";

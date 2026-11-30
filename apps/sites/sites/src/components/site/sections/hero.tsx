@@ -1,6 +1,6 @@
 import type { PublicHeroSection } from "@academorix/domain";
 
-import { anchorId } from "@/src/functions/v2-view";
+import { anchorId } from "@/src/functions/v2-view.function";
 
 import { t, type SiteCtx } from "../ctx";
 import { Btn } from "../kit";

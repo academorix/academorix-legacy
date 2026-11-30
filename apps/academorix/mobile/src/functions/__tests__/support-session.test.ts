@@ -6,7 +6,7 @@ import {
   onSupportSessionEnded,
   reportRequestError,
   supportTokenFrom,
-} from "../support-session";
+} from "../support-session.function";
 
 describe("isSupportSessionEnded (criterion 2.5)", () => {
   it("matches only unauthenticated + 'support access ended'", () => {

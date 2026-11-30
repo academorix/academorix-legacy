@@ -3,7 +3,13 @@ import { test } from "node:test";
 
 import type { ChecklistItem, VisitChecklist } from "@academorix/oversight-api";
 
-import { answerDraft, closeDraft, findingDraft, noteDraft, photoName } from "../outbox-draft.ts";
+import {
+  answerDraft,
+  closeDraft,
+  findingDraft,
+  noteDraft,
+  photoName,
+} from "../outbox-draft.function.ts";
 
 let counter = 0;
 const env = { ownerId: "o1", newId: () => `id${(counter += 1)}-abcdef` };

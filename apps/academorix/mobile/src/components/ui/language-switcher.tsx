@@ -12,8 +12,8 @@ import { Check, ChevronRight, Globe, Search } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { I18nManager, Text, TextInput, View } from "react-native";
 
-import { useSheetAnnouncement } from "@/src/functions/announce";
-import * as Haptics from "@/src/functions/haptics";
+import { useSheetAnnouncement } from "@/src/functions/announce.function";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 import { Empty } from "./empty";

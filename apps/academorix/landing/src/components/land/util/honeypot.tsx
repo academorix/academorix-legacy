@@ -1,4 +1,4 @@
-import { HONEYPOT } from "@/src/functions/forms/schemas";
+import { HONEYPOT } from "@/src/functions/forms/schemas.function";
 
 /**
  * Spam trap: an input people never see or reach by keyboard, which form-filling bots fill.

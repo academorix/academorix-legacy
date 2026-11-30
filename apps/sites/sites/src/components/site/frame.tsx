@@ -1,14 +1,14 @@
 import { announcementState, type SiteLocale } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import { howVerifiedLink, landingOrigin } from "@/src/functions/app-links";
-import { generatedKey } from "@/src/functions/generated-pages";
-import { announcementLink } from "@/src/functions/offers";
-import { themeSwitchOn } from "@/src/functions/site-theme";
-import { dirFor } from "@/src/functions/site-url";
-import { fill, LANGUAGE_NAMES } from "@/src/functions/words";
-import { commaOf } from "@/src/functions/locales";
-import { timeText, wherePage } from "@/src/functions/v2-view";
+import { howVerifiedLink, landingOrigin } from "@/src/functions/app-links.function";
+import { generatedKey } from "@/src/functions/generated-pages.function";
+import { announcementLink } from "@/src/functions/offers.function";
+import { themeSwitchOn } from "@/src/functions/site-theme.function";
+import { dirFor } from "@/src/functions/site-url.function";
+import { fill, LANGUAGE_NAMES } from "@/src/functions/words.function";
+import { commaOf } from "@/src/functions/locales.function";
+import { timeText, wherePage } from "@/src/functions/v2-view.function";
 
 import { REGISTER_BASE, TRIAL_BASE } from "./booking/model";
 import { BranchRow, BranchSwitch } from "./branch-switch";
@@ -24,7 +24,7 @@ import { MenuEnhance } from "./menu-enhance";
 import { PopEnhance } from "./pop-enhance";
 import { StickyEnhance } from "./sticky-enhance";
 import { ThemeSwitch } from "./theme-switch";
-import { markDay, siteDate, siteMoney } from "@/src/functions/intl";
+import { markDay, siteDate, siteMoney } from "@/src/functions/intl.function";
 import { FootAppLine } from "./app/banner";
 import { SiteButton } from "./site-button";
 

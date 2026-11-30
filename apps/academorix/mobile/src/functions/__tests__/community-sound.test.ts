@@ -31,7 +31,7 @@ describe("community sounds", () => {
       loaded();
       return {};
     });
-    const m = await import("../community-sound");
+    const m = await import("../community-sound.function");
     m.setCommunitySoundContext({ userId: null, minor: false });
     expect(m.communitySoundsEnabled()).toBe(true);
     expect(() => m.preloadCommunitySounds()).not.toThrow();

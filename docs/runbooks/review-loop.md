@@ -68,8 +68,8 @@ main ─▶ production: workflow_dispatch env=prod, approved by the owner (uncha
 ```
 
 - Dev and previews live on workers.dev, a different site from their encr.app API. The console and the
-  ops console therefore serve the API on their own origin (`apps/academorix/console/worker/same-origin-api.ts`,
-  `apps/academorix/ops/worker/index.ts`), so the session cookie is first-party and host-only. Better Auth
+  ops console therefore serve the API on their own origin (`apps/academorix/console/src/worker/same-origin-api.ts`,
+  `apps/academorix/ops/src/worker/index.ts`), so the session cookie is first-party and host-only. Better Auth
   trusts exactly that environment's console (env-config `trustedOrigins`), never `*.workers.dev`.
 - **Safe by default.** The Encore environment named `staging` and its Workers keep exactly today's
   hosts, cookie, passkey RP id, mail links and CORS entries (pinned by tests in
@@ -243,7 +243,7 @@ Staging smoke runs (`docs/standards/release-smoke-checklist.md`) take their host
 - **Mobile previews** need a development build (expo-dev-client); a store or internal `preview` build
   follows its own channel only.
 - The Website editor's live preview frame accepts the staging and production consoles only
-  (`apps/sites/sites/src/functions/preview.ts`).
+  (`apps/sites/sites/src/functions/preview.function.ts`).
 - **Desktop staging channel:** the desktop shell still names the old staging hosts
   (`apps/academorix/console/src-tauri/src/auth.rs` `STAGING_CONSOLE`, `links.rs`, `desktop-release.yml`). Until
   a follow-up moves them to `academorix.online`, a staging desktop build signs in against the old

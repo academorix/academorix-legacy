@@ -16,7 +16,7 @@ import {
   shouldLoadMobileChat,
   shouldLoadMobileChatwoot,
   type MobileChatwootConfig,
-} from "../functions/support-chat";
+} from "../functions/support-chat.function";
 
 /*
  * The app's support chat gate in one hook (spec 046, criterion 6.10). `load` is true only while
@@ -29,7 +29,7 @@ import {
  * The provider is the platform's (`support.chat.provider` via `GET /support/chat/identity`,
  * default "none": no chat):
  *   chatwoot  `chatwoot` carries the server-signed identity and the inbox (EXPO_PUBLIC_CHATWOOT_*
- *             or the server's settings); "Chat with support" opens `app/help/chat.tsx`.
+ *             or the server's settings); "Chat with support" opens `src/app/help/chat.tsx`.
  *   intercom  `SupportChatRuntime` (src/components/support-chat-runtime/support-chat-runtime.tsx, mounted in the root layout)
  *             boots the native Intercom SDK with `identity` only while `load` is true and logs
  *             out of it as soon as `load` turns false — unchanged.

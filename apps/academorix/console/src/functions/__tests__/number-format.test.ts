@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { numberExample, numberLocaleFor, plainNumber } from "../number-format";
+import { numberExample, numberLocaleFor, plainNumber } from "../number-format.function";
 
 describe("number-format", () => {
   it("follows the UI language by default", () => {

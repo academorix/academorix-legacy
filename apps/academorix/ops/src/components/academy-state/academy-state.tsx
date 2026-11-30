@@ -10,7 +10,7 @@ import {
 } from "@gravity-ui/icons";
 
 import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip/tone-chip";
-import type { Billing, Lifecycle } from "@/functions/lifecycle";
+import type { Billing, Lifecycle } from "@/functions/lifecycle.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

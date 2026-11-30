@@ -36,11 +36,11 @@ import { StatusChip } from "@/components/kit-console/status-chip";
 import { LazyOversightMap, type MapPin } from "@/components/map";
 import { Picker } from "@/components/picker/picker";
 import { useLinkWords, useSignedLink } from "@/components/signed-link/signed-link";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 import { notify } from "@/components/notify/notify";
-import { useTextRef } from "@/functions/text-ref";
+import { useTextRef } from "@/functions/text-ref.function";
 import { Notice } from "@/components/notice/notice";
 
 /*

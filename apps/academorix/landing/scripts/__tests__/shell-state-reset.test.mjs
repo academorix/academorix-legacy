@@ -1,7 +1,7 @@
 /*
  * Behaviour pins for the shell hooks whose "set state inside an effect" was replaced by deriving
  * the value while rendering (oxlint react/set-state-in-effect). The hook text is cut out of its
- * source and run on the small hook runtime in scripts/functions/hook-harness.mjs, so what is proved is
+ * source and run on the small hook runtime in scripts/functions/hook-harness.function.mjs, so what is proved is
  * the code that ships:
  *   - `toneOf` (src/components/land/shell/top-stack-state.ts), which replaced each bar's own stage
  *     reading (`useStageTone`, ACA-2449): the nearer of a section's `data-tone` and its `.dark` /
@@ -16,7 +16,7 @@ import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { beforeEach, describe, it } from "node:test";
 
-import { loadFunction, mount, react } from "../functions/hook-harness.mjs";
+import { loadFunction, mount, react } from "../functions/hook-harness.function.mjs";
 
 /* A tiny page: listeners and frames. */
 let listeners;

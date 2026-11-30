@@ -17,7 +17,7 @@ import {
   withFallbackProvider,
   withPrimaryProvider,
   writeBody,
-} from "../ai-switch.ts";
+} from "../ai-switch.function.ts";
 
 const model = (id: string, over: Partial<AiModelOption> = {}): AiModelOption => ({
   id,
@@ -150,8 +150,8 @@ test("the write carries the opaque version, the trimmed reason, and the draft", 
 
 test("no screen file names Gemini or Google: the provider list is the server's", () => {
   for (const f of [
-    "../ai-switch.ts",
-    "../../constants/ai-switch-strings.ts",
+    "../ai-switch.function.ts",
+    "../../constants/ai-switch-strings.constant.ts",
     "../../components/ai-provider-switch/ai-provider-switch.tsx",
   ]) {
     const source = readFileSync(new URL(f, import.meta.url), "utf8").toLowerCase();

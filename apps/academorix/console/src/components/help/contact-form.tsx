@@ -9,7 +9,7 @@ import { useLocation } from "react-router";
 import { useOptionalOverlayLayer } from "@/components/dashboard/drawer";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { notify } from "@/components/platform/notify";
-import { APP_VERSION } from "@/functions/config";
+import { APP_VERSION } from "@/functions/config.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 import { ticketPlace } from "./support-ticket-model";

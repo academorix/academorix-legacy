@@ -1,6 +1,6 @@
 /**
  * Row 4.24 / AGENTS.md rule 7: every confirmation (a success or danger toast) is felt as well as
- * seen. A raw `toast.show({ variant: "success" | "danger" })` needs a haptic (`@/src/functions/haptics`) call in the
+ * seen. A raw `toast.show({ variant: "success" | "danger" })` needs a haptic (`@/src/functions/haptics.function`) call in the
  * few lines before it; `toastSuccess` / `toastFailure` (src/components/commerce/feedback.ts) do both.
  */
 const SHOW = /^toast\.show\(\s*\{[^}]*?variant:\s*"(success|danger)"/;

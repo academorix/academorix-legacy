@@ -13,11 +13,11 @@ import {
 } from "../contract";
 
 /** Family invoice and payment screens: audit flow B. Display states only, never money logic. */
-const PAYMENTS = "app/family/(payments)/payments.tsx";
-const INVOICE = "app/invoices/[id].tsx";
-const PAY_SPLIT = "app/pay-split.tsx";
-const METHODS = "app/payment-methods/index.tsx";
-const METHOD_NEW = "app/payment-methods/new.tsx";
+const PAYMENTS = "src/app/family/(payments)/payments.tsx";
+const INVOICE = "src/app/invoices/[id].tsx";
+const PAY_SPLIT = "src/app/pay-split.tsx";
+const METHODS = "src/app/payment-methods/index.tsx";
+const METHOD_NEW = "src/app/payment-methods/new.tsx";
 const METHOD_ROW = "src/components/family/payment-method-row.tsx";
 const PAY_LINK = "src/components/commerce/pay-link-button.tsx";
 const WALLET_PAY = "src/components/commerce/wallet-pay-button.tsx";

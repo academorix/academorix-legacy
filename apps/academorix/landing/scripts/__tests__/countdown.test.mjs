@@ -4,12 +4,12 @@
  * reads 0 for "no wait". The restart is derived while rendering (oxlint
  * react/set-state-in-effect), so the number on the first render of a new wait is the new number,
  * never the old one. The hook text is cut out of its source and run on the small hook runtime in
- * scripts/functions/hook-harness.mjs with a fake clock.
+ * scripts/functions/hook-harness.function.mjs with a fake clock.
  */
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 
-import { loadFunction, mount, react } from "../functions/hook-harness.mjs";
+import { loadFunction, mount, react } from "../functions/hook-harness.function.mjs";
 
 let now;
 let timers;

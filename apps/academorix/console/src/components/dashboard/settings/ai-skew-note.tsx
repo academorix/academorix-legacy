@@ -2,7 +2,7 @@ import { TriangleExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { Component, type ReactNode } from "react";
 
-import { reportError } from "@/functions/error-reporting";
+import { reportError } from "@/functions/error-reporting.function";
 import { useT } from "@/components/i18n/i18n";
 
 /*

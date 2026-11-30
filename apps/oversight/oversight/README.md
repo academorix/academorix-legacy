@@ -29,17 +29,17 @@ server. See `AGENTS.md` and `docs/specs/oversight-api.md` 7.9.
 ### The authority host (a real server)
 
 On an authority's own host (`oversight.<authority>.example`) the same Worker that serves the files
-(`worker/index.ts`, `wrangler.jsonc`) does what a static page cannot. The browser holds a host-only
+(`src/worker/index.ts`, `wrangler.jsonc`) does what a static page cannot. The browser holds a host-only
 session cookie and never a token; the app's `fetch` calls only its own origin.
 
 | Route | What it does | Where |
 | --- | --- | --- |
-| `GET /auth/start?next=/x[&method&provider]` | checks the host is an authority's (`GET /public/sign-in/context`), keeps the PKCE verifier, state and `next` in `__Host-amx_pkce`, 302 to `<AUTH_ORIGIN>/custom-host?return&state&code_challenge` | `worker/auth.ts` |
-| `GET /auth/callback?code&state` | state against the cookie, then `POST /identity/realm-host/exchange`, sets `__Host-amx_session` (HttpOnly, Secure, SameSite=Lax, Path=/, Max-Age from `expiresAt`), 302 to `next` (a path of this host only). Any refusal ends on `/signed-out?why=state\|link` | `worker/auth.ts` |
-| `GET /auth/invitation?token=` | hands a new official to the sign-in host's invitation page (assumed, not built there yet: spec 11.2) | `worker/auth.ts` |
-| `/api/*` | the same-origin proxy: an allow-list of API paths (no `/dev/*`, no password sign-in, no academy endpoint), cookie, origin, referer and client address stripped, one `Authorization: Bearer`, a write needs `X-Oversight-Request: 1` and this host's own `Origin`, no `Set-Cookie` back | `worker/proxy.ts` |
-| `/api/auth/list-sessions`, `revoke-session`, `revoke-other-sessions` | answered by the Worker in the contract's shapes (the API's lists hold every session's token) | `worker/sessions.ts` |
-| everything else | the static files, `index.html` for any page address, with the security headers (CSP with `connect-src 'self'` and the map's tile host, HSTS, no framing) | `worker/headers.ts` |
+| `GET /auth/start?next=/x[&method&provider]` | checks the host is an authority's (`GET /public/sign-in/context`), keeps the PKCE verifier, state and `next` in `__Host-amx_pkce`, 302 to `<AUTH_ORIGIN>/custom-host?return&state&code_challenge` | `src/worker/auth.ts` |
+| `GET /auth/callback?code&state` | state against the cookie, then `POST /identity/realm-host/exchange`, sets `__Host-amx_session` (HttpOnly, Secure, SameSite=Lax, Path=/, Max-Age from `expiresAt`), 302 to `next` (a path of this host only). Any refusal ends on `/signed-out?why=state\|link` | `src/worker/auth.ts` |
+| `GET /auth/invitation?token=` | hands a new official to the sign-in host's invitation page (assumed, not built there yet: spec 11.2) | `src/worker/auth.ts` |
+| `/api/*` | the same-origin proxy: an allow-list of API paths (no `/dev/*`, no password sign-in, no academy endpoint), cookie, origin, referer and client address stripped, one `Authorization: Bearer`, a write needs `X-Oversight-Request: 1` and this host's own `Origin`, no `Set-Cookie` back | `src/worker/proxy.ts` |
+| `/api/auth/list-sessions`, `revoke-session`, `revoke-other-sessions` | answered by the Worker in the contract's shapes (the API's lists hold every session's token) | `src/worker/sessions.ts` |
+| everything else | the static files, `index.html` for any page address, with the security headers (CSP with `connect-src 'self'` and the map's tile host, HSTS, no framing) | `src/worker/headers.ts` |
 
 Bindings (`wrangler.jsonc` `vars`, none is a secret): `API_ORIGIN`, `AUTH_ORIGIN`, `ENVIRONMENT`; the optional
 secret binding `EDGE_WORKER_SHARED_SECRET` (the owner sets it) lets the API's per-address limits count each visitor.
@@ -69,17 +69,17 @@ fixture; `check-no-fixtures --dist` treats it like `VITE_OVERSIGHT_MOCK=1`: neve
 
 ### Tests of the authority host
 
-- `pnpm --filter @academorix/oversight test`: the Worker's unit tests (`worker/__tests__/worker.test.ts`: every branch of
+- `pnpm --filter @academorix/oversight test`: the Worker's unit tests (`src/worker/__tests__/worker.test.ts`: every branch of
   start, callback, proxy, devices, headers; state mismatch, expired and used codes, bad host, origin and CSRF,
   cookie attributes, header stripping, open redirects) and `src/lib`.
-- `tests/e2e-auth/run.mjs`: Chromium through the real Worker handler, in two modes, no dependency of its own
+- `__tests__/e2e-auth/run.mjs`: Chromium through the real Worker handler, in two modes, no dependency of its own
   (Playwright is `apps/e2e`'s):
 
   ```bash
   VITE_OVERSIGHT_DATA=http VITE_OVERSIGHT_MOCK_SERVICES=oversight \
     pnpm --filter @academorix/oversight exec vite build --outDir /tmp/oversight-hybrid --emptyOutDir
-  node apps/oversight/oversight/tests/e2e-auth/run.mjs --mode mock --dist /tmp/oversight-hybrid --shots /tmp/shots
-  node apps/oversight/oversight/tests/e2e-auth/run.mjs --mode live --dist /tmp/oversight-hybrid --api http://localhost:4170
+  node apps/oversight/oversight/__tests__/e2e-auth/run.mjs --mode mock --dist /tmp/oversight-hybrid --shots /tmp/shots
+  node apps/oversight/oversight/__tests__/e2e-auth/run.mjs --mode live --dist /tmp/oversight-hybrid --api http://localhost:4170
   ```
 
   `--mode mock` uses `mock-identity.mjs`, an in-memory stand-in for the identity and tenancy endpoints in the
@@ -94,7 +94,7 @@ fixture; `check-no-fixtures --dist` treats it like `VITE_OVERSIGHT_MOCK=1`: neve
 
 ## Production mode
 
-One build flag decides what the app is: `VITE_OVERSIGHT_MODE=demo|production` (`src/functions/mode.ts`; unset is `demo`
+One build flag decides what the app is: `VITE_OVERSIGHT_MODE=demo|production` (`src/functions/mode.function.ts`; unset is `demo`
 for now, a word that is neither is a stop, below). It is read when the app is built, so the other mode's code is
 not hidden but absent.
 
@@ -131,20 +131,20 @@ How the build proves it, in three layers, none of which needs a browser:
 
 ### Environment configuration
 
-Everything is public configuration: a key, a token or a licence value never goes in one. `src/functions/config.ts` reads and
+Everything is public configuration: a key, a token or a licence value never goes in one. `src/functions/config.function.ts` reads and
 checks the build variables once (`config.test.ts` fails when a variable of its table is missing here); in production
 a wrong one stops the app before the first render and the page names the variable, never the value
-(`src/boot/config-failure.ts`). In the demo only a mode word that is neither `demo` nor `production` stops it, so a typo of
+(`src/functions/boot/config-failure.function.ts`). In the demo only a mode word that is neither `demo` nor `production` stops it, so a typo of
 `production` is never a quiet demo on a real address.
 
 | Variable | Where | Required | Default | What it is |
 | --- | --- | --- | --- | --- |
 | `VITE_OVERSIGHT_MODE` | build | yes | `demo` | `demo` or `production` (above) |
 | `VITE_OVERSIGHT_API_URL` | build | no | `/api` | the API's base: `/api` is the page's own host proxying it (the Worker); an `https` address otherwise (`http` only for a local one, never in production) |
-| `VITE_OVERSIGHT_MAP_STYLE_LIGHT` | build | no | CARTO Positron | the light map style document: `https`, no key in the address (`src/functions/map-config.ts` is the only reader) |
+| `VITE_OVERSIGHT_MAP_STYLE_LIGHT` | build | no | CARTO Positron | the light map style document: `https`, no key in the address (`src/functions/map-config.function.ts` is the only reader) |
 | `VITE_OVERSIGHT_MAP_STYLE_DARK` | build | no | CARTO Dark Matter | the dark map style document, same rules |
 | `VITE_OVERSIGHT_BUILD_ID` | build | no | the commit's short id, else `dev` | the build id support asks for; `vite.config.ts` fills it from `OVERSIGHT_BUILD_ID` or `GITHUB_SHA` |
-| `VITE_OVERSIGHT_SENTRY_DSN` | build | no | unset | the public DSN of the error reporter, once one is wired (`src/functions/error-reporting.ts`); unset reports nothing |
+| `VITE_OVERSIGHT_SENTRY_DSN` | build | no | unset | the public DSN of the error reporter, once one is wired (`src/functions/error-reporting.function.ts`); unset reports nothing |
 | `API_ORIGIN` | Worker | yes | none | the Encore API the proxy forwards to |
 | `AUTH_ORIGIN` | Worker | yes | none | the Academorix sign-in host the browser is sent to |
 | `ENVIRONMENT` | Worker | yes | `local` | `local`, `demo`, `staging` or `production`; `demo` is never indexed and never asks the API about a host |
@@ -159,7 +159,7 @@ per-domain switches, demo builds only), `VITE_OVERSIGHT_MOCK`, `VITE_OVERSIGHT_M
 
 ### What a host's pages carry
 
-The Worker (`worker/headers.ts`) is the one source; `public/_headers` is the static-only fallback (never indexed, the
+The Worker (`src/worker/headers.ts`) is the one source; `public/_headers` is the static-only fallback (never indexed, the
 default policy) for a deployment that serves the files without it.
 
 | Header | Value |
@@ -183,7 +183,7 @@ until it does every host is `noindex`.
 (`{ id, mode }`), on every response (`X-Oversight-Build`), on every error page beside the request id, and the release
 tag of a future error reporter.
 
-**Errors.** `reportError` (`src/functions/error-reporting.ts`) is called by every error boundary, and `main.tsx` sends it
+**Errors.** `reportError` (`src/functions/error-reporting.function.ts`) is called by every error boundary, and `main.tsx` sends it
 the faults nobody caught (an uncaught script error, an unhandled rejection); it does nothing until a reporter is set.
 Wiring Sentry later is one change in that file, with `VITE_OVERSIGHT_SENTRY_DSN`, the DSN host in `connect-src`, and
 ADR 0008's rules (no user, no address, no record's content).
@@ -227,16 +227,16 @@ installed app's manifest is the default.
 
 | Part | Where |
 | --- | --- |
-| Mode and configuration | `src/functions/mode.ts` (`isDemo`, `config`, `buildId`) from `src/functions/config.ts` (pure, tested); a screen asks `isDemo ? <Demo /> : null` and never keeps a copy of it, so the bundler removes the other mode's branch |
-| Data | `@academorix/oversight-api`: screens call its hooks. `src/functions/backend.ts` builds the client (`loadApi`, awaited before the first render) and is the only file that imports an adapter; the fixture is loaded only in a demo build, and a production build holds the HTTP adapter alone |
+| Mode and configuration | `src/functions/mode.function.ts` (`isDemo`, `config`, `buildId`) from `src/functions/config.function.ts` (pure, tested); a screen asks `isDemo ? <Demo /> : null` and never keeps a copy of it, so the bundler removes the other mode's branch |
+| Data | `@academorix/oversight-api`: screens call its hooks. `src/functions/backend.function.ts` builds the client (`loadApi`, awaited before the first render) and is the only file that imports an adapter; the fixture is loaded only in a demo build, and a production build holds the HTTP adapter alone |
 | Switches | `VITE_OVERSIGHT_DATA_<DOMAIN>=fixture\|http` per domain (default `fixture`); see the package README |
 | Authority brand | `src/components/brand/brand.tsx`: one colour and a heading face from the session's authority, turned into tokens by `@academorix/theming`. Status colours, privacy marks and data colours are not part of a brand |
 | Jurisdiction | `src/components/i18n/i18n.tsx`: the authority's profile decides the languages offered, the time zone and the words of its law. `useI18n().t` fills `{licence}`, `{Inspections}`, `{unit}`, `{minCount}` and the rest into every message |
-| Strings | `packages/figentra/i18n/locales/<code>/oversight.json` (keys `oversight.*`; `en` is the source, `ar` is complete, the other thirteen of the fifteen languages arrive from the translation run and may be partial; `oversight-coverage.json` is generated). `src/functions/locales.ts` is the one registry of the fifteen languages; how to add one: `docs/standards/oversight-languages.md` |
-| Navigation | `src/functions/nav.ts`: the rail of board CcRail, one entry per built section, filtered by the sections the server granted; `nav.test.ts` checks the order, that nothing is listed twice and that every item has a route |
+| Strings | `packages/figentra/i18n/locales/<code>/oversight.json` (keys `oversight.*`; `en` is the source, `ar` is complete, the other thirteen of the fifteen languages arrive from the translation run and may be partial; `oversight-coverage.json` is generated). `src/functions/locales.function.ts` is the one registry of the fifteen languages; how to add one: `docs/standards/oversight-languages.md` |
+| Navigation | `src/functions/nav.function.ts`: the rail of board CcRail, one entry per built section, filtered by the sections the server granted; `nav.test.ts` checks the order, that nothing is listed twice and that every item has a route |
 | Fonts | Barlow (UI, amounts), Barlow Condensed 800 and 900 italic (display and big figures), Geist and Geist Mono (codes and references; the two Mono files are copied into `public/fonts/files`, SIL OFL), Tajawal / Changa for Arabic, and per script (all self-hosted, `public/fonts/README.md`): Noto Sans Arabic (Urdu), Vazirmatn (Persian), Noto Sans Devanagari / Bengali / Malayalam / SC, Roboto and Roboto Condensed (Cyrillic) |
-| Map | `src/components/map`: HeroUI Pro `Map` (MapLibre), lazy-loaded; tile styles only in `src/functions/map-config.ts` |
-| Work surface | `src/components/work-surface/` (the folded rail, the top bar's view slot, the toolbar's panel toggles, `WorkSurfaceLayout` with the docked sidebar and aside and the phone's bottom sheet, the map controls, the shared hover of a list row and its mark) with its rules as pure functions in `src/functions/work-surface.ts`; `/map` is the one work surface (`AGENTS.md` rule 15 says which routes are and why) |
+| Map | `src/components/map`: HeroUI Pro `Map` (MapLibre), lazy-loaded; tile styles only in `src/functions/map-config.function.ts` |
+| Work surface | `src/components/work-surface/` (the folded rail, the top bar's view slot, the toolbar's panel toggles, `WorkSurfaceLayout` with the docked sidebar and aside and the phone's bottom sheet, the map controls, the shared hover of a list row and its mark) with its rules as pure functions in `src/functions/work-surface.function.ts`; `/map` is the one work surface (`AGENTS.md` rule 15 says which routes are and why) |
 | Kit | `src/components/kit/kit.tsx`: band and level chips, the privacy marks, bands bar, page states |
 
 The demo menu (top bar) signs in as another sample official, shows the sample world as the second
@@ -306,14 +306,14 @@ The app is **not in any workflow yet**. Nothing here deploys it; the build lane 
 | Deploy, dev | `cd apps/oversight/oversight && pnpm exec wrangler deploy --env dev --var BUILD_ID:<id>` (Worker `academorix-oversight-dev`, workers.dev only, a production-mode build) |
 | Secrets | none for the demo address. An authority host may set the optional `EDGE_WORKER_SHARED_SECRET` binding (owner, Infisical first) |
 | Environment variables | the demo needs none. A production Worker takes `API_ORIGIN`, `AUTH_ORIGIN`, `ENVIRONMENT` from `wrangler.jsonc` `vars` per environment (`staging`, `production` hold placeholders for the build lane to confirm), `BUILD_ID` as a `--var`, and optionally `MAP_TILE_ORIGINS` and `OBJECT_STORE_ORIGIN`; the whole table is under "Production mode" |
-| Headers | the Worker sets them on every response (`worker/headers.ts`); `public/_headers` is the static-assets equivalent |
+| Headers | the Worker sets them on every response (`src/worker/headers.ts`); `public/_headers` is the static-assets equivalent |
 | Single-page fallback | `assets.not_found_handling: "single-page-application"` (deep links such as `/register/<slug>` open) |
 
 Without `--env`, `wrangler deploy` reaches workers.dev only, never the demo address.
 
 For an authority's own host (not the demo address) the build lane also needs:
 
-- **Wrangler:** `wrangler.jsonc` now has `main: worker/index.ts`, the `ASSETS` binding with `run_worker_first`, and
+- **Wrangler:** `wrangler.jsonc` now has `main: src/worker/index.ts`, the `ASSETS` binding with `run_worker_first`, and
   `env.staging` and `env.production` blocks (no `routes` yet). Build with `VITE_OVERSIGHT_MODE=production` (which is
   the HTTP adapter alone); never with a `VITE_OVERSIGHT_MOCK*` flag.
 - **Hostnames:** an authority's `oversight.`, `register.` and `portal.` hosts are registered in the realm registry
@@ -325,7 +325,7 @@ For an authority's own host (not the demo address) the build lane also needs:
   authority host (it does for any registered realm host), and an invitation page at `/authority-invitation`
   (spec 11.2).
 - **CSP:** `connect-src 'self'` plus the map's tile origins and the object store; a new outside host is a binding
-  (`MAP_TILE_ORIGINS`, `OBJECT_STORE_ORIGIN`), and `worker/headers.ts` and "Production mode" say which directive it joins.
+  (`MAP_TILE_ORIGINS`, `OBJECT_STORE_ORIGIN`), and `src/worker/headers.ts` and "Production mode" say which directive it joins.
 
 ### What the build lane must wire for production
 
@@ -334,8 +334,8 @@ None of it is in the repository yet (`.github` is the build lane's):
 1. **`.github/workflows/frontends.yml`:** the path filter `apps/oversight/oversight/**`, `packages/oversight/api/**`,
    `packages/figentra/i18n/locales/*/oversight.json`, `tools/ci/oversight-*`; jobs for the checks above, a build in each
    mode (`VITE_OVERSIGHT_MODE=demo` and `=production`, `OVERSIGHT_BUILD_ID` from `GITHUB_SHA`), the **bundle budget**
-   (the build script runs it; the job also prints `--report`), the **accessibility scan** (`apps/oversight/oversight/tests/a11y/run.mjs`)
-   and the authority-host journeys (`tests/e2e-auth/run.mjs`, mock mode).
+   (the build script runs it; the job also prints `--report`), the **accessibility scan** (`apps/oversight/oversight/__tests__/a11y/run.mjs`)
+   and the authority-host journeys (`__tests__/e2e-auth/run.mjs`, mock mode).
 2. **`packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh`:** a target `oversight` beside `operator`: build in the environment's mode, then
    `wrangler deploy --env <name> --var BUILD_ID:<id>`; `rollback-frontends.sh` gets the same target.
 3. **DNS per authority:** the authority adds a CNAME for its `oversight.`, `register.` and `portal.` hosts to the SaaS
@@ -370,7 +370,7 @@ domain to an API that does not exist yet, and every call would answer `unavailab
 
 What the pages load from outside their own address: the map's style from
 `basemaps.cartocdn.com` and its tiles, glyphs and sprite from `tiles.basemaps.cartocdn.com`
-(`src/functions/map-config.ts`). The Content-Security-Policy in `public/_headers` allows those two hosts
+(`src/functions/map-config.function.ts`). The Content-Security-Policy in `public/_headers` allows those two hosts
 and nothing else, and no inline script. When the tile host changes, change both files.
 
 ## The demo address

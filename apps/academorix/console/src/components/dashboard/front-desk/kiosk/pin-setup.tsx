@@ -1,7 +1,12 @@
 import { useState } from "react";
 
 import { useT } from "@/components/i18n/i18n";
-import { PIN_MAX_LENGTH, PIN_MIN_LENGTH, isPinShape, isWeakPin } from "@/functions/kiosk-lock";
+import {
+  PIN_MAX_LENGTH,
+  PIN_MIN_LENGTH,
+  isPinShape,
+  isWeakPin,
+} from "@/functions/kiosk-lock.function";
 
 import { PinPad } from "./pin-pad";
 

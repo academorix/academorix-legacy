@@ -3,7 +3,8 @@ import { describe, it } from "node:test";
 
 import "../../../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
-const { scrubEvent, NO_DATA_COLLECTION } = await import("../../src/functions/error-reporting.ts");
+const { scrubEvent, NO_DATA_COLLECTION } =
+  await import("../../src/functions/error-reporting.function.ts");
 const { readFileSync } = await import("node:fs");
 
 describe("scrubEvent", () => {
@@ -72,7 +73,7 @@ describe("what crash reports collect (ADR 0008)", () => {
 
   it("hands exactly that to Sentry.init, with no tracing and no replay", () => {
     const src = readFileSync(
-      new URL("../../src/functions/error-reporting.ts", import.meta.url),
+      new URL("../../src/functions/error-reporting.function.ts", import.meta.url),
       "utf8",
     );
     const init = src.slice(src.indexOf("Sentry.init({"));

@@ -358,7 +358,7 @@ test("1b. no heading is drawn with a computed level", () => {
 
 /* ------------------------------------------------------------------------------- documents */
 
-const { LOCAL_DOCS } = await import("../../src/constants/marketing/content/local.ts");
+const { LOCAL_DOCS } = await import("../../src/constants/marketing/content/local.constant.ts");
 
 test("2. every document has exactly one h1, drawn by its first section", () => {
   let checked = 0;
@@ -473,7 +473,7 @@ test('4. the root shell has one <main id="main"> and a skip link to it', () => {
   // no other <main> in the routes or the components (the last-resort screen replaces the whole
   // page when the root layout itself failed, so it is the one allowed second)
   const others = [];
-  for (const f of [...walk(join(WEB, "app")), ...walk(join(WEB, "src", "components"))])
+  for (const f of [...walk(join(WEB, "src", "app")), ...walk(join(WEB, "src", "components"))])
     if (f.endsWith(".tsx") && f !== file) {
       const { sf: s } = parseFile(f);
       const v = (n) => {
@@ -513,7 +513,7 @@ function walk(dir) {
 const IMG_TAGS = new Set(["img", "Image", "Photo"]);
 
 test("5. every image has a name, or says it is decoration", () => {
-  const files = [...walk(join(WEB, "src", "components")), ...walk(join(WEB, "app"))].filter(
+  const files = [...walk(join(WEB, "src", "components")), ...walk(join(WEB, "src", "app"))].filter(
     (f) => f.endsWith(".tsx") && !f.includes(".test."),
   );
   let images = 0;
@@ -561,7 +561,7 @@ test("5. every image has a name, or says it is decoration", () => {
 });
 
 test("5b. Photo's library alt exists for every photo id used", async () => {
-  const { PHOTOS } = await import("../../src/functions/marketing/photos.ts");
+  const { PHOTOS } = await import("../../src/functions/marketing/photos.function.ts");
   const missing = Object.entries(PHOTOS)
     .filter(([, p]) => !p.alt?.en || typeof p.alt.en !== "string" || p.alt.en.trim() === "")
     .map(([id]) => id);

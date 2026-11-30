@@ -6,7 +6,7 @@
 // Runtime vars are public (ACADEMORIX_APP_ENV, ACADEMORIX_API_URL — read per request).
 // Day 1, everything on (owner, 15 Nov): every environment below sets
 //   SITES_WIDGETS "on"          the widget frames and loader (/~embed/…, /embed/v1/…); anything
-//                               else answers every embed path with a 404 (src/functions/embed.ts widgetsOn);
+//                               else answers every embed path with a 404 (src/functions/embed.function.ts widgetsOn);
 //   SITES_EMBED_FRAMING "keys"  a frame opens to the embedding page's ONE origin only when the
 //                               publishable key's allowed sites, read from the API
 //                               (GET /sites/widget-access, a minute's memory per host and key), or
@@ -23,8 +23,8 @@
   "name": "academorix-sites",
   "account_id": "8c6048c0174bc3ae148c88792e7db5a9", // Cloudflare account "Academorix" (an id, not a secret)
   // The entry wraps OpenNext's worker: Cookie / Authorization are dropped before the app runs
-  // (custom-worker.mjs, src/functions/edge-request.ts; ADR-0021 §4).
-  "main": "custom-worker.mjs",
+  // (custom-worker.mjs, src/functions/edge-request.function.ts; ADR-0021 §4).
+  "main": "src/worker/custom-worker.mjs",
   "compatibility_date": "2026-09-28",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "keep_names": false,

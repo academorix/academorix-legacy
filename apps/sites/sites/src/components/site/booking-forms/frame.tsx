@@ -1,8 +1,8 @@
 import type { SiteFormView } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import type { FormsStrings } from "@/src/functions/words";
-import { localizeHref } from "@/src/functions/site-url";
+import type { FormsStrings } from "@/src/functions/words.function";
+import { localizeHref } from "@/src/functions/site-url.function";
 
 import { t, type SiteCtx } from "../ctx";
 import { hasPage, telHref, contactWays } from "../booking/model";

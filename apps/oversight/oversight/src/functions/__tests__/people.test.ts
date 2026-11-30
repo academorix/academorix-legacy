@@ -8,7 +8,7 @@ import {
   characterIndex,
   personSeed,
 } from "../../../../../../packages/oversight/api/src/people.ts";
-import { characterFile } from "../people.ts";
+import { characterFile } from "../people.function.ts";
 
 const folder = new URL("../../../public/people/", import.meta.url);
 

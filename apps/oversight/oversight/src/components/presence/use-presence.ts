@@ -13,31 +13,31 @@ import {
 } from "@academorix/oversight-api/react";
 import { useCallback, useEffect, useMemo } from "react";
 
-import { isNetworkLike } from "@/functions/error-view";
+import { isNetworkLike } from "@/functions/error-view.function";
 import {
   forgetDevice,
   ownDevices,
   rememberDevice,
   rememberedDevice,
   thisDeviceOf,
-} from "@/functions/bound-devices";
-import { readPlaceOnce, type PlaceReading } from "@/functions/device-place";
+} from "@/functions/bound-devices.function";
+import { readPlaceOnce, type PlaceReading } from "@/functions/device-place.function";
 import {
   useInspectorHost,
   useOutbox,
   useVisitPackView,
   useVisitWrites,
 } from "@/components/inspector-outbox/inspector-outbox";
-import { isDemo } from "@/functions/mode";
-import type { StampInput, StampLink } from "@/functions/outbox-draft";
+import { isDemo } from "@/functions/mode.function";
+import type { StampInput, StampLink } from "@/functions/outbox-draft.function";
 import {
   lockOf,
   packChallengesLeft,
   pickPackChallenge,
   stampSignalsOf,
-} from "@/functions/presence";
-import { signChallenge } from "@/functions/passkey";
-import { useSessionContext } from "@/functions/session";
+} from "@/functions/presence.function";
+import { signChallenge } from "@/functions/passkey.function";
+import { useSessionContext } from "@/functions/session.function";
 import { useTick } from "@/hooks/use-tick";
 
 /*

@@ -17,7 +17,7 @@ import {
   isPrefetchRequest,
   isRscRequest,
   withoutCredentials,
-} from "../../src/functions/edge-request.ts";
+} from "../../src/functions/edge-request.function.ts";
 import { violations } from "../check-owner-ui.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -49,7 +49,7 @@ test("SiteNavLink: next/link, prefetch off unless asked, plain in the preview, a
 
 test("prefetch: viewport prefetch on the header only (the main menu and the logo)", () => {
   const on = [];
-  for (const dir of ["app", "src/components"])
+  for (const dir of ["src/app", "src/components"])
     for (const f of walk(dir).filter((x) => x.endsWith(".tsx")))
       if (/\bprefetch\b/.test(code(read(f))) && !/nav-link|kit\.tsx/.test(f)) on.push(f);
   assert.deepEqual(on, [join("src", "components", "site", "frame.tsx")]);
@@ -89,8 +89,8 @@ test("no plain internal link: the lint finds one, and the tree has none", () => 
   );
   assert.equal(spa('const a = <a href="/x">x</a>;', "src/components/site/nav-link.tsx"), 0);
   assert.equal(spa('const a = <a href="/x">x</a>;', "src/components/site/widgets/bodies.tsx"), 0);
-  assert.equal(spa('const a = <a href="/x">x</a>;', "app/[locale]/[[...path]]/page.tsx"), 0);
-  for (const dir of ["app", "src/components"])
+  assert.equal(spa('const a = <a href="/x">x</a>;', "src/app/[locale]/[[...path]]/page.tsx"), 0);
+  for (const dir of ["src/app", "src/components"])
     for (const f of walk(dir).filter((x) => x.endsWith(".tsx")))
       assert.equal(
         spa(read(f), f.split("\\").join("/")),
@@ -231,7 +231,7 @@ test("a prefetch carries no credential to the app", () => {
 });
 
 test("the Worker answers data requests before it draws documents, and never fills a data miss", () => {
-  const w = code(read("custom-worker.mjs"));
+  const w = code(read("src", "worker", "custom-worker.mjs"));
   const at = (re) => w.search(re);
   assert.ok(at(/isRscRequest\(request\)/) > 0);
   assert.ok(at(/asRscAnswer\(res\)/) < at(/outageResponse\(request\)/));
@@ -239,7 +239,7 @@ test("the Worker answers data requests before it draws documents, and never fill
   // the credential-stripping fetch stays the one fetch
   assert.match(w, /openNext\.fetch\(withoutCredentials\(request\)/);
   // the CSP keeps connect-src 'self': Next's own data requests are same-origin, nothing else is allowed
-  assert.match(read("security-headers.mjs"), /"connect-src 'self'"/);
+  assert.match(read("src", "functions", "security-headers.function.mjs"), /"connect-src 'self'"/);
 });
 
 // --- the client effects ---------------------------------------------------------------------------------
@@ -269,7 +269,7 @@ test("RouteEffects: scroll, focus, a polite title announcement, the visitor's th
     /fetch\(|sendBeacon|XMLHttpRequest|document\.cookie|localStorage|sessionStorage/,
   );
   // mounted in the revamped layout only (the classic site does not change)
-  const layout = read("app", "[locale]", "layout.tsx");
+  const layout = read("src", "src", "app", "[locale]", "layout.tsx");
   assert.equal((layout.match(/<RouteEffects/g) ?? []).length, 1);
   assert.ok(
     layout.indexOf("<RouteEffects") <
@@ -314,8 +314,11 @@ test("the theme switch (ACA-995): arrows follow the reading direction, the edito
   assert.ok(guard < pick.indexOf("localStorage"), "the guard comes before storage");
   assert.match(pick.slice(guard, pick.indexOf("localStorage")), /return;/);
   // The preview's <html> carries the attribute; the published site's does not.
-  assert.match(read("app", "site-preview", "[locale]", "[token]", "layout.tsx"), /data-preview=""/);
-  assert.doesNotMatch(read("app", "[locale]", "layout.tsx"), /data-preview/);
+  assert.match(
+    read("src", "src", "app", "site-preview", "[locale]", "[token]", "layout.tsx"),
+    /data-preview=""/,
+  );
+  assert.doesNotMatch(read("src", "src", "app", "[locale]", "layout.tsx"), /data-preview/);
 });
 
 test("the theme switch (ACA-995): its segmented control is the theming package's, inlined in the site's sheet", async () => {

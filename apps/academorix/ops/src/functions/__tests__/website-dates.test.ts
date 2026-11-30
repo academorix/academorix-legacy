@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { moment, shortDay } from "../website-dates.ts";
+import { moment, shortDay } from "../website-dates.function.ts";
 
 const format = {
   date: (v: string | number | Date, o?: Intl.DateTimeFormatOptions) =>

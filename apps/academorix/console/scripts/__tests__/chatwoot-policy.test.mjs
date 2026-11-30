@@ -17,7 +17,7 @@ import {
   isChatwootToken,
   pickChatwootAttributes,
   shouldLoadChatwoot,
-} from "../../src/functions/chatwoot-policy.ts";
+} from "../../src/functions/chatwoot-policy.function.ts";
 
 const identity = {
   baseUrl: "https://desk.figentra.com",
@@ -111,6 +111,9 @@ test("the widget is never bundled: the console loads the SDK from the Chatwoot s
     deps.some((d) => d.includes("chatwoot")),
     false,
   );
-  const src = readFileSync(new URL("../../src/functions/chatwoot.ts", import.meta.url), "utf8");
+  const src = readFileSync(
+    new URL("../../src/functions/chatwoot.function.ts", import.meta.url),
+    "utf8",
+  );
   assert.match(src, /chatwootScriptUrl\(origin\)/);
 });

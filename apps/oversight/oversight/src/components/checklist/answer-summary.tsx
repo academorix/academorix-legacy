@@ -1,8 +1,8 @@
 import type { ChecklistPackItem, ItemAnswer, ItemAnswerType } from "@academorix/oversight-api";
 
 import { useChecklistWords } from "@/components/checklist/use-words";
-import { stopwatchText } from "@/functions/checklist-draft";
-import { useFmt } from "@/functions/format";
+import { stopwatchText } from "@/functions/checklist-draft.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 type Kind<K extends ItemAnswerType> = Extract<ItemAnswer, { kind: K }>;

@@ -17,7 +17,7 @@ import { forwardRef, useImperativeHandle, useMemo } from "react";
 import { Text, View } from "react-native";
 
 import { useI18n } from "@/src/components/i18n/i18n";
-import { validationMessage } from "@/src/functions/validation-messages";
+import { validationMessage } from "@/src/functions/validation-messages.function";
 
 /*
  * An academy-authored form (row 12.37, services/platform/forms) drawn with the native renderer:

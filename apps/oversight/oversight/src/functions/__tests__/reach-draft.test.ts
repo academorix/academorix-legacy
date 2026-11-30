@@ -13,7 +13,7 @@ import {
   shortfall,
   sportsOf,
   switchKind,
-} from "../reach-draft.ts";
+} from "../reach-draft.function.ts";
 
 test("a caller who has the whole authority is offered four kinds, a narrower one offices and areas", () => {
   assert.deepEqual(offeredKinds({ kinds: ["all", "offices", "areas", "sports"] }, null), [

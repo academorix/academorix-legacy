@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* The staging console Worker verifies the Cloudflare Access token itself (CTO, 27 Nov;
- * worker/access-jwt.ts): RS256 only, a known kid, a valid signature, the team's issuer, the
+ * src/worker/access-jwt.ts): RS256 only, a known kid, a valid signature, the team's issuer, the
  * configured AUD, an unexpired exp and sane nbf / iat. Everything else, unset config and an
  * unreachable key endpoint included, is refused. Keys are made in the test (access-jwt-fixture.mjs). */
 import assert from "node:assert/strict";
@@ -12,7 +12,7 @@ import {
   resetAccessKeys,
   UNSET_PLACEHOLDER,
   verifyAccessJwt,
-} from "../../worker/access-jwt.ts";
+} from "../../src/worker/access-jwt.ts";
 import {
   ACCESS,
   AUD,

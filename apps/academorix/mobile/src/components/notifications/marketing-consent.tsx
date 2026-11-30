@@ -1,18 +1,18 @@
 import { isNotAvailable, type ConsentChannelState } from "@academorix/api";
 import { useMyMarketingConsent, useSetMyMarketingConsent } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/native";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { LinkButton, ListGroup } from "heroui-native";
 import { Text, View } from "react-native";
 
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { ERROR_COPY, errorKind } from "@/src/components/ui/error-kind";
 import { Notice } from "@/src/components/ui/notice";
 import { Eyebrow } from "@/src/components/ui/typography";
 import { SwitchRow } from "@/src/components/ui/switch-row";
-import { useIsOnline } from "@/src/functions/connectivity";
-import { formatDate } from "@/src/functions/format";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import { formatDate } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /**

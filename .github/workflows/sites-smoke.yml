@@ -13,7 +13,7 @@
 #                           around it does not navigate, that the same frame WITHOUT allow-forms is blocked
 #                           (so the check can fail), the postMessage contract (wrong origin, wrong window and
 #                           wrong shape are ignored), framing only for the key's allowed sites, language and
-#                           direction. apps/e2e/sites, project `sites`, E2E_ONLY=sites.
+#                           direction. apps/e2e/src/__tests__/sites, project `sites`, E2E_ONLY=sites.
 #   wordpress-php     SI7   php -l of every plugin file and the plugin's own stand-in-WordPress harness
 #                           (packages/integrations/wordpress/__tests__/harness/smoke.php, which applies the registered
 #                           sanitizer on update_option), on PHP 7.4 (the plugin's minimum) and 8.3.
@@ -60,7 +60,7 @@ jobs:
         run: |
           set -euo pipefail
           for f in apps/sites/sites/public/embed/versions.json apps/sites/sites/public/embed/v1/loader.js \
-            apps/sites/sites/public/embed/v1/frame.js apps/sites/sites/security-headers.mjs; do
+            apps/sites/sites/public/embed/v1/frame.js apps/sites/sites/src/functions/security-headers.function.mjs; do
             [ -f "$f" ] || { echo "::error::$f is missing: this branch does not carry the sites-revamp widgets loader (SI36)"; exit 1; }
           done
       - uses: ./.github/actions/setup
@@ -160,8 +160,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for f in packages/integrations/wordpress/academorix-widgets/academorix-widgets.php \
-            packages/integrations/wordpress/academorix-widgets/includes/settings.php \
+          for f in packages/integrations/wordpress/src/core/academorix-widgets/academorix-widgets.php \
+            packages/integrations/wordpress/src/core/academorix-widgets/includes/settings.php \
             packages/integrations/wordpress/__tests__/harness/smoke.php packages/integrations/wordpress/__tests__/harness/stubs.php; do
             [ -f "$f" ] || { echo "::error::$f is missing: this branch does not carry the WordPress plugin (SI7)"; exit 1; }
           done
@@ -218,8 +218,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for f in packages/integrations/wordpress/academorix-widgets/academorix-widgets.php \
-            apps/e2e/sites/wordpress/stored-connection.php apps/e2e/sites/wordpress/mu-plugin.php; do
+          for f in packages/integrations/wordpress/src/core/academorix-widgets/academorix-widgets.php \
+            apps/e2e/src/__tests__/sites/wordpress/stored-connection.php apps/e2e/src/__tests__/sites/wordpress/mu-plugin.php; do
             [ -f "$f" ] || { echo "::error::$f is missing: this branch does not carry the WordPress plugin (SI7)"; exit 1; }
           done
       - name: MariaDB and WordPress (official images, throw-away passwords)
@@ -255,9 +255,9 @@ jobs:
         run: |
           set -euo pipefail
           docker exec "$WP_NAME" mkdir -p /var/www/html/wp-content/mu-plugins
-          docker cp packages/integrations/wordpress/academorix-widgets "$WP_NAME":/var/www/html/wp-content/plugins/academorix-widgets
-          docker cp apps/e2e/sites/wordpress/mu-plugin.php "$WP_NAME":/var/www/html/wp-content/mu-plugins/amx-smoke.php
-          docker cp apps/e2e/sites/wordpress/stored-connection.php "$WP_NAME":/var/www/html/amx-stored-connection.php
+          docker cp packages/integrations/wordpress/src/core/academorix-widgets "$WP_NAME":/var/www/html/wp-content/plugins/academorix-widgets
+          docker cp apps/e2e/src/__tests__/sites/wordpress/mu-plugin.php "$WP_NAME":/var/www/html/wp-content/mu-plugins/amx-smoke.php
+          docker cp apps/e2e/src/__tests__/sites/wordpress/stored-connection.php "$WP_NAME":/var/www/html/amx-stored-connection.php
           docker exec -u 0 "$WP_NAME" chown -R www-data:www-data /var/www/html/wp-content /var/www/html/amx-stored-connection.php
           cat > wp.sh <<'EOS'
           #!/usr/bin/env bash

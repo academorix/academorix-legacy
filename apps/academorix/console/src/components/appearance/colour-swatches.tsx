@@ -2,7 +2,7 @@ import { Radio, RadioGroup } from "@heroui/react";
 
 import { useI18n } from "@/components/i18n/i18n";
 import { useTheme } from "@/components/theme/theme";
-import { THEME_DEFS } from "@/functions/theme-defs";
+import { THEME_DEFS } from "@/functions/theme-defs.function";
 
 import { PRESET_SWATCHES } from "./swatches";
 

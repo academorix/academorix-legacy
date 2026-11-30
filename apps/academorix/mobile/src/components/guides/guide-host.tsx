@@ -2,7 +2,7 @@ import type { AssistantGuide } from "@academorix/api";
 import { GuidePlanWire, isUiRouteId, type Persona } from "@academorix/domain";
 import { useCallback, useEffect, useState } from "react";
 
-import { mobileRoute } from "@/src/functions/ui-tools/registry";
+import { mobileRoute } from "@/src/functions/ui-tools/registry.function";
 
 import type { MobileGuideStep } from "./guide-model";
 import { GuidePlayer, useGuideLabels } from "./guide-player";

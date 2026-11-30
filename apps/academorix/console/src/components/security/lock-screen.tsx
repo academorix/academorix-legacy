@@ -12,7 +12,7 @@ import { useNavigate } from "react-router";
 import { CodeField } from "@/components/platform/code-field";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { useI18n } from "@/components/i18n/i18n";
-import { sessionLock } from "@/functions/session-lock";
+import { sessionLock } from "@/functions/session-lock.function";
 
 /*
  * The console's lock screen: the shared one (`@academorix/web-ui/lock`, ui.md "Lock screen (console

@@ -7,12 +7,12 @@
  * browser's own submit, validate, focus the first field with an error, send the values with the
  * honeypot text, map the adapter's answer onto the machine, and move focus to the sent view.
  *
- * The request is the form's adapter's (`src/functions/forms/post.ts`, `src/functions/forms/submit.ts`): the hook adds
+ * The request is the form's adapter's (`src/functions/forms/post.function.ts`, `src/functions/forms/submit.function.ts`): the hook adds
  * the honeypot field after the values, as the forms did.
  */
 import { useCallback, useEffect, useReducer, useRef, type FormEvent, type RefObject } from "react";
 
-import { HONEYPOT } from "@/src/functions/forms/schemas";
+import { HONEYPOT } from "@/src/functions/forms/schemas.function";
 
 import { useCountdown } from "./form-states";
 import {
@@ -27,7 +27,7 @@ import {
 
 export type { LandFormErrors, LandFormResult, LandFormState } from "./land-form-machine";
 
-/** The answer of `postForm` (`src/functions/forms/post.ts`), structurally. */
+/** The answer of `postForm` (`src/functions/forms/post.function.ts`), structurally. */
 type FormAnswerLike<F extends string> =
   | { kind: "sent"; reference?: string }
   | { kind: "already" }
@@ -35,7 +35,7 @@ type FormAnswerLike<F extends string> =
   | { kind: "limit"; retryAfter: number }
   | { kind: "failed"; failure: F };
 
-/** The answer of `submitLeadForm` / `submitForm` (`src/functions/forms/submit.ts`), structurally. */
+/** The answer of `submitLeadForm` / `submitForm` (`src/functions/forms/submit.function.ts`), structurally. */
 type SubmitResultLike<F extends string> =
   | { ok: true }
   | { ok: false; errors?: Record<string, string>; failure: F };

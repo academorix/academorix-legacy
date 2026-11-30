@@ -37,12 +37,12 @@ import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { Notice } from "@/components/notice/notice";
 import { OverlayConfirm } from "@/components/overlay/overlay";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
-import { useTextRef } from "@/functions/text-ref";
+import { isPersonRefusal } from "@/functions/person.function";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * Reviewing one piece of evidence (design canvas, board CcEvidenceReview): the document beside

@@ -1,6 +1,6 @@
 import type { PublicDownloadSection } from "@academorix/domain";
 
-import { siteDownloadHref } from "@/src/functions/site-download";
+import { siteDownloadHref } from "@/src/functions/site-download.function";
 
 import { FallbackLine, W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";

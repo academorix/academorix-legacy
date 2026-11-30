@@ -29,7 +29,7 @@ import { usePreferences } from "@/components/platform";
 import { resolveWeekStart } from "@/components/platform/preferences-model";
 import { useI18n } from "@/components/i18n/i18n";
 import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
-import { WORKSPACE_HINT } from "@/functions/workspace-hint";
+import { WORKSPACE_HINT } from "@/functions/workspace-hint.function";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { useMediaQuery } from "../crud";

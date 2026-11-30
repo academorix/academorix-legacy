@@ -13,7 +13,7 @@ Access: an account on the support operator roster (spec 046) that signed in with
 a passkey. Anyone else sees "not on the roster" / "second factor required" with what to do next; the
 server refuses regardless.
 
-## Sign-in (`src/screens/sign-in.tsx`, `src/functions/passwordless.ts`, `access.tsx`)
+## Sign-in (`src/screens/sign-in.tsx`, `src/functions/passwordless.function.ts`, `access.tsx`)
 
 Ops is passwordless: the server refuses a password, a reset and a magic link from this origin
 (`OPS_IS_PASSWORDLESS`, identity `operator-sign-in.ts`). Email first, then:
@@ -49,7 +49,7 @@ where the session cookie is not the host-only `__Host-ops.*` cookie the Worker p
 cannot produce an `ops.` session without backend and OAuth-redirect configuration this app cannot see.
 (A magic link is also not a second factor.)
 
-## Shell (`src/components/app-shell/app-shell.tsx`, `src/functions/nav.ts`)
+## Shell (`src/components/app-shell/app-shell.tsx`, `src/functions/nav.function.ts`)
 
 A HeroUI Pro `AppLayout` + `Sidebar`: collapsible (icon rail) on desktop, a drawer under 768px, in RTL on
 the start side. `lib/nav.ts` is the one list of sections and items (Overview, Academies, Revenue, Platform,
@@ -60,7 +60,7 @@ sign-out; the top bar has the breadcrumb, a slot for page actions (`<PageActions
 light / dark switch (kept on this browser) and the language menu. Every previous route and deep link still
 resolves; `/` is now the dashboard (it used to redirect to `/tenants`).
 
-## Dashboard (`src/screens/dashboard.tsx`, `src/functions/dashboard.ts`)
+## Dashboard (`src/screens/dashboard.tsx`, `src/functions/dashboard.function.ts`)
 
 Only data the operator API already returns; every block has its own skeleton, empty and error state.
 

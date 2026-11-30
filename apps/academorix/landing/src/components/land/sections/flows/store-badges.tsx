@@ -11,10 +11,10 @@ import { LogoApple, LogoGooglePlay } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
-import { localePath, type Locale } from "@/src/functions/i18n/locale";
+import { localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import type { UiLabels } from "@/src/constants/marketing/content";
-import { APP_LINKS, DOWNLOAD_HREF, STORE_URLS } from "@/src/functions/marketing/site";
-import { inReviewWord } from "@/src/functions/marketing/status-words";
+import { APP_LINKS, DOWNLOAD_HREF, STORE_URLS } from "@/src/functions/marketing/site.function";
+import { inReviewWord } from "@/src/functions/marketing/status-words.function";
 
 function Badge({
   href,

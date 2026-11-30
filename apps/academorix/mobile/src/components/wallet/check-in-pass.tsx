@@ -23,9 +23,9 @@ import { Pill } from "@/src/components/ui/pill";
 import { Section } from "@/src/components/ui/section";
 import { Face } from "@/src/components/ui/staff-avatar";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { programmeOf, type Programme } from "@/src/functions/programme";
+import { programmeOf, type Programme } from "@/src/functions/programme.function";
 
 import { latestPassFor, passStateOf, type PassState } from "./pass-model";
 

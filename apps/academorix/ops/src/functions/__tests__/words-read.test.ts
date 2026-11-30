@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { dubaiToday, isDay, readProblem, READER_NAME_MAX } from "../words-read.ts";
+import { dubaiToday, isDay, readProblem, READER_NAME_MAX } from "../words-read.function.ts";
 
 test("today is the date in Dubai, not in UTC", () => {
   // 21:30 UTC on 14 Nov is already 15 Nov in Dubai.

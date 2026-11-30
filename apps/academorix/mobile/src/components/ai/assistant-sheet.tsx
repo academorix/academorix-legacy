@@ -16,7 +16,7 @@ import {
 import { formatMoney } from "@academorix/domain";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { router, type Href } from "expo-router";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { BottomSheet, Button, Spinner } from "heroui-native";
 import {
   Check,
@@ -44,17 +44,17 @@ import { Pill } from "@/src/components/ui/pill";
 import { PressableScale } from "@/src/components/ui/press";
 import { Rise } from "@/src/components/ui/rise";
 import { Eyebrow } from "@/src/components/ui/typography";
-import { useSheetAnnouncement } from "@/src/functions/announce";
+import { useSheetAnnouncement } from "@/src/functions/announce.function";
 import {
   capabilities,
   suggestedPrompts,
   type AssistantContext,
-} from "@/src/functions/assistant-context";
-import { useIsOnline } from "@/src/functions/connectivity";
-import { formatNumber } from "@/src/functions/format";
+} from "@/src/functions/assistant-context.function";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import { formatNumber } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useToast } from "@/src/functions/toast";
-import { memberText } from "@/src/functions/member-text";
+import { useToast } from "@/src/functions/toast.function";
+import { memberText } from "@/src/functions/member-text.function";
 
 import { AiPoster } from "./ai-poster";
 import { AiResult } from "./ai-result";

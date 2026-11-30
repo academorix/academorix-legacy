@@ -1,4 +1,4 @@
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { SlideButton } from "heroui-native-pro";
 import { useEffect, useState } from "react";
 import { AccessibilityInfo } from "react-native";

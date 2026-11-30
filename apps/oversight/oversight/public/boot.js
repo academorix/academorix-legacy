@@ -17,7 +17,7 @@ try {
   }
 } catch (e) {}
 try {
-  // The saved density (comfortable, compact, dense; src/functions/density.ts), so the page is never
+  // The saved density (comfortable, compact, dense; src/functions/density.function.ts), so the page is never
   // drawn at one density and then redrawn at another.
   const density = localStorage.getItem("academorix.oversight.density");
   document.documentElement.dataset.density =
@@ -26,7 +26,7 @@ try {
   document.documentElement.dataset.density = "comfortable";
 }
 try {
-  // The fifteen languages and the QA pseudo-locales (src/functions/locales.ts holds the same lists; a test
+  // The fifteen languages and the QA pseudo-locales (src/functions/locales.function.ts holds the same lists; a test
   // keeps the two equal). A pseudo-locale is English text, so its lang is "en".
   const LANGUAGES = "en ar hi ur bn ml fil fa ru zh-Hans fr es pt-BR de tr en-XA ar-XB".split(" ");
   const RTL = "ar ur fa ar-XB".split(" ");

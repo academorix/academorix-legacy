@@ -4,7 +4,7 @@ import { PressableFeedback } from "heroui-native";
 import { MapPin, Repeat } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { dateTile, timeRange } from "@/src/functions/format";
+import { dateTile, timeRange } from "@/src/functions/format.function";
 import { eventCardSpoken } from "@/src/components/event-card-model/event-card-model";
 
 import { Pictogram } from "@/src/components/brand/pictogram";
@@ -12,13 +12,13 @@ import { ConflictBanner } from "@/src/components/schedule/conflict-banner";
 import { PersonAvatar } from "@/src/components/ui/person-avatar";
 import { DataNum } from "@/src/components/ui/typography";
 import { RsvpBar } from "@/src/components/viz/rsvp-bar";
-import { PROGRAMMES, programmeOf, sportPictogram } from "@/src/functions/programme";
-import { siblingColour } from "@/src/functions/sibling";
+import { PROGRAMMES, programmeOf, sportPictogram } from "@/src/functions/programme.function";
+import { siblingColour } from "@/src/functions/sibling.function";
 
 import { RSVP } from "../status/status";
 import { Icon } from "../ui/icon";
 import { Pill } from "../ui/pill";
-import { localizedSport } from "@/src/functions/domain-labels";
+import { localizedSport } from "@/src/functions/domain-labels.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 const OUTCOME = {

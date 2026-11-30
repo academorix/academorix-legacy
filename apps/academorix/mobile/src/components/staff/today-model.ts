@@ -6,7 +6,7 @@
  */
 import type { IncidentStatus } from "@academorix/domain";
 
-import { openIncidentCount } from "@/src/functions/staff";
+import { openIncidentCount } from "@/src/functions/staff.function";
 
 /** The incidents tile and its query follow the same rule as the Incidents tab. */
 export const showIncidentsTile = (moduleOn: boolean, isManager: boolean): boolean =>

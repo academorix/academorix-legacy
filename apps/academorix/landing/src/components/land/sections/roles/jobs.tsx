@@ -9,7 +9,7 @@ import type {
   ShipStatus,
   SiteSettingsDoc,
 } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { Cap, Checks, Eyebrow, Section, Title } from "../../kit/base";
 import { ShipChip } from "../land-core";

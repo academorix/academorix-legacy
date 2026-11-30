@@ -10,7 +10,7 @@ import {
   isLocale,
   localeOfPath,
   switchLocalePath,
-} from "@/src/functions/i18n/locale";
+} from "@/src/functions/i18n/locale.function";
 
 import { useSiteCopy } from "@/src/components/site/site-copy";
 

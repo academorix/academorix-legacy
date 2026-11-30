@@ -19,12 +19,13 @@ function sources(dir: string): string[] {
   });
 }
 
-const files = [...sources(join(root, "app")), ...sources(join(root, "src", "components"))].map(
-  (path) => ({
-    path: path.slice(root.length),
-    text: readFileSync(path, "utf8"),
-  }),
-);
+const files = [
+  ...sources(join(root, "src", "app")),
+  ...sources(join(root, "src", "components")),
+].map((path) => ({
+  path: path.slice(root.length),
+  text: readFileSync(path, "utf8"),
+}));
 
 describe("surface ladder on the phone", () => {
   it("a chosen / current / mine / ours state is never the grey surface-secondary", () => {

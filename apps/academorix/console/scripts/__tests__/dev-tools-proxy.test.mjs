@@ -1,22 +1,22 @@
 #!/usr/bin/env node
 /* Dev tools on staging (CTO ruling 27 Nov): the staging console Worker forwards ONLY /api/dev/* and
  * /api/auth/dev/* to the staging API, with the Cloudflare Access token; nothing else, and never in
- * production (worker/dev-tools-proxy.ts, wrangler.jsonc). The Worker verifies that token itself
- * first (worker/access-jwt.ts) and refuses with 404 `not_found` when it can't; tokens here are
+ * production (src/worker/dev-tools-proxy.ts, wrangler.jsonc). The Worker verifies that token itself
+ * first (src/worker/access-jwt.ts) and refuses with 404 `not_found` when it can't; tokens here are
  * signed with a key made in the test (access-jwt-fixture.mjs). The Access AUD is never in
  * wrangler.jsonc: the deploy passes it from Infisical /ci (packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh). */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
 
-import { resetAccessKeys } from "../../worker/access-jwt.ts";
+import { resetAccessKeys } from "../../src/worker/access-jwt.ts";
 import {
   cookieForHost,
   devToolsPath,
   devToolsProxy,
   devToolsProxyOn,
-} from "../../worker/dev-tools-proxy.ts";
-import worker from "../../worker/index.ts";
+} from "../../src/worker/dev-tools-proxy.ts";
+import worker from "../../src/worker/index.ts";
 import {
   ACCESS,
   AUD,

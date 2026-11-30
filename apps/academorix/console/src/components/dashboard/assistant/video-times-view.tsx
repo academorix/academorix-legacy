@@ -3,7 +3,7 @@ import { Button } from "@heroui/react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 
 import { useT } from "@/components/i18n/i18n";
-import { seekVideo, useHasVideoPlayer } from "@/functions/video-seek";
+import { seekVideo, useHasVideoPlayer } from "@/functions/video-seek.function";
 
 /*
  * Match-video times in an Assistant answer (docs/standards/ui.md "Assistant answers"): a time

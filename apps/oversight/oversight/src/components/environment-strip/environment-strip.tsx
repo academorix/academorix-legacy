@@ -3,7 +3,7 @@ import { Flask } from "@gravity-ui/icons";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice/notice";
 import { useT } from "@/components/i18n/i18n";
-import { isDemo } from "@/functions/mode";
+import { isDemo } from "@/functions/mode.function";
 
 /*
  * The strip that says this is not live data. Two sources, one rule:

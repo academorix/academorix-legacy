@@ -17,7 +17,7 @@ import {
 } from "@/components/kit-console/resource-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { ReviewSheet } from "@/components/visit-mode/review-sheet";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   canDecide,
@@ -25,7 +25,7 @@ import {
   REVIEW_STATES,
   reviewQuery,
   reviewViewOf,
-} from "@/functions/visit-reviews";
+} from "@/functions/visit-reviews.function";
 import { NotAvailableScreen } from "@/screens/not-available";
 
 /*

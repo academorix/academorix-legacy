@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { keyBytes, webPushToken } from "../../src/functions/web-push.ts";
+import { keyBytes, webPushToken } from "../../src/functions/web-push.function.ts";
 
 test("a subscription becomes webpush:<base64url JSON> with only endpoint and keys", () => {
   const sub = {

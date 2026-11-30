@@ -20,9 +20,9 @@ import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { Card, Section } from "@/src/components/ui/section";
 import { DataNum } from "@/src/components/ui/typography";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 
 /*
  * AI scope wave 2, video core (slice w2-studio-moment-ask), the coach's match screen on the phone:

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { canDo, capabilityFor, type OpsAction } from "../capabilities.ts";
+import { canDo, capabilityFor, type OpsAction } from "../capabilities.function.ts";
 
 const BILLING: OpsAction[] = [
   "trial",

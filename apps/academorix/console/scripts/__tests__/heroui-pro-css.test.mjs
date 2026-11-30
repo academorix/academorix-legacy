@@ -1,4 +1,4 @@
-/** HeroUI Pro CSS for the used components only (build/heroui-pro-css.ts, scripts/heroui-pro-css.mjs). */
+/** HeroUI Pro CSS for the used components only (src/build/heroui-pro-css.plugin.ts, scripts/heroui-pro-css.mjs). */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -16,11 +16,11 @@ import {
   proClassNames,
   proCssSubset,
   proImports,
-} from "../../build/heroui-pro-css.ts";
+} from "../../src/build/heroui-pro-css.plugin.ts";
 
 const consoleDir = fileURLToPath(new URL("../..", import.meta.url));
 const script = fileURLToPath(new URL("../heroui-pro-css.mjs", import.meta.url));
-const listFile = fileURLToPath(new URL("../../build/heroui-pro-css.json", import.meta.url));
+const listFile = fileURLToPath(new URL("../../src/build/heroui-pro-css.json", import.meta.url));
 
 // ---- CSS statements and the subset -------------------------------------------------------------
 

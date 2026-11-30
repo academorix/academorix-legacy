@@ -8,7 +8,7 @@ import { useI18n } from "@/components/i18n/i18n";
 /*
  * The Website editor's strings (`console.website.*`) are not in the catalogue the first page
  * loads: the console build moves them into a part per language (`CATALOG_PARTS`,
- * build/catalog-parts.ts; bundle budget, row 3.8). English travels with the editor's chunk; Arabic
+ * src/build/catalog-parts.plugin.ts; bundle budget, row 3.8). English travels with the editor's chunk; Arabic
  * and Russian load when the editor opens in that language, or when the language changes while it
  * is open. Until the part is in, the editor is held behind the route's Suspense (its skeleton), so
  * it never renders a raw key; a part that fails to load shows an error with Retry instead. English

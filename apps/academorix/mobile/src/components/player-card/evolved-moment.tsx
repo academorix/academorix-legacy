@@ -1,5 +1,5 @@
 import type { CardEvolution } from "@academorix/domain";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useEffect, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import Animated, {
@@ -11,7 +11,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useReducedMotion } from "@/src/components/motion/motion";
 
-import { PLAYER_TIER_KEY } from "@/src/functions/domain-labels";
+import { PLAYER_TIER_KEY } from "@/src/functions/domain-labels.function";
 import { transition, useT } from "@/src/components/i18n/i18n";
 
 /**

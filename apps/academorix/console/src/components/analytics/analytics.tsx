@@ -17,10 +17,10 @@ import {
 import { useMemo, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
-import { isDesktop, isKioskPath, KIOSK_ROUTE } from "@/functions/desktop-env";
-import { useWelcomePending } from "@/functions/desktop-welcome";
+import { isDesktop, isKioskPath, KIOSK_ROUTE } from "@/functions/desktop-env.function";
+import { useWelcomePending } from "@/functions/desktop-welcome.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { SUPPORT_SESSION_AT_LOAD } from "@/functions/support-session";
+import { SUPPORT_SESSION_AT_LOAD } from "@/functions/support-session.function";
 
 /*
  * Console analytics. The PostHog key is read from the env NAME `VITE_POSTHOG_KEY` (set per

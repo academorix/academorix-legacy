@@ -475,7 +475,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "Where it processes is set out in our DPA with Encore; not yet confirmed here.",
-    evidence: "apps/academorix/landing/src/constants/marketing/content/docs/land/trust.ts",
+    evidence: "apps/academorix/landing/src/constants/marketing/content/docs/land/trust.constant.ts",
   }),
   E({
     key: "cloudflare",

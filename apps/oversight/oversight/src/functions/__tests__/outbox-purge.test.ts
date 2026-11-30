@@ -9,8 +9,8 @@ import {
   planForeignPurge,
   planOwnerPurge,
   type DeviceRows,
-} from "../outbox-purge.ts";
-import { closableStore, createMemoryStore, META } from "../outbox-store.ts";
+} from "../outbox-purge.function.ts";
+import { closableStore, createMemoryStore, META } from "../outbox-store.function.ts";
 
 const rows: DeviceRows = {
   items: [

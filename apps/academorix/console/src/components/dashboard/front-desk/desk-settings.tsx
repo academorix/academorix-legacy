@@ -3,7 +3,7 @@ import { useScopeLabel } from "@academorix/tenancy";
 import { Alert, Button } from "@heroui/react";
 
 import { notify } from "@/components/platform/notify";
-import type { DeskIdle } from "@/functions/desk-idle";
+import type { DeskIdle } from "@/functions/desk-idle.function";
 import { useT } from "@/components/i18n/i18n";
 
 import { errorText } from "../commerce/kit";

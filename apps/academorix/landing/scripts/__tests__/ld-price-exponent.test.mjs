@@ -1,5 +1,5 @@
 /**
- * Guardrail (money): `ldPrice` (src/functions/marketing/ld.ts, dependency-free on purpose, it keeps its own
+ * Guardrail (money): `ldPrice` (src/functions/marketing/ld.function.ts, dependency-free on purpose, it keeps its own
  * list of three-decimal currencies) prints the schema.org decimal in the same exponent the money
  * function charges in (`currencyExponent` of `@academorix/domain`), for EVERY currency the price
  * book and the landing's price regions have. If the domain adds a three-decimal currency and `ld.ts`
@@ -16,8 +16,9 @@ const { currencyExponent } = await import(`${D}/billing.ts`);
 const { PRICE_BOOK_VERSIONS, MARKET_CURRENCY, FOREIGN_CURRENCY } = await import(
   `${D}/price-books.ts`
 );
-const { PRICE_CURRENCIES } = await import("../../src/constants/marketing/prices/currency.ts");
-const { ldPrice } = await import("../../src/functions/marketing/ld.ts");
+const { PRICE_CURRENCIES } =
+  await import("../../src/constants/marketing/prices/currency.constant.ts");
+const { ldPrice } = await import("../../src/functions/marketing/ld.function.ts");
 
 /** Every currency a price book version authors, a market maps to, or the landing prices in. */
 const CURRENCIES = [

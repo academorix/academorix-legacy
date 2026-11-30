@@ -15,13 +15,13 @@ describe("staff mode follow-ups (spec 054, rows 15.10 and 15.12)", () => {
   });
 
   it("the desk, pickup and incident screens report staff_task_completed after success only", () => {
-    const pay = read("../../../../app/staff/(desk)/payment.tsx");
+    const pay = read("../../../app/staff/(desk)/payment.tsx");
     expect(pay).toContain('taskDone("payment_recorded", openedAt)');
-    const reg = read("../../../../app/staff/(desk)/register.tsx");
+    const reg = read("../../../app/staff/(desk)/register.tsx");
     expect(reg).toContain('taskDone("athlete_registered", openedAt)');
-    const pick = read("../../../../app/staff/(desk)/pickup.tsx");
+    const pick = read("../../../app/staff/(desk)/pickup.tsx");
     expect(pick).toContain('"pickup_verified" : "pickup_blocked"');
-    const inc = read("../../../../app/safety/report-incident.tsx");
+    const inc = read("../../../app/safety/report-incident.tsx");
     expect(inc).toContain('taskDone("incident_reported", openedAt)');
     // Each emit sits after the success path, never in a catch.
     for (const s of [pay, reg, pick, inc]) expect(s).toContain("useStaffTaskDone()");

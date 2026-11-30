@@ -837,6 +837,11 @@
           "file": "apps/oversight/tsconfig.json",
           "from": "\"src/**/*.tsx\", \"worker/**/*.ts\", ",
           "to": "\"src/**/*.tsx\", "
+        },
+        {
+          "file": ".oxlintrc.jsonc",
+          "from": "\"**/tests/**\", \"apps/e2e/**\"]",
+          "to": "\"**/tests/**\", \"**/__tests__/**\", \"apps/e2e/**\"]"
         }
       ]
     },

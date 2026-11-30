@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { accessMailto } from "../website-access.ts";
+import { accessMailto } from "../website-access.function.ts";
 
 test("the mail carries the subject and the body, encoded, to the administrator", () => {
   const href = accessMailto(

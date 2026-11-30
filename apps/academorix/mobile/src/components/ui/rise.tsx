@@ -9,7 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { useReducedMotion } from "@/src/components/motion/motion";
-import { RISE, SPRINGS } from "@/src/constants/motion-tokens";
+import { RISE, SPRINGS } from "@/src/constants/motion-tokens.constant";
 
 import { riseDelayMs } from "./rise-delay";
 

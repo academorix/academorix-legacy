@@ -9,9 +9,9 @@ import type {
   TextRef,
 } from "@academorix/oversight-api";
 
-import type { Problem } from "@/functions/checklist-draft";
+import type { Problem } from "@/functions/checklist-draft.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useTextRef } from "@/functions/text-ref";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /** The words of the field screens: an item, what an answer rests on, a section, a severity. */
 export function useFieldWords() {

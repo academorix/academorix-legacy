@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { useI18n, useT } from "@/components/i18n/i18n";
-import { markWorkspaceActive } from "@/functions/workspace-directory";
+import { markWorkspaceActive } from "@/functions/workspace-directory.function";
 import { useTenantContext } from "@academorix/api/react";
 import { ancestors } from "@academorix/domain";
 import { useActiveScope, useScopeLevels, useTenant } from "@academorix/tenancy";

@@ -5,8 +5,8 @@ import { Button } from "@heroui/react";
 
 import { Block, StateChip } from "@/components/settings/parts";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { testReport, testVerdict, type TestLine } from "@/functions/directory-form";
-import { useFmt } from "@/functions/format";
+import { testReport, testVerdict, type TestLine } from "@/functions/directory-form.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 

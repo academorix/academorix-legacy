@@ -5,7 +5,7 @@ designer lays it out in the brand kit (`brand-kits/academorix`, outside this rep
 
 | File | What it is | Source of truth it copies |
 | --- | --- | --- |
-| [pricing-sheet.md](pricing-sheet.md) | One-page price list, limits, fees, founding offer | `ACADEMY_PLANS` in `packages/academorix/domain/src/academy-plans.ts`; landing terms in `apps/academorix/landing/src/constants/marketing/content/docs/land/pricing.ts` |
+| [pricing-sheet.md](pricing-sheet.md) | One-page price list, limits, fees, founding offer | `ACADEMY_PLANS` in `packages/academorix/domain/src/academy-plans.ts`; landing terms in `apps/academorix/landing/src/constants/marketing/content/docs/land/pricing.constant.ts` |
 | [child-safety-faq.md](child-safety-faq.md) | Questions guardians and academy owners ask about child safety | `apps/academorix/landing/src/constants/marketing/content/docs/safety.ts`; the PII table in `AGENTS.md` |
 | [demo-cheat-sheet.md](demo-cheat-sheet.md) | Who to sign in as, what to show, in what order | `docs/standards/DEMO-ACCOUNTS.md` |
 | [athletes-import-template.csv](athletes-import-template.csv) | Roster template a prospect fills before onboarding | `ATHLETE_IMPORT_TEMPLATE_CSV` in `packages/academorix/domain/src/athlete-drafts.ts` (the console's "Download template"; tested) |

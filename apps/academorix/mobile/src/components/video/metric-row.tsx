@@ -10,7 +10,7 @@ import { Text, View } from "react-native";
 
 import { CountUp } from "@/src/components/ui/count-up";
 import { DataNum } from "@/src/components/ui/typography";
-import { formatNumber } from "@/src/functions/format";
+import { formatNumber } from "@/src/functions/format.function";
 
 export function MetricRow({
   label,

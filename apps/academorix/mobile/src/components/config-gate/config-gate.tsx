@@ -13,7 +13,7 @@ import { Alert, AppState, Linking, Text, View } from "react-native";
 
 import { BannerBar } from "@/src/components/ui/banner-bar";
 import { MessageScreen } from "@/src/components/ui/message-screen";
-import { formatDate } from "@/src/functions/format";
+import { formatDate } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import {
   APP_PLATFORM,
@@ -21,7 +21,7 @@ import {
   configStore,
   setLiveMember,
   setMaintenance,
-} from "@/src/functions/remote-config";
+} from "@/src/functions/remote-config.function";
 
 /*
  * Remote config gates for the mobile app (spec 042). `useConfigGate()` runs in the root stack:

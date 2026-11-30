@@ -1,18 +1,18 @@
 import type { EmergencyAlertView } from "@academorix/api";
 import { useAcknowledgeEmergency } from "@academorix/api/react";
 import type { AckStatus, EmergencyKind } from "@academorix/domain";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { Button, Spinner } from "heroui-native";
 import { CircleCheck, LifeBuoy } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
-import { dayLabel, time } from "@/src/functions/format";
+import { dayLabel, time } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 const KIND_KEYS: Record<EmergencyKind, AcademorixMessageKey> = {
   weather: "mobile.safety.alerts.kind.weather",

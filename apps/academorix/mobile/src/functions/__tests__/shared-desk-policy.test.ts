@@ -7,7 +7,7 @@ import {
   sharedDeskPolicy,
   shiftEndBetween,
   withDeskDevice,
-} from "../shared-desk-policy";
+} from "../shared-desk-policy.function";
 
 const ID = "4f1c2d3e-0000-4000-8000-000000000001";
 

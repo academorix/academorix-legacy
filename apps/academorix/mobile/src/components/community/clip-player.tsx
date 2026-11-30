@@ -4,14 +4,18 @@ import { useEvent } from "expo";
 import { router, useIsFocused } from "expo-router";
 import type * as ExpoVideo from "expo-video";
 
-import { expoVideo } from "@/src/functions/community-native";
+import { expoVideo } from "@/src/functions/community-native.function";
 import { Maximize2, Pause, Play, Volume2, VolumeX } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 
 import { ChromeChip, ChromeIconButton } from "@/src/components/story/chrome";
-import { setClipHandoff } from "@/src/functions/clip-handoff";
-import { pickPlaybackUrl, EXPIRY_MARGIN_MS, type SignedUrl } from "@/src/functions/clip-url";
+import { setClipHandoff } from "@/src/functions/clip-handoff.function";
+import {
+  pickPlaybackUrl,
+  EXPIRY_MARGIN_MS,
+  type SignedUrl,
+} from "@/src/functions/clip-url.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useReducedMotion } from "@/src/components/motion/motion";
 

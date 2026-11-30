@@ -10,9 +10,9 @@ import { Card, Section } from "@/src/components/ui/section";
 import { StatTile } from "@/src/components/ui/stat-tile";
 import { Face } from "@/src/components/ui/staff-avatar";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import { dayLabel } from "@/src/functions/format";
+import { dayLabel } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { programmeOf } from "@/src/functions/programme";
+import { programmeOf } from "@/src/functions/programme.function";
 
 /** C1 — this week's planned sessions, hours and athlete places against the 4-week average. */
 export function WorkloadCard({ workload }: { workload: CoachWorkload }) {

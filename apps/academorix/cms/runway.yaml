@@ -26,7 +26,7 @@ paths:
     - apps/academorix/console/src/components/dashboard/help/registry.ts
     - apps/academorix/console/src/components/dashboard/nav.ts
     - apps/academorix/landing/src/constants/marketing/content/**
-    - apps/academorix/landing/src/functions/sanity/normalize.ts
+    - apps/academorix/landing/src/functions/sanity/normalize.function.ts
     - apps/academorix/landing/scripts/land-i18n-assemble.mjs
     - apps/academorix/landing/scripts/company-name-rule.mjs
     - packages/academorix/cli/src/scripts/check/temporary-debts.script.mjs

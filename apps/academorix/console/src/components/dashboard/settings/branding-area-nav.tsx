@@ -1,7 +1,7 @@
 import { clsx } from "clsx";
 import { Link, useLocation } from "react-router";
 
-import { useCanOpen } from "@/functions/access";
+import { useCanOpen } from "@/functions/access.function";
 import { useT } from "@/components/i18n/i18n";
 
 import { settingsHref, settingsItem, useSettingsFlags } from "./registry";

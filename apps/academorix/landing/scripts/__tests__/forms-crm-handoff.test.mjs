@@ -1,5 +1,5 @@
 /**
- * The landing's CRM hand-off (src/functions/forms/persist.ts): on by default only when `ACADEMORIX_APP_ENV`
+ * The landing's CRM hand-off (src/functions/forms/persist.function.ts): on by default only when `ACADEMORIX_APP_ENV`
  * is production (the environment decides, never a region), otherwise off unless `CRM_HANDOFF` is on;
  * sales forms only, and it carries the edge proof the API needs before it accepts a hand-off at all.
  * Run: `pnpm --filter @academorix/landing test`.
@@ -10,7 +10,7 @@ import { afterEach, test } from "node:test";
 import "../../../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 const { backendLead, crmHandoffOn, CRM_FORMS, handOffLead } =
-  await import("../../src/functions/forms/persist.ts");
+  await import("../../src/functions/forms/persist.function.ts");
 
 const saved = { ...process.env };
 const realFetch = globalThis.fetch;
@@ -158,7 +158,7 @@ test("the contact message and the newsletter sign-up never reach the backend or 
     "unknown",
     "en",
   );
-  const { persistLead } = await import("../../src/functions/forms/persist.ts");
+  const { persistLead } = await import("../../src/functions/forms/persist.function.ts");
   // The fallback when the team email fails keeps nothing either.
   assert.equal(await persistLead("contact", contact, crypto.randomUUID(), "unknown", "en"), false);
   assert.equal(calls.length, 0);
@@ -183,7 +183,7 @@ test("the Oversight briefing request is email only: never the backend, never the
   process.env.CRM_HANDOFF = "on";
   process.env.EDGE_WORKER_SHARED_SECRET = "x".repeat(40);
   await handOffLead("oversight", request, crypto.randomUUID(), "unknown", "en");
-  const { persistLead } = await import("../../src/functions/forms/persist.ts");
+  const { persistLead } = await import("../../src/functions/forms/persist.function.ts");
   assert.equal(
     await persistLead("oversight", request, crypto.randomUUID(), "unknown", "en"),
     false,

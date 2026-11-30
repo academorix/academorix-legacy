@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { characterPickerStatus, needsAskAgain, pickerChildId } from "../character";
+import { characterPickerStatus, needsAskAgain, pickerChildId } from "../character.function";
 
 const base = {
   available: true,

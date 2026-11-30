@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { HUSH_MS, createFailureBus } from "../failure-bus.ts";
+import { HUSH_MS, createFailureBus } from "../failure-bus.function.ts";
 
 test("listeners hear a failure and a replay, and stop when they unsubscribe", () => {
   const bus = createFailureBus(() => 0);

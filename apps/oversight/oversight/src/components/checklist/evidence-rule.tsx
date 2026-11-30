@@ -3,8 +3,8 @@ import { Camera, CircleCheck, CircleExclamation } from "@gravity-ui/icons";
 
 import { useChecklistWords } from "@/components/checklist/use-words";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { evidenceStatus } from "@/functions/checklist-items";
-import { useFmt } from "@/functions/format";
+import { evidenceStatus } from "@/functions/checklist-items.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /**

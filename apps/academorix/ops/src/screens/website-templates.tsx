@@ -29,8 +29,8 @@ import {
 import { LIST_CLASS } from "@/components/website/words-list";
 import { LoadFailed, NoWebsiteAccess, TemplatesSkeleton } from "@/components/website/states";
 import { useI18n } from "@/components/i18n/i18n";
-import { listJoin } from "@/functions/list-join";
-import { sportLabel, TEMPLATE_SPORTS } from "@/functions/sport-label";
+import { listJoin } from "@/functions/list-join.function";
+import { sportLabel, TEMPLATE_SPORTS } from "@/functions/sport-label.function";
 import {
   countTemplates,
   filterTemplates,
@@ -39,10 +39,14 @@ import {
   ImportFileError,
   type TemplateCard,
   type TemplateFilter,
-} from "@/functions/templates-view";
-import { useTemplatePlan, useTemplatesLoad, useTemplateVersions } from "@/functions/templates-data";
-import { dirOfLocale, nativeName } from "@/functions/words-languages";
-import { isWordLocale, WORD_LOCALES, type WordLocale } from "@/functions/words-text";
+} from "@/functions/templates-view.function";
+import {
+  useTemplatePlan,
+  useTemplatesLoad,
+  useTemplateVersions,
+} from "@/functions/templates-data.function";
+import { dirOfLocale, nativeName } from "@/functions/words-languages.function";
+import { isWordLocale, WORD_LOCALES, type WordLocale } from "@/functions/words-text.function";
 import { Empty, PageHeader } from "@/components/ui";
 
 /*

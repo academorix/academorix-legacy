@@ -1,10 +1,10 @@
 /**
  * The press kit's brand guide states only what the brand files say (ACA-2340):
  *
- * - `src/functions/marketing/brand-palette.ts`: every OKLCH value is the token's own text in
+ * - `src/functions/marketing/brand-palette.function.ts`: every OKLCH value is the token's own text in
  *   `@academorix/brand/tokens.css` (part 1), the converter turns it into the HEX the logo files use,
  *   and contrast is computed the WCAG way;
- * - `src/functions/marketing/brand-facts.ts`: the logo's minimum size and clear space are LOGO.md's, the lean
+ * - `src/functions/marketing/brand-facts.function.ts`: the logo's minimum size and clear space are LOGO.md's, the lean
  *   is tokens.css's `--lean`, and every weight the type rows list is one `src/styles/fonts.css` ships.
  *
  * Run: `pnpm --filter @academorix/landing test` (through scripts/run-node-tests.mjs: TypeScript sources).
@@ -24,9 +24,9 @@ const {
   paletteEntry,
   parseOklch,
   rgbToHex,
-} = await import("../../src/functions/marketing/brand-palette.ts");
+} = await import("../../src/functions/marketing/brand-palette.function.ts");
 const { LEAN_DEG, LOGO_RULES, TYPE_FACES } =
-  await import("../../src/functions/marketing/brand-facts.ts");
+  await import("../../src/functions/marketing/brand-facts.function.ts");
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const tokens = read("../../../../../packages/academorix/brand/tokens.css");

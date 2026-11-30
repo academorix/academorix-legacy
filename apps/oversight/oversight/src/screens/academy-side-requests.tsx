@@ -52,10 +52,10 @@ import { useRequestWords } from "@/components/request-kit/request-kit";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import { SuccessState } from "@/components/success-state/success-state";
 import { VerifiedMark } from "@/components/verified-mark/verified-mark";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
+import { isPersonRefusal } from "@/functions/person.function";
 import { Code } from "@/components/public-layout/public-layout";
 
 /*

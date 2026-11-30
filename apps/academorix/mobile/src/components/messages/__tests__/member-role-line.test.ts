@@ -51,7 +51,7 @@ describe("who reads a member's role line (M5)", () => {
 
 describe("the new-message preview follows the same rule (M5)", () => {
   const src = readFileSync(
-    resolve(__dirname, "..", "..", "..", "..", "app", "messages", "new.tsx"),
+    resolve(__dirname, "..", "..", "..", "src", "app", "messages", "new.tsx"),
     "utf8",
   );
 

@@ -14,15 +14,15 @@ import { Pill } from "@/src/components/ui/pill";
 import { QueryPending } from "@/src/components/ui/screen";
 import { Rise } from "@/src/components/ui/rise";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import { relativeFromNow } from "@/src/functions/format";
+import { relativeFromNow } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useModuleOn } from "@/src/functions/modules";
+import { useModuleOn } from "@/src/functions/modules.function";
 import {
   needsAction,
   previewText,
   slaState,
   type NeedsActionItem,
-} from "@/src/functions/needs-action";
+} from "@/src/functions/needs-action.function";
 
 /** Approvals (module `frontDesk`) + submitted expenses (`expenses`, `expenses.view`). */
 export function useNeedsAction() {

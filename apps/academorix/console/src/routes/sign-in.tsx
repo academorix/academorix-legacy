@@ -54,43 +54,46 @@ import {
 } from "@/components/auth/sign-in/realm-steps";
 import { notify } from "@/components/platform/notify";
 import type { CodeStatus } from "@/components/platform";
-import { clearDeviceStationSignOutNote, deviceStationSignOutNote } from "@/functions/kiosk-guard";
-import { isDesktop } from "@/functions/desktop-env";
-import { academyThemeInput } from "@/functions/academy-theme";
-import { useAuthAcademy } from "@/functions/auth-branding";
-import { useAuthRealm } from "@/functions/auth-realm";
+import {
+  clearDeviceStationSignOutNote,
+  deviceStationSignOutNote,
+} from "@/functions/kiosk-guard.function";
+import { isDesktop } from "@/functions/desktop-env.function";
+import { academyThemeInput } from "@/functions/academy-theme.function";
+import { useAuthAcademy } from "@/functions/auth-branding.function";
+import { useAuthRealm } from "@/functions/auth-realm.function";
 import {
   safeNext,
   useConsoleSession,
   type ConsoleSignIn,
 } from "@/components/console-session/console-session";
-import { holdsConsoleSession, takeSignedOutNote } from "@/functions/session-status";
+import { holdsConsoleSession, takeSignedOutNote } from "@/functions/session-status.function";
 import { useTheme } from "@/components/theme/theme";
 import { useI18n } from "@/components/i18n/i18n";
-import { identity } from "@/functions/identity";
-import { turnstileMode, turnstileRefusalCode } from "@/functions/turnstile";
-import { isNetworkFailure } from "@/functions/network-error";
-import { pendingInvite } from "@/functions/invite-flow";
-import { markUaePassSession } from "@/functions/uae-pass-session";
+import { identity } from "@/functions/identity.function";
+import { turnstileMode, turnstileRefusalCode } from "@/functions/turnstile.function";
+import { isNetworkFailure } from "@/functions/network-error.function";
+import { pendingInvite } from "@/functions/invite-flow.function";
+import { markUaePassSession } from "@/functions/uae-pass-session.function";
 import {
   encodeSsoNote,
   helpCentreUrl,
   narrowLookup,
   orgSsoRefusal,
   SSO_NOTE_KEY,
-} from "@/functions/sign-in-realm";
+} from "@/functions/sign-in-realm.function";
 import {
   lookupWorkspaces,
   markWorkspaceActive,
   type Workspace,
-} from "@/functions/workspace-directory";
+} from "@/functions/workspace-directory.function";
 import {
   afterSignInUrl,
   CONSOLE_APEX,
   currentCustomDomainHint,
   currentWorkspaceHint,
-} from "@/functions/workspace-host";
-import { authHost } from "../../worker/hosts";
+} from "@/functions/workspace-host.function";
+import { authHost } from "../worker/hosts";
 import { TurnstileField } from "@/components/signup/turnstile-field";
 
 // Desktop app only: its screen and its words load with it.
@@ -277,7 +280,7 @@ function WebSignInPage() {
   };
 
   // An academy's custom domain signs in on the sign-in host by PKCE redirect (ADR 0014 §4): a
-  // full load, so the Worker (worker/custom-host.ts) starts it.
+  // full load, so the Worker (src/worker/custom-host.ts) starts it.
   useEffect(() => {
     if (currentCustomDomainHint())
       window.location.replace(`/auth/start?next=${encodeURIComponent(next)}`);

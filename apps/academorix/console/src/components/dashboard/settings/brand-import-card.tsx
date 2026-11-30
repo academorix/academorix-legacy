@@ -18,9 +18,9 @@ import {
   brandImportPatch,
   cleanWebsite,
   type BrandImportField,
-} from "@/functions/brand-import";
+} from "@/functions/brand-import.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { THEME_DEFS } from "@/functions/theme-defs";
+import { THEME_DEFS } from "@/functions/theme-defs.function";
 
 import { SettingsCard } from "./kit";
 import { Mark } from "@/components/platform/mark";

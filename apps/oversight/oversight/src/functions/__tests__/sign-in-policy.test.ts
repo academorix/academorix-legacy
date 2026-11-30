@@ -12,7 +12,7 @@ import {
   policyRuleOf,
   USUAL,
   type Limits,
-} from "../sign-in-policy.ts";
+} from "../sign-in-policy.function.ts";
 
 const LIMITS: Limits = {
   idleMinutes: { min: 5, max: 60 },

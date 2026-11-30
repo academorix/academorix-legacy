@@ -15,9 +15,9 @@ import "../../../../../packages/academorix/cli/src/scripts/structure/ts-resolve.
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (p) => readFileSync(join(WEB, p), "utf8");
 
-const L = await import("../../src/functions/i18n/locale.ts");
+const L = await import("../../src/functions/i18n/locale.function.ts");
 const { defineShareMeta, languageAlternates } =
-  await import("../../src/functions/marketing/share-meta.ts");
+  await import("../../src/functions/marketing/share-meta.function.ts");
 
 const ALL = [
   "en",
@@ -125,9 +125,9 @@ test("a generateStaticParams never lists the on-demand languages", () => {
       }
     }
   };
-  for (const d of ["app", "src"]) walk(d);
+  for (const d of ["src"]) walk(d);
   assert.deepEqual(offenders, []);
-  const layout = read("app/[locale]/layout.tsx");
+  const layout = read("src/app/[locale]/layout.tsx");
   assert.match(layout, /PRERENDERED_LOCALES\.map\(\(locale\) => \(\{ locale \}\)\)/);
   assert.match(layout, /export const dynamicParams = true;/);
   // The facts page's params are the prerendered three too.
@@ -199,7 +199,7 @@ test("hreflang lists all fifteen languages by canonical tag, x-default is Englis
 });
 
 test("the sitemap lists the on-demand languages from the English entry, not one fetch each", () => {
-  const sitemap = read("app/sitemap.ts");
+  const sitemap = read("src/app/sitemap.ts");
   assert.match(sitemap, /for \(const locale of PRERENDERED_LOCALES\)/);
   assert.match(sitemap, /for \(const locale of ASSET_LOCALES\) entry\.docs\[locale\] = en;/);
   assert.match(sitemap, /indexableLocales\(e\.docs, LOCALES\)/);

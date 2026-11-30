@@ -3,8 +3,14 @@ import { test } from "node:test";
 
 import type { OperatorLead } from "@academorix/api";
 
-import { NAV_ITEMS } from "../nav.ts";
-import { SALES_PATH, stepFigure, stepPlace, stepsOf, type SalesStep } from "../sales-path.ts";
+import { NAV_ITEMS } from "../nav.function.ts";
+import {
+  SALES_PATH,
+  stepFigure,
+  stepPlace,
+  stepsOf,
+  type SalesStep,
+} from "../sales-path.function.ts";
 
 const step = (id: SalesStep["id"]): SalesStep => SALES_PATH.find((s) => s.id === id)!;
 

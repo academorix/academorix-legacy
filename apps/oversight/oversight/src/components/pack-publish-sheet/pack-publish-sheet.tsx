@@ -33,12 +33,12 @@ import { Picker } from "@/components/picker/picker";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import { useStandardWords } from "@/components/standards-kit/standards-kit";
 import { SuccessState } from "@/components/success-state/success-state";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { isAppLocale, LOCALE_INFO } from "@/functions/locales";
+import { isAppLocale, LOCALE_INFO } from "@/functions/locales.function";
 import { notify } from "@/components/notify/notify";
-import { useSessionContext } from "@/functions/session";
-import { useTextRef } from "@/functions/text-ref";
+import { useSessionContext } from "@/functions/session.function";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * Publish a pack version (design canvas, board CcPackPublish): four steps in a wide route

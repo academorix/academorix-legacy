@@ -12,7 +12,7 @@
  *   node apps/academorix/console/scripts/desktop-art.mjs
  *
  * Needs rsvg-convert + ImageMagick (`brew install librsvg imagemagick`), the same toolchain as
- * apps/academorix/mobile/store/graphics/generate.mjs; the DMG background also needs macOS `tiffutil`.
+ * apps/academorix/mobile/src/content/store/graphics/generate.mjs; the DMG background also needs macOS `tiffutil`.
  * Colours and shapes are read from `packages/academorix/brand/assets` (never hand-drawn here):
  * the symbol, the English logo and the slash-field pattern tile.
  */

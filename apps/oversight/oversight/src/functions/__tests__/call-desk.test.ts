@@ -13,7 +13,7 @@ import {
   oldestWaitNow,
   secondsLeft,
   secondsRunning,
-} from "../call-desk.ts";
+} from "../call-desk.function.ts";
 
 const desk = (over: Record<string, unknown> = {}) =>
   ({

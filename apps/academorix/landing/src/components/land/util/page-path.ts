@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 
-import { stripLocale } from "@/src/functions/i18n/locale";
+import { stripLocale } from "@/src/functions/i18n/locale.function";
 
 /**
  * The address of the page as the browser has it: `/pricing`, `/ar/pricing`. While a page is

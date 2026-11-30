@@ -1,4 +1,4 @@
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { Stack } from "expo-router";
 import { ViewSegment } from "@/src/components/ui/view-segment";
 import type { ComponentProps, ReactElement, ReactNode } from "react";

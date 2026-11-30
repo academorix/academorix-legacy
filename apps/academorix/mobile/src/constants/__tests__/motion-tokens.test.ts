@@ -11,7 +11,7 @@ import {
   PRESS_SCALE,
   RISE,
   SPRINGS,
-} from "../motion-tokens";
+} from "../motion-tokens.constant";
 
 /* The brand motion values on native are the brand package's, pinned to tokens.css. */
 

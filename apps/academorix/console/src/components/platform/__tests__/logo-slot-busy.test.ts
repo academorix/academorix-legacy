@@ -13,7 +13,7 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 
-import type { LogoSlot } from "@/functions/logo-slot";
+import type { LogoSlot } from "@/functions/logo-slot.function";
 
 import { useLogoSlotBusy } from "../logo-slot-busy.ts";
 

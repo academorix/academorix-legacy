@@ -11,7 +11,7 @@ import {
   measureStage,
   reasonRequired,
   rowDecision,
-} from "../visit-exceptions.ts";
+} from "../visit-exceptions.function.ts";
 
 const row = (over: Partial<VisitException> = {}): VisitException =>
   ({

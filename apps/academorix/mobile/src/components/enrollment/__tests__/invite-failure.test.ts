@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 // the server's message and maps "aborted" to the changed-meanwhile text. Source test.
 
 const src = readFileSync(
-  join(__dirname, "..", "..", "..", "..", "app", "join", "[token].tsx"),
+  join(__dirname, "..", "..", "..", "src", "app", "join", "[token].tsx"),
   "utf8",
 );
 

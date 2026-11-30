@@ -38,11 +38,11 @@ import {
   rgbToHex,
   WHITE,
   WORDS_MIN,
-} from "@/functions/brand-contrast";
-import { useFmt } from "@/functions/format";
+} from "@/functions/brand-contrast.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { currentMode, type Mode } from "@/functions/theme";
+import { currentMode, type Mode } from "@/functions/theme.function";
 
 import { LOGO_SLOTS, LogoBlock, LogoMark, useLogoUrls, type LogoUrls } from "./settings-brand-logo";
 

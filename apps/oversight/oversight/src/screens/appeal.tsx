@@ -30,11 +30,11 @@ import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink } from "@/components/pressable/pressable";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
-import { useTextRef } from "@/functions/text-ref";
+import { isPersonRefusal } from "@/functions/person.function";
+import { useTextRef } from "@/functions/text-ref.function";
 import { TextBlock } from "@/components/text-block/text-block";
 
 /*

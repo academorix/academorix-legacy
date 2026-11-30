@@ -19,7 +19,7 @@ import type {
   SafetyQuestionsSection,
   SafetyRowSection,
 } from "@/src/constants/marketing/content";
-import { faqLd } from "@/src/functions/marketing/ld";
+import { faqLd } from "@/src/functions/marketing/ld.function";
 
 import { Checks, Eyebrow, More, Picto, Section, Title } from "../../kit/base";
 import { Faq } from "../../kit/faq";

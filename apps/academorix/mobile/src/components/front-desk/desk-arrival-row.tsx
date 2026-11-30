@@ -6,10 +6,10 @@ import { splitName } from "@/src/components/safety/labels";
 import { Pill, type Tone } from "@/src/components/ui/pill";
 import { Face } from "@/src/components/ui/staff-avatar";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import { canCheckIn, deskRowPhoto, tileState } from "@/src/functions/desk-board";
+import { canCheckIn, deskRowPhoto, tileState } from "@/src/functions/desk-board.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { AcademorixMessageKey } from "@/src/types/message";
-import { programmeOf } from "@/src/functions/programme";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
+import { programmeOf } from "@/src/functions/programme.function";
 
 const TONE: Record<ArrivalState, Tone> = {
   expected: "neutral",

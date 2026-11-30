@@ -9,8 +9,8 @@ import { test } from "node:test";
 
 import "../../../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
-const { sharePreviewText } = await import("../../src/functions/share/preview.ts");
-const { SHARE_LABELS } = await import("../../src/functions/share/labels.ts");
+const { sharePreviewText } = await import("../../src/functions/share/preview.function.ts");
+const { SHARE_LABELS } = await import("../../src/functions/share/labels.function.ts");
 
 const minor = {
   kind: "award",

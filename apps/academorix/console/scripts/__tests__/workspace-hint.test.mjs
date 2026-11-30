@@ -3,7 +3,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { hintSwitchTarget, withoutWorkspaceHint } from "../../src/functions/workspace-hint.ts";
+import {
+  hintSwitchTarget,
+  withoutWorkspaceHint,
+} from "../../src/functions/workspace-hint.function.ts";
 
 const falcons = { tenant: { id: "ten_1", slug: "falcons", name: "Falcons Academy" } };
 const eagles = { tenant: { id: "ten_2", slug: "eagles", name: "Eagles FC" } };

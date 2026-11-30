@@ -3,11 +3,11 @@
 The plugin lives in `academorix-widgets/` (a real plugin: main file, blocks, shortcode, classic editor
 chooser, Settings, Academorix, `uninstall.php`, `readme.txt` in the wordpress.org format, a `.pot` and
 fifteen `.po` files). It is a thin wrapper round the script tag the widget set-up screen hands out:
-[`apps/sites/sites/embed/loader.src.js`](../../../apps/sites/sites/embed/loader.src.js) is the loader, unchanged.
+[`apps/sites/sites/src/assets/embed/loader.src.js`](../../../apps/sites/sites/src/assets/embed/loader.src.js) is the loader, unchanged.
 
 ```bash
 node --test packages/integrations/wordpress/__tests__     # checks (escaping rule, block.json, strings, PHP smoke run)
-packages/integrations/wordpress/build.sh              # dist/academorix-widgets-<version>.zip (+ .sha256), gitignored
+packages/integrations/wordpress/scripts/build.sh              # dist/academorix-widgets-<version>.zip (+ .sha256), gitignored
 ```
 
 ## What it prints
@@ -78,7 +78,7 @@ Academorix site's downloads page (Plugins, Add Plugin, Upload Plugin). Hosting t
 (`ar`, `bn_BD`, `de_DE`, `en_US`, `es_ES`, `fa_IR`, `fil`, `fr_FR`, `hi_IN`, `ml_IN`, `pt_BR`, `ru_RU`,
 `tr_TR`, `ur`, `zh_CN`), written in the glossary voice (`NOTES/lang15/glossary.json`). Beta: only a native
 reader makes them final; the readme says so. `build.sh` compiles the `.mo` files into the zip (no gettext
-needed: `tools/po2mo.mjs`). A regional locale reads its language's bundled file (`es_MX` reads `es_ES`).
+needed: `scripts/tools/po2mo.mjs`). A regional locale reads its language's bundled file (`es_MX` reads `es_ES`).
 WordPress.org translations, when they exist, win.
 
 ## Tests that do not run here

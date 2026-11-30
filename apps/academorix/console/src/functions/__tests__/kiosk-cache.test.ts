@@ -6,7 +6,7 @@ import { QueryClient } from "@tanstack/react-query";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { emptyStationCache, isSessionQuery } from "../kiosk-cache";
+import { emptyStationCache, isSessionQuery } from "../kiosk-cache.function";
 
 // The api package's .tsx cannot be loaded by `node --test`, so the keys are written out here; the
 // `satisfies` lines fail typecheck if the real ones change, and kiosk-cache.ts checks the rest.

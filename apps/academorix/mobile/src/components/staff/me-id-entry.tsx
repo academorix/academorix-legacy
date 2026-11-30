@@ -12,7 +12,7 @@ import { IdCard } from "lucide-react-native";
 import { Icon } from "@/src/components/ui/icon";
 import { LinkCard } from "@/src/components/ui/link-card";
 import { Pill } from "@/src/components/ui/pill";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 import { STAFF_ID_STATUS_KEY, type StaffIdStatus } from "./me-id-model";

@@ -170,7 +170,7 @@ describe("a sample person is their cast character", () => {
       s,
       /\{r\.org \? \([\s\S]*?\{initialsOf\(r\.who\)\}[\s\S]*?\) : \([\s\S]*?<LandPerson\b/,
     );
-    const docs = read("src/constants/marketing/content/docs/land/addons-pages-brand.ts");
+    const docs = read("src/constants/marketing/content/docs/land/addons-pages-brand.constant.ts");
     assert.match(docs, /org: true,\s*who: "School office"/);
     assert.match(docs, /org: true,\s*who: "Riverside Library"/);
     assert.doesNotMatch(docs, /org: true,\s*who: "Hana Mahmoud"/);
@@ -178,7 +178,7 @@ describe("a sample person is their cast character", () => {
 });
 
 describe("no landing picture draws a person's letters, in any spelling", () => {
-  const files = [...sources("src/components"), ...sources("app")].filter(
+  const files = [...sources("src/components"), ...sources("src/app")].filter(
     (p) => !Object.keys(NOT_SCANNED).some((x) => p.startsWith(x)),
   );
 

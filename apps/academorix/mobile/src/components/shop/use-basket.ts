@@ -5,7 +5,7 @@
 import { useTenant } from "@academorix/tenancy";
 import { useCallback, useSyncExternalStore } from "react";
 
-import { registerRequestKeyReset } from "@/src/functions/request-keys";
+import { registerRequestKeyReset } from "@/src/functions/request-keys.function";
 
 import {
   EMPTY_BASKET,

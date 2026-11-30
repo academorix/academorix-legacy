@@ -40,10 +40,10 @@ import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { LazyOversightMap, type MapPin } from "@/components/map";
 import { useOffices } from "@/components/map-filters/map-filters";
 import { ActionLink } from "@/components/pressable/pressable";
-import { useDrawers } from "@/functions/drawer";
-import { useFmt } from "@/functions/format";
+import { useDrawers } from "@/functions/drawer.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 import { notify } from "@/components/notify/notify";
 
 /*

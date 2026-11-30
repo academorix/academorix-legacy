@@ -36,7 +36,8 @@ const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const ROOT = resolve(WEB, "../..");
 const read = (...p) => readFileSync(resolve(WEB, ...p), "utf8");
 const css = (name) => read("src", "styles", "land", name);
-const { contrast, oklchToRgb } = await import("../../src/functions/marketing/brand-palette.ts");
+const { contrast, oklchToRgb } =
+  await import("../../src/functions/marketing/brand-palette.function.ts");
 
 /** The text of the first rule (or media block) whose header contains `needle`, braces balanced. */
 function block(text, needle, from = 0) {
@@ -748,7 +749,7 @@ describe("the founding picker's icon-only search clear button has a localised na
 
   it("the word is in the English content and translated in Arabic and Russian", () => {
     assert.match(
-      read("src", "constants", "marketing", "content", "docs", "land", "founding.ts"),
+      read("src", "constants", "marketing", "content", "docs", "land", "founding.constant.ts"),
       /clearSearch: "Clear search"/,
     );
     for (const lang of ["ar", "ru"]) {

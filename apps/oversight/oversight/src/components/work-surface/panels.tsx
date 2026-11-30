@@ -25,7 +25,7 @@ import {
   widestFor,
   type PanelSide,
   type SurfaceMemory,
-} from "@/functions/work-surface";
+} from "@/functions/work-surface.function";
 
 /*
  * The two docked panels of a work surface (UI standard W5): the secondary sidebar on the start

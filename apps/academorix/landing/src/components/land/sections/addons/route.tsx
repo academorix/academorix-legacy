@@ -11,11 +11,11 @@ import { notFound } from "next/navigation";
 
 import { LocalizedDocPage } from "@/src/components/land/page-route";
 import { JsonLd } from "@/src/components/land/util/json-ld";
-import { isLocale, localePath } from "@/src/functions/i18n/locale";
+import { isLocale, localePath } from "@/src/functions/i18n/locale.function";
 import { getPage, pathOf } from "@/src/constants/marketing/content";
-import { breadcrumbLd, faqLd } from "@/src/functions/marketing/ld";
-import { docMetadata } from "@/src/functions/marketing/seo";
-import { SITE_NAME, absoluteUrl } from "@/src/functions/marketing/site";
+import { breadcrumbLd, faqLd } from "@/src/functions/marketing/ld.function";
+import { docMetadata } from "@/src/functions/marketing/seo.function";
+import { SITE_NAME, absoluteUrl } from "@/src/functions/marketing/site.function";
 
 import { ADDON_PREFIX, addOnSlugs } from "./og";
 

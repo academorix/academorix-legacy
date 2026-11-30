@@ -6,8 +6,8 @@ import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 
 import { FieldNote } from "@/src/components/land/kit/form-states";
-import type { Locale } from "@/src/functions/i18n/locale";
-import { cardStep, stripeLocale } from "@/src/functions/pay/state";
+import type { Locale } from "@/src/functions/i18n/locale.function";
+import { cardStep, stripeLocale } from "@/src/functions/pay/state.function";
 
 import { PayNotice } from "./pay-notice";
 

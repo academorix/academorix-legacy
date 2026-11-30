@@ -10,7 +10,7 @@ import {
   isOpen,
   lastRequest,
   pollMs,
-} from "../applications.ts";
+} from "../applications.function.ts";
 
 const app = (status: Application["status"], can = { decide: true, requestInformation: true }) =>
   ({ status, can, timeline: [] }) as unknown as Application;

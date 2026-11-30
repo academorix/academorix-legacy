@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
 import { MediaStage, type MediaRatio } from "@/src/components/ui/media-stage";
-import type { Programme } from "@/src/functions/programme";
+import type { Programme } from "@/src/functions/programme.function";
 
 export interface PhotoCardProps {
   title: string;

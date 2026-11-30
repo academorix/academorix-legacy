@@ -34,7 +34,7 @@ import {
   staffPhotoFailureAction,
   stillChecking,
   type QueueFilter,
-} from "@/functions/staff-photo";
+} from "@/functions/staff-photo.function";
 
 import { ConfirmDialog } from "../crud";
 import { useUrlView, ViewSegment } from "../layout";

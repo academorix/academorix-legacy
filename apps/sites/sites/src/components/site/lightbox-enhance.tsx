@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { safeHash } from "@/src/functions/safe-hash";
+import { safeHash } from "@/src/functions/safe-hash.function";
 
 /*
  * The gallery's lightbox works without script: each picture is a `:target` overlay (the address's

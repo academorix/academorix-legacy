@@ -46,9 +46,9 @@ import { KpiTile, KpiTiles } from "@/components/kpi-tiles/kpi-tiles";
 import { Picker } from "@/components/picker/picker";
 import { ToneChip, type ChipTone } from "@/components/tone-chip/tone-chip";
 import { useI18n } from "@/components/i18n/i18n";
-import { VERSION_STATE } from "@/functions/website/format";
-import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
-import { planName } from "@/functions/website/names";
+import { VERSION_STATE } from "@/functions/website/format.function";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n.function";
+import { planName } from "@/functions/website/names.function";
 import {
   addOnPath,
   changesByKey,
@@ -86,9 +86,14 @@ import {
   type PriceBook,
   type VersionEvent,
   type VersionPhase,
-} from "@/functions/website/prices";
-import { pricesStrings } from "@/constants/website/prices-strings";
-import { amountsText, dubaiDate, dubaiDayTime, minorAmountText } from "@/functions/website/values";
+} from "@/functions/website/prices.function";
+import { pricesStrings } from "@/constants/website/prices-strings.constant";
+import {
+  amountsText,
+  dubaiDate,
+  dubaiDayTime,
+  minorAmountText,
+} from "@/functions/website/values.function";
 import {
   Choice,
   Facts,

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { coarseDeviceName } from "@/src/components/security/device-name";
 
-import { appUserAgent, withUserAgent } from "../app-user-agent";
+import { appUserAgent, withUserAgent } from "../app-user-agent.function";
 
 describe("appUserAgent (F15)", () => {
   it("builds the name the server reads as the phone app and the list shows", () => {

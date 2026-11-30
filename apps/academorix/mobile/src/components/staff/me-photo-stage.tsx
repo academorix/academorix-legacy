@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 
 import { Avatar, type AvatarProps } from "@/src/components/ui/avatar";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { WaitingState } from "@/src/functions/staff-photo";
+import type { WaitingState } from "@/src/functions/staff-photo.function";
 
 /** The member's drawn character, as `Avatar` takes it (everything but the photo). */
 export type MePhotoArt = Omit<AvatarProps, "photoUrl" | "verified" | "photoCachePolicy" | "size">;

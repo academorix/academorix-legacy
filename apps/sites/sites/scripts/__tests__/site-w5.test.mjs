@@ -13,13 +13,13 @@ import { fileURLToPath } from "node:url";
 import { Script, createContext } from "node:vm";
 
 import { APPBAR_SCRIPT } from "../../src/components/site/app/banner-script.ts";
-import { firstPaintFonts, LOCALES } from "../../src/functions/locales.ts";
+import { firstPaintFonts, LOCALES } from "../../src/functions/locales.function.ts";
 import {
   languageAlternates,
   localeEnabled,
   pageLocales,
   sitemapEntries,
-} from "../../src/functions/seo.ts";
+} from "../../src/functions/seo.function.ts";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
@@ -63,14 +63,17 @@ test("the sitemap lists a language only when the document enables it", () => {
 });
 
 test("every route that serves a language checks the document's list", () => {
-  const route = read("app", "[locale]", "[[...path]]", "page.tsx");
+  const route = read("src", "src", "app", "[locale]", "[[...path]]", "page.tsx");
   assert.match(route, /localeEnabled\(found\.v2\?\.locales, locale, fallback\)/);
   assert.match(route, /pageLocales\(page, fallback, found\.v2\.locales\)/);
   assert.match(route, /languageAlternates\(origin, page, fallback, found\.v2\?\.locales\)/);
-  assert.match(read("app", "[locale]", "layout.tsx"), /localeEnabled\(found\.v2\?\.locales/);
-  assert.match(read("app", "sitemap.ts"), /enabled: found\.v2\?\.locales \?\? null/);
   assert.match(
-    read("app", "site-preview", "[locale]", "[token]", "[[...path]]", "page.tsx"),
+    read("src", "src", "app", "[locale]", "layout.tsx"),
+    /localeEnabled\(found\.v2\?\.locales/,
+  );
+  assert.match(read("src", "src", "app", "sitemap.ts"), /enabled: found\.v2\?\.locales \?\? null/);
+  assert.match(
+    read("src", "src", "app", "site-preview", "[locale]", "[token]", "[[...path]]", "page.tsx"),
     /localeEnabled\(preview\.found\.v2\.locales/,
   );
 });
@@ -107,13 +110,13 @@ test("a widget's headings follow its one h1 (h2, never h3 straight after it)", (
 });
 
 test("a language the document switched off answers 404 in the site's own language and frame", () => {
-  const layout = read("app", "[locale]", "layout.tsx");
+  const layout = read("src", "src", "app", "[locale]", "layout.tsx");
   assert.match(
     layout,
     /const locale = localeEnabled\(found\.v2\?\.locales, asked, found\.site\.defaultLocale\)\s+\? asked\s+: found\.site\.defaultLocale;/,
   );
   assert.match(
-    read("app", "[locale]", "[[...path]]", "page.tsx"),
+    read("src", "src", "app", "[locale]", "[[...path]]", "page.tsx"),
     /asked && localeEnabled\(found\.v2\?\.locales, asked, found\.site\.defaultLocale\)/,
   );
 });
@@ -216,11 +219,11 @@ test("each web family has a metric-matched local fallback and every font stack l
 });
 
 test("the first-paint weights of the visited language are preloaded, same origin", () => {
-  const layout = read("app", "[locale]", "layout.tsx");
+  const layout = read("src", "src", "app", "[locale]", "layout.tsx");
   assert.match(layout, /rel="preload"/);
   assert.match(layout, /crossOrigin="anonymous"/);
   assert.match(layout, /firstPaintFonts\(locale\)/);
-  // The list lives in src/functions/locales.ts: the first three languages' files as before, and the other twelve
+  // The list lives in src/functions/locales.function.ts: the first three languages' files as before, and the other twelve
   // each preload their own script's files only (a Latin or Han page never fetches a script it lacks).
   const of = (l) => firstPaintFonts(l);
   assert.deepEqual(of("en"), [

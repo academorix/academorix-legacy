@@ -28,11 +28,11 @@ function walk(dir) {
 const loader = join(root, "src", "constants", "marketing", "content", "index.ts");
 const files = [
   ...walk(join(root, "src", "constants", "marketing", "content")).filter((f) => f !== loader),
-  join(root, "src", "functions", "marketing", "plan-facts.ts"),
-  join(root, "src", "functions", "marketing", "residency.ts"),
+  join(root, "src", "functions", "marketing", "plan-facts.function.ts"),
+  join(root, "src", "functions", "marketing", "residency.function.ts"),
   join(root, "src", "components", "land", "sections", "integrations", "catalogue.ts"),
   join(root, "src", "components", "land", "sections", "integrations", "marks.ts"),
-  join(root, "src", "functions", "sanity", "normalize.ts"),
+  join(root, "src", "functions", "sanity", "normalize.function.ts"),
 ];
 
 test("the seed reaches a sensible number of files (the guard cannot pass on an empty list)", () => {

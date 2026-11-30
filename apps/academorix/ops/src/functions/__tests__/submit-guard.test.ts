@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { createSubmitGuard } from "../submit-guard.ts";
+import { createSubmitGuard } from "../submit-guard.function.ts";
 
 test("a second submit while the first is in flight never reaches the server", async () => {
   const g = createSubmitGuard();

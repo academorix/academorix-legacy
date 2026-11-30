@@ -13,8 +13,13 @@ import { OverlayCancel, OverlayConfirm } from "@/components/overlay/overlay";
 import { CopyRow } from "@/components/settings/copy-row";
 import { Block, Ltr, StateChip, SubSheet, useSettingsStack } from "@/components/settings/parts";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { domainActions, hasDomain, isDomain, normaliseDomain } from "@/functions/directory-form";
-import { useFmt } from "@/functions/format";
+import {
+  domainActions,
+  hasDomain,
+  isDomain,
+  normaliseDomain,
+} from "@/functions/directory-form.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 

@@ -2,7 +2,7 @@ import type { EventDetail } from "@academorix/api";
 
 import { MediaStage } from "@/src/components/ui/media-stage";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { programmeOf } from "@/src/functions/programme";
+import { programmeOf } from "@/src/functions/programme.function";
 
 /**
  * A session's picture (ACA-706, FA-12e): the poster an academy adds to an open day, a gala or a

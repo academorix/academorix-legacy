@@ -227,7 +227,160 @@
           "to": "__tests__/plugin.test.mjs"
         }
       ],
-      "refine": [],
+      "refine": [
+        {
+          "from": "academorix-widgets/academorix-widgets.php",
+          "to": "src/core/academorix-widgets/academorix-widgets.php"
+        },
+        {
+          "from": "academorix-widgets/assets/admin.css",
+          "to": "src/core/academorix-widgets/assets/admin.css"
+        },
+        {
+          "from": "academorix-widgets/assets/admin.js",
+          "to": "src/core/academorix-widgets/assets/admin.js"
+        },
+        {
+          "from": "academorix-widgets/assets/classic.js",
+          "to": "src/core/academorix-widgets/assets/classic.js"
+        },
+        {
+          "from": "academorix-widgets/assets/editor.css",
+          "to": "src/core/academorix-widgets/assets/editor.css"
+        },
+        {
+          "from": "academorix-widgets/assets/editor.js",
+          "to": "src/core/academorix-widgets/assets/editor.js"
+        },
+        {
+          "from": "academorix-widgets/blocks/branches/block.json",
+          "to": "src/core/academorix-widgets/blocks/branches/block.json"
+        },
+        {
+          "from": "academorix-widgets/blocks/enquiry/block.json",
+          "to": "src/core/academorix-widgets/blocks/enquiry/block.json"
+        },
+        {
+          "from": "academorix-widgets/blocks/open-day/block.json",
+          "to": "src/core/academorix-widgets/blocks/open-day/block.json"
+        },
+        {
+          "from": "academorix-widgets/blocks/programmes/block.json",
+          "to": "src/core/academorix-widgets/blocks/programmes/block.json"
+        },
+        {
+          "from": "academorix-widgets/blocks/register/block.json",
+          "to": "src/core/academorix-widgets/blocks/register/block.json"
+        },
+        {
+          "from": "academorix-widgets/blocks/results/block.json",
+          "to": "src/core/academorix-widgets/blocks/results/block.json"
+        },
+        {
+          "from": "academorix-widgets/blocks/timetable/block.json",
+          "to": "src/core/academorix-widgets/blocks/timetable/block.json"
+        },
+        {
+          "from": "academorix-widgets/blocks/trial/block.json",
+          "to": "src/core/academorix-widgets/blocks/trial/block.json"
+        },
+        {
+          "from": "academorix-widgets/includes/blocks.php",
+          "to": "src/core/academorix-widgets/includes/blocks.php"
+        },
+        {
+          "from": "academorix-widgets/includes/classic.php",
+          "to": "src/core/academorix-widgets/includes/classic.php"
+        },
+        {
+          "from": "academorix-widgets/includes/settings.php",
+          "to": "src/core/academorix-widgets/includes/settings.php"
+        },
+        {
+          "from": "academorix-widgets/includes/widgets.php",
+          "to": "src/core/academorix-widgets/includes/widgets.php"
+        },
+        {
+          "from": "academorix-widgets/languages/academorix-widgets-ar.po",
+          "to": "src/core/academorix-widgets/languages/academorix-widgets-ar.po"
+        },
+        {
+          "from": "academorix-widgets/languages/academorix-widgets-bn_BD.po",
+          "to": "src/core/academorix-widgets/languages/academorix-widgets-bn_BD.po"
+        },
+        {
+          "from": "academorix-widgets/languages/academorix-widgets-de_DE.po",
+          "to": "src/core/academorix-widgets/languages/academorix-widgets-de_DE.po"
+        },
+        {
+          "from": "academorix-widgets/languages/academorix-widgets-en_US.po",
+          "to": "src/core/academorix-widgets/languages/academorix-widgets-en_US.po"
+        },
+        {
+          "from": "academorix-widgets/languages/academorix-widgets-es_ES.po",
+          "to": "src/core/academorix-widgets/languages/academorix-widgets-es_ES.po"
+        },
+        {
+          "from": "academorix-widgets/languages/academorix-widgets-fa_IR.po",
+          "to": "src/core/academorix-widgets/languages/academorix-widgets-fa_IR.po"
+        },
+        {
+          "from": "academorix-widgets/languages/academorix-widgets-fil.po",
+          "to": "src/core/academorix-widgets/languages/academorix-widgets-fil.po"
+        },
+        {
+          "from": "academorix-widgets/languages/academorix-widgets-fr_FR.po",
+          "to": "src/core/academorix-widgets/languages/academorix-widgets-fr_FR.po"
+        },
+        {
+          "from": "academorix-widgets/languages/academorix-widgets-hi_IN.po",
+          "to": "src/core/academorix-widgets/languages/academorix-widgets-hi_IN.po"
+        },
+        {
+          "from": "academorix-widgets/languages/academorix-widgets-ml_IN.po",
+          "to": "src/core/academorix-widgets/languages/academorix-widgets-ml_IN.po"
+        },
+        {
+          "from": "academorix-widgets/languages/academorix-widgets-pt_BR.po",
+          "to": "src/core/academorix-widgets/languages/academorix-widgets-pt_BR.po"
+        },
+        {
+          "from": "academorix-widgets/languages/academorix-widgets-ru_RU.po",
+          "to": "src/core/academorix-widgets/languages/academorix-widgets-ru_RU.po"
+        },
+        {
+          "from": "academorix-widgets/languages/academorix-widgets-tr_TR.po",
+          "to": "src/core/academorix-widgets/languages/academorix-widgets-tr_TR.po"
+        },
+        {
+          "from": "academorix-widgets/languages/academorix-widgets-ur.po",
+          "to": "src/core/academorix-widgets/languages/academorix-widgets-ur.po"
+        },
+        {
+          "from": "academorix-widgets/languages/academorix-widgets-zh_CN.po",
+          "to": "src/core/academorix-widgets/languages/academorix-widgets-zh_CN.po"
+        },
+        {
+          "from": "academorix-widgets/languages/academorix-widgets.pot",
+          "to": "src/core/academorix-widgets/languages/academorix-widgets.pot"
+        },
+        {
+          "from": "academorix-widgets/readme.txt",
+          "to": "src/core/academorix-widgets/readme.txt"
+        },
+        {
+          "from": "academorix-widgets/uninstall.php",
+          "to": "src/core/academorix-widgets/uninstall.php"
+        },
+        {
+          "from": "build.sh",
+          "to": "scripts/build.sh"
+        },
+        {
+          "from": "tools/po2mo.mjs",
+          "to": "scripts/tools/po2mo.mjs"
+        }
+      ],
       "notes": [],
       "refineNotes": []
     },
@@ -292,36 +445,264 @@
       ],
       "refine": [
         {
+          "from": "academorix-app/public/assets/app.css",
+          "to": "academorix-app/assets/assets/app.css"
+        },
+        {
+          "from": "academorix-app/public/assets/app.js",
+          "to": "academorix-app/assets/assets/app.js"
+        },
+        {
+          "from": "academorix-app/public/assets/fonts/LICENSE-barlow.txt",
+          "to": "academorix-app/assets/assets/fonts/LICENSE-barlow.txt"
+        },
+        {
+          "from": "academorix-app/public/assets/fonts/LICENSE-roboto.txt",
+          "to": "academorix-app/assets/assets/fonts/LICENSE-roboto.txt"
+        },
+        {
+          "from": "academorix-app/public/assets/fonts/LICENSE-tajawal.txt",
+          "to": "academorix-app/assets/assets/fonts/LICENSE-tajawal.txt"
+        },
+        {
+          "from": "academorix-app/public/assets/fonts/barlow-latin-400-normal.woff2",
+          "to": "academorix-app/assets/assets/fonts/barlow-latin-400-normal.woff2"
+        },
+        {
+          "from": "academorix-app/public/assets/fonts/barlow-latin-600-normal.woff2",
+          "to": "academorix-app/assets/assets/fonts/barlow-latin-600-normal.woff2"
+        },
+        {
+          "from": "academorix-app/public/assets/fonts/barlow-latin-700-normal.woff2",
+          "to": "academorix-app/assets/assets/fonts/barlow-latin-700-normal.woff2"
+        },
+        {
+          "from": "academorix-app/public/assets/fonts/roboto-cyrillic-400-normal.woff2",
+          "to": "academorix-app/assets/assets/fonts/roboto-cyrillic-400-normal.woff2"
+        },
+        {
+          "from": "academorix-app/public/assets/fonts/roboto-cyrillic-500-normal.woff2",
+          "to": "academorix-app/assets/assets/fonts/roboto-cyrillic-500-normal.woff2"
+        },
+        {
+          "from": "academorix-app/public/assets/fonts/roboto-cyrillic-700-normal.woff2",
+          "to": "academorix-app/assets/assets/fonts/roboto-cyrillic-700-normal.woff2"
+        },
+        {
+          "from": "academorix-app/public/assets/fonts/tajawal-arabic-400-normal.woff2",
+          "to": "academorix-app/assets/assets/fonts/tajawal-arabic-400-normal.woff2"
+        },
+        {
+          "from": "academorix-app/public/assets/fonts/tajawal-arabic-500-normal.woff2",
+          "to": "academorix-app/assets/assets/fonts/tajawal-arabic-500-normal.woff2"
+        },
+        {
+          "from": "academorix-app/public/assets/fonts/tajawal-arabic-700-normal.woff2",
+          "to": "academorix-app/assets/assets/fonts/tajawal-arabic-700-normal.woff2"
+        },
+        {
           "from": "academorix-app/src/functions/bytes.ts",
-          "to": "academorix-app/src/functions/bytes.function.ts"
+          "to": "academorix-app/src/core/bytes.ts"
         },
         {
           "from": "academorix-app/src/functions/connect.ts",
-          "to": "academorix-app/src/functions/connect.function.ts"
+          "to": "academorix-app/src/core/connect.ts"
         },
         {
           "from": "academorix-app/src/functions/env.ts",
-          "to": "academorix-app/src/functions/env.function.ts"
+          "to": "academorix-app/src/core/env.ts"
         },
         {
           "from": "academorix-app/src/functions/jwt.ts",
-          "to": "academorix-app/src/functions/jwt.function.ts"
+          "to": "academorix-app/src/core/jwt.ts"
         },
         {
           "from": "academorix-app/src/functions/page.ts",
-          "to": "academorix-app/src/functions/page.function.ts"
+          "to": "academorix-app/src/core/page.ts"
         },
         {
           "from": "academorix-app/src/functions/shopify.ts",
-          "to": "academorix-app/src/functions/shopify.function.ts"
+          "to": "academorix-app/src/core/shopify.ts"
         },
         {
           "from": "academorix-app/src/functions/texts.ts",
-          "to": "academorix-app/src/functions/texts.function.ts"
+          "to": "academorix-app/src/core/texts.ts"
         },
         {
           "from": "academorix-app/src/functions/webhooks.ts",
-          "to": "academorix-app/src/functions/webhooks.function.ts"
+          "to": "academorix-app/src/core/webhooks.ts"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/assets/academorix-widgets.css",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/assets/academorix-widgets.css"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/assets/academorix-widgets.js",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/assets/academorix-widgets.js"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/blocks/branches.liquid",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/blocks/branches.liquid"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/blocks/enquiry.liquid",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/blocks/enquiry.liquid"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/blocks/open-day-banner.liquid",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/blocks/open-day-banner.liquid"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/blocks/open-day.liquid",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/blocks/open-day.liquid"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/blocks/programmes.liquid",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/blocks/programmes.liquid"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/blocks/register.liquid",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/blocks/register.liquid"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/blocks/results.liquid",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/blocks/results.liquid"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/blocks/timetable.liquid",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/blocks/timetable.liquid"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/blocks/trial.liquid",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/blocks/trial.liquid"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/ar.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/ar.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/ar.schema.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/ar.schema.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/bn.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/bn.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/bn.schema.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/bn.schema.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/de.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/de.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/de.schema.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/de.schema.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/en.default.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/en.default.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/en.default.schema.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/en.default.schema.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/es.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/es.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/es.schema.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/es.schema.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/fa.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/fa.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/fa.schema.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/fa.schema.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/fil.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/fil.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/fil.schema.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/fil.schema.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/fr.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/fr.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/fr.schema.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/fr.schema.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/hi.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/hi.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/hi.schema.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/hi.schema.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/ml.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/ml.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/ml.schema.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/ml.schema.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/pt-BR.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/pt-BR.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/pt-BR.schema.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/pt-BR.schema.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/ru.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/ru.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/ru.schema.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/ru.schema.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/tr.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/tr.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/tr.schema.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/tr.schema.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/ur.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/ur.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/ur.schema.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/ur.schema.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/zh-CN.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/zh-CN.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/locales/zh-CN.schema.json",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/locales/zh-CN.schema.json"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/shopify.extension.toml",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/shopify.extension.toml"
+        },
+        {
+          "from": "academorix-widgets/extensions/academorix-widgets/snippets/academorix-widget.liquid",
+          "to": "academorix-widgets/assets/extensions/academorix-widgets/snippets/academorix-widget.liquid"
         }
       ],
       "notes": [],
@@ -4805,7 +5186,7 @@
         },
         {
           "from": "src/boot/config-failure.ts",
-          "to": "src/boot/config-failure.function.ts"
+          "to": "src/functions/boot/config-failure.function.ts"
         },
         {
           "from": "src/functions/address.ts",
@@ -13641,19 +14022,19 @@
         },
         {
           "from": "assets/og/Barlow-Bold.ttf",
-          "to": "assets/og/barlow-bold.ttf"
+          "to": "src/assets/og/barlow-bold.ttf"
         },
         {
           "from": "assets/og/Barlow-Medium.ttf",
-          "to": "assets/og/barlow-medium.ttf"
+          "to": "src/assets/og/barlow-medium.ttf"
         },
         {
           "from": "assets/og/BarlowCondensed-ExtraBoldItalic.ttf",
-          "to": "assets/og/barlow-condensed-extra-bold-italic.ttf"
+          "to": "src/assets/og/barlow-condensed-extra-bold-italic.ttf"
         },
         {
           "from": "assets/og/Changa-ExtraBold.ttf",
-          "to": "assets/og/changa-extra-bold.ttf"
+          "to": "src/assets/og/changa-extra-bold.ttf"
         },
         {
           "from": "assets/og/LICENSE.md",
@@ -13661,23 +14042,23 @@
         },
         {
           "from": "assets/og/Roboto-Bold.ttf",
-          "to": "assets/og/roboto-bold.ttf"
+          "to": "src/assets/og/roboto-bold.ttf"
         },
         {
           "from": "assets/og/Roboto-Medium.ttf",
-          "to": "assets/og/roboto-medium.ttf"
+          "to": "src/assets/og/roboto-medium.ttf"
         },
         {
           "from": "assets/og/RobotoCondensed-ExtraBoldItalic.ttf",
-          "to": "assets/og/roboto-condensed-extra-bold-italic.ttf"
+          "to": "src/assets/og/roboto-condensed-extra-bold-italic.ttf"
         },
         {
           "from": "assets/og/Tajawal-Bold.ttf",
-          "to": "assets/og/tajawal-bold.ttf"
+          "to": "src/assets/og/tajawal-bold.ttf"
         },
         {
           "from": "assets/og/Tajawal-Medium.ttf",
-          "to": "assets/og/tajawal-medium.ttf"
+          "to": "src/assets/og/tajawal-medium.ttf"
         },
         {
           "from": "fonts.d.ts",
@@ -22125,7 +22506,7 @@
         },
         {
           "from": "app/events/[id].tsx",
-          "to": "app/events/[id].event.tsx"
+          "to": "src/app/events/[id].event.tsx"
         },
         {
           "from": "app/extras/[id].tsx",
@@ -23697,11 +24078,11 @@
         },
         {
           "from": "store/APP-PRIVACY.md",
-          "to": "store/app-privacy.md"
+          "to": "src/content/store/app-privacy.md"
         },
         {
           "from": "store/PLAY-CONSOLE.md",
-          "to": "store/play-console.md"
+          "to": "src/content/store/play-console.md"
         },
         {
           "from": "store/__tests__/listing.test.ts",
@@ -23801,7 +24182,7 @@
         },
         {
           "from": "api/scenarios/_foundation.ts",
-          "to": "src/__tests__/api/scenarios/_foundation.ts"
+          "to": "src/__tests__/api/scenarios/foundation.ts"
         },
         {
           "from": "api/scenarios/academy-invite.spec.ts",
@@ -26265,43 +26646,43 @@
       "refine": [
         {
           "from": "build/aria-locales.ts",
-          "to": "build/aria-locales.plugin.ts"
+          "to": "src/build/aria-locales.plugin.ts"
         },
         {
           "from": "build/bundle-meta.ts",
-          "to": "build/bundle-meta.plugin.ts"
+          "to": "src/build/bundle-meta.plugin.ts"
         },
         {
           "from": "build/catalog-index.ts",
-          "to": "build/catalog-index.plugin.ts"
+          "to": "src/build/catalog-index.plugin.ts"
         },
         {
           "from": "build/catalog-lazy-keys.ts",
-          "to": "build/catalog-lazy-keys.plugin.ts"
+          "to": "src/build/catalog-lazy-keys.plugin.ts"
         },
         {
           "from": "build/catalog-parts.ts",
-          "to": "build/catalog-parts.plugin.ts"
+          "to": "src/build/catalog-parts.plugin.ts"
         },
         {
           "from": "build/catalog-prune.ts",
-          "to": "build/catalog-prune.plugin.ts"
+          "to": "src/build/catalog-prune.plugin.ts"
         },
         {
           "from": "build/catalog-trie.ts",
-          "to": "build/catalog-trie.plugin.ts"
+          "to": "src/build/catalog-trie.plugin.ts"
         },
         {
           "from": "build/desktop.ts",
-          "to": "build/desktop.plugin.ts"
+          "to": "src/build/desktop.plugin.ts"
         },
         {
           "from": "build/dev-tools.ts",
-          "to": "build/dev-tools.plugin.ts"
+          "to": "src/build/dev-tools.plugin.ts"
         },
         {
           "from": "build/encore-binds.ts",
-          "to": "build/encore-binds.plugin.ts"
+          "to": "src/build/encore-binds.plugin.ts"
         },
         {
           "from": "build/heroui-pro-css.json",
@@ -26309,19 +26690,19 @@
         },
         {
           "from": "build/heroui-pro-css.ts",
-          "to": "build/heroui-pro-css.plugin.ts"
+          "to": "src/build/heroui-pro-css.plugin.ts"
         },
         {
           "from": "build/maplibre-core.ts",
-          "to": "build/maplibre-core.plugin.ts"
+          "to": "src/build/maplibre-core.plugin.ts"
         },
         {
           "from": "build/route-sections.ts",
-          "to": "build/route-sections.plugin.ts"
+          "to": "src/build/route-sections.plugin.ts"
         },
         {
           "from": "build/side-effect-free.ts",
-          "to": "build/side-effect-free.plugin.ts"
+          "to": "src/build/side-effect-free.plugin.ts"
         },
         {
           "from": "public/fonts/files/2-cm9JNi2YuVOUckY5y-eOz1paFD.woff2",
@@ -26393,11 +26774,11 @@
         },
         {
           "from": "src/boot/boot-academy.ts",
-          "to": "src/boot/boot-academy.function.ts"
+          "to": "src/functions/boot/boot-academy.function.ts"
         },
         {
           "from": "src/boot/boot-wait.ts",
-          "to": "src/boot/boot-wait.function.ts"
+          "to": "src/functions/boot/boot-wait.function.ts"
         },
         {
           "from": "src/components/platform/actions/action-button.tsx",

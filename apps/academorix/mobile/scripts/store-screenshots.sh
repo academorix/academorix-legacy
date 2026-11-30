@@ -114,7 +114,7 @@ echo "Platform: $platform"
 echo
 
 # === Run Maestro ===
-maestro --device "$device" test .maestro/store-screenshots.yaml \
+maestro --device "$device" test __tests__/maestro/store-screenshots.yaml \
   -e LOCALE="$locale" \
   -e OUT="$out_dir" \
   -e EMAIL_SARA="$EMAIL_SARA" \

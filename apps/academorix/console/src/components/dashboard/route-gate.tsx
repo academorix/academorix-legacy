@@ -5,10 +5,10 @@ import { Button } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
-import { areaKey, areaWhat, useRoleCanOpen } from "@/functions/access";
-import { isKioskPath } from "@/functions/desktop-env";
-import { canonicalPath } from "@/functions/legacy-routes";
-import { moduleForPath, pathEnabled } from "@/functions/modules";
+import { areaKey, areaWhat, useRoleCanOpen } from "@/functions/access.function";
+import { isKioskPath } from "@/functions/desktop-env.function";
+import { canonicalPath } from "@/functions/legacy-routes.function";
+import { moduleForPath, pathEnabled } from "@/functions/modules.function";
 
 import { StatePage } from "@/components/platform/state-page";
 

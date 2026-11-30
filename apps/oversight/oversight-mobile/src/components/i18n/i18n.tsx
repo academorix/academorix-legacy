@@ -25,14 +25,14 @@ import {
   scriptOf,
   startLocale,
   type AppLocale,
-} from "../../functions/locales";
-import { bandKey, inSentence, termValues } from "../../functions/terms";
-import { applyScriptTypography } from "../../functions/typography";
+} from "../../functions/locales.function";
+import { bandKey, inSentence, termValues } from "../../functions/terms.function";
+import { applyScriptTypography } from "../../functions/typography.function";
 
 /*
  * The app's words: the Oversight catalogue of the shared package (`locales/<lang>/oversight.json`,
  * the web app's own), Arabic and Russian laid over English, with the authority's words filled in
- * (`src/functions/terms.ts`). The app's own messages are under `oversight.mobile.*`.
+ * (`src/functions/terms.function.ts`). The app's own messages are under `oversight.mobile.*`.
  *
  * Right to left (OM-M4). React Native fixes the layout direction when the bundle starts
  * (`I18nManager.isRTL`), so:

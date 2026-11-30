@@ -14,10 +14,10 @@ import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { SpeedBars } from "@/src/components/ui/speed-bars";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import { localizedSport } from "@/src/functions/domain-labels";
-import { dayLabel, time } from "@/src/functions/format";
+import { localizedSport } from "@/src/functions/domain-labels.function";
+import { dayLabel, time } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { programmeOf, sportPictogram } from "@/src/functions/programme";
+import { programmeOf, sportPictogram } from "@/src/functions/programme.function";
 
 /**
  * One team on the coach's Roster tab (kit: stripe row): the programme stripe on the start edge,

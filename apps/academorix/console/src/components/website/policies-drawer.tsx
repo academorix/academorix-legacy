@@ -35,7 +35,7 @@ import { formatDate, formatDateTime } from "@/components/dashboard/format";
 import { ErrorState, Notice, StatusChip, notify } from "@/components/platform";
 import { ExternalLink } from "@/components/platform/external-link";
 import { useT } from "@/components/i18n/i18n";
-import { minorToInput, parseMinor } from "@/functions/money-input";
+import { minorToInput, parseMinor } from "@/functions/money-input.function";
 
 import { useDrawerWidth } from "./drawer-width";
 import { dirOf, type LangProps } from "./fields";

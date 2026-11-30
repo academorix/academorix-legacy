@@ -16,7 +16,7 @@ import {
   platformGroups,
   sameValue,
   valueToSave,
-} from "../platform-settings.ts";
+} from "../platform-settings.function.ts";
 
 const meta = (over: Omit<Partial<SettingFormMeta>, "key"> & { key: string }): SettingFormMeta =>
   ({

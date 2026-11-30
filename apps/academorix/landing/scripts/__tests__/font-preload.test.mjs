@@ -28,7 +28,7 @@ const code = (p) =>
 const source = code("src/components/land/shell/font-preload.tsx");
 const geistSource = code("src/components/land/shell/geist-preload.tsx");
 const fontsCss = read("src/styles/fonts.css");
-const localeSource = code("src/functions/i18n/locale.ts");
+const localeSource = code("src/functions/i18n/locale.function.ts");
 const baselineRoutes = new Set(
   read("scripts/route-urls.baseline.txt")
     .split("\n")

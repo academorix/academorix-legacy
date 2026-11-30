@@ -46,7 +46,7 @@ import {
 import { FocusScope, usePress } from "react-aria";
 import { Button, Radio, RadioGroup } from "react-aria-components";
 
-import type { FrameWords } from "@/src/functions/marketing/live-frame-words";
+import type { FrameWords } from "@/src/functions/marketing/live-frame-words.function";
 
 import {
   ExampleNote,

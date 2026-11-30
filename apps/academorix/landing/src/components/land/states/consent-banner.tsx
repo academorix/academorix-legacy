@@ -7,8 +7,8 @@ import { cn } from "@heroui/styles";
 import Link from "@/src/components/land/kit/page-link";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 
-import { localePath } from "@/src/functions/i18n/locale";
-import type { StatesCopy } from "@/src/constants/marketing/content/schema/site";
+import { localePath } from "@/src/functions/i18n/locale.function";
+import type { StatesCopy } from "@/src/constants/marketing/content/schema/site.constant";
 
 import { useSiteCopy } from "../util/site-copy";
 import {

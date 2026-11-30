@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { avatarRoleForAny } from "@academorix/domain";
 import { useMyStaffPhoto, useMyWebsiteProfile, useTenantContext } from "@academorix/api/react";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { router, usePathname } from "expo-router";
 import { Button, LinkButton, ListGroup, Skeleton } from "heroui-native";
 import {
@@ -18,7 +18,7 @@ import {
 import type { ReactNode } from "react";
 import { Alert, Text, View } from "react-native";
 
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { Crest } from "@/src/components/brand/crest";
 import { CareLinks } from "@/src/components/care/care-links";
@@ -33,13 +33,13 @@ import { Notice } from "@/src/components/ui/notice";
 import { Pill } from "@/src/components/ui/pill";
 import { Screen } from "@/src/components/ui/screen";
 import { Eyebrow } from "@/src/components/ui/typography";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useT } from "@/src/components/i18n/i18n";
-import { useLeaveGuard } from "@/src/functions/leave-guard";
-import { useModuleOn } from "@/src/functions/modules";
-import { PERSONAS } from "@/src/functions/persona";
+import { useLeaveGuard } from "@/src/functions/leave-guard.function";
+import { useModuleOn } from "@/src/functions/modules.function";
+import { PERSONAS } from "@/src/functions/persona.function";
 import { useSignedIn } from "@/src/components/session/session";
-import { isStaffPersona, staffPhotoPill } from "@/src/functions/staff-photo";
+import { isStaffPersona, staffPhotoPill } from "@/src/functions/staff-photo.function";
 
 /**
  * The "Me" tab body shared by every persona (S2): profile, academy, switcher, links, sign out.

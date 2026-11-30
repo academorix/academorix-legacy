@@ -64,7 +64,7 @@
 /* ── 1 · academy hook ───────────────────────────────────────────────────────────────────────────── */
 /* 1a · st-site resolves the academy's colours. The academy class (1b) may sit on st-site or above it.
    The same variables as the console's Brand boards: --tenant-accent and --tenant-accent-foreground, plus
-   the readable shades apps/sites/sites/src/functions/color.ts derives (link on light, link on dark, the light dark-mode fill).
+   the readable shades apps/sites/sites/src/functions/color.function.ts derives (link on light, link on dark, the light dark-mode fill).
    Order of wrappers: a .light or .dark wrapper goes on st-site or OUTSIDE it, never between st-site and
    its content (brand.css resets the link colour inside .light). An ink band inside a page carries .dark. */
 /* light (the last four selectors: a light page drawn inside a dark board, as the editor's preview) */
@@ -164,12 +164,12 @@
   --link: var(--st-on-second);
 }
 
-/* 1b · the academy's colours are set on <html> from its brand (src/functions/color.ts): --tenant-accent,
+/* 1b · the academy's colours are set on <html> from its brand (src/functions/color.function.ts): --tenant-accent,
    --tenant-accent-foreground, --tenant-link, --tenant-link-dark, --tenant-fill-dark, --tenant-second … */
 
 /* 1c · presets. Bold is the default face. Clean: upright titles, softer corners, plain hero.
    Night: the page is dark (put .dark beside st-night). */
-/* on <html> with `.ax` (src/functions/site-theme.ts); the type pairing (part 75) sets the heading face */
+/* on <html> with `.ax` (src/functions/site-theme.function.ts); the type pairing (part 75) sets the heading face */
 .ax.st-clean {
   --st-radius: 10px;
   --st-radius-c: 6px;

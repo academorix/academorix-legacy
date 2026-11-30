@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { adPixelConfig } from "../../src/functions/ad-pixels.ts";
+import { adPixelConfig } from "../../src/functions/ad-pixels.function.ts";
 
 const IDS = {
   NEXT_PUBLIC_META_PIXEL_ID: "1234567890",

@@ -10,7 +10,7 @@ import {
   PKCE_COOKIE,
   safePath,
   SESSION_COOKIE,
-} from "../../worker/custom-host.ts";
+} from "../../src/worker/custom-host.ts";
 
 const API = "https://api.test";
 const realFetch = globalThis.fetch;

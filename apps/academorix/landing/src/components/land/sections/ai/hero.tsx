@@ -6,9 +6,9 @@
  */
 import { CircleCheck } from "@gravity-ui/icons";
 
-import type { AiJourneyHeroSection } from "@/src/constants/marketing/content/schema/land/ai";
-import { LOCALE_META, copyLocale } from "@/src/functions/i18n/locale";
-import { PHOTOS, type PhotoId } from "@/src/functions/marketing/photos";
+import type { AiJourneyHeroSection } from "@/src/constants/marketing/content/schema/land/ai.constant";
+import { LOCALE_META, copyLocale } from "@/src/functions/i18n/locale.function";
+import { PHOTOS, type PhotoId } from "@/src/functions/marketing/photos.function";
 
 import { Eyebrow, More, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";

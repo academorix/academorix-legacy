@@ -7,10 +7,10 @@ import { Text, View } from "react-native";
 import { Empty } from "@/src/components/ui/empty";
 import { Section } from "@/src/components/ui/section";
 import { StatTile } from "@/src/components/ui/stat-tile";
-import { useIsOnline } from "@/src/functions/connectivity";
-import { time } from "@/src/functions/format";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import { time } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useRouteOn } from "@/src/functions/modules";
+import { useRouteOn } from "@/src/functions/modules.function";
 
 /**
  * The academy's day in counts (spec 054 Requirement 4.1 to 4.4, D5): sessions today, children

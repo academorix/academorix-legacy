@@ -7,7 +7,7 @@ import { Icon } from "@/src/components/ui/icon";
 import { LinkCard } from "@/src/components/ui/link-card";
 import { Pill } from "@/src/components/ui/pill";
 import { useT } from "@/src/components/i18n/i18n";
-import { useModuleOn } from "@/src/functions/modules";
+import { useModuleOn } from "@/src/functions/modules.function";
 
 /**
  * Coach entry to the team Goals list — on the Roster tab (every team) and on a team page (that

@@ -24,7 +24,7 @@ const { LOCAL_DOCS } = await import(`${C}/local.ts`);
 const { REGISTRY_SPORT_COUNT, SPORT_PAGE_COUNT, SPORTS_FAQ_ANSWER } = await import(
   `${C}/sport-counts.ts`
 );
-const { switcherHref } = await import("../../src/functions/marketing/sport-links.ts");
+const { switcherHref } = await import("../../src/functions/marketing/sport-links.function.ts");
 const { REGISTRY_SPORTS } = await import("@academorix/domain");
 const { translate } = await import(`${C}/translate.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
@@ -35,7 +35,10 @@ const sectionOf = (type) => home.sections.find((s) => s._type === type);
 const sportPages = LOCAL_DOCS.sport.map((d) => d.slug);
 
 test("the sport routes the links rely on exist", () => {
-  for (const file of ["app/[locale]/sports/page.tsx", "app/[locale]/sports/[slug]/page.tsx"])
+  for (const file of [
+    "src/app/[locale]/sports/page.tsx",
+    "src/app/[locale]/sports/[slug]/page.tsx",
+  ])
     assert.ok(existsSync(join(WEB, file)), `${file} is missing`);
 });
 

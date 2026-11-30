@@ -11,7 +11,7 @@ import {
   lockOf,
   previewInput,
   thresholdProblem,
-} from "../alert-rules.ts";
+} from "../alert-rules.function.ts";
 
 const rule = (over: Partial<AlertRuleRow> = {}): AlertRuleRow =>
   ({

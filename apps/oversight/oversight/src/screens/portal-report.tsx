@@ -37,11 +37,15 @@ import { CountValue, Fact, Facts, Panel, QueryState } from "@/components/kit/kit
 import { Notice } from "@/components/notice/notice";
 import { Ltr } from "@/components/public-layout/public-layout";
 import { SuccessState } from "@/components/success-state/success-state";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n, type AppKey } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { importProblemsOf, shownProblems, type ImportProblem } from "@/functions/portal-import";
-import { usePublicContext, usePublicWords } from "@/functions/public";
+import {
+  importProblemsOf,
+  shownProblems,
+  type ImportProblem,
+} from "@/functions/portal-import.function";
+import { usePublicContext, usePublicWords } from "@/functions/public.function";
 
 /*
  * The quarterly report on the free portal (design canvas, board PortalSubmit): four steps of

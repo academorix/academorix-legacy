@@ -2,8 +2,8 @@ import type { SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { hrefIn, SiteNavLink } from "../kit";
-import { directionsUrl } from "@/src/functions/v2-view";
-import { fill } from "@/src/functions/words";
+import { directionsUrl } from "@/src/functions/v2-view.function";
+import { fill } from "@/src/functions/words.function";
 
 /*
  * Links the authored sections draw from the academy's own document (never a typed field of their

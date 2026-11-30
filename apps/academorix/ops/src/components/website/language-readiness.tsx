@@ -2,8 +2,8 @@ import { Check, TriangleExclamation, Xmark } from "@gravity-ui/icons";
 import { Button, Popover } from "@heroui/react";
 
 import { useI18n } from "@/components/i18n/i18n";
-import { listJoin } from "@/functions/list-join";
-import { WORD_LOCALES, type WordLocale } from "@/functions/words-text";
+import { listJoin } from "@/functions/list-join.function";
+import { WORD_LOCALES, type WordLocale } from "@/functions/words-text.function";
 
 import { Tag } from "./controls";
 import { useLanguageName } from "./words-languages";

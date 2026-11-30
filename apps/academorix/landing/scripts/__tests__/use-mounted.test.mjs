@@ -3,7 +3,7 @@
  * instead of setting state in an effect (oxlint react/set-state-in-effect): false on the server and
  * while hydrating, true on the client, so nothing is marked chosen before mount. The server part
  * runs the real React server renderer; the client part runs the hook text on the small hook
- * runtime in scripts/functions/hook-harness.mjs.
+ * runtime in scripts/functions/hook-harness.function.mjs.
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -11,7 +11,7 @@ import { describe, it } from "node:test";
 import { createElement, useSyncExternalStore } from "react";
 import { renderToString } from "react-dom/server";
 
-import { loadFunction, mount, react } from "../functions/hook-harness.mjs";
+import { loadFunction, mount, react } from "../functions/hook-harness.function.mjs";
 
 const subscribe = () => () => {};
 

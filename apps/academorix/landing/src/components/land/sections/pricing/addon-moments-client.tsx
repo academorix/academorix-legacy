@@ -15,7 +15,7 @@ import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 import { Checkbox } from "react-aria-components";
 
-import { copyLocale, type CopyLocale } from "@/src/functions/i18n/locale";
+import { copyLocale, type CopyLocale } from "@/src/functions/i18n/locale.function";
 
 import { useSiteCopyOptional } from "../../../site/site-copy";
 import { PicturePress, useExampleState } from "../../kit/example-picture";

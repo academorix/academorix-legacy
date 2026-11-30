@@ -24,7 +24,7 @@ record, then it is changed in the Cloudflare dashboard (or API) and ticked off b
 
 - `console.academorix.com`, `auth.academorix.com` and `app.academorix.com` are Worker Custom Domains in
   `apps/academorix/console/wrangler.jsonc`. `console.` serves the console; `app.` stays attached only so the Worker can
-  301 it to the same path and query on `console.` (`apps/academorix/console/worker/hosts.ts`). Do not detach `app.`:
+  301 it to the same path and query on `console.` (`apps/academorix/console/src/worker/hosts.ts`). Do not detach `app.`:
   old emails, bookmarks, installed desktop builds and providers' return URLs still arrive there.
 - The backend sends invitations to `console.` and reset links to `auth.` (`services/lib/env-config.ts`);
   production's session cookie is `Domain=academorix.com` (`sessionCookieDomain`), shared by every host.
@@ -70,7 +70,7 @@ custom hostname first.
 ## Signing in on a custom domain
 
 The academorix.com session cookie can't reach `portal.example.com`, so the console Worker
-(`apps/academorix/console/worker/custom-host.ts`) gives that host its own session (ADR 0014 §4):
+(`apps/academorix/console/src/worker/custom-host.ts`) gives that host its own session (ADR 0014 §4):
 
 1. `/sign-in` → `/auth/start`: the Worker keeps a PKCE verifier and `state` in a 10-minute
    `__Host-amx_pkce` cookie and sends the browser to `auth.academorix.com/custom-host`.

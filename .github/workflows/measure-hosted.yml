@@ -3,11 +3,11 @@
 # The dev-seed test took about 66 s on 4 pinned cores of box 1 and 312.5 s on academorix-shards-4core (train 11 shard 2). The
 # Encore test cluster is started with `-c fsync=off` already (checked on box 1: Config.Cmd [-c fsync=off]), so the disk is
 # not the obvious cost; this job measures instead of guessing, on three runner kinds side by side:
-#   1. apps/e2e/ci/pg-probe.sh: one container, pgbench with one client: write transactions with fsync on and off, and
+#   1. apps/e2e/scripts/ci/pg-probe.sh: one container, pgbench with one client: write transactions with fsync on and off, and
 #      select-only (CPU + docker network path), the host's CPU model, steal, and the disk's synchronous 4k write latency;
 #   2. the dev-seed test (services/platform/tenancy/dev-seed.test.ts, "loads Elite + Ace") as `encore test` runs it, while
-#      apps/e2e/ci/sample-host.sh records us / sy / idle / iowait / steal once a second: RUN A, the default;
-#   3. the same test again with apps/e2e/ci/relax-test-pg.sh running (synchronous_commit off on the test cluster, hosted only):
+#      apps/e2e/scripts/ci/sample-host.sh records us / sy / idle / iowait / steal once a second: RUN A, the default;
+#   3. the same test again with apps/e2e/scripts/ci/relax-test-pg.sh running (synchronous_commit off on the test cluster, hosted only):
 #      RUN B. A against B says whether the relaxation closes any of the gap.
 # ONE RUN, on the owner's word ("Yes, run it", via the lead): it runs when the branch measure/item-40 (that exact name, no
 # pattern) is pushed, which the Build Box does once; a workflow_dispatch run only works for a workflow that is on the default
@@ -52,7 +52,7 @@ jobs:
           df -h / "$GITHUB_WORKSPACE" | sed 's/^/proof: df: /'
           echo "proof: $(docker --version 2>&1)"; docker info --format 'proof: docker storage driver {{.Driver}}, root {{.DockerRootDir}}' 2>&1
       - name: Postgres probe (pgbench, disk, steal)
-        run: bash apps/e2e/ci/pg-probe.sh
+        run: bash apps/e2e/scripts/ci/pg-probe.sh
       - uses: ./.github/actions/setup
         with:
           turbo-cache: "false"
@@ -62,12 +62,12 @@ jobs:
         run: |
           sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
           unset ENCORE_APP ENCORE_APP_ID
-          bash ../apps/e2e/ci/sample-host.sh start runA
+          bash ../apps/e2e/scripts/ci/sample-host.sh start runA
           start=$SECONDS
           rc=0
           encore test platform/tenancy/dev-seed.test.ts 2>&1 | tee "$RUNNER_TEMP/runA.log" || rc=$?
           echo "proof: RUN A (default) ${{ matrix.name }}: $((SECONDS - start)) s wall, exit $rc"
-          bash ../apps/e2e/ci/sample-host.sh stop runA
+          bash ../apps/e2e/scripts/ci/sample-host.sh stop runA
           grep -E "loads Elite|Duration|Tests |Test Files" "$RUNNER_TEMP/runA.log" | sed 's/^/proof: RUN A log: /' | head -8
           exit "$rc"
       - name: "dev-seed test, RUN B (the test cluster relaxed, synchronous_commit off)"
@@ -76,14 +76,14 @@ jobs:
           ENCORE_TEST_PG_RELAX: "1"
         run: |
           unset ENCORE_APP ENCORE_APP_ID
-          bash ../apps/e2e/ci/relax-test-pg.sh > "$RUNNER_TEMP/relax.log" 2>&1 &
+          bash ../apps/e2e/scripts/ci/relax-test-pg.sh > "$RUNNER_TEMP/relax.log" 2>&1 &
           relax_pid=$!
-          bash ../apps/e2e/ci/sample-host.sh start runB
+          bash ../apps/e2e/scripts/ci/sample-host.sh start runB
           start=$SECONDS
           rc=0
           encore test platform/tenancy/dev-seed.test.ts 2>&1 | tee "$RUNNER_TEMP/runB.log" || rc=$?
           echo "proof: RUN B (relaxed) ${{ matrix.name }}: $((SECONDS - start)) s wall, exit $rc"
-          bash ../apps/e2e/ci/sample-host.sh stop runB
+          bash ../apps/e2e/scripts/ci/sample-host.sh stop runB
           kill "$relax_pid" 2> /dev/null || true
           sed 's/^/  /' "$RUNNER_TEMP/relax.log"
           grep -E "loads Elite|Duration|Tests |Test Files" "$RUNNER_TEMP/runB.log" | sed 's/^/proof: RUN B log: /' | head -8

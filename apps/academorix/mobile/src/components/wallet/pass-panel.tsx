@@ -23,7 +23,7 @@ import { SheetHeader } from "@/src/components/ui/sheet-header";
 import { SuccessTick } from "@/src/components/ui/success-tick";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
 import { Heading } from "@/src/components/ui/typography";
-import { shortDate } from "@/src/functions/format";
+import { shortDate } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 import { WalletPassFace } from "./pass-face";

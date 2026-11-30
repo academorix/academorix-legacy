@@ -6,10 +6,10 @@ import { Alert, Text, View } from "react-native";
 import { ReasonPrompt } from "@/src/components/coach/reason-prompt";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
-import { useIsOnline } from "@/src/functions/connectivity";
-import * as Haptics from "@/src/functions/haptics";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 
 /**
  * Approve, close a review, remove (reason required) or escalate to the safeguarding lead (reason

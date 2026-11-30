@@ -20,10 +20,10 @@ import {
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink, Pressable } from "@/components/pressable/pressable";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useSessionContext } from "@/functions/session";
-import { useTextRef } from "@/functions/text-ref";
+import { useSessionContext } from "@/functions/session.function";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * The scorecard (design canvas, board CcScorecard): the score with its band, six months of

@@ -1,4 +1,4 @@
-import type { FormsStrings } from "@/src/functions/words";
+import type { FormsStrings } from "@/src/functions/words.function";
 
 import { Ic } from "../icons";
 

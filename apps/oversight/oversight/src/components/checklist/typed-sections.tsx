@@ -3,7 +3,7 @@ import type { VisitChecklist } from "@academorix/oversight-api";
 import { ChecklistItemCard } from "@/components/checklist/item-card";
 import type { TypedView } from "@/components/checklist/use-typed";
 import { useChecklistWords } from "@/components/checklist/use-words";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /**

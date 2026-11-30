@@ -10,7 +10,7 @@
  * Replace them with real stories only with the academy's written permission and results they
  * measured themselves.
  */
-import { rich } from "../../landing/src/constants/marketing/content/library/rich";
+import { rich } from "../../landing/src/constants/marketing/content/library/rich.constant";
 import type { CaseStudyDoc } from "../../landing/src/constants/marketing/content/schema";
 
 const NOTE =

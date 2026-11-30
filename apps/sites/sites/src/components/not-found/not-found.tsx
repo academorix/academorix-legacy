@@ -1,9 +1,9 @@
 import type { SiteLocale } from "@academorix/domain";
 
 import { Illustration } from "@/src/components/site/media";
-import type { PublicSite } from "@/src/functions/site";
-import { httpsUrl, localizeHref } from "@/src/functions/site-url";
-import { wordsFor } from "@/src/functions/words";
+import type { PublicSite } from "@/src/functions/site.function";
+import { httpsUrl, localizeHref } from "@/src/functions/site-url.function";
+import { wordsFor } from "@/src/functions/words.function";
 
 /**
  * "Page not found" on a known academy site: the academy's name, the brand drawing, one line and a

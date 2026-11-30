@@ -9,7 +9,7 @@ import type {
 } from "@academorix/domain";
 
 import type { StatusSpec } from "@/src/components/status/status";
-import type { AcademorixMessageKey, T } from "@/src/types/message";
+import type { AcademorixMessageKey, T } from "@/src/types/message.type";
 
 type Labelled = StatusSpec;
 

@@ -1,7 +1,7 @@
 import { birthYears } from "@academorix/domain";
 
-import { isolateLatin } from "@/src/functions/locales";
-import { localizeHref } from "@/src/functions/site-url";
+import { isolateLatin } from "@/src/functions/locales.function";
+import { localizeHref } from "@/src/functions/site-url.function";
 
 import { groupPicks } from "../booking/model";
 import { formsConfig, handleOf, viewForm } from "../booking-forms/api";

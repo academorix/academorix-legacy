@@ -12,8 +12,8 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { LOCALE_ALT, LOCALE_CODES } from "../../locale-codes.mjs";
-import { intl, siteMoney } from "../../src/functions/intl.ts";
+import { LOCALE_ALT, LOCALE_CODES } from "../../src/constants/locale-codes.constant.mjs";
+import { intl, siteMoney } from "../../src/functions/intl.function.ts";
 import {
   CLASSIC_LOCALES,
   LOCALES,
@@ -27,18 +27,21 @@ import {
   scriptSheet,
   scriptSheetHref,
   spellsOut,
-} from "../../src/functions/locales.ts";
+} from "../../src/functions/locales.function.ts";
 import {
   languageAlternates,
   localeEnabled,
   ogLocale,
   pageLocales,
   sitemapEntries,
-} from "../../src/functions/seo.ts";
-import { dirFor, localeFor, localizeHref } from "../../src/functions/site-url.ts";
-import { clockSpan, whenLine } from "../../src/functions/v2-view.ts";
-import { canonicalLocalePath, canonicalLocaleRedirect } from "../../src/functions/edge-request.ts";
-import { LANGUAGE_NAMES, fill, plural } from "../../src/functions/words.ts";
+} from "../../src/functions/seo.function.ts";
+import { dirFor, localeFor, localizeHref } from "../../src/functions/site-url.function.ts";
+import { clockSpan, whenLine } from "../../src/functions/v2-view.function.ts";
+import {
+  canonicalLocalePath,
+  canonicalLocaleRedirect,
+} from "../../src/functions/edge-request.function.ts";
+import { LANGUAGE_NAMES, fill, plural } from "../../src/functions/words.function.ts";
 import { SAMPLE_LOCALES, sampleText, withSampleText } from "../fixtures/sample-text.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -446,7 +449,7 @@ test("the right-to-left rules written for Arabic reach Urdu and Persian too", ()
     assert.match(arab, new RegExp(`\\[lang="${l}"\\] :is\\(a,span,b,bdi\\)\\[lang="en"\\]`));
   }
   // mirroring follows dir, which the layout sets from the language (rtl for all three)
-  const layout = read("app", "[locale]", "layout.tsx");
+  const layout = read("src", "src", "app", "[locale]", "layout.tsx");
   assert.match(layout, /dir=\{dirFor\(locale\)\}/);
   assert.match(layout, /lang=\{locale\}/);
   // money in the Arabic-script languages stays left to right, as it does in Arabic
@@ -477,13 +480,16 @@ test("a language is served under its exact code prefix; English and the default 
     assert.equal(LOCALE_PREFIX.test(path), false, path);
   // every route pattern of the app reads the same list
   const config = read("next.config.mjs");
-  assert.match(config, /import \{ LOCALE_ALT \} from "\.\/locale-codes\.mjs"/);
+  assert.match(
+    config,
+    /import \{ LOCALE_ALT \} from "\.\/src\/constants\/locale-codes\.constant\.mjs"/,
+  );
   assert.equal(
     /\(en\|ar\|ru\)/.test(config),
     false,
     "no three-language pattern left in next.config.mjs",
   );
-  assert.match(read("security-headers.mjs"), /\$\{LOCALE_ALT\}/);
+  assert.match(read("src", "functions", "security-headers.function.mjs"), /\$\{LOCALE_ALT\}/);
 });
 
 const PAGE = (path, title) => ({ id: path, path, title, sections: [] });
@@ -551,7 +557,7 @@ test("a classic (schema 1) site keeps en, ar and ru and serves no other prefix",
 });
 
 test("siteMoney's currency digits are the domain's: the same exponent table, integer minor units", () => {
-  // src/functions/intl.ts takes type-only imports (the tests load it directly), so its copy of the exponent
+  // src/functions/intl.function.ts takes type-only imports (the tests load it directly), so its copy of the exponent
   // table is pinned to `currencyExponent` in @academorix/domain here: they can not drift apart.
   const domain = readFileSync(
     join(SITES, "..", "..", "packages", "academorix", "domain", "src", "billing.ts"),
@@ -566,7 +572,7 @@ test("siteMoney's currency digits are the domain's: the same exponent table, int
     .map((c) => c.trim().replaceAll('"', ""));
   assert.ok(three && three.length >= 4, "the domain's three-digit currencies are found");
   const ours = /\[([^\]]+)\]\.includes\(currency\) \? 3 : 2/
-    .exec(read("src", "functions", "intl.ts"))?.[1]
+    .exec(read("src", "functions", "intl.function.ts"))?.[1]
     .split(",")
     .map((c) => c.trim().replaceAll('"', ""));
   assert.deepEqual(ours, three, "the site's table is the domain's");
@@ -703,14 +709,14 @@ test("a language code in another case is a permanent redirect to the exact code,
   assert.equal(res.headers.has("set-cookie"), false);
   // the Worker answers it before the app runs; the page route and the layout do the same under next dev
   assert.match(
-    read("custom-worker.mjs"),
+    read("src", "worker", "custom-worker.mjs"),
     /canonicalLocaleRedirect\(request\)[\s\S]*?const served = openNext\.fetch/,
   );
   assert.match(
-    read("app", "[locale]", "[[...path]]", "page.tsx"),
+    read("src", "src", "app", "[locale]", "[[...path]]", "page.tsx"),
     /exactLocale\(asked\)[\s\S]*?permanentRedirect\(/,
   );
-  assert.match(read("app", "[locale]", "layout.tsx"), /exactLocale\(segment\)/);
+  assert.match(read("src", "src", "app", "[locale]", "layout.tsx"), /exactLocale\(segment\)/);
 });
 
 test("an academy's Latin name inside a right-to-left sentence is isolated like a phone number; left to right is untouched", () => {
@@ -820,7 +826,7 @@ test("the widgets loader 1.2.0 knows the fifteen languages and sets dir for the 
   for (const v of ["1.0.0", "1.1.0"])
     assert.match(read("public", "embed", `v${v}`, "loader.js"), /\["en", "ar", "ru"/);
   // run the language rule of the loader's source on its own
-  const src = read("embed", "loader.src.js");
+  const src = read("src", "assets", "src", "assets", "embed", "loader.src.js");
   const known = new Function(
     `${/const LANGS = \[[\s\S]*?\];/.exec(src)[0]}\n${/function known\(tag\) \{[\s\S]*?\n {2}\}/.exec(src)[0]}\nreturn known;`,
   )();
@@ -851,7 +857,7 @@ test("the widgets loader 1.2.0 knows the fifteen languages and sets dir for the 
 });
 
 test("a widget frame declares its colour scheme from the widget's mode, so a dark one has no white canvas", () => {
-  const layout = read("app", "embed", "[locale]", "[widget]", "layout.tsx");
+  const layout = read("src", "src", "app", "embed", "[locale]", "[widget]", "layout.tsx");
   assert.match(layout, /colorScheme: "light dark"/);
   assert.match(layout, /html\[data-embed\]\{color-scheme:light dark\}/);
   assert.match(
@@ -871,7 +877,7 @@ test("a widget frame declares its colour scheme from the widget's mode, so a dar
   assert.match(layout, /scriptSheetHref\(locale\)/);
   assert.match(layout, /firstPaintFonts\(locale\)/);
   // the site's own pages declare a scheme too (the Viewport of the root layout)
-  assert.match(read("app", "[locale]", "layout.tsx"), /colorScheme: "light dark"/);
+  assert.match(read("src", "src", "app", "[locale]", "layout.tsx"), /colorScheme: "light dark"/);
 });
 
 test("the preview note: the README says how to run the Worker locally", () => {

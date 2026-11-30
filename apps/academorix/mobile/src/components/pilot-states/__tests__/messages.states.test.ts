@@ -14,9 +14,9 @@ import {
 } from "../contract";
 
 /** Messages flow (inbox, thread, new message, report, attachments, voice): the phone's pilot flow. */
-const INBOX = "app/messages/index.tsx";
-const THREAD = "app/messages/[id].tsx";
-const NEW = "app/messages/new.tsx";
+const INBOX = "src/app/messages/index.tsx";
+const THREAD = "src/app/messages/[id].tsx";
+const NEW = "src/app/messages/new.tsx";
 const BUBBLE = "src/components/messages/bubble.tsx";
 const REPORT = "src/components/messages/report-panel.tsx";
 const ROW = "src/components/messages/thread-row.tsx";

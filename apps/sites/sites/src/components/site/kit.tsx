@@ -9,16 +9,16 @@ import {
 } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import { isRtl, shareLocale } from "@/src/functions/locales";
-import { localizeHref } from "@/src/functions/site-url";
-import type { V2Labels } from "@/src/functions/words";
-import { anchorHref, anchorId } from "@/src/functions/v2-view";
+import { isRtl, shareLocale } from "@/src/functions/locales.function";
+import { localizeHref } from "@/src/functions/site-url.function";
+import type { V2Labels } from "@/src/functions/words.function";
+import { anchorHref, anchorId } from "@/src/functions/v2-view.function";
 
 import { t, type SiteCtx } from "./ctx";
 import { ExtLink } from "./ext";
 import { Ic, type IconName } from "./icons";
 import { SiteNavLink } from "./nav-link";
-import { siteMoney } from "@/src/functions/intl";
+import { siteMoney } from "@/src/functions/intl.function";
 
 /*
  * The section kit of the revamped academy site (canvas SiteSectionsText / SiteSectionsLive;
@@ -281,7 +281,7 @@ export function PlacesOpen({ ctx }: { ctx: SiteCtx }) {
   );
 }
 
-/** A price from integer minor units, "AED 450.00" in every language (src/functions/intl.ts); the cadence in words. */
+/** A price from integer minor units, "AED 450.00" in every language (src/functions/intl.function.ts); the cadence in words. */
 export function Price({
   ctx,
   fee,

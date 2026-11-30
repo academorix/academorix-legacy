@@ -11,7 +11,7 @@ import {
   type MarkIcon,
   type MarkShape,
   type Tone,
-} from "@/src/functions/map-view";
+} from "@/src/functions/map-view.function";
 
 /*
  * Status as a word, an icon and a colour together, never the colour alone (AGENTS.md rule 6). The

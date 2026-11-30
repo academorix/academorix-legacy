@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { WorkspacePicker } from "@/components/dashboard/workspace/workspace-picker";
 import { useT } from "@/components/i18n/i18n";
-import type { Workspace } from "@/functions/workspace-directory";
+import type { Workspace } from "@/functions/workspace-directory.function";
 
 import { StepCard } from "./parts";
 

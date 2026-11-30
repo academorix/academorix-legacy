@@ -26,10 +26,10 @@ import { OfflineState } from "@/components/stale-line/stale-line";
 import { Pressable } from "@/components/pressable/pressable";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences/preferences";
 import { useMode } from "@/components/brand/brand";
-import { NO_TAB } from "@/functions/no-tab";
-import { isCode } from "@/functions/record-code";
+import { NO_TAB } from "@/functions/no-tab.function";
+import { isCode } from "@/functions/record-code.function";
 import { useI18n, usePublishProfile } from "@/components/i18n/i18n";
-import { usePublicWords } from "@/functions/public";
+import { usePublicWords } from "@/functions/public.function";
 
 /*
  * The layout of the two public surfaces (design canvas, boards PubRegister, PubAcademy,

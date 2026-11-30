@@ -1,6 +1,6 @@
 /**
  * Guardrail (ACA-2318): a data region that is not live yet shows its opening date, from one constant
- * (`src/constants/marketing/regions/rollout.ts`), never a typed "Planned", "Coming" or "Target: <month>".
+ * (`src/constants/marketing/regions/rollout.constant.ts`), never a typed "Planned", "Coming" or "Target: <month>".
  *
  * What this test holds:
  *   1. The dates: the UAE opens 15 days after the public launch, Saudi Arabia 15 days later, the EU
@@ -38,9 +38,9 @@ const {
   resolveRollout,
   resolveRolloutText,
   rolloutTokensIn,
-} = await import("../../src/constants/marketing/regions/rollout.ts");
+} = await import("../../src/constants/marketing/regions/rollout.constant.ts");
 const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
-const { LOCALES } = await import("../../src/functions/i18n/locale.ts");
+const { LOCALES } = await import("../../src/functions/i18n/locale.function.ts");
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 

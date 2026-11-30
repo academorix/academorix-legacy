@@ -13,7 +13,7 @@ import {
   generatedPaths,
   generatedSitemapEntries,
   hasGeneratedSource,
-} from "../../src/functions/generated-pages.ts";
+} from "../../src/functions/generated-pages.function.ts";
 
 const item = (key) => ({ key, label: { en: key }, description: null, place: null, address: null });
 

@@ -92,10 +92,10 @@ en ar hi ur bn ml fil fa ru zh-hans fr es pt-br de tr; every one but en and ar i
   wording, header button labels): `LOCALES` in `promotion-rule.ts`. EVERY OTHER language reads the English
   words: `asLocale` answers `en` for any other id (or none) and never throws, `GET /website/public/promotions`
   picks the visitor's language words when that language has text, else English (the response says which in
-  `locale`), and the landing (`apps/academorix/landing/src/functions/website/promotions.ts`) sends `copyLocale(locale)` (en / ar / ru).
+  `locale`), and the landing (`apps/academorix/landing/src/functions/website/promotions.function.ts`) sends `copyLocale(locale)` (en / ar / ru).
   Page paths drop any of the fifteen language prefixes (`normalizePath`).
 - The list is mirrored in `packages/academorix/api/src/website.ts` (`WEBSITE_LOCALES`) and the landing
-  (`apps/academorix/landing/src/functions/i18n/locale.ts`); `locales.test.ts` fails on any difference in ids, order or Beta flags.
+  (`apps/academorix/landing/src/functions/i18n/locale.function.ts`); `locales.test.ts` fails on any difference in ids, order or Beta flags.
 
 ## Migrations (`migrations/`, in order; a seeded row has `changed_by` null and a migration never touches an edited one)
 

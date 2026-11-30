@@ -20,7 +20,7 @@ import { QueryState } from "@/components/kit/kit";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { Block, StateChip, type StateTone } from "@/components/settings/parts";
 import { useFilePreview, useSignedImage } from "@/components/signed-link/signed-link";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 

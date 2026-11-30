@@ -18,7 +18,7 @@ import type {
   PricingPlan,
   PricingRegion,
 } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { useSiteCopy } from "../../util/site-copy";
 import { BillingSwitch } from "./controls";

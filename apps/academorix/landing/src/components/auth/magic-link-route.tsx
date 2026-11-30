@@ -14,7 +14,12 @@ import type { Metadata } from "next";
 import { PlainShell } from "@/src/components/land/shell/plain-shell";
 import { FlowHero } from "@/src/components/land/sections/flows/flow-hero";
 import { OpenInApp } from "@/src/components/land/sections/flows/open-in-app";
-import { DEFAULT_LOCALE, copyLocale, isLocale, type CopyLocale } from "@/src/functions/i18n/locale";
+import {
+  DEFAULT_LOCALE,
+  copyLocale,
+  isLocale,
+  type CopyLocale,
+} from "@/src/functions/i18n/locale.function";
 
 interface MagicLabels {
   eyebrow: string;

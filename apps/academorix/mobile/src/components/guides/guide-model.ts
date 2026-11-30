@@ -1,6 +1,6 @@
 /*
  * Mobile guide player rules (plan ai-full-scope §15), pure for guide-model.test.ts — the same rules
- * as the console's player (apps/academorix/console/src/walkthroughs/guide-player-model.ts): Back / Next /
+ * as the console's player (apps/academorix/console/src/components/walkthroughs/guide-player-model.ts): Back / Next /
  * Later, a step on another screen waits for the route then its anchor, an anchor that never shows
  * gives a centred bubble (Next then works), and a press step goes on only on the person's press.
  */

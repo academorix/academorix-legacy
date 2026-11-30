@@ -10,7 +10,7 @@ import {
   isLocale,
   localePath,
   type Locale,
-} from "@/src/functions/i18n/locale";
+} from "@/src/functions/i18n/locale.function";
 import {
   getAll,
   getPage,
@@ -20,11 +20,19 @@ import {
   type DocType,
   type SiteSettingsDoc,
 } from "@/src/constants/marketing/content";
-import { breadcrumbLd, organizationId, webPageKind, webPageLd } from "@/src/functions/marketing/ld";
-import { docMetadata } from "@/src/functions/marketing/seo";
-import { SITE_NAME, SITE_URL, absoluteUrl } from "@/src/functions/marketing/site";
-import { PRODUCT_PREFIX, productAreas } from "@/src/constants/marketing/content/product-areas";
-import { noticeKind } from "@/src/functions/marketing/translation-notice";
+import {
+  breadcrumbLd,
+  organizationId,
+  webPageKind,
+  webPageLd,
+} from "@/src/functions/marketing/ld.function";
+import { docMetadata } from "@/src/functions/marketing/seo.function";
+import { SITE_NAME, SITE_URL, absoluteUrl } from "@/src/functions/marketing/site.function";
+import {
+  PRODUCT_PREFIX,
+  productAreas,
+} from "@/src/constants/marketing/content/product-areas.constant";
+import { noticeKind } from "@/src/functions/marketing/translation-notice.function";
 
 import { DocPage } from "./doc-page";
 import { JsonLd } from "./util/json-ld";
@@ -157,7 +165,7 @@ export function collectionRoute(type: Exclude<DocType, "page">) {
   };
 }
 
-// The product areas are data (`src/constants/marketing/content/product-areas.ts`): the share image reads them
+// The product areas are data (`src/constants/marketing/content/product-areas.constant.ts`): the share image reads them
 // without this page renderer.
 export { PRODUCT_PREFIX, productAreas };
 

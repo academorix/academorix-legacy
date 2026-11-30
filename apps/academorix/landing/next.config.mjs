@@ -1,7 +1,7 @@
 import { sourceAliases } from "../../../packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs";
 
 /**
- * The language prefixes (`src/functions/i18n/locale.ts` LOCALES minus English; scripts/__tests__/locale-table.test.mjs
+ * The language prefixes (`src/functions/i18n/locale.function.ts` LOCALES minus English; scripts/__tests__/locale-table.test.mjs
  * keeps this list in step). "" is English, served unprefixed.
  */
 const PREFIXES = [
@@ -32,7 +32,7 @@ const nextConfig = {
   allowedDevOrigins: ["*.ngrok-free.app", "*.trycloudflare.com"],
   // apps/e2e builds into its own dir so it never collides with a running `next dev`.
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
-  // System status lives on Better Stack (STATUS_URL in src/functions/marketing/site.ts). The old
+  // System status lives on Better Stack (STATUS_URL in src/functions/marketing/site.function.ts). The old
   // "coming soon" hub redirects there in every locale.
   async redirects() {
     const status = "https://status.academorix.com";
@@ -63,7 +63,7 @@ const nextConfig = {
       // The on-demand languages (every one but Arabic and Russian) share the English Open Graph card:
       // their image routes redirect to the English file (the version in the query, `?<hash>`, is
       // kept), so no card is drawn per language and per page. The app has no `twitter-image` route
-      // (the Twitter card uses the Open Graph image, see `src/functions/marketing/share-meta.ts`), so a
+      // (the Twitter card uses the Open Graph image, see `src/functions/marketing/share-meta.function.ts`), so a
       // `twitter-image` address lands on the same `opengraph-image`.
       ...["opengraph-image", "twitter-image"].map((img) => ({
         source: `/:locale(${ON_DEMAND.join("|")})/:path*/${img}`,
@@ -116,7 +116,7 @@ const nextConfig = {
       // 2026-11-15 (owner): /start is not a page, it is the "Start 15-day free trial" entry (the
       // address ads and emails use). It goes to the console's self-serve sign-up and keeps the
       // query (plan, source, utm_*: Next passes the source query on to the destination). Same
-      // rule as `resolveHref` in src/functions/marketing/site.ts: the console's address is the build's
+      // rule as `resolveHref` in src/functions/marketing/site.function.ts: the console's address is the build's
       // NEXT_PUBLIC_CONSOLE_URL (the dev console under `next dev`), and a build without it sends
       // the visitor to the demo request instead. Temporary: the target depends on the build.
       ...LOCALE_ROOTS.map((l) => ({
@@ -154,7 +154,7 @@ const nextConfig = {
       // 2026-11-15 (owner, PAGE-TYPES section 6, "no thin pages"): case studies and webinars are
       // withdrawn until real content exists (their documents stay in the content model), and the
       // landing's own help index is replaced by the Help Centre (apps/academorix/docs, HELP_CENTRE_URL in
-      // src/constants/marketing/content/collections.ts), in the visitor's language. `:path*` also matches
+      // src/constants/marketing/content/collections.constant.ts), in the visitor's language. `:path*` also matches
       // the hub itself.
       ...LOCALE_ROOTS.flatMap((l) => [
         ...["case-studies", "webinars"].map((hub) => ({

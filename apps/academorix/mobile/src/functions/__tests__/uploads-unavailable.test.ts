@@ -2,9 +2,9 @@ import { ApiError } from "@academorix/api";
 import { HttpApiError } from "@academorix/api/http";
 import { describe, expect, it, vi } from "vitest";
 
-import type { T } from "@/src/types/message";
+import type { T } from "@/src/types/message.type";
 
-import { optionalUpload, uploadsUnavailableText } from "../uploads-unavailable";
+import { optionalUpload, uploadsUnavailableText } from "../uploads-unavailable.function";
 
 /* ACA-2192: every mobile upload surface says "Uploads aren't available yet" for the refusal. */
 

@@ -4,7 +4,7 @@
  * animations, but not motion started from JavaScript. Every console file that scrolls smoothly,
  * calls the Web Animations API (`el.animate(…)`) or animates with `motion/react` must also read
  * the person's reduced-motion choice (`prefersReducedMotion` / `scrollBehavior` from
- * src/functions/reduced-motion.ts, motion's `useReducedMotion`, or its own `prefers-reduced-motion`
+ * src/functions/reduced-motion.function.ts, motion's `useReducedMotion`, or its own `prefers-reduced-motion`
  * media query).
  *   node --test scripts/__tests__/motion-js.test.mjs
  */

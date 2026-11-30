@@ -10,7 +10,7 @@ import { SiteButton } from "./site-button";
  * The visitor's light / dark control (canvas SiteThemeSwitch): a segmented control, System / Light
  * / Dark, each with its icon and its word. In the footer it sits beside the languages; on a phone it
  * is the menu's full-width row. The choice is kept in this browser only (localStorage, never a
- * cookie, nothing sent, never from the editor's preview) and applied to <html>; `src/functions/site-theme.ts` applies it before first paint on
+ * cookie, nothing sent, never from the editor's preview) and applied to <html>; `src/functions/site-theme.function.ts` applies it before first paint on
  * the next visit. Shown only while the academy's mode follows the visitor (the server decides).
  * It renders with System selected and reads the stored choice once mounted.
  */

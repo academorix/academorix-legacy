@@ -1,7 +1,7 @@
 /**
  * Legal Framework v2.2 (legal and technical team approvals confirmed by management, 27 Nov 2026):
  * its nine public texts are built from `docs/policies/legal/v2.2` and NOT served until the owner flips the
- * server-side setting `legal.version` (`src/constants/marketing/content/legal-version.ts`).
+ * server-side setting `legal.version` (`src/constants/marketing/content/legal-version.constant.ts`).
  *
  *   1. the sources match SHA256SUMS and the generated module is current
  *      (`packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs --check`);

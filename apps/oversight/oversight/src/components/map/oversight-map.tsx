@@ -24,17 +24,17 @@ import { BandShape, LicenceMark } from "@/components/kit/kit";
 import { useLit, useMarkHover } from "@/components/work-surface/hover";
 import { MapScale, SurfaceMapControls } from "@/components/work-surface/map-controls";
 import { useMode } from "@/components/brand/brand";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { AREA_ZOOM, MAP_ATTRIBUTION, MAP_STYLES } from "@/functions/map-config";
-import { flightMs, motionMs, prefersReducedMotion } from "@/functions/motion";
+import { AREA_ZOOM, MAP_ATTRIBUTION, MAP_STYLES } from "@/functions/map-config.function";
+import { flightMs, motionMs, prefersReducedMotion } from "@/functions/motion.function";
 import {
   MAX_PULSING,
   arrivalDelay,
   markKeyOfPin,
   pulsingIds,
   ARRIVE_TOTAL_MS,
-} from "@/functions/work-surface";
+} from "@/functions/work-surface.function";
 
 import { heatStrength } from "./heat-scale";
 

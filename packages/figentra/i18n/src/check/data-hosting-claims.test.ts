@@ -230,7 +230,7 @@ describe("the Help Centre and the assistant's help corpora say Doha, not the UAE
     );
 
   it("no Help Centre article (apps/academorix/docs) claims UAE storage", () => {
-    const files = mdx(join(ROOT, "apps/academorix/docs/content/docs"));
+    const files = mdx(join(ROOT, "apps/academorix/docs/src/content/docs"));
     expect(files.length).toBeGreaterThan(10);
     const offenders = files.filter((f) => claims("en", prose(readFileSync(f, "utf8"))));
     expect(offenders.map((f) => f.slice(ROOT.length))).toEqual([]);
@@ -239,7 +239,10 @@ describe("the Help Centre and the assistant's help corpora say Doha, not the UAE
   it("the article on where data is stored names the DPA hosting", () => {
     const page = prose(
       readFileSync(
-        join(ROOT, "apps/academorix/docs/content/docs/privacy-and-data/where-data-is-stored.mdx"),
+        join(
+          ROOT,
+          "apps/academorix/docs/src/content/docs/privacy-and-data/where-data-is-stored.mdx",
+        ),
         "utf8",
       ),
     );

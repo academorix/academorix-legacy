@@ -2,7 +2,7 @@ import { Check } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import Image from "next/image";
 
-import { PHOTOS, type PhotoId } from "@/src/functions/marketing/photos";
+import { PHOTOS, type PhotoId } from "@/src/functions/marketing/photos.function";
 
 /** The verified mark on a staff member's official photo (docs/standards/ui.md 5f). */
 export function Verified({ className }: { className?: string }) {

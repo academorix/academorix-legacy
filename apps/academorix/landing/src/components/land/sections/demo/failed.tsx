@@ -19,8 +19,8 @@ import type { FormsCopy, LabeledOption } from "@/src/constants/marketing/content
 import type {
   DemoBookingCopy,
   DemoFailureCopy,
-} from "@/src/constants/marketing/content/schema/land/demo";
-import { fill, fillNodes } from "@/src/constants/marketing/copy";
+} from "@/src/constants/marketing/content/schema/land/demo.constant";
+import { fill, fillNodes } from "@/src/constants/marketing/copy.constant";
 
 import { Cta } from "../../kit/cta";
 import type { DemoFailure } from "./submit";

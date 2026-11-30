@@ -1,7 +1,7 @@
 import { isApiError } from "@academorix/api";
 
 /**
- * Two decisions of the invite screen (`app/join/[token].tsx`), pure so they are unit-tested.
+ * Two decisions of the invite screen (`src/app/join/[token].tsx`), pure so they are unit-tested.
  * No React or native import.
  */
 

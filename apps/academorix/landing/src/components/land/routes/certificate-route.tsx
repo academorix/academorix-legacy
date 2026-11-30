@@ -8,8 +8,8 @@
  * Pages of this kind are never prerendered, never cached, never indexed and never send a Referer:
  * the number and the token are credentials of their own. The generic title is the page's, the
  * metadata never resolves the number or the token, and the address is masked in analytics and
- * error reports (`src/functions/recognition/private-path.ts`). The service is `services/recognition`
- * (`src/functions/recognition/client.ts`); when it does not answer the page says so (board: "not available").
+ * error reports (`src/functions/recognition/private-path.function.ts`). The service is `services/recognition`
+ * (`src/functions/recognition/client.function.ts`); when it does not answer the page says so (board: "not available").
  */
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -18,11 +18,11 @@ import {
   CertificateCheck,
   type CertificateView,
 } from "@/src/components/land/sections/flows/certificate-check";
-import { isLocale, localePath, type Locale } from "@/src/functions/i18n/locale";
+import { isLocale, localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import { getPage, type CertificateCheckSection } from "@/src/constants/marketing/content";
-import { normaliseNumber } from "@/src/functions/recognition/client";
-import { checkNumber, checkToken } from "@/src/functions/recognition/server";
-import type { CheckOutcome } from "@/src/functions/recognition/client";
+import { normaliseNumber } from "@/src/functions/recognition/client.function";
+import { checkNumber, checkToken } from "@/src/functions/recognition/server.function";
+import type { CheckOutcome } from "@/src/functions/recognition/client.function";
 
 type LocaleParams = { params: Promise<{ locale: string }> };
 

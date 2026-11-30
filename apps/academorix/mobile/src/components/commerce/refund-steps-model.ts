@@ -1,6 +1,6 @@
 import type { RefundView } from "@academorix/api";
 
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 /*
  * The three steps of a refund as the family reads them, pure (no React Native) so the steps are

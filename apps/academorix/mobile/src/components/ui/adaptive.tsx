@@ -6,11 +6,11 @@ import {
   isWideBreakpoint,
   masterPaneWidth,
   type Breakpoint,
-} from "@/src/functions/layout";
+} from "@/src/functions/layout.function";
 
 /**
  * Adaptive layout for tablets (iPad, Android tablets, foldables). Everything keys on the
- * window WIDTH (src/functions/layout.ts), so an iPad in Slide Over gets the phone layout and the
+ * window WIDTH (src/functions/layout.function.ts), so an iPad in Slide Over gets the phone layout and the
  * compact branch of every primitive below renders exactly what the phone always rendered.
  */
 

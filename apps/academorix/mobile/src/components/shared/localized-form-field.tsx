@@ -8,8 +8,8 @@ import {
 } from "@academorix/forms/native";
 
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { AcademorixMessageKey, T } from "@/src/types/message";
-import { validationMessage } from "@/src/functions/validation-messages";
+import type { AcademorixMessageKey, T } from "@/src/types/message.type";
+import { validationMessage } from "@/src/functions/validation-messages.function";
 
 /*
  * `@academorix/forms` definitions carry their labels, placeholders, hints and validation sentences

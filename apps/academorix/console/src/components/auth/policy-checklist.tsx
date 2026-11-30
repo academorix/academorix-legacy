@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { clsx } from "clsx";
 
 import { useI18n } from "@/components/i18n/i18n";
-import { identity } from "@/functions/identity";
+import { identity } from "@/functions/identity.function";
 
 /*
  * The live password checklist (spec 044, Requirement 5.2): the effective rule's checks, ticked

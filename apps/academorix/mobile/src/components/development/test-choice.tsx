@@ -3,7 +3,7 @@ import { Text } from "react-native";
 
 import { Icon } from "@/src/components/ui/icon";
 import { PressableScale } from "@/src/components/ui/press";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 
 /**
  * One choice in the test entry's pickers (a session, a test): a chip that is selected with a

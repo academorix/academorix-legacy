@@ -8,16 +8,16 @@ import { StatusChip } from "@/components/kit-console/status-chip";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { OverlayConfirm } from "@/components/overlay/overlay";
 import { SharedDeviceNotice } from "@/components/shared-device-notice/shared-device-notice";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   useInspectorHomeView,
   useOutbox,
   useOutboxActions,
 } from "@/components/inspector-outbox/inspector-outbox";
-import { canRetry, childrenOf, type OutboxItem } from "@/functions/outbox";
+import { canRetry, childrenOf, type OutboxItem } from "@/functions/outbox.function";
 import { useTick } from "@/hooks/use-tick";
-import { listGroup, reasonWordOf, stateTone, type Group } from "@/functions/outbox-words";
+import { listGroup, reasonWordOf, stateTone, type Group } from "@/functions/outbox-words.function";
 
 /*
  * The Outbox of the inspector app: everything done on this phone and where it stands, in the order it was

@@ -1,6 +1,6 @@
 import { ProgressButton } from "heroui-native-pro";
 
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 
 /**
  * Press-and-hold pay control (pilot, row 4.34). Holding fills the button; at the end

@@ -18,7 +18,7 @@ import {
   routeFor,
   systemPathFor,
   takePendingTap,
-} from "../deep-link";
+} from "../deep-link.function";
 
 /* Row 15.12 (spec 054 Requirement 10.2): a staff push names its academy and persona. */
 

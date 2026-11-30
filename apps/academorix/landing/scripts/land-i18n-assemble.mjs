@@ -10,7 +10,7 @@
  *
  *   { "strings": { "<English>": "<translation>" }, "marks": {} }
  *
- * which `src/constants/marketing/content/dictionaries.ts` loads lazily (from the Worker's ASSETS binding, or
+ * which `src/constants/marketing/content/dictionaries.constant.ts` loads lazily (from the Worker's ASSETS binding, or
  * from `public/` under `next dev`). The files are static assets: they are never bundled into the
  * Worker. Re-run it whenever the run adds chunks; the output is deterministic (sorted by id).
  *

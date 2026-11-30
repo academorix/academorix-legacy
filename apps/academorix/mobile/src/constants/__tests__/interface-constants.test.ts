@@ -6,7 +6,7 @@ import {
   CONFIRM_POLL_MAX,
   CONFIRM_POLL_MS,
   ME_CLAIMS_SHOWN,
-} from "../interface-constants";
+} from "../interface-constants.constant";
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 
@@ -25,7 +25,7 @@ describe("interface constants", () => {
     );
     const claims = read("../../components/staff/me-claims.tsx");
     expect(claims).not.toMatch(/const (SHOWN|CLAIMS_READ_CAP) =/);
-    expect(claims).toContain('from "@/src/constants/interface-constants"');
+    expect(claims).toContain('from "@/src/constants/interface-constants.constant"');
   });
 });
 

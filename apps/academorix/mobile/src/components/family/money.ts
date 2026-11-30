@@ -1,7 +1,7 @@
 import type { Invoice, Money, PaymentMethod } from "@academorix/domain";
 import { addMoney, formatMoney, money } from "@academorix/domain";
 
-import { tr } from "@/src/functions/format";
+import { tr } from "@/src/functions/format.function";
 
 /** Sums money per currency (never mixes currencies); integer minor units throughout. */
 export function totalsByCurrency(amounts: readonly Money[]): Money[] {

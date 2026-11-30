@@ -1,7 +1,7 @@
 import { type MODULE_FLAGS, isModuleKey, moduleEnabled, PILOT_OFF_MODULES } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import { moduleForPath, ROUTE_MODULES } from "../route-modules";
+import { moduleForPath, ROUTE_MODULES } from "../route-modules.function";
 
 describe("ROUTE_MODULES", () => {
   it("every module key in ROUTE_MODULES is a key of MODULE_FLAGS", () => {

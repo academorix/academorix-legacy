@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bandKey, inSentence, termValues, type ProfileTerms } from "../terms";
+import { bandKey, inSentence, termValues, type ProfileTerms } from "../terms.function";
 
 const words: Record<string, string> = {
   "oversight.term.inspection.visit.capMany": "Visits",

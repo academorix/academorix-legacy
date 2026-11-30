@@ -15,7 +15,7 @@ import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { PersonAvatar, QueryState, usePrivacyText } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice/notice";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

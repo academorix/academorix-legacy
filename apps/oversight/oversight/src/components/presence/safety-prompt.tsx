@@ -6,9 +6,9 @@ import { useState } from "react";
 import { useWayFail } from "@/components/presence/way-parts";
 import { SwitchRow } from "@/components/settings/switch-row";
 import { Notice } from "@/components/notice/notice";
-import { HELP_PLACE_WAIT_MS, readPlaceWithin } from "@/functions/device-place";
+import { HELP_PLACE_WAIT_MS, readPlaceWithin } from "@/functions/device-place.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useSessionContext } from "@/functions/session";
+import { useSessionContext } from "@/functions/session.function";
 
 /*
  * "Are you safe?" (PRESENCE-AND-PROOF.md section 4): shown before any way through that leaves the visit, and the

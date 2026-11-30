@@ -1,14 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-// The demo's simulated proofs: a production build has none (`src/functions/demo/device-proofs.ts`).
-import "../demo/device-proofs.ts";
+// The demo's simulated proofs: a production build has none (`src/functions/demo/device-proofs.function.ts`).
+import "../demo/device-proofs.function.ts";
 
 import type { VisitChecklist } from "@academorix/oversight-api";
 
-import { closeDraft } from "../outbox-draft.ts";
-import { enqueueDraft, type OutboxDraft, type OutboxItem, type OutboxPayload } from "../outbox.ts";
-import { writeFor } from "../outbox-send.ts";
+import { closeDraft } from "../outbox-draft.function.ts";
+import {
+  enqueueDraft,
+  type OutboxDraft,
+  type OutboxItem,
+  type OutboxPayload,
+} from "../outbox.function.ts";
+import { writeFor } from "../outbox-send.function.ts";
 
 /*
  * The academy's part of the sign-off travels through the outbox with the close: what it did (`receipt`), who stood for

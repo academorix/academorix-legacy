@@ -1,4 +1,4 @@
-import { RISE } from "@/src/constants/motion-tokens";
+import { RISE } from "@/src/constants/motion-tokens.constant";
 
 /*
  * When a `Rise` block starts, in milliseconds (ui.md 5g.11 "Motion", the kit's `mk-rise`). Plain data

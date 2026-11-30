@@ -1,5 +1,5 @@
 /**
- * The content loader's shape guard (`src/constants/marketing/content/shape.ts`): a Sanity page-builder
+ * The content loader's shape guard (`src/constants/marketing/content/shape.constant.ts`): a Sanity page-builder
  * document is used only when the landing can draw every section in it, so an environment that reads
  * a dataset still holding the OLD-shaped pages (before the redesigned seed is imported) serves the
  * snapshot instead of a blank page. Held here:

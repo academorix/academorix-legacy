@@ -22,7 +22,7 @@ describe("safety follow-ups (35, 36, 38, 41, 42, 39, 40, 48)", () => {
   });
 
   it("the profile's medical card says when it was read, not when it was updated", () => {
-    expect(read("../../../../app/medical/[athleteId].tsx")).toContain("updatedKnown={false}");
+    expect(read("../../../app/medical/[athleteId].tsx")).toContain("updatedKnown={false}");
     expect(read("../medical-card-view.tsx")).toContain("mobile.safety.medicalCardView.readOn");
   });
 
@@ -35,36 +35,36 @@ describe("safety follow-ups (35, 36, 38, 41, 42, 39, 40, 48)", () => {
 
 describe("safety follow-ups, second part (96, 108, 114, 115, 117, 119, 120)", () => {
   it("one consent confirmation at a time", () => {
-    const s = read("../../../../app/safety/consents/[athleteId].tsx");
+    const s = read("../../../app/safety/consents/[athleteId].tsx");
     expect(s).toContain("if (asking.current) return;");
     expect(s).toContain("onDismiss");
   });
 
   it("the session roster's child photo stays in memory, never the disk cache", () => {
-    expect(read("../../../../app/safety/session/[eventId].tsx")).toContain(
+    expect(read("../../../app/safety/session/[eventId].tsx")).toContain(
       'photoCachePolicy="memory"',
     );
   });
 
   it("a help request's payer is never drawn as academy staff", () => {
     expect(read("../case-message.tsx")).toContain('kind={fromFamily ? "household" : "staff"}');
-    expect(read("../../../../app/cases/[id].tsx")).toContain("fromFamily: true");
+    expect(read("../../../app/cases/[id].tsx")).toContain("fromFamily: true");
   });
 
   it("a retried incident carries the same idempotency key while the report is unchanged", () => {
-    const s = read("../../../../app/safety/report-incident.tsx");
+    const s = read("../../../app/safety/report-incident.tsx");
     expect(s).toContain("sendKey.current = attemptKey(sendKey.current, sig)");
     expect(s).toContain("idempotencyKey: sendKey.current.key");
   });
 
   it("the released tick takes the success soft foreground ink (contrast, B9)", () => {
-    expect(read("../../../../app/safety/verify/[eventId].tsx")).toContain(
+    expect(read("../../../app/safety/verify/[eventId].tsx")).toContain(
       'useThemeColor("success-soft-foreground")',
     );
   });
 
   it("only a refusal of the code reads 'That code is not right' at the desk", () => {
-    const s = read("../../../../app/staff/(desk)/pickup.tsx");
+    const s = read("../../../app/staff/(desk)/pickup.tsx");
     expect(s).toContain('isApiError(e, "not_found") || isApiError(e, "invalid_argument")');
     expect(s).not.toContain("setCodeError");
   });
@@ -72,7 +72,7 @@ describe("safety follow-ups, second part (96, 108, 114, 115, 117, 119, 120)", ()
 
 describe("pickup code follow-up (110)", () => {
   it("a spent code's tick is muted, so it reads done and not verified", () => {
-    const s = read("../../../../app/safety/code.tsx");
+    const s = read("../../../app/safety/code.tsx");
     expect(s).toContain('useThemeColor("muted")');
     expect(s).toContain("<UsedTick");
   });

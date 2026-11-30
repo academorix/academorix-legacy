@@ -18,7 +18,7 @@ import { AiMark } from "@/src/components/ui/ai-mark";
 import { leanSkew } from "@/src/components/ui/lean";
 import { Rise } from "@/src/components/ui/rise";
 import { useScript } from "@/src/components/i18n/i18n";
-import { arabicTextStyle } from "@/src/functions/typography";
+import { arabicTextStyle } from "@/src/functions/typography.function";
 
 /** The slanted field on the end side: each bar `end` from the end edge, `w` wide, Volt at a strength. */
 const BARS = [

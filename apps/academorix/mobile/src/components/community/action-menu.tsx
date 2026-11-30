@@ -2,9 +2,9 @@ import { Button, Dialog } from "heroui-native";
 import { useCallback, useState, type ReactElement } from "react";
 import { ActionSheetIOS, Platform, View } from "react-native";
 
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 
 export interface MenuOption {
   key: string;

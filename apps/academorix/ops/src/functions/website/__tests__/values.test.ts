@@ -10,7 +10,7 @@ import {
   reasonOk,
   toDubaiInput,
   wireLanguage,
-} from "../values.ts";
+} from "../values.function.ts";
 
 test("a datetime-local value is Dubai time (UTC+4) both ways", () => {
   assert.equal(toDubaiInput("2026-12-07T19:59:00.000Z"), "2026-12-07T23:59");

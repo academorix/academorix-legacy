@@ -16,11 +16,11 @@ import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import type { BrandIllustrationName } from "@academorix/brand/illustrations";
 import { BrandIllustration } from "@/src/components/site/spot-illustration";
-import { LOCALE_META, localePath, type Locale } from "@/src/functions/i18n/locale";
+import { LOCALE_META, localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import type { CertificateCheckSection } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
-import type { CertificateAnswer } from "@/src/functions/recognition/client";
-import { formatDay, formatMoment } from "@/src/functions/recognition/format";
+import { fill } from "@/src/constants/marketing/copy.constant";
+import type { CertificateAnswer } from "@/src/functions/recognition/client.function";
+import { formatDay, formatMoment } from "@/src/functions/recognition/format.function";
 
 import { PlainShell } from "../../shell/plain-shell";
 import { Eyebrow, More, Status, Title } from "../../kit/base";

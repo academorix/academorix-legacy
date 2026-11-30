@@ -1,6 +1,6 @@
 import { siteAppSectionOn, type SiteAppSection } from "@academorix/domain";
 
-import { fill } from "@/src/functions/words";
+import { fill } from "@/src/functions/words.function";
 
 import { AppIcon, AppQr, AppSheet, appOf, appWords, getAppTitle, StoreBadges } from "../app/parts";
 import { FallbackLine, W } from "../authored/words";

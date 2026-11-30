@@ -12,6 +12,6 @@
     "check": "node scripts/generate-blocks.mjs --check",
     "test": "node --test __tests__/",
     "cli": "npx --yes @shopify/cli@latest",
-    "theme:check": "npx --yes @shopify/cli@latest theme check --path extensions/academorix-widgets"
+    "theme:check": "npx --yes @shopify/cli@latest theme check --path assets/extensions/academorix-widgets"
   }
 }

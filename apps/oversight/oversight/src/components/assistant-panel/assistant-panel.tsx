@@ -50,13 +50,13 @@ import {
   type AssistantProblem,
   type AssistantTurn,
 } from "@/components/assistant/assistant";
-import { useDrawers } from "@/functions/drawer";
-import { useFmt } from "@/functions/format";
+import { useDrawers } from "@/functions/drawer.function";
+import { useFmt } from "@/functions/format.function";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { useI18n, type AppKey } from "@/components/i18n/i18n";
-import { phaseOf, canStop, limitLeft, writtenBlocks } from "@/functions/assistant-run";
-import { useAlertText, useNames } from "@/functions/names";
-import { isBuilt, locate } from "@/functions/nav";
+import { phaseOf, canStop, limitLeft, writtenBlocks } from "@/functions/assistant-run.function";
+import { useAlertText, useNames } from "@/functions/names.function";
+import { isBuilt, locate } from "@/functions/nav.function";
 import { useTick } from "@/hooks/use-tick";
 
 /*

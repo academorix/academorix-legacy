@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { updateOfferedOn } from "@/functions/pwa";
-import { pendingUpdate, subscribeUpdate } from "@/functions/update-ready";
+import { updateOfferedOn } from "@/functions/pwa.function";
+import { pendingUpdate, subscribeUpdate } from "@/functions/update-ready.function";
 
 /*
  * Says once that a new build is ready (`lib/update-ready.ts`, announced by `lib/pwa.ts` when a new worker waits

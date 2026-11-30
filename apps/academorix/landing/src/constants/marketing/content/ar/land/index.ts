@@ -1,33 +1,33 @@
 /** The 2026-11 redesign's dictionary parts, by area. */
-import type { DictionaryPart } from "../../translate";
+import type { DictionaryPart } from "../../translate.constant";
 
-import * as shell from "./shell";
-import * as home from "./home";
-import * as pricing from "./pricing";
-import * as founding from "./founding";
-import * as platform from "./platform";
-import * as toursRun from "./tours-run";
-import * as toursGrow from "./tours-grow";
-import * as coachStudio from "./coach-studio";
-import * as roles from "./roles";
-import * as orgs from "./orgs";
-import * as sports from "./sports";
-import * as safety from "./safety";
-import * as trust from "./trust";
-import * as ai from "./ai";
-import * as whiteLabel from "./white-label";
-import * as company from "./company";
-import * as demo from "./demo";
-import * as apps from "./apps";
-import * as library from "./library";
-import * as flows from "./flows";
-import * as modules from "./modules";
-import * as kanban from "./kanban";
-import * as oversight from "./oversight";
-import * as integrations from "./integrations";
-import * as helpChat from "./help-chat";
-import * as addons from "./addons";
-import * as publicPages from "./public-pages";
+import * as shell from "./shell.constant";
+import * as home from "./home.constant";
+import * as pricing from "./pricing.constant";
+import * as founding from "./founding.constant";
+import * as platform from "./platform.constant";
+import * as toursRun from "./tours-run.constant";
+import * as toursGrow from "./tours-grow.constant";
+import * as coachStudio from "./coach-studio.constant";
+import * as roles from "./roles.constant";
+import * as orgs from "./orgs.constant";
+import * as sports from "./sports.constant";
+import * as safety from "./safety.constant";
+import * as trust from "./trust.constant";
+import * as ai from "./ai.constant";
+import * as whiteLabel from "./white-label.constant";
+import * as company from "./company.constant";
+import * as demo from "./demo.constant";
+import * as apps from "./apps.constant";
+import * as library from "./library.constant";
+import * as flows from "./flows.constant";
+import * as modules from "./modules.constant";
+import * as kanban from "./kanban.constant";
+import * as oversight from "./oversight.constant";
+import * as integrations from "./integrations.constant";
+import * as helpChat from "./help-chat.constant";
+import * as addons from "./addons.constant";
+import * as publicPages from "./public-pages.constant";
 
 export const LAND_PARTS: DictionaryPart[] = [
   shell,

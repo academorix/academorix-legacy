@@ -9,7 +9,12 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { inline, plainText, policyBlocks, safeHref } from "../../src/functions/policy-text.ts";
+import {
+  inline,
+  plainText,
+  policyBlocks,
+  safeHref,
+} from "../../src/functions/policy-text.function.ts";
 import { W as WORDS } from "../fixtures/words.mjs";
 
 const W = WORDS.en;

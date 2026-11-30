@@ -11,7 +11,7 @@ import {
   movedWorkspaceUrl,
   workspaceAddress,
   workspaceAddressForms,
-} from "@/functions/workspace-host";
+} from "@/functions/workspace-host.function";
 
 import { ConfirmDialog } from "../crud";
 

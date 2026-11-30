@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Writes `src/functions/marketing/press-files.ts`: the press kit's ZIPs in `public/press` with their size in
+ * Writes `src/functions/marketing/press-files.function.ts`: the press kit's ZIPs in `public/press` with their size in
  * bytes, how many files each holds and the kit's date (the newest entry's date inside the ZIPs),
  * read from the files themselves. The press page (`/press`) shows the sizes and the date from that
  * module, so they are never typed and never drift from the files (ACA-2340).
@@ -16,7 +16,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-export const OUT = resolve(WEB, "src", "functions", "marketing", "press-files.ts");
+export const OUT = resolve(WEB, "src", "functions", "marketing", "press-files.function.ts");
 
 /** The kit's ZIPs: key → file name under public/press. */
 export const KIT = {

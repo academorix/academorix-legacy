@@ -43,12 +43,12 @@ import {
   type ActivityTab,
   type ResultId,
   type What,
-} from "@/functions/website/activity";
-import { activityStrings } from "@/constants/website/activity-strings";
-import { useWebsiteT } from "@/functions/website/i18n";
-import { useOperatorNames } from "@/functions/website/operator-names";
-import { cursorOffset, rangeOf } from "@/functions/website/pages";
-import { dubaiDateTime } from "@/functions/website/values";
+} from "@/functions/website/activity.function";
+import { activityStrings } from "@/constants/website/activity-strings.constant";
+import { useWebsiteT } from "@/functions/website/i18n.function";
+import { useOperatorNames } from "@/functions/website/operator-names.function";
+import { cursorOffset, rangeOf } from "@/functions/website/pages.function";
+import { dubaiDateTime } from "@/functions/website/values.function";
 import { Facts, PageHeader, RefreshAction, SearchBox, StatusNote, Loading } from "@/components/ui";
 
 import { Address, ContentError, NoAccess, useContentWords } from "./content-parts";

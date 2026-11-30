@@ -1,8 +1,8 @@
 import { OPS_IDLE_LOCK_MINUTES, useIdleLock } from "@academorix/web-ui/lock";
 import { useEffect } from "react";
 
-import { sessionLock } from "@/functions/backend";
-import { msUntilExpiry, timerDelay } from "@/functions/idle";
+import { sessionLock } from "@/functions/backend.function";
+import { msUntilExpiry, timerDelay } from "@/functions/idle.function";
 
 /*
  * The Ops idle lock (the page's half). After 10 minutes without a key press, pointer press, wheel or

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { detectPlatform, storeLinkTarget } from "../../src/functions/marketing/store-link.ts";
+import {
+  detectPlatform,
+  storeLinkTarget,
+} from "../../src/functions/marketing/store-link.function.ts";
 
 const STORES = {
   appStore: "https://apps.apple.com/app/id6818081943",

@@ -7,7 +7,7 @@ import { Text, View } from "react-native";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { Icon } from "@/src/components/ui/icon";
 import { useT } from "@/src/components/i18n/i18n";
-import type { ShareGate } from "@/src/functions/share";
+import type { ShareGate } from "@/src/functions/share.function";
 
 import { useShareSheet } from "./use-share-sheet";
 

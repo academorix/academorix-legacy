@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { otherTheme, parseTheme, parseThemeChoice, resolveTheme, THEME_CHOICES } from "../theme.ts";
+import {
+  otherTheme,
+  parseTheme,
+  parseThemeChoice,
+  resolveTheme,
+  THEME_CHOICES,
+} from "../theme.function.ts";
 
 test("dark is the default; only 'light' switches it", () => {
   assert.equal(parseTheme(null), "dark");

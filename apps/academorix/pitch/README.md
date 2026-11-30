@@ -23,7 +23,7 @@ The sync script fails if any internal slide survives the cut — commit only aft
 
 ## Deck sources live here
 
-The customer deck's slide text and product screenshots are in [`deck/`](deck/README.md); the engine
+The customer deck's slide text and product screenshots are in [`deck/`](src/content/deck/README.md); the engine
 and the brand stay in the brand kit. The investor deck (text, founder portraits, site) is private and
 kept outside this repository (owner decision, 2026-11-10); the same command builds it too where its
 folder exists (`$ACADEMORIX_INVESTOR_DIR`):

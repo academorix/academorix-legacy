@@ -15,9 +15,13 @@ import { Pictogram, type PictoName } from "@/src/components/brand/pictogram";
 import { SportSurface } from "@/src/components/brand/sport-surface";
 import { Icon } from "@/src/components/ui/icon";
 import { SpeedMeter } from "@/src/components/viz/speed-meter";
-import { PLAYER_TIER_KEY, SPECIAL_CARD_KEY, sportNameOf } from "@/src/functions/domain-labels";
+import {
+  PLAYER_TIER_KEY,
+  SPECIAL_CARD_KEY,
+  sportNameOf,
+} from "@/src/functions/domain-labels.function";
 import { useT } from "@/src/components/i18n/i18n";
-import { pictogramOf } from "@/src/functions/sport-theme";
+import { pictogramOf } from "@/src/functions/sport-theme.function";
 
 import { useCardDress } from "./card-colours";
 import { CardPortrait } from "./card-portrait";

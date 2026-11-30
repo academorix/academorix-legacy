@@ -8,7 +8,7 @@ import {
   isDanger,
   visibleCards,
   type AssistCard,
-} from "../assistant.ts";
+} from "../assistant.function.ts";
 
 const card = (over: Partial<AssistCard>): AssistCard => ({
   kind: "trial",

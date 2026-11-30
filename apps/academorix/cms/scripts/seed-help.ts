@@ -128,7 +128,7 @@ NAV.forEach((entry, sectionIndex) => {
 
 /*
  * Mobile persona tabs: one topic per tab story (spec 053, `story.mobile.<persona>.<tab>.s<n>.*`,
- * apps/academorix/mobile/walkthroughs/stories.ts), shown on `/<persona>/<tab>`; the first tab also answers
+ * apps/academorix/mobile/src/components/walkthroughs/stories.ts), shown on `/<persona>/<tab>`; the first tab also answers
  * `/<persona>`, so every persona screen without a closer topic gets its home help.
  */
 const PERSONA_TABS = {
@@ -182,7 +182,7 @@ Object.entries(PERSONA_TABS).forEach(([persona, tabs], p) => {
 });
 
 /*
- * Mobile staff mode (spec 054 D3, apps/academorix/mobile/app/staff): Today · Athletes · Incidents · Inbox ·
+ * Mobile staff mode (spec 054 D3, apps/academorix/mobile/src/app/staff): Today · Athletes · Incidents · Inbox ·
  * Me. No walkthrough story ships for it, so the copy lives here; editors own it after import.
  */
 type Copy = Record<Locale, { title: string; summary: string }>;

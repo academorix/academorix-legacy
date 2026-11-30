@@ -1,4 +1,4 @@
-/** Indexing rules of the marketing site (SEO audit L2–L4): src/functions/marketing/indexing.ts. */
+/** Indexing rules of the marketing site (SEO audit L2–L4): src/functions/marketing/indexing.function.ts. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -6,8 +6,8 @@ import { test } from "node:test";
 import "../../../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 const { docIndexing, indexableLocales, lastModifiedOf } =
-  await import("../../src/functions/marketing/indexing.ts");
-const { defineShareMeta } = await import("../../src/functions/marketing/share-meta.ts");
+  await import("../../src/functions/marketing/indexing.function.ts");
+const { defineShareMeta } = await import("../../src/functions/marketing/share-meta.function.ts");
 
 const LOCALES = ["en", "ar", "ru"];
 const page = (extra = {}) => ({ _type: "page", seo: {}, ...extra });
@@ -102,12 +102,12 @@ test("L4: lastmod is the document's own date, and absent when it has none", () =
 });
 
 test("the sitemap and the metadata use the rules; the sitemap never stamps 'now'", () => {
-  const sitemap = readFileSync(new URL("../../app/sitemap.ts", import.meta.url), "utf8");
+  const sitemap = readFileSync(new URL("../../src/app/sitemap.ts", import.meta.url), "utf8");
   assert.equal(/new Date\(\)|Date\.now\(\)/.test(sitemap), false);
   assert.match(sitemap, /indexableLocales\(e\.docs, LOCALES\)/);
   assert.match(sitemap, /lastModifiedOf\(/);
   const seo = readFileSync(
-    new URL("../../src/functions/marketing/seo.ts", import.meta.url),
+    new URL("../../src/functions/marketing/seo.function.ts", import.meta.url),
     "utf8",
   );
   assert.match(seo, /docIndexing\(opts\.doc, locale\)/);

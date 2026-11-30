@@ -2,7 +2,7 @@
 
 import { Actions, Cta } from "@/src/components/land/kit/cta";
 import { FlowHero } from "@/src/components/land/sections/flows/flow-hero";
-import { localePath } from "@/src/functions/i18n/locale";
+import { localePath } from "@/src/functions/i18n/locale.function";
 
 import { useSiteCopy } from "./site-copy";
 

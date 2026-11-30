@@ -1,6 +1,6 @@
 import { isApiError, isNotAvailable } from "@academorix/api";
 import { useFamilyEnrollment } from "@academorix/api/react";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { router } from "expo-router";
 import { AlertTriangle, ChevronRight, ClipboardList, CloudOff } from "lucide-react-native";
 import { Text, View } from "react-native";
@@ -9,7 +9,7 @@ import { Icon } from "@/src/components/ui/icon";
 import { PressableScale } from "@/src/components/ui/press";
 import { Eyebrow } from "@/src/components/ui/typography";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useModuleOn } from "@/src/functions/modules";
+import { useModuleOn } from "@/src/functions/modules.function";
 
 /**
  * Family home entry to "Places & waitlists": loud when an offer waits for an answer (with the

@@ -1,4 +1,4 @@
-import { useDesktopT } from "@/functions/desktop-i18n";
+import { useDesktopT } from "@/functions/desktop-i18n.function";
 
 /**
  * In the desktop app, where "Add a passkey" would be: a passkey is made by a web page, and the

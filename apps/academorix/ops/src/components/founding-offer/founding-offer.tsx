@@ -31,7 +31,7 @@ import {
   placesLine,
   type OfferNoticeKey,
   type PlacesInput,
-} from "@/functions/founding-offer";
+} from "@/functions/founding-offer.function";
 import { ToneChip } from "@/components/tone-chip/tone-chip";
 import { useI18n } from "@/components/i18n/i18n";
 import { useReasonRule } from "@/components/reason-rule/reason-rule";

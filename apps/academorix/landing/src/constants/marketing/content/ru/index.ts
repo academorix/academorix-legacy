@@ -1,6 +1,6 @@
 /**
  * Russian drafts of every English document — part of the build-time fallback snapshot, built
- * the same way as the Arabic ones (`../ar/index.ts`, `../translate.ts`): each part maps the
+ * the same way as the Arabic ones (`../ar/index.ts`, `../translate.constant.ts`): each part maps the
  * exact English text to its Russian, so `/ru` renders the English snapshot translated whenever
  * the dataset has no Russian document for a page.
  *
@@ -9,20 +9,20 @@
  * Pro, Business, Enterprise), numbers, prices, currency codes, URLs and slugs stay as they are.
  * A legal document whose translation is not final carries the "Translation pending" notice, as on `/ar`.
  */
-import * as ai from "./ai";
+import * as ai from "./ai.constant";
 import { LAND_PARTS } from "./land";
-import * as landing from "./landing";
-import * as legal from "./legal";
-import * as navigation from "./navigation";
-import * as pages from "./pages";
-import * as pricing from "./pricing";
-import * as product from "./product";
-import * as resources from "./resources";
-import * as safety from "./safety";
-import * as site from "./site";
-import * as solutions from "./solutions";
-import * as sports from "./sports";
-import { conflicts, mergeParts, type Dictionary } from "../translate";
+import * as landing from "./landing.constant";
+import * as legal from "./legal.constant";
+import * as navigation from "./navigation.constant";
+import * as pages from "./pages.constant";
+import * as pricing from "./pricing.constant";
+import * as product from "./product.constant";
+import * as resources from "./resources.constant";
+import * as safety from "./safety.constant";
+import * as site from "./site.constant";
+import * as solutions from "./solutions.constant";
+import * as sports from "./sports.constant";
+import { conflicts, mergeParts, type Dictionary } from "../translate.constant";
 
 const PARTS = [
   site,

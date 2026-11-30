@@ -6,7 +6,7 @@
 import { CircleInfo } from "@gravity-ui/icons";
 
 import type { FoundingApplySection, FoundingHeroSection } from "@/src/constants/marketing/content";
-import { hostingFlagLabel } from "@/src/functions/marketing/hosting-flag";
+import { hostingFlagLabel } from "@/src/functions/marketing/hosting-flag.function";
 
 import { Eyebrow, More, Section, Title } from "../../kit/base";
 import type { SectionProps } from "../types";

@@ -12,8 +12,8 @@ import {
   promotionChecks,
   promotionDiff,
   relativeAge,
-} from "../approvals.ts";
-import { humanId } from "../names.ts";
+} from "../approvals.function.ts";
+import { humanId } from "../names.function.ts";
 
 const promo = (over: Partial<WebsitePromotion> = {}): WebsitePromotion => ({
   id: "p1",

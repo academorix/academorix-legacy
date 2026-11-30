@@ -2,14 +2,14 @@ import { Bulb, CircleCheck, CircleInfo, Play, TriangleExclamation } from "@gravi
 import type { ReactNode } from "react";
 
 import { Pictogram } from "@/src/components/pictogram/pictogram";
-import { COPY, type HelpRole } from "@/src/constants/copy";
-import type { Lang } from "@/src/functions/i18n";
-import { SHOTS, shotExists, type ShotId, type ShotSpec } from "@/src/functions/shots";
+import { COPY, type HelpRole } from "@/src/constants/copy.constant";
+import type { Lang } from "@/src/functions/i18n.function";
+import { SHOTS, shotExists, type ShotId, type ShotSpec } from "@/src/functions/shots.function";
 
 /**
- * The article parts (docs/standards/ui.md; SURFACE-LADDER.md): every part sits on the white
+ * The article parts (the UI standard and its surface ladder): every part sits on the white
  * surface with one fine edge and no shadow, tinted where it carries a state; no words in pixels (a
- * caption, a label or an alt text always comes from the catalogue in src/constants/copy.ts or src/functions/shots.ts).
+ * caption, a label or an alt text always comes from the catalogue in src/constants/copy.constant.ts or src/functions/shots.function.ts).
  * Logical properties only, so Arabic mirrors.
  */
 
@@ -122,7 +122,7 @@ export function Step({ title, children }: { title: ReactNode; children?: ReactNo
 /**
  * A real screenshot of the console or the app, taken by script from the demo world
  * (scripts/screenshots.mjs), per language and per colour mode. Caption and alt text come from the
- * catalogue (src/functions/shots.ts). The frame is the app's own window: a white surface, one edge, one soft
+ * catalogue (src/functions/shots.function.ts). The frame is the app's own window: a white surface, one edge, one soft
  * shadow, no bezel.
  */
 export function Screenshot({ lang, id }: { lang: Lang; id: ShotId }) {

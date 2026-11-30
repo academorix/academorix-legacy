@@ -10,9 +10,9 @@ import {
   wrapSelection,
   type Edit,
   type PolicyInline,
-} from "@/functions/policy-markup";
-import { dirOfLocale } from "@/functions/words-languages";
-import type { WordLocale } from "@/functions/words-text";
+} from "@/functions/policy-markup.function";
+import { dirOfLocale } from "@/functions/words-languages.function";
+import type { WordLocale } from "@/functions/words-text.function";
 
 /*
  * A policy section's text with its small toolbar (heading, bold, link, list) and a preview of how

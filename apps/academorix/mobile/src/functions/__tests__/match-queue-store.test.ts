@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { matchQueueKey, wipeMatchQueues } from "../match-queue-store";
+import { matchQueueKey, wipeMatchQueues } from "../match-queue-store.function";
 
 /* Sign-out leaves no Match Day queue (athlete ids, injury flags) for the next person. */
 

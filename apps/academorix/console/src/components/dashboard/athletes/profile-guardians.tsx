@@ -8,7 +8,7 @@ import { PersonAvatar } from "@academorix/ui/web";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 
-import { useIsTeamScoped } from "@/functions/access";
+import { useIsTeamScoped } from "@/functions/access.function";
 import { useT } from "@/components/i18n/i18n";
 
 import { StackedDrawer, useStackedOverlay } from "../drawer";

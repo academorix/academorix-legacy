@@ -15,14 +15,14 @@ import { Rise } from "@/src/components/ui/rise";
 import { Card } from "@/src/components/ui/section";
 import { StripeRow } from "@/src/components/ui/stripe-row";
 import { DataNum } from "@/src/components/ui/typography";
-import { useIsOnline } from "@/src/functions/connectivity";
-import { programmeOf } from "@/src/functions/programme";
-import { dayLabel, time } from "@/src/functions/format";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import { programmeOf } from "@/src/functions/programme.function";
+import { dayLabel, time } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 import { BAND_TONE } from "./labels";
-import { useRouteOn } from "@/src/functions/modules";
+import { useRouteOn } from "@/src/functions/modules.function";
 
 /** Performance tests & awards: not offered (nor fetched) where its module is off in this environment. */
 export function DevelopmentCard(props: {

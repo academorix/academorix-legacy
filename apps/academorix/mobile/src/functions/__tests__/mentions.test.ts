@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { activeMention, applyMention, collectMentions } from "../mentions";
+import { activeMention, applyMention, collectMentions } from "../mentions.function";
 import type { ThreadMemberView } from "@academorix/api";
 
 const member = (name: string): ThreadMemberView => ({

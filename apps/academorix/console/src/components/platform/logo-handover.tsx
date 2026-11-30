@@ -9,7 +9,11 @@ import { BrandLogo } from "@/components/appearance/brand-logo";
 import { Wordmark } from "@academorix/web-ui";
 import { WorkspaceLogo } from "@/components/dashboard/workspace/workspace-picker";
 import { useI18n } from "@/components/i18n/i18n";
-import { browserStorage, markHandoverSeen, shouldPlayHandover } from "@/functions/logo-handover";
+import {
+  browserStorage,
+  markHandoverSeen,
+  shouldPlayHandover,
+} from "@/functions/logo-handover.function";
 import { useTheme } from "@/components/theme/theme";
 
 /*

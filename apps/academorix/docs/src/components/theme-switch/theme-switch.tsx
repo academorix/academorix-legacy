@@ -4,8 +4,8 @@ import { Display, Moon, Sun } from "@gravity-ui/icons";
 import { useTheme } from "next-themes";
 import { type KeyboardEvent, useRef, useSyncExternalStore } from "react";
 
-import { COPY } from "@/src/constants/copy";
-import { LANG_META, type Lang } from "@/src/functions/i18n";
+import { COPY } from "@/src/constants/copy.constant";
+import { LANG_META, type Lang } from "@/src/functions/i18n.function";
 
 import {
   SEGMENT_GROUP,

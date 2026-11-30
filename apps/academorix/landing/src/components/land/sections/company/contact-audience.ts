@@ -15,7 +15,7 @@ import { useSyncExternalStore } from "react";
 import {
   CONTACT_AUDIENCE_IDS,
   type ContactAudienceId,
-} from "@/src/constants/marketing/content/schema/land/company";
+} from "@/src/constants/marketing/content/schema/land/company.constant";
 
 const CHANGE = "academorix:contact-audience";
 

@@ -12,8 +12,8 @@ import {
   standingOf,
   stateOf,
   type LedgerEntry,
-} from "../answer-ledger.ts";
-import type { OutboxItem } from "../outbox.ts";
+} from "../answer-ledger.function.ts";
+import type { OutboxItem } from "../outbox.function.ts";
 
 const entry = (key: string, o: Partial<LedgerEntry> = {}): LedgerEntry => ({
   key,

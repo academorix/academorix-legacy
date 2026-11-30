@@ -74,7 +74,7 @@ export const CURRENCY = "AED";
 /**
  * The words of the screen itself: the English console the board shows on every page, like the
  * captured screens (the words around it, labels and the detail, follow the page:
- * src/functions/marketing/hero-board-words.ts).
+ * src/functions/marketing/hero-board-words.function.ts).
  */
 export const SCREEN = {
   crumbHome: "Home",

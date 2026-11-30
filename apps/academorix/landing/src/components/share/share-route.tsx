@@ -27,13 +27,13 @@ import {
   isLocale,
   localePath,
   type Locale,
-} from "@/src/functions/i18n/locale";
+} from "@/src/functions/i18n/locale.function";
 import { getSiteSettings } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
-import { defineShareMeta } from "@/src/functions/marketing/share-meta";
-import { SHARE_LABELS } from "@/src/functions/share/labels";
-import { sharePreviewText } from "@/src/functions/share/preview";
-import { resolveShare } from "@/src/functions/share/resolve";
+import { fill } from "@/src/constants/marketing/copy.constant";
+import { defineShareMeta } from "@/src/functions/marketing/share-meta.function";
+import { SHARE_LABELS } from "@/src/functions/share/labels.function";
+import { sharePreviewText } from "@/src/functions/share/preview.function";
+import { resolveShare } from "@/src/functions/share/resolve.function";
 
 // The route sits under `[locale]`; the argument of `shareRoute` is only the fallback.
 type Params = { params: Promise<{ locale?: string; token: string }> };

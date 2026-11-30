@@ -13,12 +13,12 @@ import { GateChip, Ltr, useCaseWords } from "@/components/case-kit/case-kit";
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { AsOfLine, DataBar, Fact, Facts, PersonAvatar } from "@/components/kit/kit";
 import { useFail } from "@/components/settings/parts";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { DeliveryList } from "@/components/scheduled-runs/scheduled-runs";
 import { useI18n } from "@/components/i18n/i18n";
-import { isBuilt } from "@/functions/nav";
+import { isBuilt } from "@/functions/nav.function";
 import { notify } from "@/components/notify/notify";
-import { useTextRef } from "@/functions/text-ref";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * A requirement's drawer (design canvas, board CcEntityDrawersP1, "A compliance item, opened from

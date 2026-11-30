@@ -10,7 +10,7 @@ import {
   retryableFailure,
   secondsLeft,
   settle,
-} from "../signed-link.ts";
+} from "../signed-link.function.ts";
 
 const NOW = Date.parse("2026-11-14T12:00:00Z");
 

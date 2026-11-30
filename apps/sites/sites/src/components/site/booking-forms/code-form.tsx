@@ -5,15 +5,15 @@ import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useState } from "react";
 
-import type { FormsStrings } from "@/src/functions/words";
+import type { FormsStrings } from "@/src/functions/words.function";
 
 import { CodeField } from "../code-field";
 import { Ic } from "../icons";
 import { codeStep, type CodeState } from "./actions";
 import { CallBlock, StepHead } from "./form-bits";
-import { CLOCK } from "@/src/functions/v2-view";
-import { siteDate } from "@/src/functions/intl";
-import { isolate } from "@/src/functions/locales";
+import { CLOCK } from "@/src/functions/v2-view.function";
+import { siteDate } from "@/src/functions/intl.function";
+import { isolate } from "@/src/functions/locales.function";
 import { SiteNavLink } from "../nav-link";
 import { SiteButton } from "../site-button";
 

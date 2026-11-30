@@ -21,7 +21,7 @@ import {
   settingsHref,
   useSettingsFlags,
 } from "@/components/dashboard/settings/registry";
-import { useCanOpen } from "@/functions/access";
+import { useCanOpen } from "@/functions/access.function";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { useLabel, useT } from "@/components/i18n/i18n";
 import { useTheme } from "@/components/theme/theme";

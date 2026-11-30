@@ -23,10 +23,10 @@ import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { AcademyPicker } from "@/components/academy-picker/academy-picker";
 import { Picker } from "@/components/picker/picker";
 import { useRequestWords } from "@/components/request-kit/request-kit";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
+import { isPersonRefusal } from "@/functions/person.function";
 import { TextBlock } from "@/components/text-block/text-block";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 

@@ -18,7 +18,7 @@ vi.mock("react-native-reanimated", () => ({
   useReducedMotion: () => false,
 }));
 
-import * as Haptics from "../haptics";
+import * as Haptics from "../haptics.function";
 import { resolveReducedMotion } from "../../components/motion/motion";
 
 /* spec 057 V.24: one haptics wrapper and one reduce-motion hook, both following the member. */
@@ -67,14 +67,12 @@ describe("single wrappers", () => {
       if (statSync(path).isDirectory()) return sources(path);
       return /\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
     });
-  const files = ["app", "src", "walkthroughs", "store"]
-    .flatMap((d) => sources(join(root, d)))
-    .map((f) => relative(root, f));
+  const files = ["src"].flatMap((d) => sources(join(root, d))).map((f) => relative(root, f));
   const read = (f: string) => readFileSync(join(root, f), "utf8");
 
-  it("only src/functions/haptics.ts imports expo-haptics", () => {
+  it("only src/functions/haptics.function.ts imports expo-haptics", () => {
     const offenders = files
-      .filter((f) => f !== "src/functions/haptics.ts")
+      .filter((f) => f !== "src/functions/haptics.function.ts")
       .filter((f) => /["']expo-haptics["']/.test(read(f)));
     expect(offenders).toEqual([]);
   });

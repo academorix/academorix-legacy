@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import type { ConfigProblem } from "../config.ts";
-import { failureRows, mustStop } from "../config-failure.ts";
+import type { ConfigProblem } from "../config.function.ts";
+import { failureRows, mustStop } from "../config-failure.function.ts";
 
 const bad: ConfigProblem = { variable: "VITE_OVERSIGHT_API_URL", reason: "not_https" };
 const typo: ConfigProblem = { variable: "VITE_OVERSIGHT_MODE", reason: "unknown_mode" };

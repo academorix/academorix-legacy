@@ -6,9 +6,9 @@ import { Panel, QueryState } from "@/components/kit/kit";
 import { PageHeader } from "@/components/kit-console/page-header";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink } from "@/components/pressable/pressable";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n, type OversightI18nValue } from "@/components/i18n/i18n";
-import { usePublicContext } from "@/functions/public";
+import { usePublicContext } from "@/functions/public.function";
 
 /*
  * The import API for other academy software (design canvas, board PortalApi): public

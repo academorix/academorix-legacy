@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { personaStoreKey, resolvePersona } from "../persona";
+import { personaStoreKey, resolvePersona } from "../persona.function";
 
 describe("resolvePersona (spec 054 OD-2)", () => {
   it("opens the remembered persona while the member still holds it", () => {

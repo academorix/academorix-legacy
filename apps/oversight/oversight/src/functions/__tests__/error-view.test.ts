@@ -10,7 +10,7 @@ import {
   isStepUpLike,
   requestIdOfError,
   waitOfError,
-} from "../error-view.ts";
+} from "../error-view.function.ts";
 
 const err = (code: string, extra: object = {}) => ({ code, ...extra });
 

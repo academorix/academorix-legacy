@@ -14,7 +14,7 @@
  *   4. No `next/script`, `<script src>` or third-party analytics host in `app/` and `components/`
  *      outside the allow list below (each entry with its reason); every `<script>` and
  *      `dangerouslySetInnerHTML` is in the allow list too; inline scripts hold no URL.
- *   5. `@sentry/*` is imported only by `src/functions/error-reporting.ts`; `Sentry.` and `captureException`
+ *   5. `@sentry/*` is imported only by `src/functions/error-reporting.function.ts`; `Sentry.` and `captureException`
  *      are not used anywhere else; no component or route handler reports through `console.error`
  *      except the listed server log lines.
  *
@@ -34,7 +34,7 @@ const PKG = resolve(WEB, "../../packages/figentra/analytics/src");
 const analytics = await import("@academorix/analytics");
 const { ACADEMORIX_EVENTS, PII_KEY_PATTERN, scrubLabel, REDACTED } = analytics;
 const { maskPrivatePath, maskClickHref, isPrivatePath } =
-  await import("../../src/functions/recognition/private-path.ts");
+  await import("../../src/functions/recognition/private-path.function.ts");
 const {
   guardDestination,
   enforcePrivatePath,
@@ -42,9 +42,9 @@ const {
   gtagOptOut,
   adsOptOut,
   ttqOptOut,
-} = await import("../../src/functions/analytics-private-guard.ts");
+} = await import("../../src/functions/analytics-private-guard.function.ts");
 const { tallyPrivateCta, drainPrivateCta, privateCtaId, PRIVATE_CTA_KEY, PRIVATE_CTA_CAP } =
-  await import("../../src/functions/analytics-private-cta.ts");
+  await import("../../src/functions/analytics-private-cta.function.ts");
 
 /* ------------------------------------------------------------------------------------ sources */
 
@@ -64,7 +64,7 @@ function walk(dir, out = []) {
 
 /** `{ rel, text }` for every landing source file (app, components, lib, and the root `.ts` files). */
 const FILES = [
-  ...["app", "src"].flatMap((d) => walk(join(WEB, d))),
+  ...["src"].flatMap((d) => walk(join(WEB, d))),
   ...readdirSync(WEB)
     .filter((n) => /\.tsx?$/.test(n) && !n.endsWith(".d.ts"))
     .map((n) => join(WEB, n)),
@@ -307,7 +307,7 @@ describe("analytics only after consent", () => {
     const src = FILES.find((f) => f.rel === "src/components/analytics/analytics.tsx").text;
     assert.match(
       src,
-      /import \{[^}]*\bisPrivatePath\b[^}]*\} from "@\/src\/functions\/recognition\/private-path"/,
+      /import \{[^}]*\bisPrivatePath\b[^}]*\} from "@\/src\/functions\/recognition\/private-path\.function"/,
     );
     assert.match(src, /isPrivate:\s*onPrivatePath/);
     assert.match(src, /isPrivatePath\(window\.location\.pathname\)/);
@@ -336,7 +336,9 @@ describe("analytics only after consent", () => {
       /window\.location\.assign\(url\.href\)/,
       "a link into a private path is a full load",
     );
-    const guard = FILES.find((f) => f.rel === "src/functions/analytics-private-guard.ts").text;
+    const guard = FILES.find(
+      (f) => f.rel === "src/functions/analytics-private-guard.function.ts",
+    ).text;
     assert.match(guard, /ga-disable-/);
     assert.match(guard, /"consent", "revoke"/);
   });
@@ -630,7 +632,9 @@ describe("analytics only after consent", () => {
     assert.match(src, /gtagOptOut\(\[gaId\]\)/);
     assert.match(src, /adsOptOut\(\)/);
     assert.ok(!/gtagOptOut\(\[googleAdsId\]\)/.test(src), "no ga-disable flag for the AW id");
-    const guard = FILES.find((f) => f.rel === "src/functions/analytics-private-guard.ts").text;
+    const guard = FILES.find(
+      (f) => f.rel === "src/functions/analytics-private-guard.function.ts",
+    ).text;
     assert.ok(!/onLoadedOnPrivate/.test(guard), "the guard names no function that does not exist");
     assert.match(guard, /PostHog has no opt-out switch/);
     assert.match(guard, /the full page load is the ONLY control/);
@@ -773,7 +777,9 @@ describe("analytics only after consent", () => {
 
   it("Back or Forward onto a private page (not a click, not a router push) is enforced synchronously, before the destinations", () => {
     const src = FILES.find((f) => f.rel === "src/components/analytics/analytics.tsx").text;
-    const guard = FILES.find((f) => f.rel === "src/functions/analytics-private-guard.ts").text;
+    const guard = FILES.find(
+      (f) => f.rel === "src/functions/analytics-private-guard.function.ts",
+    ).text;
     // Installed while the tracker is built, before the consent store can start a destination.
     assert.match(src, /watchHistoryNavigation\(window,/);
     assert.ok(
@@ -864,7 +870,7 @@ describe("every private route is noindex, nofollow", () => {
 
   for (const page of PRIVATE_ROUTES) {
     it(`${page}: its metadata says index false, follow false`, () => {
-      const src = readFileSync(join(WEB, "app", "[locale]", ...page.split("/")), "utf8");
+      const src = readFileSync(join(WEB, "src", "app", "[locale]", ...page.split("/")), "utf8");
       assert.match(src, /export const generateMetadata = \w+\.generateMetadata;/, "no metadata");
       const imp = /from "@\/(src\/components\/[^"]+)"/.exec(src);
       assert.ok(imp, `${page} imports its route module from components/`);
@@ -875,7 +881,10 @@ describe("every private route is noindex, nofollow", () => {
   }
 
   it("the shared helper turns noIndex into index false, follow false", () => {
-    const src = readFileSync(join(WEB, "src", "functions", "marketing", "share-meta.ts"), "utf8");
+    const src = readFileSync(
+      join(WEB, "src", "functions", "marketing", "share-meta.function.ts"),
+      "utf8",
+    );
     assert.match(src, /i\.noIndex \? \{ index: false, follow: false \}/);
   });
 });
@@ -930,7 +939,7 @@ const THIRD_PARTY_HOSTS =
   /googletagmanager\.com|google-analytics\.com|doubleclick\.net|connect\.facebook\.net|facebook\.com\/tr|posthog\.com|sentry\.io|hotjar\.com|clarity\.ms|segment\.(?:com|io)|mixpanel\.com|plausible\.io|intercom(?:cdn)?\.(?:com|io)|crisp\.chat|hs-scripts\.com|tiktok\.com\/i18n|analytics\.tiktok\.com|snap\.licdn\.com|px\.ads\.linkedin\.com|sc-static\.net|tr\.snapchat\.com/i;
 
 describe("no third-party script in app and components", () => {
-  const scoped = inDirs("app", "src/components");
+  const scoped = inDirs("src/app", "src/components");
 
   it("scans the tree (not vacuous)", () => {
     assert.ok(scoped.length > 200, `scanned ${scoped.length} files`);
@@ -949,7 +958,7 @@ describe("no third-party script in app and components", () => {
         )
       ) {
         // The comment in providers.tsx only describes the theme provider's own script.
-        if (f.rel === "app/providers.tsx") continue;
+        if (f.rel === "src/app/providers.tsx") continue;
         hits.add(f.rel);
       }
     }
@@ -1018,15 +1027,15 @@ describe("no third-party script in app and components", () => {
 
 /* ------------------------------------------------------------------------------ 5. error reports */
 
-describe("errors are reported only through src/functions/error-reporting.ts", () => {
+describe("errors are reported only through src/functions/error-reporting.function.ts", () => {
   it("only the reporter imports @sentry/* or calls Sentry", () => {
-    const reporter = FILES.find((f) => f.rel === "src/functions/error-reporting.ts");
+    const reporter = FILES.find((f) => f.rel === "src/functions/error-reporting.function.ts");
     assert.ok(
       reporter && /from "@sentry\/react"/.test(reporter.text),
       "the scan sees the reporter",
     );
     assert.match(reporter.text, /captureException/);
-    const others = FILES.filter((f) => f.rel !== "src/functions/error-reporting.ts");
+    const others = FILES.filter((f) => f.rel !== "src/functions/error-reporting.function.ts");
     assert.ok(others.length > 200);
     for (const f of others) {
       assert.ok(!/@sentry\//.test(f.text), `${f.rel} imports Sentry directly`);
@@ -1040,24 +1049,25 @@ describe("errors are reported only through src/functions/error-reporting.ts", ()
 
   it("the three error boundaries report through reportError", () => {
     const callers = FILES.filter(
-      (f) => /\breportError\(/.test(f.text) && f.rel !== "src/functions/error-reporting.ts",
+      (f) =>
+        /\breportError\(/.test(f.text) && f.rel !== "src/functions/error-reporting.function.ts",
     ).map((f) => f.rel);
     for (const rel of [
-      "app/global-error.tsx",
-      "app/[locale]/resources/error.tsx",
+      "src/app/global-error.tsx",
+      "src/app/[locale]/resources/error.tsx",
       "src/components/land/states/route-error.tsx",
     ])
       assert.ok(callers.includes(rel), `${rel} reports through reportError`);
   });
 
   it("the reporter scrubs the user, the request and private paths", () => {
-    const src = FILES.find((f) => f.rel === "src/functions/error-reporting.ts").text;
+    const src = FILES.find((f) => f.rel === "src/functions/error-reporting.function.ts").text;
     // Sentry 11 replaced `sendDefaultPii` with `dataCollection`: the reporter must hand it the all-off
     // `NO_DATA_COLLECTION`, and that constant must switch every kind of collection off.
     assert.match(src, /dataCollection:\s*NO_DATA_COLLECTION/);
     assert.doesNotMatch(src, /sendDefaultPii:\s*true/);
     const off = src.match(/export const NO_DATA_COLLECTION\s*=\s*\{([\s\S]*?)\};/);
-    assert.ok(off, "NO_DATA_COLLECTION is defined in src/functions/error-reporting.ts");
+    assert.ok(off, "NO_DATA_COLLECTION is defined in src/functions/error-reporting.function.ts");
     for (const key of ["userInfo", "cookies", "httpHeaders", "urlQueryParams"])
       assert.match(off[1], new RegExp(`${key}:\\s*false`), `${key} collection is off`);
     assert.match(off[1], /httpBodies:\s*\[\s*\]/, "no HTTP body is collected");
@@ -1069,9 +1079,9 @@ describe("errors are reported only through src/functions/error-reporting.ts", ()
   it("console.error is not used as reporting in components or pages", () => {
     // Server log lines (Cloudflare logs, as the reporter's header says), no personal data in them.
     const allow = {
-      "app/api/revalidate/route.ts": "a failed Sanity revalidate webhook, logged on the server",
+      "src/app/api/revalidate/route.ts": "a failed Sanity revalidate webhook, logged on the server",
     };
-    for (const f of inDirs("app", "src/components")) {
+    for (const f of inDirs("src/app", "src/components")) {
       if (!/console\.error\(/.test(f.text)) continue;
       assert.ok(f.rel in allow, `${f.rel} uses console.error as reporting`);
     }

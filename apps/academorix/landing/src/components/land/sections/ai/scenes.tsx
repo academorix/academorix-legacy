@@ -21,7 +21,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Radio, RadioGroup, Switch } from "react-aria-components";
 
-import type { AiSceneKey } from "@/src/constants/marketing/content/schema/land/ai";
+import type { AiSceneKey } from "@/src/constants/marketing/content/schema/land/ai.constant";
 
 import { AiMark } from "../../brand/ai-mark";
 import { ExampleChoice } from "../../kit/example-controls";

@@ -36,8 +36,8 @@ import {
   isBounced,
   reasonKey,
   WAITING_POLL_MS,
-} from "@/functions/deliveries";
-import { useFmt } from "@/functions/format";
+} from "@/functions/deliveries.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 

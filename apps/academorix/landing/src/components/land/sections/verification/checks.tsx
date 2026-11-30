@@ -8,7 +8,7 @@
 import { EyeSlash } from "@gravity-ui/icons";
 
 import type { VerifyCheck, VerifyChecksSection } from "@/src/constants/marketing/content";
-import type { IconKey } from "@/src/constants/marketing/content/schema/icons";
+import type { IconKey } from "@/src/constants/marketing/content/schema/icons.constant";
 
 import { Head, Picto, Section } from "../../kit/base";
 import type { SectionProps } from "../types";

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { LedgerEntry } from "../answer-ledger.ts";
-import { createMemoryStore, META } from "../outbox-store.ts";
-import { ledgerFor } from "../visit-ledger.ts";
+import type { LedgerEntry } from "../answer-ledger.function.ts";
+import { createMemoryStore, META } from "../outbox-store.function.ts";
+import { ledgerFor } from "../visit-ledger.function.ts";
 
 const entry = (key: string, o: Partial<LedgerEntry> = {}): LedgerEntry => ({
   key,

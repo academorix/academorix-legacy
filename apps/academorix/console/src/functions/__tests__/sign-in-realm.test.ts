@@ -15,7 +15,7 @@ import {
   realmWays,
   safeReturnOrigin,
   type RealmView,
-} from "../sign-in-realm";
+} from "../sign-in-realm.function";
 
 /* Sign-in by realm on the auth pages (ADR 0056, ADR 0014, ui.md 5e "Sign-in by realm"). */
 

@@ -8,7 +8,7 @@ import {
   slotAddressText,
   slotHasImage,
   slotSource,
-} from "../../src/functions/logo-slot.ts";
+} from "../../src/functions/logo-slot.function.ts";
 
 test("a saved upload is a file: previewed, and the address box stays empty", () => {
   const s = slotSource("fil_abc123");

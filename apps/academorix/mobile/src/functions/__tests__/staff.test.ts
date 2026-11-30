@@ -10,7 +10,7 @@ import {
   staffNotificationKeys,
   staffTabs,
   workspaceProfiles,
-} from "../staff";
+} from "../staff.function";
 
 const STAFF_ROLES: Role[] = [
   "owner",

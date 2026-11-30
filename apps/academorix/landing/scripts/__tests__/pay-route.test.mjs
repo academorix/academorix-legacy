@@ -14,7 +14,7 @@ const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (...p) => readFileSync(join(WEB, ...p), "utf8");
 
 test("/pay/[token] is a dynamic, noindex, no-referrer page whose metadata ignores the token", () => {
-  const page = read("app", "[locale]", "pay", "[token]", "page.tsx");
+  const page = read("src", "src", "app", "[locale]", "pay", "[token]", "page.tsx");
   assert.match(page, /payRoute\(\)/);
   assert.match(page, /dynamicParams = true/);
   const route = read("src", "components", "pay", "pay-route.tsx");
@@ -30,13 +30,13 @@ test("labels exist for every locale", () => {
 });
 
 test("the server talks only to commerce's public pay-link endpoints, uncached", () => {
-  const api = read("src", "functions", "pay", "api.ts");
+  const api = read("src", "functions", "pay", "api.function.ts");
   assert.match(api, /\/commerce\/pay-links\/\$\{encodeURIComponent\(token\)\}\$\{path\}/);
   assert.match(api, /"Idempotency-Key"/);
   assert.equal(/revalidate/.test(api), false, "a paid link must stop working at once");
   // Same shape as commerce's TOKEN: 32 random bytes, base64url.
   assert.match(api, /PAY_TOKEN = \/\^\[A-Za-z0-9_-\]\{43\}\$\//);
-  const intent = read("app", "api", "pay", "[token]", "intent", "route.ts");
+  const intent = read("src", "src", "app", "api", "pay", "[token]", "intent", "route.ts");
   assert.match(intent, /createPayIntent/);
   assert.match(intent, /no-store/);
 });
@@ -50,25 +50,25 @@ test("the card step loads Stripe.js from Stripe on the connected account and nev
 });
 
 test("the Worker sends the edge proof on the share and pay calls, and never follows a redirect", () => {
-  const edge = read("src", "functions", "edge-headers.ts");
+  const edge = read("src", "functions", "edge-headers.function.ts");
   assert.match(edge, /process\.env\.EDGE_WORKER_SHARED_SECRET/);
   assert.match(edge, /"X-Academorix-Edge-Proof"/);
   assert.equal(/NEXT_PUBLIC_/.test(edge), false, "the proof is server-only");
   for (const f of [
-    ["src", "functions", "pay", "api.ts"],
-    ["src", "functions", "share", "resolve.ts"],
+    ["src", "functions", "pay", "api.function.ts"],
+    ["src", "functions", "share", "resolve.function.ts"],
   ]) {
     const src = read(...f);
     assert.match(src, /edgeForwardHeaders\(\)/, f.join("/"));
     assert.match(src, /redirect: "manual"/, f.join("/"));
   }
-  assert.match(read("src", "functions", "forms", "persist.ts"), /redirect: "manual"/);
+  assert.match(read("src", "functions", "forms", "persist.function.ts"), /redirect: "manual"/);
 });
 
 /* ── the states of the page (board PayLinkPage) ─────────────────────────────────────────────── */
 
-const state = await import("../../src/functions/pay/state.ts");
-const { formatPrice } = await import("../../src/constants/marketing/prices/money.ts");
+const state = await import("../../src/functions/pay/state.function.ts");
+const { formatPrice } = await import("../../src/constants/marketing/prices/money.constant.ts");
 
 test("each answer of the server picks its state view; an unknown redirect status is the error view", () => {
   const { payState } = state;

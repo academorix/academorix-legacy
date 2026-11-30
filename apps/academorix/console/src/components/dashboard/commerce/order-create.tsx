@@ -18,7 +18,7 @@ import { Button } from "@heroui/react";
 import { useMemo } from "react";
 
 import { useT } from "@/components/i18n/i18n";
-import { usePriceText } from "@/functions/price";
+import { usePriceText } from "@/functions/price.function";
 
 import type { FieldValue } from "../crud";
 import { CreateFlow, defineCreateFlow, type FlowStep } from "../flows";

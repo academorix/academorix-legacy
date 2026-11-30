@@ -24,7 +24,12 @@ import {
 import { useState } from "react";
 
 import { useI18n } from "@/components/i18n/i18n";
-import { previewOf, servingOf, startText, unknownWords } from "@/functions/starter-policies";
+import {
+  previewOf,
+  servingOf,
+  startText,
+  unknownWords,
+} from "@/functions/starter-policies.function";
 import {
   ActionError,
   Empty,

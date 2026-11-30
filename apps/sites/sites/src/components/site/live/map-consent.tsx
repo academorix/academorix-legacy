@@ -1,7 +1,7 @@
 import { siteMapChoice, type SiteMapChoice, type SiteMapProvider } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import { fill } from "@/src/functions/words";
+import { fill } from "@/src/functions/words.function";
 
 import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";

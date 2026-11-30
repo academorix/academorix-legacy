@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { deskRowPhoto } from "../desk-board";
+import { deskRowPhoto } from "../desk-board.function";
 
 const read = (rel: string) => readFileSync(resolve(__dirname, "..", "..", "..", rel), "utf8");
 

@@ -35,10 +35,13 @@ import {
 import { Button, I18nProvider, Radio, RadioGroup } from "react-aria-components";
 
 import { LandPerson } from "@/src/components/land/kit/land-person";
-import { copyLocale } from "@/src/functions/i18n/locale";
-import { fill } from "@/src/constants/marketing/copy";
-import { heroBoardWords, type HeroBoardWords } from "@/src/functions/marketing/hero-board-words";
-import type { FrameWords } from "@/src/functions/marketing/live-frame-words";
+import { copyLocale } from "@/src/functions/i18n/locale.function";
+import { fill } from "@/src/constants/marketing/copy.constant";
+import {
+  heroBoardWords,
+  type HeroBoardWords,
+} from "@/src/functions/marketing/hero-board-words.function";
+import type { FrameWords } from "@/src/functions/marketing/live-frame-words.function";
 
 import { useSiteCopyOptional } from "../../../site/site-copy";
 import { FitBox } from "../../kit/fit-scale";

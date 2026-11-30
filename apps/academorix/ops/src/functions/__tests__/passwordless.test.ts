@@ -17,7 +17,7 @@ import {
   requestProblemCopy,
   resendLeft,
   tokenFromHash,
-} from "../passwordless.ts";
+} from "../passwordless.function.ts";
 
 const random = (b: Uint8Array<ArrayBuffer>) => webcrypto.getRandomValues(b);
 const digest = (d: Uint8Array<ArrayBuffer>) => webcrypto.subtle.digest("SHA-256", d);

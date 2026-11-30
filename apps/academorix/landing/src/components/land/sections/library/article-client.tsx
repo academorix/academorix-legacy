@@ -11,7 +11,7 @@ import { Button } from "@heroui/react";
 import { buttonVariants, cn } from "@heroui/styles";
 import { useEffect, useId, useState, type CSSProperties } from "react";
 
-import { fill } from "@/src/constants/marketing/copy";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { SiteLink } from "../../kit/link";
 import { ProviderTile, PROVIDER_MARKS } from "../../kit/provider";

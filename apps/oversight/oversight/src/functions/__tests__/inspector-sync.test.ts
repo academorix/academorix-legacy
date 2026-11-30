@@ -3,9 +3,14 @@ import { test } from "node:test";
 
 import type { InspectorHome, VisitChecklist } from "@academorix/oversight-api";
 
-import { readKeptHome, syncDay, targetsFromHome, type SyncApi } from "../inspector-sync.ts";
-import { createMemoryStore } from "../outbox-store.ts";
-import { DAY_MS, makePack } from "../visit-pack.ts";
+import {
+  readKeptHome,
+  syncDay,
+  targetsFromHome,
+  type SyncApi,
+} from "../inspector-sync.function.ts";
+import { createMemoryStore } from "../outbox-store.function.ts";
+import { DAY_MS, makePack } from "../visit-pack.function.ts";
 
 const NOW = Date.parse("2026-11-17T08:00:00Z");
 

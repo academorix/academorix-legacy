@@ -1,4 +1,4 @@
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { Stack } from "expo-router";
 import type { LucideIcon } from "lucide-react-native";
 import type { ComponentProps, ReactElement } from "react";

@@ -4,7 +4,7 @@
 #   1. every persona (family, coach, athlete, front desk) signed in by Maestro, then every bottom
 #      tab screenshotted and checked by Google's Accessibility Test Framework (device-qa/android,
 #      an instrumentation test inside the Release build), at font scale 1.0 and at 2.0 (the largest);
-#   2. the Arabic restart check (.maestro/device-qa/locale-ar-restart.yaml).
+#   2. the Arabic restart check (__tests__/maestro/device-qa/locale-ar-restart.yaml).
 # Face ID is an iOS check (scripts/device-qa-ios.sh).
 #
 # Usage (an emulator booted; both APKs from a prebuild with ACADEMORIX_DEVICE_QA=1,

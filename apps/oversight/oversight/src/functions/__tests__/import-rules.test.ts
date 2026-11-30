@@ -27,9 +27,12 @@ describe("check-no-fixtures sees every spelling of an adapter import (ACA-1622)"
       assert.match(found[0]!, /imports an adapter/);
     });
 
-  it("lets src/functions/backend.ts import them", () => {
+  it("lets src/functions/backend.function.ts import them", () => {
     assert.deepEqual(
-      lineFindings("src/functions/backend.ts", 'import("@academorix/oversight-api/fixture")'),
+      lineFindings(
+        "src/functions/backend.function.ts",
+        'import("@academorix/oversight-api/fixture")',
+      ),
       [],
     );
   });
@@ -83,7 +86,7 @@ describe("check-no-fixtures sees every spelling of the demo-grade proofs", () =>
   it("lets the demo's device proofs import the entry, and main.tsx load them by import()", () => {
     assert.deepEqual(
       lineFindings(
-        "src/functions/demo/device-proofs.ts",
+        "src/functions/demo/device-proofs.function.ts",
         'import { handshakeCodeOf } from "@academorix/oversight-api/demo-proofs";',
       ),
       [],
@@ -93,7 +96,10 @@ describe("check-no-fixtures sees every spelling of the demo-grade proofs", () =>
       [],
     );
     assert.match(
-      lineFindings(SCREEN, 'import { proofs } from "@/functions/demo/device-proofs";')[0] ?? "",
+      lineFindings(
+        SCREEN,
+        'import { proofs } from "@/functions/demo/device-proofs.function";',
+      )[0] ?? "",
       /device proofs/,
     );
   });

@@ -29,14 +29,14 @@ import {
 } from "react";
 import { useLocation, useSearchParams } from "react-router";
 
-import { applyRun, isBusy, limitEnd, needsPolling } from "../../functions/assistant-run";
-import { useFmt } from "../../functions/format";
+import { applyRun, isBusy, limitEnd, needsPolling } from "../../functions/assistant-run.function";
+import { useFmt } from "../../functions/format.function";
 import { useI18n } from "../i18n/i18n";
-import { useNames } from "../../functions/names";
+import { useNames } from "../../functions/names.function";
 import { notify } from "../notify/notify";
-import { isPersonRefusal } from "../../functions/person";
-import { useTextRef } from "../../functions/text-ref";
-import { writeFailureOf } from "../../functions/write-failure";
+import { isPersonRefusal } from "../../functions/person.function";
+import { useTextRef } from "../../functions/text-ref.function";
+import { writeFailureOf } from "../../functions/write-failure.function";
 
 /*
  * The Assistant's docked panel (ui.md "The Assistant's fixed places"; board CcAiAssist). Whether

@@ -1,7 +1,7 @@
 import type { PrivateCoachView } from "@academorix/api";
 
 import { Face } from "@/src/components/ui/staff-avatar";
-import { programmeOf, type Programme } from "@/src/functions/programme";
+import { programmeOf, type Programme } from "@/src/functions/programme.function";
 
 /**
  * A coach's face in a private-session row (docs/standards/ui.md "Staff official photos": round,

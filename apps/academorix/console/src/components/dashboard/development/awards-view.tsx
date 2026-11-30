@@ -35,14 +35,14 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 
 import { useT } from "@/components/i18n/i18n";
 import { StatusChip } from "@/components/platform/status";
-import { saveFile } from "@/functions/save-file";
+import { saveFile } from "@/functions/save-file.function";
 
 import { AwardsNightPanel } from "./award-night";
 import { TrophiesPanel } from "./award-trophies";
 import { PrintCertificateButton } from "./certificate-sheet";
 import { PrintStyles } from "../reports/kit";
 import { KpiStrip, MetricKpi } from "../analytics";
-import { useHolds } from "@/functions/access";
+import { useHolds } from "@/functions/access.function";
 import {
   type BulkAction,
   type FormField,

@@ -12,7 +12,7 @@ import { Text, View } from "react-native";
 import { FilterChip } from "@/src/components/coach/filter-chip";
 import { LocalizedFormField } from "@/src/components/shared/localized-form-field";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 
 const SLOTS: NativeFieldSlots = {
   Chip: FilterChip,

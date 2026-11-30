@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 
 import { Pictogram, type PictoName } from "@/src/components/brand/pictogram";
 import { PressableScale } from "@/src/components/ui/press";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /**

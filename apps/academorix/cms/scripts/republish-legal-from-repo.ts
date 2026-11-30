@@ -25,12 +25,12 @@ import { resolve } from "node:path";
 import { createSchema } from "sanity";
 import { getCliClient } from "sanity/cli";
 
-import { toDictionary } from "../../landing/src/constants/marketing/content/dictionaries";
-import { LOCAL_DOCS } from "../../landing/src/constants/marketing/content/local";
-import type { Dictionary } from "../../landing/src/constants/marketing/content/translate";
+import { toDictionary } from "../../landing/src/constants/marketing/content/dictionaries.constant";
+import { LOCAL_DOCS } from "../../landing/src/constants/marketing/content/local.constant";
+import type { Dictionary } from "../../landing/src/constants/marketing/content/translate.constant";
 // The company-name rule (ACA-2113), shared with the web app's guard; typed by its `.d.mts`.
 import { documentViolations, legalTextStrings } from "../../landing/scripts/company-name-rule.mjs";
-import { apiVersion, dataset, projectId } from "../src/constants/env";
+import { apiVersion, dataset, projectId } from "../src/constants/env.constant";
 import { schemaTypes } from "../src/constants/schema-types";
 import {
   REPUBLISH_IDS,

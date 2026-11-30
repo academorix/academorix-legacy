@@ -11,7 +11,7 @@ import {
   type SalesPhase,
   type SalesStep,
   type StepPlace,
-} from "@/functions/sales-path";
+} from "@/functions/sales-path.function";
 import { PageHeader, RefreshAction, Section, Trail } from "@/components/ui";
 
 /** The example timeline, newest first, as one lead's record holds it at the end. */

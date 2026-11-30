@@ -31,8 +31,8 @@ import { Link } from "react-router";
 import { Panel } from "@/components/panel/panel";
 import { ToneChip } from "@/components/tone-chip/tone-chip";
 import { useI18n } from "@/components/i18n/i18n";
-import { useWebsiteT } from "@/functions/website/i18n";
-import { useOperatorNames } from "@/functions/website/operator-names";
+import { useWebsiteT } from "@/functions/website/i18n.function";
+import { useOperatorNames } from "@/functions/website/operator-names.function";
 import {
   countText,
   pricesSummary,
@@ -40,12 +40,12 @@ import {
   providersSummary,
   statusSummary,
   targetSummary,
-} from "@/functions/website/overview";
-import { resultOf } from "@/functions/website/activity";
-import { overviewStrings } from "@/constants/website/overview-strings";
-import { previewUrl } from "@/functions/website/page-detail";
-import { missingSummary } from "@/functions/website/site-languages";
-import { dubaiDateTime } from "@/functions/website/values";
+} from "@/functions/website/overview.function";
+import { resultOf } from "@/functions/website/activity.function";
+import { overviewStrings } from "@/constants/website/overview-strings.constant";
+import { previewUrl } from "@/functions/website/page-detail.function";
+import { missingSummary } from "@/functions/website/site-languages.function";
+import { dubaiDateTime } from "@/functions/website/values.function";
 import { PageHeader, RefreshAction, StatusNote } from "@/components/ui";
 
 import { RESULT_KEY, TYPE_KEY, useActivityWords } from "./activity";

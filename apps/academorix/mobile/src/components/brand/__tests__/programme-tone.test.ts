@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { sport } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { PROGRAMMES, programmeOf, type Programme } from "@/src/functions/programme";
+import { PROGRAMMES, programmeOf, type Programme } from "@/src/functions/programme.function";
 
 import { programmeTone } from "../programme-tone";
 
@@ -55,7 +55,7 @@ describe("programmeTone", () => {
   });
 
   it("uses only tokens that exist in the app theme", () => {
-    const css = readFileSync(join(__dirname, "..", "..", "..", "..", "global.css"), "utf8");
+    const css = readFileSync(join(__dirname, "..", "..", "..", "styles", "global.css"), "utf8");
     for (const p of PROGRAMME_KEYS) {
       expect(css).toContain(`--color-programme-${p}:`);
       expect(css).toContain(`--color-programme-${p}-soft:`);

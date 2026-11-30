@@ -9,8 +9,8 @@ import {
   type SiteSection,
 } from "@academorix/domain";
 
-import type { FrameLabels } from "@/src/functions/words";
-import { httpsUrl, joinParts, localizeHref, paragraphs } from "@/src/functions/site-url";
+import type { FrameLabels } from "@/src/functions/words.function";
+import { httpsUrl, joinParts, localizeHref, paragraphs } from "@/src/functions/site-url.function";
 
 /*
  * One renderer per allow-listed section kind (ADR-0021 §2). Content is plain text rendered as

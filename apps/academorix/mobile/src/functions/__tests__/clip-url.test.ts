@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { expiresSoon, pickPlaybackUrl } from "../clip-url";
+import { expiresSoon, pickPlaybackUrl } from "../clip-url.function";
 
 const now = Date.parse("2026-11-11T10:00:00Z");
 const at = (secondsFromNow: number) => new Date(now + secondsFromNow * 1000).toISOString();

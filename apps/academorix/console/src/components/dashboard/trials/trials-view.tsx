@@ -22,7 +22,7 @@ import { Button, Label, TextArea, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
-import { useIsTeamScoped } from "@/functions/access";
+import { useIsTeamScoped } from "@/functions/access.function";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/components/i18n/i18n";
 

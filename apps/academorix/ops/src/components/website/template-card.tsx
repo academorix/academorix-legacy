@@ -14,14 +14,14 @@ import type { CSSProperties } from "react";
 import { useI18n } from "@/components/i18n/i18n";
 
 import { Tag } from "./controls";
-import { listJoin } from "@/functions/list-join";
-import { sportLabel } from "@/functions/sport-label";
-import { shortDay } from "@/functions/website-dates";
+import { listJoin } from "@/functions/list-join.function";
+import { sportLabel } from "@/functions/sport-label.function";
+import { shortDay } from "@/functions/website-dates.function";
 import {
   sectionsLine,
   TEMPLATE_TINTS,
   type TemplateCard as Card,
-} from "@/functions/templates-view";
+} from "@/functions/templates-view.function";
 
 import { LanguageChips } from "./language-readiness";
 

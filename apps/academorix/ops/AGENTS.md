@@ -46,7 +46,7 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
    Why: about 3,600 lines of words written by several people at once, and the languages job is deferred by the
    owner. They move into the shared catalogues (and gain Russian) with that job; do not start a second pattern
    for any other Ops screen.
-6. Navigation lives in `src/functions/nav.ts` (sections, items, the roster capability that shows each). A new
+6. Navigation lives in `src/functions/nav.function.ts` (sections, items, the roster capability that shows each). A new
    module is one entry there plus its screen in `app.tsx`; never hard-code a link list in the shell.
 7. Sign-in has no sign-up, magic link or social buttons (they cannot give an `ops.` session through the
    Worker's cookie proxy). It is a passkey, or a work-email code typed here (`POST /api/auth/operator-sign-in/request`,

@@ -140,7 +140,7 @@ touch Cloudflare, Encore Cloud, Sanity and EAS for real, so locally they are dry
    `staging`) before relying on PR preview versions (`previews.yml`), which upload to those Workers.
 6. Landing Worker secrets (`SANITY_API_READ_TOKEN`, `SANITY_REVALIDATE_SECRET`) per Worker, including
    `academorix-web-staging`: `pnpm academorix secrets sync-to-worker staging staging`.
-7. **Expo** (once per Expo project; `apps/academorix/mobile/app.json` already holds `extra.eas.projectId` and `updates.url`, so
+7. **Expo** (once per Expo project; `apps/academorix/mobile/src/app.json` already holds `extra.eas.projectId` and `updates.url`, so
    this app is done): `eas init` in `apps/academorix/mobile` (adds `extra.eas.projectId`), `eas update:configure` (adds
    `updates.url` and `runtimeVersion`), `eas credentials`; `EXPO_TOKEN` goes into the vault with the other CI names
    (`previews.yml` and `release.yml` use it). Store credentials for EAS Submit (App Store Connect API key, Play

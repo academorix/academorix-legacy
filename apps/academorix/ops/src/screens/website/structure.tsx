@@ -47,7 +47,7 @@ import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
 import { FitSegment } from "@/components/fit-segment/fit-segment";
 import { ToneChip } from "@/components/tone-chip/tone-chip";
 import { useI18n } from "@/components/i18n/i18n";
-import { useWebsiteT } from "@/functions/website/i18n";
+import { useWebsiteT } from "@/functions/website/i18n.function";
 import {
   canPublishStructure,
   draftsValid,
@@ -68,8 +68,8 @@ import {
   newTopicKey,
   blockingProblems,
   type TopicDraft,
-} from "@/functions/website/structure";
-import { structureStrings } from "@/constants/website/structure-strings";
+} from "@/functions/website/structure.function";
+import { structureStrings } from "@/constants/website/structure-strings.constant";
 import { PageHeader, RefreshAction, SearchBox, StatusNote, Loading } from "@/components/ui";
 
 import { Address, ContentError, copyText, NoAccess, useContentWords } from "./content-parts";

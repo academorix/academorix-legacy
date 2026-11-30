@@ -6,10 +6,10 @@ import { useRouteError } from "react-router";
 
 import { ErrorState } from "@/components/kit-console/error-state";
 import { ActionLink } from "@/components/pressable/pressable";
-import { reportError } from "@/functions/error-reporting";
+import { reportError } from "@/functions/error-reporting.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { buildId } from "@/functions/mode";
-import { isChunkLoadError, requestIdOf } from "@/functions/route-error";
+import { buildId } from "@/functions/mode.function";
+import { isChunkLoadError, requestIdOf } from "@/functions/route-error.function";
 
 /*
  * The error element of a route (ui.md 5g.7 "Error", ADR 0008): what an official sees when a page

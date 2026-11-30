@@ -4,7 +4,7 @@ import { Text, View } from "react-native";
 
 import { Empty } from "@/src/components/ui/empty";
 import { Icon } from "@/src/components/ui/icon";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 import { useAudienceInfo } from "./hooks";

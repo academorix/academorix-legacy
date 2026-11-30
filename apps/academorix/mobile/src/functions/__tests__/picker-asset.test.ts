@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { assetDraft, assetExtension } from "../picker-asset";
+import { assetDraft, assetExtension } from "../picker-asset.function";
 
 describe("assetExtension", () => {
   it("picks the extension by kind and mime type", () => {

@@ -18,9 +18,9 @@ import type { MessageMenuOption } from "@/src/components/messages/message-menu";
 import { Pill } from "@/src/components/ui/pill";
 import { Rise } from "@/src/components/ui/rise";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import { relativeFromNow } from "@/src/functions/format";
+import { relativeFromNow } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
+import { memberText } from "@/src/functions/member-text.function";
 import { useSignedIn } from "@/src/components/session/session";
 
 /** Rows that arrive in order on first paint: the first screenful, no more. */

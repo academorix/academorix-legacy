@@ -22,7 +22,7 @@ import {
   readValue,
   type HistoryFilters,
   type HistorySource,
-} from "@/functions/history";
+} from "@/functions/history.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { Choice, SearchBox } from "@/components/ui";
 

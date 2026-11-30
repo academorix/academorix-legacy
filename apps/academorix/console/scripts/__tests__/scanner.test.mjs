@@ -3,7 +3,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { createScanBuffer, createScanDeduper, withoutScan } from "../../src/functions/scanner.ts";
+import {
+  createScanBuffer,
+  createScanDeduper,
+  withoutScan,
+} from "../../src/functions/scanner.function.ts";
 
 const feed = (b, s, gap, from = 0) => [...s].forEach((c, i) => b.push(c, from + i * gap));
 

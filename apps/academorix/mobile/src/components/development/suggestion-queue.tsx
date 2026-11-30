@@ -20,10 +20,10 @@ import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { Rise } from "@/src/components/ui/rise";
 import { Section } from "@/src/components/ui/section";
-import { useIsOnline } from "@/src/functions/connectivity";
-import * as Haptics from "@/src/functions/haptics";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useRouteOn } from "@/src/functions/modules";
+import { useRouteOn } from "@/src/functions/modules.function";
 
 import { ReadNotice } from "./read-notice";
 import { SuggestionRow } from "./suggestion-row";

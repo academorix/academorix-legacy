@@ -3,9 +3,9 @@ import { Check, CircleMinus, Clock, Eye, EyeSlash, Xmark } from "@gravity-ui/ico
 import type { ComponentType, SVGProps } from "react";
 
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useTextRef } from "@/functions/text-ref";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * What the requests list, a request's page, its drawer and the shared view have in common

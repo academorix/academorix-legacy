@@ -11,10 +11,10 @@ import { LoadMoreFoot } from "@/components/kit-console/load-more-foot";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { PortalAppealSheet } from "@/components/portal-appeal-sheet/portal-appeal-sheet";
-import { useRouteSheet } from "@/functions/drawer";
-import { useFmt } from "@/functions/format";
+import { useRouteSheet } from "@/functions/drawer.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { appealOffer, academyAppealStatusKey } from "@/functions/portal-cases";
+import { appealOffer, academyAppealStatusKey } from "@/functions/portal-cases.function";
 
 /*
  * The academy portal's cases (board PortalHome, "Cases and appeals"): the cases against the academy signed in,

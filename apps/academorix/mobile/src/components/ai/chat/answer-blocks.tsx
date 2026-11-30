@@ -31,7 +31,7 @@ import { handOffStudioInstruction } from "@/src/components/studio/studio-handoff
 import { ProcessedInNotice } from "@/src/components/video/processed-in-notice";
 import { SampleResultNotice } from "@/src/components/video/sample-result-notice";
 import { DataNum, Eyebrow } from "@/src/components/ui/typography";
-import { dayLabel, formatNumber, time } from "@/src/functions/format";
+import { dayLabel, formatNumber, time } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 import {

@@ -11,17 +11,17 @@ import {
   type ReactNode,
 } from "react";
 
-import { api } from "../../functions/api";
-import type { OutboxSnapshot } from "../../functions/outbox/outbox";
+import { api } from "../../functions/api.function";
+import type { OutboxSnapshot } from "../../functions/outbox/outbox.function";
 import {
   signOutAndForget,
   type DataLayer,
   type DataLayerDeps,
   type SignOutResult,
-} from "../../functions/data/layer";
-import { cipherDatabaseHost, nativeSecrets } from "../../functions/data/native";
-import { openPhoneDataLayer, type StoreKind } from "../../functions/data/services";
-import { wipeStore } from "../../stores/data/store";
+} from "../../functions/data/layer.function";
+import { cipherDatabaseHost, nativeSecrets } from "../../functions/data/native.function";
+import { openPhoneDataLayer, type StoreKind } from "../../functions/data/services.function";
+import { wipeStore } from "../../stores/data/store.store";
 
 /*
  * The data layer for the screens: opened when the session has an official, closed when it has

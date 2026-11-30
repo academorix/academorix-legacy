@@ -22,9 +22,9 @@ import {
 import { cn } from "@heroui/styles";
 import { useEffect } from "react";
 
-import { localizeFieldErrors, submitForm } from "@/src/functions/forms/submit";
-import { fill, fillNodes } from "@/src/constants/marketing/copy";
-import { BETA_PLATFORM_EVENT } from "@/src/functions/marketing/store-link";
+import { localizeFieldErrors, submitForm } from "@/src/functions/forms/submit.function";
+import { fill, fillNodes } from "@/src/constants/marketing/copy.constant";
+import { BETA_PLATFORM_EVENT } from "@/src/functions/marketing/store-link.function";
 
 import type { FormServerCopy, FormsCopy } from "@/src/constants/marketing/content";
 

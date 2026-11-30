@@ -5,8 +5,8 @@ import { useChecklistWords } from "@/components/checklist/use-words";
 import type { AnswerControlProps } from "@/components/checklist/types";
 import { Segment } from "@/components/field-kit/field-kit";
 import { CountedText } from "@/components/fields/fields";
-import { REASON_MAX } from "@/functions/checklist-draft";
-import { useFmt } from "@/functions/format";
+import { REASON_MAX } from "@/functions/checklist-draft.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 const OUTCOMES: readonly ChecklistAnswer[] = ["met", "not_met", "not_seen", "not_applicable"];

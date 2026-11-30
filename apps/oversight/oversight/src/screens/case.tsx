@@ -23,10 +23,10 @@ import { LockedReason } from "@/components/kit-console/inline-help";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { ActionLink } from "@/components/pressable/pressable";
-import { useRouteSheet } from "@/functions/drawer";
-import { useFmt } from "@/functions/format";
+import { useRouteSheet } from "@/functions/drawer.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 
 /*
  * One case (design canvas, board CcCase): the timeline entry by entry, the facts, the dates it

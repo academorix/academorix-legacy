@@ -8,7 +8,7 @@ import { Loading, LoadError } from "@/components/kit/kit";
 import { PoweredBy } from "@/components/powered-by/powered-by";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences/preferences";
 import { useI18n } from "@/components/i18n/i18n";
-import { isDemo } from "@/functions/mode";
+import { isDemo } from "@/functions/mode.function";
 
 /*
  * The frame of the request-access pages and of the demo host's page (design canvas, boards CcBetaAccess and

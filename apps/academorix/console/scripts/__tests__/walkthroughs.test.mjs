@@ -15,8 +15,8 @@ import {
   mergePlatformStories,
 } from "../../../../../packages/academorix/domain/src/walkthroughs/index.ts";
 import { PLATFORM_TOURS_SEED } from "../../../../../services/insights/assistant/generated/platform-tours-seed.ts";
-import { createPathFor } from "../../src/walkthroughs/create-path.ts";
-import { CONSOLE_STORY_DEFS as DEFS } from "../../src/walkthroughs/story-defs.ts";
+import { createPathFor } from "../../src/components/walkthroughs/create-path.ts";
+import { CONSOLE_STORY_DEFS as DEFS } from "../../src/components/walkthroughs/story-defs.ts";
 
 const locale = (l) =>
   JSON.parse(

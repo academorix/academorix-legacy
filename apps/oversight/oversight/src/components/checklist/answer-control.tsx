@@ -10,7 +10,7 @@ import { SampleAnswer } from "@/components/checklist/sample-answer";
 import { SignatureAnswer } from "@/components/checklist/signature-answer";
 import { TextAnswer } from "@/components/checklist/text-answer";
 import type { AnswerControlProps } from "@/components/checklist/types";
-import { FAMILY_OF, type AnswerFamily } from "@/functions/checklist-draft";
+import { FAMILY_OF, type AnswerFamily } from "@/functions/checklist-draft.function";
 
 /*
  * The control of each answer family: one component per family, found by the item's type

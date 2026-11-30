@@ -19,7 +19,7 @@ import { Button } from "@heroui/react";
 import { useMemo, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
 
-import { moduleOn } from "@/functions/config";
+import { moduleOn } from "@/functions/config.function";
 import { useT } from "@/components/i18n/i18n";
 
 import { ResourceTable, useResource, type ResourceColumn, type ResourceFilter } from "../crud";

@@ -16,7 +16,7 @@ import {
   capBytes,
   downloadMaxBytes,
   downloadResponseHeaders,
-} from "../../src/functions/site-download.ts";
+} from "../../src/functions/site-download.function.ts";
 import {
   AUDIENCE_HEADER,
   IMAGE_MAX_BYTES,
@@ -34,7 +34,7 @@ import {
   siteImageSrc,
   siteImageSrcSet,
   siteImageWidth,
-} from "../../src/functions/site-image.ts";
+} from "../../src/functions/site-image.function.ts";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
@@ -97,7 +97,7 @@ test("the API gets the visitor's address only with the Worker's proof; nothing e
   });
   assert.deepEqual(apiRequestHeaders("203.0.113.9", undefined), {});
   assert.deepEqual(apiRequestHeaders(null, "proof-value"), {});
-  const route = code(read("app", "site-image", "[key]", "route.ts"));
+  const route = code(read("src", "src", "app", "site-image", "[key]", "route.ts"));
   assert.equal(/cookie|authorization|credentials|referer|x-forwarded-host/i.test(route), false);
   // The proof never follows a redirect: the API call is manual, the bucket call carries nothing.
   assert.match(route, /redirect: "manual"/);
@@ -215,7 +215,7 @@ test("a download is capped by its declared length and while it streams, never bu
     error: "download_too_large",
   });
   // The route uses both and leaves the visitor's request out of it.
-  const route = code(read("app", "site-download", "[key]", "route.ts"));
+  const route = code(read("src", "src", "app", "site-download", "[key]", "route.ts"));
   assert.match(route, /downloadMaxBytes\(process\.env\.SITES_DOWNLOAD_MAX_BYTES\)/);
   assert.match(route, /new Response\(capBytes\(bytes\.body, max\)/);
 });
@@ -249,7 +249,7 @@ test("a picture is capped at 10 MB by its declared length and while it streams, 
     error: "download_too_large",
   });
   // The route wraps the bucket's stream in the cap at the image limit, and passes no raw body.
-  const route = code(read("app", "site-image", "[key]", "route.ts"));
+  const route = code(read("src", "src", "app", "site-image", "[key]", "route.ts"));
   assert.match(route, /new Response\(capBytes\(bytes\.body, IMAGE_MAX_BYTES\)/);
   assert.equal(/new Response\(bytes\.body/.test(route), false);
 });

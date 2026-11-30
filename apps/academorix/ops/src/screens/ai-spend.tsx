@@ -7,7 +7,7 @@ import { Link } from "react-router";
 
 import { OpsGrid } from "@/components/ops-grid/ops-grid";
 import { AiMark } from "@/components/ai-mark/ai-mark";
-import { matchesAcademy } from "@/functions/filter";
+import { matchesAcademy } from "@/functions/filter.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   Choice,

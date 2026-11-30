@@ -11,7 +11,7 @@ import {
   stepGuard,
   type EditGuard,
   withRevision,
-} from "@/functions/conflict";
+} from "@/functions/conflict.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 

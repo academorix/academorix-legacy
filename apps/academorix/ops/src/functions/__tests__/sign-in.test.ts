@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { accessOf, securityLink, sessionEnd } from "../access.ts";
+import { accessOf, securityLink, sessionEnd } from "../access.function.ts";
 import {
   afterSignIn,
   classify,
@@ -11,7 +11,7 @@ import {
   nextStep,
   validEmail,
   CODE_INPUT_PATTERN,
-} from "../sign-in.ts";
+} from "../sign-in.function.ts";
 
 test("an email must look like one before the password step", () => {
   assert.equal(validEmail(" op@figentra.com "), true);

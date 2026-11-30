@@ -1,5 +1,5 @@
 /**
- * MapLibre's MLT tile decoder stays out of the console build (build/maplibre-core.ts `NO_MLT_MODULE`,
+ * MapLibre's MLT tile decoder stays out of the console build (src/build/maplibre-core.plugin.ts `NO_MLT_MODULE`,
  * `mltProblems`; console bundle diet 22c): the maps use MVT tiles, and MVT still decodes.
  */
 import assert from "node:assert/strict";
@@ -16,7 +16,7 @@ import {
   mltProblems,
   NO_MLT_ID,
   NO_MLT_MODULE,
-} from "../../build/maplibre-core.ts";
+} from "../../src/build/maplibre-core.plugin.ts";
 
 const ml = "/repo/node_modules/.pnpm/maplibre-gl@6.18.0/node_modules";
 const chunk = (name, moduleIds, imports = []) => ({ type: "chunk", name, moduleIds, imports });

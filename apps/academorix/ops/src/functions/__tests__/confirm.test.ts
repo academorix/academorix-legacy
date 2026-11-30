@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { confirmCodeReady, gatePlan } from "../confirm.ts";
+import { confirmCodeReady, gatePlan } from "../confirm.function.ts";
 
 test("an account with a passkey or an authenticator is asked to confirm, never to set up", () => {
   assert.deepEqual(gatePlan({ passkeys: 1, totp: false }), {

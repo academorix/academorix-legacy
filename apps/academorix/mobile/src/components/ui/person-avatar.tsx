@@ -2,8 +2,8 @@ import type { PersonKind } from "@academorix/ui/person";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { cachedImageSource } from "@/src/functions/image-cache";
-import { personPicture, type PictureSource } from "@/src/functions/person-picture";
+import { cachedImageSource } from "@/src/functions/image-cache.function";
+import { personPicture, type PictureSource } from "@/src/functions/person-picture.function";
 
 import { CAST_HEADS } from "./cast-heads";
 import { Image } from "./styled";
@@ -11,7 +11,7 @@ import { Image } from "./styled";
 /**
  * PersonAvatar on the phone (CTO, 27 Nov; CTO ruling (a), 28 Nov; docs/standards/ui.md "J
  * PersonAvatar"): the native twin of `@academorix/ui/web`'s, reading the same rules
- * (`@academorix/ui/person`, here through `src/functions/person-picture.ts`). A PERSON NEVER GETS INITIALS. A
+ * (`@academorix/ui/person`, here through `src/functions/person-picture.function.ts`). A PERSON NEVER GETS INITIALS. A
  * consented, chosen photo (an athlete's where the screen may show one, a staff member's approved
  * official photo), else the library character they picked, drawn from the brand pack's picture
  * (`pictureUrl`), else that pick's cast head when the cast ships it, else their default cast

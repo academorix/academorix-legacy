@@ -10,9 +10,9 @@ import { Icon } from "@/src/components/ui/icon";
 import { Section } from "@/src/components/ui/section";
 import { DataNum } from "@/src/components/ui/typography";
 import { useT } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
+import { memberText } from "@/src/functions/member-text.function";
 
-import { useRouteOn } from "@/src/functions/modules";
+import { useRouteOn } from "@/src/functions/modules.function";
 
 import { formatDistance, formatSpeed, formatSpeedValue } from "./units";
 

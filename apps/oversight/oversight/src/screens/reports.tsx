@@ -38,14 +38,14 @@ import { IconButton } from "@/components/kit-console/icon-button";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { useEditionNames, useReportWords } from "@/components/report-words/report-words";
-import { useRouteSheet } from "@/functions/drawer";
-import { useFmt } from "@/functions/format";
+import { useRouteSheet } from "@/functions/drawer.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
-import { isBuilt } from "@/functions/nav";
+import { useNames } from "@/functions/names.function";
+import { isBuilt } from "@/functions/nav.function";
 import { notify } from "@/components/notify/notify";
-import { deliveryCounts } from "@/functions/deliveries";
-import { matchesQuery } from "@/functions/picker";
+import { deliveryCounts } from "@/functions/deliveries.function";
+import { matchesQuery } from "@/functions/picker.function";
 
 // The shared words moved to `components/report-words.ts`; the minister's report still reads them here.
 export { useEditionNames, useReportWords };

@@ -8,7 +8,7 @@ import {
   staffPhotoFailure,
   staffPhotoPill,
   staffPhotoWanted,
-} from "../staff-photo";
+} from "../staff-photo.function";
 
 const link = (userId: string): StaffPhotoLink => ({
   userId,

@@ -11,10 +11,10 @@
 import { cn } from "@heroui/styles";
 import Link from "@/src/components/land/kit/page-link";
 
-import { stripLocale, type Locale } from "@/src/functions/i18n/locale";
+import { stripLocale, type Locale } from "@/src/functions/i18n/locale.function";
 import { getNavigation, getSiteSettings } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
-import { prevNextOf, barOf } from "@/src/functions/marketing/product-bar";
+import { fill } from "@/src/constants/marketing/copy.constant";
+import { prevNextOf, barOf } from "@/src/functions/marketing/product-bar.function";
 
 import { More } from "../kit/base";
 import { offerValuesNow } from "../sections/founding/offer";

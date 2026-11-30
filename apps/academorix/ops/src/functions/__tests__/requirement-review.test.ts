@@ -15,7 +15,7 @@ import {
   nextRequirement,
   requirementDecisionProblem,
   USUAL_REQUESTER,
-} from "../requirement-review.ts";
+} from "../requirement-review.function.ts";
 
 const WHY = "Checked against the trade registry";
 const FOR_ACADEMY = "The licence has expired; send the renewed one.";

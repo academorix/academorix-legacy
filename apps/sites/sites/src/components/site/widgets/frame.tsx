@@ -1,10 +1,10 @@
 import type { PublicSiteDocument, SiteLocale, SiteTerms } from "@academorix/domain";
 import type { CSSProperties, ReactNode } from "react";
 
-import type { EmbedOptions, EmbedWidget } from "@/src/functions/embed";
-import { siteTheme } from "@/src/functions/site-theme";
-import { liveItems } from "@/src/functions/v2-view";
-import { fill, type SiteWordsData } from "@/src/functions/words";
+import type { EmbedOptions, EmbedWidget } from "@/src/functions/embed.function";
+import { siteTheme } from "@/src/functions/site-theme.function";
+import { liveItems } from "@/src/functions/v2-view.function";
+import { fill, type SiteWordsData } from "@/src/functions/words.function";
 
 import { ctxWords, type SiteQuery } from "../ctx";
 import { Ic } from "../icons";

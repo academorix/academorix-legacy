@@ -30,12 +30,12 @@ import {
   type ApprovalRefusal,
   type DecisionOutcome,
   type StepStatus,
-} from "@/functions/approvals";
-import { useFmt } from "@/functions/format";
+} from "@/functions/approvals.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
-import { isStepUpFailure, writeFailureOf } from "@/functions/write-failure";
+import { isPersonRefusal } from "@/functions/person.function";
+import { isStepUpFailure, writeFailureOf } from "@/functions/write-failure.function";
 
 /*
  * One approval (boards CcApprovals, CcApprovalChain), a sheet over the inbox named in the address

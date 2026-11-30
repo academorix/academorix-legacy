@@ -8,8 +8,8 @@ import { dirname, join, relative } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { contentSecurityPolicy, escapeHtml, renderPage } from "../src/functions/page.ts";
-import { LANGS, RTL, TEXTS, pickLang } from "../src/functions/texts.ts";
+import { contentSecurityPolicy, escapeHtml, renderPage } from "../src/core/page.ts";
+import { LANGS, RTL, TEXTS, pickLang } from "../src/core/texts.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const project = join(here, "..");
@@ -130,7 +130,7 @@ test("the CSP allows exactly this app's own files, App Bridge, this Worker, the 
 // --- the script ----------------------------------------------------------------------------
 
 test("app.js: plain script, no library, no storage or cookie, never builds markup from data", () => {
-  const src = read("public/assets/app.js");
+  const src = read("assets/assets/app.js");
   const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   assert.ok(
     !/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|new Function/.test(code),
@@ -154,7 +154,7 @@ test("app.js: plain script, no library, no storage or cookie, never builds marku
 });
 
 test("every id the script reads exists in the markup", () => {
-  const src = read("public/assets/app.js");
+  const src = read("assets/assets/app.js");
   const html = renderPage({ lang: "en", apiKey: "client-x", apiOrigin: API });
   const ids = new Set([...src.matchAll(/\$\("([a-z-]+)"\)/g)].map((m) => m[1]));
   for (const view of ["checking", "idle", "waiting", "connected", "error"]) ids.add(`view-${view}`);
@@ -170,7 +170,7 @@ test("every id the script reads exists in the markup", () => {
 
 test("the colours and radii are the theming package's, copied exactly", () => {
   const theme = readFileSync(join(repo, "packages/figentra/theming/css/theme.css"), "utf8");
-  const app = read("public/assets/app.css");
+  const app = read("assets/assets/app.css");
   const block = (css, open) => {
     const s = css.indexOf("{", css.indexOf(open));
     return css.slice(s + 1, css.indexOf("}", s));
@@ -192,14 +192,14 @@ test("the colours and radii are the theming package's, copied exactly", () => {
 });
 
 test("the stylesheet: bundled fonts only, no other address, logical properties, every state", () => {
-  const css = read("public/assets/app.css");
+  const css = read("assets/assets/app.css");
   assert.ok(!/https?:\/\//.test(css), "no external address");
   for (const [, file] of css.matchAll(/url\("fonts\/([^"]+)"\)/g)) {
-    assert.ok(existsSync(join(project, "public/assets/fonts", file)), file);
-    assert.ok(statSync(join(project, "public/assets/fonts", file)).size > 1000, file);
+    assert.ok(existsSync(join(project, "assets", "assets", "fonts", file)), file);
+    assert.ok(statSync(join(project, "assets", "assets", "fonts", file)).size > 1000, file);
   }
   for (const licence of ["barlow", "tajawal", "roboto"])
-    assert.ok(existsSync(join(project, `public/assets/fonts/LICENSE-${licence}.txt`)), licence);
+    assert.ok(existsSync(join(project, `assets/assets/fonts/LICENSE-${licence}.txt`)), licence);
   assert.ok(
     !/(margin|padding|border)-(left|right)|\b(left|right):|text-align: (left|right)/.test(css),
     "logical properties only",
@@ -264,7 +264,12 @@ test("the theme extension reads the app's metafield first and keeps the manual s
     join(
       project,
       "..",
-      "academorix-widgets/extensions/academorix-widgets/snippets/academorix-widget.liquid",
+      "academorix-widgets",
+      "assets",
+      "extensions",
+      "academorix-widgets",
+      "snippets",
+      "academorix-widget.liquid",
     ),
     "utf8",
   );
@@ -276,6 +281,6 @@ test("the theme extension reads the app's metafield first and keeps the manual s
   );
   assert.ok(at("app.metafields.academorix.connection.value") < at("if site != blank"));
   // The same names the Worker writes.
-  const shopify = read("src/functions/shopify.ts");
+  const shopify = read("src/core/shopify.ts");
   assert.ok(shopify.includes('namespace: "academorix"') && shopify.includes('key: "connection"'));
 });

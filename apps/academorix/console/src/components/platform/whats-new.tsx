@@ -13,8 +13,8 @@ import { Button, Modal } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 
 import { useI18n } from "@/components/i18n/i18n";
-import { landingUrl } from "@/functions/landing";
-import { useConsoleTours } from "@/walkthroughs/use-console-tours";
+import { landingUrl } from "@/functions/landing.function";
+import { useConsoleTours } from "@/components/walkthroughs/use-console-tours";
 
 import { modalOverlayOpen } from "./overlay-open";
 

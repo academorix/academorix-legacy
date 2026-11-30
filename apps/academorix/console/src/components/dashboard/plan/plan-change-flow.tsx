@@ -24,9 +24,9 @@ import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
 import { StepProgress } from "@/components/platform/step-progress";
 import { useI18n } from "@/components/i18n/i18n";
-import { landingUrl } from "@/functions/landing";
-import { heldUntilLabel, planPrice, serverListPrice } from "@/functions/plan-price";
-import { flowReturnUrl } from "@/functions/return-origin";
+import { landingUrl } from "@/functions/landing.function";
+import { heldUntilLabel, planPrice, serverListPrice } from "@/functions/plan-price.function";
+import { flowReturnUrl } from "@/functions/return-origin.function";
 
 import { useCheckoutReturn } from "../settings/plan-shared";
 import { PlanCompare, type CompareColumn } from "./plan-compare";

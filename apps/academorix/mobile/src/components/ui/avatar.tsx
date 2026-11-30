@@ -11,8 +11,8 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { programmeTone } from "@/src/components/brand/programme-tone";
-import { characterImage } from "@/src/functions/character-art";
-import { imageCacheKey } from "@/src/functions/image-cache";
+import { characterImage } from "@/src/functions/character-art.function";
+import { imageCacheKey } from "@/src/functions/image-cache.function";
 import { useT } from "@/src/components/i18n/i18n";
 
 import { Icon } from "./icon";

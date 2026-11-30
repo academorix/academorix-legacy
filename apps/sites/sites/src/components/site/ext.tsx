@@ -1,6 +1,6 @@
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 
-import { OUTBOUND_REL } from "@/src/functions/v2-view";
+import { OUTBOUND_REL } from "@/src/functions/v2-view.function";
 
 import type { SiteCtx } from "./ctx";
 import { Ic } from "./icons";

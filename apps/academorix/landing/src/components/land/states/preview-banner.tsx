@@ -5,7 +5,7 @@ import { useVisualEditingEnvironment } from "next-sanity/hooks";
 import { usePathname } from "next/navigation";
 import { Fragment } from "react";
 
-import type { StatesCopy } from "@/src/constants/marketing/content/schema/site";
+import type { StatesCopy } from "@/src/constants/marketing/content/schema/site.constant";
 
 /** Who is looking: filled when the editor is known; the bar says so plainly when it is not. */
 export interface Previewer {

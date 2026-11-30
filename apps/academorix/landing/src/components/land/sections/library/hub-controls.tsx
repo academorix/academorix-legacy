@@ -17,7 +17,7 @@ import Link from "@/src/components/land/kit/page-link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
-import { fill } from "@/src/constants/marketing/copy";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 type Kind = "all" | "articles" | "playbooks" | "templates";
 type Counts = Record<Exclude<Kind, "all">, number>;

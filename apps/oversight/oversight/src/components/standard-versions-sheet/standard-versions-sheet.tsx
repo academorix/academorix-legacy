@@ -18,9 +18,9 @@ import {
   PackStatusChip,
   useStandardWords,
 } from "@/components/standards-kit/standards-kit";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useTextRef } from "@/functions/text-ref";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * Compare versions (board CcStandards, the button beside the title): the version in force and the

@@ -94,8 +94,8 @@ function collect() {
 // that is rendered per request and so is not in the prerendered baseline (`/check`).
 const inCode = (route) =>
   (existsSync(join(WEB, "public", route)) && statSync(join(WEB, "public", route)).isFile()) ||
-  existsSync(join(WEB, "app", route, "route.ts")) ||
-  existsSync(join(WEB, "app", "[locale]", route, "page.tsx"));
+  existsSync(join(WEB, "src", "app", route, "route.ts")) ||
+  existsSync(join(WEB, "src", "app", "[locale]", route, "page.tsx"));
 
 const served = (route) =>
   baseline.has(route) ||

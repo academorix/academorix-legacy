@@ -47,11 +47,11 @@ import { Notice } from "@/components/notice/notice";
 import { OverlayConfirm, OverlaySheet } from "@/components/overlay/overlay";
 import { Pressable } from "@/components/pressable/pressable";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
+import { isPersonRefusal } from "@/functions/person.function";
 
 /*
  * Corrective actions (design canvas, board CcCorrective): what academies must fix after a

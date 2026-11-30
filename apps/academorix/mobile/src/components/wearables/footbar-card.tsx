@@ -1,6 +1,6 @@
 import { useDisconnectFootbar, useFootbarStatus } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { router } from "expo-router";
 import { Button, Skeleton, Spinner } from "heroui-native";
@@ -8,19 +8,19 @@ import { ChevronRight, RefreshCw, TriangleAlert, Watch } from "lucide-react-nati
 import type { ReactNode } from "react";
 import { Alert, Text, View } from "react-native";
 
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { PressableScale } from "@/src/components/ui/press";
 import { Rise } from "@/src/components/ui/rise";
 import { StripeRow } from "@/src/components/ui/stripe-row";
 import { DataNum } from "@/src/components/ui/typography";
-import { relativeFromNow } from "@/src/functions/format";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { relativeFromNow } from "@/src/functions/format.function";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useRouteOn } from "@/src/functions/modules";
-import { memberText } from "@/src/functions/member-text";
-import { programmeOf } from "@/src/functions/programme";
+import { useRouteOn } from "@/src/functions/modules.function";
+import { memberText } from "@/src/functions/member-text.function";
+import { programmeOf } from "@/src/functions/programme.function";
 
 /** Brand name — not translated. */
 const FOOTBAR = "Footbar";

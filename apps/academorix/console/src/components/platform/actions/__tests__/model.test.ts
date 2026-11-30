@@ -12,7 +12,7 @@ import {
   surfaceFor,
   typedNameMatches,
   type ActionDef,
-} from "../model.ts";
+} from "../model.action.ts";
 
 const def = (
   over: Partial<ActionDef<{ id: string; on?: boolean }>>,

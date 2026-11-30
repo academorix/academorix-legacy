@@ -1,6 +1,6 @@
 /**
  * The states of the card step of `/pay/<token>`, pinned without the money module: this file imports
- * only `src/functions/pay/state.ts` and reads the copy table and the form as source, so it runs on a box where
+ * only `src/functions/pay/state.function.ts` and reads the copy table and the form as source, so it runs on a box where
  * `@academorix/domain` is not built (`pay-route.test.mjs` imports `money.ts` and needs it).
  */
 import assert from "node:assert/strict";
@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (...p) => readFileSync(join(WEB, ...p), "utf8");
-const { cardStep } = await import("../../src/functions/pay/state.ts");
+const { cardStep } = await import("../../src/functions/pay/state.function.ts");
 
 test("the card step: a missing key is not set up, a failed load has a retry, the rest waits or works", () => {
   const on = { configured: true, failed: false, mounted: false };

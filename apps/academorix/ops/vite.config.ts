@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 import { defaultClientConditions, defineConfig, loadEnv } from "vite";
 
 /*
- * The ops console (ADR-0015): a static SPA served by its Worker (worker/index.ts), which proxies
+ * The ops console (ADR-0015): a static SPA served by its Worker (src/worker/index.ts), which proxies
  * `/api/*` to the Encore API. In development Vite does the same against `VITE_API_URL` (default
  * the local Encore API), host-only cookies included, so the page only ever calls its own origin.
  */

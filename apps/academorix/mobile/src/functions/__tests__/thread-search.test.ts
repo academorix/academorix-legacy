@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { threadMatches } from "../thread-search";
+import { threadMatches } from "../thread-search.function";
 
 const t = { subject: "Kit order", members: [{ name: "Amal Haddad" }] } as never;
 

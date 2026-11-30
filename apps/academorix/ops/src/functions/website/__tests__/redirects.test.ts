@@ -11,7 +11,7 @@ import {
   loopText,
   redirectsCsv,
   redirectsQuery,
-} from "../redirects.ts";
+} from "../redirects.function.ts";
 
 const live = (over: Partial<WebsiteRedirectLiveCheck> = {}): WebsiteRedirectLiveCheck => ({
   valid: true,

@@ -25,7 +25,7 @@ const {
 const { DOCS } = await import(`${P}/addons.ts`);
 const { PRICING_PAGES } = await import(`${P}/pricing.ts`);
 const { applyAddOnStatuses } =
-  await import("../../src/constants/marketing/content/addon-status-overlay.ts");
+  await import("../../src/constants/marketing/content/addon-status-overlay.constant.ts");
 
 const ALL_LIVE = [...ADDON_SLUGS];
 const heroOf = (slug) =>

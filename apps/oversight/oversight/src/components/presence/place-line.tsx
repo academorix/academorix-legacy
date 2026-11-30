@@ -2,15 +2,15 @@ import type { PlaceCheck } from "@academorix/oversight-api";
 import { TriangleExclamation, CircleCheck, CircleInfo } from "@gravity-ui/icons";
 
 import { ActionLink } from "@/components/pressable/pressable";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { navigateUrl, type PlaceReading } from "@/functions/device-place";
+import { navigateUrl, type PlaceReading } from "@/functions/device-place.function";
 import {
   distanceParts,
   type LocalCheck,
   type PlaceStatus,
   type StartAction,
-} from "@/functions/presence";
+} from "@/functions/presence.function";
 
 /*
  * Where the phone stands against the place, in words: how far, whether that is the place, and "Navigate" when it is

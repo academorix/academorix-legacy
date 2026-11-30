@@ -9,7 +9,7 @@ import {
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { PageHeader } from "@/components/kit-console/page-header";
 import { Panel } from "@/components/kit/kit";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

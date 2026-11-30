@@ -3,7 +3,7 @@ import { Button } from "@heroui/react";
 import { Component, useEffect, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
-import { reportError } from "@/functions/error-reporting";
+import { reportError } from "@/functions/error-reporting.function";
 import { InlineDisclosure } from "./disclosure-section";
 import { useT } from "@/components/i18n/i18n";
 

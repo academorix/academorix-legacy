@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 
-import { isLocale } from "@/src/functions/i18n/locale";
+import { isLocale } from "@/src/functions/i18n/locale.function";
 import { getAll, getPage } from "@/src/constants/marketing/content";
-import { docMetadata } from "@/src/functions/marketing/seo";
+import { docMetadata } from "@/src/functions/marketing/seo.function";
 
 import { LocalizedDocPage } from "../../page-route";
 

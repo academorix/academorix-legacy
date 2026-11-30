@@ -1,7 +1,7 @@
 import type { PublicFeesSection } from "@academorix/domain";
 
-import { vatLine } from "@/src/functions/offers";
-import { liveItems } from "@/src/functions/v2-view";
+import { vatLine } from "@/src/functions/offers.function";
+import { liveItems } from "@/src/functions/v2-view.function";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";

@@ -14,17 +14,17 @@ import {
 
 /** Safeguarding basics a family sees on the phone (audit flow: safety, pickup, medical, concern, incident). */
 const FILES = [
-  "app/safety/index.tsx",
-  "app/safety/alerts.tsx",
-  "app/safety/pickup/[athleteId].tsx",
-  "app/safety/pickup-person.tsx",
-  "app/safety/medical/[athleteId].tsx",
-  "app/safety/medical-edit.tsx",
-  "app/safety/code.tsx",
-  "app/safety/concern.tsx",
-  "app/safety/report-incident.tsx",
-  "app/safety/incidents.tsx",
-  "app/safety/incident/[id].tsx",
+  "src/app/safety/index.tsx",
+  "src/app/safety/alerts.tsx",
+  "src/app/safety/pickup/[athleteId].tsx",
+  "src/app/safety/pickup-person.tsx",
+  "src/app/safety/medical/[athleteId].tsx",
+  "src/app/safety/medical-edit.tsx",
+  "src/app/safety/code.tsx",
+  "src/app/safety/concern.tsx",
+  "src/app/safety/report-incident.tsx",
+  "src/app/safety/incidents.tsx",
+  "src/app/safety/incident/[id].tsx",
   "src/components/safety/emergency-alert-card.tsx",
   "src/components/safety/medical-card-view.tsx",
   "src/components/safety/known-athlete.tsx",
@@ -44,7 +44,7 @@ const KNOWN_GAPS: Record<string, Record<string, string>> = {
   // Deliberate, not a gap: a QR code is black on white in both themes (library colour props, and the
   // close icon sits on an always-dark scrim), the same exception src/functions/__tests__/dark-mode.test.ts allows.
   colours: {
-    "app/safety/code.tsx":
+    "src/app/safety/code.tsx":
       "the QR tile takes #000000 on #FFFFFF as props: a scannable code in both themes.",
     "src/components/safety/qr-scanner.tsx":
       "the close icon is white on an always-dark scrim (rawColor prop).",
@@ -57,32 +57,32 @@ const gap = (rule: string, f: string) => f in (KNOWN_GAPS[rule] ?? {});
 
 /** The screens that read data from the API and so own a loading and error state. */
 const LOADS = [
-  "app/safety/index.tsx",
-  "app/safety/code.tsx",
-  "app/safety/alerts.tsx",
-  "app/safety/pickup/[athleteId].tsx",
-  "app/safety/medical/[athleteId].tsx",
-  "app/safety/incidents.tsx",
-  "app/safety/incident/[id].tsx",
+  "src/app/safety/index.tsx",
+  "src/app/safety/code.tsx",
+  "src/app/safety/alerts.tsx",
+  "src/app/safety/pickup/[athleteId].tsx",
+  "src/app/safety/medical/[athleteId].tsx",
+  "src/app/safety/incidents.tsx",
+  "src/app/safety/incident/[id].tsx",
 ];
 
 /** Sends that are not queued offline: a missing connection is named, not a silent failure. */
 const NOT_QUEUED_SENDS = [
-  "app/safety/report-incident.tsx",
-  "app/safety/concern.tsx",
-  "app/safety/incident/[id].tsx",
+  "src/app/safety/report-incident.tsx",
+  "src/app/safety/concern.tsx",
+  "src/app/safety/incident/[id].tsx",
 ];
 
 /** Calm routes: no poster, tone pool, rise, count-up or live pulse (calm-screens.test.ts). */
 const CALM = [
-  "app/safety/medical/[athleteId].tsx",
-  "app/safety/medical-edit.tsx",
-  "app/safety/incident/[id].tsx",
-  "app/safety/incidents.tsx",
-  "app/safety/concern.tsx",
-  "app/safety/report-incident.tsx",
-  "app/safety/code.tsx",
-  "app/safety/pickup-person.tsx",
+  "src/app/safety/medical/[athleteId].tsx",
+  "src/app/safety/medical-edit.tsx",
+  "src/app/safety/incident/[id].tsx",
+  "src/app/safety/incidents.tsx",
+  "src/app/safety/concern.tsx",
+  "src/app/safety/report-incident.tsx",
+  "src/app/safety/code.tsx",
+  "src/app/safety/pickup-person.tsx",
 ];
 const BANNED = ["hero-poster", "tone-glow", "rise", "count-up", "live-pulse"];
 const bannedImports = (src: string): string[] =>
@@ -102,7 +102,7 @@ const bannedImports = (src: string): string[] =>
     );
 
 /** QR tiles stay white on black (a scanner needs contrast in dark mode): white/black classes only, never hex. */
-const QR_TILES = ["app/safety/code.tsx", "src/components/safety/qr-scanner.tsx"];
+const QR_TILES = ["src/app/safety/code.tsx", "src/components/safety/qr-scanner.tsx"];
 const rawColoursFor = (f: string, src: string): string[] =>
   QR_TILES.includes(f)
     ? rawColours(src).filter((c) => !/^(?:bg|text|border)-(?:white|black)(?:\/\d+)?$/.test(c))
@@ -162,7 +162,7 @@ describe("safeguarding: Arabic RTL", () => {
     });
 
   it("member-written incident text is isolated for either direction", () => {
-    expect(readSource("app/safety/incident/[id].tsx")).toMatch(/\bmemberText\(/);
+    expect(readSource("src/app/safety/incident/[id].tsx")).toMatch(/\bmemberText\(/);
   });
 
   it("the roll-call acknowledgement note is isolated for either direction", () => {

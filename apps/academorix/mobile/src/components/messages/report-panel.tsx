@@ -8,7 +8,7 @@ import { Button } from "heroui-native";
 import { Text, View } from "react-native";
 
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { FormField } from "@/src/components/ui/form-field";
 

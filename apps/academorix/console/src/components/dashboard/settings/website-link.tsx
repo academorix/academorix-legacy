@@ -2,7 +2,7 @@ import { useFlag } from "@academorix/api/react";
 import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
-import { useCanOpen } from "@/functions/access";
+import { useCanOpen } from "@/functions/access.function";
 import { useT } from "@/components/i18n/i18n";
 
 /*

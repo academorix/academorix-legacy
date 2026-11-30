@@ -5,7 +5,7 @@ import { useSearchParams } from "react-router";
 
 import { Notice } from "@/components/platform/notice";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
-import { useHolds, useIsTeamScoped } from "@/functions/access";
+import { useHolds, useIsTeamScoped } from "@/functions/access.function";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { useI18n } from "@/components/i18n/i18n";
 

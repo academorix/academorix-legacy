@@ -7,9 +7,9 @@ import { CountValue, PersonAvatar, QueryState } from "@/components/kit/kit";
 import { KpiTile, KpiTiles, Stat } from "@/components/kpi/kpi";
 import type { MapPin, MapShape } from "@/components/map";
 import { Notice } from "@/components/notice/notice";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 import { notify } from "@/components/notify/notify";
 
 import { Block } from "./map-parts";

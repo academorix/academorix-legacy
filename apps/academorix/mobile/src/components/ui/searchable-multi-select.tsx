@@ -2,7 +2,7 @@ import { Label, TagGroup } from "heroui-native";
 import { Autocomplete, type AutocompleteOption } from "heroui-native-pro";
 import { Text, View } from "react-native";
 
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useT } from "@/src/components/i18n/i18n";
 
 import { ListStatus } from "./searchable-select";

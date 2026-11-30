@@ -53,7 +53,7 @@ import { Picker } from "@/components/picker/picker";
 import { ToneChip } from "@/components/tone-chip/tone-chip";
 import { Wordmark } from "@academorix/web-ui";
 import { useI18n } from "@/components/i18n/i18n";
-import { hasTypedPrice } from "@/functions/website/approvals";
+import { hasTypedPrice } from "@/functions/website/approvals.function";
 import {
   isRtlLocale,
   LOCALE_NATIVE_NAME,
@@ -64,9 +64,9 @@ import {
   dubaiDate,
   dubaiDay,
   dubaiDayTime,
-} from "@/functions/website/format";
-import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
-import { useOperatorNames } from "@/functions/website/operator-names";
+} from "@/functions/website/format.function";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n.function";
+import { useOperatorNames } from "@/functions/website/operator-names.function";
 import {
   addPath,
   blockingMissing,
@@ -110,8 +110,8 @@ import {
   type IssueField,
   type PromotionDraft,
   type Validation,
-} from "@/functions/website/promotions";
-import { promotionsStrings } from "@/constants/website/promotions-strings";
+} from "@/functions/website/promotions.function";
+import { promotionsStrings } from "@/constants/website/promotions-strings.constant";
 import {
   Choice,
   PageHeader,

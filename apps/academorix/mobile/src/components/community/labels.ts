@@ -1,6 +1,6 @@
 import type { CommunityHoldReason, CommunityReportReason } from "@academorix/domain";
 
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 export const HOLD_TEXT: Record<CommunityHoldReason, AcademorixMessageKey> = {
   pre_moderation: "mobile.community.hold.pre_moderation",

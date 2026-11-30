@@ -6,8 +6,8 @@ import { Alert, Button, Card, FieldError, Input, InputOTP, Label, TextField } fr
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { AuthFrame } from "@/components/auth-frame/auth-frame";
-import type { SessionEnd } from "@/functions/access";
-import { identity } from "@/functions/backend";
+import type { SessionEnd } from "@/functions/access.function";
+import { identity } from "@/functions/backend.function";
 import { useI18n, useT } from "@/components/i18n/i18n";
 import {
   challengeOf,
@@ -21,7 +21,7 @@ import {
   resendLeft,
   type CodeRefusal,
   type Pending,
-} from "@/functions/passwordless";
+} from "@/functions/passwordless.function";
 import {
   afterPasskeyCancel,
   afterSignIn,
@@ -34,8 +34,8 @@ import {
   type Classified,
   type Step,
   type StepEvent,
-} from "@/functions/sign-in";
-import { createSubmitGuard } from "@/functions/submit-guard";
+} from "@/functions/sign-in.function";
+import { createSubmitGuard } from "@/functions/submit-guard.function";
 import { TextDivider } from "@/components/ui";
 
 /*

@@ -14,7 +14,7 @@ import {
   handoffDue,
   usesDesktopApp,
   withoutFromDesktop,
-} from "@/functions/app-promo";
+} from "@/functions/app-promo.function";
 import type { StripRead } from "@/components/platform/shell/strip-model";
 import {
   StripHold,
@@ -22,7 +22,7 @@ import {
   useStripShape,
   type BannerRead,
 } from "@/components/platform/shell/strip-pending";
-import { isDesktop } from "@/functions/desktop-env";
+import { isDesktop } from "@/functions/desktop-env.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

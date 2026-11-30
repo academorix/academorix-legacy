@@ -6,9 +6,9 @@ import { cn } from "@heroui/styles";
 import Link from "@/src/components/land/kit/page-link";
 import { useEffect, useId, useState, type ReactNode } from "react";
 
-import { localePath, type Locale } from "@/src/functions/i18n/locale";
+import { localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import type { NavMenu, NavigationDoc } from "@/src/constants/marketing/content";
-import { CONSOLE_AVAILABLE } from "@/src/functions/marketing/site";
+import { CONSOLE_AVAILABLE } from "@/src/functions/marketing/site.function";
 
 import { AiMark } from "../brand/ai-mark";
 import { Wordmark } from "../brand/wordmark";
@@ -200,7 +200,7 @@ export function MobileMenu({
             </nav>
             <div className="flex shrink-0 flex-col gap-3 border-t border-separator px-(--ld-gutter) pt-4 pb-[max(16px,env(safe-area-inset-bottom))]">
               {/* ACA-2135: with sign-up by invitation only, the trial reads "Book a demo"
-                  (src/functions/website/signup-gate.ts); no other demo button sits here, so it shows once. */}
+                  (src/functions/website/signup-gate.function.ts); no other demo button sits here, so it shows once. */}
               {signedIn ? (
                 <Cta block href={nav.ctas.dashboard.href} size="lg" track="cta.menu.dashboard">
                   {nav.ctas.dashboard.label}

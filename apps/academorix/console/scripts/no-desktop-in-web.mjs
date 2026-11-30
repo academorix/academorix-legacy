@@ -3,7 +3,7 @@
  * Console bundle diet, round 2: a web console bundle holds none of the desktop app's own code.
  * Chained onto `pnpm --filter @academorix/console build` after `vite build`: unless Tauri's CLI is
  * running the build (`TAURI_ENV_PLATFORM`, the desktop app's `beforeBuildCommand`), every text file
- * in `dist` is scanned for the desktop markers (`build/desktop.ts`: shell commands only desktop code
+ * in `dist` is scanned for the desktop markers (`src/build/desktop.plugin.ts`: shell commands only desktop code
  * calls, the desktop sign-in's test id, the desktop strings' keys) and no source map may list a
  * desktop-only module. The desktop app's build carries that code on purpose and is not scanned.
  *
@@ -15,7 +15,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { desktopBuild, desktopLeaks } from "../build/desktop.ts";
+import { desktopBuild, desktopLeaks } from "../src/build/desktop.plugin.ts";
 import { readDist } from "./no-dev-tools-in-prod.mjs";
 
 /** 0 clean or a desktop build, 1 leaked, 2 missing `dist`; `log` receives the report lines. */

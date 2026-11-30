@@ -41,8 +41,8 @@ import {
   usageRanking,
   type AttentionItem,
   type HealthSignal,
-} from "@/functions/dashboard";
-import { matchesAcademy } from "@/functions/filter";
+} from "@/functions/dashboard.function";
+import { matchesAcademy } from "@/functions/filter.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   BILLINGS,
@@ -51,7 +51,7 @@ import {
   lifecycleOf,
   stateCounts,
   subscriptionsByTenant,
-} from "@/functions/lifecycle";
+} from "@/functions/lifecycle.function";
 import { Empty, LoadError, PageHeader, Section, Trail } from "@/components/ui";
 
 /*

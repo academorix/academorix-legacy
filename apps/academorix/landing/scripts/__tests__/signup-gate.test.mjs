@@ -1,7 +1,7 @@
 /**
  * ACA-2135 (owner scope, 23 Nov 2026): "Sign-up by invitation only" is an Ops setting, off by
  * default. While it is ON, the public catalogue says `signup.inviteOnly: true` and every landing
- * "Start free trial" call to action reads "Book a demo" (`src/functions/website/signup-gate.ts`, applied by
+ * "Start free trial" call to action reads "Book a demo" (`src/functions/website/signup-gate.function.ts`, applied by
  * the content loader to every page and the navigation). While it is OFF nothing changes.
  * Run: `pnpm --filter @academorix/landing test`.
  */
@@ -10,13 +10,15 @@ import { test } from "node:test";
 
 import "../../../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
-const { gateSignupCtas, isSignupCta } = await import("../../src/functions/website/signup-gate.ts");
+const { gateSignupCtas, isSignupCta } =
+  await import("../../src/functions/website/signup-gate.function.ts");
 const { DOCS: PRICING } =
-  await import("../../src/constants/marketing/content/docs/land/pricing.ts");
+  await import("../../src/constants/marketing/content/docs/land/pricing.constant.ts");
 const { DOCS: FOUNDING } =
-  await import("../../src/constants/marketing/content/docs/land/founding.ts");
-const { DOCS: HOME } = await import("../../src/constants/marketing/content/docs/land/home.ts");
-const { NAVIGATION } = await import("../../src/constants/marketing/content/navigation.ts");
+  await import("../../src/constants/marketing/content/docs/land/founding.constant.ts");
+const { DOCS: HOME } =
+  await import("../../src/constants/marketing/content/docs/land/home.constant.ts");
+const { NAVIGATION } = await import("../../src/constants/marketing/content/navigation.constant.ts");
 
 const ON = { inviteOnly: true, demo: { label: "Book a demo", href: "/demo" } };
 const OFF = { ...ON, inviteOnly: false };

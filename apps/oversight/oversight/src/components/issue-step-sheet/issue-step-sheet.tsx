@@ -20,10 +20,10 @@ import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { SuccessState } from "@/components/success-state/success-state";
 import { Picker } from "@/components/picker/picker";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
+import { isPersonRefusal } from "@/functions/person.function";
 
 /*
  * Issue a step (design canvas, board CcCase "Issue a warning"): the step the ladder allows next,

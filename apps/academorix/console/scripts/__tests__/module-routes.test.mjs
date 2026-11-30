@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Module flags gate routes by path prefix (src/functions/modules.ts). A prefix that no longer matches a
+ * Module flags gate routes by path prefix (src/functions/modules.function.ts). A prefix that no longer matches a
  * real route silently stops its flag from gating anything (commerce/communication/pickup did, until
  * 2026-10-14). Every prefix must lead to at least one sidebar link.
  *   node --test scripts/*.test.mjs    (= `pnpm --filter @academorix/console test`)
@@ -10,9 +10,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const read = (p) => readFileSync(new URL(`../../src/${p}`, import.meta.url), "utf8");
-const prefixes = [...read("functions/modules.ts").matchAll(/\["(\/[^"]*)",\s*"[A-Za-z]+"\]/g)].map(
-  (m) => m[1],
-);
+const prefixes = [
+  ...read("functions/modules.function.ts").matchAll(/\["(\/[^"]*)",\s*"[A-Za-z]+"\]/g),
+].map((m) => m[1]);
 const hrefs = [...read("components/dashboard/nav.ts").matchAll(/href: `\$\{D\}(\/[^`?#]*)/g)].map(
   (m) => m[1],
 );

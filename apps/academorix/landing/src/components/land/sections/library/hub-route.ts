@@ -1,6 +1,6 @@
 /**
  * `/resources/<hub>`: which hub addresses serve a page and which redirect (PAGE-TYPES section 6,
- * "no thin pages"; rules in `src/constants/marketing/content/collections.ts`). The route file is a few lines
+ * "no thin pages"; rules in `src/constants/marketing/content/collections.constant.ts`). The route file is a few lines
  * over this.
  *
  * - a type with its own index (six or more published items) keeps its page, as before;
@@ -17,7 +17,7 @@ import type { Metadata } from "next";
 import { permanentRedirect } from "next/navigation";
 
 import { collectionRoute } from "../../page-route";
-import { DEFAULT_LOCALE, isLocale } from "@/src/functions/i18n/locale";
+import { DEFAULT_LOCALE, isLocale } from "@/src/functions/i18n/locale.function";
 
 import { hubState } from "./hub-state";
 

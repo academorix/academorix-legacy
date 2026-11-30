@@ -17,7 +17,7 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useReducedMotion } from "@/src/components/motion/motion";
-import { EASE, KIT_MS, SPRINGS } from "@/src/constants/motion-tokens";
+import { EASE, KIT_MS, SPRINGS } from "@/src/constants/motion-tokens.constant";
 
 /*
  * A circle and a tick that draw themselves once (replaces the kit's `mk-draw`; ui.md 5g.11 "Motion").

@@ -16,8 +16,8 @@ import { LiveChip } from "@/src/components/ui/live-pulse";
 import { ToneGround } from "@/src/components/ui/media-stage";
 import { Rise } from "@/src/components/ui/rise";
 import { useScript } from "@/src/components/i18n/i18n";
-import { programmeOf } from "@/src/functions/programme";
-import { arabicTextStyle } from "@/src/functions/typography";
+import { programmeOf } from "@/src/functions/programme.function";
+import { arabicTextStyle } from "@/src/functions/typography.function";
 
 const TABULAR = { fontVariant: ["tabular-nums" as const] };
 

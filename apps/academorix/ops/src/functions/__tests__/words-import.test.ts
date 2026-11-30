@@ -7,7 +7,7 @@ import {
   planImport,
   readWordsFile,
   WORDS_FILE_ROWS_MAX,
-} from "../words-import.ts";
+} from "../words-import.function.ts";
 
 test("csv: quoted cells hold commas, doubled quotes and line breaks; a BOM and CRLF are fine", () => {
   const rows = parseCsv('﻿key,en\r\na.b,"Hello, ""you""\nthere"\r\nc.d,Plain');

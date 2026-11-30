@@ -37,14 +37,14 @@ import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { LiveAsOf } from "@/components/live-feed/live-feed";
 import { Notice } from "@/components/notice/notice";
 import { Picker } from "@/components/picker/picker";
-import { deskMode, loggableCallId, mmss, secondsRunning } from "@/functions/call-desk";
-import { useFmt } from "@/functions/format";
+import { deskMode, loggableCallId, mmss, secondsRunning } from "@/functions/call-desk.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { useTick } from "@/hooks/use-tick";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
-import { useTextRef } from "@/functions/text-ref";
+import { isPersonRefusal } from "@/functions/person.function";
+import { useTextRef } from "@/functions/text-ref.function";
 import { TextBlock } from "@/components/text-block/text-block";
 
 /*

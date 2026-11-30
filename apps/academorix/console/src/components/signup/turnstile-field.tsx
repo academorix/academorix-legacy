@@ -10,7 +10,7 @@ import {
   type TurnstileAction,
   type TurnstileApi,
   type TurnstileMode,
-} from "@/functions/turnstile";
+} from "@/functions/turnstile.function";
 
 /*
  * The Cloudflare Turnstile check (ACA-2430), rendered where the server asks for it: the sign-up

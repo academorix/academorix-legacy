@@ -9,7 +9,7 @@
     "build": "vite build && node scripts/check-no-fixtures.mjs --dist && node ../../../packages/academorix/cli/bin/academorix.mjs check oversight-bundle-budget",
     "preview": "vite preview --port 3400 --strictPort",
     "typecheck": "tsc --noEmit",
-    "test": "node --no-warnings --test \"src/**/__tests__/*.test.ts\" \"worker/__tests__/*.test.ts\"",
+    "test": "node --no-warnings --test \"src/**/__tests__/*.test.ts\"",
     "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node scripts/check-no-fixtures.mjs && node scripts/check-strings.mjs && node scripts/check-pressables.mjs && node ../../academorix/console/scripts/check-pickers.mjs --root src && node scripts/check-console-rules.mjs && node ../../academorix/console/scripts/check-cursors.mjs --root src && node ../../academorix/console/scripts/check-ai-mark.mjs --root src && node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src && node ../../../packages/academorix/cli/bin/academorix.mjs check query-keys src && node ../../../packages/academorix/cli/bin/academorix.mjs check illustrations src",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check .",

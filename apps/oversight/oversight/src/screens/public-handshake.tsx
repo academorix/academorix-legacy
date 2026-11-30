@@ -16,7 +16,7 @@ import { VisitorCard } from "@/components/handshake/visitor-card";
 import { Panel } from "@/components/kit/kit";
 import { Notice } from "@/components/notice/notice";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import {
   enteredCode,
   publicFailureOf,
@@ -24,9 +24,9 @@ import {
   representativeProblemsOf,
   tokenOfHash,
   type RepresentativeProblem,
-} from "@/functions/handshake";
+} from "@/functions/handshake.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { clock, secondsLeft } from "@/functions/countdown";
+import { clock, secondsLeft } from "@/functions/countdown.function";
 import { useTick } from "@/hooks/use-tick";
 
 /*

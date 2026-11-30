@@ -5,8 +5,8 @@ import { Text, useWindowDimensions, View } from "react-native";
 import { DeskArrivalRow } from "@/src/components/front-desk/desk-arrival-row";
 import { Empty } from "@/src/components/ui/empty";
 import { Section } from "@/src/components/ui/section";
-import { deskColumns } from "@/src/functions/desk-board";
-import * as Haptics from "@/src/functions/haptics";
+import { deskColumns } from "@/src/functions/desk-board.function";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /**

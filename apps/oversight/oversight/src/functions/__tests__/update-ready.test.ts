@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { applyUpdate, registerWorker, updateOfferedOn, watchForUpdate } from "../pwa.ts";
-import { announceUpdate, pendingUpdate, resetUpdate, subscribeUpdate } from "../update-ready.ts";
+import { applyUpdate, registerWorker, updateOfferedOn, watchForUpdate } from "../pwa.function.ts";
+import {
+  announceUpdate,
+  pendingUpdate,
+  resetUpdate,
+  subscribeUpdate,
+} from "../update-ready.function.ts";
 
 type Listener = () => void;
 const worker = (state = "installing") => {

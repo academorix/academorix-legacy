@@ -6,7 +6,7 @@
  * Nothing is picked for the family.
  *
  * Mounted by the arrival journey's children step (`arrival-steps.tsx`) after the guardian confirms
- * their children; the profile's character sheet (`app/avatar.tsx`) uses the same pieces. The
+ * their children; the profile's character sheet (`src/app/avatar.tsx`) uses the same pieces. The
  * container passes the children, the keys, a draw function and `onSave`. With `available` false
  * (the image pack is not in the app yet) it shows the unavailable state and Continue still moves on.
  */
@@ -22,7 +22,7 @@ import {
 } from "@/src/components/onboarding/character-picker";
 import { StepShell, type Nav } from "@/src/components/onboarding/journey-frame";
 import { useCharacterPick } from "@/src/components/onboarding/use-character-pick";
-import { characterPickerStatus, pickerChildId } from "@/src/functions/character";
+import { characterPickerStatus, pickerChildId } from "@/src/functions/character.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 export function CharacterStepView({

@@ -4,9 +4,9 @@ import { useStaticSearch } from "fumadocs-core/search/client/orama-static";
 import Link from "fumadocs-core/link";
 import { useEffect, useId } from "react";
 
-import type { HelpCopy } from "@/src/constants/copy";
-import { guideVisual } from "@/src/functions/guides";
-import type { Lang } from "@/src/functions/i18n";
+import type { HelpCopy } from "@/src/constants/copy.constant";
+import { guideVisual } from "@/src/functions/guides.function";
+import type { Lang } from "@/src/functions/i18n.function";
 
 import { GuideFrame } from "../guide-frame/guide-frame";
 

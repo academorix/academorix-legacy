@@ -38,7 +38,7 @@
 //    shared line in those files and `sharedShare` is that over all counted lines, rounded.
 //
 // Inputs, all committed files: services/**/*.ts, apps/ and packages/ source, docs/api/actions.json
-// and apps/e2e/api/inventory.json. Needs no running Encore, no type checker and no secrets.
+// and apps/e2e/src/__tests__/api/inventory.json. Needs no running Encore, no type checker and no secrets.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -383,7 +383,7 @@ function workspaceResolver(packageDirs) {
  *   files        [{ path, text }] repo-relative posix paths: the `.ts` files under services/ (tests
  *                included), the `.ts` / `.tsx` files under apps/ and packages/
  *   packageDirs  repo-relative folders under apps/ and packages/ that hold a package.json
- *   inventory    the parsed apps/e2e/api/inventory.json (or null)
+ *   inventory    the parsed apps/e2e/src/__tests__/api/inventory.json (or null)
  *   actions      the parsed docs/api/actions.json (or null): when given, only its keys count
  */
 export function buildMeasures({ files, packageDirs = [], inventory = null, actions = null }) {
@@ -578,7 +578,7 @@ export function buildFromDisk(repoRoot = root) {
   return buildMeasures({
     files,
     packageDirs,
-    inventory: readJson(join(repoRoot, "apps/e2e/api/inventory.json")),
+    inventory: readJson(join(repoRoot, "apps/e2e/src/__tests__/api/inventory.json")),
     actions: readJson(join(repoRoot, "docs/api/actions.json")),
   });
 }

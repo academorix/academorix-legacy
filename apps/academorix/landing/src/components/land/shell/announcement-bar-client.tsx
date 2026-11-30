@@ -5,7 +5,7 @@ import { Button, Tooltip } from "@heroui/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 
 import { isExternal } from "../kit/link-host";
 import { ExternalMark, SiteLink } from "../kit/link";

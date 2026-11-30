@@ -17,8 +17,8 @@ import {
   pageTrail,
   trialEventsLd,
   typicalAgeRange,
-} from "../../src/functions/ld.ts";
-import { faqLd as v2FaqLd, placesLd as v2PlacesLd } from "../../src/functions/v2-view.ts";
+} from "../../src/functions/ld.function.ts";
+import { faqLd as v2FaqLd, placesLd as v2PlacesLd } from "../../src/functions/v2-view.function.ts";
 
 const site = (sections, pages = []) => ({
   defaultLocale: "en",
@@ -266,7 +266,7 @@ const REQUIRED = {
   GeoCoordinates: ["latitude", "longitude"],
   Offer: ["url", "price", "priceCurrency"],
   UnitPriceSpecification: ["price", "priceCurrency"],
-  // The v2 theme's own nodes (src/functions/v2-view.ts): the FAQ block; a branch pin is GeoCoordinates above.
+  // The v2 theme's own nodes (src/functions/v2-view.function.ts): the FAQ block; a branch pin is GeoCoordinates above.
   FAQPage: ["mainEntity"],
   Question: ["name", "acceptedAnswer"],
   Answer: ["text"],
@@ -365,13 +365,19 @@ test("a sport key the registry doesn't know stays out of the JSON-LD, as it stay
     ],
   };
   assert.deepEqual(academyFacts(live, (k) => known.has(k)).sports, ["football", "track and field"]);
-  // The page passes the sport registry's own list (src/functions/registry-sport.ts).
+  // The page passes the sport registry's own list (src/functions/registry-sport.function.ts).
   const sites = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-  const page = readFileSync(join(sites, "app", "[locale]", "[[...path]]", "page.tsx"), "utf8");
-  assert.match(page, /import \{ isRegistrySport \} from "@\/src\/functions\/registry-sport";/);
+  const page = readFileSync(
+    join(sites, "src", "src", "app", "[locale]", "[[...path]]", "page.tsx"),
+    "utf8",
+  );
+  assert.match(
+    page,
+    /import \{ isRegistrySport \} from "@\/src\/functions\/registry-sport\.function";/,
+  );
   assert.match(page, /academyFacts\(live, isRegistrySport\)/);
   assert.match(
-    readFileSync(join(sites, "src", "functions", "registry-sport.ts"), "utf8"),
+    readFileSync(join(sites, "src", "functions", "registry-sport.function.ts"), "utf8"),
     /isRegistrySport = \(key: string\): boolean =>\s*\(REGISTRY_SPORTS as readonly string\[\]\)\.includes\(key\)/,
   );
 });
@@ -927,7 +933,7 @@ function emittedTypes(roots, base) {
 
 test("every JSON-LD @type the academy site emits has its required properties validated", () => {
   const found = emittedTypes(
-    ["../../src/functions", "../../src/constants", "../../src/types", "../../app"],
+    ["../../src/functions", "../../src/constants", "../../src/types", "../../src/app"],
     import.meta.url,
   );
   for (const t of ["SportsOrganization", "Course", "SportsEvent", "GeoCoordinates", "FAQPage"])

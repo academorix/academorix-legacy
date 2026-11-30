@@ -17,7 +17,7 @@ const {
   scrollBehaviour,
   startPlayer,
   stepAnnouncement,
-} = await import("../../src/walkthroughs/guide-player-model.ts");
+} = await import("../../src/components/walkthroughs/guide-player-model.ts");
 
 const steps = [
   { kind: "navigate", path: "/finance/invoices", title: "Go to Invoices" },

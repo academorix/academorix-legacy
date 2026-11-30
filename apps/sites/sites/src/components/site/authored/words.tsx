@@ -1,7 +1,7 @@
 import type { PublicSiteSection, SiteLocale, SiteText } from "@academorix/domain";
 import { Fragment, type ReactNode } from "react";
 
-import { dirFor } from "@/src/functions/site-url";
+import { dirFor } from "@/src/functions/site-url.function";
 
 import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";

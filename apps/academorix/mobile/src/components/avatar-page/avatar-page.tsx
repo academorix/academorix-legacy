@@ -11,7 +11,7 @@ import {
   KITS_IN_OUR_COLOURS,
   avatarClubTheme,
   kitsInOurColours,
-} from "../../functions/avatar-club";
+} from "../../functions/avatar-club.function";
 
 /*
  * What every avatar on screen shares (docs/standards/ui.md, "Avatars"): the academy's colour for

@@ -1,8 +1,8 @@
 import { router } from "expo-router";
 import { useEffect, useRef } from "react";
 
-import { shouldPromptVerify } from "@/src/functions/first-run";
-import { getFirstRunFlag } from "@/src/functions/first-run-store";
+import { shouldPromptVerify } from "@/src/functions/first-run.function";
+import { getFirstRunFlag } from "@/src/functions/first-run-store.function";
 import { useSession } from "@/src/components/session/session";
 
 /**

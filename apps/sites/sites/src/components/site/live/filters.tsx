@@ -1,8 +1,8 @@
 import type { SiteLiveItem } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import { fill } from "@/src/functions/words";
-import { weekdayName } from "@/src/functions/v2-view";
+import { fill } from "@/src/functions/words.function";
+import { weekdayName } from "@/src/functions/v2-view.function";
 
 import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";
@@ -17,7 +17,7 @@ import {
   type LiveFilter,
   weekOrder,
 } from "./model";
-import { siteList } from "@/src/functions/intl";
+import { siteList } from "@/src/functions/intl.function";
 
 /*
  * The filter chips of a live list (canvas SiteProgrammes, SiteTimetable, SiteCoaches): one row per

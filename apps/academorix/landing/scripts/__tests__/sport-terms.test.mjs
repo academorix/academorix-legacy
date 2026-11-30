@@ -1,5 +1,5 @@
 /**
- * Guardrail for the Arabic and Russian sport words (`src/functions/marketing/sport-terms.ts`):
+ * Guardrail for the Arabic and Russian sport words (`src/functions/marketing/sport-terms.function.ts`):
  *
  * - the SEO description of every sport page ends "Academorix speaks <sport>: <events>, <venue> and
  *   <squad>." and is translated by exact English text, so each Arabic and Russian description must
@@ -18,8 +18,8 @@ const C = "../../src/constants/marketing/content";
 const { LOCAL_DOCS } = await import(`${C}/local.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
-const { siteTerminology } = await import("../../src/functions/marketing/sport-terms.ts");
-const { sportCard } = await import("../../src/functions/marketing/sport-cards.ts");
+const { siteTerminology } = await import("../../src/functions/marketing/sport-terms.function.ts");
+const { sportCard } = await import("../../src/functions/marketing/sport-cards.function.ts");
 const { SPORTS } = await import("@academorix/domain");
 
 test("every sport description is translated and uses the overlay's venue word", () => {

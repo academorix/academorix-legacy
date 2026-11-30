@@ -5,7 +5,7 @@ import { Button } from "@heroui/react";
 
 import { ErrorPage } from "@/src/components/site/error-page";
 import { BrandIllustration } from "@/src/components/site/spot-illustration";
-import { localePath } from "@/src/functions/i18n/locale";
+import { localePath } from "@/src/functions/i18n/locale.function";
 
 import { Eyebrow, More, Title } from "../kit/base";
 import { useSiteCopy } from "../util/site-copy";

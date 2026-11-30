@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { LiveStatus, LiveSurfaceStatus } from "@academorix/oversight-api";
 
-import { feedEnabled, freshnessOf, liveIndicator } from "../live.ts";
+import { feedEnabled, freshnessOf, liveIndicator } from "../live.function.ts";
 
 const NOW = Date.parse("2026-11-17T10:00:00+04:00");
 const surface = (over: Partial<LiveSurfaceStatus> = {}): LiveSurfaceStatus => ({

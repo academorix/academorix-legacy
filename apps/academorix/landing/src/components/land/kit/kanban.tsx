@@ -22,7 +22,7 @@
  * line, the fields (owner, when, status), the next step and the activity when the card has them, and
  * the actions in the footer (picture controls: a press shows the example note). A column's head and
  * its "more" line show the example note. The drawer closes after 20 s untouched. Local state only.
- * The drawer's labels are the frames' words (src/functions/marketing/live-frame-words.ts).
+ * The drawer's labels are the frames' words (src/functions/marketing/live-frame-words.function.ts).
  *
  * Server component; the small client island (`kanban-client.tsx`) does the glide, the tabs and the
  * card's press.

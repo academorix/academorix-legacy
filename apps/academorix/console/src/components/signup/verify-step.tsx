@@ -12,11 +12,11 @@ import { Button, Card, Spinner } from "@heroui/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { PasswordField } from "@/components/password-field/password-field";
-import { STRICT } from "@/functions/config";
+import { STRICT } from "@/functions/config.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { identity } from "@/functions/identity";
-import { isNetworkFailure } from "@/functions/network-error";
-import { turnstileMode, turnstileRefusalCode } from "@/functions/turnstile";
+import { identity } from "@/functions/identity.function";
+import { isNetworkFailure } from "@/functions/network-error.function";
+import { turnstileMode, turnstileRefusalCode } from "@/functions/turnstile.function";
 
 import { signupCallbackURL, type PendingSignup } from "./pending";
 import { TurnstileField } from "./turnstile-field";

@@ -14,7 +14,7 @@
 import { MARKET_CURRENCY } from "@academorix/domain";
 import { useSyncExternalStore } from "react";
 
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 import type { PricingCurrency } from "@/src/constants/marketing/content";
 
 /** Every currency the pricing tables carry prices in (`PriceTable`), in picker order. */

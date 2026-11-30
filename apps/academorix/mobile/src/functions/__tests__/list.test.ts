@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { groupedCellClass } from "../list";
+import { groupedCellClass } from "../list.function";
 
 describe("groupedCellClass", () => {
   it("rounds and closes the first and last rows only", () => {

@@ -14,7 +14,7 @@ import {
   staffListPath,
   staffProfilePath,
 } from "../../src/components/dashboard/staff/staff-paths.ts";
-import { canonicalPath } from "../../src/functions/legacy-routes.ts";
+import { canonicalPath } from "../../src/functions/legacy-routes.function.ts";
 
 const router = readFileSync(new URL("../../src/app/router.tsx", import.meta.url), "utf8");
 const flow = readFileSync(

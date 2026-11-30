@@ -1,5 +1,5 @@
 import { isIdentityError } from "@academorix/identity";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { Button, LinkButton } from "heroui-native";
 import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";

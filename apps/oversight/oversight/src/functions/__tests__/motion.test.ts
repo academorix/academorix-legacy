@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { motionMs, parseMs } from "../motion.ts";
+import { motionMs, parseMs } from "../motion.function.ts";
 
 test("a token value is read as milliseconds, anything else gives the fallback", () => {
   assert.equal(parseMs("280ms", 1), 280);

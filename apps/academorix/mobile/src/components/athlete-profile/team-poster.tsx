@@ -7,9 +7,9 @@ import { HeroPoster } from "@/src/components/ui/hero-poster";
 import { Icon } from "@/src/components/ui/icon";
 import { MediaStage } from "@/src/components/ui/media-stage";
 import { Card } from "@/src/components/ui/section";
-import { localizedSport } from "@/src/functions/domain-labels";
+import { localizedSport } from "@/src/functions/domain-labels.function";
 import { useT } from "@/src/components/i18n/i18n";
-import { programmeOf } from "@/src/functions/programme";
+import { programmeOf } from "@/src/functions/programme.function";
 
 /**
  * The team page's poster (map: MobileFamilyChild 2, 11): the team in its programme tone, the sport,

@@ -21,7 +21,7 @@ import { ClockField, DayField } from "@/components/fields/fields";
 import { Notice } from "@/components/notice/notice";
 import { OverlayConfirm } from "@/components/overlay/overlay";
 import { Picker } from "@/components/picker/picker";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

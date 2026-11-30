@@ -19,7 +19,7 @@ describe("communityNativeReady", () => {
       loaded();
       return {};
     });
-    const m = await import("../community-native");
+    const m = await import("../community-native.function");
     expect(m.communityNativeReady()).toBe(false);
     expect(m.expoVideo).toBeNull();
     expect(loaded).not.toHaveBeenCalled();

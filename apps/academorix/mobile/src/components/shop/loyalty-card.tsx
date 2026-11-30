@@ -22,7 +22,7 @@ import { Sticker } from "@/src/components/ui/media-stage";
 import { ProgressRing } from "@/src/components/ui/progress-ring";
 import { Card } from "@/src/components/ui/section";
 import { useI18n, useScript } from "@/src/components/i18n/i18n";
-import { arabicTextStyle } from "@/src/functions/typography";
+import { arabicTextStyle } from "@/src/functions/typography.function";
 
 import {
   pointsPercent,

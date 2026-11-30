@@ -1,7 +1,7 @@
 import type { PublicSiteImage, SiteText } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import { fill } from "@/src/functions/words";
+import { fill } from "@/src/functions/words.function";
 
 import { W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";

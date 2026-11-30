@@ -17,14 +17,14 @@ import {
   mobileChatwootConfig,
   shouldLoadMobileChat,
   shouldLoadMobileChatwoot,
-} from "../support-chat";
+} from "../support-chat.function";
 
 describe("mobileChatAllowed (criterion 6.10)", () => {
   it("the app keeps no copy of the platform switch: the server's answer decides", () => {
     // `support.chat.mobile` is the support service's setting only (settings-read.ts); a flag of
     // the same name in the client catalogue could disagree with it, so there is none.
     expect(Object.keys(FLAG_CATALOGUE)).not.toContain("support.chat.mobile");
-    const source = readFileSync(new URL("../support-chat.ts", import.meta.url), "utf8");
+    const source = readFileSync(new URL("../support-chat.function.ts", import.meta.url), "utf8");
     expect(source).not.toMatch(/useFlag\(/);
   });
 

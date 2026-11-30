@@ -28,10 +28,10 @@ import { useI18n } from "@/components/i18n/i18n";
 import {
   contentPartsStrings,
   type ContentPartsKey,
-} from "@/constants/website/content-parts-strings";
-import { LANGUAGE_STATE } from "@/functions/website/format";
-import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
-import { safeHref } from "@/functions/website/links";
+} from "@/constants/website/content-parts-strings.constant";
+import { LANGUAGE_STATE } from "@/functions/website/format.function";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n.function";
+import { safeHref } from "@/functions/website/links.function";
 import {
   isBetaLanguage,
   languageCode,
@@ -39,8 +39,8 @@ import {
   PRIMARY_LANGUAGES,
   shortList,
   tallyLanguages,
-} from "@/functions/website/site-languages";
-import { whenText } from "@/functions/website/when";
+} from "@/functions/website/site-languages.function";
+import { whenText } from "@/functions/website/when.function";
 
 /*
  * Ops > Website content screens: the small pieces Pages, Page detail, Structure, Redirects,

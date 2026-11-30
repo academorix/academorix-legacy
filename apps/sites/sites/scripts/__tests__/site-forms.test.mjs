@@ -18,7 +18,7 @@ import {
   contentSecurityPolicy,
   isFormPath,
   withResponseHeaders,
-} from "../../security-headers.mjs";
+} from "../../src/functions/security-headers.function.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
@@ -74,7 +74,7 @@ test("the security check's origin is allowed on the form paths only", () => {
   assert.equal(plain.headers.get("Content-Security-Policy").includes("challenges"), false);
   // The Worker passes the visited path.
   assert.match(
-    read("custom-worker.mjs"),
+    read("src", "worker", "custom-worker.mjs"),
     /withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV, path\)/,
   );
 });

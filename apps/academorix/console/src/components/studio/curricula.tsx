@@ -28,7 +28,7 @@ import { ALL, FilterSelect } from "@/components/dashboard/filters";
 import { ConfirmDialog } from "@/components/dashboard/crud";
 import { notify } from "@/components/platform/notify";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
-import { useHolds } from "@/functions/access";
+import { useHolds } from "@/functions/access.function";
 import { useT } from "@/components/i18n/i18n";
 
 import { SelectInput, TextArea, TextInput, toastError } from "./studio-kit";

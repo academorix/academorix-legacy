@@ -9,7 +9,7 @@ import {
   previewOutcomeOnAddress,
   previewTimedOut,
   type PreviewOutcome,
-} from "../preview-load.ts";
+} from "../preview-load.function.ts";
 
 /* ------------------------------------------------------------------------------------------ */
 /* The preview's load state: the derived version behaves as the effect-driven one did          */

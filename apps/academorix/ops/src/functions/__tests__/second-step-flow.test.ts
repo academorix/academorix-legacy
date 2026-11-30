@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { gatePlanFor } from "../confirm.ts";
-import { enrolStart, tileState } from "../enrol.ts";
-import { isLinkPath, LINK_PATH, linkPlan, takeLinkFragment } from "../passwordless.ts";
-import { passkeyFallback } from "../sign-in.ts";
+import { gatePlanFor } from "../confirm.function.ts";
+import { enrolStart, tileState } from "../enrol.function.ts";
+import { isLinkPath, LINK_PATH, linkPlan, takeLinkFragment } from "../passwordless.function.ts";
+import { passkeyFallback } from "../sign-in.function.ts";
 
 /* ACA-2432: Ops sign-in, second-step set-up and the passkey prompt. */
 

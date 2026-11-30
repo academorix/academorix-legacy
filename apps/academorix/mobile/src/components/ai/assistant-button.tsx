@@ -1,4 +1,4 @@
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { AiMark } from "@/src/components/ui/ai-mark";
 import { PressableScale } from "@/src/components/ui/press";
 import { useI18n } from "@/src/components/i18n/i18n";

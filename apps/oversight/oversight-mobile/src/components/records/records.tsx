@@ -8,13 +8,13 @@ import { ForwardChevron } from "@/src/components/icons/icons";
 
 import { SectionLabel } from "@/src/components/screen/screen";
 import { BandChip, LicenceChip, VisitStatusChip } from "@/src/components/status-chips/status-chips";
-import type { AcademyItem } from "@/src/functions/academies";
+import type { AcademyItem } from "@/src/functions/academies.function";
 import { isolate, useI18n } from "@/src/components/i18n/i18n";
-import type { VisitItem } from "@/src/functions/visits";
+import type { VisitItem } from "@/src/functions/visits.function";
 
 /*
  * The record panes: what a list's row opens. The same component is the pane beside the list on a
- * tablet and the body of the pushed screen on a phone (app/academy/[id].tsx, app/visit/[id].tsx),
+ * tablet and the body of the pushed screen on a phone (src/app/academy/[id].tsx, src/app/visit/[id].tsx),
  * so both read the same.
  */
 

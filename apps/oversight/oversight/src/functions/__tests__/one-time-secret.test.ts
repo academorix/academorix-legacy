@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { NO_SECRET, secretOf, secretReducer, type SecretState } from "../one-time-secret.ts";
+import {
+  NO_SECRET,
+  secretOf,
+  secretReducer,
+  type SecretState,
+} from "../one-time-secret.function.ts";
 
 const SECRET = "ak_sample_0123456789";
 const open = (): SecretState => secretReducer(NO_SECRET, { type: "show", secret: SECRET });

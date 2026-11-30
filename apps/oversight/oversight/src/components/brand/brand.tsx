@@ -23,7 +23,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { applyThemeColour } from "../../functions/pwa";
+import { applyThemeColour } from "../../functions/pwa.function";
 import {
   currentMode,
   rememberChoice,
@@ -32,7 +32,7 @@ import {
   systemPrefersDark,
   type Mode,
   type ModeChoice,
-} from "../../functions/theme";
+} from "../../functions/theme.function";
 
 /*
  * The authority's brand layer (design canvas, board CcBrandSystem). A brand is data: one colour

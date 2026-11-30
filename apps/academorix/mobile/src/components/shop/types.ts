@@ -7,7 +7,7 @@
  */
 import type { Money } from "@academorix/domain";
 
-import type { Programme } from "@/src/functions/programme";
+import type { Programme } from "@/src/functions/programme.function";
 
 /** A picture as the server returns it: a signed URL (or none yet) and what it shows, in words. */
 export interface ShopPicture {

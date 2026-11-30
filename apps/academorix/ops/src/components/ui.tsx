@@ -11,9 +11,9 @@ import { Panel } from "./panel/panel";
 import { PageActions } from "./page-actions/page-actions";
 import { MultiPicker } from "./picker/picker";
 import { useReasonRule } from "./reason-rule/reason-rule";
-import { nextChoices } from "../functions/choice";
+import { nextChoices } from "../functions/choice.function";
 import { useT } from "./i18n/i18n";
-import { reasonOkFor } from "../functions/reason-rule";
+import { reasonOkFor } from "../functions/reason-rule.function";
 
 /* Page header + the three states every screen has (docs/standards/ui.md §5). */
 

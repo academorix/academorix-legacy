@@ -42,10 +42,10 @@ import {
   withPrimaryModel,
   withPrimaryProvider,
   writeBody,
-} from "@/functions/ai-switch";
-import { aiSwitchStrings, type AiSwitchKey } from "@/constants/ai-switch-strings";
-import { dubaiDay, dubaiDayTime } from "@/functions/website/values";
-import { useWebsiteT } from "@/functions/website/i18n";
+} from "@/functions/ai-switch.function";
+import { aiSwitchStrings, type AiSwitchKey } from "@/constants/ai-switch-strings.constant";
+import { dubaiDay, dubaiDayTime } from "@/functions/website/values.function";
+import { useWebsiteT } from "@/functions/website/i18n.function";
 import { ActionDialog, WriteError } from "@/screens/website/ui";
 import { Choice, MultiChoice } from "@/components/ui";
 

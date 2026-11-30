@@ -10,11 +10,11 @@ import { dirname, join, relative } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { buildMo, parsePo, readMo } from "../tools/po2mo.mjs";
+import { buildMo, parsePo, readMo } from "../scripts/tools/po2mo.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const wp = join(here, "..");
-const plugin = join(wp, "academorix-widgets");
+const plugin = join(wp, "src", "core", "academorix-widgets");
 const repo = join(wp, "..", "..");
 const read = (p) => readFileSync(p, "utf8");
 
@@ -360,7 +360,7 @@ test("the widget list is the platform's: PHP, blocks, the loader and the domain 
       .matchAll(/^\s*'([a-z-]+)'\s*=>\s*__\(/gm),
   ].map((m) => m[1]);
   assert.deepEqual([...fromPhp].sort(), [...KINDS].sort());
-  const loader = read(join(repo, "apps/sites/sites/embed/loader.src.js"));
+  const loader = read(join(repo, "apps/sites/sites/src/assets/embed/loader.src.js"));
   const widgets = [
     ...loader
       .slice(loader.indexOf("const WIDGETS"), loader.indexOf("];", loader.indexOf("const WIDGETS")))
@@ -382,7 +382,7 @@ test("the widget list is the platform's: PHP, blocks, the loader and the domain 
 });
 
 test("the fifteen languages are the loader's, in order", () => {
-  const loader = read(join(repo, "apps/sites/sites/embed/loader.src.js"));
+  const loader = read(join(repo, "apps/sites/sites/src/assets/embed/loader.src.js"));
   const langs = [
     ...loader
       .slice(loader.indexOf("const LANGS"), loader.indexOf("];", loader.indexOf("const LANGS")))
@@ -565,7 +565,7 @@ test("the .po to .mo compiler round-trips and msgfmt agrees", () => {
 });
 
 test("a Hebrew-style RTL page: the fifteen include ar, ur and fa as right to left, like the loader", () => {
-  const loader = read(join(repo, "apps/sites/sites/embed/loader.src.js"));
+  const loader = read(join(repo, "apps/sites/sites/src/assets/embed/loader.src.js"));
   assert.match(loader, /const RTL = \["ar", "ur", "fa"\]/);
 });
 
@@ -673,7 +673,7 @@ test("the approval page is a console host: the script and PHP share one pattern 
 });
 
 test("the build script zips the plugin and checks the versions", () => {
-  const sh = read(join(wp, "build.sh"));
+  const sh = read(join(wp, "scripts", "build.sh"));
   assert.match(sh, /set -euo pipefail/);
   assert.match(sh, /po2mo\.mjs/);
   assert.match(sh, /Stable tag/);
@@ -682,18 +682,18 @@ test("the build script zips the plugin and checks the versions", () => {
     "no secrets in the build script",
   );
   if (spawnSync("zip", ["-v"]).status !== 0) return;
-  const r = spawnSync("bash", [join(wp, "build.sh")], { encoding: "utf8" });
+  const r = spawnSync("bash", [join(wp, "scripts", "build.sh")], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   const zip = join(wp, "dist", "academorix-widgets-1.0.0.zip");
   assert.ok(existsSync(zip));
   const list = spawnSync("unzip", ["-Z1", zip], { encoding: "utf8" })
     .stdout.split("\n")
     .filter(Boolean);
-  assert.ok(list.includes("academorix-widgets/academorix-widgets.php"));
-  assert.ok(list.includes("academorix-widgets/readme.txt"));
-  assert.ok(list.includes("academorix-widgets/uninstall.php"));
+  assert.ok(list.includes("src/core/academorix-widgets/academorix-widgets.php"));
+  assert.ok(list.includes("src/core/academorix-widgets/readme.txt"));
+  assert.ok(list.includes("src/core/academorix-widgets/uninstall.php"));
   assert.ok(list.includes("academorix-widgets/languages/academorix-widgets-de_DE.mo"));
-  assert.ok(list.includes("academorix-widgets/blocks/trial/block.json"));
+  assert.ok(list.includes("src/core/academorix-widgets/blocks/trial/block.json"));
   assert.ok(
     list.every((n) => n.startsWith("academorix-widgets/")),
     "one root folder",

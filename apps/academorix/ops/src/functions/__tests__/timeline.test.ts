@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { timelineOf } from "../timeline.ts";
+import { timelineOf } from "../timeline.function.ts";
 
 const base = {
   tenant: { createdAt: "2026-01-01T00:00:00Z", live: true, liveAt: "2026-02-01T00:00:00Z" },

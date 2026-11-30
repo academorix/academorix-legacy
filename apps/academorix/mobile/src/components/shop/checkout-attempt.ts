@@ -1,7 +1,7 @@
 /*
  * The request key of a check-out attempt (C-shop-orders). The server answers a repeated key with the
  * first answer and refuses a repeated key with a different body, so (the same rules as the pay
- * sheet's `src/functions/pay-attempt.ts`):
+ * sheet's `src/functions/pay-attempt.function.ts`):
  *
  *   - the key belongs to one body (the items, sizes, children and quantities): any change is a new key;
  *   - it is kept only when the same request may be sent again as is: the server did not answer
@@ -11,7 +11,7 @@
  * Pure (no React): `checkout-attempt.test.ts` pins the rules.
  */
 
-import { registerRequestKeyReset } from "../../functions/request-keys";
+import { registerRequestKeyReset } from "../../functions/request-keys.function";
 
 export interface CheckoutAttempt {
   key: string;
@@ -78,7 +78,7 @@ export const checkoutAttemptStore: { current: CheckoutAttempt } = {
   current: FIRST_CHECKOUT_ATTEMPT,
 };
 
-// Forgotten with the rest of the person's state at sign-out (src/functions/request-keys.ts).
+// Forgotten with the rest of the person's state at sign-out (src/functions/request-keys.function.ts).
 registerRequestKeyReset(() => {
   checkoutAttemptStore.current = FIRST_CHECKOUT_ATTEMPT;
 });

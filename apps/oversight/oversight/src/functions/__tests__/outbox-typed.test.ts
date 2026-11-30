@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-// The demo's simulated proofs: a production build has none (`src/functions/demo/device-proofs.ts`).
-import "../demo/device-proofs.ts";
+// The demo's simulated proofs: a production build has none (`src/functions/demo/device-proofs.function.ts`).
+import "../demo/device-proofs.function.ts";
 
 import type {
   ChecklistPackItem,
@@ -19,12 +19,18 @@ import {
   type OutboxDraft,
   type OutboxItem,
   type OutboxPayload,
-} from "../outbox.ts";
-import { closeDraft, evidenceDraft, findingDraft, typedDraft } from "../outbox-draft.ts";
-import { createSender, photoRefs, withEvidence, writeFor, type SendApi } from "../outbox-send.ts";
-import { createMemoryStore } from "../outbox-store.ts";
-import { reasonWordOf } from "../outbox-words.ts";
-import { overlayVisit } from "../visit-overlay.ts";
+} from "../outbox.function.ts";
+import { closeDraft, evidenceDraft, findingDraft, typedDraft } from "../outbox-draft.function.ts";
+import {
+  createSender,
+  photoRefs,
+  withEvidence,
+  writeFor,
+  type SendApi,
+} from "../outbox-send.function.ts";
+import { createMemoryStore } from "../outbox-store.function.ts";
+import { reasonWordOf } from "../outbox-words.function.ts";
+import { overlayVisit } from "../visit-overlay.function.ts";
 
 let counter = 0;
 const env = { ownerId: "o1", newId: () => `id${(counter += 1)}-abcdef` };

@@ -11,7 +11,7 @@ import { Button } from "heroui-native";
 import { Pressable, Text, View } from "react-native";
 import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from "react-native-svg";
 
-import { mapMargin, tapToEventPoint, zoneCentre } from "@/src/functions/event-tagging";
+import { mapMargin, tapToEventPoint, zoneCentre } from "@/src/functions/event-tagging.function";
 
 import { EVENT_PAINT, GROUND_PAINT, RUNOFF } from "./palette";
 

@@ -1,7 +1,7 @@
 import type { SiteLocale } from "@academorix/domain";
 
-import { dirFor, localizeHref } from "@/src/functions/site-url";
-import { LANGUAGE_NAMES } from "@/src/functions/words";
+import { dirFor, localizeHref } from "@/src/functions/site-url.function";
+import { LANGUAGE_NAMES } from "@/src/functions/words.function";
 
 import type { SiteCtx } from "./ctx";
 import { Ic } from "./icons";

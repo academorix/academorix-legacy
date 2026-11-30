@@ -6,7 +6,7 @@
 #      default text size and at the largest accessibility size;
 #   2. the tab screenshots diffed against the reviewed baselines (scripts/compare-screenshots.mjs,
 #      phone-s / en / light, `--text-size default` and `largest`);
-#   3. the Arabic restart check (.maestro/device-qa/locale-ar-restart.yaml) and its `ar` diff;
+#   3. the Arabic restart check (__tests__/maestro/device-qa/locale-ar-restart.yaml) and its `ar` diff;
 #   4. simulated Face ID: unlock turned on, no lock after 5 s away, the lock after 35 s away, a
 #      simulated match unlocks it.
 # The Maestro persona journeys run before this in the same workflow suite (mobile-e2e.yml).

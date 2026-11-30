@@ -18,7 +18,7 @@ import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice/notice";
 import { OverlayConfirm } from "@/components/overlay/overlay";
 import { Block, Field, Ltr, SettingsPage, useFail } from "@/components/settings/parts";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 

@@ -24,9 +24,9 @@ import { Card, Section } from "@/src/components/ui/section";
 import { Face } from "@/src/components/ui/staff-avatar";
 import { StripeRow } from "@/src/components/ui/stripe-row";
 import { DataNum, Eyebrow } from "@/src/components/ui/typography";
-import { localizedSport } from "@/src/functions/domain-labels";
+import { localizedSport } from "@/src/functions/domain-labels.function";
 import { useT } from "@/src/components/i18n/i18n";
-import { programmeOf } from "@/src/functions/programme";
+import { programmeOf } from "@/src/functions/programme.function";
 import { SpeedMeter } from "@/src/components/viz/speed-meter";
 import { TeamLoadPanel } from "@/src/components/wearables/team-load-panel";
 

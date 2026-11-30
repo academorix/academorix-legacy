@@ -7,7 +7,7 @@
     "version": "0.1.0",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
-    "icon": "./assets/icon.png",
+    "icon": "./src/assets/icon.png",
     "ios": {
       "supportsTablet": true,
       "requireFullScreen": false,
@@ -45,11 +45,11 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/icon.png",
+          "image": "./src/assets/icon.png",
           "imageWidth": 96,
           "backgroundColor": "#f8faf3",
           "dark": {
-            "image": "./assets/icon.png",
+            "image": "./src/assets/icon.png",
             "backgroundColor": "#0b0d08"
           }
         }

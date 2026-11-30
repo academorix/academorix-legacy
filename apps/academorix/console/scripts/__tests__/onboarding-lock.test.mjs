@@ -183,7 +183,7 @@ before(async () => {
   await i18n.loadCatalog("en");
   ({ ThemeProvider } = await load("/src/components/theme/theme.tsx"));
   // The same module instances root.tsx uses (one module graph).
-  ({ sessionLock, holdUntilUnlocked } = await load("/src/functions/session-lock.ts"));
+  ({ sessionLock, holdUntilUnlocked } = await load("/src/functions/session-lock.function.ts"));
   ({ OnboardingGate } = await load("/src/app/root.tsx"));
   Reflect.set(globalThis, SESSION_KEY, {
     status: "ready",

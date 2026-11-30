@@ -17,7 +17,7 @@ import {
   settleOpening,
   stationOwner,
   type LockStorage,
-} from "../kiosk-lock";
+} from "../kiosk-lock.function";
 
 /*
  * The station's "opened on purpose" verdict (reviews L2, S2, N6; ACA-2239). Two storages, like the

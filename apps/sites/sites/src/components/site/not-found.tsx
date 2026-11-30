@@ -1,8 +1,8 @@
 import type { PublicSiteDocument, PublicSitePage, SiteLocale } from "@academorix/domain";
 
-import type { PublicSite } from "@/src/functions/site";
-import { httpsUrl, localizeHref } from "@/src/functions/site-url";
-import { notFoundLanguages } from "@/src/functions/v2-view";
+import type { PublicSite } from "@/src/functions/site.function";
+import { httpsUrl, localizeHref } from "@/src/functions/site-url.function";
+import { notFoundLanguages } from "@/src/functions/v2-view.function";
 
 import { ctxWords, type SiteCtx } from "./ctx";
 import { SiteFooter, SiteHeader, SkipLink } from "./frame";

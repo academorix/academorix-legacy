@@ -37,8 +37,8 @@ import { TagChip } from "@/components/tag-chip/tag-chip";
 import { Picker } from "@/components/picker/picker";
 import { ToneChip } from "@/components/tone-chip/tone-chip";
 import { useI18n } from "@/components/i18n/i18n";
-import { fromDubaiInput, LANGUAGE_STATE, toDubaiInput } from "@/functions/website/format";
-import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
+import { fromDubaiInput, LANGUAGE_STATE, toDubaiInput } from "@/functions/website/format.function";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n.function";
 import {
   blockingFailures,
   canPublishNow,
@@ -58,17 +58,17 @@ import {
   type HistoryKind,
   type PreviewDevice,
   type PreviewTheme,
-} from "@/functions/website/page-detail";
-import { pageDetailStrings } from "@/constants/website/page-detail-strings";
-import { parsePageParam } from "@/functions/website/pages";
+} from "@/functions/website/page-detail.function";
+import { pageDetailStrings } from "@/constants/website/page-detail-strings.constant";
+import { parsePageParam } from "@/functions/website/pages.function";
 import {
   isBetaLanguage,
   LANGUAGE_ORDER,
   MORE_LANGUAGES,
   PRIMARY_LANGUAGES,
   tallyLanguages,
-} from "@/functions/website/site-languages";
-import { dubaiDateTime } from "@/functions/website/values";
+} from "@/functions/website/site-languages.function";
+import { dubaiDateTime } from "@/functions/website/values.function";
 import {
   Loading,
   PageHeader,

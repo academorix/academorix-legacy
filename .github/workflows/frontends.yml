@@ -25,7 +25,7 @@
 # Dev has none (workers.dev can't carry `<slug>.` hosts).
 #
 # The edge Worker (workers/platform/edge, ACA-2088, docs/runbooks/edge.md) is the job `edge`: one Worker owns the zone
-# routes listed in workers/platform/edge/src/functions/owned.ts and hands each host to its app Worker by service binding. Staging
+# routes listed in workers/platform/edge/src/functions/owned.function.ts and hands each host to its app Worker by service binding. Staging
 # on every push to main (every staging host through the edge); production only by workflow_dispatch with
 # env prod and target edge, behind approve-production, one host move per change. After the deploy it
 # points the owned routes at the edge (or hands removed ones back), checks latency and errors per moved
@@ -298,5 +298,5 @@ jobs:
         run: |
           {
             echo "### Edge ($EDGE_ENV, ${GITHUB_SHA::9})"
-            echo "Hosts on the edge: workers/platform/edge/src/functions/owned.ts. Watch the status-page monitors for 24 h after a move (docs/runbooks/edge.md)."
+            echo "Hosts on the edge: workers/platform/edge/src/functions/owned.function.ts. Watch the status-page monitors for 24 h after a move (docs/runbooks/edge.md)."
           } >> "$GITHUB_STEP_SUMMARY"

@@ -44,11 +44,16 @@ import {
   useSettingsStack,
 } from "@/components/settings/parts";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { useFmt, sameDay } from "@/functions/format";
+import { useFmt, sameDay } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { MEMBER_SOURCES_SHOWN, MEMBER_STATES, membersQuery, rowActions } from "@/functions/members";
+import {
+  MEMBER_SOURCES_SHOWN,
+  MEMBER_STATES,
+  membersQuery,
+  rowActions,
+} from "@/functions/members.function";
 import { notify } from "@/components/notify/notify";
-import { settingsHref } from "@/functions/settings-window";
+import { settingsHref } from "@/functions/settings-window.function";
 
 /*
  * Settings: officials and roles (design canvas, board CcRoles). Who signs in, the roles each

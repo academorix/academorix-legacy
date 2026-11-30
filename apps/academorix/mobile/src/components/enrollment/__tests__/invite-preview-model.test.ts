@@ -54,7 +54,7 @@ describe("accept plan (F14)", () => {
 
 describe("join screen source", () => {
   const src = readFileSync(
-    join(__dirname, "..", "..", "..", "..", "app", "join", "[token].tsx"),
+    join(__dirname, "..", "..", "..", "src", "app", "join", "[token].tsx"),
     "utf8",
   );
 
@@ -67,7 +67,7 @@ describe("join screen source", () => {
 
 describe("join screen: the date of birth is the person's own answer (98, 99, 100)", () => {
   const src = readFileSync(
-    join(__dirname, "..", "..", "..", "..", "app", "join", "[token].tsx"),
+    join(__dirname, "..", "..", "..", "src", "app", "join", "[token].tsx"),
     "utf8",
   );
 

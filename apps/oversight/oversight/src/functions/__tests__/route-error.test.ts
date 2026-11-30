@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isChunkLoadError, requestIdOf } from "../route-error.ts";
+import { isChunkLoadError, requestIdOf } from "../route-error.function.ts";
 
 test("a lazy chunk that did not arrive is told apart from a fault of the page", () => {
   assert.equal(

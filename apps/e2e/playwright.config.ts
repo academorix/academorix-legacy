@@ -1,8 +1,8 @@
 import { defineConfig, devices, type Project } from "@playwright/test";
 
-import { API_URL } from "./api/support/env";
-import { PREVIEW_API_URL } from "./preview/support/env";
-import { CONSOLE_URL as LIVE_CONSOLE_URL } from "./support/live/env";
+import { API_URL } from "./src/__tests__/api/support/env";
+import { PREVIEW_API_URL } from "./src/__tests__/preview/support/env";
+import { CONSOLE_URL as LIVE_CONSOLE_URL } from "./src/__tests__/support/live/env";
 
 /*
  * Academorix end-to-end journeys.
@@ -20,7 +20,7 @@ import { CONSOLE_URL as LIVE_CONSOLE_URL } from "./support/live/env";
  *        curl -X POST http://localhost:4000/dev/seed -H 'content-type: application/json' \
  *          -d "{\"demoPassword\":\"$ACADEMORIX_DEMO_PASSWORD\"}"
  *   3. keep ACADEMORIX_DEMO_PASSWORD exported — the journeys sign in with it. Without it (a seed
- *      loaded with `{}`), a LOCAL API signs the personas in password-less (support/dev-session.ts).
+ *      loaded with `{}`), a LOCAL API signs the personas in password-less (src/__tests__/support/dev-session.ts).
  * Writes persist in the local database between runs (re-seed, or reset the local DB, for a
  * clean slate). The console has no fixture mode.
  *
@@ -32,8 +32,8 @@ import { CONSOLE_URL as LIVE_CONSOLE_URL } from "./support/live/env";
  *
  * api            (api-setup + api) the HTTP API on its own — no browser, no servers started here:
  *                 `encore run` (:4000, seeded) must already be up (packages/academorix/cli/src/scripts/api/api-e2e.sh does
- *                 that). Inventory sweeps + scenarios in apps/e2e/api; findings land in
- *                 apps/e2e/api/report/FINDINGS.md. Run: `pnpm academorix api e2e` (E2E_ONLY=api).
+ *                 that). Inventory sweeps + scenarios in apps/e2e/src/__tests__/api; findings land in
+ *                 apps/e2e/src/__tests__/api/report/FINDINGS.md. Run: `pnpm academorix api e2e` (E2E_ONLY=api).
  *
  * Ports 3100 / 3200 belong to the developers' dev servers — never used by the fixture projects.
  */
@@ -115,13 +115,13 @@ const landingServer = {
 const journeyProjects: Project[] = [
   {
     name: "journeys-setup",
-    testDir: "./journeys",
+    testDir: "./src/__tests__/journeys",
     testMatch: /auth\.setup\.ts/,
     use: { ...devices["Desktop Chrome"], baseURL: LIVE_CONSOLE_URL },
   },
   {
     name: "journeys",
-    testDir: "./journeys",
+    testDir: "./src/__tests__/journeys",
     testIgnore: /auth\.setup\.ts/,
     dependencies: ["journeys-setup"],
     timeout: 90_000,
@@ -137,13 +137,13 @@ const journeyProjects: Project[] = [
 const apiProjects: Project[] = [
   {
     name: "api-setup",
-    testDir: "./api",
+    testDir: "./src/__tests__/api",
     testMatch: /harvest\.setup\.ts/,
     use: { baseURL: API_URL },
   },
   {
     name: "api",
-    testDir: "./api",
+    testDir: "./src/__tests__/api",
     testIgnore: /harvest\.setup\.ts/,
     dependencies: ["api-setup"],
     timeout: 120_000,
@@ -157,14 +157,14 @@ const mobileContractProjects: Project[] = [
   {
     // Spec 050 task 4.5: fails naming the seed data the journeys need (seed-expectations.ts).
     name: "mobile-journeys-setup",
-    testDir: "./mobile-contract",
+    testDir: "./src/__tests__/mobile-contract",
     testMatch: /journeys\.setup\.ts/,
     retries: 0,
     use: { baseURL: API_URL, trace: "off", screenshot: "off" },
   },
   {
     name: "mobile-contract",
-    testDir: "./mobile-contract",
+    testDir: "./src/__tests__/mobile-contract",
     testIgnore: /journeys\.setup\.ts/,
     dependencies: ["mobile-journeys-setup"],
     timeout: 120_000,
@@ -182,7 +182,7 @@ const mobileContractProjects: Project[] = [
 const pilotProjects: Project[] = [
   {
     name: "pilot",
-    testDir: "./pilot",
+    testDir: "./src/__tests__/pilot",
     testMatch: /import\.spec\.ts/,
     dependencies: ["console-setup"],
     use: {
@@ -193,7 +193,7 @@ const pilotProjects: Project[] = [
   },
   {
     name: "pilot-api",
-    testDir: "./pilot",
+    testDir: "./src/__tests__/pilot",
     testMatch: /family-billing-view\.spec\.ts/,
     timeout: 120_000,
     retries: 0,
@@ -206,12 +206,12 @@ const pilotProjects: Project[] = [
  * Encore preview environment, where every provider is fake (services/lib/provider-mode.ts). It
  * reads codes and links from the recorded inbox and replays signed provider webhooks; no browser,
  * no servers started here. URL from E2E_PREVIEW_API_URL or E2E_PREVIEW_PR, password from
- * ACADEMORIX_DEMO_PASSWORD (apps/e2e/preview/support/env.ts). Run: `pnpm e2e:preview`.
+ * ACADEMORIX_DEMO_PASSWORD (apps/e2e/src/__tests__/preview/support/env.ts). Run: `pnpm e2e:preview`.
  */
 const previewProjects: Project[] = [
   {
     name: "preview",
-    testDir: "./preview",
+    testDir: "./src/__tests__/preview",
     timeout: 120_000,
     retries: CI ? 1 : 0,
     use: { baseURL: PREVIEW_API_URL, trace: "off", screenshot: "off" },
@@ -222,7 +222,7 @@ const previewProjects: Project[] = [
 const screenProjects: Project[] = [
   {
     name: "screens",
-    testDir: "./screens",
+    testDir: "./src/__tests__/screens",
     timeout: 120_000,
     retries: 0,
     use: {
@@ -242,7 +242,7 @@ const screenProjects: Project[] = [
 const sitesProjects: Project[] = [
   {
     name: "sites",
-    testDir: "./sites",
+    testDir: "./src/__tests__/sites",
     use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
   },
 ];
@@ -251,13 +251,13 @@ const sitesProjects: Project[] = [
 const smokeProjects: Project[] = [
   {
     name: "smoke-setup",
-    testDir: "./smoke",
+    testDir: "./src/__tests__/smoke",
     testMatch: /auth\.setup\.ts/,
     use: { ...devices["Desktop Chrome"], baseURL: process.env.SMOKE_CONSOLE_URL },
   },
   {
     name: "smoke",
-    testDir: "./smoke",
+    testDir: "./src/__tests__/smoke",
     testIgnore: /auth\.setup\.ts/,
     dependencies: ["smoke-setup"],
     retries: 1,
@@ -266,7 +266,7 @@ const smokeProjects: Project[] = [
   {
     // The launch journeys again at phone width (row 1.4).
     name: "smoke-phone",
-    testDir: "./smoke",
+    testDir: "./src/__tests__/smoke",
     testMatch: /journeys\.spec\.ts/,
     dependencies: ["smoke-setup"],
     retries: 1,
@@ -280,7 +280,7 @@ const smokeProjects: Project[] = [
 ];
 
 export default defineConfig({
-  testDir: ".",
+  testDir: "./src/__tests__",
   outputDir: "test-results",
   fullyParallel: true,
   forbidOnly: CI,
@@ -293,7 +293,7 @@ export default defineConfig({
       ? [
           [CI ? "github" : "list"],
           ["json", { outputFile: "test-results/results.json" }],
-          ["./api/support/findings-reporter.ts"],
+          ["./src/__tests__/api/support/findings-reporter.ts"],
         ]
       : CI
         ? [
@@ -316,10 +316,10 @@ export default defineConfig({
   },
   projects: [
     ...(only === "api" ? apiProjects : []),
-    // axe over the public console routes (apps/e2e/a11y) — blocking, run by cap-a11y-strict.
+    // axe over the public console routes (apps/e2e/src/__tests__/a11y) — blocking, run by cap-a11y-strict.
     {
       name: "a11y",
-      testDir: "./a11y",
+      testDir: "./src/__tests__/a11y",
       use: {
         ...devices["Desktop Chrome"],
         baseURL: CONSOLE_URL,
@@ -328,7 +328,7 @@ export default defineConfig({
     },
     {
       name: "a11y-rtl",
-      testDir: "./a11y",
+      testDir: "./src/__tests__/a11y",
       use: {
         ...devices["Desktop Chrome"],
         baseURL: CONSOLE_URL,
@@ -337,11 +337,11 @@ export default defineConfig({
         storageState: arabicStorage,
       },
     },
-    // The console against a mocked API and chat socket (apps/e2e/console-mocked): no backend. The
+    // The console against a mocked API and chat socket (apps/e2e/src/__tests__/console-mocked): no backend. The
     // Assistant renders HeroUI Pro's AI components and streams a scripted answer (ACA-1995, ACA-2379).
     {
       name: "console-mocked",
-      testDir: "./console-mocked",
+      testDir: "./src/__tests__/console-mocked",
       use: {
         ...devices["Desktop Chrome"],
         baseURL: CONSOLE_URL,
@@ -357,13 +357,13 @@ export default defineConfig({
     ...(only === "pilot" ? pilotProjects : []),
     {
       name: "console-setup",
-      testDir: "./console",
+      testDir: "./src/__tests__/console",
       testMatch: /auth\.setup\.ts/,
       use: { ...devices["Desktop Chrome"], baseURL: CONSOLE_URL },
     },
     {
       name: "console",
-      testDir: "./console",
+      testDir: "./src/__tests__/console",
       testIgnore: /mobile-smoke\.spec\.ts/,
       dependencies: ["console-setup"],
       use: {
@@ -374,7 +374,7 @@ export default defineConfig({
     },
     {
       name: "console-firefox",
-      testDir: "./console",
+      testDir: "./src/__tests__/console",
       testIgnore: /mobile-smoke\.spec\.ts/,
       dependencies: ["console-setup"],
       use: {
@@ -385,7 +385,7 @@ export default defineConfig({
     },
     {
       name: "console-webkit",
-      testDir: "./console",
+      testDir: "./src/__tests__/console",
       testIgnore: /mobile-smoke\.spec\.ts/,
       dependencies: ["console-setup"],
       use: {
@@ -396,7 +396,7 @@ export default defineConfig({
     },
     {
       name: "console-mobile",
-      testDir: "./console",
+      testDir: "./src/__tests__/console",
       testMatch: /mobile-smoke\.spec\.ts/,
       dependencies: ["console-setup"],
       use: {
@@ -408,7 +408,7 @@ export default defineConfig({
     },
     {
       name: "landing",
-      testDir: "./landing",
+      testDir: "./src/__tests__/landing",
       use: {
         ...devices["Desktop Chrome"],
         baseURL: LANDING_URL,
@@ -417,7 +417,7 @@ export default defineConfig({
     },
     {
       name: "landing-firefox",
-      testDir: "./landing",
+      testDir: "./src/__tests__/landing",
       use: {
         ...devices["Desktop Firefox"],
         baseURL: LANDING_URL,
@@ -426,7 +426,7 @@ export default defineConfig({
     },
     {
       name: "landing-webkit",
-      testDir: "./landing",
+      testDir: "./src/__tests__/landing",
       use: {
         ...devices["Desktop Safari"],
         baseURL: LANDING_URL,
@@ -435,7 +435,7 @@ export default defineConfig({
     },
     {
       name: "landing-mobile",
-      testDir: "./landing",
+      testDir: "./src/__tests__/landing",
       use: {
         ...devices["Desktop Chrome"],
         baseURL: LANDING_URL,

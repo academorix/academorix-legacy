@@ -12,10 +12,10 @@ import { useStamper, useStartWithStamp } from "@/components/presence/use-presenc
 import { WayDone, WayFrame, useWayFail } from "@/components/presence/way-parts";
 import { CountedText } from "@/components/fields/fields";
 import { Notice } from "@/components/notice/notice";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { REASON_MAX, REASON_MIN, reasonProblemOf, sixDigits } from "@/functions/presence";
-import { isStepUpFailure, writeFailureOf } from "@/functions/write-failure";
+import { REASON_MAX, REASON_MIN, reasonProblemOf, sixDigits } from "@/functions/presence.function";
+import { isStepUpFailure, writeFailureOf } from "@/functions/write-failure.function";
 
 /*
  * The ways through the lock that END in a start: the licence code on the academy's own screen (weak signal or

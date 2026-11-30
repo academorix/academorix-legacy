@@ -4,7 +4,7 @@
  */
 import { money, type Money } from "@academorix/domain";
 
-import { formatFeeBps } from "../../../../constants/marketing/prices/percent";
+import { formatFeeBps } from "../../../../constants/marketing/prices/percent.constant";
 
 import type {
   AnyDoc,

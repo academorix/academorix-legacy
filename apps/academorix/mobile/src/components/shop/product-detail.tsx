@@ -18,10 +18,10 @@ import { ProductLockup } from "@/src/components/ui/product-lockup";
 import { Rise } from "@/src/components/ui/rise";
 import { Screen } from "@/src/components/ui/screen";
 import { Body, DisplayNum } from "@/src/components/ui/typography";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useReducedMotion } from "@/src/components/motion/motion";
-import { usePriceText } from "@/src/functions/price";
+import { usePriceText } from "@/src/functions/price.function";
 
 import { PictureCarousel } from "./picture-carousel";
 import type { ShopChild, ShopProductDetail } from "./types";

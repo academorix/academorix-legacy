@@ -1,5 +1,5 @@
 /**
- * The legal pages are pinned to the repository (27 Nov 2026, `src/constants/marketing/content/legal-pin.ts`):
+ * The legal pages are pinned to the repository (27 Nov 2026, `src/constants/marketing/content/legal-pin.constant.ts`):
  * every `/legal/*` page and the /legal index, in every language the site serves, is the versioned
  * repo copy, and Sanity never serves legal text. The dataset's legal documents went stale after
  * v1.0 (a former company form, licence details and an earlier hosting region), and the content
@@ -45,13 +45,13 @@ process.chdir(WEB);
 // Sanity ON: the loader takes its dataset path, so a legal read would reach the stub below.
 delete process.env.SANITY_DISABLED;
 
-/** `@/src/functions/sanity/fetch` → a stub that hands every read to `globalThis.__legalPinSanity`. */
+/** `@/src/functions/sanity/fetch.function` → a stub that hands every read to `globalThis.__legalPinSanity`. */
 const FETCH_STUB =
   "data:text/javascript," +
   encodeURIComponent("export const sanityFetch = (o) => globalThis.__legalPinSanity(o);");
 registerHooks({
   resolve(specifier, ctx, next) {
-    if (specifier === "@/src/functions/sanity/fetch")
+    if (specifier === "@/src/functions/sanity/fetch.function")
       return { url: FETCH_STUB, shortCircuit: true };
     if (specifier.startsWith("@/")) {
       const p = resolve(WEB, specifier.slice(2));
@@ -74,7 +74,7 @@ const { LOCAL_DOCS } = await import(`${C}/local.ts`);
 const { isPinned, LEGAL_INDEX_SLUG } = await import(`${C}/legal-pin.ts`);
 const { dictionaryFor, translate } = await import(`${C}/translate.ts`);
 const { toDictionary } = await import(`${C}/dictionaries.ts`);
-const { LOCALES } = await import("../../src/functions/i18n/locale.ts");
+const { LOCALES } = await import("../../src/functions/i18n/locale.function.ts");
 const { render, OUT_EN, OUT_AR, SLUGS, CURRENT } =
   await import("../../../../../packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs");
 

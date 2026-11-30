@@ -1,7 +1,7 @@
 /**
  * Guardrail (landing README "Rules that are checked": "never type a price into a document"): no
  * price is typed into the landing's content. A price is a TOKEN (`{{price:addon.own_domain.starter}}`,
- * `src/constants/marketing/prices/tokens.ts`) that the content loader fills from the public catalogue, with
+ * `src/constants/marketing/prices/tokens.constant.ts`) that the content loader fills from the public catalogue, with
  * the code price book as the fallback, in the visitor's price region currency.
  *
  * What this test holds:
@@ -40,7 +40,7 @@ const { resolvePrices, resolveText, currencyFor } = await import(`${P}/resolve.t
 const { PRICE_KEY, PRICE_TOKEN, tokensIn, collectTokens } = await import(`${P}/tokens.ts`);
 // a region's opening date is a token of its own (ACA-2318, `scripts/__tests__/region-rollout.test.mjs`)
 const { resolveRollout, rolloutTokensIn } =
-  await import("../../src/constants/marketing/regions/rollout.ts");
+  await import("../../src/constants/marketing/regions/rollout.constant.ts");
 const { formatAmount, formatPrice } = await import(`${P}/money.ts`);
 const { PRICE_CURRENCIES } = await import(`${P}/currency.ts`);
 

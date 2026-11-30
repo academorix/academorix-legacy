@@ -1178,7 +1178,7 @@ Run this once after step 13, to prove every link before the ops tools pause (ste
 - **The deploy path:** `backend.yml` with `env=staging` and `skip-tests`, a redeploy to Encore Cloud `staging`
   as today, which also runs its "Provider smoke test (staging)" step. Production's deploy path was proved in
   step 12.
-- **The smoke suite** (`apps/e2e/smoke`, `docs/standards/release-smoke-checklist.md`) runs from your Mac
+- **The smoke suite** (`apps/e2e/src/__tests__/smoke`, `docs/standards/release-smoke-checklist.md`) runs from your Mac
   against **Encore Cloud staging**, with demo-world accounts (`docs/standards/DEMO-ACCOUNTS.md`). No workflow runs it
   (Gaps, G16).
 - **Production (`prod-aws`): read-only checks only:** `/health` and `packages/academorix/cli/src/scripts/deploy/provider-smoke.script.mjs` (two

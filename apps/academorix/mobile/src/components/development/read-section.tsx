@@ -5,7 +5,7 @@ import { Empty } from "@/src/components/ui/empty";
 import { ERROR_COPY, errorKind } from "@/src/components/ui/error-kind";
 import { queryView } from "@/src/components/ui/query-view";
 import { ListSkeleton } from "@/src/components/ui/screen";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /**

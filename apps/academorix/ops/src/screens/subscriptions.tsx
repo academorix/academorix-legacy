@@ -11,9 +11,9 @@ import { OpsGrid } from "@/components/ops-grid/ops-grid";
 import { BillingLabel } from "@/components/academy-state/academy-state";
 import { KpiTile, KpiTiles } from "@/components/kpi-tiles/kpi-tiles";
 import { ToneChip } from "@/components/tone-chip/tone-chip";
-import { matchesAcademy } from "@/functions/filter";
+import { matchesAcademy } from "@/functions/filter.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { billingOf } from "@/functions/lifecycle";
+import { billingOf } from "@/functions/lifecycle.function";
 import { LoadError, Loading } from "@/components/ui";
 
 import { CountryReview, hasCountryMismatch } from "./country-review";

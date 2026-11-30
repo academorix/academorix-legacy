@@ -9,7 +9,7 @@ import {
   matchesStates,
   stateCounts,
   subscriptionsByTenant,
-} from "../lifecycle.ts";
+} from "../lifecycle.function.ts";
 
 test("lifecycle: suspension and closure win, then the live flag", () => {
   assert.equal(lifecycleOf({ status: "suspended", live: true }), "suspended");

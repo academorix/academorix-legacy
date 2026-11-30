@@ -15,10 +15,10 @@ import {
   type ReactNode,
 } from "react";
 
-import { localePath, type Locale } from "@/src/functions/i18n/locale";
+import { localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import type { NavMenu, NavigationDoc } from "@/src/constants/marketing/content";
-import { pageAt } from "@/src/functions/marketing/product-bar";
-import { CONSOLE_AVAILABLE } from "@/src/functions/marketing/site";
+import { pageAt } from "@/src/functions/marketing/product-bar.function";
+import { CONSOLE_AVAILABLE } from "@/src/functions/marketing/site.function";
 
 import { AiMark } from "../brand/ai-mark";
 import { Wordmark } from "../brand/wordmark";

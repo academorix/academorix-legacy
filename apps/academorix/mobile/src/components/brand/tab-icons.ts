@@ -7,35 +7,35 @@ import type { ImageSourcePropType } from "react-native";
  */
 export const TAB_ICON = {
   home: {
-    default: require("@/assets/tabs/home.png"),
-    selected: require("@/assets/tabs/home-active.png"),
+    default: require("@/src/assets/tabs/home.png"),
+    selected: require("@/src/assets/tabs/home-active.png"),
   },
   schedule: {
-    default: require("@/assets/tabs/schedule.png"),
-    selected: require("@/assets/tabs/schedule-active.png"),
+    default: require("@/src/assets/tabs/schedule.png"),
+    selected: require("@/src/assets/tabs/schedule-active.png"),
   },
   progress: {
-    default: require("@/assets/tabs/progress.png"),
-    selected: require("@/assets/tabs/progress-active.png"),
+    default: require("@/src/assets/tabs/progress.png"),
+    selected: require("@/src/assets/tabs/progress-active.png"),
   },
   payments: {
-    default: require("@/assets/tabs/payments.png"),
-    selected: require("@/assets/tabs/payments-active.png"),
+    default: require("@/src/assets/tabs/payments.png"),
+    selected: require("@/src/assets/tabs/payments-active.png"),
   },
   person: {
-    default: require("@/assets/tabs/person.png"),
-    selected: require("@/assets/tabs/person-active.png"),
+    default: require("@/src/assets/tabs/person.png"),
+    selected: require("@/src/assets/tabs/person-active.png"),
   },
   notes: {
-    default: require("@/assets/tabs/notes.png"),
-    selected: require("@/assets/tabs/notes-active.png"),
+    default: require("@/src/assets/tabs/notes.png"),
+    selected: require("@/src/assets/tabs/notes-active.png"),
   },
   roster: {
-    default: require("@/assets/tabs/roster.png"),
-    selected: require("@/assets/tabs/roster-active.png"),
+    default: require("@/src/assets/tabs/roster.png"),
+    selected: require("@/src/assets/tabs/roster-active.png"),
   },
   plans: {
-    default: require("@/assets/tabs/plans.png"),
-    selected: require("@/assets/tabs/plans-active.png"),
+    default: require("@/src/assets/tabs/plans.png"),
+    selected: require("@/src/assets/tabs/plans-active.png"),
   },
 } satisfies Record<string, { default: ImageSourcePropType; selected: ImageSourcePropType }>;

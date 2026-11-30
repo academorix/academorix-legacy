@@ -24,10 +24,10 @@ import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { Panel, PersonLine, QueryState, useFindingsText, VisitChip } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { ActionLink } from "@/components/pressable/pressable";
-import { useRouteSheet } from "@/functions/drawer";
-import { useFmt } from "@/functions/format";
+import { useRouteSheet } from "@/functions/drawer.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useTextRef } from "@/functions/text-ref";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * The academy page's Inspections and Cases tabs (design canvas, board CcAcademy: "Inspections 6",

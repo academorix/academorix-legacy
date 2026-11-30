@@ -59,7 +59,7 @@ import {
 import { cn } from "@heroui/styles";
 import type { ComponentType, SVGProps } from "react";
 
-import type { IconKey } from "@/src/constants/marketing/content/schema/icons";
+import type { IconKey } from "@/src/constants/marketing/content/schema/icons.constant";
 
 import { AiMark } from "./ai-mark";
 

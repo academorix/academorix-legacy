@@ -19,7 +19,7 @@ import {
   type OperatorFlag,
 } from "@academorix/api";
 import { useReasonRule } from "@/components/reason-rule/reason-rule";
-import { reasonOkFor } from "@/functions/reason-rule";
+import { reasonOkFor } from "@/functions/reason-rule.function";
 import {
   useOperatorFlags,
   useOperatorUserFlags,
@@ -41,10 +41,10 @@ import { Button, Description, FieldError, Input, Label, TextArea, TextField } fr
 import { useState } from "react";
 
 import { Picker } from "@/components/picker/picker";
-import { canDo } from "@/functions/capabilities";
-import { flagFormatHint, userOverridableKeys } from "@/functions/flag-values";
+import { canDo } from "@/functions/capabilities.function";
+import { flagFormatHint, userOverridableKeys } from "@/functions/flag-values.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { hasOverride } from "@/functions/platform";
+import { hasOverride } from "@/functions/platform.function";
 import { AiMark } from "@/components/ai-mark/ai-mark";
 import {
   ActionError,

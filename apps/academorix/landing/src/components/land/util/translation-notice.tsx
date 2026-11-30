@@ -1,8 +1,8 @@
 import { CircleInfo } from "@gravity-ui/icons";
 
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 import { getSiteSettings, noticeStrings } from "@/src/constants/marketing/content";
-import { noticeText, type NoticeKind } from "@/src/functions/marketing/translation-notice";
+import { noticeText, type NoticeKind } from "@/src/functions/marketing/translation-notice.function";
 
 /**
  * Shown above a page whose translation is incomplete (`pending`: the English document served

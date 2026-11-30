@@ -20,9 +20,9 @@ import Animated, {
 
 import { Icon } from "@/src/components/ui/icon";
 import { PressableScale } from "@/src/components/ui/press";
-import { panGesture, raceGestures, tapGesture } from "@/src/functions/gestures";
-import { formatNumber } from "@/src/functions/format";
-import * as Haptics from "@/src/functions/haptics";
+import { panGesture, raceGestures, tapGesture } from "@/src/functions/gestures.function";
+import { formatNumber } from "@/src/functions/format.function";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useReducedMotion } from "@/src/components/motion/motion";
 

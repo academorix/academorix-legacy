@@ -13,7 +13,7 @@
 Related: `services/coaching/wearables/AGENTS.md` and `README.md`, `AGENTS.md` (PII table: Footbar rows),
 `docs/policies/dpia-stylised-avatars.md` (the shape this note follows), `docs/policies/dpia-video-analysis.md`
 (fuses Footbar data with video), `docs/policies/tenant-erasure.md`, `docs/policies/legal/v1.0/dpa.en.md` (Annex A lists
-"wearable data, where a guardian connects a device"; Annex C lists Footbar), `apps/academorix/mobile/store/APP-PRIVACY.md`,
+"wearable data, where a guardian connects a device"; Annex C lists Footbar), `apps/academorix/mobile/src/content/store/app-privacy.md`,
 ACA-932 (store privacy text on wearables). The consent wording the family and staff see is in the review sheet
 `docs/history/reviews/footbar-consent/footbar-consent-review.csv` (made by `make.mjs` in the same folder).
 
@@ -75,7 +75,7 @@ in this service (`names.ts`), except `requested_by_name` above.
 | --- | --- | --- |
 | Our hosting | Google Cloud, Doha, Qatar (me-central1), backups in the same region; planned move to AWS UAE (me-central-1) with 14 days' notice. | DPA §8 |
 | Footbar API | `https://api.footbar.com` (OAuth 2 with PKCE, then REST). One Academorix platform app serves every academy. | `packages/academorix/footbar/src/pkce.ts`, `README.md` |
-| Footbar's processing location | TO CONFIRM: where Footbar stores and processes data. Not stated in our DPA (CHANGES.md §10 item 16) or on the Trust page ("Not stated in our DPA"). | `docs/policies/legal/v1.0/CHANGES.md`; `apps/academorix/landing/src/constants/marketing/content/docs/land/trust.ts` |
+| Footbar's processing location | TO CONFIRM: where Footbar stores and processes data. Not stated in our DPA (CHANGES.md §10 item 16) or on the Trust page ("Not stated in our DPA"). | `docs/policies/legal/v1.0/CHANGES.md`; `apps/academorix/landing/src/constants/marketing/content/docs/land/trust.constant.ts` |
 | Footbar contract | TO CONFIRM: a signed processor agreement (DPA) with Footbar, its terms on children's data, sub-processors, deletion on request and breach notice. | — |
 | What flows to Footbar from us | The OAuth authorise and token calls, and API reads naming the Footbar user id and session ids. We send no name, date of birth or academy record. The family signs in to Footbar on Footbar's page; their Footbar password never reaches the academy. | `connect.ts`, `footbar.ts`; catalog key `mobile.footbar.connect.password` |
 | What flows from Footbar | Session data (section 2). Webhooks are unsigned "hints": the body is never trusted, the service re-fetches through the API. The webhook path carries a secret token. | `webhook.ts`, `AGENTS.md` (wearables) |
@@ -86,7 +86,7 @@ in this service (`names.ts`), except `requested_by_name` above.
 | Step | What happens today | Source |
 | --- | --- | --- |
 | Who can connect | Holders of `wearables.connect`: a **guardian for their own children** (`own-children`), and the **owner and admin** roles, which hold every permission (`"*"`). No other role has it. An athlete, including an adult athlete, can view their own data but cannot connect. | `packages/figentra/iam/src/academorix/roles.ts` |
-| The consent screen | Mobile "Share Footbar data": what is shared, a consent switch ("I agree to share {name}'s Footbar data", "Recorded with your name and today's date"), then "Continue to Footbar". The switch must be on. | `apps/academorix/mobile/app/footbar/connect/[athleteId].tsx`; keys `mobile.footbar.connect.*` |
+| The consent screen | Mobile "Share Footbar data": what is shared, a consent switch ("I agree to share {name}'s Footbar data", "Recorded with your name and today's date"), then "Continue to Footbar". The switch must be on. | `apps/academorix/mobile/src/app/footbar/connect/[athleteId].tsx`; keys `mobile.footbar.connect.*` |
 | What is recorded | A `data_consents` row: athlete, provider, the user who granted it, when. An audit event `wearable_connection.consented`. | `connect.ts` |
 | Footbar's own consent | The console says that the first time a player wears an academy tracker, **Footbar sends the player a push to consent** to sharing with the academy. TO CONFIRM: whether that push goes to a child's own Footbar account, and Footbar's age rules for accounts. | keys `console.development.footbar.settings.how2`, `.tab.notConnected`, `.tab.reconsent` |
 | Withdraw | Disconnect (guardian, owner or admin): tokens purged, sync stopped, consent marked revoked, and the family chooses to keep or delete the imported stats. The person who connected it is notified. | `connect.ts` `disconnectFootbar`; `services/platform/notifications/wiring.ts` |

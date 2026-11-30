@@ -5,7 +5,7 @@ import {
   createSqliteQueueStorage,
   type KvDatabase,
   type LegacyStorage,
-} from "../queue-storage";
+} from "../queue-storage.function";
 
 function fakeDb(): KvDatabase & { rows: Map<string, string>; created: number } {
   const rows = new Map<string, string>();

@@ -6,8 +6,8 @@
 import { ArrowDownToLine, LogoLinux, LogoMacos, LogoWindows } from "@gravity-ui/icons";
 
 import type { DownloadFilesSection } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
-import { installerSize } from "@/src/functions/marketing/desktop-release";
+import { fill } from "@/src/constants/marketing/copy.constant";
+import { installerSize } from "@/src/functions/marketing/desktop-release.function";
 
 import { Head, More, Section, Status } from "../../kit/base";
 import { Cta } from "../../kit/cta";

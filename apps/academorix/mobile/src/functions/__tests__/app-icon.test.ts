@@ -13,8 +13,8 @@ import {
   readAppliedIcon,
   readCurrentIcon,
   readDismissedOffers,
-} from "../app-icon";
-import type { SyncKV } from "../theme-store";
+} from "../app-icon.function";
+import type { SyncKV } from "../theme-store.function";
 
 const memory = (): SyncKV & { m: Map<string, string> } => {
   const m = new Map<string, string>();
@@ -136,7 +136,7 @@ describe("academy icon offer", () => {
 });
 
 // ADR 0002 decision 2: one wrapper, one caller.
-describe("src/functions/app-icon.ts is the only importer of the icon library", () => {
+describe("src/functions/app-icon.function.ts is the only importer of the icon library", () => {
   const root = join(__dirname, "..", "..", "..");
   const sources = (dir: string): string[] =>
     readdirSync(dir).flatMap((name) => {
@@ -147,10 +147,10 @@ describe("src/functions/app-icon.ts is the only importer of the icon library", (
     });
 
   it("has no other importer", () => {
-    const offenders = ["app", "src", "walkthroughs"]
+    const offenders = ["src"]
       .flatMap((d) => sources(join(root, d)))
       .map((f) => relative(root, f))
-      .filter((f) => f !== "src/functions/app-icon.ts")
+      .filter((f) => f !== "src/functions/app-icon.function.ts")
       .filter((f) => /["']expo-alternate-app-icons["']/.test(readFileSync(join(root, f), "utf8")));
     expect(offenders).toEqual([]);
   });

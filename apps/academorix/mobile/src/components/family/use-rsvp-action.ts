@@ -2,15 +2,15 @@ import { useTrack } from "@academorix/analytics/native";
 import { isApiError } from "@academorix/api";
 import { useRespondRsvp } from "@academorix/api/react";
 import type { Id, RsvpStatus } from "@academorix/domain";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useCallback } from "react";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 import { useQueue } from "@/src/components/queue-runtime/queue-runtime";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 
 const DONE: Partial<Record<RsvpStatus, AcademorixMessageKey>> = {
   confirmed: "mobile.labels.rsvp.toast.isGoing",

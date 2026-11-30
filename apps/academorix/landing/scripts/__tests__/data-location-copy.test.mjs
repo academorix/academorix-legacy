@@ -21,10 +21,10 @@
  *      language file the site serves (`public/i18n`, the twelve on-demand languages included);
  *   3. no served source file says either: every module of the website (`apps/academorix/landing` app, components
  *      and all of `lib`), the academy websites (`apps/sites/sites`), the console, the mobile apps and
- *      their store listing (`apps/academorix/mobile/store`, `store.config.json`), the Oversight app, the
+ *      their store listing (`apps/academorix/mobile/src/content/store`, `store.config.json`), the Oversight app, the
  *      operator console, the Studio, the customer pitch deck served at pitch.academorix.com
  *      (`apps/academorix/pitch`: the slide text and the served pages), the help centre articles
- *      (`apps/academorix/docs/content`), the domain package (the data-region registry's "Data hosted in"
+ *      (`apps/academorix/docs/src/content`), the domain package (the data-region registry's "Data hosted in"
  *      note among them), the UI kits (`ui`, `web-ui`), the venue package, the emails, the i18n
  *      catalogues, the assistant's help corpora and the academy-site seed content; test files
  *      aside;
@@ -338,9 +338,9 @@ const LEGAL_FILES = [
   "apps/academorix/landing/src/constants/marketing/content/docs/legal-v1.generated.ts",
   "apps/academorix/landing/src/constants/marketing/content/ar/legal-v1.generated.ts",
   "apps/academorix/landing/src/constants/marketing/content/docs/legal-v22.generated.ts",
-  "apps/academorix/landing/src/constants/marketing/content/docs/legal.ts",
-  "apps/academorix/landing/src/constants/marketing/content/ar/legal.ts",
-  "apps/academorix/landing/src/constants/marketing/content/ru/legal.ts",
+  "apps/academorix/landing/src/constants/marketing/content/docs/legal.constant.ts",
+  "apps/academorix/landing/src/constants/marketing/content/ar/legal.constant.ts",
+  "apps/academorix/landing/src/constants/marketing/content/ru/legal.constant.ts",
 ];
 const isLegalFile = (rel) => LEGAL_FILES.includes(rel);
 
@@ -506,26 +506,29 @@ function sourceFiles(dir, source = SOURCE) {
 /**
  * Every tree that renders words a person reads, whole (build output and test files aside): the
  * snapshot is held above as documents too, and here as files with everything around it. The
- * store listing's Markdown (`apps/academorix/mobile/store`) is read too: it is the text the stores show.
+ * store listing's Markdown (`apps/academorix/mobile/src/content/store`) is read too: it is the text the stores show.
  */
-const STORE_TEXT = ["apps/academorix/mobile/store", "apps/academorix/mobile/store.config.json"];
+const STORE_TEXT = [
+  "apps/academorix/mobile/src/content/store",
+  "apps/academorix/mobile/src/content/store.config.json",
+];
 const SERVED_SOURCES = [
-  "apps/academorix/landing/app",
+  "apps/academorix/landing/src/app",
   "apps/academorix/landing/src",
-  "apps/sites/sites/app",
+  "apps/sites/sites/src/app",
   "apps/sites/sites/src",
   "apps/sites/sites/scripts",
   "apps/academorix/console/src",
-  "apps/academorix/mobile/app",
+  "apps/academorix/mobile/src/app",
   "apps/academorix/mobile/src",
-  "apps/academorix/mobile/modules",
+  "apps/academorix/mobile/src/build/modules",
   "apps/oversight/oversight/src",
-  "apps/oversight/oversight-mobile/app",
+  "apps/oversight/oversight-mobile/src/app",
   "apps/oversight/oversight-mobile/src",
   "apps/academorix/ops",
   "apps/academorix/cms",
   "apps/academorix/pitch",
-  "apps/academorix/docs/content",
+  "apps/academorix/docs/src/content",
   "packages/academorix/domain/src",
   "packages/academorix/emails/src",
   "packages/academorix/ui",
@@ -552,22 +555,22 @@ test("no website module, app, help article, domain module, catalogue, help corpu
 test("the scan reads the modules a fixed list once missed", () => {
   const scanned = new Set(servedFiles().map((f) => relative(ROOT, f)));
   for (const f of [
-    "apps/academorix/landing/src/functions/marketing/residency.ts",
-    "apps/academorix/landing/src/constants/marketing/live-shots/generated/home/data-map.ts",
-    "apps/academorix/landing/src/functions/marketing/live-frame-words.ts",
-    "apps/academorix/landing/src/constants/marketing/content/docs/land/trust.ts",
+    "apps/academorix/landing/src/functions/marketing/residency.function.ts",
+    "apps/academorix/landing/src/constants/marketing/live-shots/generated/home/data-map.constant.ts",
+    "apps/academorix/landing/src/functions/marketing/live-frame-words.function.ts",
+    "apps/academorix/landing/src/constants/marketing/content/docs/land/trust.constant.ts",
     "packages/academorix/domain/src/data-regions.ts",
     "packages/academorix/domain/src/company-facts.ts",
-    "apps/academorix/docs/content/docs/privacy-and-data/where-data-is-stored.mdx",
+    "apps/academorix/docs/src/content/docs/privacy-and-data/where-data-is-stored.mdx",
     "apps/academorix/pitch/public/index.html",
     "apps/academorix/pitch/public/ar/index.html",
     "apps/academorix/pitch/public/ru/index.html",
-    "apps/academorix/pitch/deck/content/academorix-sales.en.json",
-    "apps/academorix/pitch/deck/content/academorix-sales.ar.json",
-    "apps/academorix/pitch/deck/content/academorix-sales.ru.json",
+    "apps/academorix/pitch/src/content/deck/content/academorix-sales.en.json",
+    "apps/academorix/pitch/src/content/deck/content/academorix-sales.ar.json",
+    "apps/academorix/pitch/src/content/deck/content/academorix-sales.ru.json",
     "apps/academorix/cms/scripts/seed.ts",
-    "apps/academorix/mobile/store.config.json",
-    "apps/academorix/mobile/store/APP-PRIVACY.md",
+    "apps/academorix/mobile/src/content/store.config.json",
+    "apps/academorix/mobile/src/content/store/app-privacy.md",
   ])
     assert.ok(scanned.has(f), `${f} is scanned`);
   for (const root of [
@@ -647,7 +650,7 @@ test("the snapshot types no place of its own: every data-location sentence reads
   const words = Object.values(DATA_LOCATION).flatMap((w) => [w.place, w.short, w.label, w.long]);
   const files = [
     ...contentFiles(join(WEB, "src", "constants", "marketing", "content")),
-    join(WEB, "src", "functions", "marketing", "product-bar.ts"),
+    join(WEB, "src", "functions", "marketing", "product-bar.function.ts"),
   ];
   for (const f of files) {
     const src = readFileSync(f, "utf8");
@@ -713,15 +716,15 @@ test("the academy websites' privacy notice names the same place", () => {
 
 const PITCH = {
   en: [
-    "apps/academorix/pitch/deck/content/academorix-sales.en.json",
+    "apps/academorix/pitch/src/content/deck/content/academorix-sales.en.json",
     "apps/academorix/pitch/public/index.html",
   ],
   ar: [
-    "apps/academorix/pitch/deck/content/academorix-sales.ar.json",
+    "apps/academorix/pitch/src/content/deck/content/academorix-sales.ar.json",
     "apps/academorix/pitch/public/ar/index.html",
   ],
   ru: [
-    "apps/academorix/pitch/deck/content/academorix-sales.ru.json",
+    "apps/academorix/pitch/src/content/deck/content/academorix-sales.ru.json",
     "apps/academorix/pitch/public/ru/index.html",
   ],
 };
@@ -1015,9 +1018,9 @@ const plant = (file, line) => {
 };
 
 for (const file of [
-  "apps/academorix/landing/src/functions/marketing/residency.ts",
+  "apps/academorix/landing/src/functions/marketing/residency.function.ts",
   "packages/academorix/domain/src/data-regions.ts",
-  "apps/academorix/pitch/deck/content/academorix-sales.ru.json",
+  "apps/academorix/pitch/src/content/deck/content/academorix-sales.ru.json",
   "apps/academorix/pitch/public/ar/index.html",
 ])
   test(`a claim planted in ${file} fails the scan`, () => {
@@ -1051,12 +1054,12 @@ for (const [file, wrap] of [
     (s) => `const NOTE = ${JSON.stringify(s)};`,
   ],
   ["apps/academorix/console/src/main.tsx", (s) => `// ${s}`],
-  ["apps/academorix/mobile/app/settings.tsx", (s) => `const NOTE = ${JSON.stringify(s)};`],
-  ["apps/academorix/mobile/app/_layout.tsx", (s) => `<Text>${s}</Text>`],
-  ["apps/academorix/docs/content/docs/privacy-and-data/where-data-is-stored.mdx", (s) => s],
-  ["apps/academorix/docs/content/docs/privacy-and-data/where-data-is-stored.ar.mdx", (s) => s],
+  ["apps/academorix/mobile/src/app/settings.tsx", (s) => `const NOTE = ${JSON.stringify(s)};`],
+  ["apps/academorix/mobile/src/app/_layout.tsx", (s) => `<Text>${s}</Text>`],
+  ["apps/academorix/docs/src/content/docs/privacy-and-data/where-data-is-stored.mdx", (s) => s],
+  ["apps/academorix/docs/src/content/docs/privacy-and-data/where-data-is-stored.ar.mdx", (s) => s],
   [
-    "apps/academorix/landing/src/constants/marketing/content/docs/land/trust.ts",
+    "apps/academorix/landing/src/constants/marketing/content/docs/land/trust.constant.ts",
     (s) => `  note: ${JSON.stringify(s)},`,
   ],
 ])
@@ -1254,7 +1257,7 @@ test("the region chip and the sign-up card name the UAE as the region and Qatar 
 test("the pitch deck, help articles, help corpora and store listing pair the UAE with storage nowhere", () => {
   const texts = [
     ...Object.values(PITCH).flat(),
-    ...sourceFiles(join(ROOT, "apps/academorix/docs/content"), /\.mdx$/).map((f) =>
+    ...sourceFiles(join(ROOT, "apps/academorix/docs/src/content"), /\.mdx$/).map((f) =>
       relative(ROOT, f),
     ),
     ...sourceFiles(join(ROOT, "services/insights/assistant/generated")).map((f) =>

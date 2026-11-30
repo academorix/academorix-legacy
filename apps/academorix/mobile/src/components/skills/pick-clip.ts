@@ -1,6 +1,6 @@
 import { SKILL_CLIP_MAX_SECONDS } from "@academorix/domain";
 
-import { assetExtension } from "@/src/functions/picker-asset";
+import { assetExtension } from "@/src/functions/picker-asset.function";
 
 /*
  * Film or pick a skills challenge clip (AI scope wave 2) with expo-image-picker, already in the
@@ -22,7 +22,7 @@ export type PickClipResult =
 export async function pickSkillClip(source: "camera" | "library"): Promise<PickClipResult> {
   try {
     // The OS prompt is lib/media's; the record screen shows the camera primer before it.
-    const { pickerAllowed } = await import("@/src/functions/media");
+    const { pickerAllowed } = await import("@/src/functions/media.function");
     if (!(await pickerAllowed(source))) return { ok: false, reason: "denied" };
     const picker = await import("expo-image-picker");
     const options = {

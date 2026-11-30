@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { quote, quoteText, wholeCount, type AddOnTerms, type RatedLine } from "../calculator.ts";
+import {
+  quote,
+  quoteText,
+  wholeCount,
+  type AddOnTerms,
+  type RatedLine,
+} from "../calculator.function.ts";
 
 /*
  * Real catalogue values (AED, minor units), copied from `@academorix/domain` because this runner

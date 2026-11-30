@@ -24,7 +24,7 @@ import type {
   PricingCurrencyWords,
   PricingRegion,
 } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { isSupportedCurrency, setCurrency, useCurrencyOrigin } from "./currency";
 import { CurrencyFlag } from "./flag";

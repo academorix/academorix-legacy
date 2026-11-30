@@ -1,12 +1,12 @@
 /**
- * The share cards' Arabic shaping (`src/functions/marketing/og/arabic-shape.ts`): Presentation Forms-B
+ * The share cards' Arabic shaping (`src/functions/marketing/og/arabic-shape.function.ts`): Presentation Forms-B
  * in visual order, isolated letters as their own base-letter pieces, lam-alef ligatures, and
  * bidi placement of punctuation. Run: `pnpm --filter @academorix/landing test`.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { rtlWords, shapeRtlWord } from "../../src/functions/marketing/og/arabic-shape.ts";
+import { rtlWords, shapeRtlWord } from "../../src/functions/marketing/og/arabic-shape.function.ts";
 
 const cps = (pieces) => pieces.map((p) => [...p].map((c) => c.codePointAt(0).toString(16)));
 

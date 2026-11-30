@@ -18,14 +18,14 @@ import {
   weekdayName,
   weekOrder,
   whenLine,
-} from "@/src/functions/v2-view";
+} from "@/src/functions/v2-view.function";
 
 import { t } from "../ctx";
 import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { Availability, PlacesOpen, Price, sportName } from "../kit";
 import { linkOr, SeeAll, sectionHref, WLink, type WidgetCtx } from "./common";
-import { siteDate, siteList } from "@/src/functions/intl";
+import { siteDate, siteList } from "@/src/functions/intl.function";
 
 /*
  * The bodies of the display widgets (canvas EmbedCatalogue, EmbedTrialHost): the academy's chosen

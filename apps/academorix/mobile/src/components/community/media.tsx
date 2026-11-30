@@ -7,8 +7,8 @@ import { Icon } from "@/src/components/ui/icon";
 import { ClipPlayer } from "./clip-player";
 import { Image } from "@/src/components/ui/styled";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { cachedImageSource } from "@/src/functions/image-cache";
-import { fullScreenFit } from "@/src/functions/media-fit";
+import { cachedImageSource } from "@/src/functions/image-cache.function";
+import { fullScreenFit } from "@/src/functions/media-fit.function";
 
 /**
  * One photo or clip slot. A file still being checked or prepared (`ready` false, no URL) shows a

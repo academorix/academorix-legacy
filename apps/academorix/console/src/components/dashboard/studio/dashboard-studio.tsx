@@ -45,7 +45,7 @@ import { ViewSegment } from "@/components/dashboard/layout";
 import { notify } from "@/components/platform/notify";
 import { SheetMenu, useSheetOverlays } from "@/components/platform/responsive-menu";
 import { PhoneSheet } from "@/components/platform/shell/phone-sheet";
-import { useHolds } from "@/functions/access";
+import { useHolds } from "@/functions/access.function";
 import { useT } from "@/components/i18n/i18n";
 
 import { RowsSkeleton } from "../ui";

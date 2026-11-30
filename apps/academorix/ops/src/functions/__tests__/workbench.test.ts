@@ -16,7 +16,7 @@ import {
   workbenchAttention,
   workbenchLists,
   type WorkbenchReads,
-} from "../workbench.ts";
+} from "../workbench.function.ts";
 
 const NOW = Date.parse("2026-11-26T00:00:00.000Z");
 

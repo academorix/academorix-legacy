@@ -87,7 +87,7 @@ for d in "${DEVICES[@]}"; do
     run="$RAW/run-$loc-$size"
     rm -rf "$RAW/$loc/$size" "$run"; mkdir -p "$RAW/$loc/$size"
     # Maestro only writes takeScreenshot paths relative to the run folder (<run>/<ts>/<flow>/takeScreenshot/).
-    "$MAESTRO" --device "$serial" test .maestro/store-screenshots-play.yaml --test-output-dir "$run" \
+    "$MAESTRO" --device "$serial" test __tests__/maestro/store-screenshots-play.yaml --test-output-dir "$run" \
       -e LOCALE="$loc" -e OUT=shots \
       -e EMAIL_SARA="$EMAIL_SARA" -e EMAIL_LINA="$EMAIL_LINA" -e EMAIL_ZAIN="$EMAIL_ZAIN"
     find "$run" -path '*/takeScreenshot/shots/*.png' -exec cp {} "$RAW/$loc/$size/" \;

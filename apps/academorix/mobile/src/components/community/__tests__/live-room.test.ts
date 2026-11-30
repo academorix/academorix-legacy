@@ -28,7 +28,7 @@ describe("liveRoomId", () => {
 });
 
 describe("the live room route", () => {
-  const src = readSource("app/community/live/[id].tsx");
+  const src = readSource("src/app/community/live/[id].tsx");
 
   it("reads the id through liveRoomId and mounts the room only with it", () => {
     expect(src).toContain("liveRoomId(id)");
@@ -56,7 +56,7 @@ describe("the live room route", () => {
   });
 
   it("the route's error boundary reports the failure with a value-free context", () => {
-    const route = readSource("app/community/live/[id].tsx");
+    const route = readSource("src/app/community/live/[id].tsx");
     expect(route).toContain('reportError(error, { area: "community.live" })');
   });
 });

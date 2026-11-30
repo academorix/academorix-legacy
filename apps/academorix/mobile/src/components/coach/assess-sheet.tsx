@@ -5,7 +5,7 @@ import {
   type AttributeValues,
   type Enrollment,
 } from "@academorix/domain";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { Button } from "heroui-native";
 import { NumberStepper } from "heroui-native-pro";
 import { TriangleAlert } from "lucide-react-native";
@@ -13,7 +13,7 @@ import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { useReducedMotion } from "@/src/components/motion/motion";
 
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { AiAssessSuggest } from "@/src/components/ai/ai-assess-suggest";
 import { FilterChip } from "@/src/components/coach/filter-chip";
 import { nextRating } from "@/src/components/coach/rating-step";
@@ -26,8 +26,8 @@ import { Icon } from "@/src/components/ui/icon";
 import { Rise } from "@/src/components/ui/rise";
 import { SearchableSelect } from "@/src/components/ui/searchable-select";
 import { Section } from "@/src/components/ui/section";
-import { useIsOnline } from "@/src/functions/connectivity";
-import { localizedSport } from "@/src/functions/domain-labels";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import { localizedSport } from "@/src/functions/domain-labels.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 type Value = number | string | boolean;

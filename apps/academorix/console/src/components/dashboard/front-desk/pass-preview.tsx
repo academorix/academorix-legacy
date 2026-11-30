@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { LifecycleChip } from "@/components/platform";
 import { useI18n } from "@/components/i18n/i18n";
 import { useTheme } from "@/components/theme/theme";
-import { THEME_DEFS } from "@/functions/theme-defs";
+import { THEME_DEFS } from "@/functions/theme-defs.function";
 
 import { passSummary } from "../settings/branding-studio/brand-model";
 import { PassFace } from "../settings/branding-studio/pass-face";

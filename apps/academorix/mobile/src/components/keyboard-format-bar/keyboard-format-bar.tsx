@@ -1,4 +1,4 @@
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { Button } from "heroui-native";
 import { AtSign, Keyboard, List, ListOrdered, type LucideIcon } from "lucide-react-native";
 import {

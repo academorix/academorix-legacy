@@ -31,16 +31,16 @@ In development the sign-in screen lists the dev seed's accounts (the backend's l
 
 A method without an endpoint (or of a switched-off service, like the person registry) fails with
 a "not available" error. A staging / production build without `EXPO_PUBLIC_API_URL` shows a
-configuration error screen (`app/_layout.tsx`).
+configuration error screen (`src/app/_layout.tsx`).
 
 ## Module flags ("Coming soon")
 
 `MODULE_FLAGS` in `@academorix/api` (`packages/academorix/api/src/flags.ts`) is the one coded list of product
 modules; `pilot: true` ones are on in staging and production, and development shows everything.
-Mobile routes map to modules in `src/functions/modules.ts`. A module that is off:
+Mobile routes map to modules in `src/functions/modules.function.ts`. A module that is off:
 
 - has no entry (the coach Plans tab is hidden; buttons that lead to it are not rendered);
-- shows the "Coming soon" screen (`app/coming-soon.tsx`) if reached anyway (a deep link, a push).
+- shows the "Coming soon" screen (`src/app/coming-soon.tsx`) if reached anyway (a deep link, a push).
 
 Force one on or off without a code change: `EXPO_PUBLIC_MODULES_ON=studio`,
 `EXPO_PUBLIC_MODULES_OFF=athletes` (comma lists of module keys; `off` wins).
@@ -86,7 +86,7 @@ npx expo run:ios --configuration Release --device <udid>
   phone doesn't need the Mac afterwards.
 - `EXPO_PUBLIC_*` are inlined when Xcode's "Bundle React Native code and images" phase runs, which
   inherits this shell's environment — set them on the same command line. A build without
-  `EXPO_PUBLIC_API_URL` opens on "This app isn't configured" (`src/functions/config.ts`), which is the quick
+  `EXPO_PUBLIC_API_URL` opens on "This app isn't configured" (`src/functions/config.function.ts`), which is the quick
   check that the variables reached the bundle.
 - `ios/` is generated and gitignored. `expo run:ios` reuses it when present (run
   `npx expo prebuild -p ios` first if it's missing). Device signing uses the team set in the
@@ -111,11 +111,11 @@ to `main`) — see [`docs/runbooks/mobile-release.md`](../../../docs/runbooks/mo
 
 ## Card payments (Stripe test mode)
 
-`src/functions/stripe.ts` decides the state from the build:
+`src/functions/stripe.function.ts` decides the state from the build:
 
 | State        | When                                                            | Behaviour                                                                                                                                                                                                                                                                                                                                                 |
 | ------------ | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ready`      | `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_…`                  | **Pay** (`app/pay-split.tsx`, also `app/pay/[invoiceId].tsx`): Face ID, then `payWithSplit`; the card part with no saved card opens Stripe's PaymentSheet with the returned `paymentIntent.clientSecret`, and the signed webhook settles the invoice. **Add a card**: `createCardSetup`, then the SetupIntent PaymentSheet, then the card list refreshes. |
+| `ready`      | `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_…`                  | **Pay** (`src/app/pay-split.tsx`, also `src/app/pay/[invoiceId].tsx`): Face ID, then `payWithSplit`; the card part with no saved card opens Stripe's PaymentSheet with the returned `paymentIntent.clientSecret`, and the signed webhook settles the invoice. **Add a card**: `createCardSetup`, then the SetupIntent PaymentSheet, then the card list refreshes. |
 | `not_set_up` | no usable key                                                   | "Card payments aren't set up" note; wallet credit still works; nothing fakes a card.                                                                                                                                                                                                                                                                      |
 
 Until Stripe Connect is approved, the pilot's main payment path is the academy recording a bank

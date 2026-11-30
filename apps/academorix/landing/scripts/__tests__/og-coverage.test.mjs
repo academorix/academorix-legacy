@@ -20,7 +20,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const LOCALE_DIR = join(WEB, "app", "[locale]");
+const LOCALE_DIR = join(WEB, "src", "app", "[locale]");
 
 function* pages(dir) {
   for (const name of readdirSync(dir)) {
@@ -77,7 +77,7 @@ for (const { page, dir, src } of routes) {
 
 test("metadata helpers emit a description and a large Twitter card", () => {
   // Both helpers build their tags with defineShareMeta (behaviour: share-meta.test.mjs).
-  const seo = read(join(WEB, "src", "functions", "marketing", "seo.ts"));
+  const seo = read(join(WEB, "src", "functions", "marketing", "seo.function.ts"));
   const fn = seo.slice(seo.indexOf("export function pathMetadata"));
   assert.match(
     fn,
@@ -87,7 +87,7 @@ test("metadata helpers emit a description and a large Twitter card", () => {
   // hreflang on every indexable page; a noindex page names no language versions of itself
   // (behaviour: indexing.test.mjs).
   assert.match(fn, /alternates: !indexing\.noIndex/);
-  const meta = read(join(WEB, "src", "functions", "marketing", "share-meta.ts"));
+  const meta = read(join(WEB, "src", "functions", "marketing", "share-meta.function.ts"));
   assert.match(meta, /card: "summary_large_image"/);
   const share = read(join(WEB, "src", "components", "share", "share-route.tsx"));
   assert.match(
@@ -98,7 +98,7 @@ test("metadata helpers emit a description and a large Twitter card", () => {
 });
 
 test("og:locale is en_AE / ar_AE / ru_RU", () => {
-  const loc = read(join(WEB, "src", "functions", "i18n", "locale.ts"));
+  const loc = read(join(WEB, "src", "functions", "i18n", "locale.function.ts"));
   assert.match(loc, /en: \{[^}]*ogLocale: "en_AE"/);
   assert.match(loc, /ar: \{[^}]*ogLocale: "ar_AE"/);
   assert.match(loc, /ru: \{[^}]*ogLocale: "ru_RU"/);

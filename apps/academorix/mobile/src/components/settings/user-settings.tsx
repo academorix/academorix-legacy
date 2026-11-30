@@ -7,13 +7,13 @@ import {
 } from "@academorix/api";
 import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/native";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { ListGroup } from "heroui-native";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { Pill } from "@/src/components/ui/pill";
 import { Eyebrow } from "@/src/components/ui/typography";
 import { SwitchRow } from "@/src/components/ui/switch-row";

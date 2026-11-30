@@ -1,5 +1,5 @@
 /**
- * ACA-2344: every `200` of the forms handler (src/functions/forms/handler.ts) carries the request's short
+ * ACA-2344: every `200` of the forms handler (src/functions/forms/handler.function.ts) carries the request's short
  * reference, `ref` (8 hex), so the demo page's done state shows the same reference the emails
  * quote (src/components/land/sections/demo/submit.ts reads it). A honeypot hit gets one of the same
  * shape, never anything that tells a bot it was dropped. A refused payload is a `400` with no ref.
@@ -24,8 +24,8 @@ registerHooks({
       : next(specifier === "next/server" ? "next/server.js" : specifier, ctx),
 });
 
-const { formHandler } = await import("../../src/functions/forms/handler.ts");
-const { resetRateLimit } = await import("../../src/functions/forms/rate-limit.ts");
+const { formHandler } = await import("../../src/functions/forms/handler.function.ts");
+const { resetRateLimit } = await import("../../src/functions/forms/rate-limit.function.ts");
 
 const saved = { ...process.env };
 const realFetch = globalThis.fetch;

@@ -31,12 +31,12 @@ import {
   summaryOf,
   thresholdProblem,
   type RuleDraft,
-} from "@/functions/alert-rules";
-import { useFmt } from "@/functions/format";
+} from "@/functions/alert-rules.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { useTextRef } from "@/functions/text-ref";
-import { knownFields } from "@/functions/write-failure";
+import { useTextRef } from "@/functions/text-ref.function";
+import { knownFields } from "@/functions/write-failure.function";
 
 /*
  * Alert rules (board CcAlerts, the button beside the title): what raises each kind of alert, how often it is

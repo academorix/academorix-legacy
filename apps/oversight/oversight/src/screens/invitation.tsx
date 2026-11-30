@@ -8,9 +8,9 @@ import { EnvironmentStrip } from "@/components/environment-strip/environment-str
 import { Loading, LoadError } from "@/components/kit/kit";
 import { PoweredBy } from "@/components/powered-by/powered-by";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences/preferences";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { invitationAcceptUrl, signInStartUrl } from "@/functions/signin-url";
+import { invitationAcceptUrl, signInStartUrl } from "@/functions/signin-url.function";
 
 /*
  * `/invitation/:token` (spec 7.8.3): what an invitation link says, before anything is accepted. Public,

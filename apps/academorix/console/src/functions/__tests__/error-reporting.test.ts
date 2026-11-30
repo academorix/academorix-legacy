@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { EARLY_QUEUE_MAX, reportError, scrubEvent, startErrorReporting } from "../error-reporting";
+import {
+  EARLY_QUEUE_MAX,
+  reportError,
+  scrubEvent,
+  startErrorReporting,
+} from "../error-reporting.function";
 
 describe("scrubEvent", () => {
   it("removes user, cookies, headers, body, the query string and ids in the URL", () => {

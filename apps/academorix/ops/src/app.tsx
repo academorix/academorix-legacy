@@ -29,13 +29,18 @@ import {
 import { IdleLock } from "./components/idle-lock/idle-lock";
 import { RouteError } from "./components/route-error/route-error";
 import { StepUpDialog } from "./components/step-up-dialog/step-up-dialog";
-import { accessOf, sessionEnd, type SessionEnd } from "./functions/access";
-import { api, identity, sessionLock } from "./functions/backend";
+import { accessOf, sessionEnd, type SessionEnd } from "./functions/access.function";
+import { api, identity, sessionLock } from "./functions/backend.function";
 import { OpsI18n, useI18n } from "./components/i18n/i18n";
-import { NAV_ITEMS } from "./functions/nav";
-import { isLinkPath, LINK_PATH, SIGN_IN_PATH, takeLinkFragment } from "./functions/passwordless";
-import { endSession, SESSION_KEY } from "./functions/session";
-import { onOperatorSessionRefused } from "./functions/step-up";
+import { NAV_ITEMS } from "./functions/nav.function";
+import {
+  isLinkPath,
+  LINK_PATH,
+  SIGN_IN_PATH,
+  takeLinkFragment,
+} from "./functions/passwordless.function";
+import { endSession, SESSION_KEY } from "./functions/session.function";
+import { onOperatorSessionRefused } from "./functions/step-up.function";
 import { AccessScreen } from "./screens/access";
 import { OpsLockScreen } from "./screens/lock";
 import { AiFeedbackScreen } from "./screens/ai-feedback";
@@ -80,7 +85,7 @@ import { LoadError } from "./components/ui";
 /*
  * The ops console (ADR-0015): signed in → operator gate (the server's Operator Flag + second
  * factor, `GET /support/session`) → the shell (sidebar, top bar) around the modules. The sections
- * and which items an operator sees live in `functions/nav.ts`; this file only maps each item to its
+ * and which items an operator sees live in `functions/nav.function.ts`; this file only maps each item to its
  * screen. Signed out, any address shows the sign-in in place, so a deep link survives it.
  */
 
@@ -88,7 +93,7 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
 
-/** Each navigation item's screen (the item itself — path, label, capability — is in `functions/nav.ts`). */
+/** Each navigation item's screen (the item itself — path, label, capability — is in `functions/nav.function.ts`). */
 const SCREENS: Record<string, ReactNode> = {
   dashboard: <DashboardScreen />,
   tenants: <TenantsScreen />,
@@ -126,7 +131,7 @@ const SCREENS: Record<string, ReactNode> = {
 /*
  * The Website screens (Ops > Website) load on demand: a screen's file only ships when it is
  * opened. Each is a stub or a finished screen in `screens/website/<name>.tsx`; the sidebar
- * items for them are in `functions/nav.ts`. The detail routes (a page, a promotion) sit below their
+ * items for them are in `functions/nav.function.ts`. The detail routes (a page, a promotion) sit below their
  * list; `/website/pages/*` takes the page's address as the rest of the path.
  */
 const WEBSITE_ROUTES = [
@@ -288,7 +293,7 @@ function Shell() {
 
   /**
    * Every sign-out (the menu, the gate, the lock screen) and the operator maximum age
-   * (`expired`: the sign-in says "expired") end here (`functions/session.ts` `endSession`): the server
+   * (`expired`: the sign-in says "expired") end here (`functions/session.function.ts` `endSession`): the server
    * ends the session, the cache forgets it, and the page goes to the sign-in address.
    */
   async function signOut(expired = false) {

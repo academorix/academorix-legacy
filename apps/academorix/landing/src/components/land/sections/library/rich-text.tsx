@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { PortableText, type PortableTextComponents } from "next-sanity";
 
-import { localePath, type Locale } from "@/src/functions/i18n/locale";
+import { localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import type { RichText as RichTextValue } from "@/src/constants/marketing/content";
 
 import { SmartLink } from "../../util/smart-link";

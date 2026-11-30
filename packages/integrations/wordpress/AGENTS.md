@@ -2,12 +2,12 @@
 
 Academorix widgets for WordPress (Beta): the plugin in `academorix-widgets/` (main file, blocks, shortcode,
 classic-editor chooser, Settings page, `uninstall.php`, `readme.txt` in the wordpress.org format, a `.pot` and fifteen
-`.po` files), its zip build (`build.sh`), `tools/po2mo.mjs` and the tests in `__tests__/`. Read `README.md`.
+`.po` files), its zip build (`build.sh`), `scripts/tools/po2mo.mjs` and the tests in `__tests__/`. Read `README.md`.
 
 ## Rules
 
 1. **A thin wrapper.** The plugin prints the one script the widget set-up screen hands out
-   (`apps/sites/sites/embed/loader.src.js` is the loader, unchanged) and the element each block or shortcode stands for,
+   (`apps/sites/sites/src/assets/embed/loader.src.js` is the loader, unchanged) and the element each block or shortcode stands for,
    with a fallback link inside. It adds no tracking and no script of its own.
 2. **Escape everything printed.** A test enforces the escaping rule; a new output is escaped the same way.
 3. **The approval page is the console's** (`<console>/connect/wordpress`), never a page on a public site host.

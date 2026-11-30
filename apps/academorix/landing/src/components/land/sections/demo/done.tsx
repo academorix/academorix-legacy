@@ -7,9 +7,9 @@
  */
 import type { Ref } from "react";
 
-import { intlTag, type Locale } from "@/src/functions/i18n/locale";
-import type { DemoBookingCopy } from "@/src/constants/marketing/content/schema/land/demo";
-import { fill, fillNodes } from "@/src/constants/marketing/copy";
+import { intlTag, type Locale } from "@/src/functions/i18n/locale.function";
+import type { DemoBookingCopy } from "@/src/constants/marketing/content/schema/land/demo.constant";
+import { fill, fillNodes } from "@/src/constants/marketing/copy.constant";
 
 import { Wordmark } from "../../brand/wordmark";
 import { Cap, More, Status } from "../../kit/base";

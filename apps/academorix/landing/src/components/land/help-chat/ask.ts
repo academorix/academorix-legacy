@@ -1,7 +1,7 @@
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 
 /*
- * The site assistant's two calls to `app/api/help/route.ts` (used as it is; it proxies the backend's
+ * The site assistant's two calls to `src/app/api/help/route.ts` (used as it is; it proxies the backend's
  * `GET /assistant/public/help/status` and `POST /assistant/public/help`, flag `ai.publicHelp`).
  * Nothing is kept: no storage, no cookie, and the question never goes to analytics.
  */

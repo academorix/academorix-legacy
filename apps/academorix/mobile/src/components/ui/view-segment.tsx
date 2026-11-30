@@ -3,7 +3,7 @@ import { Segment } from "heroui-native-pro";
 import { useState } from "react";
 import { PixelRatio, View } from "react-native";
 
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 
 import { segmentFits } from "./view-segment-fit";
 
@@ -11,7 +11,7 @@ import { segmentFits } from "./view-segment-fit";
  * ViewSegment — two to five mutually exclusive view options (docs/standards/ui.md §5: "Two to five
  * mutually exclusive view options stay a segmented control"). HeroUI Native Pro `Segment` (built on
  * heroui-native `Tabs`, so it renders on iOS and Android): a sliding indicator, tab semantics and the
- * selected state announced by the platform. A selection tick (`@/src/functions/haptics`) on change. Screens use
+ * selected state announced by the platform. A selection tick (`@/src/functions/haptics.function`) on change. Screens use
  * this, never `Segment` directly for a new switch, so the implementation changes in this one file;
  * the mobile twin of the console's `ViewSegment`.
  *

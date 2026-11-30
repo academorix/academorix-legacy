@@ -5,7 +5,12 @@ import { IconButton } from "@/components/kit-console/icon-button";
 import { MenuButton } from "@/components/menu-button/menu-button";
 import { usePhone } from "@/components/overlay/overlay";
 import { useI18n, useOfferedLocales } from "@/components/i18n/i18n";
-import { isQaLocale, LOCALE_INFO, nativeLabelOf, type PickerLocale } from "@/functions/locales";
+import {
+  isQaLocale,
+  LOCALE_INFO,
+  nativeLabelOf,
+  type PickerLocale,
+} from "@/functions/locales.function";
 
 /*
  * THE language picker (owner, 16 Nov: the same fifteen languages as the landing page and the

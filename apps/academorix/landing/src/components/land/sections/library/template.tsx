@@ -8,7 +8,7 @@
 import { ArrowDownToLine, Calendar, CircleInfo, Clock, FileText } from "@gravity-ui/icons";
 import { buttonVariants, cn } from "@heroui/styles";
 
-import { localePath, type Locale } from "@/src/functions/i18n/locale";
+import { localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import type {
   CtaSection,
   LibraryKitSection,
@@ -16,7 +16,7 @@ import type {
   SiteSettingsDoc,
   TemplateDoc,
 } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { Checks, More, Picto, Section, Title } from "../../kit/base";
 import { SiteLink } from "../../kit/link";

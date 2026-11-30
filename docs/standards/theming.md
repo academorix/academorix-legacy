@@ -136,7 +136,7 @@ them and no screen writes a backdrop blur itself (`pnpm academorix check glass`)
 | One button | its `variant` or `size` | `className` with colours |
 | A new meaning (info, readable amber) | section 4 | a variable in an app stylesheet |
 | An academy's own colour | the engine (`computeTheme`), which writes source variables | an inline style in a component |
-| Mobile | the same definition, regenerated | a value typed into `apps/academorix/mobile/global.css` |
+| Mobile | the same definition, regenerated | a value typed into `apps/academorix/mobile/src/styles/global.css` |
 
 ## 6. Gates
 

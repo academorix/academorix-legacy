@@ -5,11 +5,11 @@ import { Button, Dropdown, Label } from "@heroui/react";
 
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { MenuButton } from "@/components/menu-button/menu-button";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { useOutbox, useVisitWrites } from "@/components/inspector-outbox/inspector-outbox";
 import { useTick } from "@/hooks/use-tick";
-import { durationParts, liveModeOf, PAUSE_REASONS } from "@/functions/visit-mode";
+import { durationParts, liveModeOf, PAUSE_REASONS } from "@/functions/visit-mode.function";
 
 /*
  * Where the visit stands, from Start to Close (docs/oversight/INSPECTION-WAVE-5.md, wave 5 piece 1): a chip

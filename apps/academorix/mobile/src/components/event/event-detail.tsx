@@ -1,7 +1,7 @@
 import type { EventDetail } from "@academorix/api";
 import { useEvent } from "@academorix/api/react";
 import { type CoachRole, type Id } from "@academorix/domain";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { router } from "expo-router";
 import {
   Ban,
@@ -21,7 +21,7 @@ import { Linking, Platform, Text, View } from "react-native";
 
 import { useNow } from "@/src/components/coach/use-now";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { CoachPanel } from "@/src/components/event/coach-panel";
 import { ConflictBanner } from "@/src/components/schedule/conflict-banner";
 import { FamilyPanel } from "@/src/components/event/family-panel";
@@ -39,12 +39,12 @@ import { QueryState, Screen } from "@/src/components/ui/screen";
 import { Card, Section } from "@/src/components/ui/section";
 import { ProgrammeTag } from "@/src/components/brand/programme-tag";
 import { PermissionPrimerModal, primerStatus } from "@/src/components/onboarding/permission-primer";
-import { addEventToCalendar } from "@/src/functions/calendar";
-import { dayLabel, longDate, time, timeRange } from "@/src/functions/format";
-import { localizedSport } from "@/src/functions/domain-labels";
+import { addEventToCalendar } from "@/src/functions/calendar.function";
+import { dayLabel, longDate, time, timeRange } from "@/src/functions/format.function";
+import { localizedSport } from "@/src/functions/domain-labels.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
-import type { AcademorixMessageKey, T } from "@/src/types/message";
+import { memberText } from "@/src/functions/member-text.function";
+import type { AcademorixMessageKey, T } from "@/src/types/message.type";
 
 const ROLE: Record<CoachRole, AcademorixMessageKey> = {
   head_coach: "mobile.event.detail.role.headCoach",

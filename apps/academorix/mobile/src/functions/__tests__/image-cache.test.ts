@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cachedImageSource, imageCacheKey } from "../image-cache";
+import { cachedImageSource, imageCacheKey } from "../image-cache.function";
 
 describe("imageCacheKey", () => {
   it("keys a signed URL by its object path, ignoring the signature", () => {

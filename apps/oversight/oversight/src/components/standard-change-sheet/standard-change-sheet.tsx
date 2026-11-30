@@ -20,12 +20,12 @@ import { Notice } from "@/components/notice/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { useStandardWords } from "@/components/standards-kit/standards-kit";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
-import { useTextRef } from "@/functions/text-ref";
+import { isPersonRefusal } from "@/functions/person.function";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * Change a standard in the draft of the next version (design canvas, board CcStandard, second

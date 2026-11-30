@@ -1,6 +1,6 @@
 import { skillLabelKey, skillValueDisplay, type SkillChallengeKind } from "@academorix/domain";
 
-import { formatNumber } from "@/src/functions/format";
+import { formatNumber } from "@/src/functions/format.function";
 import type { useI18n } from "@/src/components/i18n/i18n";
 
 /*

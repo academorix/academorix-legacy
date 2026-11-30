@@ -12,7 +12,7 @@ import Animated, {
 import { SpeedBar } from "@/src/components/brand/speed-bar";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useReducedMotion } from "@/src/components/motion/motion";
-import { KIT_MS, SPRINGS } from "@/src/constants/motion-tokens";
+import { KIT_MS, SPRINGS } from "@/src/constants/motion-tokens.constant";
 
 /*
  * Slanted bars that fill once (replaces the kit's `mk-bars`; ui.md 5g.11 "Motion", brand speed bar at the

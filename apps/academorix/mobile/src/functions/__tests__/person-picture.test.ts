@@ -13,8 +13,8 @@ import { CHARACTER_IDS, characterFile, characterFiles } from "@academorix/brand/
 import { CAST_IDS, defaultCastId, shippedCastOf } from "@academorix/ui/person";
 import { describe, expect, it } from "vitest";
 
-import { characterPack, characterSource } from "../character-pack";
-import { personPicture } from "../person-picture";
+import { characterPack, characterSource } from "../character-pack.function";
+import { personPicture } from "../person-picture.function";
 
 const app = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const read = (p: string) => readFileSync(join(app, p), "utf8");

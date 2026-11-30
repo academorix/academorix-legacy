@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { fromUserEntries, toWrites } from "../../src/functions/locale-sync-model.ts";
+import { fromUserEntries, toWrites } from "../../src/functions/locale-sync-model.function.ts";
 
 test("fromUserEntries hydrates only overridden entries", () => {
   const entries = [

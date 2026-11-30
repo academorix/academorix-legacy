@@ -39,7 +39,7 @@ describe("CountUp never receives money", () => {
 
   it("no screen or component passes an amount to CountUp", () => {
     const offenders: string[] = [];
-    for (const dir of ["app", "src/components"]) {
+    for (const dir of ["src/app", "src/components"]) {
       for (const file of walk(join(ROOT, dir))) {
         for (const el of countUpElements(readFileSync(file, "utf8"))) {
           if (MONEY.test(el)) offenders.push(`${relative(ROOT, file)}: ${el.slice(0, 80)}`);

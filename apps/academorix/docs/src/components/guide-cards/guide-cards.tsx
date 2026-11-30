@@ -1,7 +1,7 @@
 import Link from "fumadocs-core/link";
 import type { ReactNode } from "react";
 
-import type { GuideEntry } from "@/src/constants/catalog";
+import type { GuideEntry } from "@/src/constants/catalog.constant";
 
 import { GuideFrame } from "../guide-frame/guide-frame";
 

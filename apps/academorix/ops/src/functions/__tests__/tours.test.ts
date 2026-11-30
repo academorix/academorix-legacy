@@ -23,7 +23,7 @@ import {
   storedCount,
   toTour,
   tourTitle,
-} from "../tours.ts";
+} from "../tours.function.ts";
 
 const slide = (n: number) => ({
   key: `s${n}`,

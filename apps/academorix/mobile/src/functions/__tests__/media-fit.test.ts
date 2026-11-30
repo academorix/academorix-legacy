@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fullScreenFit } from "../media-fit";
+import { fullScreenFit } from "../media-fit.function";
 
 describe("fullScreenFit", () => {
   it("covers only a photo about as tall as the screen", () => {

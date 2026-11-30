@@ -9,7 +9,7 @@ import {
   localLocation,
   sameOriginApi,
   sameOriginApiOn,
-} from "../../worker/same-origin-api.ts";
+} from "../../src/worker/same-origin-api.ts";
 
 const API = "https://staging-academorix-xt52.encr.app";
 const SELF = "https://academorix-console-dev.academorix.workers.dev";

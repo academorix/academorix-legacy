@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { academyLogoFor, academyLogoTile, workspaceSlugOf } from "../academy-address";
+import { academyLogoFor, academyLogoTile, workspaceSlugOf } from "../academy-address.function";
 
 describe("workspaceSlugOf", () => {
   it("reads a slug, a tenant host, a full address or a ?workspace= link", () => {

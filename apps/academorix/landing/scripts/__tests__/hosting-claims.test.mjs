@@ -493,8 +493,8 @@ test("the landing's components, share pictures and product bar claim it nowhere"
   const RETAKEN = join(WEB, "src", "components", "land", "kit", "live-shot-hosting.ts");
   for (const file of [
     ...files(join(WEB, "src", "components", "land")).filter((f) => f !== RETAKEN),
-    join(WEB, "src", "functions", "marketing", "og", "words.ts"),
-    join(WEB, "src", "functions", "marketing", "product-bar.ts"),
+    join(WEB, "src", "functions", "marketing", "og", "words.function.ts"),
+    join(WEB, "src", "functions", "marketing", "product-bar.function.ts"),
   ])
     readFileSync(file, "utf8")
       .split("\n")

@@ -9,7 +9,7 @@ import {
   secondsLeft,
   waitState,
   type WaitState,
-} from "@/functions/countdown";
+} from "@/functions/countdown.function";
 
 /*
  * "Too many tries. You can try again in 0:45": the server's `Retry-After` counted down, for the action

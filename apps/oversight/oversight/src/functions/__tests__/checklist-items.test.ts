@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { ChecklistItem, VisitChecklist, VisitPackItem } from "@academorix/oversight-api";
 
-import { emptyLedger, addEntry, type LedgerEntry } from "../answer-ledger.ts";
+import { emptyLedger, addEntry, type LedgerEntry } from "../answer-ledger.function.ts";
 import {
   buildItemStates,
   composeWhat,
@@ -17,8 +17,8 @@ import {
   sectionsOf,
   whatBudget,
   WHAT_MAX,
-} from "../checklist-items.ts";
-import type { OutboxItem } from "../outbox.ts";
+} from "../checklist-items.function.ts";
+import type { OutboxItem } from "../outbox.function.ts";
 
 const pack = (o: Partial<VisitPackItem> & Pick<VisitPackItem, "key">): VisitPackItem => ({
   moduleKey: "core",

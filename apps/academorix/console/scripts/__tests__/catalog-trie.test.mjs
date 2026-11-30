@@ -1,5 +1,5 @@
 /**
- * The catalogues ship as a trie of their keys and flatten back on load (build/catalog-trie.ts): every
+ * The catalogues ship as a trie of their keys and flatten back on load (src/build/catalog-trie.plugin.ts): every
  * key of every catalogue, in all fifteen languages, must resolve to the same string as before. The
  * checks run the modules exactly as the bundle gets them (English's trie module, a translation's
  * indexed module laid out against it), over the real catalogue files, never a hand-picked key list.
@@ -8,16 +8,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { CONSOLE_LANGUAGES } from "../../build/aria-locales.ts";
-import { indexCatalog, indexedModule } from "../../build/catalog-index.ts";
-import { catalogPart, CATALOG_PARTS, withoutParts } from "../../build/catalog-parts.ts";
+import { CONSOLE_LANGUAGES } from "../../src/build/aria-locales.plugin.ts";
+import { indexCatalog, indexedModule } from "../../src/build/catalog-index.plugin.ts";
+import { catalogPart, CATALOG_PARTS, withoutParts } from "../../src/build/catalog-parts.plugin.ts";
 import {
   DEFERRED_NAMESPACES,
   dropSameAsSource,
   onlyDeferred,
   withoutDeferred,
-} from "../../build/catalog-prune.ts";
-import { fromTrie, toTrie, trieModule, trieOrder } from "../../build/catalog-trie.ts";
+} from "../../src/build/catalog-prune.plugin.ts";
+import { fromTrie, toTrie, trieModule, trieOrder } from "../../src/build/catalog-trie.plugin.ts";
 
 const asModule = (code) => `data:text/javascript,${encodeURIComponent(code)}`;
 const run = async (code) => (await import(asModule(code))).default;
@@ -148,6 +148,9 @@ test("the build ships English, help / story English and every lazy part as trie 
   assert.match(config, /laidOut \?\?= trieOrder\(final\("en"\)\);/);
   assert.match(config, /built = trieOrder\(catalog\);/);
   assert.match(config, /code: trieModule\(catalog\), map: null, moduleType: "js"/);
-  const parts = readFileSync(new URL("../../build/catalog-parts.ts", import.meta.url), "utf8");
+  const parts = readFileSync(
+    new URL("../../src/build/catalog-parts.plugin.ts", import.meta.url),
+    "utf8",
+  );
   assert.match(parts, /return trieModule\(strings\);/);
 });

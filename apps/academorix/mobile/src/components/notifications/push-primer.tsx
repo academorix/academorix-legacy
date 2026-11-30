@@ -1,7 +1,7 @@
 import { useTrack } from "@academorix/analytics/native";
 import { useNotificationPreferences, useRegisterPushDevice } from "@academorix/api/react";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
@@ -17,7 +17,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { Illustration } from "@/src/components/brand/illustration";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
@@ -25,15 +25,15 @@ import { Icon } from "@/src/components/ui/icon";
 import { Rise } from "@/src/components/ui/rise";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
 import { Title } from "@/src/components/ui/typography";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import {
   dismissPrimer,
   primerDismissedRecently,
   push,
   type PushPermission,
-} from "@/src/functions/push";
-import { verticalScrollProps } from "@/src/functions/scroll";
+} from "@/src/functions/push.function";
+import { verticalScrollProps } from "@/src/functions/scroll.function";
 import { useSession } from "@/src/components/session/session";
 
 /*

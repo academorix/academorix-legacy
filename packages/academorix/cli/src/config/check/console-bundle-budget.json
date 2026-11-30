@@ -57,7 +57,7 @@
       "date": "2026-10-24",
       "initialGzip": 1373184,
       "totalGzip": 3686400,
-      "note": "Both launch raises reversed (initial 1346 -> 1341 KiB, total 3700 -> 3600 KiB; ACA-383): the console build now drops the mobile.* / ops.* strings no console source references (apps/academorix/console/build/catalog-prune.ts). Measured 2026-10-24: board branch initial 1291.0 / total 3385.5 KiB; with PR #744 and the board-clear merges, initial 1283.8 / total 3418.1 KiB (supersedes the 3900 KiB raise above)."
+      "note": "Both launch raises reversed (initial 1346 -> 1341 KiB, total 3700 -> 3600 KiB; ACA-383): the console build now drops the mobile.* / ops.* strings no console source references (apps/academorix/console/src/build/catalog-prune.plugin.ts). Measured 2026-10-24: board branch initial 1291.0 / total 3385.5 KiB; with PR #744 and the board-clear merges, initial 1283.8 / total 3418.1 KiB (supersedes the 3900 KiB raise above)."
     },
     {
       "version": "0.0.1",

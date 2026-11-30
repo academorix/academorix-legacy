@@ -10,7 +10,7 @@ import { Link } from "react-router";
 import { SummaryTable } from "@/components/platform";
 import { ListCutNote } from "@/components/platform/list-cut";
 import { useT } from "@/components/i18n/i18n";
-import { pathEnabled } from "@/functions/modules";
+import { pathEnabled } from "@/functions/modules.function";
 
 import { formatDate } from "../format";
 import { InvoiceChip } from "../status";

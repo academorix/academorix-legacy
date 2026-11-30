@@ -16,7 +16,7 @@ import type {
   AiQuestionsSection,
   AiRegion,
 } from "@/src/constants/marketing/content";
-import { faqLd } from "@/src/functions/marketing/ld";
+import { faqLd } from "@/src/functions/marketing/ld.function";
 
 import { CountryFlag } from "../../kit/country-flag";
 import { Checks, Eyebrow, More, Picto, Section, Status, Title } from "../../kit/base";

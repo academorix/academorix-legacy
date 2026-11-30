@@ -9,7 +9,7 @@ import {
   type GoalType,
   type Id,
 } from "@academorix/domain";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { router } from "expo-router";
 import { Button, CloseButton, Label, Radio } from "heroui-native";
 import { NumberField, NumberStepper, RadioButtonGroup, Stepper } from "heroui-native-pro";
@@ -17,7 +17,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { useMemo, useState, type ReactNode } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { Icon } from "@/src/components/ui/icon";
 import { ViewSegment } from "@/src/components/ui/view-segment";

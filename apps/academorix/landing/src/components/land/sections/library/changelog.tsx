@@ -11,7 +11,7 @@
  */
 import { ArrowRight, BroadcastSignal } from "@gravity-ui/icons";
 
-import { localePath, type Locale } from "@/src/functions/i18n/locale";
+import { localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import type {
   ChangelogEntryDoc,
   LibraryChangelogTopSection,

@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  */
 const root = resolve(__dirname, "..", "..", "..", "..");
 const read = (p: string) => readFileSync(resolve(root, p), "utf8");
-const screen = read("app/staff/(me)/expense-new.tsx");
+const screen = read("src/app/staff/(me)/expense-new.tsx");
 const model = read("src/components/staff/expense-new-model.ts");
 const catalogues = {
   en: JSON.parse(read("../../packages/figentra/i18n/locales/en.json")) as Record<string, string>,

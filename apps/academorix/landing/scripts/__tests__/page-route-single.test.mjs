@@ -32,7 +32,7 @@ test("the factory exports pageRoute and productRoute", () => {
 test("no second page-route module exists", () => {
   const copies = [
     ...walk(join(WEB, "src", "components")),
-    ...walk(join(WEB, "app")),
+    ...walk(join(WEB, "src", "app")),
     ...walk(join(WEB, "src", "functions")),
   ]
     .filter((f) => /(^|\/)page-route\.tsx?$/.test(f))
@@ -42,7 +42,7 @@ test("no second page-route module exists", () => {
 });
 
 test("every import of a page-route module resolves to the factory", () => {
-  for (const file of [...walk(join(WEB, "src", "components")), ...walk(join(WEB, "app"))]) {
+  for (const file of [...walk(join(WEB, "src", "components")), ...walk(join(WEB, "src", "app"))]) {
     const src = readFileSync(file, "utf8");
     for (const m of src.matchAll(/from\s+"([^"]*page-route)"/g)) {
       const spec = m[1];

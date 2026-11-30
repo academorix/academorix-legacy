@@ -20,7 +20,7 @@ const store = new Map<string, string>();
 };
 
 const { bootstrapSeed, forgetInvite, inviteAcademySlug, rememberInvite, setInviteAcademySlug } =
-  await import("../invite-flow");
+  await import("../invite-flow.function");
 
 describe("the invite academy's slug (brand)", () => {
   it("survives a reload of a page in this tab's invite journey", () => {

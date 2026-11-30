@@ -1,6 +1,6 @@
 /**
  * What `/download` knows about the desktop app and the phone apps, on the server. The links come
- * from the one source (`src/functions/marketing/site.ts`, `src/functions/marketing/desktop-release.ts`); this adds the
+ * from the one source (`src/functions/marketing/site.function.ts`, `src/functions/marketing/desktop-release.function.ts`); this adds the
  * release date (`publishedAt` of `/release.json`, the same cached request), each file's size when
  * the manifest lists one (`installers[].size`, bytes) and names each file.
  */
@@ -9,8 +9,8 @@ import {
   getReleaseManifest,
   parseReleaseExtras,
   type DesktopInstaller,
-} from "@/src/functions/marketing/desktop-release";
-import { intlTag, type Locale } from "@/src/functions/i18n/locale";
+} from "@/src/functions/marketing/desktop-release.function";
+import { intlTag, type Locale } from "@/src/functions/i18n/locale.function";
 
 export interface ReleaseInfo {
   version: string;

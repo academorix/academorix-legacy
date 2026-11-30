@@ -299,7 +299,7 @@ describe("use-land-form: initial state through react-dom/server", () => {
         return load(resolve(root, "src", "components", "land", "kit", "land-form-machine.ts"));
       if (id === "./form-states")
         return load(resolve(root, "src", "components", "land", "kit", "form-states.tsx"));
-      if (id === "@/src/functions/forms/schemas") return { HONEYPOT: "website" };
+      if (id === "@/src/functions/forms/schemas.function") return { HONEYPOT: "website" };
       return stub;
     };
     new Function("exports", "require", "module", out)(mod.exports, req, mod);

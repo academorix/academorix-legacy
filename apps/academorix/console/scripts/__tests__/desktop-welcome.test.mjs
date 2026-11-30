@@ -9,7 +9,7 @@ import {
   notifyView,
   onAnswer,
   onOsState,
-} from "../../src/functions/desktop-welcome-model.ts";
+} from "../../src/functions/desktop-welcome-model.function.ts";
 
 test("the page shows what the OS says: on, ask or denied", () => {
   assert.equal(notifyView(NOTIFY_START), "ask");

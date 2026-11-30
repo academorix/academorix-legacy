@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { startupSession, startupSessionState } from "../../src/functions/session-check.ts";
+import { startupSession, startupSessionState } from "../../src/functions/session-check.function.ts";
 
 const deps = (over = {}) => {
   const calls = { check: 0, announced: 0, slept: [] };

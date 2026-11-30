@@ -14,8 +14,8 @@ ticket, file or message.
 | Hop | What happens | Where |
 | --- | --- | --- |
 | Browser | `submitDemo` posts JSON to `/api/forms/demo` with `x-page-locale` and the honeypot field `website` | `apps/academorix/landing/src/components/land/sections/demo/submit.ts` |
-| Landing Worker | `formHandler("demo")`: 16 KB cap, 10 a minute per hashed network, honeypot, `demoSchema`, 5 an hour per address, then `deliver` | `apps/academorix/landing/src/functions/forms/handler.ts` |
-| Email | Resend (`ResendApiKey` on the Worker) to the team inbox (`LEADS_TO`, default hello@academorix.com), "Demo request" with the 8-hex reference; after the answer, `lead-acknowledged` to the visitor | `apps/academorix/landing/src/functions/forms/deliver.ts`, `acknowledge.ts` |
+| Landing Worker | `formHandler("demo")`: 16 KB cap, 10 a minute per hashed network, honeypot, `demoSchema`, 5 an hour per address, then `deliver` | `apps/academorix/landing/src/functions/forms/handler.function.ts` |
+| Email | Resend (`ResendApiKey` on the Worker) to the team inbox (`LEADS_TO`, default hello@academorix.com), "Demo request" with the 8-hex reference; after the answer, `lead-acknowledged` to the visitor | `apps/academorix/landing/src/functions/forms/deliver.function.ts`, `acknowledge.ts` |
 | Answer | Every `200` carries `ref` (the first 8 hex of the request id). The done state and the acknowledgement show the same one. A honeypot hit gets a random one | `handler.ts`, `scripts/forms-reference.test.mjs` |
 | Backend fallback | Only when Resend failed or the key is unset in production: `POST {ACADEMORIX_API_URL}/public/marketing/website-leads` with the edge proof (`EDGE_WORKER_SHARED_SECRET`); the row is retried by cron, deleted once emailed, purged at 30 days. The answer is `200 { ok: true, ref, delivered: false }` | `services/comms/marketing` |
 | CRM | Off unless `CRM_HANDOFF` (landing) and `marketing.crm.twenty` (API) are both on | `docs/runbooks/ops-integrations-uae.md` |

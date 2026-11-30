@@ -11,7 +11,7 @@ import { useMemo, useState, type ReactNode } from "react";
 
 import { FieldLabel } from "@/components/field-label/field-label";
 import { useI18n } from "@/components/i18n/i18n";
-import { matchesQuery, type PickerOption } from "@/functions/picker";
+import { matchesQuery, type PickerOption } from "@/functions/picker.function";
 
 /*
  * The one way to choose a value in Oversight: a select-style trigger that opens a list with a

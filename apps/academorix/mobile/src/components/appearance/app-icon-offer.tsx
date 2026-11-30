@@ -2,7 +2,7 @@ import { useTrack } from "@academorix/analytics/native";
 import { useEffectiveSettings } from "@academorix/api/react";
 import { isAppIconVariant, type AppIconVariant } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { useEffect, useRef } from "react";
@@ -17,8 +17,8 @@ import {
   flushPendingAppIcon,
   readCurrentIcon,
   readDismissedOffers,
-} from "@/src/functions/app-icon";
-import { secureKV } from "@/src/functions/appearance";
+} from "@/src/functions/app-icon.function";
+import { secureKV } from "@/src/functions/appearance.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /*

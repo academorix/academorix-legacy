@@ -1,7 +1,7 @@
 import { useLogoUrl } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
 import { ScopeChip } from "@academorix/tenancy/native";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useUniwind } from "uniwind";
@@ -9,7 +9,7 @@ import { useUniwind } from "uniwind";
 import { NotificationBell } from "@/src/components/notifications/bell";
 import { ProfileButton } from "@/src/components/tab-stack/tab-stack";
 import { Title, useEnergy } from "@/src/components/ui/typography";
-import { PERSONAS } from "@/src/functions/persona";
+import { PERSONAS } from "@/src/functions/persona.function";
 import { useSignedIn } from "@/src/components/session/session";
 import { useAppTheme } from "@/src/components/theme-runtime/theme-runtime";
 

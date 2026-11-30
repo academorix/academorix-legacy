@@ -11,7 +11,7 @@ const LOCALES = join(ROOT, "..", "..", "packages", "figentra", "i18n", "locales"
 const KEYS = ["mobile.security.noPassword.body", "mobile.security.noPassword.setPassword"];
 
 describe("two-step screen for an account without a password", () => {
-  const src = readSource("app/security/two-factor.tsx");
+  const src = readSource("src/app/security/two-factor.tsx");
 
   it("reads hasPassword from the security status and treats only an explicit false as no password", () => {
     expect(src).toMatch(/hasPassword\?: boolean/);

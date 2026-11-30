@@ -9,13 +9,13 @@ import { readSource } from "../contract";
  * report.tsx and moderation-actions.tsx (child-safety) are not in this batch.
  */
 const FILES = [
-  "app/community/blocked.tsx",
-  "app/community/share.tsx",
-  "app/community/compose.tsx",
-  "app/community/emoji.tsx",
-  "app/community/rules.tsx",
-  "app/community/live/[id].tsx",
-  "app/community/live/go.tsx",
+  "src/app/community/blocked.tsx",
+  "src/app/community/share.tsx",
+  "src/app/community/compose.tsx",
+  "src/app/community/emoji.tsx",
+  "src/app/community/rules.tsx",
+  "src/app/community/live/[id].tsx",
+  "src/app/community/live/go.tsx",
   "src/components/community/follow-avatar.tsx",
   "src/components/community/post-menu.tsx",
   "src/components/community/hooks.ts",

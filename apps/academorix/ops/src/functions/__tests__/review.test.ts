@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { decisionProblem, hiddenFromSubject, NOTES_MAX } from "../review.ts";
+import { decisionProblem, hiddenFromSubject, NOTES_MAX } from "../review.function.ts";
 
 const allowed = (a: string) => (a === "approve" ? ["documents_consistent"] : ["document_expired"]);
 

@@ -69,7 +69,7 @@ scripts themselves.
    scans, support ops jobs, config sentinel, consent and video-consent text, help corpus, the lib secret /
    error-code / provider-mode / env-config scans) run on any backend change;
 3. **data read at run time outside `services/`** (`READS`): a change under `packages/figentra/i18n/locales/`,
-   `docs/domain-connect/`, `apps/e2e/preview/support/`, `apps/academorix/landing/lib/marketing/` (the public help corpus),
+   `docs/domain-connect/`, `apps/e2e/src/__tests__/preview/support/`, `apps/academorix/landing/lib/marketing/` (the public help corpus),
    `apps/` or `packages/` runs the tests that read it, even with no backend change. A guard test fails when a
    test starts reading the file system beyond its folder without being listed;
 4. **imports**, at any depth: a file importing (static, re-export, side-effect or dynamic) an affected file is
@@ -331,7 +331,7 @@ Each member's `lint` or `build` calls the ones it needs, so the gates above run 
 **Where each check's config lives.** A file a tool also reads outside CI stays in the app: `wrangler.jsonc`,
 `open-next.config.ts` (the web apps) and `apps/e2e/playwright.config.ts`. The Landing's Lighthouse budgets are data in `apps/academorix/landing/lighthouse.config.json`, read by the
 `lighthouse` step of `pnpm academorix ci local` (the workflows run no Lighthouse job). The console's initial-load budget is
-`packages/academorix/cli/src/config/check/console-bundle-budget.json`, run by `build`; the console a11y routes are in `apps/e2e/a11y/console.spec.ts`.
+`packages/academorix/cli/src/config/check/console-bundle-budget.json`, run by `build`; the console a11y routes are in `apps/e2e/src/__tests__/a11y/console.spec.ts`.
 
 ## 9. Landing a branch: `pnpm academorix gen landing`
 
@@ -357,7 +357,7 @@ commits or pushes:** read the list, then commit the files by path as `chore: reg
 | `client` | api `generated/encore-client.ts` (needs the Encore CLI; skipped where it is missing) | `gen-client.mjs --check` |
 | `contract`, `hooks` | api `generated/` (fixtures, hooks) | `gen:contract:check`, `gen:hooks:check` |
 | `settings` | api `generated/settings.ts` | `settings:gen:check` |
-| `inventory` | `apps/e2e/api/inventory.json` | `api-inventory.mjs --check` |
+| `inventory` | `apps/e2e/src/__tests__/api/inventory.json` | `api-inventory.mjs --check` |
 | `actions`, `events`, `measures`, `addons`, `privacy` | `docs/api/*.json`, `docs/privacy/field-classes.json`, `backend-events.md` | each script's `--check` |
 | `guides` | domain `generated/guide-manifest.ts` | `guide-anchors-gen.mjs --check` |
 | `i18n` | `locales/oversight-coverage.json` | `@academorix/i18n check` (catalogue keys, ICU arguments, hard-coded strings) |

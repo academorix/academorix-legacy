@@ -6,8 +6,8 @@ import { Platform, View } from "react-native";
 
 import { useScript, useT } from "@/src/components/i18n/i18n";
 import { useSession } from "@/src/components/session/session";
-import { isStaffPersona } from "@/src/functions/staff-photo";
-import { scriptFonts } from "@/src/functions/typography";
+import { isStaffPersona } from "@/src/functions/staff-photo.function";
+import { scriptFonts } from "@/src/functions/typography.function";
 
 import { AssistantButton } from "../ai/assistant-button";
 import { Avatar } from "../ui/avatar";
@@ -17,9 +17,9 @@ import { StaffAvatar } from "../ui/staff-avatar";
 type StackOptions = NonNullable<ComponentProps<typeof Stack.Screen>["options"]>;
 
 /**
- * Native header fonts (loaded in app/_layout.tsx). `title` is Barlow 600 for pushed detail
+ * Native header fonts (loaded in src/app/_layout.tsx). `title` is Barlow 600 for pushed detail
  * screens; tab pages use the brand page title — Barlow Condensed 800 italic, 28px at most.
- * In Arabic both are the brand's Arabic faces (Tajawal / Changa, src/functions/typography.ts): read at
+ * In Arabic both are the brand's Arabic faces (Tajawal / Changa, src/functions/typography.function.ts): read at
  * render time, so a header re-rendered after a language change picks the right one.
  */
 export const FONT = {

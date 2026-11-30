@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { Text, View, type PressableProps } from "react-native";
 
 import { leanSkew } from "@/src/components/ui/lean";
-import { PROGRAMMES, type Programme } from "@/src/functions/programme";
+import { PROGRAMMES, type Programme } from "@/src/functions/programme.function";
 
 export interface StripeRowProps {
   title: string;

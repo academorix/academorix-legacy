@@ -7,7 +7,7 @@
  * corrected document (the Studio schema is newer than the dataset). So the settings loader always
  * puts the snapshot's `footer.copyright` and `footer.legalNotice`, built from `COMPANY_FACTS` and
  * drafted into the page's language, over the dataset's (`withLegalFooter`,
- * `src/functions/marketing/legal-footer.ts`).
+ * `src/functions/marketing/legal-footer.function.ts`).
  *
  * Held here through the REAL loader (`getSiteSettings` and `getSiteFacts`), with Sanity's fetch
  * replaced by a stub that plants a stale `siteSettings` document (English and Arabic wording), for
@@ -46,13 +46,13 @@ for (const key of ["SANITY_DISABLED", "NEXT_PHASE", "ACADEMORIX_APP_ENV", "DEPLO
 /* ------------------------------------------------------------------------- module stubs */
 
 const moduleOf = (src) => `data:text/javascript,${encodeURIComponent(src)}`;
-/** `@/src/functions/sanity/fetch` → every read goes to `globalThis.__footerGuardSanity`. */
+/** `@/src/functions/sanity/fetch.function` → every read goes to `globalThis.__footerGuardSanity`. */
 const FETCH_STUB = moduleOf("export const sanityFetch = (o) => globalThis.__footerGuardSanity(o);");
-/** `@/src/functions/sanity/env` → `sanityDisabled` as a live binding the test switches. */
+/** `@/src/functions/sanity/env.function` → `sanityDisabled` as a live binding the test switches. */
 const ENV_STUB = moduleOf(
   "export let sanityDisabled = false; globalThis.__footerGuardDisabled = (on) => { sanityDisabled = on; };",
 );
-/** The must-fail fixture's `@/src/functions/marketing/legal-footer`: the dataset's lines pass through. */
+/** The must-fail fixture's `@/src/functions/marketing/legal-footer.function`: the dataset's lines pass through. */
 const BYPASS_STUB = moduleOf(
   'export const LEGAL_FOOTER_FIELDS = ["copyright", "legalNotice"]; export const withLegalFooter = (settings) => settings;',
 );
@@ -61,11 +61,12 @@ const BYPASS = "footer-guard-bypass";
 
 registerHooks({
   resolve(specifier, ctx, next) {
-    if (specifier === "@/src/functions/sanity/fetch")
+    if (specifier === "@/src/functions/sanity/fetch.function")
       return { url: FETCH_STUB, shortCircuit: true };
-    if (specifier === "@/src/functions/sanity/env") return { url: ENV_STUB, shortCircuit: true };
+    if (specifier === "@/src/functions/sanity/env.function")
+      return { url: ENV_STUB, shortCircuit: true };
     if (
-      specifier === "@/src/functions/marketing/legal-footer" &&
+      specifier === "@/src/functions/marketing/legal-footer.function" &&
       ctx.parentURL?.endsWith(`?${BYPASS}`)
     )
       return { url: BYPASS_STUB, shortCircuit: true };
@@ -88,11 +89,11 @@ const C = "../../src/constants/marketing/content";
 const { getSiteSettings } = await import(`${C}/index.ts`);
 const { getSiteSettings: getSiteSettingsBypassed } = await import(`${C}/index.ts?${BYPASS}`);
 const { LOCAL_DOCS, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
-const { getSiteFacts } = await import("../../src/functions/marketing/facts.ts");
-const { llmsTxt } = await import("../../src/functions/marketing/llms.ts");
-const { FACTS_LABELS } = await import("../../src/functions/marketing/facts-labels.ts");
-const { LOCALES } = await import("../../src/functions/i18n/locale.ts");
-const { resetSnapshotState } = await import("../../src/functions/sanity/snapshot.ts");
+const { getSiteFacts } = await import("../../src/functions/marketing/facts.function.ts");
+const { llmsTxt } = await import("../../src/functions/marketing/llms.function.ts");
+const { FACTS_LABELS } = await import("../../src/functions/marketing/facts-labels.function.ts");
+const { LOCALES } = await import("../../src/functions/i18n/locale.function.ts");
+const { resetSnapshotState } = await import("../../src/functions/sanity/snapshot.function.ts");
 const { COMPANY_FACTS } = await import("@academorix/domain/company-facts");
 
 /* ------------------------------------------------------------- the stale siteSettings stub */
@@ -302,10 +303,10 @@ test("the settings loader has one way out of the dataset path, through withLegal
   ]);
   assert.match(
     index,
-    /import \{ withLegalFooter \} from "@\/src\/functions\/marketing\/legal-footer";/,
+    /import \{ withLegalFooter \} from "@\/src\/functions\/marketing\/legal-footer\.function";/,
   );
   const site = readFileSync(
-    resolve(WEB, "src", "constants", "marketing", "content", "docs", "site.ts"),
+    resolve(WEB, "src", "constants", "marketing", "content", "docs", "site.constant.ts"),
     "utf8",
   );
   assert.match(

@@ -3,10 +3,10 @@ import { ArrowRotateRight, CircleExclamation, CloudSlash } from "@gravity-ui/ico
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button } from "@heroui/react";
 
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useT } from "@/components/i18n/i18n";
-import { useLiveSurface } from "@/functions/live-context";
-import { staleKindOf, type StaleKind } from "@/functions/network";
+import { useLiveSurface } from "@/functions/live-context.function";
+import { staleKindOf, type StaleKind } from "@/functions/network.function";
 import { useTick } from "@/hooks/use-tick";
 
 /*

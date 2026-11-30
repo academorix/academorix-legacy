@@ -20,7 +20,7 @@ import {
   typeWords,
   type LimitLike,
   type UploadPhaseName,
-} from "../file-upload.ts";
+} from "../file-upload.function.ts";
 
 const MIB = 1024 * 1024;
 const LOGO: LimitLike = {

@@ -6,7 +6,7 @@ import { Linking, Pressable, Text, View } from "react-native";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { Card, Section } from "@/src/components/ui/section";
-import { shortDate } from "@/src/functions/format";
+import { shortDate } from "@/src/functions/format.function";
 
 import { Callout } from "./callout";
 import { ALLERGY_SEVERITY } from "./labels";

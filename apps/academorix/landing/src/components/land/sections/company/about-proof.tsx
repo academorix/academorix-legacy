@@ -20,8 +20,8 @@ import { Lock } from "@gravity-ui/icons";
 import type { ReactNode } from "react";
 
 import type { AboutProof } from "@/src/constants/marketing/content";
-import { fillNodes } from "@/src/constants/marketing/copy";
-import { priceText } from "@/src/constants/marketing/prices/money";
+import { fillNodes } from "@/src/constants/marketing/copy.constant";
+import { priceText } from "@/src/constants/marketing/prices/money.constant";
 
 import { Cap } from "../../kit/base";
 import { ExamplePicture, PicturePress } from "../../kit/example-picture";

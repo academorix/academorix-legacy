@@ -11,9 +11,9 @@ import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { Card, Section } from "@/src/components/ui/section";
 import { DisplayNum, Eyebrow } from "@/src/components/ui/typography";
-import { dayLabel, shortDate, time } from "@/src/functions/format";
+import { dayLabel, shortDate, time } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 export const SOURCE_KEY: Record<
   ChildEntitlements["lots"][number]["source"] | "payg",

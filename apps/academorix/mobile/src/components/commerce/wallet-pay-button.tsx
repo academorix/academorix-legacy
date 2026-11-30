@@ -5,9 +5,9 @@ import { Button } from "heroui-native";
 import { Wallet } from "lucide-react-native";
 
 import { Icon } from "@/src/components/ui/icon";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useRouteOn } from "@/src/functions/modules";
+import { useRouteOn } from "@/src/functions/modules.function";
 
 /**
  * "Use wallet credit" — opens the split-pay sheet for an invoice; hidden with no usable credit,

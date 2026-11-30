@@ -46,7 +46,7 @@
       "database_id": "13e32cb9-03b6-4ac8-b3d6-729d4da4f613",
     },
   ],
-  // L.6: the landing forms' edge rate limit (src/functions/forms/rate-limit.ts), keyed on hashed network /
+  // L.6: the landing forms' edge rate limit (src/functions/forms/rate-limit.function.ts), keyed on hashed network /
   // email per form; the in-memory window in the same file sets the exact Retry-After.
   "ratelimits": [
     {

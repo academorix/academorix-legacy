@@ -2,7 +2,7 @@ import type { PublicSiteDocument, SiteLiveData, SiteLocale } from "@academorix/d
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import type { PublicSite } from "@/src/functions/site";
+import type { PublicSite } from "@/src/functions/site.function";
 
 import type { SiteQuery } from "../ctx";
 

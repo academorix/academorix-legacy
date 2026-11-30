@@ -22,10 +22,10 @@ import {
   readAppBannerDismissal,
   signedInOnApp,
   type PhonePlatform,
-} from "@/functions/app-promo";
-import { isDesktop } from "@/functions/desktop-env";
+} from "@/functions/app-promo.function";
+import { isDesktop } from "@/functions/desktop-env.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { desktopDownloadUrl, phoneAppUrl } from "@/functions/landing";
+import { desktopDownloadUrl, phoneAppUrl } from "@/functions/landing.function";
 
 import { getAppsRead, type FirstRunCard } from "../studio/first-run-model";
 

@@ -2,17 +2,17 @@ import { useInvoicePdf } from "@academorix/api/react";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
 import type { Id } from "@academorix/domain";
 import { File, Paths } from "expo-file-system";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { Button } from "heroui-native";
 import { FileText } from "lucide-react-native";
 import { Platform, Share } from "react-native";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { Icon } from "@/src/components/ui/icon";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { shareLocale } from "@/src/functions/share";
-import { useToast } from "@/src/functions/toast";
+import { shareLocale } from "@/src/functions/share.function";
+import { useToast } from "@/src/functions/toast.function";
 
 /**
  * "Share invoice PDF" — fetches the brand-kit PDF (Arabic for an Arabic reader, English

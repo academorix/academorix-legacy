@@ -18,11 +18,11 @@ import {
   scopesIn,
   validateKey,
   type KeyProblem,
-} from "@/functions/api-keys";
-import { useFmt } from "@/functions/format";
+} from "@/functions/api-keys.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { knownFields } from "@/functions/write-failure";
+import { knownFields } from "@/functions/write-failure.function";
 
 /*
  * Settings, API keys: the form that makes a key. A name (what it is for, never a person), at least one scope

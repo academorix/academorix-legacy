@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { pressedKey } from "../pressed-key.ts";
+import { pressedKey } from "../pressed-key.function.ts";
 
 test("a press on a row that was not selected is that row", () => {
   assert.equal(pressedKey(new Set(), new Set(["a"])), "a");

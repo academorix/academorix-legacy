@@ -24,7 +24,7 @@ import type {
   PricingNextSection,
   PricingPlansSection,
 } from "@/src/constants/marketing/content";
-import { faqLd } from "@/src/functions/marketing/ld";
+import { faqLd } from "@/src/functions/marketing/ld.function";
 
 import { AiMark } from "../../brand/ai-mark";
 import {

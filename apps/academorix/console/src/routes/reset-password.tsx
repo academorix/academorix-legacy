@@ -11,7 +11,7 @@ import { PolicyChecklist, usePasswordPolicy } from "@/components/auth/policy-che
 import { PasswordField } from "@/components/password-field/password-field";
 import { SignupShell } from "@/components/signup/signup-shell";
 import { useI18n } from "@/components/i18n/i18n";
-import { isNetworkFailure } from "@/functions/network-error";
+import { isNetworkFailure } from "@/functions/network-error.function";
 
 /*
  * /reset-password (public): the page the reset email links to — `?token=…`, or

@@ -10,9 +10,9 @@ import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { LifecycleChip, StatusChip, type Lifecycle } from "@/components/kit-console/status-chip";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useSessionContext } from "@/functions/session";
+import { useSessionContext } from "@/functions/session.function";
 
 /*
  * Words and marks the standards screens share (design canvas, boards CcStandards, CcStandard,

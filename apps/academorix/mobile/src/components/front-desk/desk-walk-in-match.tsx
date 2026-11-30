@@ -10,12 +10,12 @@ import { splitName } from "@/src/components/safety/labels";
 import { Pill } from "@/src/components/ui/pill";
 import { Face } from "@/src/components/ui/staff-avatar";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import { useQueuedCheckIn } from "@/src/functions/desk-check-in";
-import * as Haptics from "@/src/functions/haptics";
+import { useQueuedCheckIn } from "@/src/functions/desk-check-in.function";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useQueue } from "@/src/components/queue-runtime/queue-runtime";
 import { useSharedDesk } from "@/src/components/shared-desk/shared-desk";
-import { deskActionAllowed } from "@/src/functions/shared-desk-policy";
+import { deskActionAllowed } from "@/src/functions/shared-desk-policy.function";
 
 /**
  * One match of the walk-in lookup (board MobileStaffDesk frame 5): the person's face (an athlete's

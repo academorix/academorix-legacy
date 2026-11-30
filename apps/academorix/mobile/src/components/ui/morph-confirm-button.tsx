@@ -2,7 +2,7 @@ import { Button } from "heroui-native";
 import { MorphButton, useMorphButton, type MorphButtonDirection } from "heroui-native-pro";
 import { Text, View } from "react-native";
 
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { heroPressAnimation } from "@/src/components/ui/press";
 import { useReducedMotion } from "@/src/components/motion/motion";
 

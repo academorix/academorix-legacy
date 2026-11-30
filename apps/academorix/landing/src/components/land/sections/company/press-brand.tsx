@@ -3,10 +3,10 @@
  * `#brand-guide`, so a journalist sees the brand without opening a file.
  *
  * - `pressColours` — each brand colour on its swatch with HEX, RGB and OKLCH (converted from the
- *   token by `src/functions/marketing/brand-palette.ts`, never typed) and a copy button; the lime scale; and
+ *   token by `src/functions/marketing/brand-palette.function.ts`, never typed) and a copy button; the lime scale; and
  *   text-on-ground pairs, each ratio computed and judged against WCAG AA in words and a mark;
  * - `pressType` — one specimen row per face, set in that face, with its families, weights, stack
- *   tokens and licence (`src/functions/marketing/brand-facts.ts`) and each family's Google Fonts page;
+ *   tokens and licence (`src/functions/marketing/brand-facts.function.ts`) and each family's Google Fonts page;
  * - `pressGuide` — the guide's head at `#brand-guide`: the jump bar (a client island), the title
  *   and the guide's parts numbered in reading order;
  * - `pressSlash` — the wordmark's own slash at the lean on a night stage (the slash field allowed
@@ -23,13 +23,13 @@ import { Fragment, type ReactNode } from "react";
 
 import { ILLUSTRATION_NAMES } from "@academorix/brand/illustrations";
 
-import { LEAN_DEG, TYPE_FACES } from "@/src/functions/marketing/brand-facts";
+import { LEAN_DEG, TYPE_FACES } from "@/src/functions/marketing/brand-facts.function";
 import {
   BRAND_OKLCH,
   pairContrast,
   paletteEntry,
   type BrandColour,
-} from "@/src/functions/marketing/brand-palette";
+} from "@/src/functions/marketing/brand-palette.function";
 import type {
   PressColoursSection,
   PressDrawingsSection,
@@ -37,7 +37,7 @@ import type {
   PressSlashSection,
   PressTypeSection,
 } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { AiMark } from "../../brand/ai-mark";
 import { Pictogram } from "../../brand/pictogram";

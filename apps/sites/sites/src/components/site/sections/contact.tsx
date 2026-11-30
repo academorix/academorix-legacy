@@ -1,8 +1,8 @@
 import type { SiteContactSectionV2 } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import { httpsUrl, joinParts } from "@/src/functions/site-url";
-import { OUTBOUND_REL } from "@/src/functions/v2-view";
+import { httpsUrl, joinParts } from "@/src/functions/site-url.function";
+import { OUTBOUND_REL } from "@/src/functions/v2-view.function";
 
 import { gridCols, Head } from "../authored/head";
 import { Directions } from "../authored/links";
@@ -12,7 +12,7 @@ import { ExtLink } from "../ext";
 import { Ic, type IconName } from "../icons";
 import { Section } from "../kit";
 import { SiteNavLink } from "../nav-link";
-import { siteRegionName } from "@/src/functions/intl";
+import { siteRegionName } from "@/src/functions/intl.function";
 
 /*
  * The academy's contact details (canvas SiteContact, the block beside the branches; SiteSectionsText).

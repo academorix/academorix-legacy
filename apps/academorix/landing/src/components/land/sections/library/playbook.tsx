@@ -8,7 +8,7 @@
 import { ArrowDownToLine } from "@gravity-ui/icons";
 import Link from "@/src/components/land/kit/page-link";
 
-import { localePath, type Locale } from "@/src/functions/i18n/locale";
+import { localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import {
   libraryPath,
   type CtaSection,
@@ -20,7 +20,7 @@ import {
   type SiteSettingsDoc,
   type TemplateDoc,
 } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { PhoneCrop } from "../../kit/frames";
 import { Picto } from "../../kit/base";

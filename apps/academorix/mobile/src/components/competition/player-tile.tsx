@@ -18,8 +18,8 @@ import { Text, View } from "react-native";
 import { Icon } from "@/src/components/ui/icon";
 import { PressableScale } from "@/src/components/ui/press";
 import { Face } from "@/src/components/ui/staff-avatar";
-import * as Haptics from "@/src/functions/haptics";
-import { memberText } from "@/src/functions/member-text";
+import * as Haptics from "@/src/functions/haptics.function";
+import { memberText } from "@/src/functions/member-text.function";
 
 /** First word and the last word of a full name, for the face's initials. */
 export function nameParts(full: string): { firstName: string; lastName: string } {

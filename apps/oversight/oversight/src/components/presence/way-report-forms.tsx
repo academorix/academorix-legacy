@@ -25,10 +25,10 @@ import { ChoiceCards, CountedText } from "@/components/fields/fields";
 import { FieldLabel } from "@/components/field-label/field-label";
 import { Picker } from "@/components/picker/picker";
 import { Notice } from "@/components/notice/notice";
-import { readPlaceOnce, type PlaceReading } from "@/functions/device-place";
-import { useFmt } from "@/functions/format";
+import { readPlaceOnce, type PlaceReading } from "@/functions/device-place.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { NAME_GIVEN_MAX, NOTE_MAX, noteProblemOf } from "@/functions/presence";
+import { NAME_GIVEN_MAX, NOTE_MAX, noteProblemOf } from "@/functions/presence.function";
 import { useDistanceWords } from "@/components/presence/place-line";
 
 /*

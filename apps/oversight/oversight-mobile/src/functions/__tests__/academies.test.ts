@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { academiesOf, filterAcademies } from "../academies";
-import type { BranchPin } from "../map-view";
+import { academiesOf, filterAcademies } from "../academies.function";
+import type { BranchPin } from "../map-view.function";
 
 const pin = (academyId: string, branchId: string, en: string, ar: string): BranchPin => ({
   kind: "branch",

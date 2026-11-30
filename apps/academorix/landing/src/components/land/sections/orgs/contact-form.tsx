@@ -27,8 +27,8 @@ import {
 import { RadioButtonGroup } from "@heroui-pro/react/radio-button-group";
 import { cn } from "@heroui/styles";
 
-import { submitLeadForm } from "@/src/functions/forms/submit";
-import { fill, fillNodes } from "@/src/constants/marketing/copy";
+import { submitLeadForm } from "@/src/functions/forms/submit.function";
+import { fill, fillNodes } from "@/src/constants/marketing/copy.constant";
 import type {
   FormCommonCopy,
   FormServerCopy,

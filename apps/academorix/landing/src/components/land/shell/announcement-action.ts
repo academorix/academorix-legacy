@@ -1,6 +1,6 @@
 "use server";
 
-import { isLocale } from "@/src/functions/i18n/locale";
+import { isLocale } from "@/src/functions/i18n/locale.function";
 
 import { announcementIfAnswered, type BarWords } from "../sections/founding/announcement";
 

@@ -18,30 +18,30 @@ import {
   type CardHistorySource,
   type SpecialCardKind,
 } from "@academorix/domain";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { Button, Skeleton } from "heroui-native";
 import { Award, Camera, ImageIcon, RotateCw, Trophy } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { router } from "expo-router";
 
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { AiMark } from "@/src/components/ui/ai-mark";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { Icon } from "@/src/components/ui/icon";
 import { Rise } from "@/src/components/ui/rise";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
 import { useIsWide } from "@/src/components/ui/adaptive";
-import { pickCardPhoto } from "@/src/functions/card-photo";
-import { discardLocal, pickImage } from "@/src/functions/media";
-import { uploadSourceFromUri } from "@/src/functions/upload-source";
-import { uploadsUnavailableText } from "@/src/functions/uploads-unavailable";
-import { rememberTier, seenTier } from "@/src/functions/card-tiers";
+import { pickCardPhoto } from "@/src/functions/card-photo.function";
+import { discardLocal, pickImage } from "@/src/functions/media.function";
+import { uploadSourceFromUri } from "@/src/functions/upload-source.function";
+import { uploadsUnavailableText } from "@/src/functions/uploads-unavailable.function";
+import { rememberTier, seenTier } from "@/src/functions/card-tiers.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useT } from "@/src/components/i18n/i18n";
-import { useModuleOn } from "@/src/functions/modules";
-import { sportTheme } from "@/src/functions/sport-theme";
+import { useModuleOn } from "@/src/functions/modules.function";
+import { sportTheme } from "@/src/functions/sport-theme.function";
 
 import { CardBack } from "./card-back";
 import { backRows } from "./card-back-rows";

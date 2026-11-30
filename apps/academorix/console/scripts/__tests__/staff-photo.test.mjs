@@ -34,7 +34,7 @@ import {
   staffPhotoQueried,
   stillChecking,
   verifiedMarkSize,
-} from "../../src/functions/staff-photo.ts";
+} from "../../src/functions/staff-photo.function.ts";
 
 const src = (p) => readFileSync(new URL(`../../src/${p}`, import.meta.url), "utf8");
 const locale = (l) =>

@@ -5,7 +5,7 @@
  * message under a field (icon and words, never colour alone), the banner above the fields for a
  * server error or a rate limit, the round tile of a sent / already / error line, and the countdown of a rate limit.
  * Words come from the caller's content document; nothing here is a word a visitor reads. The post
- * and the reading of its answer are `src/functions/forms/post.ts`.
+ * and the reading of its answer are `src/functions/forms/post.function.ts`.
  */
 import {
   ArrowRotateRight,

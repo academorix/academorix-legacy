@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { ROUTE_MODULES } from "../route-modules";
+import { ROUTE_MODULES } from "../route-modules.function";
 
 const app = fileURLToPath(new URL("../../..", import.meta.url));
 const repo = join(app, "..", "..");
@@ -49,8 +49,8 @@ describe("B1: the wallet pass promises no scanner", () => {
 describe("B7: the pass route is module-gated", () => {
   it("has its own ROUTE_MODULES entry and the safety hub's row follows it", () => {
     expect(ROUTE_MODULES.some(([prefix]) => prefix === "/wallet-pass")).toBe(true);
-    expect(read("app/safety/index.tsx")).toContain('useRouteOn("/wallet-pass")');
-    expect(read("app/safety/index.tsx")).toContain("walletPassOn ?");
+    expect(read("src/app/safety/index.tsx")).toContain('useRouteOn("/wallet-pass")');
+    expect(read("src/app/safety/index.tsx")).toContain("walletPassOn ?");
   });
 
   it("a loading pass row is a skeleton, never the words for no pass", () => {
@@ -66,7 +66,7 @@ describe("B9: contrast", () => {
   });
 
   it("the released tick takes the soft foreground ink", () => {
-    expect(read("app/safety/verify/[eventId].tsx")).toContain(
+    expect(read("src/app/safety/verify/[eventId].tsx")).toContain(
       'useThemeColor("success-soft-foreground")',
     );
   });

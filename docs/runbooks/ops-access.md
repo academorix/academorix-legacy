@@ -22,7 +22,7 @@ above are the only way in. The edge test (`workers/platform/edge/src/__tests__/e
 look-alike hosts (`ops-x.`, `a.ops.`, a `workers.dev` host, an IP address) do not. The dev environment has no
 Ops address at all.
 
-**The token check (ACA-2141, part 3).** The Ops Worker (`apps/academorix/ops/worker/access.ts`) verifies the Access
+**The token check (ACA-2141, part 3).** The Ops Worker (`apps/academorix/ops/src/worker/access.ts`) verifies the Access
 token (`Cf-Access-Jwt-Assertion`: RS256 signature against `https://<team>/cdn-cgi/access/certs`, issuer, your
 AUD tag, expiry) on every request, before it serves a page or forwards `/api/*`, using the two values you save
 in step 4. The API keeps its own operator checks (roster, second factor) as well.

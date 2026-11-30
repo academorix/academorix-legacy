@@ -9,7 +9,7 @@ import {
 import { Cup } from "@gravity-ui/icons";
 import { useMemo, useState } from "react";
 
-import { moduleOn } from "@/functions/config";
+import { moduleOn } from "@/functions/config.function";
 import { useT } from "@/components/i18n/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";

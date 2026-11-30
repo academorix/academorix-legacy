@@ -18,7 +18,7 @@ import {
   storableValue,
   valueOf,
   type Draft,
-} from "../checklist-draft.ts";
+} from "../checklist-draft.function.ts";
 
 const item = (
   o: Partial<ChecklistPackItem> & Pick<ChecklistPackItem, "type">,

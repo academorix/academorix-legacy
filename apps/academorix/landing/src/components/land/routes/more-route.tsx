@@ -6,9 +6,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { isLocale } from "@/src/functions/i18n/locale";
+import { isLocale } from "@/src/functions/i18n/locale.function";
 import { getNavigation, getSiteSettings } from "@/src/constants/marketing/content";
-import { pathMetadata } from "@/src/functions/marketing/seo";
+import { pathMetadata } from "@/src/functions/marketing/seo.function";
 
 import { MorePage } from "../shell/more-page";
 

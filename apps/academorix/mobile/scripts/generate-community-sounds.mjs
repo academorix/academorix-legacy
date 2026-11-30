@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const RATE = 22050;
-const out = join(dirname(fileURLToPath(import.meta.url)), "..", "assets", "sounds");
+const out = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "assets", "sounds");
 
 /** Samples of one tone: a short linear attack (no click), then an exponential decay. */
 function tone({ hz, ms, gain, partials = [[1, 1]], attackMs = 4, decay = 5 }) {
@@ -79,7 +79,7 @@ const sounds = {
     attackMs: 6,
     decay: 4,
   }),
-  // Gate scanner (src/functions/scanner-sound.ts): distinct by pitch and rhythm, never by volume alone.
+  // Gate scanner (src/functions/scanner-sound.function.ts): distinct by pitch and rhythm, never by volume alone.
   "scan-success": concat(
     tone({ hz: 784, ms: 70, gain: 0.45, decay: 2.5 }),
     tone({

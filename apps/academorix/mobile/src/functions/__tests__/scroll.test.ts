@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { verticalScrollProps } from "../scroll";
+import { verticalScrollProps } from "../scroll.function";
 
 describe("verticalScrollProps", () => {
   it("does not bounce a screen whose content fits", () => {

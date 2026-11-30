@@ -15,20 +15,20 @@ const FILES: {
   /** True when the file has a converted site and so must import toastFailure. */
   usesHelper: boolean;
 }[] = [
-  { file: "app/match/[fixtureId]/live.tsx", kept: null, usesHelper: true },
-  { file: "app/match/[fixtureId]/mode.tsx", kept: null, usesHelper: true },
-  { file: "app/match/[fixtureId]/summary.tsx", kept: null, usesHelper: true },
+  { file: "src/app/match/[fixtureId]/live.tsx", kept: null, usesHelper: true },
+  { file: "src/app/match/[fixtureId]/mode.tsx", kept: null, usesHelper: true },
+  { file: "src/app/match/[fixtureId]/summary.tsx", kept: null, usesHelper: true },
   {
-    file: "app/competition/[fixtureId].tsx",
+    file: "src/app/competition/[fixtureId].tsx",
     kept: { count: 1, reason: "typed swim time fails local parsing; no error object" },
     usesHelper: true,
   },
   {
-    file: "app/development/skills/record.tsx",
+    file: "src/app/development/skills/record.tsx",
     kept: { count: 1, reason: "clip picker refusal (too long, denied); no error object" },
     usesHelper: true,
   },
-  { file: "app/stories/drafts.tsx", kept: null, usesHelper: true },
+  { file: "src/app/stories/drafts.tsx", kept: null, usesHelper: true },
   { file: "src/components/coach/trial-sessions.tsx", kept: null, usesHelper: true },
   { file: "src/components/coach-notes/coach-notes.tsx", kept: null, usesHelper: true },
   { file: "src/components/event/coach-panel.tsx", kept: null, usesHelper: true },
@@ -80,7 +80,7 @@ describe("failure toasts go through toastFailure (A)", () => {
 
 describe("the match full-time clash keeps its specific line", () => {
   it("an aborted confirm says someone else changed the match", () => {
-    const src = readSource("app/match/[fixtureId]/mode.tsx");
+    const src = readSource("src/app/match/[fixtureId]/mode.tsx");
     expect(src).toContain(
       'isApiError(e, "aborted") ? t("mobile.match.reload") : t("mobile.match.error")',
     );

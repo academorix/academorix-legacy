@@ -10,8 +10,8 @@ import {
   generatedItems,
   generatedPath,
   type GeneratedLiveKind,
-} from "@/src/functions/generated-pages";
-import { type LiveStrings } from "@/src/functions/words";
+} from "@/src/functions/generated-pages.function";
+import { type LiveStrings } from "@/src/functions/words.function";
 
 import { t, type SiteCtx } from "../ctx";
 import { hrefIn } from "../kit";

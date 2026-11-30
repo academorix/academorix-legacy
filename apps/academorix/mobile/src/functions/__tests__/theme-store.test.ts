@@ -11,7 +11,7 @@ import {
   writeStoredAppearance,
   writeStoredTenantTheme,
   type SyncKV,
-} from "../theme-store";
+} from "../theme-store.function";
 
 const memory = (): SyncKV & { m: Map<string, string> } => {
   const m = new Map<string, string>();

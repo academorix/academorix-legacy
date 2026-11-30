@@ -18,9 +18,9 @@ import { AsOfLine, BandsBar, Panel, QueryState } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice/notice";
 import { Widget } from "@/components/widget/widget";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 
 /*
  * The national view (design canvas, boards CcNational and CcNationalAr): the authority above its

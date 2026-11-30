@@ -9,7 +9,7 @@ import {
   reasonProblem,
   reviewQuery,
   reviewViewOf,
-} from "../visit-reviews.ts";
+} from "../visit-reviews.function.ts";
 
 const person = (text: string) => /ahmed|sara/i.test(text);
 

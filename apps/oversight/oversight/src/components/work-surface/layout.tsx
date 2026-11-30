@@ -1,7 +1,11 @@
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
-import { createHoverStore, type PanelSide, type SurfaceMemory } from "@/functions/work-surface";
+import {
+  createHoverStore,
+  type PanelSide,
+  type SurfaceMemory,
+} from "@/functions/work-surface.function";
 
 import { HoverProvider } from "./hover";
 import { DockedPanel, useSurfacePanels } from "./panels";

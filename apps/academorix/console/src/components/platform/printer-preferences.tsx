@@ -10,7 +10,7 @@ import {
   savePrinterChoice,
   type PrinterChoice,
   type Printers,
-} from "@/functions/printing";
+} from "@/functions/printing.function";
 
 const SYSTEM_DEFAULT = "";
 

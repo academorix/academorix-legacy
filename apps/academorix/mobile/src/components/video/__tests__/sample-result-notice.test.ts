@@ -15,30 +15,24 @@ const notice = read("../sample-result-notice.tsx");
 const SURFACES: readonly (readonly [string, RegExp])[] = [
   // Coach: the match's numbers, moments and Ask (one screen).
   [
-    "../../../../app/match/[fixtureId]/video-results.tsx",
+    "../../../app/match/[fixtureId]/video-results.tsx",
     /<SampleResultNotice sample=\{d\.sample\} \/>/,
   ],
   // Coach: the "who is this" sheet (the shirt number reading).
-  ["../../../../app/match/[fixtureId]/video-who.tsx", /sample=\{d\.sample\}/],
+  ["../../../app/match/[fixtureId]/video-who.tsx", /sample=\{d\.sample\}/],
   // Family and adult athlete: each child's card (the match's numbers and the child's reel).
-  [
-    "../../../../app/match/[fixtureId]/video-summary.tsx",
-    /sample=\{anySampleResult\(\[m, reel\]\)\}/,
-  ],
+  ["../../../app/match/[fixtureId]/video-summary.tsx", /sample=\{anySampleResult\(\[m, reel\]\)\}/],
   // Family and adult athlete: each reel.
-  [
-    "../../../../app/match/[fixtureId]/highlights.tsx",
-    /<SampleResultNotice sample=\{r\.sample\} \/>/,
-  ],
+  ["../../../app/match/[fixtureId]/highlights.tsx", /<SampleResultNotice sample=\{r\.sample\} \/>/],
   // Coach: the reel approval queue.
-  ["../../../../app/match/highlights-queue.tsx", /<SampleResultNotice sample=\{r\.sample\} \/>/],
+  ["../../../app/match/highlights-queue.tsx", /<SampleResultNotice sample=\{r\.sample\} \/>/],
   // Coach and family: the skills challenge board and attempts.
   [
-    "../../../../app/development/skills/[challengeId].tsx",
+    "../../../app/development/skills/[challengeId].tsx",
     /sample=\{d\.sample \|\| anySampleResult\(d\.attempts\)\}/,
   ],
   // Family and athlete: the score just recorded.
-  ["../../../../app/development/skills/record.tsx", /<SampleResultNotice sample=\{x\.sample\} \/>/],
+  ["../../../app/development/skills/record.tsx", /<SampleResultNotice sample=\{x\.sample\} \/>/],
   // Everyone: an assistant answer that used the demo engine's output (the server's sample block).
   [
     "../../ai/chat/answer-blocks.tsx",
@@ -107,7 +101,7 @@ describe("a sample never leaves video-analysis (G-15 follow-up)", () => {
   });
 
   it("accepting a sample skills score says it stays off progress", () => {
-    const src = read("../../../../app/development/skills/[challengeId].tsx");
+    const src = read("../../../app/development/skills/[challengeId].tsx");
     expect(src).toMatch(/done\.sample\s*\? t\("mobile\.skills\.acceptedSample"\)/);
   });
 

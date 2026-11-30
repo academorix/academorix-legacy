@@ -6,9 +6,9 @@ import {
   landingOrigin,
   playUrl,
   printedLink,
-} from "@/src/functions/app-links";
-import { commaOf, isRtl } from "@/src/functions/locales";
-import { fill, type KindsStrings } from "@/src/functions/words";
+} from "@/src/functions/app-links.function";
+import { commaOf, isRtl } from "@/src/functions/locales.function";
+import { fill, type KindsStrings } from "@/src/functions/words.function";
 
 import type { SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";

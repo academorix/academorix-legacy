@@ -7,9 +7,9 @@ import { dayKey } from "@/src/components/schedule/day-strip";
 import { Icon } from "@/src/components/ui/icon";
 import { PressableScale } from "@/src/components/ui/press";
 import { Card } from "@/src/components/ui/section";
-import { dayLabel, formatDate, weekdayDayMonth } from "@/src/functions/format";
+import { dayLabel, formatDate, weekdayDayMonth } from "@/src/functions/format.function";
 import { useT } from "@/src/components/i18n/i18n";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 
 /** First day of the month holding `d`, at local midnight. */
 export function monthStartOf(d: Date): Date {

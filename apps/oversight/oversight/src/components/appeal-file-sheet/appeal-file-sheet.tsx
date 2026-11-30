@@ -10,10 +10,10 @@ import { FileUpload } from "@/components/file-upload/file-upload";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import { SuccessState } from "@/components/success-state/success-state";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
+import { isPersonRefusal } from "@/functions/person.function";
 
 /*
  * Record an appeal (board CcAppeal's filing, standing in for the academy's portal in the demo):

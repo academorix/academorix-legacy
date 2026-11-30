@@ -7,10 +7,10 @@ import { Text, View } from "react-native";
 import { QueryState, Screen } from "@/src/components/ui/screen";
 import { Card } from "@/src/components/ui/section";
 import { DataNum, Heading } from "@/src/components/ui/typography";
-import { INTENSITY_KEY, PLAN_PHASE_KEY } from "@/src/functions/domain-labels";
+import { INTENSITY_KEY, PLAN_PHASE_KEY } from "@/src/functions/domain-labels.function";
 import { Empty } from "@/src/components/ui/empty";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
+import { memberText } from "@/src/functions/member-text.function";
 
 const clock = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 

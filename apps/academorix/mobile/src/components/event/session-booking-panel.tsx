@@ -29,12 +29,12 @@ import { Pill } from "@/src/components/ui/pill";
 import { Notice } from "@/src/components/ui/notice";
 import { Card, Section } from "@/src/components/ui/section";
 import { SwitchRow } from "@/src/components/ui/switch-row";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useToast } from "@/src/functions/toast";
-import { longDate, shortDate, time } from "@/src/functions/format";
+import { useToast } from "@/src/functions/toast.function";
+import { longDate, shortDate, time } from "@/src/functions/format.function";
 
 /*
  * Spec 058 (E.24 / E.35 / E.39) — booking a bookable session from the event screen, per child:

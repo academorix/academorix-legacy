@@ -10,7 +10,7 @@
  * Rules: an Academorix token where one exists (corners by role, shadows, scrim, motion, the drawer
  * widths of ui.md 5g.5); otherwise Stackra's own value. Direction-free (no left/right), so English and
  * Arabic need nothing more. Colours follow light and dark through the variables they point at.
- * tools/codemods/stackra-ui/theme-bridge.test.mjs fails when a Stackra token the web components read
+ * packages/academorix/cli/__tests__/codemod/stackra-ui/theme-bridge.test.mjs fails when a Stackra token the web components read
  * is neither defined here nor by the theme, apart from the families listed there as not bridged.
  */
 

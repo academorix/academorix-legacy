@@ -3,10 +3,10 @@
  * confirmation card, everyone else sees the plan cards. Pure and tested. Money stays integer minor
  * units; the screen formats them with `formatMoney`. Nothing here holds a price: the amount is the
  * server's, from the plan view (`useAcademyPlan().offer`); the figure for each interval is decided by
- * `planPrice` (`@/functions/plan-price`), the same rule Settings and the billing card use.
+ * `planPrice` (`@/functions/plan-price.function`), the same rule Settings and the billing card use.
  */
 
-import { planPrice } from "../../functions/plan-price.ts";
+import { planPrice } from "../../functions/plan-price.function.ts";
 
 /** The plan view's offer (`AcademyPlanView["offer"]`), as the screen receives it. */
 export interface PlanOfferInput {

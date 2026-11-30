@@ -1,8 +1,8 @@
 import { openDayState, type PublicOpenDaySection } from "@academorix/domain";
 
-import { siteDate } from "@/src/functions/intl";
-import { spellsOut } from "@/src/functions/locales";
-import { fill } from "@/src/functions/words";
+import { siteDate } from "@/src/functions/intl.function";
+import { spellsOut } from "@/src/functions/locales.function";
+import { fill } from "@/src/functions/words.function";
 
 import { FallbackLine, W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";

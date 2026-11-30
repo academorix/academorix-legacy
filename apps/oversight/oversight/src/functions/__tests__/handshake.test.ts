@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-// The demo's simulated proofs: a production build has none (`src/functions/demo/device-proofs.ts`).
-import "../demo/device-proofs.ts";
+// The demo's simulated proofs: a production build has none (`src/functions/demo/device-proofs.function.ts`).
+import "../demo/device-proofs.function.ts";
 
 import type { HandshakeSeed } from "@academorix/oversight-api";
 import { handshakeCodeMatches, handshakeCodeOf } from "@academorix/oversight-api/demo-proofs";
@@ -29,7 +29,7 @@ import {
   tokenOfHash,
   type HeldSeed,
   type HandshakeState,
-} from "../handshake.ts";
+} from "../handshake.function.ts";
 
 const T0 = Date.parse("2026-11-17T10:00:00.000Z");
 

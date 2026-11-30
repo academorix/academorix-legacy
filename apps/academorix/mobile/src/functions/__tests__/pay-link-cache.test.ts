@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
-import { dropPayLinkMutations } from "../pay-link-cache";
+import { dropPayLinkMutations } from "../pay-link-cache.function";
 
 const URL_A = "https://pay.example/p/secret-a";
 const URL_B = "https://pay.example/p/secret-b";

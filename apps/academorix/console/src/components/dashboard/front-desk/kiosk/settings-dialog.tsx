@@ -9,7 +9,7 @@ import {
   type IdleMinutes,
   type LockStorage,
   type PinRecord,
-} from "@/functions/kiosk-lock";
+} from "@/functions/kiosk-lock.function";
 
 import { IdlePicker } from "./idle-picker";
 import { PinEntry } from "./pin-entry";

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { parseSettingsSheet, settingsSectionsFor } from "../settings-window.ts";
+import { parseSettingsSheet, settingsSectionsFor } from "../settings-window.function.ts";
 
 test("a form over Settings is named beside its section", () => {
   assert.equal(

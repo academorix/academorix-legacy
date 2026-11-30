@@ -12,7 +12,7 @@ import { Pause, Play } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import { ToggleButton } from "react-aria-components";
 
-import { copyLocale, type CopyLocale } from "@/src/functions/i18n/locale";
+import { copyLocale, type CopyLocale } from "@/src/functions/i18n/locale.function";
 
 import { useSiteCopyOptional } from "../../../../site/site-copy";
 import { useExampleState } from "../../../kit/example-picture";

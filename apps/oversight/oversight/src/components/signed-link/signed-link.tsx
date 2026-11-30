@@ -4,7 +4,7 @@ import { ArrowUpRightFromSquare } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   dropAfterMs,
@@ -14,7 +14,7 @@ import {
   retryableFailure,
   type LinkFailure,
   type LinkState,
-} from "@/functions/signed-link";
+} from "@/functions/signed-link.function";
 
 /*
  * Opening a stored file (docs/standards/ui.md "Files"): the signed link is asked for on the press

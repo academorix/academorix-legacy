@@ -7,7 +7,7 @@ import {
   checkCatalogue,
   percentOf,
 } from "../../../../../../packages/figentra/i18n/scripts/oversight-catalogs-lib.mjs";
-import { APP_LOCALES } from "../locales.ts";
+import { APP_LOCALES } from "../locales.function.ts";
 
 /*
  * The catalogue checker the i18n workspace and `check-strings` share: for each language file that

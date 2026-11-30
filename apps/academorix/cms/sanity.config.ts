@@ -11,8 +11,8 @@ import {
   LANGUAGES,
   previewOrigin,
   projectId,
-} from "./src/constants/env";
-import { resolve } from "./src/functions/presentation/resolve";
+} from "./src/constants/env.constant";
+import { resolve } from "./src/functions/presentation/resolve.function";
 import {
   HELP_TYPES,
   LIBRARY_TYPES,
@@ -25,8 +25,8 @@ import {
   isRepoPinned,
   isWriteAction,
   REPO_PINNED_NOTE,
-} from "./src/constants/schema-types/documents/repo-pinned";
-import { structure } from "./src/functions/structure";
+} from "./src/constants/schema-types/documents/repo-pinned.constant";
+import { structure } from "./src/functions/structure.function";
 
 /** The footer badge of a document the site serves from the repo, never from the dataset. */
 const RepoPinnedBadge: DocumentBadgeComponent = () => ({
@@ -87,7 +87,7 @@ export default defineConfig({
 
   document: {
     // Singletons cannot be created from the global "New document" menu or duplicated. Legal
-    // documents are never created here at all (`src/constants/schema-types/documents/repo-pinned.ts`).
+    // documents are never created here at all (`src/constants/schema-types/documents/repo-pinned.constant.ts`).
     newDocumentOptions: (prev, { creationContext }) => {
       const creatable = prev.filter((item) => !isPinnedTemplate(item.templateId));
       return creationContext.type === "global"

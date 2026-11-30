@@ -8,7 +8,7 @@ import {
   useRetryOcrJob,
   useSubmitOcrJob,
 } from "@academorix/api/react";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { Button } from "heroui-native";
 import { useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
@@ -17,9 +17,9 @@ import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { Pill, type Tone } from "@/src/components/ui/pill";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { useToast } from "@/src/functions/toast";
-import { uploadSourceFromUri } from "@/src/functions/upload-source";
-import { uploadsUnavailableText } from "@/src/functions/uploads-unavailable";
+import { useToast } from "@/src/functions/toast.function";
+import { uploadSourceFromUri } from "@/src/functions/upload-source.function";
+import { uploadsUnavailableText } from "@/src/functions/uploads-unavailable.function";
 
 /*
  * Read the details from a picked photo (row 12.13): the photo is uploaded (virus-scanned,

@@ -16,10 +16,10 @@ import { OverlayCancel } from "@/components/overlay/overlay";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import { Picker } from "@/components/picker/picker";
 import { SubSheet, useFail, useRoleName, useSettingsStack } from "@/components/settings/parts";
-import { freeActions } from "@/functions/approvals";
+import { freeActions } from "@/functions/approvals.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
+import { isPersonRefusal } from "@/functions/person.function";
 
 /*
  * Add a chain (board CcApprovalChain, the button beside Export): an approval chain for an action

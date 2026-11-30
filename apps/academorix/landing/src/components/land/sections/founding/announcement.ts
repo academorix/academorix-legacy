@@ -3,15 +3,15 @@
  * promotion when it answers (its tag, sentence with the placeholders already filled, link, dismiss
  * label, aria label and `dismissKey`); nothing when it answers with none; and, only when it does
  * not answer, the founding words of the page document (`foundingHero.bar` / `.callout`), so the bar
- * never disappears silently (`src/functions/website/client.ts` records that fallback). Server only.
+ * never disappears silently (`src/functions/website/client.function.ts` records that fallback). Server only.
  */
-import { localePath, type Locale } from "@/src/functions/i18n/locale";
+import { localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import { offerText, OFFER_KEY } from "./offer";
 import {
   promotionsFor,
   winningPromotion,
   type PublicPromotion,
-} from "@/src/functions/website/promotions";
+} from "@/src/functions/website/promotions.function";
 
 import { foundingNow } from "./load";
 

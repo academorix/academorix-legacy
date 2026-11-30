@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { ActionLink } from "@/components/pressable/pressable";
 import { useDuration } from "@/components/visit-mode/visit-timeline";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   integrityFactOf,
@@ -26,7 +26,7 @@ import {
   timeFactsOfTime,
   timeFactsOfTimeline,
   type TimeFacts,
-} from "@/functions/visit-report-card";
+} from "@/functions/visit-report-card.function";
 
 /*
  * What a closed visit's report card adds (wave 7): the integrity line the inspector gave, the time on site, and, for the

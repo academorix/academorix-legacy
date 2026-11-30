@@ -4,8 +4,8 @@ import type { PublicNewsList, PublicNewsPostWire } from "@academorix/domain";
 import { headers } from "next/headers";
 import { cache } from "react";
 
-import { requestAccess, requestHost } from "@/src/functions/site";
-import { apiRequestHeaders } from "@/src/functions/site-image";
+import { requestAccess, requestHost } from "@/src/functions/site.function";
+import { apiRequestHeaders } from "@/src/functions/site-image.function";
 
 /*
  * The academy's news (`GET /sites/news`, `GET /sites/news/post`; marketing site-news.ts): only
@@ -30,12 +30,12 @@ async function get<T>(path: string, q: Record<string, string>): Promise<T | null
   const host = await requestHost();
   if (!base || !host) return null;
   const ip = (await headers()).get("cf-connecting-ip")?.trim();
-  // A password-mode site's visitor: their access value, checked by the API (src/functions/site-access.ts).
+  // A password-mode site's visitor: their access value, checked by the API (src/functions/site-access.function.ts).
   const access = await requestAccess();
   try {
     const res = await fetch(`${base}${path}?${new URLSearchParams({ host, ...q })}`, {
       // The visitor's address with the Worker's proof (the API trusts the address only with it; without
-      // it every visitor of every academy would share one rate bucket), as src/functions/site.ts does.
+      // it every visitor of every academy would share one rate bucket), as src/functions/site.function.ts does.
       headers: {
         ...apiRequestHeaders(ip, process.env.EDGE_WORKER_SHARED_SECRET),
         ...(access ? { "X-Site-Access": access } : {}),

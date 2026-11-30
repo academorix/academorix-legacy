@@ -6,7 +6,7 @@ import { EnvironmentStrip } from "@/components/environment-strip/environment-str
 import { PoweredBy } from "@/components/powered-by/powered-by";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences/preferences";
 import { useT } from "@/components/i18n/i18n";
-import { signInStartUrl } from "@/functions/signin-url";
+import { signInStartUrl } from "@/functions/signin-url.function";
 
 /*
  * Where a sign-out lands, and where the Worker sends a sign-in that did not finish (`/signed-out?why=`):

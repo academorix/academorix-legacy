@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { keyedValue, type Keyed } from "../keyed-state.ts";
+import { keyedValue, type Keyed } from "../keyed-state.function.ts";
 
 const empty = () => new Map<string, string>();
 

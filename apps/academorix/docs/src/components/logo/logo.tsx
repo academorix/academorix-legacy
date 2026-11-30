@@ -1,4 +1,4 @@
-import type { Lang } from "@/src/functions/i18n";
+import type { Lang } from "@/src/functions/i18n.function";
 
 /**
  * The Academorix wordmark (packages/academorix/brand/LOGO.md): the brand's own artwork, the light

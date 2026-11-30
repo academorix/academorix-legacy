@@ -27,5 +27,5 @@ export function receiptStatus(
   return pollsExhausted ? "unconfirmed" : "confirming";
 }
 
-// How long the receipt keeps refreshing while it confirms: `src/constants/interface-constants.ts` (MB-13).
-export { CONFIRM_POLL_MAX, CONFIRM_POLL_MS } from "@/src/constants/interface-constants";
+// How long the receipt keeps refreshing while it confirms: `src/constants/interface-constants.constant.ts` (MB-13).
+export { CONFIRM_POLL_MAX, CONFIRM_POLL_MS } from "@/src/constants/interface-constants.constant";

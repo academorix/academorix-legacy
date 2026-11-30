@@ -35,7 +35,7 @@ import { cn } from "@heroui/styles";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, RouterProvider } from "react-aria-components";
 
-import type { AiSceneKey } from "@/src/constants/marketing/content/schema/land/ai";
+import type { AiSceneKey } from "@/src/constants/marketing/content/schema/land/ai.constant";
 
 import { ExamplePicture } from "../../kit/example-picture";
 import { useExampleWords } from "../../kit/example-press";

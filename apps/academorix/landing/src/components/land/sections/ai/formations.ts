@@ -7,7 +7,7 @@
  * whole picture in right-to-left. Formations are pure and seeded, so a step looks the same on every
  * visit and on the server-rendered fallback.
  */
-import type { AiSceneKey } from "@/src/constants/marketing/content/schema/land/ai";
+import type { AiSceneKey } from "@/src/constants/marketing/content/schema/land/ai.constant";
 
 import { mulberry, type Formation, type PathFn, type Target, type Tone } from "./field";
 

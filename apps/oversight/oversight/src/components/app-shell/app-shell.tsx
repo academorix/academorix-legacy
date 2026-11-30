@@ -61,11 +61,11 @@ import {
   AssistantProvider,
   useAssistantPanel,
 } from "@/components/assistant/assistant";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { isDemo } from "@/functions/mode";
-import { locate, visibleNav, type NavIcon } from "@/functions/nav";
-import { settingsSectionsFor, useSettingsWindow } from "@/functions/settings-window";
+import { isDemo } from "@/functions/mode.function";
+import { locate, visibleNav, type NavIcon } from "@/functions/nav.function";
+import { settingsSectionsFor, useSettingsWindow } from "@/functions/settings-window.function";
 import { RailFold, RailSlot, railFold, useRailFold } from "@/components/work-surface/rail-fold";
 import { TopBarViewSlot } from "@/components/work-surface/top-bar-view";
 

@@ -29,10 +29,10 @@ import { Rise } from "@/src/components/ui/rise";
 import { Screen } from "@/src/components/ui/screen";
 import { Card, Section } from "@/src/components/ui/section";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useReducedMotion } from "@/src/components/motion/motion";
-import type { Programme } from "@/src/functions/programme";
+import type { Programme } from "@/src/functions/programme.function";
 
 import { MAX_LINE_QUANTITY } from "./basket-store";
 import type { ShopPicture } from "./types";

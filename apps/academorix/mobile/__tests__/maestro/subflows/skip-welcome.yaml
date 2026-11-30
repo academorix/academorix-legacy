@@ -1,0 +1,19 @@
+# The welcome carousel (src/app/welcome.tsx) shows once per install, before sign-in. Leave it with
+# "Skip" when it is up; a no-op on a device that has already seen it.
+appId: app.academorix.mobile
+---
+- extendedWaitUntil:
+    visible:
+      id: "welcome.screen|signIn.email"
+    timeout: 90000
+- runFlow:
+    when:
+      visible:
+        id: "welcome.skip"
+    commands:
+      - tapOn:
+          id: "welcome.skip"
+- extendedWaitUntil:
+    visible:
+      id: "signIn.email"
+    timeout: 30000

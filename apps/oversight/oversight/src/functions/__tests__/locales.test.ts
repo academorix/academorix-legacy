@@ -17,7 +17,7 @@ import {
   QA_LOCALES,
   RTL_LOCALES,
   type CoverageManifest,
-} from "../locales.ts";
+} from "../locales.function.ts";
 
 const FIFTEEN = [
   "en",

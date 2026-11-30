@@ -17,7 +17,7 @@ import {
   openingSchedule,
   openingSounds,
   tickPitch,
-} from "../../src/functions/opening-audio.ts";
+} from "../../src/functions/opening-audio.function.ts";
 
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 

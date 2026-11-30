@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../config", () => ({ APP_ENV: "production" }));
+vi.mock("../config.function", () => ({ APP_ENV: "production" }));
 
 const { CONSOLE_PATHS, consoleLink, consoleSignupUrl, handoffLink } =
-  await import("../console-url");
+  await import("../console-url.function");
 
 describe("handoffLink", () => {
   it("puts the token and the record path in the fragment, never the query", () => {
@@ -48,7 +48,7 @@ describe("consoleSignupUrl", () => {
   it("follows EXPO_PUBLIC_CONSOLE_URL when the build sets one", async () => {
     vi.resetModules();
     vi.stubEnv("EXPO_PUBLIC_CONSOLE_URL", "https://staging.console.academorix.com");
-    const fresh = await import("../console-url");
+    const fresh = await import("../console-url.function");
     expect(fresh.consoleSignupUrl()).toBe("https://staging.console.academorix.com/sign-up");
     vi.unstubAllEnvs();
   });

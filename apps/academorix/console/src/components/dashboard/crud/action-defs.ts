@@ -1,5 +1,5 @@
-import { placeActions, spotsOf, type ActionDef } from "@/components/platform/actions/model";
-import type { ActionRunner } from "@/components/platform/actions/runner";
+import { placeActions, spotsOf, type ActionDef } from "@/components/platform/actions/model.action";
+import type { ActionRunner } from "@/components/platform/actions/runner.action";
 
 import type { RowAction } from "./types";
 

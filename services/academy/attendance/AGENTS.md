@@ -77,8 +77,8 @@
   open for check-in (30 min before → end) at that branch, `method` = the credential's kind.
 - Repeat taps within 60 s are debounced in the `attendance/tap/…` cache keyspace (best-effort).
 - Another academy's UID is `not_found` (RLS + `withTenant`).
-- Readers (owner decision D-8): the staff phone (`apps/academorix/mobile/app/front-desk/gate.tsx` — Core NFC on
-  iOS, `NfcAdapter` reader mode on Android via the local module `apps/academorix/mobile/modules/nfc-reader`,
+- Readers (owner decision D-8): the staff phone (`apps/academorix/mobile/src/app/front-desk/gate.tsx` — Core NFC on
+  iOS, `NfcAdapter` reader mode on Android via the local module `apps/academorix/mobile/src/build/modules/nfc-reader`,
   QR fallback by camera) and fixed gate readers, which send `Authorization: Bearer amx_…` (an academy
   API key, identity/api-keys.ts) scoped to the
   gate's branch and "Front desk: Full" (that group carries `reception.checkin`). All three paths

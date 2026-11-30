@@ -1,7 +1,7 @@
 import type { CoachNote, CoachNoteVisibility } from "@academorix/api";
 import { useAddCoachNote, useAthleteNotes, useSetCoachNoteVisibility } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { router } from "expo-router";
 import { Button, Skeleton } from "heroui-native";
@@ -24,12 +24,12 @@ import { queryView } from "@/src/components/ui/query-view";
 import { Section } from "@/src/components/ui/section";
 import { StripeRow } from "@/src/components/ui/stripe-row";
 import { Face } from "@/src/components/ui/staff-avatar";
-import { useIsOnline } from "@/src/functions/connectivity";
-import { dayLabel } from "@/src/functions/format";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import { dayLabel } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
-import { programmeOf } from "@/src/functions/programme";
-import { useToast } from "@/src/functions/toast";
+import { memberText } from "@/src/functions/member-text.function";
+import { programmeOf } from "@/src/functions/programme.function";
+import { useToast } from "@/src/functions/toast.function";
 import { FormField } from "@/src/components/ui/form-field";
 
 /*

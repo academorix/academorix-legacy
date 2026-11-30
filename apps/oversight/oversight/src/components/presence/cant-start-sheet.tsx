@@ -18,12 +18,12 @@ import {
 } from "@/components/presence/way-leave-forms";
 import { OverlaySheet } from "@/components/overlay/overlay";
 import { ActionLink } from "@/components/pressable/pressable";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { useVisitPackView } from "@/components/inspector-outbox/inspector-outbox";
-import { WAY_ORDER, WAYS, wayAvailability, type WayForm } from "@/functions/presence";
-import { clockOf } from "@/functions/visit-overlay";
-import { settingsHref } from "@/functions/settings-window";
+import { WAY_ORDER, WAYS, wayAvailability, type WayForm } from "@/functions/presence.function";
+import { clockOf } from "@/functions/visit-overlay.function";
+import { settingsHref } from "@/functions/settings-window.function";
 
 /*
  * "I can't start here" (PRESENCE-AND-PROOF.md section 4, the table of what happens): the lock is a check, never a

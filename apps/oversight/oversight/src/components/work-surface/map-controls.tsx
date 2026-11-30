@@ -4,11 +4,11 @@ import { Tooltip } from "@heroui/react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { flightMs } from "@/functions/motion";
+import { flightMs } from "@/functions/motion.function";
 import { notify } from "@/components/notify/notify";
-import { metresPerPixel, scaleBar } from "@/functions/work-surface";
+import { metresPerPixel, scaleBar } from "@/functions/work-surface.function";
 
 /*
  * The controls of every map (UI standard W8): one vertical stack of 40 px buttons in the bottom

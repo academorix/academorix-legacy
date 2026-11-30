@@ -15,14 +15,14 @@ function sources(dir: string): string[] {
 }
 
 // TASKLIST 5.5 / spec 053 Requirement 9.1: the system permission prompt is only ever shown by
-// the Push Primer's "Turn on" action. `src/functions/push.ts` defines the adapter method; nothing else may
+// the Push Primer's "Turn on" action. `src/functions/push.function.ts` defines the adapter method; nothing else may
 // call it or the expo-notifications prompt (camera and other permissions are not covered).
 describe("the push primer is the only place that asks for notification permission", () => {
   const allowed = new Set([
     "src/components/notifications/push-primer.tsx",
-    "src/functions/push.ts",
+    "src/functions/push.function.ts",
   ]);
-  const files = ["app", "src", "walkthroughs"].flatMap((d) => sources(join(root, d)));
+  const files = ["src"].flatMap((d) => sources(join(root, d)));
 
   it("calls requestPermission only from the primer", () => {
     const offenders = files

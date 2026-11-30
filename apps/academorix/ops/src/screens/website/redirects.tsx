@@ -47,9 +47,9 @@ import { useMemo, useRef, useState } from "react";
 
 import { ToneChip } from "@/components/tone-chip/tone-chip";
 import { useI18n } from "@/components/i18n/i18n";
-import { useWebsiteT } from "@/functions/website/i18n";
-import { useOperatorNames } from "@/functions/website/operator-names";
-import { cursorOffset, rangeOf } from "@/functions/website/pages";
+import { useWebsiteT } from "@/functions/website/i18n.function";
+import { useOperatorNames } from "@/functions/website/operator-names.function";
+import { cursorOffset, rangeOf } from "@/functions/website/pages.function";
 import {
   canSaveRedirect,
   checkLook,
@@ -66,8 +66,8 @@ import {
   redirectsQuery,
   type LiveLine,
   type RedirectFilter,
-} from "@/functions/website/redirects";
-import { redirectsStrings } from "@/constants/website/redirects-strings";
+} from "@/functions/website/redirects.function";
+import { redirectsStrings } from "@/constants/website/redirects-strings.constant";
 import {
   PageHeader,
   RefreshAction,

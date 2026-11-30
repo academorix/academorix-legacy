@@ -3,7 +3,7 @@
  * The effect listed `turns` and `failed` as dependencies only as its trigger (oxlint
  * react/exhaustive-effect-dependencies); it now remembers what it last scrolled for and runs again
  * only when the turns or the notice changed. The old effect is copied here word for word; both run
- * on scripts/functions/hook-harness.mjs through the same renders (typing in the field re-renders without a
+ * on scripts/functions/hook-harness.function.mjs through the same renders (typing in the field re-renders without a
  * new turn) and the writes to the log's scrollTop are compared. The new code is cut out of the
  * panel's source.
  */
@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { describe, it } from "node:test";
 
-import { mount, react } from "../functions/hook-harness.mjs";
+import { mount, react } from "../functions/hook-harness.function.mjs";
 
 const src = readFileSync(
   new URL("../../src/components/land/help-chat/panel.tsx", import.meta.url),

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 /*
  * A file is made by the server (an export job: `components/export-run/export-run.tsx`) or, where no server call can
- * make it, saved from bytes the page holds (`functions/save-file.ts`). The two old ways must not come back:
+ * make it, saved from bytes the page holds (`functions/save-file.function.ts`). The two old ways must not come back:
  * `downloadText` (a text file made on the device after a recorded export) and `recordReportExport` (the
  * deprecated call that only wrote a line of the exports log and left the file to the app).
  */
@@ -49,5 +49,8 @@ test("the files of the app are saved through the one save helper and no other", 
   const names = saving.map((f) => relative(src, f)).sort();
   // The save helper, the signed-link opener, the logo preview and a signed image (the inspector's photo at the
   // door) hold a blob of their own bytes.
-  assert.deepEqual(names, ["components/signed-link/signed-link.tsx", "functions/save-file.ts"]);
+  assert.deepEqual(names, [
+    "components/signed-link/signed-link.tsx",
+    "functions/save-file.function.ts",
+  ]);
 });

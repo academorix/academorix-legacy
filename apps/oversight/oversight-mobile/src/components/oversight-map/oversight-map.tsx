@@ -8,7 +8,7 @@ import { useReducedMotion } from "react-native-reanimated";
 import { EmptyState } from "@/src/components/empty-state/empty-state";
 import { MarkGlyph } from "@/src/components/status-chips/status-chips";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { boundsOf, MAP_STYLES, markOf, type MapPin } from "@/src/functions/map-view";
+import { boundsOf, MAP_STYLES, markOf, type MapPin } from "@/src/functions/map-view.function";
 
 /*
  * The map (OM-M4): MapLibre Native, with the web map's open styles (light and dark follow the
@@ -17,7 +17,7 @@ import { boundsOf, MAP_STYLES, markOf, type MapPin } from "@/src/functions/map-v
  * the unit tests have no such module. There the map says so and the list beside it, which holds
  * every place on the map, carries on: the map is never the only way to reach a place.
  *
- * Pins are places, never a person (src/functions/map-view.ts). Each pin has an outline, an icon and words
+ * Pins are places, never a person (src/functions/map-view.function.ts). Each pin has an outline, an icon and words
  * for a screen reader; the colour is never the only signal.
  */
 

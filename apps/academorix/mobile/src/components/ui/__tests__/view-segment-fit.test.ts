@@ -49,10 +49,10 @@ describe("view switches never scroll sideways (L21)", () => {
 
   it("no screen asks for a scrolling switch", () => {
     const files = [
-      "../../../../app/onboarding.tsx",
-      "../../../../app/settings.tsx",
-      "../../../../app/notifications/index.tsx",
-      "../../../../app/ai/settings.tsx",
+      "../../../app/onboarding.tsx",
+      "../../../app/settings.tsx",
+      "../../../app/notifications/index.tsx",
+      "../../../app/ai/settings.tsx",
       "../../bottom-toolbar/bottom-toolbar.tsx",
       "../../appearance/appearance-editor.tsx",
     ];

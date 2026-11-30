@@ -3,6 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "main": "expo-router/entry",
+  "expo": {
+    "autolinking": {
+      "nativeModulesDir": "./src/build/modules"
+    }
+  },
   "scripts": {
     "dev": "expo start",
     "start": "expo start",

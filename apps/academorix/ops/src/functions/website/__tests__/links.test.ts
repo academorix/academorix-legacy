@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { safeHref } from "../links.ts";
+import { safeHref } from "../links.function.ts";
 
 test("an https address and a local address pass", () => {
   assert.equal(safeHref("https://academorix.com/en"), "https://academorix.com/en");

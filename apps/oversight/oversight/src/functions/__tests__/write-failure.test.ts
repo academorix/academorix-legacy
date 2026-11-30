@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isStepUpFailure, knownFields, writeFailureOf } from "../write-failure.ts";
+import { isStepUpFailure, knownFields, writeFailureOf } from "../write-failure.function.ts";
 
 const err = (code: string, extra: object = {}) => ({ code, details: [], ...extra });
 

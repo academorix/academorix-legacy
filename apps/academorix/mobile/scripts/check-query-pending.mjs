@@ -16,7 +16,7 @@ const walk = (d) => {
       files[relative(root, p).split(sep).join("/")] = readFileSync(p, "utf8");
   }
 };
-for (const d of ["app", "src/components"]) walk(join(root, d));
+for (const d of ["src/app", "src/components"]) walk(join(root, d));
 
 const offenders = findBareSkeletons(files);
 if (offenders.length) {

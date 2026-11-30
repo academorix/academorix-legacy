@@ -33,13 +33,13 @@ import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { AsOfLine, LevelChip, PersonLine } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { useOffices } from "@/components/map-filters/map-filters";
-import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/functions/drawer";
-import { useKeyedState } from "@/functions/keyed-state";
-import { useFmt, sameDay } from "@/functions/format";
+import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/functions/drawer.function";
+import { useKeyedState } from "@/functions/keyed-state.function";
+import { useFmt, sameDay } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 import { notify } from "@/components/notify/notify";
-import { useTextRef } from "@/functions/text-ref";
+import { useTextRef } from "@/functions/text-ref.function";
 import { PlanInspectionSheet } from "@/components/plan-inspection-sheet/plan-inspection-sheet";
 
 /*

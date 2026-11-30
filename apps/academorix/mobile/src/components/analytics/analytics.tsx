@@ -20,14 +20,14 @@ import {
   clearFirstRunFlag,
   getFirstRunFlag,
   setFirstRunFlag,
-} from "../../functions/first-run-store";
+} from "../../functions/first-run-store.function";
 import { useSession } from "../session/session";
 
 /*
  * App analytics. PostHog RN is created only when `EXPO_PUBLIC_POSTHOG_KEY` is set (env NAME only;
  * a human sets the value), starts opted OUT (`defaultOptIn: false`) and is driven by the consent
  * store — the adapter opts it in only after the person says yes on the native consent sheet
- * (`app/consent.tsx`). Autocapture and lifecycle events are off; our catalog + `sanitizeProps`
+ * (`src/app/consent.tsx`). Autocapture and lifecycle events are off; our catalog + `sanitizeProps`
  * decide what leaves the phone. The choice is remembered in SecureStore and, signed in, as the
  * member's `privacy.analytics` setting (`PreferencesSync`), so it follows them to every device.
  */
@@ -41,7 +41,7 @@ const posthog = POSTHOG_KEY
       captureAppLifecycleEvents: false,
       enableSessionReplay: false,
       // Opt-out only gates events: without these the SDK still calls /flags (anonymous id + device
-      // info) before consent. We use no flags or surveys (Families policy, store/PLAY-CONSOLE.md 5a).
+      // info) before consent. We use no flags or surveys (Families policy, src/content/store/play-console.md 5a).
       preloadFeatureFlags: false,
       disableRemoteFeatureFlags: true,
       disableSurveys: true,

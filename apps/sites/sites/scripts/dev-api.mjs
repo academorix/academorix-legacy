@@ -30,7 +30,7 @@ import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { LOCALE_CODES } from "../locale-codes.mjs";
+import { LOCALE_CODES } from "../src/constants/locale-codes.constant.mjs";
 import { sampleText, withSampleText } from "./fixtures/sample-text.mjs";
 
 const PORT = Number(process.argv[2] ?? process.env.DEV_API_PORT ?? 3161);

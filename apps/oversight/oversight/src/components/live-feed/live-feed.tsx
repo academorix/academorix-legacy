@@ -4,14 +4,19 @@ import { CircleCheck, CircleExclamation, Clock, CloudSlash } from "@gravity-ui/i
 import { useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { useFmt } from "@/functions/format";
-import { LiveContext, useLiveSurface, type LiveValue } from "@/functions/live-context";
+import { useFmt } from "@/functions/format.function";
+import { LiveContext, useLiveSurface, type LiveValue } from "@/functions/live-context.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { useOnline } from "@/hooks/use-online";
 import { useTick } from "@/hooks/use-tick";
-import { feedEnabled, freshnessOf, liveIndicator, type LiveFailure } from "@/functions/live";
+import {
+  feedEnabled,
+  freshnessOf,
+  liveIndicator,
+  type LiveFailure,
+} from "@/functions/live.function";
 
-export { useLiveIndicator, useLiveSurface } from "@/functions/live-context";
+export { useLiveIndicator, useLiveSurface } from "@/functions/live-context.function";
 
 /*
  * The live feed, mounted once in the officials' shell (spec section 4, SESSION: `listChanges`, `getLiveStatus`).

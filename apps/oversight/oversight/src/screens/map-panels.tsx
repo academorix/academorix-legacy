@@ -4,9 +4,9 @@ import { clsx } from "clsx";
 
 import { AsOfLine, BandShape, LicenceMark } from "@/components/kit/kit";
 import { LayerMark } from "@/components/map/thumbs";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { type MapView } from "@/functions/map-view";
+import { type MapView } from "@/functions/map-view.function";
 
 import { CoverageLegend } from "./map-layer-coverage";
 import { HeatLegend } from "./map-layer-heat";

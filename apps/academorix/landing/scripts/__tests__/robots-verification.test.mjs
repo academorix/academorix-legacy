@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { AI_CRAWLERS, robotsFile } from "../../src/functions/marketing/ai-crawlers.ts";
-import { verificationMeta } from "../../src/functions/marketing/verification.ts";
+import { AI_CRAWLERS, robotsFile } from "../../src/functions/marketing/ai-crawlers.function.ts";
+import { verificationMeta } from "../../src/functions/marketing/verification.function.ts";
 
 const SITEMAP = "https://academorix.com/sitemap.xml";
 
@@ -71,7 +71,7 @@ test("a value that is not a verification string never reaches the page", () => {
 
 test("the site reads the two public variables by their literal names", () => {
   const seo = readFileSync(
-    new URL("../../src/functions/marketing/seo.ts", import.meta.url),
+    new URL("../../src/functions/marketing/seo.function.ts", import.meta.url),
     "utf8",
   );
   assert.match(seo, /process\.env\.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION/);

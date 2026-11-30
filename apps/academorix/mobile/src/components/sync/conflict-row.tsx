@@ -1,10 +1,10 @@
-import type { QueueEntry } from "@/src/functions/mutation-queue";
-import { relativeFromNow } from "@/src/functions/format";
+import type { QueueEntry } from "@/src/functions/mutation-queue.function";
+import { relativeFromNow } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useNow } from "@/src/components/coach/use-now";
 import { Button } from "heroui-native";
 import { Text, View } from "react-native";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 
 function kindLabel(
   t: ReturnType<typeof useI18n>["t"],

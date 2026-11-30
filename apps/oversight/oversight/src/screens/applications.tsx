@@ -20,11 +20,11 @@ import {
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { StartRegistrationSheet } from "@/components/start-registration-sheet/start-registration-sheet";
-import { APPLICATION_STATUSES } from "@/functions/applications";
-import { useRouteSheet } from "@/functions/drawer";
-import { useFmt } from "@/functions/format";
+import { APPLICATION_STATUSES } from "@/functions/applications.function";
+import { useRouteSheet } from "@/functions/drawer.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 
 /*
  * Applications (board CcRegister, "Start a registration"): the academies that have asked for a licence and

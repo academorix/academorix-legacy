@@ -13,7 +13,7 @@
 // `idempotency`, `endpoint`, `tool`, `input`, `output`), so a later move stays mechanical.
 //
 // Inputs, all committed files, so this needs no running Encore, no type checker and no secrets:
-//   apps/e2e/api/inventory.json   the wire facts (pnpm academorix api inventory keeps it fresh)
+//   apps/e2e/src/__tests__/api/inventory.json   the wire facts (pnpm academorix api inventory keeps it fresh)
 //   services/**/*.ts               the handlers, read with the TypeScript parser
 //   services/**/service.declaration.ts, **/*.action.ts, **/*.query.ts   the encore-gen declarations:
 //                                  permission, audit action, idempotency and `meta` (risk, app, live,
@@ -539,9 +539,11 @@ export function declarationReadFindings(result, duplicates = []) {
 
 /** `findings`: an array that receives the declaration findings (report-only), or null. */
 export function buildFromDisk(repoRoot = root, { findings = null } = {}) {
-  const inventory = readJson(join(repoRoot, "apps/e2e/api/inventory.json"));
+  const inventory = readJson(join(repoRoot, "apps/e2e/src/__tests__/api/inventory.json"));
   if (!inventory)
-    throw new Error("apps/e2e/api/inventory.json is missing: run `pnpm academorix api inventory`");
+    throw new Error(
+      "apps/e2e/src/__tests__/api/inventory.json is missing: run `pnpm academorix api inventory`",
+    );
   const ts = loadTypeScript(repoRoot);
   const reader = createFactsReader(ts);
   const riskPath = join(repoRoot, "packages/academorix/iam/src/permission-risk.ts");

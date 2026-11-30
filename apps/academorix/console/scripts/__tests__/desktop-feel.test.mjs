@@ -9,7 +9,7 @@ import {
   isEditable,
   isPinchZoom,
   mouseHistoryDirection,
-} from "../../src/functions/desktop-feel-model.ts";
+} from "../../src/functions/desktop-feel-model.function.ts";
 
 const el = (tagName, over = {}) => ({ tagName, ...over });
 

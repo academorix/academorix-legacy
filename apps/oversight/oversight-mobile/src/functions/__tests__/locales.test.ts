@@ -7,7 +7,7 @@ import {
   pickText,
   scriptOf,
   startLocale,
-} from "../locales";
+} from "../locales.function";
 
 describe("languages", () => {
   it("lays Arabic out right to left and the others left to right", () => {

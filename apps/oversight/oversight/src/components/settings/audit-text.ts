@@ -2,8 +2,8 @@ import type { TextRef } from "@academorix/oversight-api";
 import { useCallback } from "react";
 
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
-import { useTextRef } from "@/functions/text-ref";
+import { useNames } from "@/functions/names.function";
+import { useTextRef } from "@/functions/text-ref.function";
 
 import { useRoleName } from "./parts";
 

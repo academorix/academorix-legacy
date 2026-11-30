@@ -1,6 +1,6 @@
 import { preload } from "react-dom";
 
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 
 import barlow400 from "@fontsource/barlow/files/barlow-latin-400-normal.woff2";
 import barlow500 from "@fontsource/barlow/files/barlow-latin-500-normal.woff2";

@@ -8,7 +8,7 @@ import { CantStartSheet } from "@/components/presence/cant-start-sheet";
 import { PlaceLine } from "@/components/presence/place-line";
 import { useStartWithStamp, useThisDevice } from "@/components/presence/use-presence";
 import { Notice } from "@/components/notice/notice";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   useOutbox,
@@ -16,14 +16,14 @@ import {
   useVisitWrites,
 } from "@/components/inspector-outbox/inspector-outbox";
 import { notify } from "@/components/notify/notify";
-import { readPlaceOnce, type PlaceReading } from "@/functions/device-place";
+import { readPlaceOnce, type PlaceReading } from "@/functions/device-place.function";
 import {
   localPlaceCheck,
   lockOf,
   placeStatusOf,
   startActionOf,
   type StartAction,
-} from "@/functions/presence";
+} from "@/functions/presence.function";
 import { useWriteFail } from "@/components/settings/write-fail";
 
 /*

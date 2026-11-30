@@ -10,7 +10,7 @@ import { Block, SettingsPage } from "@/components/settings/parts";
 import { StaleNotice } from "@/components/settings/stale-notice";
 import { SwitchRow } from "@/components/settings/switch-row";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 import {
@@ -23,8 +23,8 @@ import {
   wholeNumber,
   type RuleNumber,
   type RulesDraft,
-} from "@/functions/visit-rules";
-import { knownFields } from "@/functions/write-failure";
+} from "@/functions/visit-rules.function";
+import { knownFields } from "@/functions/write-failure.function";
 
 /*
  * Settings, Visits: the authority's rules for visits (`getVisitRules`, `saveVisitRules`). The presence lock first:

@@ -32,8 +32,8 @@ import {
   type DurationName,
   type EaseName,
 } from "../kit/motion-kit";
-import type { Locale } from "@/src/functions/i18n/locale";
-import type { MotionCatalogueCopy } from "@/src/constants/marketing/content/motion-catalogue";
+import type { Locale } from "@/src/functions/i18n/locale.function";
+import type { MotionCatalogueCopy } from "@/src/constants/marketing/content/motion-catalogue.constant";
 
 /* The token tables' rows: code names and values (not words), from the JS mirror of the one source. */
 const DURATION_ROWS = (Object.keys(DURATION) as DurationName[]).map((d) => ({

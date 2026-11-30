@@ -8,7 +8,7 @@ import { cn } from "@heroui/styles";
 import Link from "@/src/components/land/kit/page-link";
 import type { ReactNode } from "react";
 
-import { localePath, type Locale } from "@/src/functions/i18n/locale";
+import { localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import {
   libraryPath,
   type ChangelogEntryDoc,
@@ -17,7 +17,7 @@ import {
   type SiteSettingsDoc,
   type TemplateDoc,
 } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { Art, Cover, FitShot, Picture } from "./cover";
 import { coverOf, kindOf, pagesLabel, taskCount } from "./data";

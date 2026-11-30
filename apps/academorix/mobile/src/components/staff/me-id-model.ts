@@ -13,7 +13,7 @@
  */
 import type { AvatarRole } from "@academorix/domain";
 
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 /** Where the ID stands: working, paused by the academy, or ended. */
 export type StaffIdStatus = "active" | "suspended" | "ended";

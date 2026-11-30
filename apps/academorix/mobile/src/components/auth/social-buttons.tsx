@@ -12,7 +12,7 @@ import {
   googleAvailable,
   googleIdToken,
   type SocialToken,
-} from "@/src/functions/social-sign-in";
+} from "@/src/functions/social-sign-in.function";
 
 /*
  * "Continue with Apple" / "Continue with Google", per each provider's brand rules: Apple's own

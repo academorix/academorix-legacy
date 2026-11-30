@@ -9,14 +9,14 @@ import type {
   SiteText,
 } from "@academorix/domain";
 
-import { siteDate, zonedWallParts } from "../../../functions/intl.ts";
-import { LOCALES, LOCALE_PREFIX, commaOf, viewOf } from "../../../functions/locales.ts";
+import { siteDate, zonedWallParts } from "../../../functions/intl.function.ts";
+import { LOCALES, LOCALE_PREFIX, commaOf, viewOf } from "../../../functions/locales.function.ts";
 
 /*
  * What the booking and registration hand-off pages show (`/trial`, `/register`; canvas
  * SiteTrialBook step 1, SiteRegister), worked out from the published public document and the
  * public live data. Pure, with type-only imports, so scripts/__tests__/site-booking.test.mjs loads this file
- * directly; the visited-language text function is passed in (`Tx`, src/functions/v2-view.ts `tx`).
+ * directly; the visited-language text function is passed in (`Tx`, src/functions/v2-view.function.ts `tx`).
  *
  * There is no public trial-request or enquiry endpoint yet (plan Stage 4 `POST /sites/forms`), so
  * these pages never collect a detail: they show the academy's chosen dates or groups, let the
@@ -300,7 +300,7 @@ export function timeRange(
   endsAt: string | undefined,
   locale: SiteLocale,
 ): string {
-  // The site's clock (CLOCK and clockSpan in src/functions/v2-view.ts; this file is loaded by the tests on
+  // The site's clock (CLOCK and clockSpan in src/functions/v2-view.function.ts; this file is loaded by the tests on
   // its own, so it carries its own copy): 24-hour, two-digit hours, Western digits, in words.
   const f = {
     format: (d: Date) =>

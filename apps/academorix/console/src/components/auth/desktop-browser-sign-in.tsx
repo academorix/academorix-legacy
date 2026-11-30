@@ -11,8 +11,8 @@ import {
   useConsoleSession,
   type SignInResult,
 } from "@/components/console-session/console-session";
-import { signInWithSystemBrowser } from "@/functions/desktop-auth";
-import { useDesktopT, type DesktopKey } from "@/functions/desktop-i18n";
+import { signInWithSystemBrowser } from "@/functions/desktop-auth.function";
+import { useDesktopT, type DesktopKey } from "@/functions/desktop-i18n.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

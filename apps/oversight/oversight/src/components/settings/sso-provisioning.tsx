@@ -16,8 +16,8 @@ import { OneTimeSecretDialog, useOneTimeSecret } from "@/components/settings/one
 import { Block, Field, StateChip } from "@/components/settings/parts";
 import { SwitchRow } from "@/components/settings/switch-row";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { isRunning, skippedTotal } from "@/functions/directory-form";
-import { useFmt } from "@/functions/format";
+import { isRunning, skippedTotal } from "@/functions/directory-form.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 

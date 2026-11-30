@@ -48,7 +48,10 @@ test("a backdrop-filter in a stylesheet, a string or an inline style fails", () 
     ["-webkit-backdrop-filter: blur(20px) saturate(1.2)"],
   );
   assert.deepEqual(
-    found("apps/sites/sites/embed/x.js", `const css = "div{backdrop-filter:blur(3px)}";`),
+    found(
+      "apps/sites/sites/src/assets/embed/x.js",
+      `const css = "div{backdrop-filter:blur(3px)}";`,
+    ),
     ["backdrop-filter:blur(3px)"],
   );
   assert.deepEqual(
@@ -353,11 +356,11 @@ test("in the repo only the academy sites' served sheet is left to its generator"
   const repo = join(here, "..", "..", "..", "..", "..");
   const site = join(repo, "apps/sites/sites/public/v3/site.css");
   assert.equal(await leftToGenerator(site, readFileSync(site, "utf8")), true);
-  const art = join(repo, "apps/oversight/oversight-mobile/src/functions/people-art.ts");
+  const art = join(repo, "apps/oversight/oversight-mobile/src/functions/people-art.function.ts");
   const artText = readFileSync(art, "utf8");
   assert.equal(await leftToGenerator(art, artText), false);
   assert.deepEqual(
-    scan("apps/oversight/oversight-mobile/src/functions/people-art.ts", artText),
+    scan("apps/oversight/oversight-mobile/src/functions/people-art.function.ts", artText),
     [],
   );
 });

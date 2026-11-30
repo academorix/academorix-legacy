@@ -38,7 +38,7 @@ a Shopify shop can paste the site address and publishable key into each block (t
 The build lane runs, on the box:
 
 ```bash
-bash packages/integrations/wordpress/build.sh          # writes packages/integrations/wordpress/dist/academorix-widgets-<version>.zip
+bash packages/integrations/wordpress/scripts/build.sh          # writes packages/integrations/wordpress/dist/academorix-widgets-<version>.zip
 node --test packages/integrations/wordpress/__tests__/     # header, readme.txt and the zip's version agree
 ```
 

@@ -8,10 +8,14 @@ import { Text, View } from "react-native";
 import { Icon } from "@/src/components/ui/icon";
 import { NavRow } from "@/src/components/ui/nav-row";
 import { ProgressRing } from "@/src/components/ui/progress-ring";
-import { CHECKLIST_LABELS, checklistItems, type ChecklistItemId } from "@/src/functions/first-run";
-import { setFirstRunFlag, useFirstRunFlag } from "@/src/functions/first-run-store";
+import {
+  CHECKLIST_LABELS,
+  checklistItems,
+  type ChecklistItemId,
+} from "@/src/functions/first-run.function";
+import { setFirstRunFlag, useFirstRunFlag } from "@/src/functions/first-run-store.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { push } from "@/src/functions/push";
+import { push } from "@/src/functions/push.function";
 import { useSession } from "@/src/components/session/session";
 
 const HREF: Record<ChecklistItemId, Href> = {

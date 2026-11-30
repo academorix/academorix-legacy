@@ -20,8 +20,8 @@ import { CreateApiKeySheet } from "@/components/settings/api-key-sheet";
 import { OneTimeSecretDialog, useOneTimeSecret } from "@/components/settings/one-time-secret";
 import { Ltr, SettingsPage, StateChip, useSettingsStack } from "@/components/settings/parts";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { activeCount, createState, endOf, rowActions } from "@/functions/api-keys";
-import { useFmt } from "@/functions/format";
+import { activeCount, createState, endOf, rowActions } from "@/functions/api-keys.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 

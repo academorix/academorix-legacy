@@ -53,8 +53,8 @@ import {
 import { cn } from "@heroui/styles";
 import type { ComponentType, CSSProperties, SVGProps } from "react";
 
-import type { Locale } from "@/src/functions/i18n/locale";
-import { formatPrice } from "@/src/constants/marketing/prices/money";
+import type { Locale } from "@/src/functions/i18n/locale.function";
+import { formatPrice } from "@/src/constants/marketing/prices/money.constant";
 import type {
   PlatformAmount,
   PlatformCard,

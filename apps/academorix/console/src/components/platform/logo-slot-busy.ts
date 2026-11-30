@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { LogoSlot } from "@/functions/logo-slot";
+import type { LogoSlot } from "@/functions/logo-slot.function";
 
 /**
  * Which of the two logo slots is uploading, for `BrandLogoSlots`: returns the setter each slot's

@@ -12,11 +12,11 @@ import {
   type ScrollViewProps,
 } from "react-native";
 
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useT } from "@/src/components/i18n/i18n";
-import { groupedCellClass } from "@/src/functions/list";
-import { screenSafeEdges } from "@/src/functions/screen-insets";
-import { verticalScrollProps } from "@/src/functions/scroll";
+import { groupedCellClass } from "@/src/functions/list.function";
+import { screenSafeEdges } from "@/src/functions/screen-insets.function";
+import { verticalScrollProps } from "@/src/functions/scroll.function";
 
 import { Empty } from "./empty";
 import { ERROR_COPY, errorKind } from "./error-kind";

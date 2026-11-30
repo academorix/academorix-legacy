@@ -10,7 +10,7 @@ import { pickAppearance } from "@academorix/domain";
 import { readAppearance, type AppearancePreference } from "@academorix/theming";
 import { useEffect, useRef } from "react";
 
-import { academyThemeInput } from "../../functions/academy-theme";
+import { academyThemeInput } from "../../functions/academy-theme.function";
 import { appearanceChangedAt, useTheme } from "../theme/theme";
 
 /*

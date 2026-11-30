@@ -8,10 +8,10 @@ import { test } from "node:test";
 
 import "../../../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
-const { ASSET_LOCALES } = await import("../../src/functions/i18n/locale.ts");
+const { ASSET_LOCALES } = await import("../../src/functions/i18n/locale.function.ts");
 const { FACTS_DRAFT_LOCALES, FACTS_LABELS, FACTS_PATH } =
-  await import("../../src/functions/marketing/facts-labels.ts");
-const { llmsTxt, planLine } = await import("../../src/functions/marketing/llms.ts");
+  await import("../../src/functions/marketing/facts-labels.function.ts");
+const { llmsTxt, planLine } = await import("../../src/functions/marketing/llms.function.ts");
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 
@@ -118,7 +118,7 @@ test("the builder and the labels state no product fact: no digits, prices or rat
       assert.equal(/rating|review|award|#1|best/i.test(text), false, `${locale}.${key}`);
     }
   }
-  const builder = read("../../src/functions/marketing/llms.ts").replace(
+  const builder = read("../../src/functions/marketing/llms.function.ts").replace(
     /\/\*[\s\S]*?\*\/|\/\/.*$/gm,
     "",
   );
@@ -133,12 +133,12 @@ test("labels have the same keys in every locale", () => {
 });
 
 test("facts are read through the content loader only, with nothing about a person", () => {
-  const facts = read("../../src/functions/marketing/facts.ts");
+  const facts = read("../../src/functions/marketing/facts.function.ts");
   assert.match(facts, /from "\.\.\/\.\.\/constants\/marketing\/content"/);
   assert.equal(/content\/(docs|local|ar|ru|library)/.test(facts), false);
   const code = facts.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
   assert.equal(/guardian|child|athleteId|token/i.test(code), false);
-  const route = read("../../app/llms.txt/route.ts");
+  const route = read("../../src/app/llms.txt/route.ts");
   assert.match(route, /getSiteFacts\("en"\)/);
   assert.match(route, /text\/plain; charset=utf-8/);
 });
@@ -156,13 +156,14 @@ test("the facts page is indexable in en, ar, ru; a draft locale is held back", (
   const route = read("../../src/components/land/routes/facts-route.tsx");
   assert.match(route, /draft\s*\?\s*\{ index: false, follow: true \}/);
   assert.match(route, /alternates: !draft/);
-  const sitemap = read("../../app/sitemap.ts");
+  const sitemap = read("../../src/app/sitemap.ts");
   assert.match(sitemap, /LOCALES\.filter\(\(l\) => !FACTS_DRAFT_LOCALES\.includes\(l\)\)/);
 });
 
 /* ------------------------------------------------------------------------ /llms-full.txt (SEO-T13) */
 
-const { llmsFullTxt, pageText } = await import("../../src/functions/marketing/llms-full.ts");
+const { llmsFullTxt, pageText } =
+  await import("../../src/functions/marketing/llms-full.function.ts");
 
 test("pageText reads the words of a page's sections and nothing else", () => {
   const sections = [
@@ -226,7 +227,7 @@ test("/llms-full.txt is /llms.txt then a block per page that has words", () => {
 });
 
 test("the /llms-full.txt route is static, English, and leaves hidden and noindex pages out", () => {
-  const route = read("../../app/llms-full.txt/route.ts");
+  const route = read("../../src/app/llms-full.txt/route.ts");
   assert.match(route, /export const dynamic = "force-static"/);
   assert.match(route, /getSiteFacts\("en"\)/);
   assert.match(route, /!d\.seo\.noIndex && !isHiddenPath\(pathOf\(d\), hidden\)/);

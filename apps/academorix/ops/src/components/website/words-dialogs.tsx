@@ -13,11 +13,11 @@ import { useEffect, useState } from "react";
 
 import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
 import { useI18n } from "@/components/i18n/i18n";
-import { listJoin } from "@/functions/list-join";
-import { dirOfLocale } from "@/functions/words-languages";
-import { moment } from "@/functions/website-dates";
+import { listJoin } from "@/functions/list-join.function";
+import { dirOfLocale } from "@/functions/words-languages.function";
+import { moment } from "@/functions/website-dates.function";
 import { ActionError } from "@/components/ui";
-import { diffWords, type DiffPart, type WordLocale } from "@/functions/words-text";
+import { diffWords, type DiffPart, type WordLocale } from "@/functions/words-text.function";
 import type {
   WordChange,
   WordOverrider,
@@ -27,7 +27,7 @@ import type {
   WordsImportResult,
   WordsReseedPreview,
   WordsVersion,
-} from "@/functions/words-view";
+} from "@/functions/words-view.function";
 
 import { useLanguageName } from "./words-languages";
 

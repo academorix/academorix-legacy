@@ -29,7 +29,7 @@ import { AiMark } from "@/components/ai-mark/ai-mark";
 import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
 import { Picker } from "@/components/picker/picker";
 import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip/tone-chip";
-import { distinctSorted, matchesText } from "@/functions/filter";
+import { distinctSorted, matchesText } from "@/functions/filter.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   ActionError,

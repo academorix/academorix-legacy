@@ -1,4 +1,4 @@
-/* Test fixture for the Worker's Access token check (worker/access-jwt.ts): a throwaway RSA key pair
+/* Test fixture for the Worker's Access token check (src/worker/access-jwt.ts): a throwaway RSA key pair
  * made in the test run (never a real key, nothing committed), its public half served as a team's
  * /cdn-cgi/access/certs, and a signer for Access-shaped tokens. Used by access-jwt.test.mjs and
  * dev-tools-proxy.test.mjs. */

@@ -7,7 +7,7 @@
  */
 import { useEffect, useState, type ComponentType } from "react";
 
-import type { StatesCopy } from "@/src/constants/marketing/content/schema/site";
+import type { StatesCopy } from "@/src/constants/marketing/content/schema/site.constant";
 
 import type { Previewer } from "./preview-banner";
 

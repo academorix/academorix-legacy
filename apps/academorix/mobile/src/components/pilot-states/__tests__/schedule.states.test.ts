@@ -15,7 +15,7 @@ import {
 /** Schedule and event screens (family, athlete, coach): audit flow A. */
 const FILES = [
   "src/components/family/schedule-view.tsx",
-  "app/events/[id].tsx",
+  "src/app/events/[id].event.tsx",
   "src/components/event/event-detail.tsx",
   "src/components/event/session-booking-panel.tsx",
   "src/components/event/coach-panel.tsx",
@@ -23,13 +23,13 @@ const FILES = [
   "src/components/family/rsvp-actions.tsx",
   "src/components/schedule/conflict-banner.tsx",
   "src/components/schedule/month-grid.tsx",
-  "app/coach/(today)/schedule.tsx",
+  "src/app/coach/(today)/schedule.tsx",
 ];
 const LOADS = [
   "src/components/family/schedule-view.tsx",
-  "app/events/[id].tsx",
+  "src/app/events/[id].event.tsx",
   "src/components/event/event-detail.tsx",
-  "app/coach/(today)/schedule.tsx",
+  "src/app/coach/(today)/schedule.tsx",
 ];
 // Writes that are not queued offline: bookings and coach actions. RSVP queues, so it is not listed.
 const NOT_QUEUED_WRITES = [
@@ -46,7 +46,7 @@ describe("schedule: loading and error", () => {
     });
 
   it("the coach week shows the offline banner above cached data", () => {
-    expect(readSource("app/coach/(today)/schedule.tsx")).toMatch(/<OfflineBanner\b/);
+    expect(readSource("src/app/coach/(today)/schedule.tsx")).toMatch(/<OfflineBanner\b/);
   });
 });
 

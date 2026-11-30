@@ -9,7 +9,7 @@ import { ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent } from
 
 import { GlassTag, MediaStage } from "@/src/components/ui/media-stage";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { Programme } from "@/src/functions/programme";
+import type { Programme } from "@/src/functions/programme.function";
 
 import type { ShopPicture } from "./types";
 

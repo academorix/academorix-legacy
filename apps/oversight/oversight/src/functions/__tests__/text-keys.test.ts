@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { OVERSIGHT_TEXT_KEYS } from "../../../../../../packages/oversight/api/src/contracts/text-keys.ts";
-import { APP_LOCALES, catalogueOverEnglish, type AppLocale } from "../locales.ts";
+import { APP_LOCALES, catalogueOverEnglish, type AppLocale } from "../locales.function.ts";
 
 /*
  * The server sends keys, never wording (`OVERSIGHT_TEXT_KEYS`): every key it may send must have a

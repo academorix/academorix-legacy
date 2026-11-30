@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { DEFAULT_IDLE_MINUTES, idleExpired, msUntilExpiry, timerDelay } from "../idle.ts";
+import { DEFAULT_IDLE_MINUTES, idleExpired, msUntilExpiry, timerDelay } from "../idle.function.ts";
 
 const now = Date.parse("2026-11-13T12:00:00Z");
 const min = 60_000;

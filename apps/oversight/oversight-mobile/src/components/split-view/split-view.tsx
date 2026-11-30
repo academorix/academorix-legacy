@@ -8,12 +8,12 @@ import {
   selectedInList,
   widthClassOf,
   type WidthClass,
-} from "@/src/functions/layout";
+} from "@/src/functions/layout.function";
 
 /*
  * Tablet panes (OM-M4): a list and its record side by side from the medium width up; on a phone
  * the list alone, and a row pushes its record as a screen of its own. The width decides, never the
- * device (`src/functions/layout.ts`): an iPad in Slide Over gets the phone layout, a phone in landscape may
+ * device (`src/functions/layout.function.ts`): an iPad in Slide Over gets the phone layout, a phone in landscape may
  * get two panes. The panes sit in a flex row, so in Arabic the list is on the right and the record
  * on its left without a line of code per direction.
  */

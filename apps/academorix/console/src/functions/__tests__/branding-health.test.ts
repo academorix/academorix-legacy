@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { brandingHealth } from "../branding-health";
+import { brandingHealth } from "../branding-health.function";
 
 /* Row 15.52 / spec 057 V.46: the branding health check. */
 

@@ -15,7 +15,7 @@ import {
   withKind,
   INVOLVED_ROLES,
   type IncidentDraft,
-} from "../incident-form.ts";
+} from "../incident-form.function.ts";
 
 // The device's own time: 14:30 on a day of the visit.
 const NOW = new Date(2026, 10, 17, 14, 30, 0, 0);

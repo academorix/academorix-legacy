@@ -1,5 +1,5 @@
 import type { SessionSummary } from "@academorix/identity";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { Button, Spinner } from "heroui-native";
 import { LogOut, Smartphone } from "lucide-react-native";
 import { useState } from "react";
@@ -10,9 +10,9 @@ import { SecurityRow } from "@/src/components/security/security-row";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { identity } from "@/src/functions/identity";
-import { useSessionsChanged } from "@/src/functions/security";
-import { useToast } from "@/src/functions/toast";
+import { identity } from "@/src/functions/identity.function";
+import { useSessionsChanged } from "@/src/functions/security.function";
+import { useToast } from "@/src/functions/toast.function";
 
 import { coarseDeviceName } from "./device-name";
 

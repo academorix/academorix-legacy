@@ -17,35 +17,35 @@ import {
  * (gradings, skills, tests, competition). Display states only: loading, empty, error with a title,
  * offline, 44 pt targets, Arabic RTL, light and dark, member text isolated.
  */
-const COMPOSE = "app/community/compose.tsx";
-const REPORT = "app/community/report.tsx";
-const MODERATION = "app/community/moderation.tsx";
-const BLOCKED = "app/community/blocked.tsx";
-const RULES = "app/community/rules.tsx";
-const SHARE = "app/community/share.tsx";
-const STORY = "app/community/story.tsx";
-const FEED = "app/community/index.tsx";
-const LIVE_LIST = "app/community/live/index.tsx";
-const LIVE_ROOM = "app/community/live/[id].tsx";
-const LIVE_GO = "app/community/live/go.tsx";
-const DRAFTS = "app/stories/drafts.tsx";
+const COMPOSE = "src/app/community/compose.tsx";
+const REPORT = "src/app/community/report.tsx";
+const MODERATION = "src/app/community/moderation.tsx";
+const BLOCKED = "src/app/community/blocked.tsx";
+const RULES = "src/app/community/rules.tsx";
+const SHARE = "src/app/community/share.tsx";
+const STORY = "src/app/community/story.tsx";
+const FEED = "src/app/community/index.tsx";
+const LIVE_LIST = "src/app/community/live/index.tsx";
+const LIVE_ROOM = "src/app/community/live/[id].tsx";
+const LIVE_GO = "src/app/community/live/go.tsx";
+const DRAFTS = "src/app/stories/drafts.tsx";
 const MOD_ACTIONS = "src/components/community/moderation-actions.tsx";
 const AUDIENCE = "src/components/community/audience-picker.tsx";
 const COMMENTS = "src/components/community/comments.tsx";
 const POST_MENU = "src/components/community/post-menu.tsx";
 const POST_CARD = "src/components/community/post-card.tsx";
-const MATCH_MODE = "app/match/[fixtureId]/mode.tsx";
-const MATCH_LIVE = "app/match/[fixtureId]/live.tsx";
-const SUMMARY = "app/match/[fixtureId]/summary.tsx";
-const HIGHLIGHTS = "app/match/[fixtureId]/highlights.tsx";
-const HIGHLIGHTS_QUEUE = "app/match/highlights-queue.tsx";
-const DEV_ATHLETE = "app/development/[athleteId].tsx";
-const GRADINGS = "app/development/gradings/index.tsx";
-const GRADING = "app/development/gradings/[gradingId].tsx";
-const SKILLS = "app/development/skills/index.tsx";
-const TESTS_TEAM = "app/tests/[teamId].tsx";
-const COMPETITION = "app/competition/index.tsx";
-const FIXTURE = "app/competition/[fixtureId].tsx";
+const MATCH_MODE = "src/app/match/[fixtureId]/mode.tsx";
+const MATCH_LIVE = "src/app/match/[fixtureId]/live.tsx";
+const SUMMARY = "src/app/match/[fixtureId]/summary.tsx";
+const HIGHLIGHTS = "src/app/match/[fixtureId]/highlights.tsx";
+const HIGHLIGHTS_QUEUE = "src/app/match/highlights-queue.tsx";
+const DEV_ATHLETE = "src/app/development/[athleteId].tsx";
+const GRADINGS = "src/app/development/gradings/index.tsx";
+const GRADING = "src/app/development/gradings/[gradingId].tsx";
+const SKILLS = "src/app/development/skills/index.tsx";
+const TESTS_TEAM = "src/app/tests/[teamId].tsx";
+const COMPETITION = "src/app/competition/index.tsx";
+const FIXTURE = "src/app/competition/[fixtureId].tsx";
 
 const FILES = [
   COMPOSE,

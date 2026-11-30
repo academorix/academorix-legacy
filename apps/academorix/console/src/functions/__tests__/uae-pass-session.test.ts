@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { takeUaePassLogout } from "../uae-pass-session";
+import { takeUaePassLogout } from "../uae-pass-session.function";
 
 function memory(): Storage {
   const m = new Map<string, string>();

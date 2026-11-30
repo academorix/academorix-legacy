@@ -2,7 +2,7 @@ import type { ReceptionSession } from "@academorix/api";
 
 import { useNow } from "@/src/components/coach/use-now";
 import { HeroPoster } from "@/src/components/ui/hero-poster";
-import { timeRange, weekdayDayMonth } from "@/src/functions/format";
+import { timeRange, weekdayDayMonth } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /**

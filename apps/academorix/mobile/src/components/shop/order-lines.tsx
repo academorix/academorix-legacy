@@ -14,7 +14,7 @@ import { Text, View } from "react-native";
 import { ORDER_KIND_KEY } from "@/src/components/commerce/labels";
 import { KeyValue } from "@/src/components/commerce/rows";
 import { MediaStage } from "@/src/components/ui/media-stage";
-import { shortDate } from "@/src/functions/format";
+import { shortDate } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 import type { ShopPicture } from "./types";

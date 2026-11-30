@@ -19,7 +19,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { COVERAGE, hasCatalogue, loadCatalogue } from "../../functions/catalogues";
+import { COVERAGE, hasCatalogue, loadCatalogue } from "../../functions/catalogues.function";
 import {
   APP_LOCALES,
   ariaTag,
@@ -33,7 +33,7 @@ import {
   QA_LOCALES,
   type AppLocale,
   type PickerLocale,
-} from "../../functions/locales";
+} from "../../functions/locales.function";
 
 /*
  * Oversight i18n: the product's own module catalogue (`oversight.*`) from the shared catalogue
@@ -50,7 +50,7 @@ import {
  */
 
 export type AppKey = keyof typeof en;
-export type { AppLocale, PickerLocale } from "../../functions/locales";
+export type { AppLocale, PickerLocale } from "../../functions/locales.function";
 
 const LOCALE_KEY = "academorix.oversight.locale";
 

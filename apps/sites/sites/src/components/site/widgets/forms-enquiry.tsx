@@ -1,5 +1,5 @@
-import { isolateLatin } from "@/src/functions/locales";
-import { localizeHref } from "@/src/functions/site-url";
+import { isolateLatin } from "@/src/functions/locales.function";
+import { localizeHref } from "@/src/functions/site-url.function";
 
 import { formsConfig, handleOf, viewForm } from "../booking-forms/api";
 import { CodeForm } from "../booking-forms/code-form";

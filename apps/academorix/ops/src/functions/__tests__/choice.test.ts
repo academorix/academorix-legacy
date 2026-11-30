@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { nextChoices } from "../choice.ts";
+import { nextChoices } from "../choice.function.ts";
 
 const options = [{ id: "a" }, { id: "b" }, { id: "c" }];
 

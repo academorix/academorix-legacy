@@ -9,7 +9,7 @@ import {
   markHandoverSeen,
   resetHandoverMemory,
   shouldPlayHandover,
-} from "../../src/functions/logo-handover.ts";
+} from "../../src/functions/logo-handover.function.ts";
 
 const fake = () => {
   const map = new Map();

@@ -8,9 +8,9 @@ import { Pill } from "@/src/components/ui/pill";
 import { PressableScale } from "@/src/components/ui/press";
 import { Face } from "@/src/components/ui/staff-avatar";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { programmeOf } from "@/src/functions/programme";
+import { programmeOf } from "@/src/functions/programme.function";
 
 import { afterTilePress, afterToggle, isHere } from "./register-status";
 

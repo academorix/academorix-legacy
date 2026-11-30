@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { reconcile } from "../preferences-reconcile";
+import { reconcile } from "../preferences-reconcile.function";
 
 describe("reconcile (S.46, S.47)", () => {
   it("first look: a server value wins on a new device", () => {

@@ -4,7 +4,7 @@ import { ListGroup } from "heroui-native";
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 
 /*
  * Privacy and data → "Email me a copy of my data" (spec 057 V.30). The server builds the file

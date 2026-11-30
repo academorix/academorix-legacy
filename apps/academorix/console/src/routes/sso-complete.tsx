@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { useI18n } from "@/components/i18n/i18n";
-import { identity } from "@/functions/identity";
+import { identity } from "@/functions/identity.function";
 import {
   afterSsoTarget,
   decodeSsoNote,
@@ -14,8 +14,8 @@ import {
   type SsoAnswer,
   type SsoFailure,
   type SsoNote,
-} from "@/functions/sign-in-realm";
-import { CONSOLE_APEX } from "@/functions/workspace-host";
+} from "@/functions/sign-in-realm.function";
+import { CONSOLE_APEX } from "@/functions/workspace-host.function";
 
 /*
  * `/sso/complete` on the sign-in host: where a realm's identity provider sends the browser back

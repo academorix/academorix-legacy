@@ -52,10 +52,10 @@ import { DeskBranchSelect, DeskIdleNotice } from "./desk-settings";
 import { ArrivalPill, timeOf, useBoardAccess, useDeskCan } from "./kit";
 import { TillPanel } from "./till-panel";
 import { useConsoleSession } from "@/components/console-session/console-session";
-import { useDeskIdleSignOut } from "@/functions/desk-idle";
-import { isDesktop, openKiosk, openScheduleWindow } from "@/functions/desktop";
+import { useDeskIdleSignOut } from "@/functions/desk-idle.function";
+import { isDesktop, openKiosk, openScheduleWindow } from "@/functions/desktop.function";
 import { useT } from "@/components/i18n/i18n";
-import { stationOwner } from "@/functions/kiosk-lock";
+import { stationOwner } from "@/functions/kiosk-lock.function";
 import { PickupSheet, type PickupTarget } from "./pickup-sheet";
 
 /*

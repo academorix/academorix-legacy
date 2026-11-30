@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { operatorInviteInput, operatorInviteProblems } from "../operator-invite.ts";
+import { operatorInviteInput, operatorInviteProblems } from "../operator-invite.function.ts";
 
 const ok = {
   email: " Nadia@Figentra.com ",

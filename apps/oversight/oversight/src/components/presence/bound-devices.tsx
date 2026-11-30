@@ -30,8 +30,8 @@ import {
   ownDevices,
   REBIND_REASONS,
   rebindsToDecide,
-} from "@/functions/bound-devices";
-import { useFmt } from "@/functions/format";
+} from "@/functions/bound-devices.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 

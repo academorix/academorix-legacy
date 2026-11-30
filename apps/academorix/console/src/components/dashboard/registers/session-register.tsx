@@ -27,7 +27,7 @@ import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { useSingleKeyShortcuts } from "@/components/platform/preferences";
 import { ActivityPanel } from "@/components/platform/records/activity-panel";
-import { useHolds } from "@/functions/access";
+import { useHolds } from "@/functions/access.function";
 import { useT } from "@/components/i18n/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";

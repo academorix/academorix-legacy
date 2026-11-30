@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { uploadSourceFromUri } from "../upload-source";
+import { uploadSourceFromUri } from "../upload-source.function";
 
 const reader = (type: string) => async () => ({
   blob: async () => new Blob([new Uint8Array([1, 2, 3])], { type }),

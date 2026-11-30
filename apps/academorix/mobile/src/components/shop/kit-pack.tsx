@@ -1,6 +1,6 @@
 /*
  * KitPackCard (C-shop, MobileFamilyShop frame 4): a kit pack is the set of kit items a team asks
- * for, sold together, as opposed to a session pack (credits for sessions, `app/packs.tsx`). The
+ * for, sold together, as opposed to a session pack (credits for sessions, `src/app/packs.tsx`). The
  * card belongs to a team, so it takes the programme stripe: the pack's name, how many items and
  * the price on the first line, then every item as a small picture on a stage with its name and the
  * size the pack gives, then one action. With several packs on a screen only one Add is the
@@ -16,10 +16,10 @@ import { Pill } from "@/src/components/ui/pill";
 import { heroPressAnimation } from "@/src/components/ui/press";
 import { StripeRow } from "@/src/components/ui/stripe-row";
 import { DisplayNum } from "@/src/components/ui/typography";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useReducedMotion } from "@/src/components/motion/motion";
-import { usePriceText } from "@/src/functions/price";
+import { usePriceText } from "@/src/functions/price.function";
 
 import type { KitPackView } from "./types";
 

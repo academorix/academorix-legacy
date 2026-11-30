@@ -16,7 +16,7 @@
  * When they come back, an English board copy re-grabbed with `land-shot.mjs grab --box` replaces an
  * entry here (the key stays the same).
  */
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 import type { ProductShot } from "@/src/constants/marketing/content";
 import type { LiveShotData } from "@/src/constants/marketing/live-shots";
 
@@ -71,11 +71,14 @@ function inEnglish(shot: LiveShotData, edit?: (html: string) => string): LiveSho
 }
 
 const generated = {
-  domain: () => import("@/src/constants/marketing/live-shots/generated/tours-grow/websites-domain"),
-  caseSite: () => import("@/src/constants/marketing/live-shots/generated/tours-grow/websites-case"),
-  hero: () => import("@/src/constants/marketing/live-shots/generated/tours-grow/websites-hero"),
+  domain: () =>
+    import("@/src/constants/marketing/live-shots/generated/tours-grow/websites-domain.constant"),
+  caseSite: () =>
+    import("@/src/constants/marketing/live-shots/generated/tours-grow/websites-case.constant"),
+  hero: () =>
+    import("@/src/constants/marketing/live-shots/generated/tours-grow/websites-hero.constant"),
   heroPhone: () =>
-    import("@/src/constants/marketing/live-shots/generated/tours-grow/websites-hero-phone"),
+    import("@/src/constants/marketing/live-shots/generated/tours-grow/websites-hero-phone.constant"),
 };
 
 /** Screens made from a capture, by "<area>/<name>" (looked up after the generated ones). */

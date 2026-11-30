@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CodeField } from "@/components/code-field/code-field";
 import { FactorTile } from "@/components/factor-tile/factor-tile";
 import { useT } from "@/components/i18n/i18n";
-import { cleanCode } from "@/functions/sign-in";
+import { cleanCode } from "@/functions/sign-in.function";
 
 /*
  * "Confirm it's you": the account already has a passkey and / or an authenticator app, so the

@@ -4,7 +4,7 @@
  * point used to be pinned by a mount effect that read the media query and set state (oxlint
  * react/set-state-in-effect); the hook now does it while rendering once the page is on the client
  * (`useMounted`: false on the server and while hydrating, so the markup matches). The old effect is
- * copied here word for word; both run on scripts/functions/hook-harness.mjs through the same sequences of
+ * copied here word for word; both run on scripts/functions/hook-harness.function.mjs through the same sequences of
  * media answers, presses, closes and changes of the stored point, and the pinned point after each
  * step is compared, together with the first render (what the server markup would show). The hook
  * text is cut out of its file; `useMounted` is a stand-in that is false for the first render and
@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { loadFunction, mount, react } from "../functions/hook-harness.mjs";
+import { loadFunction, mount, react } from "../functions/hook-harness.function.mjs";
 
 const useMounted = () => {
   const [m, set] = react.useState(false);

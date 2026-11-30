@@ -27,9 +27,9 @@ import {
   scopesFor,
   stateCount,
   stateTabsFor,
-} from "@/functions/approvals";
-import { useRouteSheet } from "@/functions/drawer";
-import { useFmt } from "@/functions/format";
+} from "@/functions/approvals.function";
+import { useRouteSheet } from "@/functions/drawer.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

@@ -37,8 +37,8 @@ import {
 import { cn } from "@heroui/styles";
 import { useRef, useState, type FormEvent } from "react";
 
-import { localizeFieldErrors } from "@/src/functions/forms/submit";
-import { fill, fillNodes } from "@/src/constants/marketing/copy";
+import { localizeFieldErrors } from "@/src/functions/forms/submit.function";
+import { fill, fillNodes } from "@/src/constants/marketing/copy.constant";
 import type {
   FormServerCopy,
   FormsCopy,

@@ -1,6 +1,6 @@
 import type { AssistantBlock, AssistantBlockItem } from "@academorix/api";
 
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 /*
  * The answer blocks' pure rules for the mobile sheet (blocks-model.test.ts): where a block's

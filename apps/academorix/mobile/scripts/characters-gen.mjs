@@ -2,7 +2,7 @@
 /**
  * The native table of the ready-made athlete characters (AC-2, ACA-1180 / ACA-1302).
  *
- *   node scripts/characters-gen.mjs           write src/functions/character-asset-table.ts
+ *   node scripts/characters-gen.mjs           write src/functions/character-asset-table.function.ts
  *   node scripts/characters-gen.mjs --check   exit 1 when it is stale (lint)
  *
  * Metro bundles a picture only through a literal `require()`, so the app keeps one generated table
@@ -30,7 +30,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const app = join(here, "..");
 const brand = join(app, "../../packages/academorix/brand");
 const pack = join(brand, CHARACTER_ASSET_DIR);
-const target = join(app, "src", "functions", "character-asset-table.ts");
+const target = join(app, "src", "functions", "character-asset-table.function.ts");
 const check = process.argv.includes("--check");
 
 const present = characterFiles().filter((file) => existsSync(join(pack, file)));

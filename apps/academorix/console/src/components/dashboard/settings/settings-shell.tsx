@@ -15,9 +15,9 @@ import {
   toggleOpen,
 } from "@/components/platform/shell/rail/rail-open-model";
 import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
-import { useCanOpen } from "@/functions/access";
-import { moduleOn } from "@/functions/config";
-import { useLiveModulesVersion } from "@/functions/remote-config";
+import { useCanOpen } from "@/functions/access.function";
+import { moduleOn } from "@/functions/config.function";
+import { useLiveModulesVersion } from "@/functions/remote-config.function";
 import { useI18n, useLabel, useT } from "@/components/i18n/i18n";
 
 import { useMediaQuery } from "../crud";

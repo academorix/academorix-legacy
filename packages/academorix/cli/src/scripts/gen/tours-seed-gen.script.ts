@@ -21,9 +21,9 @@ import {
   type TourWords,
 } from "../../../../domain/src/walkthroughs";
 import { ILLUSTRATION_NAMES } from "../../../../brand/illustrations";
-import { CONSOLE_STORY_DEFS } from "../../../../../../apps/academorix/console/src/walkthroughs/story-defs";
-import { MOBILE_STORIES } from "../../../../../../apps/academorix/mobile/walkthroughs/stories";
-import { illustrationFor } from "../../../../../../apps/academorix/mobile/walkthroughs/story-art";
+import { CONSOLE_STORY_DEFS } from "../../../../../../apps/academorix/console/src/components/walkthroughs/story-defs";
+import { MOBILE_STORIES } from "../../../../../../apps/academorix/mobile/src/components/walkthroughs/stories";
+import { illustrationFor } from "../../../../../../apps/academorix/mobile/src/components/walkthroughs/story-art";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../..");

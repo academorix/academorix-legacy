@@ -6,9 +6,9 @@ import {
 } from "@academorix/domain";
 import type { CSSProperties } from "react";
 
-import { v3Colors } from "@/src/functions/color";
-import { fill, LANGUAGE_NAMES, plural } from "@/src/functions/words";
-import { httpsUrl, localizeHref, safeColor } from "@/src/functions/site-url";
+import { v3Colors } from "@/src/functions/color.function";
+import { fill, LANGUAGE_NAMES, plural } from "@/src/functions/words.function";
+import { httpsUrl, localizeHref, safeColor } from "@/src/functions/site-url.function";
 
 import type { SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";
@@ -16,7 +16,7 @@ import { SkipLink } from "../frame";
 import { SiteNavLink, sportName } from "../kit";
 import { SportTag } from "../live/sport";
 import { Crest } from "../media";
-import { siteList } from "@/src/functions/intl";
+import { siteList } from "@/src/functions/intl.function";
 
 /*
  * The organisation hub page (canvas SiteOrgHub): the organisation's name in the header with the

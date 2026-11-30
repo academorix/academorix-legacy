@@ -1,6 +1,6 @@
 /**
  * The assembler of the on-demand languages' dictionaries (`land-i18n-assemble.mjs`) and the
- * loader that reads them (`src/constants/marketing/content/dictionaries.ts`): skip rules, shape of the
+ * loader that reads them (`src/constants/marketing/content/dictionaries.constant.ts`): skip rules, shape of the
  * asset, and a missing or broken file meaning English (never an error).
  * Run: `pnpm --filter @academorix/landing test`.
  */
@@ -15,9 +15,9 @@ import "../../../../../packages/academorix/cli/src/scripts/structure/ts-resolve.
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const { LANGS, assemble, skipReason } = await import("../land-i18n-assemble.mjs");
 const { loadDictionary, resetDictionaries, toDictionary } =
-  await import("../../src/constants/marketing/content/dictionaries.ts");
-const { translate } = await import("../../src/constants/marketing/content/translate.ts");
-const { ASSET_LOCALES } = await import("../../src/functions/i18n/locale.ts");
+  await import("../../src/constants/marketing/content/dictionaries.constant.ts");
+const { translate } = await import("../../src/constants/marketing/content/translate.constant.ts");
+const { ASSET_LOCALES } = await import("../../src/functions/i18n/locale.function.ts");
 
 test("a translation is kept only when placeholders, tags, links and numbers survive", () => {
   assert.equal(skipReason("Save {amount} a month", "Spare {amount} im Monat"), null);

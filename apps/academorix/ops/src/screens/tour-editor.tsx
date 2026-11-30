@@ -39,7 +39,7 @@ import {
   toTour,
   tourTitle,
   type TourLocale,
-} from "@/functions/tours";
+} from "@/functions/tours.function";
 import {
   Choice,
   Empty,

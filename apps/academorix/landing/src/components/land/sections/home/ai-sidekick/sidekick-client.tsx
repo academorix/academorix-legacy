@@ -41,7 +41,7 @@ import {
 import { AiMark } from "@/src/components/land/brand/ai-mark";
 import { useDemoInView, useTabHidden } from "@/src/components/land/kit/in-view";
 import { TabProgress } from "@/src/components/land/util/tab-progress";
-import type { AiSidekickShellCopy } from "@/src/constants/marketing/content/ai-sidekick-shell";
+import type { AiSidekickShellCopy } from "@/src/constants/marketing/content/ai-sidekick-shell.constant";
 
 import { CoachDemo } from "./demo-coach";
 import { FamilyDemo } from "./demo-family";

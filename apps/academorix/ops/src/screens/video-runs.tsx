@@ -13,9 +13,9 @@ import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { KPI } from "@heroui-pro/react/kpi";
 import { useState } from "react";
 
-import { matchesAcademy } from "@/functions/filter";
+import { matchesAcademy } from "@/functions/filter.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { videoRunsCsv } from "@/functions/video-runs-csv";
+import { videoRunsCsv } from "@/functions/video-runs-csv.function";
 import {
   Choice,
   Empty,

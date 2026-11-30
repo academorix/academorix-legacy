@@ -43,10 +43,10 @@ import { Notice } from "@/components/notice/notice";
 import { Picker } from "@/components/picker/picker";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { ActionLink } from "@/components/pressable/pressable";
-import { useRouteSheet } from "@/functions/drawer";
-import { useFmt } from "@/functions/format";
+import { useRouteSheet } from "@/functions/drawer.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 import { notify } from "@/components/notify/notify";
 
 /*

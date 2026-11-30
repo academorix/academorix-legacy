@@ -10,8 +10,8 @@ import { createI18nHooks, I18nOverrides, I18nProvider } from "@academorix/i18n/r
 import { useScopeLevels } from "@academorix/tenancy";
 import { BootSplash } from "@/components/boot-splash/boot-splash";
 import { setFormatLocale } from "@/components/dashboard/datetime";
-import { BOOT_ACADEMY } from "@/boot/boot-academy";
-import { fromUserEntries, toWrites } from "@/functions/locale-sync-model";
+import { BOOT_ACADEMY } from "@/functions/boot/boot-academy.function";
+import { fromUserEntries, toWrites } from "@/functions/locale-sync-model.function";
 import {
   createContext,
   useCallback,

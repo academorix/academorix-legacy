@@ -12,7 +12,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { CodeField, type CodeState } from "@/components/code-field/code-field";
 import { Notice } from "@/components/notice/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
-import { authRefusalOf, stepUpWhyOf, type StepUpWhy } from "@/functions/auth-errors";
+import { authRefusalOf, stepUpWhyOf, type StepUpWhy } from "@/functions/auth-errors.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 

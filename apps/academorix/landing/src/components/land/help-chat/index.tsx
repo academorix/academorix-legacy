@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 
-import { isTokenPage } from "@/src/functions/recognition/token-pages";
+import { isTokenPage } from "@/src/functions/recognition/token-pages.function";
 
 import { AiMark } from "../brand/ai-mark";
 import { useSiteCopy } from "../util/site-copy";

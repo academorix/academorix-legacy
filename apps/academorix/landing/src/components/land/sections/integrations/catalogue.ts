@@ -19,7 +19,7 @@
  * the page documents (`docs/land/integrations.ts`). Plain data with no app imports, so the
  * documents and the routes can both read it.
  */
-import type { AddOnId } from "../../../../functions/marketing/plan-facts";
+import type { AddOnId } from "../../../../functions/marketing/plan-facts.function";
 import { INTEGRATIONS, type IntegrationId } from "@academorix/domain";
 
 import { PROVIDER_MARKS, type ProviderMark } from "./marks";

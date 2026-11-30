@@ -1,7 +1,7 @@
-import { siteMoney } from "@/src/functions/intl";
-import { isolate } from "@/src/functions/locales";
-import { fill, type FormsStrings } from "@/src/functions/words";
-import { localizeHref } from "@/src/functions/site-url";
+import { siteMoney } from "@/src/functions/intl.function";
+import { isolate } from "@/src/functions/locales.function";
+import { fill, type FormsStrings } from "@/src/functions/words.function";
+import { localizeHref } from "@/src/functions/site-url.function";
 
 import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";

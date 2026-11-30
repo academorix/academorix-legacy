@@ -2,10 +2,10 @@ import type { PublicSiteDocument, SiteLocale } from "@academorix/domain";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { getLiveData } from "@/src/functions/live";
+import { getLiveData } from "@/src/functions/live.function";
 
 import type { SiteQuery } from "../ctx";
-import type { PublicSite } from "@/src/functions/site";
+import type { PublicSite } from "@/src/functions/site.function";
 
 import { appPage } from "./app";
 import { branchPage } from "./branch";

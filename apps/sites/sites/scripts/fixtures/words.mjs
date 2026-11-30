@@ -8,8 +8,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { LOCALES } from "../../src/functions/locales.ts";
-import { wordsFor } from "../../src/functions/words.ts";
+import { LOCALES } from "../../src/functions/locales.function.ts";
+import { wordsFor } from "../../src/functions/words.function.ts";
 
 const SEED = join(
   dirname(fileURLToPath(import.meta.url)),

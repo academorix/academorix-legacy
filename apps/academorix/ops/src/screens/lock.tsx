@@ -8,7 +8,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 
 import { CodeField } from "@/components/code-field/code-field";
-import { sessionLock } from "@/functions/backend";
+import { sessionLock } from "@/functions/backend.function";
 import { useT } from "@/components/i18n/i18n";
 
 /*

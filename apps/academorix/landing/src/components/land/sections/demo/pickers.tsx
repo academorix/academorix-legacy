@@ -33,8 +33,8 @@ import {
 import { useMemo, useState, type ReactNode } from "react";
 
 import type { LabeledOption } from "@/src/constants/marketing/content";
-import type { DemoPickerCopy } from "@/src/constants/marketing/content/schema/land/demo";
-import { fill } from "@/src/constants/marketing/copy";
+import type { DemoPickerCopy } from "@/src/constants/marketing/content/schema/land/demo.constant";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { matches } from "./picker-match";
 

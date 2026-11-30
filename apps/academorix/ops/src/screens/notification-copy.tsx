@@ -31,7 +31,7 @@ import {
   type CopyLocale,
   type CopyTemplate,
   type DraftProblem,
-} from "@/constants/notification-copy";
+} from "@/constants/notification-copy.constant";
 import {
   Choice,
   Empty,

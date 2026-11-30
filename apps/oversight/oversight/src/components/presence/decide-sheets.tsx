@@ -13,11 +13,11 @@ import { Notice } from "@/components/notice/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { useDistanceWords } from "@/components/presence/place-line";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { REASON_MAX, REASON_MIN, reasonProblemOf } from "@/functions/presence";
-import { decideWayOf, measureStage, reasonRequired } from "@/functions/visit-exceptions";
+import { REASON_MAX, REASON_MIN, reasonProblemOf } from "@/functions/presence.function";
+import { decideWayOf, measureStage, reasonRequired } from "@/functions/visit-exceptions.function";
 
 /*
  * Deciding an exception (spec 12.3), one sheet for the nine kinds. Which call decides it depends on the kind and is the

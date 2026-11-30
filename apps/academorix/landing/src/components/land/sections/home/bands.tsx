@@ -19,7 +19,7 @@ import type {
   SafetyHighlightSection,
   TrustLogosSection,
 } from "@/src/constants/marketing/content";
-import { sanityLoader, urlFor } from "@/src/functions/sanity/image";
+import { sanityLoader, urlFor } from "@/src/functions/sanity/image.function";
 
 import { AiMark } from "../../brand/ai-mark";
 import { Icon } from "../../brand/icon";

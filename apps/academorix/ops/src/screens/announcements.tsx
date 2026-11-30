@@ -6,9 +6,9 @@ import { useState } from "react";
 import { OpsDialogFrame } from "@/components/ops-dialog/ops-dialog";
 import { Picker } from "@/components/picker/picker";
 import { useI18n } from "@/components/i18n/i18n";
-import { publishNeedsConfirm, somethingShowing } from "@/functions/platform";
+import { publishNeedsConfirm, somethingShowing } from "@/functions/platform.function";
 import { useReasonRule } from "@/components/reason-rule/reason-rule";
-import { reasonOkFor } from "@/functions/reason-rule";
+import { reasonOkFor } from "@/functions/reason-rule.function";
 import { ActionError, LoadError, Loading, PageHeader, Section } from "@/components/ui";
 
 /** An ISO time → the `datetime-local` input's value in this browser's zone. */

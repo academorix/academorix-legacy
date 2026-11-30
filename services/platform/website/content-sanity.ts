@@ -12,7 +12,7 @@ import { ContentUnavailable, type ContentMutation, type ContentStore } from "./c
 
 /*
  * The content engine over Sanity's HTTP API. Not secret: the project id and dataset (also in
- * `apps/academorix/landing/src/functions/sanity/env.ts` and `apps/academorix/cms/src/constants/env.ts`: keep the three in step). The API token is the
+ * `apps/academorix/landing/src/functions/sanity/env.function.ts` and `apps/academorix/cms/src/constants/env.constant.ts`: keep the three in step). The API token is the
  * Encore secret `SanityOpsToken` — an Editor-role token, created by the OWNER in sanity.io/manage and set
  * as a deployment secret; no value is ever written here. Read only through `readAppSecret`.
  *

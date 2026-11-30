@@ -9,7 +9,7 @@ import {
   normaliseCode,
   waveDelay,
   type CodeStatus,
-} from "@/functions/code-field";
+} from "@/functions/code-field.function";
 import { useT } from "@/components/i18n/i18n";
 
 /*

@@ -6,13 +6,13 @@ import {
   type SiteLocale,
 } from "@academorix/domain";
 
-import { fill, type FormsStrings } from "@/src/functions/words";
-import { tx, CLOCK } from "@/src/functions/v2-view";
+import { fill, type FormsStrings } from "@/src/functions/words.function";
+import { tx, CLOCK } from "@/src/functions/v2-view.function";
 
 import { comma, longDate, shortDay, timeRange, trialPicks, type TrialPick } from "../booking/model";
 import { AGE_BANDS, inBand } from "../live/model";
 import { isKnownSport } from "../live/sport";
-import { siteDate } from "@/src/functions/intl";
+import { siteDate } from "@/src/functions/intl.function";
 
 /*
  * The pure model of the website's trial booking (canvas SiteTrialBook): which sports, ages and

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isMatchDay } from "../match-day";
+import { isMatchDay } from "../match-day.function";
 
 const at = (h: number, m = 0) => new Date(2026, 9, 24, h, m).toISOString();
 const now = new Date(2026, 9, 24, 9, 0);

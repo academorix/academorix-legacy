@@ -23,7 +23,7 @@ import {
 import { cn } from "@heroui/styles";
 import type { CSSProperties, ReactNode } from "react";
 
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 import type { StudioBlock, StudioChip, StudioLayerWords } from "@/src/constants/marketing/content";
 
 import { AiMark } from "../../brand/ai-mark";

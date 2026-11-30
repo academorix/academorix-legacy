@@ -24,11 +24,13 @@ describe("checkFamiliesSdks", () => {
   it("rejects a dropped option and a missing file", () => {
     const sources = {
       ...goodSources,
-      "src/functions/error-reporting.ts": "sendDefaultPii: true",
+      "src/functions/error-reporting.function.ts": "sendDefaultPii: true",
       "src/components/analytics/analytics.tsx": undefined,
     };
     const errors = checkFamiliesSdks({ deps: [], sources });
-    expect(errors).toContain("src/functions/error-reporting.ts must keep `sendDefaultPii: false`");
+    expect(errors).toContain(
+      "src/functions/error-reporting.function.ts must keep `sendDefaultPii: false`",
+    );
     expect(errors).toContain("src/components/analytics/analytics.tsx not found");
   });
 });

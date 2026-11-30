@@ -23,7 +23,7 @@ import { useParams } from "react-router";
 import { OpsDialogFrame, OpsReasonField } from "@/components/ops-dialog/ops-dialog";
 import { useReasonRule } from "@/components/reason-rule/reason-rule";
 import { ToneChip, type ChipTone } from "@/components/tone-chip/tone-chip";
-import { canDo } from "@/functions/capabilities";
+import { canDo } from "@/functions/capabilities.function";
 import {
   cancelBlock,
   canStartErasure,
@@ -35,8 +35,8 @@ import {
   exitDeadline,
   nameMatches,
   type ErasureStage,
-} from "@/functions/erasure";
-import { reasonOk as reasonValid } from "@/functions/go-live";
+} from "@/functions/erasure.function";
+import { reasonOk as reasonValid } from "@/functions/go-live.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   ActionError,

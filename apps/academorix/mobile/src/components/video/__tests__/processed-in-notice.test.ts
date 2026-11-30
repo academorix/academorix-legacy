@@ -20,35 +20,35 @@ const notice = read("../processed-in-notice.tsx");
 const SURFACES: readonly (readonly [string, RegExp])[] = [
   // Coach: the match's numbers, moments and Ask (one screen).
   [
-    "../../../../app/match/[fixtureId]/video-results.tsx",
+    "../../../app/match/[fixtureId]/video-results.tsx",
     /<ProcessedInNotice processedIn=\{d\.processedIn\} \/>/,
   ],
   // Coach: who is who (the shirt number reading is analysis output).
   [
-    "../../../../app/match/[fixtureId]/video-who.tsx",
+    "../../../app/match/[fixtureId]/video-who.tsx",
     /<ProcessedInNotice processedIn=\{processedIn\} \/>/,
   ],
   // Family and adult athlete: each child's card (the match's numbers and the child's reel).
   [
-    "../../../../app/match/[fixtureId]/video-summary.tsx",
+    "../../../app/match/[fixtureId]/video-summary.tsx",
     /<ProcessedInNotice processedIn=\{processedAbroadOf\(\[m, reel\]\)\} \/>/,
   ],
   // Family: their child's highlight reels; coach: the approval queue.
   [
-    "../../../../app/match/[fixtureId]/highlights.tsx",
+    "../../../app/match/[fixtureId]/highlights.tsx",
     /<ProcessedInNotice processedIn=\{r\.processedIn\} \/>/,
   ],
   [
-    "../../../../app/match/highlights-queue.tsx",
+    "../../../app/match/highlights-queue.tsx",
     /<ProcessedInNotice processedIn=\{r\.processedIn\} \/>/,
   ],
   // Skills: the board and attempts, and the score right after recording.
   [
-    "../../../../app/development/skills/[challengeId].tsx",
+    "../../../app/development/skills/[challengeId].tsx",
     /<ProcessedInNotice processedIn=\{processedAbroadOf\(\[d, \.\.\.d\.attempts\]\)\} \/>/,
   ],
   [
-    "../../../../app/development/skills/record.tsx",
+    "../../../app/development/skills/record.tsx",
     /<ProcessedInNotice processedIn=\{x\.processedIn\} \/>/,
   ],
   // The assistant's answer built from video output: the server's processed_in block, beside the

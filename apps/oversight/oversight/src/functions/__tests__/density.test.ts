@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { DENSITY_CSS_VARS, DENSITY_ORDER, DENSITY_TOKENS, isDensity } from "../density.ts";
+import { DENSITY_CSS_VARS, DENSITY_ORDER, DENSITY_TOKENS, isDensity } from "../density.function.ts";
 
 const css = readFileSync(new URL("../../styles/styles.css", import.meta.url), "utf8");
 

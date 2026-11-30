@@ -17,7 +17,7 @@
 #
 # Suite `account-deletion` (ACA-278, CTO decision 26 Nov; runbook §4c): on the iPhone only, signs a
 # throwaway family account up on staging, deletes it in the app and checks sign-in is refused
-# (apps/academorix/mobile/.maestro/release/account-deletion-staging.yaml). It replaces the device test of
+# (apps/academorix/mobile/__tests__/maestro/release/account-deletion-staging.yaml). It replaces the device test of
 # account deletion before an App Store submit.
 #
 # Suite `device-qa` (ACA-75, CTO decision 26 Nov; runbook §4d): the automated simulator and
@@ -177,7 +177,7 @@ jobs:
                 -e DEMO_PASSWORD="$DEMO_PASSWORD" -e EMAIL_SARA="$EMAIL_SARA" \
                 -e EMAIL_LINA="$EMAIL_LINA" -e EMAIL_ZAIN="$EMAIL_ZAIN" -e EMAIL_HESSA="${EMAIL_HESSA:-}" \
                 --format junit --output "$dir/report.xml" --test-output-dir "$dir" \
-                apps/academorix/mobile/.maestro/journeys || status=1
+                apps/academorix/mobile/__tests__/maestro/journeys || status=1
             done
           done
           exit $status
@@ -194,11 +194,11 @@ jobs:
             -e API_URL="$STAGING_API_URL" -e STAFF_EMAIL="$EMAIL_HESSA" -e DEMO_PASSWORD="$DEMO_PASSWORD" \
             -e E2E_INBOX_DOMAIN="$E2E_INBOX_DOMAIN" -e E2E_INBOX_API_KEY="$E2E_INBOX_API_KEY" \
             --format junit --output "$dir/report.xml" --test-output-dir "$dir" \
-            apps/academorix/mobile/.maestro/release/account-deletion-staging.yaml
+            apps/academorix/mobile/__tests__/maestro/release/account-deletion-staging.yaml
 
       # ACA-75: per persona every tab through XCUITest performAccessibilityAudit (default and largest
       # text size) with a screenshot diff, the Arabic restart check and simulated Face ID re-auth.
-      # The UI test project is generated from apps/academorix/mobile/device-qa/ios/project.yml and built against
+      # The UI test project is generated from apps/academorix/mobile/scripts/device-qa/ios/project.yml and built against
       # the booted iPhone; it drives the installed Release app by bundle id. A missing baseline fails
       # the diff: a person reviews the run's shots and commits them (runbook §4d).
       - name: Device QA (iOS)
@@ -208,8 +208,8 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
             "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
           unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
-          (cd apps/academorix/mobile/device-qa/ios && "$RUNNER_TEMP/xcodegen/xcodegen/bin/xcodegen" generate --spec project.yml)
-          xcodebuild build-for-testing -project apps/academorix/mobile/device-qa/ios/DeviceQA.xcodeproj \
+          (cd apps/academorix/mobile/scripts/device-qa/ios && "$RUNNER_TEMP/xcodegen/xcodegen/bin/xcodegen" generate --spec project.yml)
+          xcodebuild build-for-testing -project apps/academorix/mobile/scripts/device-qa/ios/DeviceQA.xcodeproj \
             -scheme DeviceQA -destination "id=$IPHONE_UDID" -derivedDataPath "$RUNNER_TEMP/device-qa-dd" | tail -n 50
           xcrun simctl spawn "$IPHONE_UDID" defaults write -g AppleLanguages -array en
           xcrun simctl spawn "$IPHONE_UDID" defaults write -g AppleLocale -string en_US
@@ -228,14 +228,14 @@ jobs:
           maestro --device "$IPHONE_UDID" test \
             -e DEMO_PASSWORD="$DEMO_PASSWORD" -e EMAIL_SARA="$EMAIL_SARA" -e EMAIL_LINA="$EMAIL_LINA" \
             --format junit --output "$OUT/timing/report.xml" --test-output-dir "$OUT/timing" \
-            apps/academorix/mobile/.maestro/timing || true
+            apps/academorix/mobile/__tests__/maestro/timing || true
           node apps/academorix/mobile/scripts/first-content-timing.mjs "$OUT/timing"
 
       # Spec 050 task 9.1 adds the comparer and the reviewed baselines; until then this only notes it.
       - name: Compare screenshots
         if: always() && (env.SUITE == 'smoke' || env.SUITE == 'full')
         run: |
-          if [ -f apps/academorix/mobile/scripts/compare-screenshots.mjs ] && [ -d apps/academorix/mobile/.maestro/baselines ]; then
+          if [ -f apps/academorix/mobile/scripts/compare-screenshots.mjs ] && [ -d apps/academorix/mobile/__tests__/maestro/baselines ]; then
             node apps/academorix/mobile/scripts/compare-screenshots.mjs --screenshots "$OUT" --diffs "$OUT/diffs"
           else
             echo "::notice::No screenshot comparer or baselines yet (spec 050 task 9.1); skipped."

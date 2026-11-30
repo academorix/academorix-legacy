@@ -19,33 +19,33 @@ import {
  * Studio (lineup, board, event map, plan), booking and enrollment extras, avatar and official photo,
  * help and the AI screens: display states only, never money or AI logic.
  */
-const LINEUP = "app/studio/lineup/[id].tsx";
-const BOARD = "app/studio/board/[id].tsx";
-const EVENT_MAP = "app/studio/event-map/[eventId].tsx";
-const PLAN = "app/studio/plan/[id].tsx";
+const LINEUP = "src/app/studio/lineup/[id].tsx";
+const BOARD = "src/app/studio/board/[id].tsx";
+const EVENT_MAP = "src/app/studio/event-map/[eventId].tsx";
+const PLAN = "src/app/studio/plan/[id].tsx";
 const PLAN_DETAIL = "src/components/studio/plan-detail.tsx";
 const AI_DRAFTS = "src/components/studio/studio-ai-drafts.tsx";
 const READ_STATE = "src/components/studio/read-state.tsx";
-const FACILITIES = "app/facilities/index.tsx";
-const CALENDAR = "app/calendar-subscribe.tsx";
-const OFFER = "app/enrollment/offer/[id].tsx";
-const REGISTER = "app/enrollment/register.tsx";
-const EXTRAS = "app/extras/[id].tsx";
-const PACKS = "app/packs.tsx";
-const AVATAR = "app/avatar.tsx";
-const OFFICIAL_PHOTO = "app/official-photo.tsx";
+const FACILITIES = "src/app/facilities/index.tsx";
+const CALENDAR = "src/app/calendar-subscribe.tsx";
+const OFFER = "src/app/enrollment/offer/[id].tsx";
+const REGISTER = "src/app/enrollment/register.tsx";
+const EXTRAS = "src/app/extras/[id].tsx";
+const PACKS = "src/app/packs.tsx";
+const AVATAR = "src/app/avatar.tsx";
+const OFFICIAL_PHOTO = "src/app/official-photo.tsx";
 const ENROLLMENT_ENTRY = "src/components/enrollment/enrollment-entry.tsx";
 const ENROLLMENT_CARD = "src/components/player-card/enrollment-card.tsx";
 const FOOTBAR = "src/components/wearables/footbar-card.tsx";
-const HELP_INDEX = "app/help/index.tsx";
-const HELP_ACCESS = "app/help/access.tsx";
-const HELP_CHAT = "app/help/chat.tsx";
-const HELP_CONTACT = "app/help/contact.tsx";
-const HELP_GRANT = "app/help/grant.tsx";
-const AI_USAGE = "app/ai/usage.tsx";
-const AI_SETTINGS = "app/ai/settings.tsx";
-const AI_CONNECTED = "app/ai/connected-apps.tsx";
-const AI_CONNECT = "app/ai/connect.tsx";
+const HELP_INDEX = "src/app/help/index.tsx";
+const HELP_ACCESS = "src/app/help/access.tsx";
+const HELP_CHAT = "src/app/help/chat.tsx";
+const HELP_CONTACT = "src/app/help/contact.tsx";
+const HELP_GRANT = "src/app/help/grant.tsx";
+const AI_USAGE = "src/app/ai/usage.tsx";
+const AI_SETTINGS = "src/app/ai/settings.tsx";
+const AI_CONNECTED = "src/app/ai/connected-apps.tsx";
+const AI_CONNECT = "src/app/ai/connect.tsx";
 const READ_FAILED = "src/components/ai/read-failed.tsx";
 const ASSISTANT_SHEET = "src/components/ai/assistant-sheet.tsx";
 const THREAD_LIST = "src/components/ai/chat/thread-list.tsx";
@@ -353,7 +353,7 @@ describe("studio and help: light and dark", () => {
 });
 
 describe("studio and help: AI follows the brand (no purple, no sparkle)", () => {
-  for (const dir of ["app/ai", "src/components/ai"])
+  for (const dir of ["src/app/ai", "src/components/ai"])
     it(`${dir} imports no Sparkles icon`, () => {
       const offenders = sourcesUnder(dir).filter((f) => /\bSparkles?\b/.test(readSource(f)));
       expect(offenders).toEqual([]);

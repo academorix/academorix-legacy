@@ -28,11 +28,11 @@ import { ActionLink } from "@/components/pressable/pressable";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import { useAdminText } from "@/components/settings/audit-text";
 import { Block, Field, StateChip, useFail } from "@/components/settings/parts";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
-import { settingsHref } from "@/functions/settings-window";
+import { isPersonRefusal } from "@/functions/person.function";
+import { settingsHref } from "@/functions/settings-window.function";
 import { Code } from "@/components/public-layout/public-layout";
 
 /*

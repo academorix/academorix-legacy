@@ -1,6 +1,6 @@
 import type { BrandIllustrationName } from "@academorix/brand/illustrations";
 
-import type { FrameKind } from "@/src/functions/guides";
+import type { FrameKind } from "@/src/functions/guides.function";
 
 import { BrandIllustration } from "../brand-illustration/brand-illustration";
 import { PlayIcon } from "../icons/icons";
@@ -9,7 +9,7 @@ import { PlayIcon } from "../icons/icons";
 export type FrameSize = "thumb" | "card" | "lead" | "step";
 
 /**
- * The ONE frame every help visual sits in (ACA-2351, docs/standards/ui.md "Help centre visuals"):
+ * The ONE frame every help visual sits in (ACA-2351, the UI standard, "Help centre visuals"):
  * a 16:9 box with the 6 px surface corner and the illustration panel behind it. Its content is
  * fitted inside and never cropped or stretched (ACA-2290, ACA-2303), at every size from a 96 px
  * search thumbnail to the 640 px lead of an article.

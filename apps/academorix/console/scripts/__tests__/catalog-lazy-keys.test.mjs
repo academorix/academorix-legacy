@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { classify, factsOf } from "../../build/catalog-lazy-keys.ts";
+import { classify, factsOf } from "../../src/build/catalog-lazy-keys.plugin.ts";
 
 const graph = (exact = [], prefixes = []) => ({
   files: new Set(),

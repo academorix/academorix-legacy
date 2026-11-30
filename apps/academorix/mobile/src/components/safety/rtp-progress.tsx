@@ -5,9 +5,9 @@ import { Text, View } from "react-native";
 
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
-import { dayLabel, time } from "@/src/functions/format";
+import { dayLabel, time } from "@/src/functions/format.function";
 import { useT } from "@/src/components/i18n/i18n";
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 /** Return-to-play stage copy, by stage (the domain's English text is the fallback elsewhere). */
 const RTP_STAGE_KEYS: Record<string, { head: AcademorixMessageKey; body: AcademorixMessageKey }> = {

@@ -9,7 +9,7 @@ import {
   needsAction,
   previewText,
   slaState,
-} from "../needs-action";
+} from "../needs-action.function";
 
 const approval = (over: Partial<Approval> = {}): Approval => ({
   id: "refund:rfd_1",

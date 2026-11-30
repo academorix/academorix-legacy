@@ -6,8 +6,8 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useI18n } from "@/components/i18n/i18n";
 
 import { Tag } from "./controls";
-import type { WordLocale } from "@/functions/words-text";
-import { isChanged, type WordGroup, type WordRow } from "@/functions/words-view";
+import type { WordLocale } from "@/functions/words-text.function";
+import { isChanged, type WordGroup, type WordRow } from "@/functions/words-view.function";
 
 type I18n = Pick<ReturnType<typeof useI18n>, "t" | "format">;
 

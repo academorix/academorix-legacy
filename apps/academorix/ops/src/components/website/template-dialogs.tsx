@@ -23,8 +23,8 @@ import { useState } from "react";
 import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
 import { Picker } from "@/components/picker/picker";
 import { useI18n } from "@/components/i18n/i18n";
-import { moment, shortDay } from "@/functions/website-dates";
-import { sportLabel, TEMPLATE_SPORTS } from "@/functions/sport-label";
+import { moment, shortDay } from "@/functions/website-dates.function";
+import { sportLabel, TEMPLATE_SPORTS } from "@/functions/sport-label.function";
 import {
   canPublish,
   type PublishPlan,
@@ -32,10 +32,10 @@ import {
   type TemplateChange,
   type TemplateCheck,
   type TemplateVersion,
-} from "@/functions/templates-view";
-import { CORE_LOCALES, WORD_LOCALES, type WordLocale } from "@/functions/words-text";
-import { dirOfLocale } from "@/functions/words-languages";
-import { listJoin } from "@/functions/list-join";
+} from "@/functions/templates-view.function";
+import { CORE_LOCALES, WORD_LOCALES, type WordLocale } from "@/functions/words-text.function";
+import { dirOfLocale } from "@/functions/words-languages.function";
+import { listJoin } from "@/functions/list-join.function";
 import { ActionError } from "@/components/ui";
 
 import { ArrowLink } from "./arrow-link";

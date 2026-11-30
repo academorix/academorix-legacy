@@ -8,7 +8,7 @@
  *   - text written between JSX tags (`<p>Book a trial</p>`);
  *   - a string given to `alt`, `aria-label`, `aria-description`, `title`, `placeholder` or `label`
  *     (`aria-label="Close"`, `title={"Menu"}`, a template with no placeholder in it);
- *   - the loader (`embed/loader.src.js`) and the Worker entry never carry words either: the loader
+ *   - the loader (`src/assets/embed/loader.src.js`) and the Worker entry never carry words either: the loader
  *     reads its words from `/embed/v1/words` (frame data), checked by the loader's own test.
  *
  * A literal that is not a word passes: no letters at all (punctuation, digits, a middle dot), or a
@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const FOLDERS = ["app", "src/components"];
+const FOLDERS = ["src/app", "src/components"];
 /** Attributes whose string is read by a person (or a screen reader). */
 const VISIBLE = new Set(["alt", "aria-label", "aria-description", "title", "placeholder", "label"]);
 /** Proper names that are not words (the product mark). */

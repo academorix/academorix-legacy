@@ -3,7 +3,7 @@
  * `NEXT_PUBLIC_SITE_URL`). Not a client module on purpose: server components (`More`, `Cta`) call
  * it too. The rule itself, and its test, are in ./link-url.
  */
-import { SITE_URL } from "@/src/functions/marketing/site";
+import { SITE_URL } from "@/src/functions/marketing/site.function";
 
 import { OWN_HOSTS, isExternal as isExternalIn } from "./link-url";
 

@@ -17,7 +17,7 @@ import {
  * A recorded-fixture Footbar (token, session list / detail, EPTS streams; fake tokens, zero
  * network). Used by the tests (test-world.ts `fakeFootbar`) and — selected by
  * services/lib/provider-mode.ts — by a preview environment, whose replayed session-upload
- * webhook (apps/e2e/preview) the worker then re-fetches from here. Fixtures hold fake data only.
+ * webhook (apps/e2e/src/__tests__/preview) the worker then re-fetches from here. Fixtures hold fake data only.
  */
 
 export interface FakeFootbar {

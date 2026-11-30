@@ -14,7 +14,7 @@ import {
   validateCheckIn,
   type Id,
 } from "@academorix/domain";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Button, Label } from "heroui-native";
@@ -24,14 +24,14 @@ import { useRef, useState, type ReactNode } from "react";
 import { Linking, ScrollView, Text, View } from "react-native";
 
 import { PermissionPrimerModal, primerStatus } from "@/src/components/onboarding/permission-primer";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { Icon } from "@/src/components/ui/icon";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { discardLocal, pickImage, type ImageSource } from "@/src/functions/media";
-import { uploadSourceFromUri } from "@/src/functions/upload-source";
-import { validationMessage } from "@/src/functions/validation-messages";
+import { discardLocal, pickImage, type ImageSource } from "@/src/functions/media.function";
+import { uploadSourceFromUri } from "@/src/functions/upload-source.function";
+import { validationMessage } from "@/src/functions/validation-messages.function";
 import { FormField } from "@/src/components/ui/form-field";
 
 import type { GoalAction } from "./goal-actions";

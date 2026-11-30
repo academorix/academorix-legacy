@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { hasOverride, publishNeedsConfirm, somethingShowing } from "../platform.ts";
+import { hasOverride, publishNeedsConfirm, somethingShowing } from "../platform.function.ts";
 
 test("'use default' is offered only for a flag with an override", () => {
   assert.equal(hasOverride({ override: null }), false);

@@ -2,7 +2,7 @@
 /*
  * Screens never import fixtures and never call fetch (AGENTS.md rule 1, applied to Oversight).
  *
- *   node scripts/check-no-fixtures.mjs          source: only src/functions/backend.ts may import the
+ *   node scripts/check-no-fixtures.mjs          source: only src/functions/backend.function.ts may import the
  *                                               fixture or the HTTP adapter; nothing calls fetch,
  *                                               XMLHttpRequest, WebSocket, EventSource or sendBeacon.
  *   node scripts/check-no-fixtures.mjs --dist   build: fails when there is no dist/, when a source

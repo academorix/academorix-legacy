@@ -24,7 +24,7 @@ import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { OfficialLine } from "@/components/case-kit/case-kit";
 import { DecideExceptionSheet } from "@/components/presence/decide-sheets";
 import { OneTimeSecretDialog, useOneTimeSecret } from "@/components/settings/one-time-secret";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   inboxQuery,
@@ -33,7 +33,7 @@ import {
   kindTone,
   rowDecision,
   type InboxState,
-} from "@/functions/visit-exceptions";
+} from "@/functions/visit-exceptions.function";
 import { NotAvailableScreen } from "@/screens/not-available";
 
 /*

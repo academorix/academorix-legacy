@@ -38,7 +38,7 @@ const ALLOWED = new Set([
 
 /** `content/local`, `content/docs/…`, `content/navigation`, `content/ar/…`, `content/ru/…`, `content/library/…` — by alias or relative path. */
 const SNAPSHOT =
-  /(?:^|\/)content\/(?:local|docs(?:\/[\w-]+)?|navigation|ar(?:\/[\w-]+)?|ru(?:\/[\w-]+)?|library(?:\/[\w-]+)?)(?:\.[jt]sx?)?$/;
+  /(?:^|\/)content\/(?:local|docs(?:\/[\w-]+)?|navigation|ar(?:\/[\w-]+)?|ru(?:\/[\w-]+)?|library(?:\/[\w-]+)?)(?:\.constant)?(?:\.[jt]sx?)?$/;
 const IMPORT =
   /(?:import|export)\s[^'"]*?from\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)|require\(\s*["']([^"']+)["']\s*\)/g;
 
@@ -86,19 +86,19 @@ test("the guard recognises snapshot imports", () => {
   const file = join(WEB, "src", "components", "x.tsx");
   for (const spec of [
     "@/lib/marketing/content/docs/pricing",
-    "@/src/constants/marketing/content/local",
+    "@/src/constants/marketing/content/local.constant",
     "../../src/constants/marketing/content/ar",
     "../lib/marketing/content/ru/legal",
-    "../../src/constants/marketing/content/navigation.ts",
+    "../../src/constants/marketing/content/navigation.constant.ts",
     "@/lib/marketing/content/library",
-    "@/src/constants/marketing/content/library/posts",
+    "@/src/constants/marketing/content/library/posts.constant",
   ]) {
     assert.ok(SNAPSHOT.test(target(file, spec)), spec);
   }
   for (const spec of [
     "@/lib/marketing/content",
     "@/lib/marketing/content/schema",
-    "@/src/functions/sanity/queries",
+    "@/src/functions/sanity/queries.function",
   ]) {
     assert.ok(!SNAPSHOT.test(target(file, spec)), spec);
   }

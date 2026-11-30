@@ -1,4 +1,4 @@
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 import {
   getPage,
   type TrialBand,

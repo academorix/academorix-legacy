@@ -12,12 +12,12 @@ import { OfflineBanner } from "@/src/components/ui/offline-banner";
 import { Pill } from "@/src/components/ui/pill";
 import { Screen } from "@/src/components/ui/screen";
 import { Eyebrow, Title } from "@/src/components/ui/typography";
-import { useIsOnline } from "@/src/functions/connectivity";
-import { formatDate, time } from "@/src/functions/format";
-import * as Haptics from "@/src/functions/haptics";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import { formatDate, time } from "@/src/functions/format.function";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useT } from "@/src/components/i18n/i18n";
 import { useSignedIn } from "@/src/components/session/session";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 
 const NAME_AS: readonly QuoteNameAs[] = ["full", "short", "role"];
 

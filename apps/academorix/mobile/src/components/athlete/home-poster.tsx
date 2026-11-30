@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { posterHasAction } from "@/src/components/athlete/home-model";
 import { HeroPoster } from "@/src/components/ui/hero-poster";
 import { Face } from "@/src/components/ui/staff-avatar";
-import { dayLabel, time } from "@/src/functions/format";
+import { dayLabel, time } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /**

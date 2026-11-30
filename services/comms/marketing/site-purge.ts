@@ -23,7 +23,7 @@ import { readAppSecret } from "../../lib/secrets";
 const revalidateToken = secret("SitesRevalidateToken");
 
 const PURGE_TIMEOUT_MS = 5_000;
-/** The Worker refuses more hosts than this per call (apps/sites/sites/src/functions/revalidate.ts MAX_HOSTS). */
+/** The Worker refuses more hosts than this per call (apps/sites/sites/src/functions/revalidate.function.ts MAX_HOSTS). */
 const HOSTS_PER_CALL = 50;
 
 export interface PurgeRequest {
@@ -51,7 +51,7 @@ export function purgeRequests(
 
 /**
  * The Worker call that expires every host's cached answer (pure): the platform's word catalogue
- * was published, so every site's words changed (`{ "words": true }`, apps/sites/sites/src/functions/revalidate.ts).
+ * was published, so every site's words changed (`{ "words": true }`, apps/sites/sites/src/functions/revalidate.function.ts).
  * None without an origin or a token.
  */
 export function wordsPurgeRequest(origin: string, token: string | undefined): PurgeRequest | null {

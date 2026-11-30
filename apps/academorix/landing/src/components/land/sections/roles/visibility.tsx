@@ -3,7 +3,7 @@ import { cn } from "@heroui/styles";
 import Image from "next/image";
 
 import type { RoleVisibilitySection, VisibilityLevel } from "@/src/constants/marketing/content";
-import { PHOTOS, type PhotoId } from "@/src/functions/marketing/photos";
+import { PHOTOS, type PhotoId } from "@/src/functions/marketing/photos.function";
 
 import { Eyebrow, More, Section, Title } from "../../kit/base";
 import type { SectionProps } from "../types";

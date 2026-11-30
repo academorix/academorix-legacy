@@ -9,7 +9,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const read = (f) =>
-  JSON.parse(readFileSync(new URL(`../../src/desktop-strings/${f}.json`, import.meta.url), "utf8"));
+  JSON.parse(
+    readFileSync(new URL(`../../src/constants/desktop-strings/${f}.json`, import.meta.url), "utf8"),
+  );
 const [en, ar, ru] = ["en", "ar", "ru"].map(read);
 const args = (message) =>
   [...new Set([...message.matchAll(/\{\s*([A-Za-z0-9_]+)\s*[,}]/g)].map((m) => m[1]))].sort();

@@ -1,8 +1,8 @@
 import { isApiError, stableErrorCode } from "@academorix/api";
 import { needsReload, writeFailureOf } from "@academorix/logic";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 
-import { tr, trDynamic } from "@/src/functions/format";
+import { tr, trDynamic } from "@/src/functions/format.function";
 
 type Toast = {
   show: (o: { variant: "success" | "danger"; label: string; description?: string }) => void;

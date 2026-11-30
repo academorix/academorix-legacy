@@ -174,7 +174,7 @@ export const DYNAMIC =
 
 /** Where the site's markup is written: every word there may be a class. */
 const CODE = [
-  join(root, "app"),
+  join(root, "src", "app"),
   join(root, "src", "components"),
   join(root, "src", "functions"),
   join(root, "src", "constants"),

@@ -13,16 +13,16 @@ import { PressableScale } from "@/src/components/ui/press";
 import { Card } from "@/src/components/ui/section";
 import { SuccessTick } from "@/src/components/ui/success-tick";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
-import { useIsOnline } from "@/src/functions/connectivity";
-import { relativeFromNow } from "@/src/functions/format";
-import * as Haptics from "@/src/functions/haptics";
-import type { ConsoleTarget } from "@/src/functions/console-url";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import { relativeFromNow } from "@/src/functions/format.function";
+import * as Haptics from "@/src/functions/haptics.function";
+import type { ConsoleTarget } from "@/src/functions/console-url.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { AcademorixMessageKey } from "@/src/types/message";
-import { decisionStep, type NeedsActionItem } from "@/src/functions/needs-action";
-import { openInConsole } from "@/src/functions/open-in-console";
-import { useStaffTaskDone } from "@/src/functions/staff-task";
-import { useToast } from "@/src/functions/toast";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
+import { decisionStep, type NeedsActionItem } from "@/src/functions/needs-action.function";
+import { openInConsole } from "@/src/functions/open-in-console.function";
+import { useStaffTaskDone } from "@/src/functions/staff-task.function";
+import { useToast } from "@/src/functions/toast.function";
 
 export const KIND_LABEL: Record<ApprovalKind, AcademorixMessageKey> = {
   refund: "mobile.staff.kind.refund",

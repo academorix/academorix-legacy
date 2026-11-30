@@ -7,7 +7,7 @@ import { Rise } from "@/src/components/ui/rise";
 import { Section } from "@/src/components/ui/section";
 import { SwitchRow } from "@/src/components/ui/switch-row";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 /** The member's own yes for the academy's public website (a switch they hold, never the academy's). */
 export interface MeWebsiteConsent {

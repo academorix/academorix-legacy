@@ -1,5 +1,5 @@
 import type { HomeSportCardsSection } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { Eyebrow, More, Section, Title } from "../../kit/base";
 import { MotionRuntime } from "../../kit/motion";

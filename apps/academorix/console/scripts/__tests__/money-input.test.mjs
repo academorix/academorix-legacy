@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { minorToInput, parseMinor } from "../../src/functions/money-input.ts";
+import { minorToInput, parseMinor } from "../../src/functions/money-input.function.ts";
 
 test("two-decimal currencies: AED 12.50 is 1250 minor units", () => {
   assert.equal(parseMinor("12.50", "AED"), 1250);

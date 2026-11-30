@@ -13,9 +13,9 @@ import { cn } from "@heroui/styles";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 import type { ProductShot, RoleArt, RoleArtLayer } from "@/src/constants/marketing/content";
-import { SHOT_THEMES } from "@/src/functions/marketing/shot-themes";
+import { SHOT_THEMES } from "@/src/functions/marketing/shot-themes.function";
 
 import { Cap } from "../../kit/base";
 import { FitBox } from "../../kit/fit-scale";

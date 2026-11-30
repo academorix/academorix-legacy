@@ -19,7 +19,7 @@ import { KpiTile, KpiTiles } from "@/components/kpi-tiles/kpi-tiles";
 import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip/tone-chip";
 import { OpsGrid } from "@/components/ops-grid/ops-grid";
 import { useI18n } from "@/components/i18n/i18n";
-import { nextRequirement } from "@/functions/requirement-review";
+import { nextRequirement } from "@/functions/requirement-review.function";
 import {
   requirementBoard,
   requirementView,
@@ -27,7 +27,7 @@ import {
   type RequirementItem,
   type RequirementState,
   type RequirementView,
-} from "@/functions/requirements";
+} from "@/functions/requirements.function";
 import { Empty, LoadError, Loading, PageHeader, RefreshAction, StatusNote } from "@/components/ui";
 
 import { CountryReviewDialog } from "./country-review";

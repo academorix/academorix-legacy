@@ -15,7 +15,7 @@ import {
   isSupportFinancialError,
   readSupportToken,
   SUPPORT_SESSION_AT_LOAD,
-} from "@/functions/support-session";
+} from "@/functions/support-session.function";
 
 /*
  * The Impersonation Banner (spec 046, criteria 3.2, 3.6, 8.3). On every console screen while

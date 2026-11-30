@@ -15,7 +15,7 @@ import { PersonAvatar } from "@/components/kit/kit";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { Picker } from "@/components/picker/picker";
 import { useRoleName } from "@/components/settings/parts";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   addRecipient,
@@ -23,7 +23,7 @@ import {
   recipientKey,
   removeRecipientAt,
   type RecipientErrors,
-} from "@/functions/report-recipients";
+} from "@/functions/report-recipients.function";
 
 /*
  * Who receives a scheduled report: an official who may open reports, everyone who holds a role, or a

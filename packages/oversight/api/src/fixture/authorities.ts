@@ -22,7 +22,7 @@ import type { RuleKey } from "./standards-data";
 /**
  * The fifteen languages of the landing page and the console (owner, 16 Nov: both sample authorities
  * offer all of them). A language is offered in the app's picker once its catalogue is complete
- * enough (apps/oversight/oversight/src/functions/locales.ts), so this list is what the authority works in, not
+ * enough (apps/oversight/oversight/src/functions/locales.function.ts), so this list is what the authority works in, not
  * what has been translated so far.
  */
 const ALL_LANGUAGES = [

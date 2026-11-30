@@ -1,7 +1,7 @@
 import type { PublicProgrammesSection, SiteLiveItem } from "@academorix/domain";
 
-import { fill, plural } from "@/src/functions/words";
-import { agesLine, liveItems } from "@/src/functions/v2-view";
+import { fill, plural } from "@/src/functions/words.function";
+import { agesLine, liveItems } from "@/src/functions/v2-view.function";
 
 import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";

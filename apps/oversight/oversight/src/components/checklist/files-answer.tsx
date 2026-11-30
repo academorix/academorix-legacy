@@ -6,7 +6,7 @@ import { useChecklistWords } from "@/components/checklist/use-words";
 import type { AnswerControlProps } from "@/components/checklist/types";
 import { FileUpload } from "@/components/file-upload/file-upload";
 import { Notice } from "@/components/notice/notice";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { pickedPhoto } from "@/components/inspector-outbox/inspector-outbox";
 

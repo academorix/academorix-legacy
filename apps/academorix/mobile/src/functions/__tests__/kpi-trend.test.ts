@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { kpiTrend } from "../kpi-trend";
+import { kpiTrend } from "../kpi-trend.function";
 
 describe("kpiTrend", () => {
   it("is null when there is nothing to compare", () => {

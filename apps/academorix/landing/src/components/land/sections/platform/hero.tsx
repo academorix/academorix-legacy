@@ -16,7 +16,7 @@
  */
 import { cn } from "@heroui/styles";
 
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 import type { PlatformHeroSection, PlatformTile } from "@/src/constants/marketing/content";
 
 import { Bars } from "../../kit/base";

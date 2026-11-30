@@ -6,7 +6,7 @@ import { Text, View } from "react-native";
 
 import { Icon } from "@/src/components/ui/icon";
 import { Title } from "@/src/components/ui/typography";
-import { biometricGate } from "@/src/functions/identity";
+import { biometricGate } from "@/src/functions/identity.function";
 import { useT } from "@/src/components/i18n/i18n";
 import { useSharedDesk } from "@/src/components/shared-desk/shared-desk";
 

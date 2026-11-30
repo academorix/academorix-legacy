@@ -10,9 +10,9 @@ import {
   localePath,
   PRERENDERED_LOCALES,
   DEFAULT_LOCALE,
-} from "@/src/functions/i18n/locale";
+} from "@/src/functions/i18n/locale.function";
 import { getPage, libraryPath, type ChangelogEntryDoc } from "@/src/constants/marketing/content";
-import { SITE_NAME, absoluteUrl } from "@/src/functions/marketing/site";
+import { SITE_NAME, absoluteUrl } from "@/src/functions/marketing/site.function";
 
 import { loadCollection } from "./list";
 

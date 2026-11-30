@@ -12,11 +12,11 @@ import {
   LOCALE_META,
   type CopyLocale,
   type Locale,
-} from "@/src/functions/i18n/locale";
+} from "@/src/functions/i18n/locale.function";
 
 /*
  * The page of last resort: it draws when the site's own shell or content layer is what failed
- * (`app/global-error.tsx`, `app/not-found.tsx` for an address with no valid language). Nothing here
+ * (`src/app/global-error.tsx`, `src/app/not-found.tsx` for an address with no valid language). Nothing here
  * can read `siteSettings`, so the few words are kept in this file in the three languages, the same
  * sentences as `siteSettings.states` (keep them in step). The caller imports the site stylesheet
  * itself (no layout above it brings it). No stack, no message, nothing personal; a reference only

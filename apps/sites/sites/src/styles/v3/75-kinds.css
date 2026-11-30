@@ -2,7 +2,7 @@
    (canvas SiteAppBanner). The new section kinds' own classes live in their sheets: styles/v3/blocks
    (video, social, download, map, partners) and styles/v3/app (the app section, page and band). */
 
-/* Type pairings on <html> (src/functions/site-theme.ts). Arabic and Russian keep their own faces: their
+/* Type pairings on <html> (src/functions/site-theme.function.ts). Arabic and Russian keep their own faces: their
    `[lang]` rules set the same tokens on <body>, and the heading font is cleared there. */
 .ax.st-t-sport {
   --st-d-style: italic;

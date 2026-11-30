@@ -13,7 +13,7 @@ import Svg, { Circle, G } from "react-native-svg";
 
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useReducedMotion } from "@/src/components/motion/motion";
-import { KIT_MS, SPRINGS } from "@/src/constants/motion-tokens";
+import { KIT_MS, SPRINGS } from "@/src/constants/motion-tokens.constant";
 
 /*
  * A ring that fills once (replaces the kit's `mk-ringp`; ui.md 5g.11 "Motion", the kit motion of the mobile

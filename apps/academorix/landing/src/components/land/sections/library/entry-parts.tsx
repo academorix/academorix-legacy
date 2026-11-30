@@ -6,7 +6,7 @@
 import { ArrowRight } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 
-import { localePath, type Locale } from "@/src/functions/i18n/locale";
+import { localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import type {
   CtaSection,
   LibraryBand,

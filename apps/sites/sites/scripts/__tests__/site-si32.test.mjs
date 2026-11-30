@@ -5,15 +5,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { codeDigits } from "../../src/functions/code-digits.ts";
+import { codeDigits } from "../../src/functions/code-digits.function.ts";
 import {
   forgetKeptWords,
   keptWordsFor,
   wordsForHost,
-} from "../../src/functions/last-good-words.ts";
-import { retryHref } from "../../src/functions/outage.ts";
-import { safeHash } from "../../src/functions/safe-hash.ts";
-import { apiRequestHeaders } from "../../src/functions/site-image.ts";
+} from "../../src/functions/last-good-words.function.ts";
+import { retryHref } from "../../src/functions/outage.function.ts";
+import { safeHash } from "../../src/functions/safe-hash.function.ts";
+import { apiRequestHeaders } from "../../src/functions/site-image.function.ts";
 import { tickedOf } from "../../src/components/site/booking-forms/ticked.ts";
 
 test("SI32: the ticked ids come from the post, never from a number", () => {

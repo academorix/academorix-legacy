@@ -1,4 +1,4 @@
-import { LOCALE_META } from "@/src/functions/i18n/locale";
+import { LOCALE_META } from "@/src/functions/i18n/locale.function";
 import type { StudioLayersHeroSection, StudioSport } from "@/src/constants/marketing/content";
 
 import { AiMark } from "../../brand/ai-mark";

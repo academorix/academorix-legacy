@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { previewOf, servingOf, startText, unknownWords } from "../starter-policies.ts";
+import { previewOf, servingOf, startText, unknownWords } from "../starter-policies.function.ts";
 
 test("the preview fills the known words from the sample academy and leaves others as typed", () => {
   const out = previewOf("Terms of {academyName}{inCountry}. Fees in {currency}. {nope}");

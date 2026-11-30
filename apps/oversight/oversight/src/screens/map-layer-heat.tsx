@@ -14,9 +14,9 @@ import { CountValue, QueryState, SafetyValue, useSafetyText } from "@/components
 import { Stat } from "@/components/kpi/kpi";
 import { heatStrength, type MapCluster, type MapShape } from "@/components/map";
 import { Notice } from "@/components/notice/notice";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 
 import { Block } from "./map-parts";
 

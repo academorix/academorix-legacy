@@ -17,7 +17,7 @@ const FILES: {
   usesHelper: boolean;
 }[] = [
   {
-    file: "app/pay-split.tsx",
+    file: "src/app/pay-split.tsx",
     kept: {
       count: 4,
       reason:
@@ -26,7 +26,7 @@ const FILES: {
     usesHelper: true,
   },
   {
-    file: "app/payment-methods/new.tsx",
+    file: "src/app/payment-methods/new.tsx",
     kept: {
       count: 1,
       reason:
@@ -34,12 +34,12 @@ const FILES: {
     },
     usesHelper: true,
   },
-  { file: "app/staff/(desk)/register.tsx", kept: null, usesHelper: true },
+  { file: "src/app/staff/(desk)/register.tsx", kept: null, usesHelper: true },
   { file: "src/components/staff/decision-bar.tsx", kept: null, usesHelper: true },
   { file: "src/components/shared-desk/shared-desk.tsx", kept: null, usesHelper: true },
   { file: "src/components/front-desk/desk-branch-picker.tsx", kept: null, usesHelper: true },
   {
-    file: "app/front-desk/gate.tsx",
+    file: "src/app/front-desk/gate.tsx",
     kept: {
       count: 1,
       reason: "an unreadable scanned code fails local parsing (credentialUid); no error object",

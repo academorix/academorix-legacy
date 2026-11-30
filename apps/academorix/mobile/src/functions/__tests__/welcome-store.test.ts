@@ -15,7 +15,7 @@ import {
   rememberAcademyHint,
   WELCOME_ACADEMY_KEY,
   WELCOME_SEEN_KEY,
-} from "../welcome-store";
+} from "../welcome-store.function";
 
 describe("welcome store", () => {
   beforeEach(() => store.clear());

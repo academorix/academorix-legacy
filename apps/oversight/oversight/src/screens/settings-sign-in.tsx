@@ -18,10 +18,10 @@ import {
 import { DomainsBlock } from "@/components/settings/sso-domains";
 import { ProvisioningBlock } from "@/components/settings/sso-provisioning";
 import { TestBlock } from "@/components/settings/sso-test";
-import { ssoReady } from "@/functions/directory-form";
-import { useFmt } from "@/functions/format";
+import { ssoReady } from "@/functions/directory-form.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { settingsHref } from "@/functions/settings-window";
+import { settingsHref } from "@/functions/settings-window.function";
 
 /*
  * Settings: sign-in and directory (design canvas, board CcSsoSetup). The rule is one sentence: single sign-on

@@ -36,9 +36,9 @@ before(async () => {
       resolve: { conditions: ["academorix-source", "node", "development|production"] },
     },
   });
-  guard = await server.ssrLoadModule("/src/functions/kiosk-guard.ts");
-  signout = await server.ssrLoadModule("/src/functions/kiosk-signout.ts");
-  lock = await server.ssrLoadModule("/src/functions/kiosk-lock.ts");
+  guard = await server.ssrLoadModule("/src/functions/kiosk-guard.function.ts");
+  signout = await server.ssrLoadModule("/src/functions/kiosk-signout.function.ts");
+  lock = await server.ssrLoadModule("/src/functions/kiosk-lock.function.ts");
 });
 after(() => server?.close());
 
@@ -130,7 +130,7 @@ test("L2: a station whose lock record is gone signs out instead of offering a ne
   assert.match(view, /clearStationOpening\(tabStorage\);\s*setRecord\(saved\)/);
   // Opening the station from the console is what leaves the note, naming who pressed.
   assert.match(
-    source("src/functions/desktop.ts"),
+    source("src/functions/desktop.function.ts"),
     /markStationEntry\(window\.localStorage, owner, Date\.now\(\)\)/,
   );
 });
@@ -286,7 +286,7 @@ test("N3: while a station is open on the device, every console route is the stat
   assert.match(view, /if \(storage && key && record !== null\) markStationOpen\(storage, key\)/);
   // Cleared by the PIN-checked exit here, and by the completed sign-out (lib/kiosk-signout.ts).
   assert.equal((view.match(/clearStationOpen\(storage\)/g) ?? []).length, 1);
-  assert.match(source("src/functions/kiosk-signout.ts"), /clearStationOpen\(storage\)/);
+  assert.match(source("src/functions/kiosk-signout.function.ts"), /clearStationOpen\(storage\)/);
 });
 
 // --- desktop: no station entry until the shell confines it ----------------------------------------
@@ -297,7 +297,7 @@ test("desktop: the app offers no check-in station entry (browser-only for launch
     reception,
     /\{(?:allowed\.desk && )?!isDesktop\(\) \? \(\s*<Button[\s\S]*?console\.kiosk\.reception\.open/,
   );
-  const model = source("src/functions/apps-page-model.ts");
+  const model = source("src/functions/apps-page-model.function.ts");
   assert.match(
     model,
     /FRONT_DESK_PATHS\.station\) && !input\.inDesktopApp\) out\.push\("station"\)/,
@@ -407,7 +407,7 @@ test("P1: 'Forgot the PIN' needs the cooldown; the sign-in page offers no automa
   assert.match(screen, /\{record && forgotPinOffered\(failures, lockedUntil, now\) \? \(/);
   assert.match(screen, /onMiss=\{\(n, until\) => \{\s*setFailures\(\(f\) => Math\.max\(f, n\)\);/);
   // The note: set by every station sign-out, read once by the sign-in page, cleared by a manual sign-in.
-  assert.match(source("src/functions/kiosk-signout.ts"), /markStationSignOut\(storage\)/);
+  assert.match(source("src/functions/kiosk-signout.function.ts"), /markStationSignOut\(storage\)/);
   const signIn = source("src/routes/sign-in.tsx");
   assert.match(signIn, /useState\(\(\) => deviceStationSignOutNote\(\)\)/);
   assert.match(

@@ -6,10 +6,10 @@ import * as SecureStore from "expo-secure-store";
 import { useEffect, useMemo, useRef } from "react";
 
 import { analytics } from "../analytics/analytics";
-import { setHapticsEnabled } from "../../functions/haptics";
+import { setHapticsEnabled } from "../../functions/haptics.function";
 import { useDigitsPreference, useI18n } from "../i18n/i18n";
 import { setMotionPreference } from "../motion/motion";
-import { reconcile, type Pref, type Seen } from "../../functions/preferences-reconcile";
+import { reconcile, type Pref, type Seen } from "../../functions/preferences-reconcile.function";
 
 /*
  * Signed in only: the member's language, digits (`appearance.locale` / `.digits`) and analytics

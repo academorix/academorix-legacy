@@ -1,16 +1,16 @@
 import { useTrack } from "@academorix/analytics/native";
 import { useSetToursAutoplay, useDeviceTours } from "@academorix/api/react";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { ListGroup } from "heroui-native";
 import { Alert, View } from "react-native";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { Eyebrow } from "@/src/components/ui/typography";
 import { NavRow } from "@/src/components/ui/nav-row";
 import { SwitchRow } from "@/src/components/ui/switch-row";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useStories } from "@/walkthroughs/use-stories";
+import { useStories } from "@/src/components/walkthroughs/use-stories";
 
 /**
  * Settings → Tours (spec 053 Requirement 8.2): the Autoplay switch, "Replay tours" (the persona's

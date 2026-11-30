@@ -1,6 +1,6 @@
 import type { FileDraft } from "@academorix/domain";
 
-import { assetDraft, loadImagePicker } from "@/src/functions/picker-asset";
+import { assetDraft, loadImagePicker } from "@/src/functions/picker-asset.function";
 
 /**
  * Pick one video clip from the library (the same `expo-image-picker` the photo picker uses, no new

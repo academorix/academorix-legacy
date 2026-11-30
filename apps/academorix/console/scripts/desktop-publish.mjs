@@ -165,7 +165,7 @@ export function updaterManifest({ version, channel, publishedAt, notes, files })
 }
 
 /**
- * What the landing's /download reads (apps/academorix/landing/src/functions/marketing/desktop-release.ts): the version
+ * What the landing's /download reads (apps/academorix/landing/src/functions/marketing/desktop-release.function.ts): the version
  * and each installer at its versioned address with its SHA-256; a Linux package also names its
  * detached GPG signature (`gpgSignature`), and the release names the key that checks it.
  *

@@ -3,7 +3,7 @@ import { Users } from "lucide-react-native";
 
 import { Pictogram, type PictogramColor } from "@/src/components/brand/pictogram";
 import { Icon } from "@/src/components/ui/icon";
-import { sportPictogram } from "@/src/functions/programme";
+import { sportPictogram } from "@/src/functions/programme.function";
 
 /**
  * The glyph of an audience chip: the brand sport pictogram when the audience is a team with a

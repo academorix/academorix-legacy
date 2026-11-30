@@ -1,8 +1,8 @@
 import { useEffectiveSettings } from "@academorix/api/react";
 import type { ReactNode } from "react";
 
-import { bindFormatPreferences } from "@/src/functions/format";
-import { normalisePrefs, prefsKey } from "@/src/functions/format-preferences";
+import { bindFormatPreferences } from "@/src/functions/format.function";
+import { normalisePrefs, prefsKey } from "@/src/functions/format-preferences.function";
 import { FormatPrefsContext } from "@/src/components/i18n/i18n";
 import { useSession } from "@/src/components/session/session";
 

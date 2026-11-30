@@ -13,7 +13,7 @@ import { configFor } from "./env-config";
  * is not a sender and is not matched: the patterns are the From forms only.
  *
  * Scope: `services/`, `packages/academorix/emails/`, `apps/` and `workers/`. The landing's lead
- * forms (`apps/academorix/landing/src/functions/forms/deliver.ts`, `forms@academorix.com`) send as the ACCOUNT class, from
+ * forms (`apps/academorix/landing/src/functions/forms/deliver.function.ts`, `forms@academorix.com`) send as the ACCOUNT class, from
  * the root, on purpose; they are allowlisted and checked to stay on the root domain.
  */
 
@@ -34,14 +34,14 @@ const CODE = /\.(ts|tsx|mts|cts|js|mjs)$/;
 /** The one config, plus the tests that intentionally name a sender (they assert on the sandbox value). */
 /** Root senders (the ACCOUNT class): the landing's lead-form mail and its demo mock-up. They must stay on the root. */
 const ROOT_SENDERS = [
-  "apps/academorix/landing/src/functions/forms/deliver.ts",
-  "apps/academorix/landing/src/constants/marketing/content/docs/land/demo.ts",
+  "apps/academorix/landing/src/functions/forms/deliver.function.ts",
+  "apps/academorix/landing/src/constants/marketing/content/docs/land/demo.constant.ts",
 ].map((p) => p.split("/").join(sep));
 /** Marketing copy that shows the academy sender address. It must say the address production sends from. */
 const SENDER_COPY = [
-  "apps/academorix/landing/src/constants/marketing/content/docs/land/addons-pages-brand.ts",
-  "apps/academorix/landing/src/constants/marketing/content/ar/land/addons.ts",
-  "apps/academorix/landing/src/constants/marketing/content/ru/land/addons.ts",
+  "apps/academorix/landing/src/constants/marketing/content/docs/land/addons-pages-brand.constant.ts",
+  "apps/academorix/landing/src/constants/marketing/content/ar/land/addons.constant.ts",
+  "apps/academorix/landing/src/constants/marketing/content/ru/land/addons.constant.ts",
 ].map((p) => p.split("/").join(sep));
 
 const ALLOWLIST = new Set(

@@ -4,7 +4,7 @@ import { FlaskConical } from "lucide-react-native";
 
 import { BannerBar } from "@/src/components/ui/banner-bar";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { PERSONAS } from "@/src/functions/persona";
+import { PERSONAS } from "@/src/functions/persona.function";
 import { useSession } from "@/src/components/session/session";
 
 /*

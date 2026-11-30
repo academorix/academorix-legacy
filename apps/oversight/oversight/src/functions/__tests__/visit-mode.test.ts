@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { OutboxItem } from "../outbox.ts";
-import { durationParts, liveModeOf, minutesOf, PAUSE_REASONS } from "../visit-mode.ts";
+import type { OutboxItem } from "../outbox.function.ts";
+import { durationParts, liveModeOf, minutesOf, PAUSE_REASONS } from "../visit-mode.function.ts";
 
 const READ = 1_000_000;
 const NOW = READ + 60_000;

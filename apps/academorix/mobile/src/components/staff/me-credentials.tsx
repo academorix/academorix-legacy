@@ -8,9 +8,9 @@ import { Pill, type Tone } from "@/src/components/ui/pill";
 import { Rise } from "@/src/components/ui/rise";
 import { Section } from "@/src/components/ui/section";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import { shortDate } from "@/src/functions/format";
+import { shortDate } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 const STATUS_LABEL: Record<StaffExpiryStatus, AcademorixMessageKey> = {
   valid: "console.staff.file.expiry.valid",

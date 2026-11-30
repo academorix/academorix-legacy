@@ -37,7 +37,7 @@ import {
   type DirectoryDraft,
   type GroupDraft,
   type Problem,
-} from "@/functions/directory-form";
+} from "@/functions/directory-form.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 

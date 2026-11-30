@@ -8,8 +8,8 @@ import { jumpToItem } from "@/components/checklist/jump";
 import type { TypedView } from "@/components/checklist/use-typed";
 import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { Notice } from "@/components/notice/notice";
-import { localClosePreview, missingByKind, previewOf } from "@/functions/checklist-items";
-import { useFmt } from "@/functions/format";
+import { localClosePreview, missingByKind, previewOf } from "@/functions/checklist-items.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { useOutbox } from "@/components/inspector-outbox/inspector-outbox";
 

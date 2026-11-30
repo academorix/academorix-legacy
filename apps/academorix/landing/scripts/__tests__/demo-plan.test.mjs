@@ -5,7 +5,7 @@
  * address, read once the page is in the DOM (`useSyncExternalStore`: the server's and the
  * hydrating render's snapshot is "no plan", and so is the first render of a client-side
  * navigation, where the address is still the previous page's), kept once named. The old effect is
- * copied here word for word; both run on scripts/functions/hook-harness.mjs against the same fake
+ * copied here word for word; both run on scripts/functions/hook-harness.function.mjs against the same fake
  * address and wrapper, for a hydrating client and for a client-side navigation, over the events
  * that can reach the form: the address with and without a plan, a plan the pricing document does
  * not name, a navigation from one plan to another or to none (a new `plans` array comes with the
@@ -21,7 +21,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 
-import { loadFunction, mount, react } from "../functions/hook-harness.mjs";
+import { loadFunction, mount, react } from "../functions/hook-harness.function.mjs";
 
 const FILE = "src/components/land/sections/demo/booking-client.tsx";
 

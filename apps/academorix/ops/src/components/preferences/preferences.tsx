@@ -11,7 +11,7 @@ import {
   followDeviceTheme,
   THEME_CHOICES,
   type ThemeChoice,
-} from "@/functions/theme";
+} from "@/functions/theme.function";
 
 /* The two per-browser preferences Ops has: language and light / dark / system. Both sit in every top bar. */
 

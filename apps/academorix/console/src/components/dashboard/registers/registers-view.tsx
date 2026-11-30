@@ -8,7 +8,7 @@ import { useMemo, useState } from "react";
 import { useActionRunner, useDeclareActions, type ActionDef } from "@/components/platform/actions";
 import { EmptyState } from "@/components/platform/empty-state";
 import { FocusModeButton, FocusModeShell, registerFocus } from "@/components/platform/focus-mode";
-import { useIsTeamScoped } from "@/functions/access";
+import { useIsTeamScoped } from "@/functions/access.function";
 import { useT } from "@/components/i18n/i18n";
 import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 

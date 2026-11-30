@@ -6,7 +6,7 @@ import {
   createTabSignal,
   type ChannelLike,
   type LockManagerLike,
-} from "../outbox-leader.ts";
+} from "../outbox-leader.function.ts";
 
 /* The Web Locks queue and the broadcast channel, faked: no browser. */
 

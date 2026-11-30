@@ -2,14 +2,14 @@ import { cn } from "@heroui/styles";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
-import { copyLocale, type Locale } from "@/src/functions/i18n/locale";
+import { copyLocale, type Locale } from "@/src/functions/i18n/locale.function";
 import type { PhotoRef } from "@/src/constants/marketing/content";
-import { PHOTOS, type PhotoId } from "@/src/functions/marketing/photos";
-import { sanityLoader, urlFor } from "@/src/functions/sanity/image";
+import { PHOTOS, type PhotoId } from "@/src/functions/marketing/photos.function";
+import { sanityLoader, urlFor } from "@/src/functions/sanity/image.function";
 
 import { Cap } from "./base";
 
-/** True when `id` is a photo in the library (`src/functions/marketing/photos.ts`). */
+/** True when `id` is a photo in the library (`src/functions/marketing/photos.function.ts`). */
 export function hasPhoto(id: string | undefined): id is PhotoId {
   return Boolean(id && id in PHOTOS);
 }

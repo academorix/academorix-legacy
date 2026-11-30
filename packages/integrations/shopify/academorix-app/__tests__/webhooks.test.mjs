@@ -7,7 +7,7 @@ import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 
 import { handle } from "../src/index.ts";
-import { verifyWebhook } from "../src/functions/webhooks.ts";
+import { verifyWebhook } from "../src/core/webhooks.ts";
 import {
   API,
   PK,

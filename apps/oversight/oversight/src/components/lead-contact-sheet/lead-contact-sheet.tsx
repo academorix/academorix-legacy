@@ -11,9 +11,9 @@ import { useState } from "react";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import { SuccessState } from "@/components/success-state/success-state";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { isDemo } from "@/functions/mode";
+import { isDemo } from "@/functions/mode.function";
 import { notify } from "@/components/notify/notify";
 
 /*

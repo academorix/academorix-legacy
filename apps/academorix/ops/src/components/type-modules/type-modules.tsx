@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { ToneChip } from "@/components/tone-chip/tone-chip";
 import { useI18n } from "@/components/i18n/i18n";
-import { nextTypeModules, type TypeModuleLike } from "@/functions/type-modules";
+import { nextTypeModules, type TypeModuleLike } from "@/functions/type-modules.function";
 import { ReasonDialog, SummaryTable, type SummaryColumn } from "@/components/ui";
 
 /** The table's columns. Built at module scope: the cell renderers are not components of the card. */

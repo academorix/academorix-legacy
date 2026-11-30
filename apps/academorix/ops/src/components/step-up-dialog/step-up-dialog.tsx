@@ -3,9 +3,9 @@ import { Button, Modal, Spinner } from "@heroui/react";
 import { useSyncExternalStore } from "react";
 
 import { ConfirmFactor } from "@/components/confirm-factor/confirm-factor";
-import { gatePlan } from "@/functions/confirm";
+import { gatePlan } from "@/functions/confirm.function";
 import { useT } from "@/components/i18n/i18n";
-import { stepUp } from "@/functions/step-up";
+import { stepUp } from "@/functions/step-up.function";
 
 /*
  * "Confirm it's you" for a sensitive change. The server refused a write because the session's

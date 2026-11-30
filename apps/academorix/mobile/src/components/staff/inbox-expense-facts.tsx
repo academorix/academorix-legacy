@@ -3,7 +3,7 @@ import { formatMoney } from "@academorix/domain";
 import { Text, View } from "react-native";
 
 import { Pill } from "@/src/components/ui/pill";
-import { shortDate } from "@/src/functions/format";
+import { shortDate } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /**

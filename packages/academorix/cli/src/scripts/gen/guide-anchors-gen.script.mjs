@@ -22,7 +22,7 @@ const OUT = join(root, "packages/academorix/domain/src/generated/guide-manifest.
 const SOURCES = {
   console: [join(root, "apps/academorix/console/src")],
   mobile: [
-    join(root, "apps/academorix/mobile/app"),
+    join(root, "apps/academorix/mobile/src/app"),
     join(root, "apps/academorix/mobile/src/components"),
   ],
 };

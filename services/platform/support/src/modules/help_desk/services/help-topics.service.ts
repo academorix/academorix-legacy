@@ -9,13 +9,13 @@ import { articlesFor } from "../../../../help-articles";
 
 /*
  * Data-driven help library (056 §5, row 12.38): the published `helpTopic` documents from the
- * Studio (apps/academorix/cms/src/constants/schema-types/documents/help.ts), read through Sanity's public CDN — the
+ * Studio (apps/academorix/cms/src/constants/schema-types/documents/help.constant.ts), read through Sanity's public CDN — the
  * dataset is public, so no token. Cached per locale for TOPICS_TTL_MS, so a topic edited in the
  * Studio shows on its routes within that TTL without a deploy. While the CDN is unreachable, or
  * before the first topic is published, the hard-coded map in ./help-articles.ts answers.
  */
 
-/** Public config, not secrets — same values as apps/academorix/cms/src/constants/env.ts. */
+/** Public config, not secrets — same values as apps/academorix/cms/src/constants/env.constant.ts. */
 const SANITY_PROJECT_ID = "8h1qe8ww";
 const SANITY_DATASET = "production";
 const SANITY_API_VERSION = "2025-09-01";

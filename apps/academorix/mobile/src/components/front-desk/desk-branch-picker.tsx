@@ -6,7 +6,7 @@ import { toastFailure } from "@/src/components/commerce/feedback";
 import { ChoiceChip } from "@/src/components/ui/choice-chip";
 import { Eyebrow } from "@/src/components/ui/typography";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 
 /**
  * The desk's branch (`frontDesk.defaultBranch`, spec 057 V.28): one chip per branch the member

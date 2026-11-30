@@ -11,11 +11,11 @@ import QRCode from "react-native-qrcode-svg";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { Icon } from "@/src/components/ui/icon";
-import { shortDate } from "@/src/functions/format";
-import * as Haptics from "@/src/functions/haptics";
+import { shortDate } from "@/src/functions/format.function";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { dropPayLinkMutations } from "@/src/functions/pay-link-cache";
-import { useToast } from "@/src/functions/toast";
+import { dropPayLinkMutations } from "@/src/functions/pay-link-cache.function";
+import { useToast } from "@/src/functions/toast.function";
 
 /**
  * The hosted pay link for one open invoice, as a QR to scan at the desk or a link to send (board

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isCode } from "../record-code.ts";
+import { isCode } from "../record-code.function.ts";
 
 test("a licence number, a case and a request are codes", () => {
   for (const code of ["SP-AUH-2024-0618", "CC-2026-027", "REQ-2026-0115", "APP-2026-0207"])

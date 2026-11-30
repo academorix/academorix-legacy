@@ -18,7 +18,7 @@ import { getOrm } from "./orm";
  * The recorded inbox's TEST-ONLY endpoints (row 14.25, provider-fakes safety rules 1–2): a
  * preview's fake providers store every SMS, WhatsApp, email, push and phone code in
  * notifications' `test_outbox`; these let an operator — and the Playwright preview project
- * (apps/e2e/preview) signed in as the preview operator — read and clear it, Mailpit-style.
+ * (apps/e2e/src/__tests__/preview) signed in as the preview operator — read and clear it, Mailpit-style.
  *
  *   GET  /ops/test/outbox         messages of one academy (`academy=ten_…`) or, without it, the
  *                                 messages that belong to no academy (sign-in links, phone codes)

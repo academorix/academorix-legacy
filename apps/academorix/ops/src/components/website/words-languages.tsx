@@ -21,15 +21,15 @@ import { useState } from "react";
 
 import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
 import { useI18n } from "@/components/i18n/i18n";
-import { isWordLocale, WORD_LOCALES, type WordLocale } from "@/functions/words-text";
-import { dirOfLocale, languageInfo, nativeName } from "@/functions/words-languages";
-import { dubaiToday, readProblem, READER_NAME_MAX } from "@/functions/words-read";
+import { isWordLocale, WORD_LOCALES, type WordLocale } from "@/functions/words-text.function";
+import { dirOfLocale, languageInfo, nativeName } from "@/functions/words-languages.function";
+import { dubaiToday, readProblem, READER_NAME_MAX } from "@/functions/words-read.function";
 import {
   isBeta,
   MAX_NEXT_TO_ENGLISH,
   toggleShown,
   type WordLanguage,
-} from "@/functions/words-view";
+} from "@/functions/words-view.function";
 import { ActionError } from "@/components/ui";
 
 import { AddPill, Tag } from "./controls";

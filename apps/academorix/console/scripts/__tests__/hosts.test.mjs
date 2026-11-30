@@ -19,7 +19,7 @@ import {
   slugMoveUrl,
   stripeConnectReturn,
   workspaceLabel,
-} from "../../worker/hosts.ts";
+} from "../../src/worker/hosts.ts";
 
 const at = (u) => hostRedirect(new URL(u));
 

@@ -14,10 +14,12 @@ import {
   noSiteHref,
   noSiteResponse,
   noSiteText,
-} from "../../src/functions/no-site.ts";
+} from "../../src/functions/no-site.function.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const shipped = JSON.parse(readFileSync(join(root, "no-site/words.json"), "utf8"));
+const shipped = JSON.parse(
+  readFileSync(join(root, "src", "content", "src", "content", "no-site", "words.json"), "utf8"),
+);
 
 const visit = (url, init = {}) => noSiteResponse(new Request(url, init));
 const page = async (url, init) => {
@@ -120,10 +122,10 @@ test("the link: English at academorix.com's root, every other language under the
 });
 
 test("the Worker answers with the neutral page only inside its 404 branch, when the view misses too", () => {
-  const entry = readFileSync(join(root, "custom-worker.mjs"), "utf8")
+  const entry = readFileSync(join(root, "src", "worker", "custom-worker.mjs"), "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/^\s*\/\/.*$/gm, "");
-  assert.match(entry, /import \{ noSiteResponse \} from "\.\/src\/functions\/no-site\.ts";/);
+  assert.match(entry, /import \{ noSiteResponse \} from "\.\.\/functions\/no-site\.function\.ts";/);
   const branch =
     /if \(res\.status === 404\) \{([\s\S]*?)\n {4}\} else if \(res\.status === 200/.exec(
       entry,

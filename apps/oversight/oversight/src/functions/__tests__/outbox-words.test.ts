@@ -7,8 +7,8 @@ import {
   markRetry,
   type OutboxItem,
   type OutboxPayload,
-} from "../outbox.ts";
-import { groupOf, listGroup, reasonWordOf, stateTone } from "../outbox-words.ts";
+} from "../outbox.function.ts";
+import { groupOf, listGroup, reasonWordOf, stateTone } from "../outbox-words.function.ts";
 
 const subject = { academyId: "a1", academyName: { en: "Elite" } as never };
 let n = 0;

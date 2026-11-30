@@ -3,7 +3,10 @@
  * sentence) beside a shot of the plan step showing the free months before anything is paid.
  */
 import type { FoundingBenefitsSection } from "@/src/constants/marketing/content";
-import { hostingFlagLabel, showsHostingFlag } from "@/src/functions/marketing/hosting-flag";
+import {
+  hostingFlagLabel,
+  showsHostingFlag,
+} from "@/src/functions/marketing/hosting-flag.function";
 
 import { Picto, Section } from "../../kit/base";
 import { CountryFlag } from "../../kit/country-flag";

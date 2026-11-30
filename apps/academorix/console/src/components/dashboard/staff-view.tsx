@@ -33,7 +33,7 @@ import { PersonHoverCard } from "@/components/platform/person-hover-card";
 import { staffProfilePath } from "./staff/staff-paths";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useT } from "@/components/i18n/i18n";
-import { photoNeeded } from "@/functions/staff-photo";
+import { photoNeeded } from "@/functions/staff-photo.function";
 import { useStaffLabels } from "./staff/staff-labels";
 import { StaffAvatar } from "./staff-avatar";
 

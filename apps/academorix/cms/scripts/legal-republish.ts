@@ -5,8 +5,8 @@
  * module only computes, so `./__tests__/legal-republish.test.ts` checks it offline.
  *
  * Why it exists: the site never serves a legal document or the /legal index from the dataset
- * (`apps/academorix/landing/src/constants/marketing/content/legal-pin.ts`), so the dataset's copies stay stale until someone
- * writes them. They still show in the Studio (read-only, `../src/constants/schema-types/documents/repo-pinned.ts`),
+ * (`apps/academorix/landing/src/constants/marketing/content/legal-pin.constant.ts`), so the dataset's copies stay stale until someone
+ * writes them. They still show in the Studio (read-only, `../src/constants/schema-types/documents/repo-pinned.constant.ts`),
  * so they should say what the site says.
  *
  * What a document holds is exactly what the site serves, built the way the site builds it:
@@ -22,7 +22,10 @@
 import type { Schema } from "sanity";
 
 import type { AnyDoc } from "../../landing/src/constants/marketing/content/schema";
-import { draftDoc, type Dictionary } from "../../landing/src/constants/marketing/content/translate";
+import {
+  draftDoc,
+  type Dictionary,
+} from "../../landing/src/constants/marketing/content/translate.constant";
 import { createConverter, type Json } from "./to-sanity";
 
 /** The languages written: English, Arabic and Russian (the desk's main languages). */

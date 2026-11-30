@@ -9,7 +9,7 @@ import {
   isWaiting,
   needsAttention,
   splitAdded,
-} from "../connection-states.ts";
+} from "../connection-states.function.ts";
 
 const conn = (id: string, status: ConnectionState) => ({ id, status }) as CustomConnection;
 

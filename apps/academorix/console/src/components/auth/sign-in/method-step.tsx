@@ -9,7 +9,7 @@ import { WorkspaceLogo } from "@/components/dashboard/workspace/workspace-picker
 import { PasswordField } from "@/components/password-field/password-field";
 import { Notice } from "@/components/platform";
 import { useT } from "@/components/i18n/i18n";
-import type { Workspace } from "@/functions/workspace-directory";
+import type { Workspace } from "@/functions/workspace-directory.function";
 
 import type { Chosen, MethodPlan } from "./model";
 import { OrDivider, StepCard } from "./parts";

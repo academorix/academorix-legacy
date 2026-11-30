@@ -382,14 +382,14 @@ jobs:
       # Disk, not memory: with several shards starting their Postgres container at the same moment the machine's disk
       # saturated (io pressure some avg10=66.51 on academorix-ci-4, train 14 shard 5/24, "could not start sql database as
       # docker container: signal: killed" 17 s into encore test). At most 2 Encore starts per machine at once (a counting
-      # start slot, apps/e2e/ci/machine-lock.sh), held for the start only (120 s, then freed by itself); the shards
+      # start slot, apps/e2e/scripts/ci/machine-lock.sh), held for the start only (120 s, then freed by itself); the shards
       # otherwise run in parallel, and nothing waits for the pilot's exclusive slot. The io pressure is printed here
       # (before) and in the start-slot release step (after). A GitHub-hosted shard takes no slot.
       - name: Wait for an Encore start slot on this machine (disk)
         if: runner.os == 'Linux'
         env:
           MACHINE_LOCK_START_WAIT_SEC: "900"
-        run: bash apps/e2e/ci/machine-lock.sh acquire-start
+        run: bash apps/e2e/scripts/ci/machine-lock.sh acquire-start
       - name: Log the pnpm install that Encore runs
         # Encore runs its own `pnpm install` and prints only the exit code. A pnpm shim first on
         # PATH records Encore's arguments and the full output, shown in the next step on failure.
@@ -514,7 +514,7 @@ jobs:
       - name: Io pressure after, and the start slot back
         # Also after a failure or a cancel; harmless when the slot already freed itself or none was taken.
         if: ${{ always() && runner.os == 'Linux' }}
-        run: bash apps/e2e/ci/machine-lock.sh release
+        run: bash apps/e2e/scripts/ci/machine-lock.sh release
       # LAST step of the job, after the failure-only diagnostics above (they look for the shard's SQL container, which this
       # step removes). Whatever this shard created: its containers (names that carry this app's local id AND this shard's namespace
       # id, nobody else's) and its namespace. Also after a failed or cancelled step; never fails.

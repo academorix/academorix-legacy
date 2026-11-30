@@ -7,8 +7,8 @@ import { AiPanel } from "@/src/components/ai/ai-panel";
 import { AiStatus } from "@/src/components/ui/ai-status";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { DataNum } from "@/src/components/ui/typography";
-import { time } from "@/src/functions/format";
-import * as Haptics from "@/src/functions/haptics";
+import { time } from "@/src/functions/format.function";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 import { toolKey } from "./blocks-model";

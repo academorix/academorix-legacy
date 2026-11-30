@@ -1,15 +1,15 @@
 import type { ShareSubject } from "@academorix/api";
 import { useCreateShareLink } from "@academorix/api/react";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useRef, useState } from "react";
 import { Platform, Share as NativeShare, type ViewInstance } from "react-native";
 import { captureRef } from "react-native-view-shot";
 
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { shareLocale, shareMessage, type ShareGate } from "@/src/functions/share";
+import { shareLocale, shareMessage, type ShareGate } from "@/src/functions/share.function";
 
 export interface ShareRequest {
   /** What the public link points at (the server builds the snapshot from the record); none = no link. */

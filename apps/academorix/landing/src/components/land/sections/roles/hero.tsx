@@ -1,7 +1,7 @@
 import { ChevronRight } from "@gravity-ui/icons";
 import Link from "@/src/components/land/kit/page-link";
 
-import { localePath } from "@/src/functions/i18n/locale";
+import { localePath } from "@/src/functions/i18n/locale.function";
 import { getPage, pathOf, type RoleHeroSection } from "@/src/constants/marketing/content";
 
 import { Eyebrow, More, Title } from "../../kit/base";

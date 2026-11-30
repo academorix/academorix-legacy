@@ -1,18 +1,18 @@
 import { useTrack } from "@academorix/analytics/native";
 import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
 import { APP_ICON_VARIANTS, type AppIconVariant } from "@academorix/domain";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { ListGroup } from "heroui-native";
 import { useState } from "react";
 import { Platform, Text, View } from "react-native";
 
 import { Pill } from "@/src/components/ui/pill";
 import { Eyebrow } from "@/src/components/ui/typography";
-import { applyAppIcon, appIconNative, readCurrentIcon } from "@/src/functions/app-icon";
-import { secureKV } from "@/src/functions/appearance";
+import { applyAppIcon, appIconNative, readCurrentIcon } from "@/src/functions/app-icon.function";
+import { secureKV } from "@/src/functions/appearance.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 
 /*
  * Settings → Appearance → App icon (spec 057 §3.4, V.10). A tap saves the member's choice and

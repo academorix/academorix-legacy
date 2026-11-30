@@ -6,7 +6,7 @@ import { requestIdOf } from "@academorix/api";
 import { useOpsRosterAdmins } from "@academorix/api/react";
 
 import { useI18n } from "@/components/i18n/i18n";
-import { accessMailto } from "@/functions/website-access";
+import { accessMailto } from "@/functions/website-access.function";
 
 import { ArrowLink } from "./arrow-link";
 import { Spot } from "./spot";

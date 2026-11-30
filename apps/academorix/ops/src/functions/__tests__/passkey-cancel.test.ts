@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { afterPasskeyCancel } from "../sign-in.ts";
+import { afterPasskeyCancel } from "../sign-in.function.ts";
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 const SIGN_IN = read("../../screens/sign-in.tsx");

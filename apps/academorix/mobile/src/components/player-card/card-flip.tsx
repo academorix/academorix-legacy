@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useReducedMotion } from "@/src/components/motion/motion";
-import { SPRINGS } from "@/src/constants/motion-tokens";
+import { SPRINGS } from "@/src/constants/motion-tokens.constant";
 import { PressableScale } from "@/src/components/ui/press";
 
 /**

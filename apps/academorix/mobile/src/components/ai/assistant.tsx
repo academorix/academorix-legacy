@@ -5,7 +5,7 @@ import {
   buildAssistantContext,
   type AssistantContext,
   type AssistantRecordKind,
-} from "@/src/functions/assistant-context";
+} from "@/src/functions/assistant-context.function";
 import { aiNotForRole } from "@academorix/api";
 import { useAssistantAvailability } from "@academorix/api/react";
 import { useI18n } from "@/src/components/i18n/i18n";
@@ -16,7 +16,7 @@ import { AssistantSheet } from "./assistant-sheet";
 /**
  * Academorix AI entry points. The provider owns the one assistant sheet and the context it
  * holds about the current screen. That context is only ever produced by
- * `buildAssistantContext` (src/functions/assistant-context.ts), which drops private routes (/safety,
+ * `buildAssistantContext` (src/functions/assistant-context.function.ts), which drops private routes (/safety,
  * /medical, /cases) and strips medical and safeguarding data; the server allow-lists again.
  * Each opening is a fresh request (`openedAt`), so the sheet runs a card's topic once.
  */
@@ -121,7 +121,7 @@ const AssistantSheetCtx = createContext<{
   openedAt: number;
 } | null>(null);
 
-/** Renders the one assistant sheet. Mount it inside ToastProvider (app/_layout.tsx). */
+/** Renders the one assistant sheet. Mount it inside ToastProvider (src/app/_layout.tsx). */
 export function AssistantSheetHost() {
   const sheet = useContext(AssistantSheetCtx);
   if (!sheet?.context) return null;

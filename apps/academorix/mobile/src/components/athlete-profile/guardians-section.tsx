@@ -13,7 +13,7 @@ import { Face } from "@/src/components/ui/staff-avatar";
 
 import { channelLabel, RELATIONSHIP_KEY } from "./labels";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
+import { memberText } from "@/src/functions/member-text.function";
 
 /**
  * Guardians in contact order (primary first) with relationship, payer, pick-up permission and

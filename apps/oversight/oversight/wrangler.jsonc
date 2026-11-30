@@ -1,4 +1,4 @@
-// Cloudflare Worker + static assets for Oversight. One Worker, two jobs (worker/index.ts):
+// Cloudflare Worker + static assets for Oversight. One Worker, two jobs (src/worker/index.ts):
 //   - the demo address serves the SPA's files with sample data and nothing else;
 //   - an authority's own host (`oversight.<authority>.example`) also gets the sign-in round trip
 //     (`/auth/start`, `/auth/callback`) and the same-origin API proxy (`/api/*`), so the browser holds
@@ -29,7 +29,7 @@
   "name": "academorix-oversight-dev",
   "account_id": "8c6048c0174bc3ae148c88792e7db5a9", // Cloudflare account "Academorix" (an id, not a secret)
   "compatibility_date": "2026-09-28",
-  "main": "worker/index.ts",
+  "main": "src/worker/index.ts",
   "workers_dev": true,
   "assets": {
     "binding": "ASSETS",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import app from "../../../app.json";
-import { easProjectId, isExpoPushToken } from "../push-token";
+import { easProjectId, isExpoPushToken } from "../push-token.function";
 
 describe("F-1: the push token the app registers", () => {
   it("accepts Expo push tokens", () => {

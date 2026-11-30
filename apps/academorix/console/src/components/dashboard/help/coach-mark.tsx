@@ -4,7 +4,7 @@ import { useLocation } from "react-router";
 
 import { guideAttrs } from "@/components/platform/guide-anchor";
 import { useT } from "@/components/i18n/i18n";
-import { GuideBubble } from "@/walkthroughs/guide-player";
+import { GuideBubble } from "@/components/walkthroughs/guide-player";
 import { Mark } from "@/components/platform/mark";
 
 /** The key actions that carry a first-visit hint (#56). Copy: `tours.coach.<id>`. */

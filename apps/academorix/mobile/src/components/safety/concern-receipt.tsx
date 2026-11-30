@@ -15,7 +15,7 @@ import { CodeDisplay } from "@/src/components/ui/code-field";
 import { SuccessTick } from "@/src/components/ui/success-tick";
 import { Eyebrow, Title } from "@/src/components/ui/typography";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { verticalScrollProps } from "@/src/functions/scroll";
+import { verticalScrollProps } from "@/src/functions/scroll.function";
 
 export function ConcernReceipt({ receipt: r }: { receipt: Receipt }) {
   const { t } = useI18n();

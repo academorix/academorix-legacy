@@ -10,8 +10,8 @@ import {
   type OutboxDraft,
   type OutboxItem,
   type OutboxPayload,
-} from "../outbox.ts";
-import { clockOf, overlayHome, overlayVisit, replyByDay } from "../visit-overlay.ts";
+} from "../outbox.function.ts";
+import { clockOf, overlayHome, overlayVisit, replyByDay } from "../visit-overlay.function.ts";
 
 const subject = { academyId: "a1", academyName: { en: "Elite" } as never };
 const NOW = Date.parse("2026-11-17T09:30:00Z");

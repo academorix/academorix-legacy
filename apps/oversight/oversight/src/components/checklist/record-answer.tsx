@@ -6,8 +6,8 @@ import { StatusChip } from "@/components/kit-console/status-chip";
 import { ChoiceCards, CountedText } from "@/components/fields/fields";
 import { FieldLabel } from "@/components/field-label/field-label";
 import { CircleCheck, CircleExclamation, CircleXmark } from "@gravity-ui/icons";
-import { REASON_MAX } from "@/functions/checklist-draft";
-import { useFmt } from "@/functions/format";
+import { REASON_MAX } from "@/functions/checklist-draft.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 const FACT = {

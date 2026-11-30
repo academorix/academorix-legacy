@@ -2,7 +2,7 @@
  * The athlete character picker, as props-driven pieces (map B4: MobileArrivalCharacter and
  * AthleteCharactersPhone). No data hook lives here and no picture is bundled: the screen passes the
  * keys it was given and a `renderCharacter` that draws one (the brand asset map, once the build lane
- * lands it; see `src/functions/character.ts` for exactly what is missing). Rules (ATHLETE-CHARACTERS-DAY1):
+ * lands it; see `src/functions/character.function.ts` for exactly what is missing). Rules (ATHLETE-CHARACTERS-DAY1):
  * before a pick the child's default cast character (`PersonAvatar`, from their public id; never
  * initials, CTO 27 Nov); a guardian with several children sees one grid per child;
  * nothing is picked for the family; a pick over a stored character asks again.
@@ -27,7 +27,7 @@ import { PressableScale } from "@/src/components/ui/press";
 import { PersonAvatar } from "@/src/components/ui/person-avatar";
 import { Empty } from "@/src/components/ui/empty";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { CharacterPickerStatus } from "@/src/functions/character";
+import type { CharacterPickerStatus } from "@/src/functions/character.function";
 
 /** One character the server's set offers: its key and the words that name it (never a person). */
 export interface CharacterOption {

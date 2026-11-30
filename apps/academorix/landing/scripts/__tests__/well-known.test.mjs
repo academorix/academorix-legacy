@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { humansTxt, securityTxt } from "../../src/functions/marketing/well-known.ts";
+import { humansTxt, securityTxt } from "../../src/functions/marketing/well-known.function.ts";
 
 const SITE = "https://academorix.com";
 

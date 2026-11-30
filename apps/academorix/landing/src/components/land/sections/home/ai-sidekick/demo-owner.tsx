@@ -19,14 +19,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 
 import { AiMark } from "@/src/components/land/brand/ai-mark";
 import { LandPerson } from "@/src/components/land/kit/land-person";
-import { intlTag, isLocale } from "@/src/functions/i18n/locale";
+import { intlTag, isLocale } from "@/src/functions/i18n/locale.function";
 import {
   ownerCopy,
   type OwnerActionCopy,
   type OwnerCopy,
   type Plural,
-} from "@/src/constants/marketing/content/ai-sidekick-owner";
-import { formatAmount, formatPrice } from "@/src/constants/marketing/prices/money";
+} from "@/src/constants/marketing/content/ai-sidekick-owner.constant";
+import { formatAmount, formatPrice } from "@/src/constants/marketing/prices/money.constant";
 
 import {
   OWNER_ACADEMY,

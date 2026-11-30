@@ -4,8 +4,8 @@ import type {
   SiteLiveItem,
 } from "@academorix/domain";
 
-import { fill } from "@/src/functions/words";
-import { liveItems, timeText } from "@/src/functions/v2-view";
+import { fill } from "@/src/functions/words.function";
+import { liveItems, timeText } from "@/src/functions/v2-view.function";
 
 import { t, type SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";
@@ -16,7 +16,7 @@ import { branchesOf, contactPage, inChosenBranch, pageHref, previewOf, words } f
 import { isFiltered, matches, readFilter, upcomingTrials, wallNow } from "../live/model";
 import { branchName } from "../live/programme-card";
 import { inSiteOrder, sportsOf } from "../live/sport";
-import { siteDate } from "@/src/functions/intl";
+import { siteDate } from "@/src/functions/intl.function";
 
 /*
  * Trial dates (canvas SiteSectionsLive, SiteHome, SiteBranch): each session still to come with its

@@ -15,18 +15,18 @@ One page type and one content type for all sixteen slugs: `own-domain`, `white-l
 `showcase-studio`, `shop`, `workforce` (was `operations`; the price book id stays `operations`).
 
 ```
-app/[locale]/pricing/add-ons/[slug]/page.tsx, opengraph-image.tsx   the routes (addOnRoute, addOnOg)
+src/app/[locale]/pricing/add-ons/[slug]/page.tsx, opengraph-image.tsx   the routes (addOnRoute, addOnOg)
 sections/addons/route.tsx          static params from the documents, metadata, breadcrumb + FAQ JSON-LD
 sections/addons/index.tsx          SECTIONS: section `_type` -> component (spread by ../areas.ts)
 sections/addons/shared/            hero.tsx (AddOnHeroShell, tileIcon)  subnav.tsx  notify.tsx
                                    sections.tsx (needs, price by plan, questions, related, features)
 sections/addons/<slug>/index.tsx   what is its own to one page (payroll-wps is the reference)
 src/styles/land/addons.css             shared parts, then one block per page prefixed .ao-<slug>-
-src/constants/marketing/content/schema/land/addons.ts          the section types (+ the studio mirror in
-                                   apps/academorix/cms/src/constants/schema-types/sections/land/addons.ts, field for field)
-src/constants/marketing/content/docs/land/addons.ts            GENERATED words (scripts/land-addons-docs.mjs)
-src/constants/marketing/content/docs/land/addons-build.ts      builds the 16 documents: shared words, sections
-src/constants/marketing/content/docs/land/addons-prices.ts     the capsule, the table and the status, from the price book
+src/constants/marketing/content/schema/land/addons.constant.ts          the section types (+ the studio mirror in
+                                   apps/academorix/cms/src/constants/schema-types/sections/land/addons.constant.ts, field for field)
+src/constants/marketing/content/docs/land/addons.constant.ts            GENERATED words (scripts/land-addons-docs.mjs)
+src/constants/marketing/content/docs/land/addons-build.constant.ts      builds the 16 documents: shared words, sections
+src/constants/marketing/content/docs/land/addons-prices.constant.ts     the capsule, the table and the status, from the price book
 scripts/land-addons-docs.mjs       reads the 16 content JSON files; writes addons.ts and
 scripts/land-addons-price-report.json   every difference between the content files and the price book
 ```

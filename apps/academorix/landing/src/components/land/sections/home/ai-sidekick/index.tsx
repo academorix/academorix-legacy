@@ -1,8 +1,8 @@
 import { ArrowRight } from "@gravity-ui/icons";
 
 import type { HomeAiSidekickSection } from "@/src/constants/marketing/content";
-import { aiSidekickShellCopy } from "@/src/constants/marketing/content/ai-sidekick-shell";
-import { localePath } from "@/src/functions/i18n/locale";
+import { aiSidekickShellCopy } from "@/src/constants/marketing/content/ai-sidekick-shell.constant";
+import { localePath } from "@/src/functions/i18n/locale.function";
 
 import { Eyebrow, More, Section, Title } from "../../../kit/base";
 import { Cta } from "../../../kit/cta";
@@ -17,7 +17,7 @@ import { SidekickStage } from "./sidekick-client";
  * for the owner, a coach, a family and Vision (`./sidekick-client.tsx`, a client island); the trust
  * strip; "See Academorix AI" and the page's lime "Book a demo".
  *
- * Its words are the section's own copy (`src/constants/marketing/content/ai-sidekick-shell.ts`, Arabic on
+ * Its words are the section's own copy (`src/constants/marketing/content/ai-sidekick-shell.constant.ts`, Arabic on
  * `/ar`); each demo reads its own. The third trust line says where the AI answers come from (Anthropic's
  * models in the United States), never a UAE storage claim (ACA-2253). Nothing here calls the AI
  * service: every answer is scripted from invented data.

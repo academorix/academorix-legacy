@@ -7,8 +7,8 @@ import {
   groupSecret,
   parseTotpUri,
   passkeysSupported,
-} from "../enrol.ts";
-import { encodeQr, MAX_QR_BYTES, qrPath, versionFor } from "../qr.ts";
+} from "../enrol.function.ts";
+import { encodeQr, MAX_QR_BYTES, qrPath, versionFor } from "../qr.function.ts";
 
 test("the secret comes out of an otpauth link, and only out of one", () => {
   const uri =

@@ -17,7 +17,7 @@ import {
   nativePasskeyCeremony,
   passkeysSupported,
   shouldNudgePasskey,
-} from "../passkey";
+} from "../passkey.function";
 
 describe("native passkey ceremony", () => {
   beforeEach(() => {

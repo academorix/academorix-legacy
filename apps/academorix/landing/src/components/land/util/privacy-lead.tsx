@@ -1,5 +1,5 @@
 import { InlineLink } from "@/src/components/land/kit/link";
-import { readPrivacyLead } from "@/src/functions/website/client";
+import { readPrivacyLead } from "@/src/functions/website/client.function";
 
 /**
  * The platform's Privacy Lead contact under the privacy policy (owner decision 17 (C), ACA-2014):

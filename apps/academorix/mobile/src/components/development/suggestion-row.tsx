@@ -10,10 +10,10 @@ import { Pill } from "@/src/components/ui/pill";
 import { PressableScale } from "@/src/components/ui/press";
 import { StripeRow } from "@/src/components/ui/stripe-row";
 import { DataNum } from "@/src/components/ui/typography";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
-import { programmeOf } from "@/src/functions/programme";
+import { memberText } from "@/src/functions/member-text.function";
+import { programmeOf } from "@/src/functions/programme.function";
 import { FormField } from "@/src/components/ui/form-field";
 
 /** What a suggestion row can be doing: waiting for the coach, or already decided. */

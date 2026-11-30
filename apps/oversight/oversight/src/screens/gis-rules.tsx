@@ -20,11 +20,11 @@ import { Ltr } from "@/components/case-kit/case-kit";
 import { AsOfLine, Panel, QueryState } from "@/components/kit/kit";
 import { CodePanel } from "@/components/code-panel/code-panel";
 import { ActionLink, Pressable } from "@/components/pressable/pressable";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n, useProfile, type OversightI18nValue } from "@/components/i18n/i18n";
-import { MAP_ATTRIBUTION, MAP_TILE_HOST } from "@/functions/map-config";
+import { MAP_ATTRIBUTION, MAP_TILE_HOST } from "@/functions/map-config.function";
 import { notify } from "@/components/notify/notify";
-import { settingsHref } from "@/functions/settings-window";
+import { settingsHref } from "@/functions/settings-window.function";
 
 import { PrivacyLetter } from "./map-parts";
 

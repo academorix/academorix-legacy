@@ -16,7 +16,7 @@ import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
 import type { UiLabels } from "@/src/constants/marketing/content";
-import { BETA_PLATFORM_EVENT } from "@/src/functions/marketing/store-link";
+import { BETA_PLATFORM_EVENT } from "@/src/functions/marketing/store-link.function";
 
 import { Cta } from "../../kit/cta";
 import { useNewTabLabel } from "../../kit/link";

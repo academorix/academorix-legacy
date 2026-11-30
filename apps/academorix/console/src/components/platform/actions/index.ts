@@ -1,7 +1,7 @@
-export { ActionButton } from "./action-button";
-export { ActionMenu } from "./action-menu";
-export { toBulkActions, toContextMenu, toRowActions } from "./adapters";
-export { HoldConfirmDialog } from "./hold-confirm-dialog";
+export { ActionButton } from "./action-button.action";
+export { ActionMenu } from "./action-menu.action";
+export { toBulkActions, toContextMenu, toRowActions } from "./adapters.action";
+export { HoldConfirmDialog } from "./hold-confirm-dialog.action";
 export {
   ACTION_SPOTS,
   ACTION_STATES,
@@ -27,11 +27,11 @@ export {
   type ActionState,
   type Confirmation,
   type PlacedAction,
-} from "./model";
+} from "./model.action";
 export {
   commandsFromActions,
   useDeclareActions,
   useDeclaredActions,
   useDeclaredCreateActions,
-} from "./registry";
-export { useActionRunner, type ActionRunner, type RunOptions } from "./runner";
+} from "./registry.action";
+export { useActionRunner, type ActionRunner, type RunOptions } from "./runner.action";

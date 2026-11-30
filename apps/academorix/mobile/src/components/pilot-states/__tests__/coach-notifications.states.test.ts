@@ -14,19 +14,19 @@ import {
 
 /** Coach, notifications and "me" screens: display states only (loading, error, empty, offline, 44 pt, RTL, dark). */
 const NOTES_SECTION = "src/components/coach-notes/coach-notes.tsx";
-const NOTES = "app/coach/(notes)/notes.tsx";
-const ROSTER = "app/coach/(roster)/roster.tsx";
+const NOTES = "src/app/coach/(notes)/notes.tsx";
+const ROSTER = "src/app/coach/(roster)/roster.tsx";
 const TEAM_DETAIL = "src/components/coach/team-detail.tsx";
-const TEAM_ROUTE = "app/teams/[id].tsx";
-const PLANS = "app/coach/(plans)/plans.tsx";
+const TEAM_ROUTE = "src/app/teams/[id].tsx";
+const PLANS = "src/app/coach/(plans)/plans.tsx";
 const TRIALS = "src/components/coach/trial-sessions.tsx";
 const ASSESS_SHEET = "src/components/coach/assess-sheet.tsx";
-const ASSESS = "app/assess.tsx";
-const AWARD = "app/player-card/award-special.tsx";
+const ASSESS = "src/app/assess.tsx";
+const AWARD = "src/app/player-card/award-special.tsx";
 const SESSION_ROW = "src/components/coach/session-row.tsx";
-const TODAY = "app/coach/(today)/index.tsx";
-const PREFS = "app/notifications/preferences.tsx";
-const INBOX = "app/notifications/index.tsx";
+const TODAY = "src/app/coach/(today)/index.tsx";
+const PREFS = "src/app/notifications/preferences.tsx";
+const INBOX = "src/app/notifications/index.tsx";
 const NOTIF_ROW = "src/components/notifications/notification-row.tsx";
 const CONSENT = "src/components/notifications/marketing-consent.tsx";
 const PRIMER = "src/components/notifications/push-primer.tsx";

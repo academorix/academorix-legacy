@@ -4,7 +4,7 @@ import { Pictogram } from "@/src/components/brand/pictogram";
 import { LinkCard } from "@/src/components/ui/link-card";
 import { Pill } from "@/src/components/ui/pill";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useRouteOn } from "@/src/functions/modules";
+import { useRouteOn } from "@/src/functions/modules.function";
 
 /** Gradings (row 2.34): not offered (nor fetched) where performance is off in this environment. */
 export function CoachGradingsLink() {

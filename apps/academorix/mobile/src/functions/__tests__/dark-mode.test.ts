@@ -15,8 +15,8 @@ const files = (dir: string): string[] =>
 
 // QR codes need a white quiet zone in both modes to stay scannable: the tile under a QR is fixed white.
 const ALLOWED = new Set([
-  "app/security/two-factor.tsx",
-  "app/safety/code.tsx",
+  "src/app/security/two-factor.tsx",
+  "src/app/safety/code.tsx",
   // The mobile revamp's QR tiles: the staff pay link, the staff ID gate display, the Wallet pass
   // (in-app code) and the ticket back.
   "src/components/front-desk/desk-pay-link.tsx",
@@ -33,7 +33,7 @@ const WHITE_BG = [
 
 describe("dark mode", () => {
   it("no screen or component paints a hard-coded white background", () => {
-    const offenders = [join(ROOT, "app"), join(ROOT, "src", "components")]
+    const offenders = [join(ROOT, "src", "app"), join(ROOT, "src", "components")]
       .flatMap(files)
       .map((f) => relative(ROOT, f))
       .filter((f) => !ALLOWED.has(f))
@@ -45,7 +45,7 @@ describe("dark mode", () => {
   });
 
   it("the root layout gives React Navigation a theme built from the app's tokens", () => {
-    const src = readFileSync(join(ROOT, "app/_layout.tsx"), "utf8");
+    const src = readFileSync(join(ROOT, "src", "src", "app", "_layout.tsx"), "utf8");
     // Without it every native stack / NativeTabs container is the light DefaultTheme.
     expect(src).toMatch(/<ThemeProvider value=\{navTheme\}>/);
     expect(src).toMatch(/dark \? DarkTheme : DefaultTheme/);

@@ -17,13 +17,13 @@ import { Rise } from "@/src/components/ui/rise";
 import { Section } from "@/src/components/ui/section";
 import { StatTile } from "@/src/components/ui/stat-tile";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import { useIsOnline } from "@/src/functions/connectivity";
-import { shortDate } from "@/src/functions/format";
-import { CLAIMS_READ_CAP, ME_CLAIMS_SHOWN } from "@/src/constants/interface-constants";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import { shortDate } from "@/src/functions/format.function";
+import { CLAIMS_READ_CAP, ME_CLAIMS_SHOWN } from "@/src/constants/interface-constants.constant";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
-import type { AcademorixMessageKey } from "@/src/types/message";
-import { useModuleOn } from "@/src/functions/modules";
+import { memberText } from "@/src/functions/member-text.function";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
+import { useModuleOn } from "@/src/functions/modules.function";
 import { useSignedIn } from "@/src/components/session/session";
 
 const STATUS_LABEL: Record<ExpenseStatus, AcademorixMessageKey> = {

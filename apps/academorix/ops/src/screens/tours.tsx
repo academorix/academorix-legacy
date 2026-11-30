@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { ToneChip } from "@/components/tone-chip/tone-chip";
 import { useI18n } from "@/components/i18n/i18n";
-import { filterTours, storedCount, tourTitle, type TourFilter } from "@/functions/tours";
+import { filterTours, storedCount, tourTitle, type TourFilter } from "@/functions/tours.function";
 import {
   Choice,
   Empty,

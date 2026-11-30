@@ -7,7 +7,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { captureInstallPrompt, promptInstall } from "../../src/functions/install-prompt.ts";
+import {
+  captureInstallPrompt,
+  promptInstall,
+} from "../../src/functions/install-prompt.function.ts";
 
 function installEvent(outcome) {
   const e = new Event("beforeinstallprompt", { cancelable: true });
@@ -43,7 +46,8 @@ test("appinstalled drops a held event", async () => {
 });
 
 test("the nudge waits for the second visit and a dismissal holds 30 days", async () => {
-  const { nudgeDue, NUDGE_SNOOZE_MS } = await import("../../src/functions/install-prompt.ts");
+  const { nudgeDue, NUDGE_SNOOZE_MS } =
+    await import("../../src/functions/install-prompt.function.ts");
   const now = 1_800_000_000_000;
   assert.equal(nudgeDue({ visits: 1, dismissedAt: null }, now), false);
   assert.equal(nudgeDue({ visits: 2, dismissedAt: null }, now), true);
@@ -52,7 +56,7 @@ test("the nudge waits for the second visit and a dismissal holds 30 days", async
 });
 
 test("iPhone and iPad Safari get Add to Home Screen steps, unless already installed", async () => {
-  const { iosAddToHomeScreen } = await import("../../src/functions/install-prompt.ts");
+  const { iosAddToHomeScreen } = await import("../../src/functions/install-prompt.function.ts");
   const iphone = { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" };
   const ipad = { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", maxTouchPoints: 5 };
   const mac = { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", maxTouchPoints: 0 };

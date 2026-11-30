@@ -42,7 +42,7 @@ sha=$(git -C "$wt" rev-parse --short HEAD)
 msg=$(git -C "$wt" log -1 --format=%s)
 rm -f "$wt/app.json" "$wt/eas.json" # stray root configs from wrong-folder runs
 
-# EAS evaluates apps/academorix/mobile/app.config.ts locally, which needs the workspace deps. Install them
+# EAS evaluates apps/academorix/mobile/src/app.config.ts locally, which needs the workspace deps. Install them
 # once, scripts off (the licensed postinstalls are not needed to read config; EAS builds remotely).
 if [ ! -d "$wt/node_modules" ]; then
   echo "Installing workspace dependencies in the release worktree (first run only)..."

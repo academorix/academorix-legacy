@@ -20,13 +20,13 @@ describe("Needs action previews (F44, source contract)", () => {
   });
 
   it("Today and Inbox use the compact list; the full screen does not", () => {
-    expect(read("app/staff/(today)/index.tsx")).toMatch(
+    expect(read("src/app/staff/(today)/index.tsx")).toMatch(
       /<NeedsActionList data=\{needs\} limit=\{3\} compact/,
     );
-    expect(read("app/staff/(inbox)/inbox.tsx")).toMatch(
+    expect(read("src/app/staff/(inbox)/inbox.tsx")).toMatch(
       /<NeedsActionList data=\{needs\} limit=\{3\} compact/,
     );
-    expect(read("app/staff/(inbox)/needs-action.tsx")).not.toMatch(/compact/);
+    expect(read("src/app/staff/(inbox)/needs-action.tsx")).not.toMatch(/compact/);
   });
 
   it("the inbox row passes the child's name through the safeguarding guard", () => {

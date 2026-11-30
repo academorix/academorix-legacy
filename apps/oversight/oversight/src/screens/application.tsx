@@ -18,11 +18,16 @@ import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink } from "@/components/pressable/pressable";
-import { canRequestInformation, decisionsFor, lastRequest, pollMs } from "@/functions/applications";
-import { useRouteSheet } from "@/functions/drawer";
-import { useFmt } from "@/functions/format";
+import {
+  canRequestInformation,
+  decisionsFor,
+  lastRequest,
+  pollMs,
+} from "@/functions/applications.function";
+import { useRouteSheet } from "@/functions/drawer.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 
 /*
  * One application (board CcRegister): who applied, where it stands, its timeline and what the official may do

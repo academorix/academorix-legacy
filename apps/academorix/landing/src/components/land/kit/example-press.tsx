@@ -19,8 +19,8 @@ import { cn } from "@heroui/styles";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Button } from "react-aria-components";
 
-import { copyLocale } from "@/src/functions/i18n/locale";
-import { frameWords, type FrameWords } from "@/src/functions/marketing/live-frame-words";
+import { copyLocale } from "@/src/functions/i18n/locale.function";
+import { frameWords, type FrameWords } from "@/src/functions/marketing/live-frame-words.function";
 
 import { useSiteCopyOptional } from "../../site/site-copy";
 

@@ -17,10 +17,10 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { Icon } from "@/src/components/ui/icon";
-import { useSheetAnnouncement } from "@/src/functions/announce";
+import { useSheetAnnouncement } from "@/src/functions/announce.function";
 import { Pill } from "@/src/components/ui/pill";
 import { PressableScale } from "@/src/components/ui/press";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 import { isLanguageChange, languageRows } from "./language-list-model";

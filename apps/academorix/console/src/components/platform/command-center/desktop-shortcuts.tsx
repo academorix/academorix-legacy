@@ -1,6 +1,6 @@
 import { isMac } from "@react-aria/utils";
 
-import { useDesktopT, type DesktopKey } from "@/functions/desktop-i18n";
+import { useDesktopT, type DesktopKey } from "@/functions/desktop-i18n.function";
 
 import { ShortcutKbd } from "./shortcut-kbd";
 import { DESKTOP_SHORTCUTS, type DesktopShortcutId } from "./shortcuts";

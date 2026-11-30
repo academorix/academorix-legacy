@@ -22,12 +22,12 @@ import { LazyOversightMap } from "@/components/map";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink } from "@/components/pressable/pressable";
 import { Ltr } from "@/components/public-layout/public-layout";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { isDemo } from "@/functions/mode";
-import { useNames } from "@/functions/names";
-import { usePublicContext, usePublicWords } from "@/functions/public";
-import { useTextRef } from "@/functions/text-ref";
+import { isDemo } from "@/functions/mode.function";
+import { useNames } from "@/functions/names.function";
+import { usePublicContext, usePublicWords } from "@/functions/public.function";
+import { useTextRef } from "@/functions/text-ref.function";
 
 import { usePublicLicenceLine } from "./public-register";
 

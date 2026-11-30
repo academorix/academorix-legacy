@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { useI18n } from "@/components/i18n/i18n";
-import { WORKSPACE_HINT } from "@/functions/workspace-hint";
+import { WORKSPACE_HINT } from "@/functions/workspace-hint.function";
 
 import { notify } from "../notify";
 

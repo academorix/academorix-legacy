@@ -1,5 +1,5 @@
 import { LIVE_SHOTS } from "@/src/constants/marketing/live-shots";
-import { priceText } from "@/src/constants/marketing/prices/money";
+import { priceText } from "@/src/constants/marketing/prices/money.constant";
 
 import { HeroBoard } from "./hero-board-client";
 import { CURRENCY, VENUES } from "./hero-board-data";

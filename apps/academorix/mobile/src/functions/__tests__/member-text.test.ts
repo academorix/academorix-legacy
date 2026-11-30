@@ -1,7 +1,7 @@
 import { stripBidiControls } from "@academorix/i18n";
 import { describe, expect, it } from "vitest";
 
-import { memberText } from "../member-text";
+import { memberText } from "../member-text.function";
 
 const FSI = "⁨";
 const PDI = "⁩";

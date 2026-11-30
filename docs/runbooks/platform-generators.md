@@ -16,7 +16,7 @@ its step has landed.
 
 A later generator reads an earlier one's output, so after a change to services run them in this order:
 
-1. `pnpm academorix api inventory` (writes `apps/e2e/api/inventory.json`)
+1. `pnpm academorix api inventory` (writes `apps/e2e/src/__tests__/api/inventory.json`)
 2. `pnpm academorix api catalogue` (`docs/api/actions.json`; refuses to write while a row is unread or a permission or audit
    count falls: regenerate the inventory first, or pass `--allow-drop` for a real drop)
 3. `pnpm academorix events catalogue`, `pnpm api:services` (later), `pnpm academorix gen measures`, `pnpm academorix gen field-classes`,

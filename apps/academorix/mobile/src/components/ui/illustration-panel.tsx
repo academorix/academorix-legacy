@@ -15,7 +15,7 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { Illustration, type SpotName } from "@/src/components/brand/illustration";
 import { useReducedMotion } from "@/src/components/motion/motion";
-import { SPRINGS } from "@/src/constants/motion-tokens";
+import { SPRINGS } from "@/src/constants/motion-tokens.constant";
 
 export interface IllustrationPanelProps {
   /** The brand illustration (`empty-week`, `team-pennant` ...). */

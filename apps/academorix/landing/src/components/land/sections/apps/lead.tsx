@@ -12,7 +12,10 @@ import { cn } from "@heroui/styles";
 import { useSyncExternalStore } from "react";
 
 import type { UiLabels } from "@/src/constants/marketing/content";
-import { detectPlatform, type VisitorPlatform } from "@/src/functions/marketing/store-link";
+import {
+  detectPlatform,
+  type VisitorPlatform,
+} from "@/src/functions/marketing/store-link.function";
 
 import { More, Status } from "../../kit/base";
 import { Cta } from "../../kit/cta";

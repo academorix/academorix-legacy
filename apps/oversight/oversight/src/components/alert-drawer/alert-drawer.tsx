@@ -20,11 +20,11 @@ import {
   PersonLine,
 } from "@/components/kit/kit";
 import { Stat } from "@/components/kpi/kpi";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 import { notify } from "@/components/notify/notify";
-import { useTextRef } from "@/functions/text-ref";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /* The chart library loads when an alert's history is shown, not with the drawer (ui.md 5g.13). */
 const AlertHistoryChart = lazy(

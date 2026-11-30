@@ -10,7 +10,7 @@ import { FAMILY_ORDER_ENDPOINTS_AVAILABLE, familyOrderLines } from "../family-or
 
 const ROOT = join(__dirname, "..", "..", "..", "..");
 const STAFF_DIRS = [
-  join("app", "staff"),
+  join("src", "app", "staff"),
   join("src", "components", "staff"),
   join("src", "components", "front-desk"),
 ];
@@ -33,14 +33,17 @@ function code(file: string): string {
     .replace(/^\s*\/\/.*$/gm, "");
 }
 
-const familyFiles = [...walk(join(ROOT, "app")), ...walk(join(ROOT, "src", "components"))].filter(
-  (f) => !STAFF_DIRS.some((d) => relative(ROOT, f).startsWith(d + sep)),
-);
+const familyFiles = [
+  ...walk(join(ROOT, "src", "app")),
+  ...walk(join(ROOT, "src", "components")),
+].filter((f) => !STAFF_DIRS.some((d) => relative(ROOT, f).startsWith(d + sep)));
 
 describe("family orders never use the staff order endpoints", () => {
   it("scans the family sources", () => {
     expect(familyFiles.length).toBeGreaterThan(100);
-    expect(familyFiles.some((f) => f.endsWith(join("app", "shop", "checkout.tsx")))).toBe(true);
+    expect(familyFiles.some((f) => f.endsWith(join("src", "app", "shop", "checkout.tsx")))).toBe(
+      true,
+    );
   });
 
   it("no family screen or component imports a staff order hook", () => {
@@ -53,8 +56,8 @@ describe("family orders never use the staff order endpoints", () => {
       const r = relative(ROOT, f);
       return (
         r.startsWith(join("src", "components", "shop") + sep) ||
-        r.startsWith(join("app", "shop") + sep) ||
-        r.startsWith(join("app", "orders") + sep)
+        r.startsWith(join("src", "app", "shop") + sep) ||
+        r.startsWith(join("src", "app", "orders") + sep)
       );
     });
     expect(shop.length).toBeGreaterThan(10);
@@ -78,7 +81,7 @@ describe("family orders never use the staff order endpoints", () => {
 
   it("check-out places nothing until the server has the family endpoints", () => {
     expect(FAMILY_ORDER_ENDPOINTS_AVAILABLE).toBe(false);
-    const route = code(join(ROOT, "app", "shop", "checkout.tsx"));
+    const route = code(join(ROOT, "src", "src", "app", "shop", "checkout.tsx"));
     expect(route).toContain("ShopUnavailable");
     expect(route).not.toMatch(/mutateAsync|useCreateOrder|useOrderQuote/);
   });

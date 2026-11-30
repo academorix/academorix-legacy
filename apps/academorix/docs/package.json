@@ -9,7 +9,7 @@
     "start": "next start",
     "postinstall": "fumadocs-mdx",
     "typecheck": "fumadocs-mdx && tsc --noEmit",
-    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../console/scripts/check-cursors.mjs --root app --root src/components && node ../../../packages/academorix/cli/bin/academorix.mjs check rtl app src && node ../../../packages/academorix/cli/bin/academorix.mjs check illustrations app src",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../console/scripts/check-cursors.mjs --root src/components && node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src && node ../../../packages/academorix/cli/bin/academorix.mjs check illustrations src",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check .",
     "build:cf": "node scripts/check-worker-entry.mjs && opennextjs-cloudflare build",

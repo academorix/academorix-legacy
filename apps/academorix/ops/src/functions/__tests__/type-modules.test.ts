@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { nextTypeModules } from "../type-modules.ts";
+import { nextTypeModules } from "../type-modules.function.ts";
 
 const rows = [
   { key: "competition", label: "Competition", added: false },

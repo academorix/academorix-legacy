@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { WorkspaceProfile } from "../staff";
-import { durationSince, staffTaskProfile } from "../staff-task-model";
+import type { WorkspaceProfile } from "../staff.function";
+import { durationSince, staffTaskProfile } from "../staff-task-model.function";
 
 const held = (...p: WorkspaceProfile[]) => new Set<WorkspaceProfile>(p);
 

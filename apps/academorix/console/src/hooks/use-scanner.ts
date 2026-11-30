@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-import { createScanBuffer, withoutScan } from "../functions/scanner";
+import { createScanBuffer, withoutScan } from "../functions/scanner.function";
 
 /** The scanned code was typed into a field before it was known to be a scan: take it back out. */
 function clearScanFrom(el: Element | null, code: string) {

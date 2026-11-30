@@ -39,7 +39,7 @@ for (const m of [
   );
 
 const { applyScriptTypography, loadScriptFonts, scriptFonts, startupFonts } =
-  await import("../typography");
+  await import("../typography.function");
 
 const SCRIPTS = [
   "latin",
@@ -148,7 +148,7 @@ describe("native sources", () => {
       else if (/\.tsx?$/.test(n) && !n.endsWith(".test.ts")) files.push(p);
     }
   };
-  for (const d of ["app", "src"]) walk(join(root, d));
+  for (const d of ["src"]) walk(join(root, d));
 
   it("never hand an oklch token to a native prop", () => {
     const bad = files.filter((f) => {
@@ -175,7 +175,7 @@ describe("native sources", () => {
 // `useFonts(APP_FONTS)` failed. metro.config.js routes expo-asset straight to React Native.
 describe("fonts reach the native build (metro passthrough)", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { bypassesUniwind } = require("../../../metro-react-native-passthrough.js") as {
+  const { bypassesUniwind } = require("../../../scripts/metro-react-native-passthrough.js") as {
     bypassesUniwind: (moduleName: string, origin: string) => boolean;
   };
   const pnpmAsset =

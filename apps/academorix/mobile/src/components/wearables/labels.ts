@@ -1,7 +1,7 @@
 import type { WearableActivity } from "@academorix/domain";
 
-import { dayMonth } from "@/src/functions/format";
-import type { AcademorixMessageKey, T } from "@/src/types/message";
+import { dayMonth } from "@/src/functions/format.function";
+import type { AcademorixMessageKey, T } from "@/src/types/message.type";
 
 /** Footbar's activity kinds, as a family / coach reads them. */
 export const ACTIVITY: Record<WearableActivity, AcademorixMessageKey> = {

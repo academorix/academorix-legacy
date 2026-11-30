@@ -2,7 +2,7 @@ import type { IntercomIdentity } from "@academorix/api";
 import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
 
-import { mobileChatAttributes } from "../../functions/support-chat";
+import { mobileChatAttributes } from "../../functions/support-chat.function";
 import { useMobileSupportChat } from "../../hooks/use-support-chat";
 
 /*

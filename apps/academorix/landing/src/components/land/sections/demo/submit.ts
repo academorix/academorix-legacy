@@ -1,11 +1,11 @@
 /**
- * Client side of the demo request: the same POST as `src/functions/forms/submit.ts` (`sendForm` in
- * `src/functions/forms/post.ts`: `/api/forms/demo`, the page-language header, the same JSON body), read a little further so the 2026-11 page can draw
+ * Client side of the demo request: the same POST as `src/functions/forms/submit.function.ts` (`sendForm` in
+ * `src/functions/forms/post.function.ts`: `/api/forms/demo`, the page-language header, the same JSON body), read a little further so the 2026-11 page can draw
  * its states: the request's short reference when the server returns one (`ref`), and how long a
  * rate limit lasts (`Retry-After`). Nothing else about the request changes.
  */
 // Relative, so the table test (scripts/__tests__/post-form.test.mjs) can load this file in node.
-import { sendForm } from "../../../../functions/forms/post";
+import { sendForm } from "../../../../functions/forms/post.function";
 
 /** Why a request did not go through, as the page shows it. `invalid` goes back to the fields. */
 export type DemoFailure = "invalid" | "retry" | "offline" | "wait" | "mail";

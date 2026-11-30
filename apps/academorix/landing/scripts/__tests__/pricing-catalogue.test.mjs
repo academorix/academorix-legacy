@@ -17,7 +17,7 @@ const { PLAN_CATALOGUE } = await import(`${D}/pricing-catalogue.ts`);
 // The pricing documents of the 2026-11 redesign (/pricing and /pricing/add-ons): they replaced the
 // earlier docs/pricing.ts, so the guardrail reads them.
 const { PRICING_PAGES } =
-  await import("../../src/constants/marketing/content/docs/land/pricing.ts");
+  await import("../../src/constants/marketing/content/docs/land/pricing.constant.ts");
 
 const section = PRICING_PAGES.flatMap((p) => p.sections).find((s) => s._type === "pricingPlans");
 const plans = section?.plans ?? [];
@@ -148,8 +148,10 @@ test("Gulf yearly per month is ten months over twelve, rounded down to a whole u
 const { AI_TOKEN_CREDITS_PER_MONTH, VIDEO_ANALYSES_PER_MONTH } = await import(
   `${D}/academy-plans.ts`
 );
-const AI_DOCS = (await import("../../src/constants/marketing/content/docs/land/ai.ts")).DOCS;
-const { AI_PLANS_ANSWER } = await import("../../src/constants/marketing/content/docs/land/ai.ts");
+const AI_DOCS = (await import("../../src/constants/marketing/content/docs/land/ai.constant.ts"))
+  .DOCS;
+const { AI_PLANS_ANSWER } =
+  await import("../../src/constants/marketing/content/docs/land/ai.constant.ts");
 const compareRow = (feature) => {
   const compare = PRICING_PAGES.flatMap((p) => p.sections).find((s) => s.planIds);
   const row = compare.groups.flatMap((g) => g.rows).find((r) => r.feature === feature);

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * The page builder's coverage gate (sites revamp, test wave 15, "w15-sections"). The matrix is
- * `apps/e2e/support/sites-revamp/matrix.ts`; this test fails when the matrix and the code
+ * `apps/e2e/src/__tests__/support/sites-revamp/matrix.ts`; this test fails when the matrix and the code
  * disagree, so a section kind, a page or a language cannot be added to (or dropped from) the
  * domain without the public renderer, the editor's form, the library card, a seeded example and a
  * matrix row following.
@@ -26,7 +26,11 @@ import {
   STARTER_WORD_NAMES,
   buildStarterDocument,
 } from "../../../../../packages/academorix/domain/src/index.ts";
-import { KINDS, LANGUAGES, PAGES } from "../../../../e2e/support/sites-revamp/matrix.ts";
+import {
+  KINDS,
+  LANGUAGES,
+  PAGES,
+} from "../../../../e2e/src/__tests__/support/sites-revamp/matrix.ts";
 import { LANGUAGES as EDITOR_LANGUAGES } from "../../src/components/website/languages.ts";
 
 const ROOT = new URL("../../../../", import.meta.url);
@@ -161,11 +165,11 @@ test("languages: the editor's chooser and the public site's chooser list all fif
     /LanguageChooser|language-switch|LanguageSwitch/.test(toolbar),
     "the toolbar has a language chooser",
   );
-  const locales = read("apps/sites/sites/src/functions/locales.ts");
+  const locales = read("apps/sites/sites/src/functions/locales.function.ts");
   for (const l of LANGUAGES)
     assert.ok(
       locales.includes(JSON.stringify(l.chooser)) || locales.includes(`"${l.chooser}"`),
-      `${l.code}: apps/sites/sites/src/functions/locales.ts does not carry ${l.chooser}`,
+      `${l.code}: apps/sites/sites/src/functions/locales.function.ts does not carry ${l.chooser}`,
     );
   const frame = read("apps/sites/sites/src/components/site/frame.tsx");
   assert.ok(frame.includes("ctx.languages.map"), "the public header lists the site's languages");

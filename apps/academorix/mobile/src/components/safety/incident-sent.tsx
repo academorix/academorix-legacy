@@ -13,7 +13,7 @@ import { RtpProgress } from "@/src/components/safety/rtp-progress";
 import { SuccessTick } from "@/src/components/ui/success-tick";
 import { Title } from "@/src/components/ui/typography";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { verticalScrollProps } from "@/src/functions/scroll";
+import { verticalScrollProps } from "@/src/functions/scroll.function";
 
 export function IncidentSent({ incident: i }: { incident: IncidentView }) {
   const { t } = useI18n();

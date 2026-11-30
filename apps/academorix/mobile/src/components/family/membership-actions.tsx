@@ -1,23 +1,23 @@
 import type { MembershipAction } from "@academorix/api";
 import { useUpdateMembership } from "@academorix/api/react";
 import type { Membership } from "@academorix/domain";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { BottomSheet, Button } from "heroui-native";
 import { ChevronRight, Settings2 } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { useSheetAnnouncement } from "@/src/functions/announce";
-import { useToast } from "@/src/functions/toast";
+import { useSheetAnnouncement } from "@/src/functions/announce.function";
+import { useToast } from "@/src/functions/toast.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { Icon } from "@/src/components/ui/icon";
 import { PressableScale } from "@/src/components/ui/press";
-import { useIsOnline } from "@/src/functions/connectivity";
-import { shortDate } from "@/src/functions/format";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import { shortDate } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 interface ActionCopy {
   menu: AcademorixMessageKey;

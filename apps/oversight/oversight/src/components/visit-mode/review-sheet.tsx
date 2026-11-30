@@ -8,7 +8,7 @@ import { useState } from "react";
 import { ChoiceCards, CountedText } from "@/components/fields/fields";
 import { OverlaySheet } from "@/components/overlay/overlay";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 import {
@@ -18,8 +18,8 @@ import {
   REVIEW_DECISIONS,
   reasonProblem,
   type ReasonProblem,
-} from "@/functions/visit-reviews";
-import { writeFailureOf } from "@/functions/write-failure";
+} from "@/functions/visit-reviews.function";
+import { writeFailureOf } from "@/functions/write-failure.function";
 
 /*
  * Deciding a closed visit's review (wave 7): accepted, needs a follow-up, or escalated. A decision other than

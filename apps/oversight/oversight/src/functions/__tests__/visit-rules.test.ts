@@ -11,7 +11,7 @@ import {
   RULE_NUMBERS,
   saveInputOf,
   wholeNumber,
-} from "../visit-rules.ts";
+} from "../visit-rules.function.ts";
 
 const rules: VisitRules = {
   revision: "rev-3",

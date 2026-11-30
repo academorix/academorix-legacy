@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-// The demo's simulated proofs: a production build has none (`src/functions/demo/device-proofs.ts`).
-import "../demo/device-proofs.ts";
+// The demo's simulated proofs: a production build has none (`src/functions/demo/device-proofs.function.ts`).
+import "../demo/device-proofs.function.ts";
 
 import type { FileRef } from "@academorix/oversight-api";
 
@@ -12,9 +12,9 @@ import {
   type OutboxDraft,
   type OutboxItem,
   type OutboxPayload,
-} from "../outbox.ts";
-import { createSender, uploadKeyOf, writeFor, type SendApi } from "../outbox-send.ts";
-import { createMemoryStore } from "../outbox-store.ts";
+} from "../outbox.function.ts";
+import { createSender, uploadKeyOf, writeFor, type SendApi } from "../outbox-send.function.ts";
+import { createMemoryStore } from "../outbox-store.function.ts";
 
 const subject = { academyId: "a1", academyName: { en: "Elite" } as never };
 let n = 0;

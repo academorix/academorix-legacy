@@ -7,7 +7,7 @@ import { Text, View } from "react-native";
 import { Icon } from "@/src/components/ui/icon";
 import { NavRow } from "@/src/components/ui/nav-row";
 import { Pill } from "@/src/components/ui/pill";
-import { consoleUrl } from "@/src/functions/console-url";
+import { consoleUrl } from "@/src/functions/console-url.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /*

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Inventory of every Encore endpoint -> apps/e2e/api/inventory.json
+// Inventory of every Encore endpoint -> apps/e2e/src/__tests__/api/inventory.json
 //
 //   pnpm academorix api inventory            write it
 //   pnpm academorix api inventory --check    fail if the committed file is stale (CI)
@@ -18,7 +18,7 @@ import { byCodePoint, orderMappedRuns, sortLiterals } from "./api-inventory-orde
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../..");
 const servicesDir = join(root, "services");
-const target = join(root, "apps/e2e/api/inventory.json");
+const target = join(root, "apps/e2e/src/__tests__/api/inventory.json");
 const check = process.argv.includes("--check");
 const ts = createRequire(join(root, "apps/e2e/package.json"))("typescript");
 
@@ -327,7 +327,9 @@ if (check) {
     cur = readFileSync(target, "utf8");
   } catch {}
   if (cur !== out) {
-    console.error("apps/e2e/api/inventory.json is stale: run `pnpm academorix api inventory`.");
+    console.error(
+      "apps/e2e/src/__tests__/api/inventory.json is stale: run `pnpm academorix api inventory`.",
+    );
     process.exit(1);
   }
   console.log("inventory up to date");

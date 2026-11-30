@@ -14,7 +14,7 @@ import { CodeDisplay } from "@/src/components/ui/code-field";
 import { MediaStage } from "@/src/components/ui/media-stage";
 import { Pill } from "@/src/components/ui/pill";
 import { Card, Section } from "@/src/components/ui/section";
-import { shortDate } from "@/src/functions/format";
+import { shortDate } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 import type { CollectionPointView } from "./checkout-collection";

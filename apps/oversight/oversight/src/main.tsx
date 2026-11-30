@@ -16,24 +16,24 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./app";
-import { loadApi } from "./functions/backend";
-import { mustStop } from "./functions/config-failure";
-import { installGlobalErrorReporting } from "./functions/error-reporting";
-import { buildId, config, configProblems, isDemo } from "./functions/mode";
-import { registerWorker } from "./functions/pwa";
-import { announceUpdate } from "./functions/update-ready";
+import { loadApi } from "./functions/backend.function";
+import { mustStop } from "./functions/config-failure.function";
+import { installGlobalErrorReporting } from "./functions/error-reporting.function";
+import { buildId, config, configProblems, isDemo } from "./functions/mode.function";
+import { registerWorker } from "./functions/pwa.function";
+import { announceUpdate } from "./functions/update-ready.function";
 
-// Faults nobody caught reach the one reporter (a no-op until one is wired, `functions/error-reporting.ts`).
+// Faults nobody caught reach the one reporter (a no-op until one is wired, `functions/error-reporting.function.ts`).
 installGlobalErrorReporting(window);
 
 if (mustStop(configProblems, config.mode)) {
   // A wrong setting of this build (production: any; demo: an unknown mode word) says which one and stops.
-  const { showConfigFailure } = await import("./boot/config-failure");
+  const { showConfigFailure } = await import("./functions/boot/config-failure.function");
   await showConfigFailure(configProblems);
 } else {
   // The demo's simulated device proofs (a signature and a handshake code anyone can write): their own chunk,
-  // loaded here only in a demo build, so a production build holds none (`src/functions/demo/device-proofs.ts`).
-  if (isDemo) await import("./functions/demo/device-proofs");
+  // loaded here only in a demo build, so a production build holds none (`src/functions/demo/device-proofs.function.ts`).
+  if (isDemo) await import("./functions/demo/device-proofs.function");
   // The client of this build (the fixture is its own chunk, loaded here only in a demo build).
   const api = await loadApi();
 
@@ -43,7 +43,7 @@ if (mustStop(configProblems, config.mode)) {
     </StrictMode>,
   );
 
-  // The offline worker (production build only; `functions/pwa.ts`): after the first paint, never in its way.
+  // The offline worker (production build only; `functions/pwa.function.ts`): after the first paint, never in its way.
   void registerWorker({
     production: !isDemo && !import.meta.env.DEV,
     buildId,

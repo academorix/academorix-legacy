@@ -11,7 +11,7 @@ import {
   erasureStage,
   exitDeadline,
   nameMatches,
-} from "../erasure.ts";
+} from "../erasure.function.ts";
 
 const NOW = Date.parse("2027-04-01T12:00:00.000Z");
 

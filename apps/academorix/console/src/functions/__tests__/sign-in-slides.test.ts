@@ -6,7 +6,7 @@ import {
   isDue,
   isKnownScene,
   readSignInSlides,
-} from "../sign-in-slides.ts";
+} from "../sign-in-slides.function.ts";
 
 const say = (key: string) => `«${key}»`;
 

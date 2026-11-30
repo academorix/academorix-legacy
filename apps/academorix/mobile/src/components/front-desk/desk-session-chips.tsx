@@ -5,8 +5,8 @@ import { Check } from "lucide-react-native";
 import { View } from "react-native";
 
 import { Icon } from "@/src/components/ui/icon";
-import { time } from "@/src/functions/format";
-import * as Haptics from "@/src/functions/haptics";
+import { time } from "@/src/functions/format.function";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /**

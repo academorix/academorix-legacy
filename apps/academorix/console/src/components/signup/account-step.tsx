@@ -12,9 +12,9 @@ import { PolicyChecklist } from "@/components/auth/policy-checklist";
 import { PasswordField } from "@/components/password-field/password-field";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { useI18n } from "@/components/i18n/i18n";
-import { identity } from "@/functions/identity";
-import { landingUrl } from "@/functions/landing";
-import { turnstileMode, turnstileRefusalCode } from "@/functions/turnstile";
+import { identity } from "@/functions/identity.function";
+import { landingUrl } from "@/functions/landing.function";
+import { turnstileMode, turnstileRefusalCode } from "@/functions/turnstile.function";
 
 import { signupCallbackURL, type PendingSignup } from "./pending";
 import { TurnstileField } from "./turnstile-field";

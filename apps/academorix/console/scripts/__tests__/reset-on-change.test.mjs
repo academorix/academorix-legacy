@@ -106,7 +106,7 @@ for (const [file, seenInit, formInit] of SEEDED)
   });
 
 test("hold-to-confirm clears the typed name and the hold on each opening, while rendering", () => {
-  const src = read("platform/actions/hold-confirm-dialog.tsx");
+  const src = read("platform/actions/hold-confirm-dialog.action.tsx");
   assert.match(
     src,
     /if \(wasOpen !== isOpen\) \{[^}]*if \(isOpen\) \{\s*setTyped\(""\);\s*setFraction\(0\);/,

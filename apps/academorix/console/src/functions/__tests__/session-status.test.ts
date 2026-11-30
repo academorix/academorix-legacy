@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { holdsConsoleSession, sessionStatus } from "../session-status";
+import { holdsConsoleSession, sessionStatus } from "../session-status.function";
 
 /*
  * ACA-2239: the station's gate shows a spinner (and unmounts the page) only while there is no

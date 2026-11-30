@@ -17,7 +17,7 @@ import {
   panGesture,
   raceGestures,
   tapGesture,
-} from "../gestures";
+} from "../gestures.function";
 
 describe("gesture builders", () => {
   it("each builder is the library call and nothing else", () => {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { emptyIntegrity, integrityOf, integrityProblem } from "../integrity-line.ts";
+import { emptyIntegrity, integrityOf, integrityProblem } from "../integrity-line.function.ts";
 
 test("the integrity line is required: nothing chosen is a problem", () => {
   assert.equal(integrityProblem(emptyIntegrity()), "choose");

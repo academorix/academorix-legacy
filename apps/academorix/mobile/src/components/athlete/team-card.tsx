@@ -9,10 +9,10 @@ import { programmeTone } from "@/src/components/brand/programme-tone";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import { localizedSport } from "@/src/functions/domain-labels";
+import { localizedSport } from "@/src/functions/domain-labels.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { AcademorixMessageKey } from "@/src/types/message";
-import { programmeOf, sportPictogram } from "@/src/functions/programme";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
+import { programmeOf, sportPictogram } from "@/src/functions/programme.function";
 
 const ROLE_KEY: Record<SquadRole, AcademorixMessageKey | null> = {
   player: null,

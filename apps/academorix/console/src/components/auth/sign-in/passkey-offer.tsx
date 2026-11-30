@@ -4,7 +4,7 @@ import { Button, Card } from "@heroui/react";
 import { useState } from "react";
 
 import { useT } from "@/components/i18n/i18n";
-import { identity } from "@/functions/identity";
+import { identity } from "@/functions/identity.function";
 
 /** "No thanks" on the one-time passkey offer is remembered on this browser for good. */
 const OFFER_DISMISSED_KEY = "academorix.console.passkeyOffer.dismissed";

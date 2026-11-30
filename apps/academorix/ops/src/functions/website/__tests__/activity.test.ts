@@ -14,7 +14,7 @@ import {
   hasActivityFilters,
   resultOf,
   sortFallbacks,
-} from "../activity.ts";
+} from "../activity.function.ts";
 
 const entry = (over: Partial<WebsiteActivityEntry> = {}): WebsiteActivityEntry => ({
   id: "a1",

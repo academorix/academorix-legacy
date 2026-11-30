@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { indexCatalog, indexedModule } from "../../build/catalog-index.ts";
+import { indexCatalog, indexedModule } from "../../src/build/catalog-index.plugin.ts";
 
 const asModule = (code) => `data:text/javascript,${encodeURIComponent(code)}`;
 

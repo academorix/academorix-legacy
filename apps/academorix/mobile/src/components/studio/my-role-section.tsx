@@ -8,9 +8,9 @@ import { Pill } from "@/src/components/ui/pill";
 import { Section } from "@/src/components/ui/section";
 import { StripeRow } from "@/src/components/ui/stripe-row";
 import { useT } from "@/src/components/i18n/i18n";
-import { useRouteOn } from "@/src/functions/modules";
-import { memberText } from "@/src/functions/member-text";
-import { programmeOf } from "@/src/functions/programme";
+import { useRouteOn } from "@/src/functions/modules.function";
+import { memberText } from "@/src/functions/member-text.function";
+import { programmeOf } from "@/src/functions/programme.function";
 
 /** Coach Studio: not offered (nor fetched) where its module is off in this environment. */
 export function MyRoleSection() {

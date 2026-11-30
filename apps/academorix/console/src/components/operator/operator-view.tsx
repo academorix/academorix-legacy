@@ -18,7 +18,7 @@ import { SummaryTable } from "@/components/platform/summary-table";
 import { ToneChip } from "@/components/dashboard/tone-chip";
 import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "@/components/dashboard/ui";
 import { useI18n } from "@/components/i18n/i18n";
-import { beginSupportSession, takeSupportEndedNotice } from "@/functions/support-session";
+import { beginSupportSession, takeSupportEndedNotice } from "@/functions/support-session.function";
 
 /*
  * The Operator Console inside the console (spec 046, criteria 3.1, 5.4, 5.5): shown only when

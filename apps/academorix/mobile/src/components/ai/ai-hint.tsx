@@ -7,7 +7,7 @@ import { View } from "react-native";
 
 import { useAssistant } from "@/src/components/ai/assistant";
 import { AiAction } from "@/src/components/ui/ai-action";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /*

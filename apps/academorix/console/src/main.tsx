@@ -1,6 +1,6 @@
 // ACA-2144: FIRST, before the router, analytics or error reporting read the address, an invite
 // link's code is taken out of the address bar and held in memory (lib/invite-flow.ts).
-import "./functions/invite-capture";
+import "./functions/invite-capture.function";
 import "@fontsource/barlow/400.css";
 import "@fontsource/barlow/500.css";
 import "@fontsource/barlow/600.css";
@@ -38,13 +38,13 @@ import { RouterProvider } from "react-router";
 
 import { Providers } from "./app/providers";
 import { prefetchRoute, router } from "./app/router";
-import { installBackend } from "./functions/api";
-import { installDesktopFeel } from "./functions/desktop-feel";
-import { initErrorReporting } from "./functions/error-reporting";
-import { installIdentity } from "./functions/identity";
-import { captureInstallPrompt } from "./functions/install-prompt";
-import { reloadOnStaleChunk } from "./functions/stale-chunk";
-import { dropRetiredKeys } from "./functions/storage-housekeeping";
+import { installBackend } from "./functions/api.function";
+import { installDesktopFeel } from "./functions/desktop-feel.function";
+import { initErrorReporting } from "./functions/error-reporting.function";
+import { installIdentity } from "./functions/identity.function";
+import { captureInstallPrompt } from "./functions/install-prompt.function";
+import { reloadOnStaleChunk } from "./functions/stale-chunk.function";
+import { dropRetiredKeys } from "./functions/storage-housekeeping.function";
 
 /** Wire the backend (this build's Encore API) BEFORE the first render, then render. */
 function boot() {

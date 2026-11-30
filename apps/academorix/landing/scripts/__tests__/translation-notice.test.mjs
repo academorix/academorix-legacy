@@ -29,7 +29,7 @@ const { toDictionary } = await import(`${C}/dictionaries.ts`);
 const { arabicDoc } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 const { LEGAL_TRANSLATION_NOTICE, noticeKind, noticeLabel, noticeText } =
-  await import("../../src/functions/marketing/translation-notice.ts");
+  await import("../../src/functions/marketing/translation-notice.function.ts");
 
 const NEW_LABEL = "Translation pending. The English version prevails.";
 const json = (code) =>

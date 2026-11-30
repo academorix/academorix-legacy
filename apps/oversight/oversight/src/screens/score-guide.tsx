@@ -9,7 +9,7 @@ import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summa
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { BandChip, BandShape, DataBar, Panel, QueryState } from "@/components/kit/kit";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n, type OversightI18nValue } from "@/components/i18n/i18n";
 
 type Translate = OversightI18nValue["t"];

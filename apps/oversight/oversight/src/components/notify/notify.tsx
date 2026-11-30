@@ -2,14 +2,14 @@ import { CircleCheck, CircleExclamation, CircleInfo, TriangleExclamation } from 
 import { Toast, toast } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { failureBus } from "@/functions/failure-bus";
+import { failureBus } from "@/functions/failure-bus.function";
 
 import {
   FEEDBACK_MAX_VISIBLE,
   FEEDBACK_PLACEMENT,
   feedbackTimeout,
   type FeedbackKind,
-} from "../../functions/feedback";
+} from "../../functions/feedback.function";
 
 /*
  * The one place the app raises a toast (ui.md §3: toasts go through `notify`). Screens pass a

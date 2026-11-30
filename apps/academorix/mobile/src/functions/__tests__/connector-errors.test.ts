@@ -1,7 +1,10 @@
 import { ApiError } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import { CONNECTOR_TOKEN_ALREADY_SHOWN, isConnectorTokenAlreadyShown } from "../connector-errors";
+import {
+  CONNECTOR_TOKEN_ALREADY_SHOWN,
+  isConnectorTokenAlreadyShown,
+} from "../connector-errors.function";
 
 const withCode = (code: string | undefined) => {
   const e = new ApiError("failed_precondition", "words that must not matter") as ApiError & {

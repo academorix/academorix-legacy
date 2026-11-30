@@ -11,7 +11,7 @@ import { Minus, Plus } from "@gravity-ui/icons";
 import { NumberField } from "@heroui/react";
 import { useId } from "react";
 
-import { fill } from "@/src/constants/marketing/copy";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { useSiteCopy } from "../../util/site-copy";
 import { SliderLocale } from "../../util/slider-locale";

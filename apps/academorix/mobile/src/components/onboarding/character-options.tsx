@@ -6,7 +6,7 @@ import type {
   RenderCharacter,
 } from "@/src/components/onboarding/character-picker";
 import { PersonAvatar } from "@/src/components/ui/person-avatar";
-import { characterImage } from "@/src/functions/character-art";
+import { characterImage } from "@/src/functions/character-art.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /*

@@ -3,12 +3,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { BOT_CHECK_LABELS, siteBotCheck } from "../../src/functions/bot-check.ts";
+import { BOT_CHECK_LABELS, siteBotCheck } from "../../src/functions/bot-check.function.ts";
 import {
   CONTENT_SECURITY_POLICY,
   formPageContentSecurityPolicy,
   TURNSTILE_ORIGIN,
-} from "../../security-headers.mjs";
+} from "../../src/functions/security-headers.function.mjs";
 
 test("first-party (and anything unknown) keeps the site policy unchanged", () => {
   for (const v of ["first-party", undefined, "", "TURNSTILE", "recaptcha"]) {

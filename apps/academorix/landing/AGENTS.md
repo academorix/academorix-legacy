@@ -30,22 +30,22 @@ components/pay/           the invoice pay page (pay-route.tsx, pay-form.tsx, pay
 lib/marketing/content/    loader (index.ts), schema/ (types), docs/ (English snapshot), ar/ + ru/ (TypeScript
                           dictionaries), dictionaries.ts (the twelve asset languages), translate.ts, local.ts;
                           per area: schema/land.ts + schema/land/<area>.ts, docs/land/<area>.ts, ar/land/<area>.ts, ru/land/<area>.ts
-src/functions/marketing/photos.ts   the photo library (public/photos/img-NNN.webp; `<Photo id>`)
+src/functions/marketing/photos.function.ts   the photo library (public/photos/img-NNN.webp; `<Photo id>`)
 lib/marketing/prices/     price tokens, the price table, the one money function (ADR 0067)
-src/functions/marketing/plan-facts.ts   the one door to plan facts: plan ids and limits, AI and video allowances, trial days, the founding
+src/functions/marketing/plan-facts.function.ts   the one door to plan facts: plan ids and limits, AI and video allowances, trial days, the founding
                           offers and the price-book versions, re-exported from `@academorix/domain` (the tables the public
                           catalogue serves); no maths, that stays in prices/ and money (crossings K1, K2, K9)
-src/functions/marketing/residency.ts    the one door to the data-region table (`dataRegion`, `defaultDataRegion`), re-exported from
+src/functions/marketing/residency.function.ts    the one door to the data-region table (`dataRegion`, `defaultDataRegion`), re-exported from
                           `@academorix/domain`; the legal wording around it stays content (crossing K10)
-src/functions/marketing/desktop-release.ts  the only reader of the desktop `release.json` (the download page and the app links use it)
-src/functions/marketing/sport-terms.ts  Arabic and Russian sport words (event, venue, squad, position); English elsewhere (rule 12)
+src/functions/marketing/desktop-release.function.ts  the only reader of the desktop `release.json` (the download page and the app links use it)
+src/functions/marketing/sport-terms.function.ts  Arabic and Russian sport words (event, venue, squad, position); English elsewhere (rule 12)
 lib/marketing/live-shots/ GENERATED frames (index.ts + generated/): never edit
 lib/website/              the public website endpoints (client.ts: 60 s Next cache, 4 s timeout, fallback report)
-src/functions/i18n/locale.ts        the fifteen locales and their URL helpers (ADR 0068)
+src/functions/i18n/locale.function.ts        the fifteen locales and their URL helpers (ADR 0068)
 lib/pay/                  the pay link client (api.ts) and the pure page state (state.ts)
 lib/recognition/          the public certificate check: client.ts (typed, never throws), server.ts (origin + edge
                           headers), format.ts, private-path.ts (masks /c/<token> and /check/<number>)
-src/functions/edge-headers.ts       the edge proof the Worker sends to the API (server only)
+src/functions/edge-headers.function.ts       the edge proof the Worker sends to the API (server only)
 lib/sanity/               GROQ queries, normalisers, generated sanity.types.ts
 src/styles/globals.css        imports brand tokens, theme, patterns, fonts, then land.css and styles/land/<area>.css
 public/i18n/<code>.json   the twelve asset-language dictionaries (static assets, never bundled); the counts per
@@ -63,18 +63,18 @@ scripts/                  generators, guards and node tests (see Tests)
    `scripts/__tests__/content-boundary.test.mjs` fails on it. The snapshot is the seed for the Studio import and the data of
    tests (`SANITY_DISABLED=1`); at runtime Sanity is the only source, and only the "redesign defaults" in
    `content/index.ts` read the snapshot until the dataset is re-seeded. Last-resort words (when even the content layer fails) are in
-   `states/last-resort.tsx`, plus one default label in `src/functions/marketing/product-bar.ts`.
+   `states/last-resort.tsx`, plus one default label in `src/functions/marketing/product-bar.function.ts`.
    **Shape guard:** a dataset page, sport, solution, resource or legal document is used only if every section type in it
    is in `RENDERABLE_SECTION_TYPES` (`content/shape.ts`, generated from the section registry: run
    `node scripts/gen-section-types.mjs` after adding or removing a section component; `content-shape-guard.test.mjs`
    fails when stale); an old-shaped one is served as its snapshot document, so deploy and seed import work in either order.
 2. **Prices are never typed.** A price in a document or dictionary is a token (`{{price:KEY}}`, `{{amount:KEY}}`,
-   `{{currency}}`; grammar in `src/constants/marketing/prices/tokens.ts`) filled by the loader from the price book in code,
+   `{{currency}}`; grammar in `src/constants/marketing/prices/tokens.constant.ts`) filled by the loader from the price book in code,
    overlaid by the public catalogue (`GET /website/public/catalogue`), in the visitor's price region. A component
-   gets a number from `src/constants/website/catalogue.ts` or `lib/marketing/prices`, never a literal; plan ids, allowances, trial
-   days and founding offers are read through `src/functions/marketing/plan-facts.ts`, never imported from `@academorix/domain`.
+   gets a number from `src/constants/website/catalogue.constant.ts` or `lib/marketing/prices`, never a literal; plan ids, allowances, trial
+   days and founding offers are read through `src/functions/marketing/plan-facts.function.ts`, never imported from `@academorix/domain`.
    `scripts/__tests__/prices-in-content.test.mjs` fails on a literal amount (the invented sample figures are listed with their
-   reason). Money is integer minor units, printed by the one money function in `src/constants/marketing/prices/money.ts`:
+   reason). Money is integer minor units, printed by the one money function in `src/constants/marketing/prices/money.constant.ts`:
    currency code first, every decimal ("AED 249.00"), Latin digits in every language, a no-break space between code
    and figure. Do not write another `Intl.NumberFormat(... currency)`.
 3. **One lime action per page body.** The page's primary is lime (`<Cta variant="primary">` sets `data-volt`; the
@@ -119,7 +119,7 @@ scripts/                  generators, guards and node tests (see Tests)
     `.ld-scrim` is allowed for overlays (ADR 0067). A select is the searchable picker, not a raw `<select>`.
 12. **Locales** (ADR 0068): English unprefixed, then `ar` and `ru` (TypeScript dictionaries, prerendered) and twelve
     on-demand languages from `public/i18n/<code>.json`, all but English and Arabic flagged Beta
-    (`src/functions/i18n/locale.ts` `LOCALE_META`). The list is also in `next.config.mjs`; `locale-table.test.mjs` keeps
+    (`src/functions/i18n/locale.function.ts` `LOCALE_META`). The list is also in `next.config.mjs`; `locale-table.test.mjs` keeps
     them equal, and `services/platform/website/locales.test.ts` keeps the service's `SITE_LOCALES`,
     `WEBSITE_LOCALES` of `@academorix/api` and this list equal (ids, order, Beta flags). Dictionaries are exact English
     string -> translation; a missing string shows English. The twelve dictionaries are complete: the site renders
@@ -129,9 +129,9 @@ scripts/                  generators, guards and node tests (see Tests)
     and the Sanity imports (section "Languages tooling"). A new hand-written copy table is for `en`, `ar`, `ru` only
     (`copyLocale`). A changed or new English string falls back to English in the twelve until a translation delta is
     merged: do not edit `public/i18n` by hand. Sport words are the exception that lives in code:
-    `src/functions/marketing/sport-terms.ts` gives `ar` and `ru` their own events, venue, squad and position words
+    `src/functions/marketing/sport-terms.function.ts` gives `ar` and `ru` their own events, venue, squad and position words
     (`siteTerminology(sport, locale)`; English for every other locale). The sport pages' SEO descriptions in `ar` and
-    `ru` and the universal card (`sportCard(slug, locale)`, `src/functions/marketing/sport-cards.ts`) read it, and
+    `ru` and the universal card (`sportCard(slug, locale)`, `src/functions/marketing/sport-cards.function.ts`) read it, and
     `scripts/__tests__/sport-terms.test.mjs` checks both.
 13. **Ops owns what Ops owns.** Promotions, status chips, providers, the price catalogue, redirects and page
     publishing are edited in Ops > Website. Read them only through `lib/website` (server only, `readPublic`
@@ -140,16 +140,16 @@ scripts/                  generators, guards and node tests (see Tests)
 14. **No secrets in the repo.** Public values are `NEXT_PUBLIC_*` (README table); secrets are Worker secrets a human
     sets. Never write a key, token or licence value into a file, a log or a document.
 15. **Analytics and errors.** Only `@academorix/analytics` (`src/components/analytics/analytics.tsx`), only after consent, only catalogued
-    events, no personal data; errors only through `src/functions/error-reporting.ts`. No inline third-party script.
+    events, no personal data; errors only through `src/functions/error-reporting.function.ts`. No inline third-party script.
 16. **Copy.** Plain, sentence case, no em dashes, no exclamation marks, no emoji; status ("Beta", "Coming") is a
     field and a chip, never typed into a title. No headline figures, no customer logos (owner, 15 Nov). Personal data
     is stored in Qatar (Doha), on Google Cloud; a move to the UAE is planned; AI processing in the EU or US is the one
     exception: say it in those words (DPA v1.0 §8, ACA-2108). The UAE move is never dated (legal v2.2, ACA-2523): in
     every locale the copy says only "a move to the UAE is planned", with no `uae` token. A region that is not live yet
     and has a date carries it as a token (`{{opens:ksa}}` for a chip, `{{opensOn:ksa}}` in a sentence; `ksa`,
-    `eu`), filled from one `PUBLIC_LAUNCH_DATE` in `src/constants/marketing/regions/rollout.ts` ("date to be announced"
+    `eu`), filled from one `PUBLIC_LAUNCH_DATE` in `src/constants/marketing/regions/rollout.constant.ts` ("date to be announced"
     until the owner sets it, ACA-2318): never a typed "Planned", "Coming" or "Target" date. The registry's region and the hosting country's
-    flag are read through `src/functions/marketing/residency.ts`, never typed.
+    flag are read through `src/functions/marketing/residency.function.ts`, never typed.
 17. **Accessibility.** One h1 (the hero's), headings in order, a name on every interactive element, colour never the
     only signal, skip link and `<main id="main">`, focus visible, two-decimal money read in order. Keyboard focus has
     one global ring: `:where(:focus-visible)` in `src/styles/globals.css` (2px in `--focus`, 2px offset, zero specificity,
@@ -242,7 +242,7 @@ scroll-spies use `useLineWatch` (an IntersectionObserver on the bars' foot). Red
 scroll or the stage under it on its own.
 
 **One kanban** (`kit/kanban.tsx`, server; `kit/kanban-client.tsx`, the glide and the phone's column tabs;
-`src/styles/land/kanban.css`). Content type `KanbanBoard` (`src/constants/marketing/content/schema/land/modules.ts`: `KanbanColumn`,
+`src/styles/land/kanban.css`). Content type `KanbanBoard` (`src/constants/marketing/content/schema/land/modules.constant.ts`: `KanbanColumn`,
 `KanbanCard`, `KanbanChip`, `KanbanSession`, tones neutral, warn, info, accent, ok, bad) with its Studio mirror, set as
 `board` on a module hero or a module figure (the `shot` stays the fallback). It is the console's board (design boards
 ViewsRule, EnrolmentViews, TasksViews, IssuesViews): column head with the status word and its count, a 3 px bar, cards of
@@ -280,12 +280,12 @@ time: `dynamicParams = true` on the pay page, `force-dynamic` on the check pages
   certificate check.
 - **Pay page** `/pay/<token>` (`src/components/pay/pay-route.tsx`, `pay-form.tsx`, `pay-notice.tsx`; route handler
   `app/api/pay/[token]/intent`, unchanged). One 520 px column, the academy first. Its state is decided by the pure
-  `src/functions/pay/state.ts` from two answers only: whether commerce still resolves the link and Stripe's `redirect_status`.
+  `src/functions/pay/state.function.ts` from two answers only: whether commerce still resolves the link and Stripe's `redirect_status`.
   States: `ready`, `declined` (live link, a failed payment came back), `paid` (`succeeded`), `processing`, `gone`
   (paid, cancelled, expired or replaced all come back as one answer), `error` (a `redirect_status` it does not know:
   never guessed, never "paid"). Nothing here marks an invoice paid; settlement is the signed webhook. Stripe's own
   words use `stripeLocale()`. Its words are a typed copy table in `pay-route.tsx` (`en`, `ar`, `ru`; rule 12).
-  The card step is decided by `cardStep()` in `src/functions/pay/state.ts` (`loading`, `ready`, `loadFailed`, `notSetUp`) and
+  The card step is decided by `cardStep()` in `src/functions/pay/state.function.ts` (`loading`, `ready`, `loadFailed`, `notSetUp`) and
   never guesses paid or failed: a Stripe.js or intent failure shows an error notice with Try again, which reloads
   before the form is ready; a `confirmPayment` that throws shows a neutral line (reload to see the status) and keeps
   Pay usable. Tests: `scripts/__tests__/pay-state.test.mjs` (state, copy keys, form; runs without the domain package) and
@@ -297,25 +297,25 @@ time: `dynamicParams = true` on the pay page, `force-dynamic` on the check pages
   name exactly as printed, only here). States: form, valid, revoked (with the withdrawal date), not found (an unknown or
   malformed number or token, answered as HTTP 200 by the service), "too many checks" (429, with the retry
   countdown from `Retry-After`) and "not available" (the service is down or not deployed). The typed client is
-  `src/functions/recognition/client.ts` (never throws; the number and token are never logged, never in an error, never cached); the
-  server door is `src/functions/recognition/server.ts`. The endpoints are the contract in
+  `src/functions/recognition/client.function.ts` (never throws; the number and token are never logged, never in an error, never cached); the
+  server door is `src/functions/recognition/server.function.ts`. The endpoints are the contract in
   `.claude/worktrees/PUBLIC-CERTIFICATE-CHECK-CONTRACT.md`; the generated `@academorix/api` client has no such functions
   yet (a `TODO(build lane)` in the client says what to replace). Tests: `scripts/__tests__/recognition-client.test.mjs`.
-- **Private paths are masked.** `src/functions/recognition/private-path.ts` `maskPrivatePath` turns `/c/<token>` into `/c/:token`,
+- **Private paths are masked.** `src/functions/recognition/private-path.function.ts` `maskPrivatePath` turns `/c/<token>` into `/c/:token`,
   `/check/<number>` into `/check/:number`, `/pay/<token>` into `/pay/:token`, `/join/<token>` into `/join/:token`,
   `/s/<token>` into `/s/:token` and `/documents/sign/<id>` into `/documents/sign/:id` (with or without a language
   prefix), and drops the query and hash of those addresses (`?redirect_status=...`); `/auth/magic?token=...` loses its
   query. `src/components/analytics/analytics.tsx` page tracking and the `click` event's `href` (`maskClickHref`: internal addresses only) and
-  `src/functions/error-reporting.ts` (request URL and transaction) all use it. A new credential-in-the-path page must be added to
-  the `ROUTES` table of that one rule, with a case in `scripts/__tests__/recognition-client.test.mjs`. The same pages (and `/auth/magic`, in every language prefix) send `Referrer-Policy: no-referrer` as a response header from the one `headers()` function of `next.config.mjs` (the Worker applies it; there is no `_headers` file), so a click to another site never carries the address; `scripts/__tests__/referrer-policy.test.mjs` guards it. `isPrivatePath(pathname)` (same file, same patterns) says whether an address is private: on a private path the landing loads and fires **no destination** (GA4, Meta Pixel, Google Ads, PostHog), because gtag.js and the pixels read the real address themselves. Every destination adapter in `src/components/analytics/analytics.tsx` goes through `guardDestination` (`src/functions/analytics-private-guard.ts`): nothing boots on a private path, the consent answer is kept and applied on the next public page, an already loaded library gets `ga-disable-<id>` or `fbq('consent','revoke')`, and a loaded destination meeting a private path (a link click, a router push, Back or Forward, a back-forward cache restore) forces a full page load, after which nothing starts. Back, Forward and a cache restore are caught by `watchHistoryNavigation` (capture-phase `popstate` and persisted `pageshow` on the window, installed before any destination can load; the opt-out flags and the reload are applied synchronously in the handler). Paths are normalised before the rule tests them (repeated slashes, percent-decoding per segment, encoded slash, dot segments; case-insensitive match). **Residual risk, owed to the analytics package lane (owner checklist item 18):** a destination already loaded can still read the private address in the instant between the history change and its own handler, and GA4's enhanced measurement "page changes based on browser history events" is a property setting this app cannot switch off; the proper fix is an explicit masked `page_location` on every destination event in `@academorix/analytics`. Guarded in `scripts/__tests__/analytics-rules.test.mjs`. **CTA clicks on a private page (WEB-T10, lead ruling 19 Nov: privacy over measurement)** are never tracked there: with analytics on, `CtaClicks` only counts the click by its `data-cta` id in this tab's `sessionStorage` (`src/functions/analytics-private-cta.ts`: ids and counts, capped), and `PrivateCtaTally` sends the count from the next public page as `click` events with `area: "private_page"` and no href. A click that leaves for another origin and never returns is not counted.
+  `src/functions/error-reporting.function.ts` (request URL and transaction) all use it. A new credential-in-the-path page must be added to
+  the `ROUTES` table of that one rule, with a case in `scripts/__tests__/recognition-client.test.mjs`. The same pages (and `/auth/magic`, in every language prefix) send `Referrer-Policy: no-referrer` as a response header from the one `headers()` function of `next.config.mjs` (the Worker applies it; there is no `_headers` file), so a click to another site never carries the address; `scripts/__tests__/referrer-policy.test.mjs` guards it. `isPrivatePath(pathname)` (same file, same patterns) says whether an address is private: on a private path the landing loads and fires **no destination** (GA4, Meta Pixel, Google Ads, PostHog), because gtag.js and the pixels read the real address themselves. Every destination adapter in `src/components/analytics/analytics.tsx` goes through `guardDestination` (`src/functions/analytics-private-guard.function.ts`): nothing boots on a private path, the consent answer is kept and applied on the next public page, an already loaded library gets `ga-disable-<id>` or `fbq('consent','revoke')`, and a loaded destination meeting a private path (a link click, a router push, Back or Forward, a back-forward cache restore) forces a full page load, after which nothing starts. Back, Forward and a cache restore are caught by `watchHistoryNavigation` (capture-phase `popstate` and persisted `pageshow` on the window, installed before any destination can load; the opt-out flags and the reload are applied synchronously in the handler). Paths are normalised before the rule tests them (repeated slashes, percent-decoding per segment, encoded slash, dot segments; case-insensitive match). **Residual risk, owed to the analytics package lane (owner checklist item 18):** a destination already loaded can still read the private address in the instant between the history change and its own handler, and GA4's enhanced measurement "page changes based on browser history events" is a property setting this app cannot switch off; the proper fix is an explicit masked `page_location` on every destination event in `@academorix/analytics`. Guarded in `scripts/__tests__/analytics-rules.test.mjs`. **CTA clicks on a private page (WEB-T10, lead ruling 19 Nov: privacy over measurement)** are never tracked there: with analytics on, `CtaClicks` only counts the click by its `data-cta` id in this tab's `sessionStorage` (`src/functions/analytics-private-cta.function.ts`: ids and counts, capped), and `PrivateCtaTally` sends the count from the next public page as `click` events with `area: "private_page"` and no href. A click that leaves for another origin and never returns is not counted.
 - **The explainer** `/trust/how-academies-are-verified` is an ordinary, indexed page document
   (`docs/land/verification.ts`, `pageRoute("how-academies-are-verified")`): the Verified mark, what Academorix checks
   and what the public never sees. It has no endpoint.
-- **Edge proof** (`src/functions/edge-headers.ts`). The Worker's `EDGE_WORKER_SHARED_SECRET` (a Worker secret a human sets; same
+- **Edge proof** (`src/functions/edge-headers.function.ts`). The Worker's `EDGE_WORKER_SHARED_SECRET` (a Worker secret a human sets; same
   value as the API's `EdgeWorkerSharedSecret`) is sent as `X-Academorix-Edge-Proof`. `edgeForwardHeaders()` adds the
   visitor's `CF-Connecting-IP` as `X-Forwarded-For` so the rate limit counts the visitor, not the Worker (pay link, help
   chat, certificate check); `edgeProofHeader()` sends the proof alone for the render's counting beacon
-  `POST /website/public/fallback-report` (`src/functions/website/client.ts`). Since 17 Nov the website service requires it on both
+  `POST /website/public/fallback-report` (`src/functions/website/client.function.ts`). Since 17 Nov the website service requires it on both
   beacons (`BEACON_NEEDS_EDGE_PROOF` is on): without the binding the counts stay empty and nothing breaks. The landing does
   not send `redirect-hit` yet (the redirect reader is not in `apps/academorix/landing`); when it does, it sends the same header.
 
@@ -347,9 +347,9 @@ time: `dynamicParams = true` on the pay page, `force-dynamic` on the check pages
   `--replace`). The seed prints coverage per language and fails only on a broken placeholder or price token in a
   Beta language. `cd apps/academorix/cms && mise exec -- pnpm run test` is the content validator; run it when schema or
   seed-facing content changes. The owner runs the imports (`OWNER-CHECKLIST.md`, "Fifteen languages in Sanity").
-- **One list in four places:** `apps/academorix/landing/src/functions/i18n/locale.ts` (`LOCALE_META`), `WEBSITE_LOCALES` in
+- **One list in four places:** `apps/academorix/landing/src/functions/i18n/locale.function.ts` (`LOCALE_META`), `WEBSITE_LOCALES` in
   `packages/academorix/api/src/website.ts`, `SITE_LOCALES` in `services/platform/website/locales.ts`, and
-  `apps/academorix/cms/src/constants/env.ts` `LANGUAGES`; plus `next.config.mjs` and the Ops list `apps/academorix/ops/src/functions/website/site-languages.ts`.
+  `apps/academorix/cms/src/constants/env.constant.ts` `LANGUAGES`; plus `next.config.mjs` and the Ops list `apps/academorix/ops/src/functions/website/site-languages.function.ts`.
   Page-level status in Ops covers all fifteen; the **wording** an Ops editor writes (promotion copy, status notes,
   provider wording, header button labels) stays `en`, `ar`, `ru`, and the other twelve read English (`asLocale`).
 - **Fonts.** Latin, Arabic and the Roboto Cyrillic fallback are self-hosted; Devanagari, Bengali, Malayalam, Han and the
@@ -358,7 +358,7 @@ time: `dynamicParams = true` on the pay page, `force-dynamic` on the check pages
 
 ## Price tokens and the shape guard (reference)
 
-- Tokens (`src/constants/marketing/prices/tokens.ts`): `{{price:KEY}}` the amount with its code ("AED 29.00"), `{{amount:KEY}}` the
+- Tokens (`src/constants/marketing/prices/tokens.constant.ts`): `{{price:KEY}}` the amount with its code ("AED 29.00"), `{{amount:KEY}}` the
   figure alone, `{{currency}}` the code. A key is a dotted path: `plan.<plan>.month|overage`, `addon.<addon>.<plan>[.setup|.unit]`,
   `meter.<meter>`, `pack.<pack>`, `founding.<offer>.month|list|saving`, `example.<line>`. Own domain is priced on every plan, so
   pages write `addon.own_domain.starter`. `resolve.ts` fills a string in the visitor's currency only when every token in it
@@ -418,7 +418,7 @@ pnpm --filter @academorix/landing test        # node:test files in scripts/*.tes
                                           # (plan-facts.test.mjs), pay-route, pay-state, recognition-client,
                                           # land-i18n-assemble, land-form-machine, check-pickers)
 pnpm --filter @academorix/landing build:cf && pnpm --filter @academorix/landing smoke:cf   # OpenNext build + workerd smoke
-pnpm academorix e2e landing                          # Playwright, apps/e2e/landing (navigation, pricing, rtl, links, seo, a11y, ai …)
+pnpm academorix e2e landing                          # Playwright, apps/e2e/src/__tests__/landing (navigation, pricing, rtl, links, seo, a11y, ai …)
 node scripts/check-states.mjs components/land/sections/<area>    # every link / button has hover + focus (in lint, over components/land)
 ```
 
@@ -434,11 +434,11 @@ only for a file listed in `scripts/check-pickers-allow.json` with a reason and `
 written in the file are counted and must fit; or `exception: true`, today the footer language and currency pill only), and a
 listed file that no longer imports `Select` fails as stale. Adding a `Select` means adding its entry with the reason;
 a longer list is a `ComboBox` (`sections/integrations/category-match.ts` holds its pure search, tested by `scripts/__tests__/category-picker.test.mjs`). The findings it was built from are in `docs/plans/landing-states-pickers-2026-11-17.md`.
-The axe scan (`apps/e2e/landing/a11y.spec.ts`) is report only.
+The axe scan (`apps/e2e/src/__tests__/landing/a11y.spec.ts`) is report only.
 Budgets: Lighthouse accessibility 95 and SEO 100 (`lighthouse.config.json`; `pnpm academorix ci local` runs it, no workflow does); there is no per-route CSS or JS budget yet
 (`globals.css` imports every area stylesheet for every route; ADR 0067 sets the goal).
 
-Every landing form posts through `src/functions/forms/post.ts` (`sendForm` is the one request, `postForm` reads the answer into `sent`, `already`, `invalid`, `limit` or `failed`); `submitForm`, `submitLeadForm`, `submitDemo` and `submitApplication` are thin adapters that keep their own failure names, and `scripts/__tests__/post-form.test.mjs` proves each against its old code row by row (HIGH RISK, forms): change none of them without a new oracle row.
+Every landing form posts through `src/functions/forms/post.function.ts` (`sendForm` is the one request, `postForm` reads the answer into `sent`, `already`, `invalid`, `limit` or `failed`); `submitForm`, `submitLeadForm`, `submitDemo` and `submitApplication` are thin adapters that keep their own failure names, and `scripts/__tests__/post-form.test.mjs` proves each against its old code row by row (HIGH RISK, forms): change none of them without a new oracle row.
 
 The shared state of a landing form is the pure reducer `src/components/land/kit/land-form-machine.ts` with the hook `kit/use-land-form.ts` over it (built and tested by `scripts/__tests__/land-form-machine.test.mjs`). The beta form (`sections/apps/beta-form.tsx`), the two contact forms (`sections/orgs/contact-form.tsx`, `sections/company/contact-form.tsx`), the Oversight briefing form and the DPA form use it; the newsletter (`sections/library/subscribe-form.tsx`), the add-on notify dialog (`sections/addons/shared/notify.tsx`), the founding application, the demo form and the certificate check keep their own state. Moving another form over is its own HIGH RISK commit proved by an idle-state html-snapshot and a browser comparison.
 
@@ -493,12 +493,12 @@ Three scripts prove that a refactor moved nothing; each has a browserless `node:
   `public/i18n/<code>.json` from a translation run; `node --experimental-transform-types scripts/land-i18n.mjs
   <slug>` lists what `ar` / `ru` still lack.
 - **Sanity:** `pnpm --filter @academorix/cms seed` writes the NDJSON import files (never touches the dataset; the
-  owner runs the imports); `pnpm --filter @academorix/cms typegen` rewrites `src/types/sanity/sanity.types.ts`. A new
+  owner runs the imports); `pnpm --filter @academorix/cms typegen` rewrites `src/types/sanity/sanity.types.type.ts`. A new
   section type goes in `schema/land/<area>.ts` and the Studio mirror `apps/academorix/cms/src/constants/schema-types/sections/land/`.
 - **Share-card assets:** `node scripts/gen-og-assets.mjs` (`og-assets.test.mjs` fails on drift).
 
 ## Never
 
-Edit `lib/marketing/live-shots/**`, `src/styles/land/live-shots.css`, `src/types/sanity/sanity.types.ts` or
+Edit `lib/marketing/live-shots/**`, `src/styles/land/live-shots.css`, `src/types/sanity/sanity.types.type.ts` or
 `public/i18n/*.json` by hand; add a literal price; add a hex colour outside the artwork list; write a user-visible
 word in a component; add a second money formatter, link component or frame.

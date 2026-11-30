@@ -504,8 +504,8 @@ test("the landing's components, share pictures and product bar name Ireland nowh
   const found = [];
   for (const file of [
     ...sources(join(WEB, "src", "components", "land")),
-    join(WEB, "src", "functions", "marketing", "og", "words.ts"),
-    join(WEB, "src", "functions", "marketing", "product-bar.ts"),
+    join(WEB, "src", "functions", "marketing", "og", "words.function.ts"),
+    join(WEB, "src", "functions", "marketing", "product-bar.function.ts"),
   ])
     readFileSync(file, "utf8")
       .split("\n")

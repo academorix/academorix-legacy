@@ -33,9 +33,9 @@ import {
   reasonOk,
   WORDING_LOCALES,
   wireLanguage,
-} from "@/functions/website/format";
-import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
-import { useOperatorNames } from "@/functions/website/operator-names";
+} from "@/functions/website/format.function";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n.function";
+import { useOperatorNames } from "@/functions/website/operator-names.function";
 import {
   filterProviders,
   formFromProvider,
@@ -53,8 +53,11 @@ import {
   type FormProblem,
   type ProviderForm,
   type ProviderView,
-} from "@/functions/website/providers-list";
-import { providersStrings, type ProvidersKey } from "@/constants/website/providers-strings";
+} from "@/functions/website/providers-list.function";
+import {
+  providersStrings,
+  type ProvidersKey,
+} from "@/constants/website/providers-strings.constant";
 import { Choice, PageHeader, SearchBox, StatusNote, SummaryTable, Trail } from "@/components/ui";
 
 import {

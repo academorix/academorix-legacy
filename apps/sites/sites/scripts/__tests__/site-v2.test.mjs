@@ -1,6 +1,6 @@
 /**
  * The redesigned academy site (plan sites-builder-2026-11-12, Stage 1): the pure view helpers
- * (src/functions/v2-view.ts) and source guards on the v2 components — server components only, content as
+ * (src/functions/v2-view.function.ts) and source guards on the v2 components — server components only, content as
  * text, academy-typed outbound links marked, live data never cached, the classic path untouched.
  */
 import assert from "node:assert/strict";
@@ -34,7 +34,7 @@ import {
   weekOrder,
   whenLine,
   wherePage,
-} from "../../src/functions/v2-view.ts";
+} from "../../src/functions/v2-view.function.ts";
 import {
   contrast,
   darkFill,
@@ -43,9 +43,9 @@ import {
   toHex,
   V2_DARK_GROUNDS,
   V2_INK,
-} from "../../src/functions/color.ts";
+} from "../../src/functions/color.function.ts";
 import { normalizeDocument, oneChunkTag } from "../classic-snapshot.mjs";
-import { classicLabels } from "../../src/functions/words.ts";
+import { classicLabels } from "../../src/functions/words.function.ts";
 
 import { W } from "../fixtures/words.mjs";
 
@@ -197,14 +197,14 @@ test("v2 components: server only, text only, outbound academy links marked", () 
 });
 
 test("live data is never cached by the Worker, and asked for by host only", () => {
-  const live = read("src", "functions", "live.ts");
+  const live = read("src", "functions", "live.function.ts");
   assert.match(live, /cache: "no-store"/);
   assert.match(live, /\/sites\/data\?host=\$\{encodeURIComponent\(host\)\}/);
   assert.equal(/tenant/i.test(live.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")), false);
 });
 
 test("the Worker says it can render v2, and the classic path is chosen otherwise", () => {
-  const lib = read("src", "functions", "site.ts");
+  const lib = read("src", "functions", "site.function.ts");
   assert.match(lib, /&accept=v2/);
   assert.match(lib, /renderer === "v2"/);
 });
@@ -276,7 +276,7 @@ test("the classic site keeps the Arabic frame words it always had, the revamp th
   assert.equal(classicLabels(catalogue, "en"), catalogue);
   assert.equal(classicLabels(catalogue, "ru"), catalogue);
   // the classic page reads its words through the pin; the revamped page does not
-  const classicPage = read("app", "[locale]", "[[...path]]", "page.tsx");
+  const classicPage = read("src", "src", "app", "[locale]", "[[...path]]", "page.tsx");
   assert.match(classicPage, /classicLabels\(wordsFor\(found\.words, locale\)\.labels, locale\)/);
   assert.equal(/classicLabels/.test(read("src", "components", "site", "page.tsx")), false);
 });
@@ -319,7 +319,7 @@ test("dark-mode buttons: a brand ink already reads on is kept, a deep one keeps 
 
 test("dark-mode buttons: the revamped stylesheet takes the light fill with ink text on every dark path", () => {
   // Sites revamp (14 Nov 2026): the canvas kit (public/v3/site.css, built from styles/v3) replaces
-  // the Stage 1 stylesheet. A filled control on a dark page uses --tenant-fill-dark (src/functions/color.ts
+  // the Stage 1 stylesheet. A filled control on a dark page uses --tenant-fill-dark (src/functions/color.function.ts
   // `darkFill`, AA-checked) with ink words, for "always dark", Night and "follow the visitor".
   const css = read("public", "v3", "site.css");
   const dark = /\.ax \.st-site\.dark,[^{]*\{([^}]*)\}/.exec(css)?.[1] ?? "";
@@ -340,9 +340,9 @@ test("dark-mode buttons: the revamped stylesheet takes the light fill with ink t
 });
 
 test("dark-mode buttons: the layout sets the fill only on the redesigned site", () => {
-  const layout = read("app", "[locale]", "layout.tsx");
+  const layout = read("src", "src", "app", "[locale]", "layout.tsx");
   assert.match(layout, /const theme = siteTheme\(\{/);
-  const theme = read("src", "functions", "site-theme.ts");
+  const theme = read("src", "functions", "site-theme.function.ts");
   assert.match(theme, /const fill = darkFill\(brand\);/);
   assert.match(theme, /"--tenant-fill-dark": fill/);
   // The classic <html> is exactly as before (no v2 attribute, no new variable).
@@ -360,7 +360,10 @@ test("shape follows the theme radius; anything unknown keeps the preset's corner
     assert.ok(css.includes(`.ax .st-r-${step}{`), step);
   // The radius rules come after the preset's, so the academy's theme wins.
   assert.ok(css.indexOf(".ax .st-r-none{") > css.indexOf(".ax .st-clean{"));
-  assert.match(read("src", "functions", "site-theme.ts"), /step \? `st-r-\$\{step\}` : null/);
+  assert.match(
+    read("src", "functions", "site-theme.function.ts"),
+    /step \? `st-r-\$\{step\}` : null/,
+  );
 });
 
 test("branch sports: registry names in the visited language, each once, unknown keys left out", () => {
@@ -408,12 +411,12 @@ test("the v2 not-found view offers the home page's languages, the default always
 });
 
 test("a redesigned academy's miss draws its own frame; a classic one the classic view", () => {
-  const boundary = read("app", "[locale]", "not-found.tsx");
+  const boundary = read("src", "src", "app", "[locale]", "not-found.tsx");
   assert.match(boundary, /if \(found\.v2\)\s+return <AcademyNotFound /);
   // The clock is read once by the caller (a server component) and handed in as a prop.
   assert.match(boundary, /<AcademyNotFound[^>]*now=\{new Date\(\)\}/);
   assert.match(boundary, /return <NotFoundView found=\{found\} locale=\{locale\} \/>;/);
-  const route = read("app", "[locale]", "[[...path]]", "page.tsx");
+  const route = read("src", "src", "app", "[locale]", "[[...path]]", "page.tsx");
   assert.match(route, /if \(view\?\.found\.v2\)\s+return \(?\s*<AcademyNotFound\s/);
   assert.match(route, /<AcademyNotFound[\s\S]*?now=\{new Date\(\)\}/);
   // The classic branch still follows, unchanged.
@@ -468,7 +471,7 @@ test("the revamped stylesheet: under budget, logical properties only, 44 px targ
     /@media \(max-width: 767\.98px\)\{[^{]*\.ax\.ax \.st-btn-sm[^{]*\{min-height:44px/,
   );
   // The version the layout and the Worker smoke ask for moved together.
-  const v = /\/v3\/site\.css\?v=(\d+)/.exec(read("app", "[locale]", "layout.tsx"))[1];
+  const v = /\/v3\/site\.css\?v=(\d+)/.exec(read("src", "src", "app", "[locale]", "layout.tsx"))[1];
   const smoke = read("scripts", "worker-smoke.mjs");
   assert.equal(
     (smoke.match(/\/v3\/site\.css\?v=(\d+)/g) ?? []).every((m) => m.endsWith(`=${v}`)),
@@ -747,9 +750,9 @@ test("states and motion (ACA-1044): motion tokens by name, no control scales, mo
   assert.match(sheet, /PREFS_MEDIA = "\(prefers-contrast: more\), \(forced-colors: active\)"/);
   assert.match(sheet, /media=\{PREFS_MEDIA\}/);
   for (const layout of [
-    ["app", "[locale]", "layout.tsx"],
-    ["app", "embed", "[locale]", "[widget]", "layout.tsx"],
-    ["app", "site-preview", "[locale]", "[token]", "layout.tsx"],
+    ["src", "app", "[locale]", "layout.tsx"],
+    ["src", "app", "embed", "[locale]", "[widget]", "layout.tsx"],
+    ["src", "app", "site-preview", "[locale]", "[token]", "layout.tsx"],
   ]) {
     const src = read(...layout);
     assert.match(

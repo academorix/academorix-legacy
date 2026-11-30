@@ -4,7 +4,7 @@ import * as Notifications from "expo-notifications";
 import { useEffect, useRef } from "react";
 import { AppState, Platform } from "react-native";
 
-import { notificationPath } from "../../functions/deep-link";
+import { notificationPath } from "../../functions/deep-link.function";
 
 /**
  * Delivery receipts from pushes (row 2.70): when a message push reaches this phone, the sender's

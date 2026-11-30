@@ -1,9 +1,9 @@
 import type { PublicCoachesSection, SiteLiveItem } from "@academorix/domain";
 
-import { howVerifiedLink, landingOrigin } from "@/src/functions/app-links";
-import { markDay } from "@/src/functions/intl";
-import { fill, plural } from "@/src/functions/words";
-import { liveItems } from "@/src/functions/v2-view";
+import { howVerifiedLink, landingOrigin } from "@/src/functions/app-links.function";
+import { markDay } from "@/src/functions/intl.function";
+import { fill, plural } from "@/src/functions/words.function";
+import { liveItems } from "@/src/functions/v2-view.function";
 
 import { FallbackLine, W } from "../authored/words";
 import { academyMark, t, type SiteCtx } from "../ctx";

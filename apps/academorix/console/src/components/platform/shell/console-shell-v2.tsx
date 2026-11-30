@@ -17,7 +17,7 @@ import { FactorGate } from "@/components/dashboard/security/factor-gate";
 import { rememberRoute } from "@/components/dashboard/settings/last-route";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { TenantLabels, useT } from "@/components/i18n/i18n";
-import { useSupportChat } from "@/functions/support-chat";
+import { useSupportChat } from "@/functions/support-chat.function";
 
 import { CommandCenter, rememberRecent } from "@/components/platform";
 import { OPEN_PALETTE_EVENT } from "../events";

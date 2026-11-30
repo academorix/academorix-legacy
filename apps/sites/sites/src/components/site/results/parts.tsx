@@ -4,15 +4,15 @@ import {
   type SiteLiveResultsTeam,
 } from "@academorix/domain";
 
-import { fill, plural, type ResultsStrings } from "@/src/functions/words";
-import { dateBlock, directionsUrl, timeText, tx } from "@/src/functions/v2-view";
+import { fill, plural, type ResultsStrings } from "@/src/functions/words.function";
+import { dateBlock, directionsUrl, timeText, tx } from "@/src/functions/v2-view.function";
 
 import type { SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { wallNow } from "../live/model";
 import { SportTag } from "../live/sport";
-import { siteDate } from "@/src/functions/intl";
+import { siteDate } from "@/src/functions/intl.function";
 
 /*
  * The parts the results section and the results widget share (canvas SiteResults, EditorResults,

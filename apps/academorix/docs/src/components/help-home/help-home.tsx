@@ -1,11 +1,11 @@
 import Link from "fumadocs-core/link";
 import { DocsDescription, DocsTitle } from "fumadocs-ui/layouts/docs/page";
 
-import { guideEntry, type GuideEntry } from "@/src/constants/catalog";
-import { clipCaption, type HelpCopy } from "@/src/constants/copy";
-import { newGuides, POPULAR, TOUR } from "@/src/functions/guides";
-import { langPath, type Lang } from "@/src/functions/i18n";
-import { STATUS_URL } from "@/src/functions/site";
+import { guideEntry, type GuideEntry } from "@/src/constants/catalog.constant";
+import { clipCaption, type HelpCopy } from "@/src/constants/copy.constant";
+import { newGuides, POPULAR, TOUR } from "@/src/functions/guides.function";
+import { langPath, type Lang } from "@/src/functions/i18n.function";
+import { STATUS_URL } from "@/src/functions/site.function";
 
 import { GuideCard, GuideGrid, GuideTag, NewChip } from "../guide-cards/guide-cards";
 import { GuideFrame } from "../guide-frame/guide-frame";
@@ -39,11 +39,11 @@ const entries = (paths: readonly string[], lang: Lang) =>
   paths.map((p) => guideEntry(p, lang)).filter((g): g is GuideEntry => g !== undefined);
 
 /**
- * The editor's Popular and New lists (src/functions/guides.ts). New guides show a "New" chip and their date,
+ * The editor's Popular and New lists (src/functions/guides.function.ts). New guides show a "New" chip and their date,
  * and leave the list 60 days after it.
  */
 export function HomeLists({ copy, lang }: { copy: HelpCopy; lang: Lang }) {
-  // Latin digits in Arabic too, as the site (apps/academorix/landing/src/functions/i18n/locale.ts).
+  // Latin digits in Arabic too, as the site (apps/academorix/landing/src/functions/i18n/locale.function.ts).
   const date = new Intl.DateTimeFormat(lang === "ar" ? "ar-u-nu-latn" : lang, {
     day: "numeric",
     month: "short",

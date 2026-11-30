@@ -1,10 +1,10 @@
 import type { SiteFormView, SiteLiveItem } from "@academorix/domain";
 import { redirect } from "next/navigation";
 
-import { fill, wordsFor, type FormsStrings } from "@/src/functions/words";
-import { isolate, isolateLatin } from "@/src/functions/locales";
-import { localizeHref } from "@/src/functions/site-url";
-import { directionsUrl, CLOCK } from "@/src/functions/v2-view";
+import { fill, wordsFor, type FormsStrings } from "@/src/functions/words.function";
+import { isolate, isolateLatin } from "@/src/functions/locales.function";
+import { localizeHref } from "@/src/functions/site-url.function";
+import { directionsUrl, CLOCK } from "@/src/functions/v2-view.function";
 
 import { bookingLocales, TRIAL_BASE } from "../booking/model";
 import { renderTrial } from "../booking/trial";
@@ -47,7 +47,7 @@ import {
   type TrialChoice,
   type TrialModel,
 } from "./model";
-import { siteDate, siteMoney } from "@/src/functions/intl";
+import { siteDate, siteMoney } from "@/src/functions/intl.function";
 
 import { AppBand } from "../app/band";
 import { Illustration, SiteImg, StaffCharacter } from "../media";

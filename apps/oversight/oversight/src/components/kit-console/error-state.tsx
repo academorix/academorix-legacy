@@ -12,7 +12,7 @@ import {
 } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 
-import { errorCategoryOf, errorViewOf, type ErrorCategory } from "@/functions/error-view";
+import { errorCategoryOf, errorViewOf, type ErrorCategory } from "@/functions/error-view.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

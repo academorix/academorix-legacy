@@ -2,9 +2,9 @@ import { isOrgHubDocument, type PublicOrgHub } from "@academorix/domain";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { hubForwardTo, ogLocale, siteOrigin } from "@/src/functions/seo";
-import { siteIndexable } from "@/src/functions/site";
-import { localizeHref } from "@/src/functions/site-url";
+import { hubForwardTo, ogLocale, siteOrigin } from "@/src/functions/seo.function";
+import { siteIndexable } from "@/src/functions/site.function";
+import { localizeHref } from "@/src/functions/site-url.function";
 
 import { generatedCtx } from "../page";
 import { hubLead, hubTitle, OrgHubPage } from "../org/hub";

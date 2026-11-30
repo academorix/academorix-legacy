@@ -15,15 +15,15 @@ function sources(dir: string): string[] {
 }
 
 // Spec 057 V.34: the camera and calendar OS prompts come from the permission primer's "Turn on".
-// src/functions/calendar.ts asks again only after the primer (event-detail gates it; already granted is a
-// no-op), and src/functions/media.ts is the image picker's own prompt (PhotoField gates its camera).
+// src/functions/calendar.function.ts asks again only after the primer (event-detail gates it; already granted is a
+// no-op), and src/functions/media.function.ts is the image picker's own prompt (PhotoField gates its camera).
 describe("the permission primer is the only place that asks for camera / calendar", () => {
   const allowed = new Set([
     "src/components/onboarding/permission-primer.tsx",
-    "src/functions/calendar.ts",
-    "src/functions/media.ts",
+    "src/functions/calendar.function.ts",
+    "src/functions/media.function.ts",
   ]);
-  const files = ["app", "src"].flatMap((d) => sources(join(root, d)));
+  const files = ["src"].flatMap((d) => sources(join(root, d)));
 
   it("has no other OS prompt for them", () => {
     const offenders = files

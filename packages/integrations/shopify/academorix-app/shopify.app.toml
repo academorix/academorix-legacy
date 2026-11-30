@@ -1,5 +1,5 @@
 # Shopify app configuration for "Academorix": the embedded app (this folder's Worker) plus the
-# theme app extension in ../academorix-widgets/extensions.
+# theme app extension in ../academorix-widgets/assets/extensions.
 #
 # PLACEHOLDERS ONLY. Nothing in this file is a secret and nothing here was issued by Shopify:
 #   - client_id is written by the owner on their own machine with
@@ -18,7 +18,7 @@ name = "Academorix"
 handle = "academorix"
 application_url = "https://shopify.academorix.com"
 embedded = true
-extension_directories = ["../academorix-widgets/extensions/*"]
+extension_directories = ["../academorix-widgets/assets/extensions/*"]
 
 [build]
 include_config_on_deploy = true

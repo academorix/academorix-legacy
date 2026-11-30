@@ -9,7 +9,7 @@ import {
   uaePassAcr,
   uaePassRefusalNotice,
   uaePassSignInParams,
-} from "../uae-pass";
+} from "../uae-pass.function";
 
 describe("uae pass", () => {
   it("picks acr by install state", () => {

@@ -3,8 +3,8 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useLocation } from "react-router";
 
-import { isPhoneBrowser } from "@/functions/app-promo";
-import { isDesktop } from "@/functions/desktop-env";
+import { isPhoneBrowser } from "@/functions/app-promo.function";
+import { isDesktop } from "@/functions/desktop-env.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   dismissNudge,
@@ -13,7 +13,7 @@ import {
   promptInstall,
   readNudge,
   useCanInstall,
-} from "@/functions/install-prompt";
+} from "@/functions/install-prompt.function";
 
 /*
  * A quiet "install the console" card (launch feedback #32): from the second dashboard visit,

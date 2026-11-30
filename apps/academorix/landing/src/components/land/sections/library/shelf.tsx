@@ -7,14 +7,18 @@
  * their first page with the formats, releases with their screen, articles and playbooks with their
  * cover. Draws nothing while the type is empty: no "nothing here yet" shelf.
  */
-import { localePath } from "@/src/functions/i18n/locale";
+import { localePath } from "@/src/functions/i18n/locale.function";
 import {
   libraryPath,
   type ChangelogEntryDoc,
   type LibraryShelfSection,
   type TemplateDoc,
 } from "@/src/constants/marketing/content";
-import { COLLECTIONS, hubHref, hubMode } from "@/src/constants/marketing/content/collections";
+import {
+  COLLECTIONS,
+  hubHref,
+  hubMode,
+} from "@/src/constants/marketing/content/collections.constant";
 
 import { More, Section, Title } from "../../kit/base";
 import type { SectionProps } from "../types";

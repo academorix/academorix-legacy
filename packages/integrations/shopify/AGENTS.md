@@ -13,7 +13,7 @@ Academorix for Shopify: two packages of their own under one app folder. `academo
    no secret; it prints the elements the Academorix loader expects.
 3. **Brand tokens are copied, not invented:** the screen's tokens come from `packages/figentra/theming/css/theme.css`
    and a test fails on drift; fonts are bundled with their licences.
-4. **The Content Security Policy is exact** (`academorix-app/src/functions/page.ts`): this Worker's files, Shopify's
+4. **The Content Security Policy is exact** (`academorix-app/src/core/page.ts`): this Worker's files, Shopify's
    App Bridge, calls to this Worker and the Academorix API, framing by Shopify admin. Widening it needs a test.
 5. **Secrets:** `wrangler.jsonc` names the two secrets only; values are set by a human.
 6. **Tests:** `node --test` in each package's `__tests__/` (JWT, webhooks, routes, screen, extension).

@@ -22,9 +22,9 @@ secret: every page is prerendered at build and served from the Worker's own stat
 
 `docs.academorix.com` has no site of its own until a public API reference exists (ADR 0014 gives
 that name to the reference). The Worker answers it with a 301 to the same path on `help.`
-(`apps/academorix/docs/src/functions/edge.mjs` `docsRedirect`), cached for an hour. Every other reserved name on the
+(`apps/academorix/docs/src/functions/edge.function.mjs` `docsRedirect`), cached for an hour. Every other reserved name on the
 domain (`hub`, `developers`, `developer`, `downloads`, `status` …) that has no Custom Domain of its
-own answers a plain "Nothing here" page from the console Worker (`apps/academorix/console/worker/hosts.ts`
+own answers a plain "Nothing here" page from the console Worker (`apps/academorix/console/src/worker/hosts.ts`
 `reservedHost`, `RESERVED_LABELS`), never the sign-in.
 
 ## Owner steps (once)
@@ -50,7 +50,7 @@ own answers a plain "Nothing here" page from the console Worker (`apps/academori
      "invoice", and every answer carries `X-Robots-Tag: noindex, nofollow`.
 4. **Before production: the privacy wording.** The Help Centre's *Where your data is stored* says
    data is stored in the UAE (owner rule, 2026-11-12), and the landing's privacy policy and DPA
-   (`apps/academorix/landing/src/constants/marketing/content/docs/legal.ts`, `REGION`) now name the UAE too. Check they
+   (`apps/academorix/landing/src/constants/marketing/content/docs/legal.constant.ts`, `REGION`) now name the UAE too. Check they
    still agree before step 5, and hold the Help Centre's production deploy if they do not.
 5. **Production.** GitHub → Actions → **frontends** → **Run workflow** → branch `main`, env `prod`,
    target `docs` → approve the `production` environment. This creates `academorix-docs` and the
@@ -64,7 +64,7 @@ own answers a plain "Nothing here" page from the console Worker (`apps/academori
      default (ACA-2124: until the Help Centre serves this host, the console and the phone app show
      no Help Centre link and no article list). Once the checks above pass, set it to
      `https://help.academorix.com` (operator, platform scope); its `/<lang>/articles/<id>` and
-     `/<lang>/search` links land on the right pages (`apps/academorix/docs/src/functions/article-ids.mjs`).
+     `/<lang>/search` links land on the right pages (`apps/academorix/docs/src/functions/article-ids.function.mjs`).
 6. **Search engines (optional).** Google Search Console → the `academorix.com` domain property
    (verified by DNS) → **Sitemaps** → add `https://help.academorix.com/sitemap.xml`. Same in Bing
    Webmaster Tools.

@@ -21,9 +21,9 @@ import {
 } from "@/components/dashboard/settings/branding-editor/sample-words";
 import { StatusChip } from "@/components/platform";
 import { useT } from "@/components/i18n/i18n";
-import { usePriceText } from "@/functions/price";
+import { usePriceText } from "@/functions/price.function";
 import { useTheme } from "@/components/theme/theme";
-import { THEME_DEFS } from "@/functions/theme-defs";
+import { THEME_DEFS } from "@/functions/theme-defs.function";
 
 import { useBrandDraft } from "./brand-draft";
 import type { SurfaceProps } from "./slot-types";

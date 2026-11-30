@@ -7,7 +7,7 @@
  * matches, and false in the first render of a client-side navigation, where the page is in the DOM
  * only after that render has committed) and counted from the cards already drawn; the effect only
  * hides and shows cards. The old component logic is copied here word for word; both run on
- * scripts/functions/hook-harness.mjs against the same fake page and the same typing, filter presses and
+ * scripts/functions/hook-harness.function.mjs against the same fake page and the same typing, filter presses and
  * addresses, for a hydrating client and for a client-side navigation, and what the component would
  * draw (filter, empty, counts, slot, first render) and what the page shows (hidden cards and
  * sections) are compared after each step. The new code is cut out of the source;
@@ -17,7 +17,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 
-import { loadFunction, mount, react } from "../functions/hook-harness.mjs";
+import { loadFunction, mount, react } from "../functions/hook-harness.function.mjs";
 
 const FILE = "src/components/land/sections/library/hub-controls.tsx";
 const KINDS = ["articles", "playbooks", "templates"];

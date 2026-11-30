@@ -31,7 +31,7 @@ import {
   setMaintenance,
   storeBootstrap,
   storeMember,
-} from "@/functions/remote-config";
+} from "@/functions/remote-config.function";
 import { formatDateTime } from "@/components/dashboard/format";
 import { useI18n } from "@/components/i18n/i18n";
 import {
@@ -40,9 +40,9 @@ import {
   currentWorkspaceHint,
   movedWorkspaceUrl,
   workspaceFromHost,
-} from "@/functions/workspace-host";
-import { landingUrl } from "@/functions/landing";
-import { bootstrapSeed, pendingInvite } from "@/functions/invite-flow";
+} from "@/functions/workspace-host.function";
+import { landingUrl } from "@/functions/landing.function";
+import { bootstrapSeed, pendingInvite } from "@/functions/invite-flow.function";
 
 /*
  * Remote config gates (spec 042) for the console and its installed PWA.

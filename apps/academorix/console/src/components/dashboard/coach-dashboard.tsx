@@ -14,7 +14,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { useConsoleSession } from "@/components/console-session/console-session";
-import { moduleOn } from "@/functions/config";
+import { moduleOn } from "@/functions/config.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 import { useGetAppsCard } from "@/components/dashboard/apps/get-apps";

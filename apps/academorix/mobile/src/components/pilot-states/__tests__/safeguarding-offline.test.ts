@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { readSource, tagProps } from "../contract";
 
 /*
- * F40 (HIGH RISK verdicts, 18 Nov 2026). Offline detection is not wired yet (src/functions/connectivity.ts); when it
+ * F40 (HIGH RISK verdicts, 18 Nov 2026). Offline detection is not wired yet (src/functions/connectivity.function.ts); when it
  * is, `useIsOnline()` is a guess. An action that protects a child must never be refused on that guess:
  * releasing a child at pickup, raising a concern or an incident, moving a session's stages, and the
  * emergency answers are always tried. A hint line may say the phone looks offline; the button stays
@@ -15,32 +15,32 @@ import { readSource, tagProps } from "../contract";
  * Money screens are not in this list: they keep their own offline rules.
  */
 const PROTECTIVE = [
-  "app/safety/verify/[eventId].tsx",
-  "app/staff/(desk)/pickup.tsx",
-  "app/safety/concern.tsx",
-  "app/safety/report-incident.tsx",
-  "app/safety/session/[eventId].tsx",
-  "app/safety/roll-call/[id].tsx",
-  "app/safety/alerts.tsx",
+  "src/app/safety/verify/[eventId].tsx",
+  "src/app/staff/(desk)/pickup.tsx",
+  "src/app/safety/concern.tsx",
+  "src/app/safety/report-incident.tsx",
+  "src/app/safety/session/[eventId].tsx",
+  "src/app/safety/roll-call/[id].tsx",
+  "src/app/safety/alerts.tsx",
   "src/components/safety/emergency-alert-card.tsx",
   "src/components/messages/report-panel.tsx",
-  "app/safety/incident/[id].tsx",
+  "src/app/safety/incident/[id].tsx",
 ] as const;
 
 /** Each protective action's submit button (the one that sends it), by test id or component. */
 const SUBMITS: Record<string, string[]> = {
-  "app/safety/verify/[eventId].tsx": [
+  "src/app/safety/verify/[eventId].tsx": [
     "verifyPickup.verify",
     "verifyPickup.scan",
     "verifyPickup.release",
     "verifyPickup.block",
   ],
-  "app/staff/(desk)/pickup.tsx": ["desk.pickup.verify", "desk.pickup.scan"],
-  "app/safety/concern.tsx": ["StepFooter"],
-  "app/safety/report-incident.tsx": ["StepFooter"],
+  "src/app/staff/(desk)/pickup.tsx": ["desk.pickup.verify", "desk.pickup.scan"],
+  "src/app/safety/concern.tsx": ["StepFooter"],
+  "src/app/safety/report-incident.tsx": ["StepFooter"],
   "src/components/messages/report-panel.tsx": ["messagesThread.report.send"],
   // The guardian's sign-off and query and the coach's return-to-play step (X7): the server answers.
-  "app/safety/incident/[id].tsx": [
+  "src/app/safety/incident/[id].tsx": [
     "incident.signOff",
     "incident.query.send",
     "incident.advanceRtp",
@@ -90,7 +90,7 @@ describe("protective safety actions are never refused on an offline guess", () =
   });
 
   it("the desk pickup keeps the academy's written instruction as a notice, above the form", () => {
-    const src = readSource("app/staff/(desk)/pickup.tsx");
+    const src = readSource("src/app/staff/(desk)/pickup.tsx");
     expect(src).toMatch(/desk\.pickup\.fallback/);
     // It sits inside the form screen, not in place of it.
     expect(src).toMatch(/<FormScreen[^>]*>\s*\{offlineNotice\}/);

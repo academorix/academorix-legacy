@@ -10,7 +10,7 @@ import { useNavigate } from "react-router";
 import { NoFiguresYet, useFirstFigures } from "@/components/first-run/first-run";
 import { QueryState } from "@/components/kit/kit";
 import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 

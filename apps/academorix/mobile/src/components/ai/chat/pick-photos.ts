@@ -18,7 +18,7 @@ export type PickPhotosResult =
 export async function pickAssistantPhotos(room: number): Promise<PickPhotosResult> {
   try {
     // The OS prompt for the photo library is lib/media's.
-    const { pickerAllowed } = await import("@/src/functions/media");
+    const { pickerAllowed } = await import("@/src/functions/media.function");
     if (!(await pickerAllowed("library"))) return { ok: false, reason: "denied" };
     const picker = await import("expo-image-picker");
     const res = await picker.launchImageLibraryAsync({

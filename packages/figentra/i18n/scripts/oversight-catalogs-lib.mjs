@@ -16,7 +16,7 @@
  */
 import { parse, TYPE } from "@formatjs/icu-messageformat-parser";
 
-/** The fifteen languages (LANGUAGES-15.md); the app's registry is `apps/oversight/oversight/src/functions/locales.ts`. */
+/** The fifteen languages (LANGUAGES-15.md); the app's registry is `apps/oversight/oversight/src/functions/locales.function.ts`. */
 export const LANGUAGES = [
   "en",
   "ar",

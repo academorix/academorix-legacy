@@ -2,7 +2,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { routeSectionChunks, sectionOf, sectionsReaching } from "../../build/route-sections.ts";
+import {
+  routeSectionChunks,
+  sectionOf,
+  sectionsReaching,
+} from "../../src/build/route-sections.plugin.ts";
 
 const S = "/r/apps/academorix/console/src/";
 const ENTRY = `${S}main.tsx`;

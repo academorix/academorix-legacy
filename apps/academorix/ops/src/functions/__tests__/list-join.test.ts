@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { listJoin } from "../list-join.ts";
+import { listJoin } from "../list-join.function.ts";
 
 test("English and Russian use the plain comma", () => {
   assert.equal(listJoin(["Hero", "Branches"], "en"), "Hero, Branches");

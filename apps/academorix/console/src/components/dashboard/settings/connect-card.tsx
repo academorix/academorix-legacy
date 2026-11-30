@@ -32,7 +32,7 @@ import {
   payoutView,
 } from "./pay-model";
 import { cardPaymentsOn, OnOffChip, PayoutBankText, ViewChip } from "./pay-parts";
-import { flowReturnUrl } from "@/functions/return-origin";
+import { flowReturnUrl } from "@/functions/return-origin.function";
 
 /*
  * Settings → Payments → Stripe (S.14, X.55): the academy's live Stripe Connect state

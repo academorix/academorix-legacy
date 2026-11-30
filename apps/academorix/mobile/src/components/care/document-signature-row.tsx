@@ -13,7 +13,7 @@ import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { StripeRow } from "@/src/components/ui/stripe-row";
 import { Face } from "@/src/components/ui/staff-avatar";
-import { shortDate } from "@/src/functions/format";
+import { shortDate } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 export function DocumentSignatureRow({ request: s }: { request: SignatureRequestView }) {

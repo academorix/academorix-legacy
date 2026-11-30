@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 
-import { bearerToken, verifySessionToken } from "../src/functions/jwt.ts";
+import { bearerToken, verifySessionToken } from "../src/core/jwt.ts";
 import { API_KEY, NOW, SECRET, SHOP, claims, sign } from "./helpers.mjs";
 
 const verify = (token, over = {}) =>

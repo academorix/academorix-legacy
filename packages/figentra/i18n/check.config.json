@@ -281,7 +281,7 @@
     "Authorization: Bearer amx_…"
   ],
   "shellDirs": [
-    "apps/academorix/mobile/app",
+    "apps/academorix/mobile/src/app",
     "apps/academorix/mobile/src",
     "apps/academorix/console/src"
   ],
@@ -291,7 +291,7 @@
       "why": "the Ops console: t(\"ops.*\") against locales/en.json. Only the keys are checked (its screens are not a shell tree: no hard-coded-string rule)."
     },
     {
-      "dir": "apps/oversight/oversight-mobile/app",
+      "dir": "apps/oversight/oversight-mobile/src/app",
       "source": "locales/en/oversight.json",
       "why": "the Oversight mobile app (OM-M4) reads the Oversight catalogue: its t() keys are checked against locales/en/oversight.json; src/functions/__tests__/catalogue-keys.test.ts there checks en, ar and ru."
     },
@@ -320,14 +320,14 @@
       "why": "no t(\"key\") or <T k=\"key\"> literal call at the time of writing (checked by scanning with the check's own usedKeys). A new app or package that starts calling t() against these locales is added to keyDirs in the same change."
     }
   ],
-  "devOnlyFiles": ["apps/academorix/mobile/app/kit.tsx"],
+  "devOnlyFiles": ["apps/academorix/mobile/src/app/kit.tsx"],
   "shellFiles": [
-    "apps/academorix/mobile/app/coach/_layout.tsx",
-    "apps/academorix/mobile/app/family/_layout.tsx",
-    "apps/academorix/mobile/app/athlete/_layout.tsx",
-    "apps/academorix/mobile/app/settings.tsx",
-    "apps/academorix/mobile/app/forgot-password.tsx",
-    "apps/academorix/mobile/app/onboarding.tsx",
+    "apps/academorix/mobile/src/app/coach/_layout.tsx",
+    "apps/academorix/mobile/src/app/family/_layout.tsx",
+    "apps/academorix/mobile/src/app/athlete/_layout.tsx",
+    "apps/academorix/mobile/src/app/settings.tsx",
+    "apps/academorix/mobile/src/app/forgot-password.tsx",
+    "apps/academorix/mobile/src/app/onboarding.tsx",
     "apps/academorix/mobile/src/components/onboarding/onboarding-cards.tsx"
   ]
 }

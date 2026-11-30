@@ -1,5 +1,5 @@
 import type { RoleQuestionsSection } from "@/src/constants/marketing/content";
-import { faqLd } from "@/src/functions/marketing/ld";
+import { faqLd } from "@/src/functions/marketing/ld.function";
 
 import { Faq } from "../../kit/faq";
 import { Head, Section } from "../../kit/base";

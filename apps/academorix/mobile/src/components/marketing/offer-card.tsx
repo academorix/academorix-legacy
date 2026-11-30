@@ -6,7 +6,7 @@ import { GlassTag } from "@/src/components/ui/media-stage";
 import { PhotoCard } from "@/src/components/ui/photo-card";
 import { PressableScale } from "@/src/components/ui/press";
 import { useT } from "@/src/components/i18n/i18n";
-import type { Programme } from "@/src/functions/programme";
+import type { Programme } from "@/src/functions/programme.function";
 
 /**
  * An in-app offer from the academy (the board's offer frame): a photo card with an "Offer" tag on

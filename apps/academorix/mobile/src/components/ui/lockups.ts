@@ -1,7 +1,7 @@
 /*
  * The artwork of the four product lockups, light and dark (ASSETS.md "Product lockups": compact,
  * one file per product and ground). The files are NOT in the repo yet: the build lane drops the
- * eight SVGs into `apps/academorix/mobile/assets/brand/lockups/` and replaces each TODO below with
+ * eight SVGs into `apps/academorix/mobile/src/assets/brand/lockups/` and replaces each TODO below with
  * `require("@/assets/brand/lockups/<file>")`. Until then `ProductLockup` draws the Academorix
  * wordmark alone (LOGO.md permits it on night and on paper) and the lockup's words stay in its
  * accessible name.

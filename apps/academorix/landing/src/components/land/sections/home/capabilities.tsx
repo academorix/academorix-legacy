@@ -25,7 +25,7 @@ import {
 } from "@gravity-ui/icons";
 import type { ComponentType, SVGProps } from "react";
 
-import { localePath } from "@/src/functions/i18n/locale";
+import { localePath } from "@/src/functions/i18n/locale.function";
 import type {
   CapabilityCard,
   CapabilityIcon,

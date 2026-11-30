@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { handoffTarget, readHandoff } from "../console-handoff";
+import { handoffTarget, readHandoff } from "../console-handoff.function";
 
 describe("console handoff", () => {
   it("reads the token and the record path from the fragment", () => {

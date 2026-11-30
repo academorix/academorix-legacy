@@ -11,7 +11,7 @@ import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
 import { PillGroup } from "@/components/website/controls";
 import { BetaTag, LanguageName, useLanguageName } from "@/components/website/words-languages";
 import { useI18n } from "@/components/i18n/i18n";
-import { sportLabel, TEMPLATE_SPORTS } from "@/functions/sport-label";
+import { sportLabel, TEMPLATE_SPORTS } from "@/functions/sport-label.function";
 import {
   draftGaps,
   draftReadiness,
@@ -22,16 +22,16 @@ import {
   type TemplateDraft,
   type TemplateLayout,
   type TemplatesActions,
-} from "@/functions/templates-view";
-import { useTemplateDraft } from "@/functions/templates-data";
-import { dirOfLocale, isBetaByDefault, languageInfo } from "@/functions/words-languages";
+} from "@/functions/templates-view.function";
+import { useTemplateDraft } from "@/functions/templates-data.function";
+import { dirOfLocale, isBetaByDefault, languageInfo } from "@/functions/words-languages.function";
 import {
   isCoreLocale,
   SOURCE_LOCALE,
   WORD_LOCALES,
   eachLocale,
   type WordLocale,
-} from "@/functions/words-text";
+} from "@/functions/words-text.function";
 import { ActionError, Choice, MultiChoice } from "@/components/ui";
 
 /*

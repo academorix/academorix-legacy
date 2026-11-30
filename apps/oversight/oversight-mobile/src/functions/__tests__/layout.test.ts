@@ -7,7 +7,7 @@ import {
   recordPresentation,
   selectedInList,
   widthClassOf,
-} from "../layout";
+} from "../layout.function";
 
 describe("width classes", () => {
   it("keys on the window width, not the device", () => {

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Writes `src/constants/marketing/content/renderable-sections.ts`: the section `_type`s the landing's
+ * Writes `src/constants/marketing/content/renderable-sections.constant.ts`: the section `_type`s the landing's
  * registry (`src/components/land/sections/registry.tsx`) can draw, read from the registry's source by
- * `./section-registry.mjs`. The content loader's shape guard (`src/constants/marketing/content/shape.ts`)
+ * `./section-registry.mjs`. The content loader's shape guard (`src/constants/marketing/content/shape.constant.ts`)
  * uses that list, so a dataset page built from types the landing no longer knows is never served.
  *
  *   node scripts/gen-section-types.mjs          rewrite the file
@@ -23,7 +23,7 @@ export const OUT = resolve(
   "constants",
   "marketing",
   "content",
-  "renderable-sections.ts",
+  "renderable-sections.constant.ts",
 );
 
 export function render() {

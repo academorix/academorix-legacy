@@ -8,7 +8,7 @@ import type {
   SiteText,
 } from "@academorix/domain";
 
-import { tx } from "@/src/functions/v2-view";
+import { tx } from "@/src/functions/v2-view.function";
 import {
   wordsFor,
   type FrameLabels,
@@ -16,7 +16,7 @@ import {
   type SiteWordsData,
   type V2Labels,
   type Words,
-} from "@/src/functions/words";
+} from "@/src/functions/words.function";
 
 /*
  * What every part of a revamped academy page reads (sites revamp, 14 Nov 2026). Built once per

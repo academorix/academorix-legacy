@@ -1,12 +1,12 @@
 /**
  * Client side of the founding application: the demo request's own plumbing (`/api/forms/demo`, the
  * page-language header, the same JSON body, rate limit, honeypot, team email and CRM hand-off),
- * read a little further than `src/functions/forms/submit.ts` so the form can draw its states: the request's
+ * read a little further than `src/functions/forms/submit.function.ts` so the form can draw its states: the request's
  * short reference when the server returns one (`ref`), and why a request failed in the words of
  * `siteSettings.forms.common.server`.
  */
 // Relative, so the table test (scripts/__tests__/post-form.test.mjs) can load this file in node.
-import { sendForm } from "../../../../functions/forms/post";
+import { sendForm } from "../../../../functions/forms/post.function";
 import type { FormServerCopy } from "@/src/constants/marketing/content";
 
 export type ApplyResult =

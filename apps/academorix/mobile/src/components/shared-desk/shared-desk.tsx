@@ -19,7 +19,7 @@ import {
   lastDeskActivity,
   noteDeskActivity,
   restoreDeskActivity,
-} from "../../functions/desk-activity";
+} from "../../functions/desk-activity.function";
 import { useI18n } from "../i18n/i18n";
 import { useSession } from "../session/session";
 import {
@@ -29,8 +29,8 @@ import {
   shiftEndBetween,
   withDeskDevice,
   type SharedDeskPolicy,
-} from "../../functions/shared-desk-policy";
-import { useToast } from "../../functions/toast";
+} from "../../functions/shared-desk-policy.function";
+import { useToast } from "../../functions/toast.function";
 
 /*
  * Shared-desk mode on this device (row 4.40, OD-7). The academy registers the device in its

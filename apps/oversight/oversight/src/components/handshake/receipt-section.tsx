@@ -12,7 +12,7 @@ import {
   type ReceiptChoice,
   type RepresentativeProblem,
   type SignedOn,
-} from "@/functions/handshake";
+} from "@/functions/handshake.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

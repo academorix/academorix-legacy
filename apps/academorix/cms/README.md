@@ -20,7 +20,7 @@ sanity.config.ts        structure + presentation + document i18n (15 languages) 
 sanity.cli.ts           api, deployment, typegen config
 env.ts                  project id, dataset, the fifteen languages (LANGUAGES), preview origin
 structure.ts            desk: Pages · Sports · Solutions · Resources · Legal (per language: EN, AR, RU, then "More languages (Beta)") · Settings (singletons)
-src/functions/presentation/resolve.ts document → landing URL (mirrors pathOf() in the landing)
+src/functions/presentation/resolve.function.ts document → landing URL (mirrors pathOf() in the landing)
 schemaTypes/
   documents/            page, sport, solution, resource, legal, navigation (+ nav menu / featured rails), site-settings.ts,
                         library.ts (post, caseStudy, template, webinar, changelogEntry, helpArticle + richText)
@@ -35,7 +35,7 @@ scripts/extract-schema.ts  offline schema.json for typegen
 
 The schemas mirror the landing's TS content model (`apps/academorix/landing/src/constants/marketing/content/schema/*.ts`)
 field for field. Where Sanity cannot store a TS shape directly, a small value object stands in and
-`apps/academorix/landing/src/functions/sanity/normalize.ts` converts it back:
+`apps/academorix/landing/src/functions/sanity/normalize.function.ts` converts it back:
 
 | TS                                                       | Sanity                                                                |
 | -------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -70,9 +70,9 @@ documents. Ids that look like `page-home-ar`, `page-home-zh-hans`, `translation-
 
 **Legal pages are read-only here (27 Nov 2026).** The site serves every `legal` document and the
 /legal index (`page-legal` and its translations) from `docs/policies/legal/v1.0.1` in the repo, never from the
-dataset (`apps/academorix/landing/src/constants/marketing/content/legal-pin.ts`). The Studio keeps them visible but read-only:
+dataset (`apps/academorix/landing/src/constants/marketing/content/legal-pin.constant.ts`). The Studio keeps them visible but read-only:
 no edit, create, publish, unpublish, discard, duplicate or delete, and a "Read-only: from repo" badge
-(`src/constants/schema-types/documents/repo-pinned.ts`). A legal change is a new `docs/policies/legal/vX` approved by the
+(`src/constants/schema-types/documents/repo-pinned.constant.ts`). A legal change is a new `docs/policies/legal/vX` approved by the
 owner; `scripts/republish-legal-from-repo.ts` (the owner runs it, dry-run first) brings the dataset's
 copies back in line with the repo: the terms, privacy policy, DPA, cookie policy, delete-account page
 and the /legal index in English, Arabic and Russian, built exactly as the site serves them
@@ -90,7 +90,7 @@ cd apps/academorix/cms && npx sanity exec scripts/republish-legal-from-repo.ts -
 pnpm --filter @academorix/cms dev        # Studio on :3333 (landing dev must run on :3100 for Presentation)
 pnpm --filter @academorix/cms typecheck
 pnpm --filter @academorix/cms build      # static Studio in dist/
-pnpm --filter @academorix/cms typegen    # schema.json → apps/academorix/landing/src/types/sanity/sanity.types.ts
+pnpm --filter @academorix/cms typegen    # schema.json → apps/academorix/landing/src/types/sanity/sanity.types.type.ts
 pnpm --filter @academorix/cms seed       # writes seed/landing*.ndjson (never touches the dataset)
 pnpm --filter @academorix/cms test       # seed checks only: schema, validation rules, Arabic completeness, translation integrity, round-trip, all languages
 ```

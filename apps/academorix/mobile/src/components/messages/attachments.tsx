@@ -19,7 +19,7 @@ import { Icon } from "@/src/components/ui/icon";
 import { MediaStage } from "@/src/components/ui/media-stage";
 import { PressableScale } from "@/src/components/ui/press";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { AudioModule } from "@/src/functions/voice";
+import type { AudioModule } from "@/src/functions/voice.function";
 
 /*
  * What a message carries besides its text (row 2.70): pictures drawn from the files service's

@@ -22,13 +22,13 @@ import { AiMark } from "@/src/components/land/brand/ai-mark";
 import { Icon } from "@/src/components/land/brand/icon";
 import { Wordmark } from "@/src/components/land/brand/wordmark";
 import { LandPerson } from "@/src/components/land/kit/land-person";
-import { intlTag, isLocale, type Locale } from "@/src/functions/i18n/locale";
+import { intlTag, isLocale, type Locale } from "@/src/functions/i18n/locale.function";
 import {
   aiSidekickCoach,
   type AiSidekickCoachCopy,
-} from "@/src/constants/marketing/content/ai-sidekick-coach";
-import { aiSidekickCoachAr } from "@/src/constants/marketing/content/ar/ai-sidekick-coach";
-import { siteTerminology } from "@/src/functions/marketing/sport-terms";
+} from "@/src/constants/marketing/content/ai-sidekick-coach.constant";
+import { aiSidekickCoachAr } from "@/src/constants/marketing/content/ar/ai-sidekick-coach.constant";
+import { siteTerminology } from "@/src/functions/marketing/sport-terms.function";
 
 import {
   ATTENDANCE_WEEKS,

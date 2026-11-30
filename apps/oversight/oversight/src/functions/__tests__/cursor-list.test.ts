@@ -11,7 +11,7 @@ import {
   skeletonRows,
   snapshotOf,
   type PageOf,
-} from "../cursor-list.ts";
+} from "../cursor-list.function.ts";
 
 const row = (id: string) => ({ id });
 const page = (ids: string[], total: number, nextCursor?: string): PageOf<{ id: string }> => ({

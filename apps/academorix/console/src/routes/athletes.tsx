@@ -17,7 +17,7 @@ import { buildRegisterFlow, toDraft } from "@/components/dashboard/athletes/regi
 import { TransferRoute } from "@/components/dashboard/athletes/transfer-flow";
 import { CreateFlow } from "@/components/dashboard/flows";
 import { useT } from "@/components/i18n/i18n";
-import { usePriceText } from "@/functions/price";
+import { usePriceText } from "@/functions/price.function";
 
 /*
  * M2 athlete routes (children of /athletes, rendered over the list):

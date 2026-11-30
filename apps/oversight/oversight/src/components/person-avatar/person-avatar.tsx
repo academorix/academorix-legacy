@@ -10,7 +10,7 @@ import { useState, type ReactNode } from "react";
 
 import { VerifiedMark } from "@/components/verified-mark/verified-mark";
 import { useI18n } from "@/components/i18n/i18n";
-import { characterFile } from "@/functions/people";
+import { characterFile } from "@/functions/people.function";
 
 /*
  * The ONE avatar of a person in this app. A copy of the console's RoleAvatar pattern (a person

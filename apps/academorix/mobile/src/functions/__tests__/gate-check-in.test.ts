@@ -6,7 +6,7 @@ import {
   outcomeSound,
   scannerSounds,
   scannerVibrates,
-} from "../gate-check-in";
+} from "../gate-check-in.function";
 
 describe("credentialUid", () => {
   it("normalises separators and case like the server", () => {

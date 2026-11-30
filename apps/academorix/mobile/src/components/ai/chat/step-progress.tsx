@@ -3,7 +3,7 @@ import { Accordion, Spinner } from "heroui-native";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
-import { formatNumber } from "@/src/functions/format";
+import { formatNumber } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 import { toolKey } from "./blocks-model";

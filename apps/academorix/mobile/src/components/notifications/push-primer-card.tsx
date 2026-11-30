@@ -7,7 +7,7 @@ import { Text, View } from "react-native";
 import { Icon } from "@/src/components/ui/icon";
 import { PressableScale } from "@/src/components/ui/press";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { primerDismissedRecently, push, type PushPermission } from "@/src/functions/push";
+import { primerDismissedRecently, push, type PushPermission } from "@/src/functions/push.function";
 
 /**
  * Inbox banner inviting the user to turn push on — shown only when the OS hasn't been asked

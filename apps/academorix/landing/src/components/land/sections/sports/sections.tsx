@@ -12,7 +12,7 @@ import { cn } from "@heroui/styles";
 import Image from "next/image";
 import type { ReactNode } from "react";
 
-import { localePath } from "@/src/functions/i18n/locale";
+import { localePath } from "@/src/functions/i18n/locale.function";
 import type {
   ProductShot,
   SportAttributesSection,
@@ -25,8 +25,8 @@ import type {
   SportTerminologySection,
   SportTopicSection,
 } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
-import { siteTerminology } from "@/src/functions/marketing/sport-terms";
+import { fill } from "@/src/constants/marketing/copy.constant";
+import { siteTerminology } from "@/src/functions/marketing/sport-terms.function";
 
 import { More, MoreLabel, Status, Title } from "../../kit/base";
 import { Faq } from "../../kit/faq";

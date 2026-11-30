@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { codeCells, codeGroups, groupStarts, withSeparators } from "../code.ts";
+import { codeCells, codeGroups, groupStarts, withSeparators } from "../code.function.ts";
 
 test("a code is split into the groups it is written in", () => {
   assert.deepEqual(codeGroups("NYSA-DEMO-•••• 41K"), ["NYSA", "DEMO", "••••", "41K"]);

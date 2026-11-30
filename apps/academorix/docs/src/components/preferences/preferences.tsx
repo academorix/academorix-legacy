@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 
-import { COPY } from "@/src/constants/copy";
-import { LANG_META, LANGS, type Lang } from "@/src/functions/i18n";
+import { COPY } from "@/src/constants/copy.constant";
+import { LANG_META, LANGS, type Lang } from "@/src/functions/i18n.function";
 
 import { languageButtonLabel } from "../language-select/language-select";
 import { LANGUAGE_BUTTON } from "../switcher-style/switcher-style";

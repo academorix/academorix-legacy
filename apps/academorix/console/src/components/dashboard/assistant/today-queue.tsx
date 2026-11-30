@@ -10,7 +10,7 @@ import { Link } from "react-router";
 import { LifecycleChip } from "@/components/platform";
 import { AiMark } from "@/components/platform/ai-mark";
 import { ErrorState } from "@/components/platform/error-state";
-import { BOOT_WAIT_MS } from "@/boot/boot-wait";
+import { BOOT_WAIT_MS } from "@/functions/boot/boot-wait.function";
 import { useT } from "@/components/i18n/i18n";
 
 import { formatDate } from "../format";

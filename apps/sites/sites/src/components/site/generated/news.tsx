@@ -12,14 +12,14 @@ import {
   generatedAlternates,
   generatedLocales,
   generatedUrl,
-} from "@/src/functions/generated-pages";
-import { breadcrumbLd, organizationId } from "@/src/functions/ld";
-import { ogLocale, shareCardUrl, shareImage, siteOrigin } from "@/src/functions/seo";
-import { siteIndexable } from "@/src/functions/site";
-import { siteImageSrc } from "@/src/functions/site-image";
-import { httpsUrl } from "@/src/functions/site-url";
-import { fill, wordsFor } from "@/src/functions/words";
-import { tx } from "@/src/functions/v2-view";
+} from "@/src/functions/generated-pages.function";
+import { breadcrumbLd, organizationId } from "@/src/functions/ld.function";
+import { ogLocale, shareCardUrl, shareImage, siteOrigin } from "@/src/functions/seo.function";
+import { siteIndexable } from "@/src/functions/site.function";
+import { siteImageSrc } from "@/src/functions/site-image.function";
+import { httpsUrl } from "@/src/functions/site-url.function";
+import { fill, wordsFor } from "@/src/functions/words.function";
+import { tx } from "@/src/functions/v2-view.function";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";

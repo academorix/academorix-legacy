@@ -7,7 +7,7 @@ import {
   timesQuery,
   timesViewOf,
   usualSeconds,
-} from "../visit-times.ts";
+} from "../visit-times.function.ts";
 
 test("the address asks for one of the two outlier filters, or for every visit", () => {
   assert.deepEqual([...OUTLIER_FILTERS], ["short", "long"]);

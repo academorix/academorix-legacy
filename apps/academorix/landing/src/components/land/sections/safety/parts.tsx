@@ -8,7 +8,7 @@ import type {
   SectionBase,
   SiteSettingsDoc,
 } from "@/src/constants/marketing/content";
-import { sanityLoader, urlFor } from "@/src/functions/sanity/image";
+import { sanityLoader, urlFor } from "@/src/functions/sanity/image.function";
 
 import { Cap, Eyebrow, Picto, Section, Title, type TitleSize } from "../../kit/base";
 import { Lift } from "../../kit/frames";

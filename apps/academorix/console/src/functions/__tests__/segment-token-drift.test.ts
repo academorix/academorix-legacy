@@ -9,7 +9,7 @@ import { test } from "node:test";
  * `@academorix/brand/tokens.css`); its one edge is the brand's field border (light as is; dark raised from
  * 0.56 to 0.58 lightness by the lead's ruling of 19 Nov so the edge clears 3:1 on its track, same chroma and hue).
  * The console reads `@academorix/theming/theme.css` (`--segment*`), the phone `@academorix/theming/native.css`
- * (`--color-segment*`, used by `apps/academorix/mobile/global.css`). Both must carry the brand value in light and dark;
+ * (`--color-segment*`, used by `apps/academorix/mobile/src/styles/global.css`). Both must carry the brand value in light and dark;
  * a change to one side alone fails here.
  */
 const require = createRequire(import.meta.url);

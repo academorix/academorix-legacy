@@ -39,20 +39,20 @@ import { PublicLayout } from "./components/public-layout/public-layout";
 import { RouteError } from "./components/route-error/route-error";
 import { SessionEndingNotice } from "./components/session-ending/session-ending";
 import { StepUpHost } from "./components/step-up/step-up";
-import { dataMode, setUnauthenticatedHandler } from "./functions/backend";
-import { endedKey } from "./functions/auth-errors";
+import { dataMode, setUnauthenticatedHandler } from "./functions/backend.function";
+import { endedKey } from "./functions/auth-errors.function";
 import { BrandProvider, useMode } from "./components/brand/brand";
-import { useDemoGateLocked } from "./functions/demo-gate";
-import { DRAWER_PARAM } from "./functions/drawer";
-import { failureBus } from "./functions/failure-bus";
+import { useDemoGateLocked } from "./functions/demo-gate.function";
+import { DRAWER_PARAM } from "./functions/drawer.function";
+import { failureBus } from "./functions/failure-bus.function";
 import { InspectorOutboxProvider } from "./components/inspector-outbox/inspector-outbox";
-import { warmInspector } from "./functions/inspector-warm";
+import { warmInspector } from "./functions/inspector-warm.function";
 import { OversightI18n } from "./components/i18n/i18n";
-import { isDemo } from "./functions/mode";
-import { MUTATION_NETWORK_MODE, QUERY_NETWORK_MODE } from "./functions/network";
-import { homeFor, NAV_ITEMS } from "./functions/nav";
+import { isDemo } from "./functions/mode.function";
+import { MUTATION_NETWORK_MODE, QUERY_NETWORK_MODE } from "./functions/network.function";
+import { homeFor, NAV_ITEMS } from "./functions/nav.function";
 import { NotifyRegion } from "./components/notify/notify";
-import { useSessionContext } from "./functions/session";
+import { useSessionContext } from "./functions/session.function";
 import { NotAvailableScreen } from "./screens/not-available";
 import { InvitationScreen } from "./screens/invitation";
 import { AuthoritySignInScreen } from "./screens/sign-in";
@@ -204,7 +204,7 @@ const AccessInvitationScreen = lazy(async () => ({
 }));
 
 /*
- * The demo's own screens (VITE_OVERSIGHT_MODE=demo, `functions/mode.ts`): the invitation-code page, the sample
+ * The demo's own screens (VITE_OVERSIGHT_MODE=demo, `functions/mode.function.ts`): the invitation-code page, the sample
  * sign-in and the academy's side as a sample owner. Each is created only inside the `isDemo` branch, so a
  * production build drops the `lazy` call and the dynamic import with it: there is no chunk to load and no route
  * that names one (the routes below spread the same constants). Nothing else may import these files.
@@ -315,7 +315,7 @@ const OverviewScreen = lazy(async () => ({
  */
 
 /*
- * One behaviour offline and for a refused write, for every screen (`functions/network.ts`, `functions/failure-bus.ts`):
+ * One behaviour offline and for a refused write, for every screen (`functions/network.function.ts`, `functions/failure-bus.function.ts`):
  *   reads    pause while the browser is offline and run again by themselves when it returns; the screens
  *            say "waiting for a connection" or show how old their rows are
  *   writes   are never queued: a write with no network fails at once and says so (`FailureHost`), the

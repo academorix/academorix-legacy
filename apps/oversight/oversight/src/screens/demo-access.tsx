@@ -10,8 +10,8 @@ import { CodeField, type CodeState } from "@/components/code-field/code-field";
 import { ChoiceCards } from "@/components/fields/fields";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink } from "@/components/pressable/pressable";
-import { codeCells, withSeparators } from "@/functions/code";
-import { useFmt } from "@/functions/format";
+import { codeCells, withSeparators } from "@/functions/code.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
 

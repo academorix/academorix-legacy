@@ -9,9 +9,9 @@ import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { Section } from "@/src/components/ui/section";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import { shortDate } from "@/src/functions/format";
+import { shortDate } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 /*
  * Spec 058 E.25 — the wallet's extra sessions: the ones waiting for the paying parent's

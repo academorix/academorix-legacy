@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { inviteRouteOf, joinPathOf } from "../join-link";
+import { inviteRouteOf, joinPathOf } from "../join-link.function";
 
 describe("joinPathOf", () => {
   it("maps universal links in every locale to the join route", () => {

@@ -1,8 +1,8 @@
 /**
  * Full-page states carry a brand illustration (docs/standards/ui.md, owner 28 Nov 2026): the Worker's
- * own pages (outage, no published site) draw the brand set's markup from outage/art.json, decorative,
+ * own pages (outage, no published site) draw the brand set's markup from src/content/outage/art.json, decorative,
  * mirrored in right-to-left pages, in the set's light and dark colours; a host with no published site
- * gets the neutral Academorix 404 (src/functions/no-site.ts, ACA-2261) with the academy drawing instead of
+ * gets the neutral Academorix 404 (src/functions/no-site.function.ts, ACA-2261) with the academy drawing instead of
  * Next's bare 404; the classic stylesheet carries the same colours as the set.
  */
 import assert from "node:assert/strict";
@@ -11,13 +11,13 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { noSiteResponse } from "../../src/functions/no-site.ts";
-import { outageResponse } from "../../src/functions/outage.ts";
-import { statePageHtml } from "../../src/functions/state-page.ts";
+import { noSiteResponse } from "../../src/functions/no-site.function.ts";
+import { outageResponse } from "../../src/functions/outage.function.ts";
+import { statePageHtml } from "../../src/functions/state-page.function.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (...p) => readFileSync(join(root, ...p), "utf8");
-const art = JSON.parse(read("outage", "art.json"));
+const art = JSON.parse(read("src", "content", "src", "content", "outage", "art.json"));
 
 test("every Worker state page draws its brand drawing first, decorative and mirrored in RTL", () => {
   const ltr = statePageHtml({
@@ -103,8 +103,8 @@ test("a host with no published site: the neutral 404 carries the academy drawing
 });
 
 test("the Worker answers a host with no published site with the drawn page, a known host's miss with the view", () => {
-  const src = read("custom-worker.mjs");
-  assert.match(src, /import \{ noSiteResponse \} from "\.\/src\/functions\/no-site\.ts";/);
+  const src = read("src", "worker", "custom-worker.mjs");
+  assert.match(src, /import \{ noSiteResponse \} from "\.\.\/functions\/no-site\.function\.ts";/);
   assert.match(
     src,
     /drawn\?\.status === 404\s*\?\s*noSiteResponse\(request\)\s*:\s*asNotFound\(res, drawn\)/,

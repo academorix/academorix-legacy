@@ -20,9 +20,9 @@ import { Text, View } from "react-native";
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { SearchableSelect, type SearchableOption } from "@/src/components/ui/searchable-select";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 
 export function ConfirmNumber({
   data,

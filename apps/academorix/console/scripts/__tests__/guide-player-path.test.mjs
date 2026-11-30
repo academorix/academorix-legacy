@@ -9,7 +9,7 @@ import { test } from "node:test";
  * written after commit, so a reducer run during render would see the previous page's path.)
  */
 const src = readFileSync(
-  new URL("../../src/walkthroughs/guide-player.tsx", import.meta.url),
+  new URL("../../src/components/walkthroughs/guide-player.tsx", import.meta.url),
   "utf8",
 );
 

@@ -8,7 +8,7 @@ import { AppState, Platform, View } from "react-native";
 
 import { Icon } from "@/src/components/ui/icon";
 
-import { api } from "../../functions/api";
+import { api } from "../../functions/api.function";
 import { useBiometrics } from "../biometrics/biometrics";
 import {
   clearPendingLink,
@@ -23,10 +23,10 @@ import {
   type NotificationTarget,
   type RouteTarget,
   type TapPlan,
-} from "../../functions/deep-link";
-import * as Haptics from "../../functions/haptics";
-import { hiddenModuleAt } from "../../functions/modules";
-import { PERSONAS } from "../../functions/persona";
+} from "../../functions/deep-link.function";
+import * as Haptics from "../../functions/haptics.function";
+import { hiddenModuleAt } from "../../functions/modules.function";
+import { PERSONAS } from "../../functions/persona.function";
 import { useSession, type Status } from "../session/session";
 
 /**

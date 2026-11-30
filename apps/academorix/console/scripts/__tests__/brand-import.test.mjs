@@ -6,7 +6,7 @@ import {
   brandImportChoices,
   brandImportPatch,
   cleanWebsite,
-} from "../../src/functions/brand-import.ts";
+} from "../../src/functions/brand-import.function.ts";
 
 const proposal = {
   domain: "oryx.example",

@@ -7,7 +7,7 @@
 import { CloudOff } from "lucide-react-native";
 
 import { Notice } from "@/src/components/ui/notice";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 
 export function OfflineNotice({
   title,

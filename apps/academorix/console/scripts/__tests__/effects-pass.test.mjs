@@ -49,7 +49,10 @@ test("effects that do outside work keep their set, with the reason on the line",
       "components/dashboard/front-desk/kiosk/kiosk-view.tsx",
       "ending an orphaned station's session is server work",
     ],
-    ["walkthroughs/guide-player.tsx", "announced once the step's anchor is measured and wired"],
+    [
+      "components/walkthroughs/guide-player.tsx",
+      "announced once the step's anchor is measured and wired",
+    ],
     ["components/platform/import-drawer.tsx", "the dry run is server work"],
     ["components/dashboard/apps/open-in-app.tsx", "decided with the side effects above"],
     [

@@ -7,7 +7,7 @@ import { Pill } from "@/src/components/ui/pill";
 import { StripeRow } from "@/src/components/ui/stripe-row";
 import { Face } from "@/src/components/ui/staff-avatar";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { programmeOf } from "@/src/functions/programme";
+import { programmeOf } from "@/src/functions/programme.function";
 
 /**
  * One athlete in the staff lookup: the programme stripe of their first team, their drawn

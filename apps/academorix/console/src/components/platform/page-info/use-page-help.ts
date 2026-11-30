@@ -2,7 +2,7 @@ import { useLocation } from "react-router";
 
 import { currentNavItem } from "@/components/dashboard/nav";
 import { helpIdForPath, overviewKey } from "@/components/dashboard/help/registry";
-import { useCanOpen } from "@/functions/access";
+import { useCanOpen } from "@/functions/access.function";
 import { useT } from "@/components/i18n/i18n";
 
 import { useStories } from "../story-host";

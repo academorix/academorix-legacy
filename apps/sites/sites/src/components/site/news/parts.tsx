@@ -9,9 +9,9 @@ import {
   type SiteNewsTopicWord,
 } from "@academorix/domain";
 
-import { siteDateParts } from "@/src/functions/intl";
-import { spellsOut } from "@/src/functions/locales";
-import { fill, type NewsStrings, plural } from "@/src/functions/words";
+import { siteDateParts } from "@/src/functions/intl.function";
+import { spellsOut } from "@/src/functions/locales.function";
+import { fill, type NewsStrings, plural } from "@/src/functions/words.function";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";

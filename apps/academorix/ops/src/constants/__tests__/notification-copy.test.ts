@@ -15,7 +15,7 @@ import {
   unknownVariables,
   versionTone,
   type CopyTemplate,
-} from "../notification-copy.ts";
+} from "../notification-copy.constant.ts";
 
 const template = (key: string, category: string, name: string, description = ""): CopyTemplate => ({
   key,

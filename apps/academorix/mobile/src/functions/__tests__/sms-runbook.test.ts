@@ -17,7 +17,7 @@ describe("phone sign-in code length (M1)", () => {
 
   it("the app's code step is six cells", () => {
     const screen = readFileSync(
-      join(ROOT, "apps", "academorix", "mobile", "app", "phone-sign-in.tsx"),
+      join(ROOT, "apps", "academorix", "mobile", "src", "app", "phone-sign-in.tsx"),
       "utf8",
     );
     expect(screen).toMatch(/\b6\b|\bSIX\b|length=\{6\}/);

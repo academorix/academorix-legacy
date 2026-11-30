@@ -23,7 +23,7 @@ import {
   handoffDue,
   usesDesktopApp,
   withoutFromDesktop,
-} from "../../src/functions/app-promo.ts";
+} from "../../src/functions/app-promo.function.ts";
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15";
 const ANDROID_PHONE = "Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/130 Mobile Safari/537.36";

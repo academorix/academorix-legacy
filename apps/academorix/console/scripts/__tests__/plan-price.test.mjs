@@ -9,7 +9,7 @@ import {
   offerPricesPlan,
   planPrice,
   serverListPrice,
-} from "../../src/functions/plan-price.ts";
+} from "../../src/functions/plan-price.function.ts";
 
 // Server-shaped offer (GET /tenancy/plan): every amount is the server's, nothing computed here.
 const offer = {

@@ -4,7 +4,7 @@ import { ArrowUpFromLine, Camera } from "@gravity-ui/icons";
 import { DropZone, useDropZonePickerContext } from "@heroui-pro/react/drop-zone";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import {
   acceptOf,
   isBusy,
@@ -22,7 +22,7 @@ import {
   type ReasonKey,
   type RowAction,
   type UploadPhaseName,
-} from "@/functions/file-upload";
+} from "@/functions/file-upload.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

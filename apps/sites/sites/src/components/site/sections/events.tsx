@@ -5,8 +5,8 @@ import {
   type SiteLocale,
 } from "@academorix/domain";
 
-import { fill, type FrameLabels, type SectionStrings } from "@/src/functions/words";
-import { joinParts } from "@/src/functions/site-url";
+import { fill, type FrameLabels, type SectionStrings } from "@/src/functions/words.function";
+import { joinParts } from "@/src/functions/site-url.function";
 
 import { Head } from "../authored/head";
 import { Directions } from "../authored/links";
@@ -14,8 +14,8 @@ import { Body, FallbackLine, langOf, W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
 import { SiteLink, Section } from "../kit";
-import { CLOCK, clockSpan } from "@/src/functions/v2-view";
-import { siteDate, siteDateRange, siteMoney, sitePlural } from "@/src/functions/intl";
+import { CLOCK, clockSpan } from "@/src/functions/v2-view.function";
+import { siteDate, siteDateRange, siteMoney, sitePlural } from "@/src/functions/intl.function";
 
 /*
  * Events (canvas SiteEvents "Coming up"): the academy's sessions, camps and trial days as dated

@@ -11,7 +11,7 @@
 import { MARKET_CURRENCY } from "@academorix/domain";
 import { useSyncExternalStore } from "react";
 
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 import type { PricingCurrency } from "@/src/constants/marketing/content";
 
 const SUPPORTED: readonly PricingCurrency[] = ["USD", "SAR", "AED", "QAR", "KWD", "BHD", "OMR"];

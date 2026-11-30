@@ -38,7 +38,7 @@ describe("RSVP reason send", () => {
 
 describe("RSVP reason sheet source", () => {
   const src = readFileSync(
-    join(__dirname, "..", "..", "..", "..", "app", "rsvp-reason.tsx"),
+    join(__dirname, "..", "..", "..", "src", "app", "rsvp-reason.tsx"),
     "utf8",
   );
 

@@ -23,11 +23,11 @@ import { PortalSessionNotice, PortalSignOut } from "@/components/portal-sign-in/
 import { PoweredBy } from "@/components/powered-by/powered-by";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences/preferences";
 import { useMode } from "@/components/brand/brand";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { NO_TAB } from "@/functions/no-tab";
+import { NO_TAB } from "@/functions/no-tab.function";
 import { notify } from "@/components/notify/notify";
-import { useTextRef } from "@/functions/text-ref";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * The academy's side as sample pages (design canvas, boards AcRequirements, AcWhatWeShare,

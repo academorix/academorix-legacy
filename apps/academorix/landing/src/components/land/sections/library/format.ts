@@ -1,4 +1,4 @@
-import { intlTag, type Locale } from "@/src/functions/i18n/locale";
+import { intlTag, type Locale } from "@/src/functions/i18n/locale.function";
 
 const DATE_LOCALE: Partial<Record<Locale, string>> = {
   en: "en-GB",

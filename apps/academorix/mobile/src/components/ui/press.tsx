@@ -24,7 +24,7 @@ import { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reani
 
 import { AnimatedPressable } from "@/src/components/ui/styled";
 import { useReducedMotion } from "@/src/components/motion/motion";
-import { MOTION_MS, PRESS_SCALE, SPRINGS } from "@/src/constants/motion-tokens";
+import { MOTION_MS, PRESS_SCALE, SPRINGS } from "@/src/constants/motion-tokens.constant";
 
 /** Opacity of a disabled control (`--opacity-disabled`). */
 export const DISABLED_OPACITY = 0.5;

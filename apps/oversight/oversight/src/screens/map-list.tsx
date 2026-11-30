@@ -22,12 +22,12 @@ import type { CursorPaging } from "@/components/kit-console/use-cursor-list";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink } from "@/components/pressable/pressable";
 import { useLightUp, useLit } from "@/components/work-surface/hover";
-import { pressedKey } from "@/functions/pressed-key";
-import { useFmt } from "@/functions/format";
+import { pressedKey } from "@/functions/pressed-key.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { inBounds, registerLink, type MapView } from "@/functions/map-view";
-import { useNames } from "@/functions/names";
-import { markKey, type Selection } from "@/functions/work-surface";
+import { inBounds, registerLink, type MapView } from "@/functions/map-view.function";
+import { useNames } from "@/functions/names.function";
+import { markKey, type Selection } from "@/functions/work-surface.function";
 
 import { Block } from "./map-parts";
 

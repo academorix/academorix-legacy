@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isChange, isDanger, moduleRows, pickOf, valueOfPick } from "../module-flags.ts";
+import { isChange, isDanger, moduleRows, pickOf, valueOfPick } from "../module-flags.function.ts";
 
 const flag = (key: string, over: Partial<Parameters<typeof moduleRows>[0][number]> = {}) => ({
   key,

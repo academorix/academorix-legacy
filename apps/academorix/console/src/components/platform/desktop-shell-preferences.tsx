@@ -9,8 +9,8 @@ import {
   setDesktopOpensAtLogin,
   setDesktopShellPrefs,
   type ShellPrefs,
-} from "@/functions/desktop";
-import { useDesktopT } from "@/functions/desktop-i18n";
+} from "@/functions/desktop.function";
+import { useDesktopT } from "@/functions/desktop-i18n.function";
 
 import { SettingSwitch } from "./setting-switch";
 

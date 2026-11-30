@@ -12,7 +12,7 @@ import { DOCUMENT_REVIEW_LABEL, DOCUMENT_STATE_TONE } from "@/src/components/car
 import { useUploadDocumentCopy } from "@/src/components/care/use-upload-document";
 import { Card } from "@/src/components/ui/section";
 import { Pill } from "@/src/components/ui/pill";
-import { shortDate } from "@/src/functions/format";
+import { shortDate } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 export function DocumentCard({ doc }: { doc: QueueDocument }) {

@@ -257,7 +257,7 @@ ledger (`consents.text_version`, safety migration 6) now records which wording e
 was given against, `AI_CONSENT_TEXT_VERSION = "2026-11-13.1"`; decisions recorded before carry none.
 The same answer given again to a newer wording is recorded as a new decision. The mobile consent
 history shows the version. The Bedrock wording says "the EU (Sweden)": Bedrock runs only in
-eu-north-1 (Stockholm). The public AI page (`apps/academorix/landing/src/constants/marketing/content/docs/ai.ts`) changed its
+eu-north-1 (Stockholm). The public AI page (`apps/academorix/landing/src/constants/marketing/content/docs/ai.constant.ts`) changed its
 three "processed in the United States" lines in the same change (Arabic and Russian DRAFT).
 
 **A1, the "To whom" line**

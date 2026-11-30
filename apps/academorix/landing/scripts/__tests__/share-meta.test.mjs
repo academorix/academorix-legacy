@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import "../../../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
-const { defineShareMeta } = await import("../../src/functions/marketing/share-meta.ts");
+const { defineShareMeta } = await import("../../src/functions/marketing/share-meta.function.ts");
 
 test("public page: canonical, hreflang, twitter card, ar locale", () => {
   const m = defineShareMeta({

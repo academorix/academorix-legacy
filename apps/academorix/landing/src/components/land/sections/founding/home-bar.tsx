@@ -9,7 +9,7 @@
  * while the offer is open, so the bar never disappears silently (`./announcement.ts`). The close
  * button hides it in that browser until the promotion is revised (its `dismissKey` changes).
  */
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 
 import { announcementFor } from "./announcement";
 import { FoundingBarView } from "./bar";

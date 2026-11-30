@@ -2,7 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 
-import { codeDigits } from "@/src/functions/code-digits";
+import { codeDigits } from "@/src/functions/code-digits.function";
 
 /*
  * The one code field of the academy sites (owner rule 2, 15 Nov 2026: every code moves, on every

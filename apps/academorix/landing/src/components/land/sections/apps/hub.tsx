@@ -19,10 +19,13 @@ import Image from "next/image";
 import type { ComponentType, SVGProps } from "react";
 
 import type { DownloadHubSection, DownloadPlatform } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
-import { getDownloadLinks, installerSize } from "@/src/functions/marketing/desktop-release";
-import { APP_LINKS, STORE_URLS } from "@/src/functions/marketing/site";
-import { inReviewWord } from "@/src/functions/marketing/status-words";
+import { fill } from "@/src/constants/marketing/copy.constant";
+import {
+  getDownloadLinks,
+  installerSize,
+} from "@/src/functions/marketing/desktop-release.function";
+import { APP_LINKS, STORE_URLS } from "@/src/functions/marketing/site.function";
+import { inReviewWord } from "@/src/functions/marketing/status-words.function";
 
 import { Eyebrow, Head, Picto, Section, Status, Title } from "../../kit/base";
 import { Cta } from "../../kit/cta";

@@ -7,8 +7,8 @@ import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { PressableScale } from "@/src/components/ui/press";
 import { Section } from "@/src/components/ui/section";
-import { SPECIAL_CARD_KEY } from "@/src/functions/domain-labels";
-import { shortDate } from "@/src/functions/format";
+import { SPECIAL_CARD_KEY } from "@/src/functions/domain-labels.function";
+import { shortDate } from "@/src/functions/format.function";
 import { useT } from "@/src/components/i18n/i18n";
 
 import { SPECIAL_DESIGNS } from "./special-designs";

@@ -21,12 +21,12 @@ import {
   PREVIEW_BRIDGE,
   renderedConsoleOrigin,
   withPreviewHeaders,
-} from "../../src/functions/preview.ts";
+} from "../../src/functions/preview.function.ts";
 import {
   CONTENT_SECURITY_POLICY,
   responseHeaders,
   withResponseHeaders,
-} from "../../security-headers.mjs";
+} from "../../src/functions/security-headers.function.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
@@ -257,11 +257,11 @@ test("R1: a 200 without a valid console origin stays unframable", async () => {
 });
 
 test("the Worker sends preview paths to their own branch and every other path as before", () => {
-  const entry = code(read("custom-worker.mjs"));
-  // isConsoleOrigin too: the widget frames' set-up preview (src/functions/embed.ts mayFrame).
+  const entry = code(read("src", "worker", "custom-worker.mjs"));
+  // isConsoleOrigin too: the widget frames' set-up preview (src/functions/embed.function.ts mayFrame).
   assert.match(
     entry,
-    /import \{ (?:isConsoleOrigin, )?isPreviewPath, withPreviewHeaders \} from "\.\/src\/functions\/preview\.ts"/,
+    /import \{ (?:isConsoleOrigin, )?isPreviewPath, withPreviewHeaders \} from "\.\.\/functions\/preview\.function\.ts"/,
   );
   // One fetch for every path, always through the credential-stripping wrapper.
   assert.equal(
@@ -335,7 +335,7 @@ test("the rewrites send a preview address to the preview route and every other o
 });
 
 test("the route asks the API with the token in X-Preview-Token only, never cached", () => {
-  const lib = code(read("src", "functions", "preview-site.ts"));
+  const lib = code(read("src", "functions", "preview-site.function.ts"));
   const call = lib.slice(lib.indexOf("await fetch("), lib.indexOf("if (res.status === 404)"));
   assert.match(call, /\/sites\/preview\?host=\$\{encodeURIComponent\(host\)\}`/);
   assert.match(call, /"X-Preview-Token": token/);
@@ -347,8 +347,8 @@ test("the route asks the API with the token in X-Preview-Token only, never cache
 });
 
 test("the preview layout draws the draft like the published v2 layout, plus the bridge", () => {
-  const layout = read("app", "site-preview", "[locale]", "[token]", "layout.tsx");
-  const published = read("app", "[locale]", "layout.tsx");
+  const layout = read("src", "src", "app", "site-preview", "[locale]", "[token]", "layout.tsx");
+  const published = read("src", "src", "app", "[locale]", "layout.tsx");
   const sheet = (src) => /const V2_STYLESHEET = "([^"]+)"/.exec(src)?.[1];
   assert.ok(sheet(published));
   assert.equal(sheet(layout), sheet(published), "the preview links the published v2 stylesheet");
@@ -357,12 +357,21 @@ test("the preview layout draws the draft like the published v2 layout, plus the 
   assert.match(layout, /robots: \{ index: false, follow: false \}/);
   assert.equal(PREVIEW_BRIDGE, "/preview-bridge.js");
   // The page uses the published components, never a fork.
-  const page = read("app", "site-preview", "[locale]", "[token]", "[[...path]]", "page.tsx");
+  const page = read(
+    "src",
+    "src",
+    "app",
+    "site-preview",
+    "[locale]",
+    "[token]",
+    "[[...path]]",
+    "page.tsx",
+  );
   assert.match(page, /import \{ AcademyPage \} from "@\/src\/components\/site\/page"/);
   // A published page never loads the bridge or names a console.
   for (const f of [
-    ["app", "[locale]", "layout.tsx"],
-    ["app", "[locale]", "[[...path]]", "page.tsx"],
+    ["src", "app", "[locale]", "layout.tsx"],
+    ["src", "app", "[locale]", "[[...path]]", "page.tsx"],
     ["src", "components", "site", "page.tsx"],
     ["src", "components", "site", "frame.tsx"],
     ["src", "components", "site", "kit.tsx"],

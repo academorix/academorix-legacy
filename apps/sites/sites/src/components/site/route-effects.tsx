@@ -4,7 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useLayoutEffect, useState } from "react";
 
 import { applyStoredTheme } from "./theme-switch";
-import { safeHash } from "@/src/functions/safe-hash";
+import { safeHash } from "@/src/functions/safe-hash.function";
 
 /*
  * What a document load did for free and a soft navigation (SiteNavLink, next/link) must do itself,

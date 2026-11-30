@@ -3,8 +3,8 @@
 Spec 055, PR 874. Release-gate item 1 in `docs/specs/055-academy-community/decisions.md` (CD-9).
 
 Use this file **before the first app release that ships with the `community` module on for any
-academy in production**. Until then, the current answers in `apps/academorix/mobile/store/APP-PRIVACY.md`,
-`apps/academorix/mobile/store/PLAY-CONSOLE.md` and `docs/runbooks/mobile-release.md` stand.
+academy in production**. Until then, the current answers in `apps/academorix/mobile/src/content/store/app-privacy.md`,
+`apps/academorix/mobile/src/content/store/play-console.md` and `docs/runbooks/mobile-release.md` stand.
 
 Every claim below was checked against the code on branch `feat/community` at `b539853d8`, plus
 the 13 low-severity fixes on `feat/community-lows` being cherry-picked onto it (2026-11-12). The
@@ -64,7 +64,7 @@ Paths: `domain/…` is `packages/academorix/domain/src/community/…`; `service/
 
 ### 2.1 Guideline 1.2 (user-generated content): review notes
 
-Add this block to `apple.review.notes` in `apps/academorix/mobile/store.config.json` (keep the existing
+Add this block to `apple.review.notes` in `apps/academorix/mobile/src/content/store.config.json` (keep the existing
 notes). It uses only claims F1 to F17 (F11a included) and the response time in section 4.
 
 ```text
@@ -121,7 +121,7 @@ assume it stays at the expected 4+; record what App Store Connect shows here aft
 `Rating shown: ______ (date ______)`. The app is not in the Kids category (`kidsAgeBand: null`),
 so the Kids category rules do not apply.
 
-### 2.3 App Privacy label (`apps/academorix/mobile/store/APP-PRIVACY.md`)
+### 2.3 App Privacy label (`apps/academorix/mobile/src/content/store/app-privacy.md`)
 
 | Row | Change |
 | --- | --- |
@@ -153,7 +153,7 @@ submit (it covers social apps). If it does, it needs published standards against
 abuse and exploitation, an in-app feedback route (F2), and a child-safety contact.
 `TODO(verify)` in Play Console at submission.
 
-### 3.2 Data safety (`apps/academorix/mobile/store/PLAY-CONSOLE.md` section 6)
+### 3.2 Data safety (`apps/academorix/mobile/src/content/store/play-console.md` section 6)
 
 | Google data type | Change |
 | --- | --- |

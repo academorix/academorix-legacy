@@ -48,9 +48,9 @@ import {
   useConsoleSession,
   useOptionalConsoleSession,
 } from "@/components/console-session/console-session";
-import { isDesktop } from "@/functions/desktop-env";
+import { isDesktop } from "@/functions/desktop-env.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { identity } from "@/functions/identity";
+import { identity } from "@/functions/identity.function";
 import { Notice } from "@/components/platform";
 import { StatusChip } from "@/components/platform/status";
 import { currentFirst } from "@/components/dashboard/settings-r178/model";

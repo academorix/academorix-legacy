@@ -9,8 +9,13 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { contrast, parseColor as rgb, textOnFill, v3Colors } from "../../src/functions/color.ts";
-import { intl, siteMoney } from "../../src/functions/intl.ts";
+import {
+  contrast,
+  parseColor as rgb,
+  textOnFill,
+  v3Colors,
+} from "../../src/functions/color.function.ts";
+import { intl, siteMoney } from "../../src/functions/intl.function.ts";
 import { violations } from "../check-owner-ui.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -70,7 +75,7 @@ test("ExtLink: the mark after the words, a new tab, noopener, and a name that sa
 });
 
 test("no page writes a link that leaves by hand: every outside link of the site goes through ExtLink", () => {
-  const files = ["app", "src/components"].flatMap(walk).filter((f) => f.endsWith(".tsx"));
+  const files = ["src/app", "src/components"].flatMap(walk).filter((f) => f.endsWith(".tsx"));
   const bad = files.flatMap((f) =>
     violations(f.split("\\").join("/"), read(f)).map((v) => `${f}:${v.line} ${v.text}`),
   );
@@ -172,7 +177,7 @@ test("status and fact chips share one height, 28 px with 13 px text and a 14 px 
 test("the primary action is the accent fill, never white: no white button remains, the brand slab gets ink", () => {
   const css = read("public", "v3", "site.css");
   assert.equal(/st-btn-light/.test(css), false);
-  for (const f of ["src/components", "app"].flatMap(walk).filter((x) => x.endsWith(".tsx")))
+  for (const f of ["src/components", "src/app"].flatMap(walk).filter((x) => x.endsWith(".tsx")))
     assert.equal(/st-btn-light|look="light"|st-btn-line|look="line"/.test(read(f)), false, f);
   assert.match(
     css,
@@ -243,7 +248,7 @@ test("a big figure is the display face, 900 italic, tabular; upright in Arabic; 
     /\.st-score\{font-family:var\(--font-display\);font-style:italic;font-weight:900/,
   );
   // money is printed with Latin digits in every language
-  assert.match(read("src", "functions", "locales.ts"), /"ar-u-nu-latn"/);
+  assert.match(read("src", "functions", "locales.function.ts"), /"ar-u-nu-latn"/);
   assert.match(siteMoney({ amountMinor: 45000, currency: "AED" }), /^AED.450\.00$/);
   assert.equal(
     /[٠-٩]/.test(new Intl.DateTimeFormat(intl("ar"), { day: "numeric" }).format(new Date())),

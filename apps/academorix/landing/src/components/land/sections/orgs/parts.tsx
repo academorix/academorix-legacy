@@ -20,7 +20,7 @@ import type {
   EntLabel as EntLabelData,
   ProductShot,
 } from "@/src/constants/marketing/content";
-import { sanityLoader, urlFor } from "@/src/functions/sanity/image";
+import { sanityLoader, urlFor } from "@/src/functions/sanity/image.function";
 
 /**
  * One band of the page, in the visitor's theme, full width; `raised` takes the one raised band

@@ -8,10 +8,10 @@ import { programmeTone } from "@/src/components/brand/programme-tone";
 import { CountUp } from "@/src/components/ui/count-up";
 import { Icon } from "@/src/components/ui/icon";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import { localizedSport } from "@/src/functions/domain-labels";
+import { localizedSport } from "@/src/functions/domain-labels.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
-import { programmeOf, sportPictogram } from "@/src/functions/programme";
+import { memberText } from "@/src/functions/member-text.function";
+import { programmeOf, sportPictogram } from "@/src/functions/programme.function";
 
 /**
  * One team on the test entry's team list (kit: stripe row): the programme stripe, the sport tile on

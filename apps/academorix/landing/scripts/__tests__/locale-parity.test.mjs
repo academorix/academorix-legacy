@@ -77,7 +77,7 @@ for (const [locale, mod] of Object.entries(LOCALES)) {
  * (a string without a translation shows in English), only well formed: drafting the snapshot with
  * one never throws, never touches a technical field, and translates something.
  */
-const { ASSET_LOCALES } = await import("../../src/functions/i18n/locale.ts");
+const { ASSET_LOCALES } = await import("../../src/functions/i18n/locale.function.ts");
 const { existsSync, readFileSync } = await import("node:fs");
 const { join, dirname } = await import("node:path");
 const { fileURLToPath } = await import("node:url");

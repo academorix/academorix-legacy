@@ -11,7 +11,7 @@ import { View } from "react-native";
 import { GlassTag } from "@/src/components/ui/media-stage";
 import { PhotoCard } from "@/src/components/ui/photo-card";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { usePriceText } from "@/src/functions/price";
+import { usePriceText } from "@/src/functions/price.function";
 
 import type { ShopProductView } from "./types";
 

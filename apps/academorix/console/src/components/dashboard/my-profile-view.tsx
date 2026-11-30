@@ -6,7 +6,7 @@ import { avatarRoleFor, fullName } from "@academorix/domain";
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
 import { Link } from "react-router";
 
-import { useCanOpen, useIsTeamScoped } from "@/functions/access";
+import { useCanOpen, useIsTeamScoped } from "@/functions/access.function";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { useI18n, useT } from "@/components/i18n/i18n";
 import { WebsitePresence } from "@/components/profile/website-presence";

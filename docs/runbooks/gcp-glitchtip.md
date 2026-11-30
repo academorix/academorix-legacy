@@ -89,7 +89,7 @@ section 5); the steps below are the same in the dashboard.
 
    Not bypassed: `/api/0/` (the REST API, including release and source-map uploads), `/admin/`,
    `/accounts/`, `/_allauth/`, `/oauth/` and the web app. A source-map upload from CI (`sentry-cli`,
-   `SENTRY_AUTH_TOKEN`, `apps/academorix/mobile/app.config.ts`) therefore needs an Access service token sent as the
+   `SENTRY_AUTH_TOKEN`, `apps/academorix/mobile/src/app.config.ts`) therefore needs an Access service token sent as the
    `CF-Access-Client-Id` / `CF-Access-Client-Secret` headers, added to the UI application's policy as a
    **Service Auth** rule; the owner makes it when the first upload is wired (none is wired today).
 3. Check: an anonymous `curl -s -o /dev/null -w '%{http_code}' https://errors.figentra.com/api/0/` answers

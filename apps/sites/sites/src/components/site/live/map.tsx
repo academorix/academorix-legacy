@@ -1,7 +1,7 @@
 import type { SiteLiveItem } from "@academorix/domain";
 
-import { fill } from "@/src/functions/words";
-import { directionsUrl, sportNames } from "@/src/functions/v2-view";
+import { fill } from "@/src/functions/words.function";
+import { directionsUrl, sportNames } from "@/src/functions/v2-view.function";
 
 import { t, type SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";
@@ -11,7 +11,7 @@ import { MapGround } from "../media";
 import { generatedHref, words } from "./links";
 import { mapPins, type MapPin } from "./model";
 import { SportTag } from "./sport";
-import { siteList } from "@/src/functions/intl";
+import { siteList } from "@/src/functions/intl.function";
 
 /*
  * Places on the public site (decision D, recommended option): a static map and a list. The map is

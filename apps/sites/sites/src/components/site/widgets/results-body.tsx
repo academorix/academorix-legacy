@@ -7,7 +7,7 @@ import {
   type SiteLiveResultsTeam,
 } from "@academorix/domain";
 
-import { fill } from "@/src/functions/words";
+import { fill } from "@/src/functions/words.function";
 
 import { Ic } from "../icons";
 import {

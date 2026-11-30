@@ -14,7 +14,7 @@ import { useNavigate } from "react-router";
 import { AiAction } from "@/components/platform/ai-action";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/components/i18n/i18n";
-import { registerVideoPlayer, reportVideoTime } from "@/functions/video-seek";
+import { registerVideoPlayer, reportVideoTime } from "@/functions/video-seek.function";
 
 import { useAssistantContext, useOptionalAssistant } from "../assistant";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";

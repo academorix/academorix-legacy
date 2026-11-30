@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
-import { resetPerUserState } from "../session-reset";
+import { resetPerUserState } from "../session-reset.function";
 
 describe("resetPerUserState (sign-out / account switch)", () => {
   it("leaves no query data, mutation or API state from the previous person", async () => {

@@ -42,8 +42,8 @@ import {
   type PromotionItem,
   type QueueItem,
   type QueueTab,
-} from "@/functions/website/approvals";
-import { approvalsStrings } from "@/constants/website/approvals-strings";
+} from "@/functions/website/approvals.function";
+import { approvalsStrings } from "@/constants/website/approvals-strings.constant";
 import {
   dubaiDateTime,
   dubaiDayTime,
@@ -51,12 +51,12 @@ import {
   minorAmountText,
   PROMOTION_KIND_KEY,
   wireLanguage,
-} from "@/functions/website/format";
-import { catalogueWordStrings } from "@/functions/website/catalogue-words";
-import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
-import { humanId, planName } from "@/functions/website/names";
-import { readBook } from "@/functions/website/prices";
-import { useOperatorNames } from "@/functions/website/operator-names";
+} from "@/functions/website/format.function";
+import { catalogueWordStrings } from "@/functions/website/catalogue-words.function";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n.function";
+import { humanId, planName } from "@/functions/website/names.function";
+import { readBook } from "@/functions/website/prices.function";
+import { useOperatorNames } from "@/functions/website/operator-names.function";
 import { PageHeader, StatusNote, Loading } from "@/components/ui";
 
 import {

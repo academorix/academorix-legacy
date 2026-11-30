@@ -21,7 +21,7 @@ import { ResourceTable, type ResourceColumn } from "@/components/kit-console/res
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { useDuration } from "@/components/visit-mode/visit-timeline";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   OUTLIER_FILTERS,
@@ -29,7 +29,7 @@ import {
   timesQuery,
   timesViewOf,
   usualSeconds,
-} from "@/functions/visit-times";
+} from "@/functions/visit-times.function";
 import { NotAvailableScreen } from "@/screens/not-available";
 
 /*

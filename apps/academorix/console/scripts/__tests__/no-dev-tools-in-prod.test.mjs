@@ -14,7 +14,7 @@ import {
   devToolsBuild,
   devToolsLeaks,
   withoutDevTools,
-} from "../../build/dev-tools.ts";
+} from "../../src/build/dev-tools.plugin.ts";
 import { checkDist } from "../no-dev-tools-in-prod.mjs";
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");

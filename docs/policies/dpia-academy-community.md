@@ -145,7 +145,7 @@ should change them where they disagree.
   can hold an innocent post (a moderator then approves it). The filter reads text, never a picture
   or a video. Harmful content is visible to the audience until someone reports it or a moderator
   acts. In the mobile live room a single live comment is reported by a long press; it has no Block
-  of its own (Block is on posts, stories and comments elsewhere) (`apps/academorix/mobile/app/community/live/[id].tsx`).
+  of its own (Block is on posts, stories and comments elsewhere) (`apps/academorix/mobile/src/app/community/live/[id].tsx`).
 - **Condition the signer accepts:** staff-only posting stays the default at launch; an academy that
   opens posting to guardians or athletes does so knowingly; the academy fills its blocked-words list
   in its own languages, and the owner's native-speaker review of the Arabic and Russian draft lists
@@ -259,7 +259,7 @@ should change them where they disagree.
   stores and delivers video is not confirmed; how long Cloudflare keeps a deleted video is not
   known. Stream keeps and serves video from Cloudflare's global network, not in the UAE (risk 11).
   The public sub-processor list names Cloudflare for website hosting only
-  (`apps/academorix/landing/src/constants/marketing/content/docs/legal.ts`), not for video. No call has yet been made to a
+  (`apps/academorix/landing/src/constants/marketing/content/docs/legal.constant.ts`), not for video. No call has yet been made to a
   real Cloudflare account from this code (ADR 0034).
 - **Condition the signer accepts:** video stays `off` in `staging`, `staging-aws`, `prod` and
   `prod-aws` until the owner confirms the Cloudflare terms cover Stream, the privacy notice names

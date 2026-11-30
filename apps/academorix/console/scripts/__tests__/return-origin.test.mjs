@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { flowReturnUrl, webConsoleOrigin } from "../../src/functions/return-origin.ts";
+import { flowReturnUrl, webConsoleOrigin } from "../../src/functions/return-origin.function.ts";
 
 test("a browser returns to its own origin, unmarked", () => {
   assert.equal(

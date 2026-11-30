@@ -28,7 +28,7 @@ export const isCastId = (id: string): boolean => CAST_ID.test(id);
 
 /**
  * The cast heads every app ships (webp; `apps/academorix/landing/public/cast`, `apps/academorix/console/public/cast`,
- * `apps/academorix/mobile/assets/cast`, kept byte-equal by the apps' tests). The default character of a person
+ * `apps/academorix/mobile/src/assets/cast`, kept byte-equal by the apps' tests). The default character of a person
  * is one of these. Append-only: never rename, reorder or remove one, or every default moves.
  */
 export const CAST_IDS = [

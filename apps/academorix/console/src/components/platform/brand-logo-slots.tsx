@@ -17,7 +17,7 @@ import {
   slotSource,
   type LogoLook,
   type LogoSlot,
-} from "@/functions/logo-slot";
+} from "@/functions/logo-slot.function";
 
 /*
  * The academy's logo: two clearly named slots, "for light backgrounds" and "for dark backgrounds

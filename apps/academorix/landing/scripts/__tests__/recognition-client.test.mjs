@@ -1,7 +1,7 @@
 /**
- * The public certificate check's client (`src/functions/recognition/client.ts`): URL building, normalisation,
+ * The public certificate check's client (`src/functions/recognition/client.function.ts`): URL building, normalisation,
  * status mapping, the 429 countdown, malformed input, 5xx, never throwing, never logging the number
- * or the token, and the masking of both in addresses (`src/functions/recognition/private-path.ts`).
+ * or the token, and the masking of both in addresses (`src/functions/recognition/private-path.function.ts`).
  * The contract is `.claude/worktrees/PUBLIC-CERTIFICATE-CHECK-CONTRACT.md`.
  */
 import assert from "node:assert/strict";
@@ -13,9 +13,9 @@ import { fileURLToPath } from "node:url";
 import "../../../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const C = await import("../../src/functions/recognition/client.ts");
-const P = await import("../../src/functions/recognition/private-path.ts");
-const F = await import("../../src/functions/recognition/format.ts");
+const C = await import("../../src/functions/recognition/client.function.ts");
+const P = await import("../../src/functions/recognition/private-path.function.ts");
+const F = await import("../../src/functions/recognition/format.function.ts");
 
 const ORIGIN = "https://api.example.test";
 const TOKEN = "7Gk2Qx9fT4mWz8LbQ1xZ3a";
@@ -246,9 +246,15 @@ test("never logs the number or the token, not even when the call fails", async (
     for (const m of Object.keys(original)) console[m] = original[m];
   }
   assert.deepEqual(seen, []);
-  const source = readFileSync(join(WEB, "src", "functions", "recognition", "client.ts"), "utf8");
+  const source = readFileSync(
+    join(WEB, "src", "functions", "recognition", "client.function.ts"),
+    "utf8",
+  );
   assert.equal(/console\./.test(source), false, "no console call in the client");
-  const server = readFileSync(join(WEB, "src", "functions", "recognition", "server.ts"), "utf8");
+  const server = readFileSync(
+    join(WEB, "src", "functions", "recognition", "server.function.ts"),
+    "utf8",
+  );
   assert.equal(/console\./.test(server), false);
 });
 
@@ -425,7 +431,7 @@ test("the routes: noindex, no Referer, never prerendered, generic metadata, a ma
     false,
   );
   for (const page of ["check/page.tsx", "check/[number]/page.tsx", "c/[token]/page.tsx"]) {
-    const src = readFileSync(join(WEB, "app", "[locale]", ...page.split("/")), "utf8");
+    const src = readFileSync(join(WEB, "src", "app", "[locale]", ...page.split("/")), "utf8");
     assert.match(src, /dynamic = "force-dynamic"/, page);
     assert.equal(/generateStaticParams/.test(src), false, page);
   }

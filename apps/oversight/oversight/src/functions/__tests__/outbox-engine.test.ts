@@ -3,10 +3,14 @@ import { test } from "node:test";
 
 import { importDeviceKey, type VaultStorage } from "@academorix/oversight-api/device-vault";
 
-import { createOutboxEngine, type EngineDeps, type EngineEvent } from "../outbox-engine.ts";
-import { META, type OutboxStore } from "../outbox-store.ts";
-import { openInspectorVault, vaultStore, type SeqLocks } from "../outbox-vault.ts";
-import type { OutboxDraft, OutboxItem, OutboxPayload } from "../outbox.ts";
+import {
+  createOutboxEngine,
+  type EngineDeps,
+  type EngineEvent,
+} from "../outbox-engine.function.ts";
+import { META, type OutboxStore } from "../outbox-store.function.ts";
+import { openInspectorVault, vaultStore, type SeqLocks } from "../outbox-vault.function.ts";
+import type { OutboxDraft, OutboxItem, OutboxPayload } from "../outbox.function.ts";
 
 /*
  * The engine driven over the ONE outbox the app keeps: the encrypted device vault (`outbox-vault.ts`), on a storage

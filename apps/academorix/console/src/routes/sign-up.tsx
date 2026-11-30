@@ -13,9 +13,9 @@ import { readPending, writePending, type PendingSignup } from "@/components/sign
 import { VerifyStep } from "@/components/signup/verify-step";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { useI18n } from "@/components/i18n/i18n";
-import { identity } from "@/functions/identity";
-import { INVITE_PATH, pendingInvite, rememberInvite } from "@/functions/invite-flow";
-import { landingUrl } from "@/functions/landing";
+import { identity } from "@/functions/identity.function";
+import { INVITE_PATH, pendingInvite, rememberInvite } from "@/functions/invite-flow.function";
+import { landingUrl } from "@/functions/landing.function";
 
 /*
  * /sign-up — self-serve sign-up: a 15-day free trial with every Pro feature and no card

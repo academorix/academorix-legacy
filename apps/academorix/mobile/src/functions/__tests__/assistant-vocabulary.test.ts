@@ -5,7 +5,7 @@ import {
 } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { SENSITIVE_PATTERN, SENSITIVE_TEXT_PATTERN } from "../assistant-context";
+import { SENSITIVE_PATTERN, SENSITIVE_TEXT_PATTERN } from "../assistant-context.function";
 
 // FS-5: the phone and the backend share one vocabulary (the kinds it may never be given, and the
 // words that mark a key or a label as medical or safeguarding).

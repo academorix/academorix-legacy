@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { creditAmountMinor } from "../credit-amount.ts";
+import { creditAmountMinor } from "../credit-amount.function.ts";
 
 test("a plain amount is whole minor units in the currency's own digits", () => {
   assert.equal(creditAmountMinor("50", "AED"), 5000);

@@ -4,7 +4,7 @@
  * (m, s, m/s); only screens convert.
  */
 
-import { formatNumber, tr } from "@/src/functions/format";
+import { formatNumber, tr } from "@/src/functions/format.function";
 
 export const mpsToKmh = (mps: number) => mps * 3.6;
 export const metersToKm = (m: number) => m / 1000;

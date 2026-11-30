@@ -1,7 +1,7 @@
 import type { MapAcademiesView } from "@academorix/oversight-api";
 import { describe, expect, it } from "vitest";
 
-import { BAND_MARK, bandCounts, boundsOf, markOf, pinsOf } from "../map-view";
+import { BAND_MARK, bandCounts, boundsOf, markOf, pinsOf } from "../map-view.function";
 
 const academy = (id: string, en: string) => ({ id, name: { en } });
 

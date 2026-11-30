@@ -26,7 +26,7 @@ import {
   type Meter,
   type WorkbenchReads,
   type WorkbenchSignal,
-} from "@/functions/workbench";
+} from "@/functions/workbench.function";
 import {
   Empty,
   Facts,

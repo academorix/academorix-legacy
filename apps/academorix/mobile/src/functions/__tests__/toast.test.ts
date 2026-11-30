@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("heroui-native", () => ({ useToast: () => ({}) }));
 vi.mock("react-native", () => ({ AccessibilityInfo: { announceForAccessibility: vi.fn() } }));
 
-import { toastAnnouncement } from "../toast";
+import { toastAnnouncement } from "../toast.function";
 
 describe("toastAnnouncement", () => {
   it("reads a string toast as is", () => {

@@ -13,10 +13,10 @@ import { MediaStage } from "@/src/components/ui/media-stage";
 import { heroPressAnimation } from "@/src/components/ui/press";
 import { Rise } from "@/src/components/ui/rise";
 import { SheetHeader } from "@/src/components/ui/sheet-header";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useReducedMotion } from "@/src/components/motion/motion";
-import type { Programme } from "@/src/functions/programme";
+import type { Programme } from "@/src/functions/programme.function";
 
 import type { ShopPicture } from "./types";
 

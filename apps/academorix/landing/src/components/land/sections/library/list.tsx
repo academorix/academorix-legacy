@@ -4,7 +4,7 @@
  * to each group; the changelog as its filtered timeline with a screen per release (board
  * LandResourcesChangelog, `./changelog.tsx`); an empty state until the first document is published. Every word comes from the section or `siteSettings.labels.library`.
  */
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 import {
   type ChangelogEntryDoc,
   type HelpArticleDoc,

@@ -6,7 +6,7 @@ import {
   PROBLEMS_SHOWN,
   refusesTheFile,
   shownProblems,
-} from "../portal-import.ts";
+} from "../portal-import.function.ts";
 
 const refusal = (details: object[]) => ({ code: "invalid_argument", details });
 

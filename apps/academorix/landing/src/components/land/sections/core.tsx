@@ -23,7 +23,7 @@ import type {
   TableSection,
   TestimonialsSection,
 } from "@/src/constants/marketing/content";
-import { faqLd } from "@/src/functions/marketing/ld";
+import { faqLd } from "@/src/functions/marketing/ld.function";
 
 import { SportPattern } from "../brand/sport-pattern";
 import { Bars, Checks, Eyebrow, More, MoreLabel, Picto, Section, Status, Title } from "../kit/base";

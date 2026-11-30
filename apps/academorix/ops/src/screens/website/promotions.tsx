@@ -26,8 +26,8 @@ import { Link, useNavigate } from "react-router";
 import { Picker } from "@/components/picker/picker";
 import { ToneChip } from "@/components/tone-chip/tone-chip";
 import { useI18n } from "@/components/i18n/i18n";
-import { PROMOTION_KIND_KEY, PROMOTION_STATE } from "@/functions/website/format";
-import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
+import { PROMOTION_KIND_KEY, PROMOTION_STATE } from "@/functions/website/format.function";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n.function";
 import {
   clashDisplays,
   clashesOf,
@@ -48,9 +48,9 @@ import {
   type ListFilter,
   type TimelineRow,
   type TimelineWindow,
-} from "@/functions/website/promotions";
-import { promotionsStrings } from "@/constants/website/promotions-strings";
-import { dubaiClock, dubaiDate, dubaiDay, dubaiDayTime } from "@/functions/website/values";
+} from "@/functions/website/promotions.function";
+import { promotionsStrings } from "@/constants/website/promotions-strings.constant";
+import { dubaiClock, dubaiDate, dubaiDay, dubaiDayTime } from "@/functions/website/values.function";
 import { PageHeader, RefreshAction, SearchBox, StatusNote, Toolbar } from "@/components/ui";
 
 import {

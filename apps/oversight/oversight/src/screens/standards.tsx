@@ -27,10 +27,10 @@ import {
   StandardsTabs,
   useStandardWords,
 } from "@/components/standards-kit/standards-kit";
-import { useRouteSheet } from "@/functions/drawer";
-import { useFmt } from "@/functions/format";
+import { useRouteSheet } from "@/functions/drawer.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useTextRef } from "@/functions/text-ref";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * Standards (design canvas, boards CcStandards and CcPackPublish): what academies must meet, as

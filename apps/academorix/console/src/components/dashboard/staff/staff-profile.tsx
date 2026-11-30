@@ -29,7 +29,7 @@ import { Outlet, useLocation, useNavigate, useParams } from "react-router";
 
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/components/i18n/i18n";
-import { photoNeeded } from "@/functions/staff-photo";
+import { photoNeeded } from "@/functions/staff-photo.function";
 import { useTenant } from "@academorix/tenancy";
 
 import { useAllowed } from "../athletes/use-allowed";

@@ -21,11 +21,11 @@ import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { ActionLink } from "@/components/pressable/pressable";
 import { Ltr } from "@/components/public-layout/public-layout";
 import { VerifiedMark } from "@/components/verified-mark/verified-mark";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n, type OversightI18nValue } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
-import { usePublicContext, usePublicWords } from "@/functions/public";
-import { useTextRef } from "@/functions/text-ref";
+import { useNames } from "@/functions/names.function";
+import { usePublicContext, usePublicWords } from "@/functions/public.function";
+import { useTextRef } from "@/functions/text-ref.function";
 import { StatusChip as KitStatusChip } from "@/components/kit-console/status-chip";
 
 /*

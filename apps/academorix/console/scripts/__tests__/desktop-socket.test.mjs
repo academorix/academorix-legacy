@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { desktopWebSocket, shellConnect } from "../../src/functions/desktop-socket.ts";
+import { desktopWebSocket, shellConnect } from "../../src/functions/desktop-socket.function.ts";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 

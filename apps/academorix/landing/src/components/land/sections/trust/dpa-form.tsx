@@ -20,8 +20,8 @@ import {
   TextField,
 } from "@heroui/react";
 import { cn } from "@heroui/styles";
-import { localizeFieldErrors, submitForm } from "@/src/functions/forms/submit";
-import { fill, fillNodes } from "@/src/constants/marketing/copy";
+import { localizeFieldErrors, submitForm } from "@/src/functions/forms/submit.function";
+import { fill, fillNodes } from "@/src/constants/marketing/copy.constant";
 import type { FormServerCopy, FormsCopy } from "@/src/constants/marketing/content";
 
 import { useLandForm } from "../../kit/use-land-form";

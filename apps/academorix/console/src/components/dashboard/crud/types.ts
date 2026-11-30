@@ -1,7 +1,7 @@
 import type { ScopeNode } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import type { ActionCost, ActionState } from "@/components/platform/actions/model";
+import type { ActionCost, ActionState } from "@/components/platform/actions/model.action";
 import type { CommandShortcut } from "@/components/platform/command-center/registry";
 
 import type { FieldHelpRef } from "../help/registry";

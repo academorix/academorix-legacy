@@ -1,18 +1,18 @@
 import type { ConsentSummary } from "@academorix/api";
 import { useSetConsents } from "@academorix/api/react";
 import type { ConsentKind, Id } from "@academorix/domain";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { ListGroup } from "heroui-native";
 import { X } from "lucide-react-native";
 import { Alert, Text } from "react-native";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { Pill } from "@/src/components/ui/pill";
 import { Section } from "@/src/components/ui/section";
 import { SwitchRow } from "@/src/components/ui/switch-row";
-import { useIsOnline } from "@/src/functions/connectivity";
-import { shortDate } from "@/src/functions/format";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import { shortDate } from "@/src/functions/format.function";
 
 import { CONSENTS } from "./labels";
 import { useI18n } from "@/src/components/i18n/i18n";

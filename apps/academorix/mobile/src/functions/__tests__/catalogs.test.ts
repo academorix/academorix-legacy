@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { ACADEMORIX_CATALOGS } from "@academorix/i18n/definitions";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
 
-import { loadedCatalogs, MOBILE_CATALOGS } from "../catalogs";
+import { loadedCatalogs, MOBILE_CATALOGS } from "../catalogs.function";
 
 // ACA-2070: the phone builds English at start-up and every other catalogue only when it is read.
 describe("per-language catalogues on the phone", () => {
@@ -43,7 +43,7 @@ describe("no screen pulls in all fifteen catalogues", () => {
       else if (/\.tsx?$/.test(n) && !/\.test\.tsx?$/.test(n)) files.push(p);
     }
   };
-  for (const d of ["app", "src"]) walk(join(root, d));
+  for (const d of ["src"]) walk(join(root, d));
 
   it("imports from @academorix/i18n/definitions are type-only", () => {
     const valueImport = /import\s+(?!type\s)[^;]*?from\s+"@academorix\/i18n\/definitions";/s;

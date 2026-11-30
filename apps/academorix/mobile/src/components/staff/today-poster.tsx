@@ -2,7 +2,7 @@ import { router } from "expo-router";
 
 import { posterHeadline } from "@/src/components/staff/today-model";
 import { HeroPoster } from "@/src/components/ui/hero-poster";
-import { weekdayDayMonth } from "@/src/functions/format";
+import { weekdayDayMonth } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /**

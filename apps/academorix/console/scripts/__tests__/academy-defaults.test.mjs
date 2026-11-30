@@ -11,7 +11,10 @@ import {
   formatTime,
   setAcademyZone,
 } from "../../src/components/dashboard/datetime.ts";
-import { academyDefaults, PLATFORM_DEFAULTS } from "../../src/functions/academy-defaults.ts";
+import {
+  academyDefaults,
+  PLATFORM_DEFAULTS,
+} from "../../src/functions/academy-defaults.function.ts";
 
 const member = (academy, currencies = []) => ({ academy, payments: { currencies } });
 

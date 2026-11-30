@@ -8,9 +8,9 @@ import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { Panel, QueryState, SafetyValue } from "@/components/kit/kit";
 import { Notice } from "@/components/notice/notice";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n, type OversightI18nValue } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 
 type Translate = OversightI18nValue["t"];
 type Names = ReturnType<typeof useNames>;

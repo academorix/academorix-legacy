@@ -34,8 +34,8 @@ test("the token pages are drawn in the plain public shell, like pay (owner item 
 
 // Owner follow-up on ACA-1945 (points 3 and 6): a token page is plain (no analytics, no help chat) and a
 // plain GET never consumes the token.
-const T = await import("../../src/functions/recognition/token-pages.ts");
-const M = await import("../../src/functions/recognition/private-path.ts");
+const T = await import("../../src/functions/recognition/token-pages.function.ts");
+const M = await import("../../src/functions/recognition/private-path.function.ts");
 
 test("the token pages are found by address, with or without a language prefix, query or hash", () => {
   for (const p of [
@@ -95,7 +95,7 @@ test("a plain GET never consumes a token: the pages never call an API with it", 
     );
   }
   // The share page only READS a public snapshot (a cached GET), it has no write.
-  const resolveSrc = read("src", "functions", "share", "resolve.ts");
+  const resolveSrc = read("src", "functions", "share", "resolve.function.ts");
   assert.doesNotMatch(resolveSrc, /method:\s*["'](POST|PUT|PATCH|DELETE)/i);
 });
 

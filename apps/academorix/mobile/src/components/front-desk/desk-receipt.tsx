@@ -5,8 +5,8 @@ import { Text, View } from "react-native";
 import { KeyValue } from "@/src/components/commerce/rows";
 import { SuccessTick } from "@/src/components/ui/success-tick";
 import { BigNum, Eyebrow } from "@/src/components/ui/typography";
-import type { DeskReceiptData } from "@/src/functions/desk-receipt";
-import { shortDate } from "@/src/functions/format";
+import type { DeskReceiptData } from "@/src/functions/desk-receipt.function";
+import { shortDate } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 export type { DeskReceiptData };

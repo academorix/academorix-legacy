@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { shouldReload } from "../../src/functions/stale-chunk.ts";
+import { shouldReload } from "../../src/functions/stale-chunk.function.ts";
 
 test("reloads the first time, not again within a minute, again after", () => {
   assert.equal(shouldReload(null, 1_000_000), true);

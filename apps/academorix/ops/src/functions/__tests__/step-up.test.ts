@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { createStepUpStore, onOperatorSessionRefused, operatorSessionRefused } from "../step-up.ts";
+import {
+  createStepUpStore,
+  onOperatorSessionRefused,
+  operatorSessionRefused,
+} from "../step-up.function.ts";
 
 test("step-up: a request opens the dialog and waits for the answer", async () => {
   const s = createStepUpStore();

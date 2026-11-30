@@ -2,8 +2,8 @@ import { CloudSlash } from "@gravity-ui/icons";
 
 import { Notice } from "@/components/notice/notice";
 import { useT } from "@/components/i18n/i18n";
-import { useLiveIndicator } from "@/functions/live-context";
-import { networkBannerOf } from "@/functions/network";
+import { useLiveIndicator } from "@/functions/live-context.function";
+import { networkBannerOf } from "@/functions/network.function";
 import { useOnline } from "@/hooks/use-online";
 
 /*

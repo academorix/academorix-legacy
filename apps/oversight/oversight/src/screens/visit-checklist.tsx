@@ -41,7 +41,7 @@ import { VisitTimelineSection } from "@/components/visit-mode/visit-timeline";
 import { VisitModeBar } from "@/components/visit-mode/mode-bar";
 import { StartVisit } from "@/components/presence/start-visit";
 import { OverlaySheet } from "@/components/overlay/overlay";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   useOutbox,
@@ -50,7 +50,7 @@ import {
   type PackView,
   type VisitView,
 } from "@/components/inspector-outbox/inspector-outbox";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 import { Code } from "@/components/public-layout/public-layout";
 
 /*

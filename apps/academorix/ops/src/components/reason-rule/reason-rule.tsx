@@ -1,7 +1,11 @@
 import { useEffectiveSettings } from "@academorix/api/react";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
-import { DEFAULT_REASON_RULE, reasonRuleFrom, type ReasonRule } from "@/functions/reason-rule";
+import {
+  DEFAULT_REASON_RULE,
+  reasonRuleFrom,
+  type ReasonRule,
+} from "@/functions/reason-rule.function";
 
 /*
  * The reason rule for every audited Ops write (lib/reason-rule.ts), read once from the platform

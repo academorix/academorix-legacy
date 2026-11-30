@@ -36,7 +36,7 @@ import {
   surfaceWidth,
   togglePanel,
   widestFor,
-} from "../work-surface.ts";
+} from "../work-surface.function.ts";
 
 /* Panels: sizes and the 640 px rule */
 

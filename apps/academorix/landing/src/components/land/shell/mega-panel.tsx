@@ -2,7 +2,7 @@ import { cn } from "@heroui/styles";
 import Image from "next/image";
 import Link from "@/src/components/land/kit/page-link";
 
-import { stripLocale, type Locale } from "@/src/functions/i18n/locale";
+import { stripLocale, type Locale } from "@/src/functions/i18n/locale.function";
 import type {
   NavBanner,
   NavFootLink,
@@ -12,7 +12,7 @@ import type {
   NavModule,
   SiteSettingsDoc,
 } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { AiMark } from "../brand/ai-mark";
 import { Icon } from "../brand/icon";

@@ -8,7 +8,7 @@ import { ShareSheet } from "@/src/components/share/share-sheet";
 import { useShareLocale } from "@/src/components/share/use-share-sheet";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useSignedIn } from "@/src/components/session/session";
-import { shareGate } from "@/src/functions/share";
+import { shareGate } from "@/src/functions/share.function";
 
 /**
  * Share a match result from our side: the outcome and score, the sport and the round. A team

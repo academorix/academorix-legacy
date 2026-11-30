@@ -1,6 +1,6 @@
 # Console branding: verify on staging
 
-Row 3.15 of `docs/history/REMAINING-TASKS.md`. An academy sets its theme (colours, radius, font, logo) and the console paints with it. This page is the by-hand check; the automated one is `apps/e2e/console/branding.spec.ts`.
+Row 3.15 of `docs/history/REMAINING-TASKS.md`. An academy sets its theme (colours, radius, font, logo) and the console paints with it. This page is the by-hand check; the automated one is `apps/e2e/src/__tests__/console/branding.spec.ts`.
 
 ## How it works
 
@@ -25,7 +25,7 @@ Branding, Reset to Academorix defaults (or `PATCH /tenancy/theme` with `{"theme"
 
 ## Automated check
 
-`apps/e2e/console/branding.spec.ts` covers a passing accent, a refused accent, and the sign-out clear; Ops is by hand only (no fixture).
+`apps/e2e/src/__tests__/console/branding.spec.ts` covers a passing accent, a refused accent, and the sign-out clear; Ops is by hand only (no fixture).
 
 ```bash
 pnpm --filter @academorix/e2e exec playwright test console/branding.spec.ts

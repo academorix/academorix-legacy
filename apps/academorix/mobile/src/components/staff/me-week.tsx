@@ -7,7 +7,7 @@ import { Rise } from "@/src/components/ui/rise";
 import { Section } from "@/src/components/ui/section";
 import { StripeRow } from "@/src/components/ui/stripe-row";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { Programme } from "@/src/functions/programme";
+import type { Programme } from "@/src/functions/programme.function";
 
 /** One shift the member is rostered on. The words arrive already localised. */
 export interface MeShift {

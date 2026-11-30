@@ -1,5 +1,5 @@
 /**
- * Google Play Families policy SDK rules (row 15.3, store/PLAY-CONSOLE.md section 5a).
+ * Google Play Families policy SDK rules (row 15.3, src/content/store/play-console.md section 5a).
  *
  * The audience includes under-13s, so the build may not carry an ads / attribution SDK (those must be
  * on Google's Families Self-Certified Ads SDK list, and we ship none) or an SDK that reads hardware
@@ -31,7 +31,7 @@ export const DENIED_SDKS = [
 
 /** Option literals that must stay in each source file (the Families verdict in 5a rests on them). */
 export const REQUIRED_OPTIONS = {
-  "src/functions/error-reporting.ts": [
+  "src/functions/error-reporting.function.ts": [
     "sendDefaultPii: false",
     "attachScreenshot: false",
     "attachViewHierarchy: false",

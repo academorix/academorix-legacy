@@ -1,5 +1,5 @@
 import type { AttributeSuggestion } from "@academorix/api";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { Button } from "heroui-native";
 import { Check } from "lucide-react-native";
 import { useCallback, useState } from "react";

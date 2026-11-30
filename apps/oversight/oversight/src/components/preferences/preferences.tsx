@@ -22,13 +22,13 @@ import { useNavigate } from "react-router";
 import { PersonAvatar } from "@/components/kit/kit";
 import { useGuardedSignOut } from "@/components/inspector-status/inspector-status";
 import { MenuButton } from "@/components/menu-button/menu-button";
-import { dataMode } from "@/functions/backend";
+import { dataMode } from "@/functions/backend.function";
 import { useMode } from "@/components/brand/brand";
-import { DENSITY_ORDER, useDensity } from "@/functions/density";
+import { DENSITY_ORDER, useDensity } from "@/functions/density.function";
 import { LanguageMenu, LanguageSection } from "@/components/language-picker/language-picker";
 import { useI18n } from "@/components/i18n/i18n";
-import { settingsSectionsFor, useSettingsWindow } from "@/functions/settings-window";
-import { MODE_CHOICES, type ModeChoice } from "@/functions/theme";
+import { settingsSectionsFor, useSettingsWindow } from "@/functions/settings-window.function";
+import { MODE_CHOICES, type ModeChoice } from "@/functions/theme.function";
 
 /*
  * The per-browser preferences: language (in its own script, never a flag), light / dark and the

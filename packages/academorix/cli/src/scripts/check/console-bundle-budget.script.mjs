@@ -23,7 +23,7 @@
 // counts English and the largest other language, never the thirteen others. Adding a language
 // does not move the total; a translation that outgrows the largest one does. Which chunk is which
 // language's strings comes from the build itself, never from a file name:
-// apps/academorix/console/build/bundle-meta.ts writes every chunk's imports and, when all of a chunk's modules
+// apps/academorix/console/src/build/bundle-meta.plugin.ts writes every chunk's imports and, when all of a chunk's modules
 // are one language's catalogue modules, that language (CHUNK_META below; outside dist/, never
 // deployed). An asset only one language loads is part of that language's download too (CTO ruling,
 // 28 Nov 2026): the Noto Sans SC stylesheet, loaded with zh-Hans only, counts as zh-Hans's, never in
@@ -108,7 +108,7 @@ export function lock(budget, measuredInitialGzip, date) {
 /** The language every key falls back to: every member downloads it with their own language. */
 export const SOURCE_LANGUAGE = "en";
 
-/** The chunk metadata apps/academorix/console/build/bundle-meta.ts writes after each build (repo-relative). */
+/** The chunk metadata apps/academorix/console/src/build/bundle-meta.plugin.ts writes after each build (repo-relative). */
 export const CHUNK_META = "apps/academorix/console/node_modules/.cache/console-bundle/chunks.json";
 
 /** `assets/x.js` (the bundle's name) and `x.js` (dist/assets) name the same file. */

@@ -40,7 +40,7 @@ import { OpsGrid } from "@/components/ops-grid/ops-grid";
 import { Picker } from "@/components/picker/picker";
 import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip/tone-chip";
 import { useI18n } from "@/components/i18n/i18n";
-import { decisionProblem, hiddenFromSubject, NOTES_MAX } from "@/functions/review";
+import { decisionProblem, hiddenFromSubject, NOTES_MAX } from "@/functions/review.function";
 import { Empty, LoadError, Loading, PageHeader, StatusNote, Trail } from "@/components/ui";
 
 type T = ReturnType<typeof useI18n>["t"];

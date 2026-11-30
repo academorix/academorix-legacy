@@ -15,10 +15,10 @@ import {
 } from "lucide-react-native";
 import { I18nManager } from "react-native";
 
-import type { MarkIcon } from "@/src/functions/map-view";
+import type { MarkIcon } from "@/src/functions/map-view.function";
 
 /*
- * The app's icons: Lucide, the set the phone app uses. A mark's icon is named in `src/functions/map-view.ts`
+ * The app's icons: Lucide, the set the phone app uses. A mark's icon is named in `src/functions/map-view.function.ts`
  * (pure) and drawn from here, so a band or a state reads the same on the map, in a list and in a
  * chip.
  */

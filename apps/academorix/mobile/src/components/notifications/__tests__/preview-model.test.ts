@@ -35,7 +35,7 @@ describe("the notification row's child pill (MB-16, F44)", () => {
 
   it("is only a first name from the recipient's own list of children (the inbox builds the map)", () => {
     const inbox = readFileSync(
-      new URL("../../../../app/notifications/index.tsx", import.meta.url),
+      new URL("../../../app/notifications/index.tsx", import.meta.url),
       "utf8",
     );
     expect(inbox).toContain("childNames.get(n.athleteId)");

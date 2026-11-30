@@ -5,7 +5,7 @@ import type {
   SessionStage,
 } from "@academorix/domain";
 
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 /**
  * Catalog keys for the safety domain's English-only label tables

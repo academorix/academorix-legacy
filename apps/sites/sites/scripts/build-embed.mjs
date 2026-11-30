@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Builds the widgets loader a host page includes (study 03 §4, canvas EmbedSnippet "Latest 1.x ·
- * Pinned 1.0.0 … comes with an integrity hash") from its source, `embed/loader.src.js`:
+ * Pinned 1.0.0 … comes with an integrity hash") from its source, `src/assets/embed/loader.src.js`:
  *
  *   public/embed/v1/loader.js          latest 1.x: rebuilt from the source, gets fixes by itself
  *   public/embed/v<VERSION>/loader.js  pinned: written once per version, never changed after
@@ -23,13 +23,13 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SOURCE = join(root, "embed", "loader.src.js");
+const SOURCE = join(root, "src", "assets", "src", "assets", "embed", "loader.src.js");
 const PUBLIC = join(root, "public", "embed");
 
 /** The version the source declares (`const VERSION = "1.0.0";`). */
 export function versionOf(src) {
   const m = /const VERSION = "(\d+\.\d+\.\d+)";/.exec(src);
-  if (!m) throw new Error("embed/loader.src.js declares no VERSION");
+  if (!m) throw new Error("src/assets/embed/loader.src.js declares no VERSION");
   return m[1];
 }
 

@@ -16,8 +16,8 @@ import {
   inviteFromLocation,
   pendingInvite,
   rememberInvite,
-} from "../../src/functions/invite-flow.ts";
-import { safeNext } from "../../src/functions/safe-next.ts";
+} from "../../src/functions/invite-flow.function.ts";
+import { safeNext } from "../../src/functions/safe-next.function.ts";
 
 function memoryStorage() {
   const m = new Map();

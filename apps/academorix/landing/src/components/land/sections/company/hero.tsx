@@ -13,10 +13,10 @@ import { ArrowDownToLine, Envelope } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import type { ComponentType, SVGProps } from "react";
 
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 import type { CompanyHeroAction, CompanyHeroSection } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
-import { pressValues } from "@/src/functions/marketing/press-kit";
+import { fill } from "@/src/constants/marketing/copy.constant";
+import { pressValues } from "@/src/functions/marketing/press-kit.function";
 
 import { Wordmark } from "../../brand/wordmark";
 import { Bars, Eyebrow, More, Title } from "../../kit/base";

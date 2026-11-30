@@ -42,7 +42,7 @@ import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { ErrorNote } from "@/components/dashboard/ui";
 import { StatusChip, notify } from "@/components/platform";
 import { useT } from "@/components/i18n/i18n";
-import { usePriceText } from "@/functions/price";
+import { usePriceText } from "@/functions/price.function";
 
 import { useDrawerWidth } from "./drawer-width";
 import { AllLangText, LangText, ListHead, NATIVE_LANGUAGE } from "./fields";

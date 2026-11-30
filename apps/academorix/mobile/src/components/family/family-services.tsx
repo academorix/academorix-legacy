@@ -7,7 +7,7 @@ import { NavRow } from "@/src/components/ui/nav-row";
 import { Pill } from "@/src/components/ui/pill";
 import { Section } from "@/src/components/ui/section";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useRouteOn } from "@/src/functions/modules";
+import { useRouteOn } from "@/src/functions/modules.function";
 
 /**
  * Family services under the household: book a court / lane (only when the academy opened

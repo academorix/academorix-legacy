@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isReplayedResponse, observeReplays } from "../replay.ts";
+import { isReplayedResponse, observeReplays } from "../replay.function.ts";
 
 const headers = (entries: Record<string, string>) => ({
   get: (name: string) => entries[name] ?? entries[name.toLowerCase()] ?? null,

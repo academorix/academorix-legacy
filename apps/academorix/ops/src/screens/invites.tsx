@@ -26,9 +26,9 @@ import { useState } from "react";
 
 import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
 import { Picker } from "@/components/picker/picker";
-import { matchesText } from "@/functions/filter";
-import { reasonOk } from "@/functions/go-live";
-import { grantableKeys, placesLine } from "@/functions/founding-offer";
+import { matchesText } from "@/functions/filter.function";
+import { reasonOk } from "@/functions/go-live.function";
+import { grantableKeys, placesLine } from "@/functions/founding-offer.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   canReleaseOfferPlace,
@@ -45,7 +45,7 @@ import {
   type EmailLanguage,
   type ExpiryDays,
   type InviteFilter,
-} from "@/functions/invites";
+} from "@/functions/invites.function";
 import {
   ActionError,
   Choice,

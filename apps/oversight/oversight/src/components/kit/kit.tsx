@@ -33,14 +33,14 @@ import { Button, Card, Skeleton } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
-import { skeletonRows } from "@/functions/cursor-list";
-import { useDensity } from "@/functions/density";
-import { useFmt } from "@/functions/format";
+import { skeletonRows } from "@/functions/cursor-list.function";
+import { useDensity } from "@/functions/density.function";
+import { useFmt } from "@/functions/format.function";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { AttentionChip, StatusChip } from "@/components/kit-console/status-chip";
 import { OfflineState, QueryStale } from "@/components/stale-line/stale-line";
 import { useI18n, useT } from "@/components/i18n/i18n";
-import { queryPhaseOf } from "@/functions/network";
+import { queryPhaseOf } from "@/functions/network.function";
 import { useOnline } from "@/hooks/use-online";
 
 /*

@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-import type { PressAnchor } from "@/src/constants/marketing/content/schema/land/company";
+import type { PressAnchor } from "@/src/constants/marketing/content/schema/land/company.constant";
 
 /**
  * The press kit's jump bar (ACA-2340): a plain row of chip links to each part of the page, not

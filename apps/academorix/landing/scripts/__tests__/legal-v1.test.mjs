@@ -57,7 +57,7 @@ const { toDictionary } = await import(`${C}/dictionaries.ts`);
 const { AR, arabicDoc } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 const { LEGAL_V1_STRINGS } = await import(`${C}/ar/legal-v1.generated.ts`);
-const { docIndexing } = await import("../../src/functions/marketing/indexing.ts");
+const { docIndexing } = await import("../../src/functions/marketing/indexing.function.ts");
 
 const en = (slug) => LOCAL_DOCS.legal.find((d) => d.slug === slug);
 

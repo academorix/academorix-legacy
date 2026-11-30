@@ -4,7 +4,7 @@
  * The Studio schema is the source of the landing's content types. This re-runs the same steps as
  * `pnpm typegen` (the offline schema extract, `sanity typegen generate`, then the repository's
  * formatter) but writes the result to a temporary file (`TYPEGEN_OUT`, read by sanity.cli.ts), and
- * compares it with `apps/academorix/landing/src/types/sanity/sanity.types.ts`. Nothing in the repository changes.
+ * compares it with `apps/academorix/landing/src/types/sanity/sanity.types.type.ts`. Nothing in the repository changes.
  * Needs no network and no login.
  *
  *   pnpm --filter @academorix/cms typegen:check
@@ -42,7 +42,7 @@ try {
 
   if (readFileSync(fresh, "utf8") !== readFileSync(committed, "utf8")) {
     console.error(
-      "typegen:check: apps/academorix/landing/src/types/sanity/sanity.types.ts is out of date with the Studio schema.\n" +
+      "typegen:check: apps/academorix/landing/src/types/sanity/sanity.types.type.ts is out of date with the Studio schema.\n" +
         "Run `pnpm --filter @academorix/cms typegen` and commit the result.",
     );
     process.exit(1);

@@ -1,8 +1,8 @@
 /**
  * Guardrail for the landing's two typed doors to product knowledge (boundary crossings K1, K2, K9 and
  * K10 of `docs/plans/landing-boundaries-2026-11-17.md`; A3 for the release manifest reader):
- *   - `src/functions/marketing/plan-facts.ts`: plans, allowances, trial, founding offer, price book versions;
- *   - `src/functions/marketing/residency.ts`: the data-region table.
+ *   - `src/functions/marketing/plan-facts.function.ts`: plans, allowances, trial, founding offer, price book versions;
+ *   - `src/functions/marketing/residency.function.ts`: the data-region table.
  *
  * What this test holds:
  *   1. A door only re-exports. Every fact is the product's own value (the same object as in
@@ -74,11 +74,11 @@ function importsOf(code) {
 }
 
 const DOOR_FILES = [
-  "src/functions/marketing/plan-facts.ts",
-  "src/functions/marketing/residency.ts",
+  "src/functions/marketing/plan-facts.function.ts",
+  "src/functions/marketing/residency.function.ts",
 ];
-const FACTS_SRC = stripComments(read("src/functions/marketing/plan-facts.ts"));
-const RESIDENCY_SRC = stripComments(read("src/functions/marketing/residency.ts"));
+const FACTS_SRC = stripComments(read("src/functions/marketing/plan-facts.function.ts"));
+const RESIDENCY_SRC = stripComments(read("src/functions/marketing/residency.function.ts"));
 
 const ALL = [
   ...walk(join(WEB, "src", "components", "land")),
@@ -402,10 +402,10 @@ test("every name a caller imports from plan-facts exists in it", () => {
     "src/components/land/sections/pricing/comparison.tsx",
     "src/components/land/sections/pricing/plan-cards.tsx",
     "src/components/land/sections/roles/facts.ts",
-    "src/functions/marketing/og/frames.tsx",
+    "src/functions/marketing/og/frames.function.tsx",
     "src/functions/marketing/og/index.tsx",
-    "src/constants/marketing/prices/book.ts",
-    "src/constants/marketing/prices/example.ts",
+    "src/constants/marketing/prices/book.constant.ts",
+    "src/constants/marketing/prices/example.constant.ts",
   ];
   const have = callers.map((c) => c.rel);
   for (const rel of expected) assert.ok(have.includes(rel), `${rel} no longer reads plan-facts`);
@@ -447,7 +447,10 @@ test("the release manifest reader (A3) exports what the download page's helper i
   const release = await import(`${M}/desktop-release.ts`);
   const src = stripComments(read("src/components/land/sections/apps/release.ts"));
   const names = importsOf(src)
-    .filter((i) => i.keyword === "import" && i.from === "@/src/functions/marketing/desktop-release")
+    .filter(
+      (i) =>
+        i.keyword === "import" && i.from === "@/src/functions/marketing/desktop-release.function",
+    )
     .filter((i) => !i.isType);
   assert.deepEqual(names.map((n) => n.name).sort(), [
     "getDesktopRelease",

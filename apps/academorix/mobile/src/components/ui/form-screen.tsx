@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView } from "react-native";
 
 import { ToneGlow } from "@/src/components/ui/tone-glow";
-import { verticalScrollProps } from "@/src/functions/scroll";
+import { verticalScrollProps } from "@/src/functions/scroll.function";
 
 import { Screen } from "./screen";
 import {

@@ -1,6 +1,6 @@
 import type { PublicGallerySection, PublicSiteImage } from "@academorix/domain";
 
-import { fill, plural } from "@/src/functions/words";
+import { fill, plural } from "@/src/functions/words.function";
 
 import { contactPath } from "../authored/links";
 import { FallbackLine, W } from "../authored/words";

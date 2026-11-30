@@ -8,11 +8,11 @@ import { router } from "expo-router";
 import { useCallback, useMemo } from "react";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { expandAudiencePaths } from "@/src/functions/audience-paths";
-import { playCommunitySound } from "@/src/functions/community-sound";
-import * as Haptics from "@/src/functions/haptics";
+import { expandAudiencePaths } from "@/src/functions/audience-paths.function";
+import { playCommunitySound } from "@/src/functions/community-sound.function";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 
 /** Name and level word of an audience path, from the academy's own scope tree. */
 export function useAudienceInfo() {

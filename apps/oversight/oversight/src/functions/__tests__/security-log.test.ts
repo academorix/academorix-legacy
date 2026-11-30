@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { countsOf, dayOf, groupByDay, markOf, whoOf } from "../security-log.ts";
+import { countsOf, dayOf, groupByDay, markOf, whoOf } from "../security-log.function.ts";
 
 test("a refusal or a lock is a problem, a session ended by a rule is an ending, the rest are plain", () => {
   assert.equal(markOf("sign_in.failed"), "problem");

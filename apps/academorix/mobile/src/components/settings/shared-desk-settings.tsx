@@ -1,4 +1,4 @@
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { ListGroup } from "heroui-native";
 import { Text, View } from "react-native";
 

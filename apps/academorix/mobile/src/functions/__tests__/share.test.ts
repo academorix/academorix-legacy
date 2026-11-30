@@ -1,7 +1,13 @@
 import { cardShareDecision } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { shareGate, shareLocale, shareMessage, sharePathOf, shortPublicName } from "../share";
+import {
+  shareGate,
+  shareLocale,
+  shareMessage,
+  sharePathOf,
+  shortPublicName,
+} from "../share.function";
 
 describe("shareGate", () => {
   it("lets an adult with photo consent share a picture and a link", () => {

@@ -14,7 +14,7 @@ import { PressableScale } from "@/src/components/ui/press";
 import { ProgressRing } from "@/src/components/ui/progress-ring";
 import { Face } from "@/src/components/ui/staff-avatar";
 import { Eyebrow } from "@/src/components/ui/typography";
-import { primarySportKey, sportTheme } from "@/src/functions/sport-theme";
+import { primarySportKey, sportTheme } from "@/src/functions/sport-theme.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 /** A child at a glance: who, how old, which team(s), membership state and attendance. */

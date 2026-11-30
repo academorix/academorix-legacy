@@ -6,7 +6,7 @@ import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
 import { useT } from "@/components/i18n/i18n";
-import { landingUrl } from "@/functions/landing";
+import { landingUrl } from "@/functions/landing.function";
 
 import { isHttpError } from "../refine";
 import { Notice } from "@/components/platform";

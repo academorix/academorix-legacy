@@ -16,8 +16,8 @@ import { Navigate, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { authErrors } from "@/components/auth/field-errors";
-import { useAuthAcademy } from "@/functions/auth-branding";
-import { useAuthRealm } from "@/functions/auth-realm";
+import { useAuthAcademy } from "@/functions/auth-branding.function";
+import { useAuthRealm } from "@/functions/auth-realm.function";
 import {
   expiredSessionEmail,
   safeNext,
@@ -25,10 +25,10 @@ import {
 } from "@/components/console-session/console-session";
 import { formatDateTime, formatTime } from "@/components/dashboard/datetime";
 import { useI18n } from "@/components/i18n/i18n";
-import { identity } from "@/functions/identity";
-import { readHandoff } from "@/functions/console-handoff";
-import { safeReturnOrigin } from "@/functions/sign-in-realm";
-import { CONSOLE_APEX } from "@/functions/workspace-host";
+import { identity } from "@/functions/identity.function";
+import { readHandoff } from "@/functions/console-handoff.function";
+import { safeReturnOrigin } from "@/functions/sign-in-realm.function";
+import { CONSOLE_APEX } from "@/functions/workspace-host.function";
 import {
   dropHeldInvite,
   forgetInvite,
@@ -37,7 +37,7 @@ import {
   INVITE_PATH,
   rememberInvite,
   setInviteAcademySlug,
-} from "@/functions/invite-flow";
+} from "@/functions/invite-flow.function";
 
 /*
  * Spec 044 Requirement 9 — where a session ends:
@@ -274,7 +274,7 @@ export function InviteLinkPage() {
 
 /*
  * Row 20.27 (ADR 0014 §4) — `/custom-host?return&state&code_challenge` on the sign-in host. An
- * academy's custom domain sent the browser here (worker/custom-host.ts). Signed out: sign in and
+ * academy's custom domain sent the browser here (src/worker/custom-host.ts). Signed out: sign in and
  * come back. Signed in: identity mints a one-time code bound to the PKCE challenge — only for a
  * verified domain of an academy the person belongs to — and the browser returns to that host's
  * callback, whose Worker exchanges it for the host's own session. Any refusal reads the same.
@@ -428,7 +428,7 @@ function signedInAtWords(iso: string, t: ReturnType<typeof useI18n>["t"]): strin
 
 /*
  * Board AuthRealmStates C — `/auth/return` on an academy's custom domain. The hand-off is done
- * (worker/custom-host.ts set this host's own session): the page says who is signed in, how, and
+ * (src/worker/custom-host.ts set this host's own session): the page says who is signed in, how, and
  * that the session lives on this address only, then opens `next`. "Not you? Sign out" ends this
  * host's session before anything opens. Nothing here decides access: the academy's own pages ask
  * the server, as always.

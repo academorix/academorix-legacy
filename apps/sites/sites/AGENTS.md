@@ -10,10 +10,10 @@ sharing, the embed widgets) and `docs/standards/ui.md` first; the root `AGENTS.m
    published document; every miss is a 404. A tenant id never comes from the page.
 2. **Content is plain text in allow-listed sections.** The app never renders HTML from content.
 3. **No cookie and no credential reaches the app.** The Worker drops `Cookie` and `Authorization` before the app
-   runs and any `Set-Cookie` on the way out (`custom-worker.mjs`, `src/functions/edge-request.ts`); only
+   runs and any `Set-Cookie` on the way out (`custom-worker.mjs`, `src/functions/edge-request.function.ts`); only
    `POST /api/revalidate` keeps `Authorization`. A test pins it (`scripts/__tests__/site-edge.test.mjs`).
 4. **Only production is indexable.** Every other environment answers `noindex, nofollow`, a closed `robots.txt`
-   and an empty sitemap (`src/functions/seo.ts`).
+   and an empty sitemap (`src/functions/seo.function.ts`).
 5. **Generated CSS is generated.** Edit `src/styles/v3`, then run `node scripts/build-css.mjs`; `--check` must
    say every sheet is current.
 6. **Helpers are in `src/functions/`**, never a `lib/`, `utils/` or `helpers/` folder; tests sit in `__tests__/`

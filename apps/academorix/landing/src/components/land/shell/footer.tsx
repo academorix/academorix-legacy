@@ -1,12 +1,12 @@
-import { hostingFlagLabel } from "@/src/functions/marketing/hosting-flag";
+import { hostingFlagLabel } from "@/src/functions/marketing/hosting-flag.function";
 import { ChevronDown } from "@gravity-ui/icons";
 import Link from "@/src/components/land/kit/page-link";
 import type { ReactNode } from "react";
 
-import { localePath, type Locale } from "@/src/functions/i18n/locale";
+import { localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import type { NavItem, NavigationDoc, SiteSettingsDoc } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
-import { LEGAL_ENTITY } from "@/src/functions/marketing/site";
+import { fill } from "@/src/constants/marketing/copy.constant";
+import { LEGAL_ENTITY } from "@/src/functions/marketing/site.function";
 
 import { Wordmark } from "../brand/wordmark";
 import { CountryFlag } from "../kit/country-flag";

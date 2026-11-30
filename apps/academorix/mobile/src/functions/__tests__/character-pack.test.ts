@@ -5,7 +5,12 @@
 import { CHARACTER_IDS, characterFile, characterFiles } from "@academorix/brand/characters";
 import { describe, expect, it } from "vitest";
 
-import { characterPack, characterSource, characterWrite, pickedCharacter } from "../character-pack";
+import {
+  characterPack,
+  characterSource,
+  characterWrite,
+  pickedCharacter,
+} from "../character-pack.function";
 
 const manifest = () => ({
   count: 32,

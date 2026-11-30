@@ -1283,7 +1283,7 @@ export const testConnectWebhookSecret = () =>
 /**
  * The webhook signing secret, or undefined (then every webhook is refused). A preview verifies
  * against the fixed `PREVIEW_SIGNING.stripeWebhook`, so recorded events can be replayed
- * (apps/e2e/preview).
+ * (apps/e2e/src/__tests__/preview).
  */
 export const webhookSecret = () =>
   fakeProviders() ? PREVIEW_SIGNING.stripeWebhook : readAppSecret(stripeWebhookSecret);

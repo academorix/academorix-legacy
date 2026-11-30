@@ -11,7 +11,7 @@ import {
   secretReducer,
   type SecretAction,
   type SecretState,
-} from "@/functions/one-time-secret";
+} from "@/functions/one-time-secret.function";
 
 /*
  * The dialog that shows a secret once (an API key's secret, a provisioning token). The host

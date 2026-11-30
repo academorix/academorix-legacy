@@ -20,8 +20,8 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { Picker } from "@/components/picker/picker";
-import { LANGUAGE_STATE } from "@/functions/website/format";
-import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
+import { LANGUAGE_STATE } from "@/functions/website/format.function";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n.function";
 import {
   canPublishRow,
   cursorOffset,
@@ -36,9 +36,13 @@ import {
   tabCount,
   type PageFilters,
   type PageTab,
-} from "@/functions/website/pages";
-import { pagesStrings } from "@/constants/website/pages-strings";
-import { asSiteLanguage, isBetaLanguage, LANGUAGE_ORDER } from "@/functions/website/site-languages";
+} from "@/functions/website/pages.function";
+import { pagesStrings } from "@/constants/website/pages-strings.constant";
+import {
+  asSiteLanguage,
+  isBetaLanguage,
+  LANGUAGE_ORDER,
+} from "@/functions/website/site-languages.function";
 import { PageHeader, RefreshAction, SearchBox, StatusNote, Loading } from "@/components/ui";
 
 import {

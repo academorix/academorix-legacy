@@ -4,7 +4,7 @@ import { Button } from "@heroui/react";
 
 import { Actions, Cta } from "@/src/components/land/kit/cta";
 import { FlowHero } from "@/src/components/land/sections/flows/flow-hero";
-import { copyLocale, localePath } from "@/src/functions/i18n/locale";
+import { copyLocale, localePath } from "@/src/functions/i18n/locale.function";
 
 import { useSiteCopy } from "./site-copy";
 

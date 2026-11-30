@@ -7,7 +7,7 @@ import { Pressable, Text, View } from "react-native";
 import { Icon } from "@/src/components/ui/icon";
 import { Card } from "@/src/components/ui/section";
 import { DataNum } from "@/src/components/ui/typography";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 import { confirmReason, tracksToConfirm } from "./video-review";

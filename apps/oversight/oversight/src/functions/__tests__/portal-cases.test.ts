@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { PortalCase } from "@academorix/oversight-api";
 
-import { academyAppealStatusKey, appealIsOpen, appealOffer } from "../portal-cases.ts";
+import { academyAppealStatusKey, appealIsOpen, appealOffer } from "../portal-cases.function.ts";
 
 const c = (over: Partial<PortalCase>) =>
   ({ closed: false, appealable: null, appeal: null, ...over }) as PortalCase;

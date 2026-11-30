@@ -11,13 +11,13 @@ import { Icon } from "@/src/components/ui/icon";
 import { Notice } from "@/src/components/ui/notice";
 import { Pill } from "@/src/components/ui/pill";
 import { Card, Section } from "@/src/components/ui/section";
-import { useIsOnline } from "@/src/functions/connectivity";
-import { timeRange } from "@/src/functions/format";
-import * as Haptics from "@/src/functions/haptics";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import { timeRange } from "@/src/functions/format.function";
+import * as Haptics from "@/src/functions/haptics.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useModuleOn } from "@/src/functions/modules";
-import { useToast } from "@/src/functions/toast";
+import { useModuleOn } from "@/src/functions/modules.function";
+import { useToast } from "@/src/functions/toast.function";
 
 const sameDay = (iso: string, now: Date) => new Date(iso).toDateString() === now.toDateString();
 

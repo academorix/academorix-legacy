@@ -1,8 +1,8 @@
 import { useChecklistWords } from "@/components/checklist/use-words";
 import type { AnswerControlProps } from "@/components/checklist/types";
 import { CountedText } from "@/components/fields/fields";
-import { TEXT_MAX } from "@/functions/checklist-draft";
-import { useFmt } from "@/functions/format";
+import { TEXT_MAX } from "@/functions/checklist-draft.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /**

@@ -28,7 +28,7 @@ import {
  * changes through expo-router, waiting for an anchor (a centred bubble when it never shows), press
  * steps that go on only when the person presses the control themself, RTL (React Native mirrors the
  * rows with the layout direction), reduced motion (no fades) and `announceForAccessibility` on every step. Used
- * by Settings → Replay tours (app/tours.tsx) and AI / saved guides (`GuideHost`).
+ * by Settings → Replay tours (src/app/tours.tsx) and AI / saved guides (`GuideHost`).
  *
  * The overlay lets presses through to the spotlighted control: the ring and the dim layer draw
  * nothing pressable (`pointerEvents="none"`), so the person presses the real control and its

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
  * fit, never cut off at a large text size or with a long amount.
  */
 const src = readFileSync(
-  resolve(__dirname, "..", "..", "..", "..", "app", "pay-split.tsx"),
+  resolve(__dirname, "..", "..", "..", "src", "app", "pay-split.tsx"),
   "utf8",
 );
 

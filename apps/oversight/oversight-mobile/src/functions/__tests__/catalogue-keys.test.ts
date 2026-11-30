@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 /*
  * Every word the app shows is in English, Arabic and Russian (the three languages it offers,
- * src/functions/locales.ts). The app reads keys two ways: a literal (`t("oversight.mobile.map.label")`) and a
+ * src/functions/locales.function.ts). The app reads keys two ways: a literal (`t("oversight.mobile.map.label")`) and a
  * prefix filled at runtime (`td(\`oversight.visit.status.${status}\`)`); both are checked here, the
  * prefixes against every value the contract allows.
  */
@@ -25,7 +25,7 @@ function sources(dir: string): string[] {
   });
 }
 
-const code = ["app", "src"].flatMap((d) => sources(join(app, d))).join("\n");
+const code = ["src"].flatMap((d) => sources(join(app, d))).join("\n");
 const literal = [
   ...new Set([...code.matchAll(/"(oversight\.[a-zA-Z0-9_.]+[a-zA-Z0-9_])"/g)].map((m) => m[1]!)),
 ]

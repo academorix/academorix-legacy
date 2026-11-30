@@ -3,11 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@react-native-async-storage/async-storage", () => ({
   default: { getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn() },
 }));
-vi.mock("../site-url", () => ({
+vi.mock("../site-url.function", () => ({
   siteUrl: (path: string) => new URL(path, "https://academorix.com").toString(),
 }));
 
-import { PENDING_REFERRAL_TTL_MS, pendingCodeOf, referralLink } from "../referral";
+import { PENDING_REFERRAL_TTL_MS, pendingCodeOf, referralLink } from "../referral.function";
 
 describe("referralLink", () => {
   it("puts the family's code on the academy's join address", () => {

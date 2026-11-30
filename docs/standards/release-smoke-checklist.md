@@ -15,7 +15,7 @@ Run before every production release (staging first, then prod). Moved from the r
 
 ### Running the smoke suite
 
-`apps/e2e/smoke` runs against deployed environments (no servers started). Set these in your shell
+`apps/e2e/src/__tests__/smoke` runs against deployed environments (no servers started). Set these in your shell
 or CI secrets (names only, never commit values): `SMOKE_WEB_URL`, `SMOKE_CONSOLE_URL`,
 `SMOKE_API_URL`, `SMOKE_USER_EMAIL`, `SMOKE_USER_PASSWORD`, `SMOKE_COACH_EMAIL`,
 `SMOKE_COACH_PASSWORD`. A missing one fails the run at once and names it. Optional: `SMOKE_ACADEMY`
@@ -35,7 +35,7 @@ X, WhatsApp and Slack).
 ### Before a module flag goes on
 
 Every module flag (`MODULE_FLAGS`, `packages/academorix/api/src/flags.ts`) gets a staging smoke before it
-is turned on for an academy in production (row 3.18a). The smoke is `apps/e2e/smoke/modules.spec.ts`:
+is turned on for an academy in production (row 3.18a). The smoke is `apps/e2e/src/__tests__/smoke/modules.spec.ts`:
 as the smoke owner it opens the module's console page (not "module off"; its title, or "no access"
 where the owner is kept out by design, such as safeguarding cases) and fails on any API read the page
 makes that answers 5xx, fails or never settles. A test also fails when a module flag has no smoke and

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { localePath, type Locale } from "@/src/functions/i18n/locale";
+import { localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import { getSiteSettings } from "@/src/constants/marketing/content";
 
 import { pageRoute } from "../page-route";

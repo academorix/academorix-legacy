@@ -18,11 +18,11 @@ import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { Picker } from "@/components/picker/picker";
 import { SuccessState } from "@/components/success-state/success-state";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
-import { useTextRef } from "@/functions/text-ref";
+import { isPersonRefusal } from "@/functions/person.function";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * Open a case (design canvas, board CcCases "Open a case"): the academy, the grounds taken from

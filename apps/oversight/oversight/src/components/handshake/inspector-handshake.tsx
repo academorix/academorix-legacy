@@ -15,7 +15,12 @@ import { Loading, PersonAvatar } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice/notice";
 import { OverlaySheet } from "@/components/overlay/overlay";
-import { offerOf, publicLinkOf, SKIP_REASONS, type InspectorPhase } from "@/functions/handshake";
+import {
+  offerOf,
+  publicLinkOf,
+  SKIP_REASONS,
+  type InspectorPhase,
+} from "@/functions/handshake.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

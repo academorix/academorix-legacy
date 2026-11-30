@@ -23,7 +23,7 @@ import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 import { FocusModeButton, FocusModeShell, rosterFocus } from "@/components/platform/focus-mode";
-import { useIsTeamScoped } from "@/functions/access";
+import { useIsTeamScoped } from "@/functions/access.function";
 import { useT } from "@/components/i18n/i18n";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";

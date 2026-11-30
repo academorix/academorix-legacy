@@ -27,7 +27,7 @@ import {
 import { useId, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import type { LabeledOption } from "@/src/constants/marketing/content";
-import { fill } from "@/src/constants/marketing/copy";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { matches } from "../demo/picker-match";
 

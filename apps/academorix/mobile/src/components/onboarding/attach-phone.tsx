@@ -4,10 +4,10 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { identity } from "@/src/functions/identity";
-import type { AcademorixMessageKey } from "@/src/types/message";
+import { identity } from "@/src/functions/identity.function";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 import { FormField } from "@/src/components/ui/form-field";
 
 /*

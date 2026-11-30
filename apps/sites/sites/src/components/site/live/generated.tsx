@@ -11,13 +11,13 @@ import {
   generatedUrl,
   type GeneratedItem,
   type GeneratedLiveKind,
-} from "@/src/functions/generated-pages";
-import { breadcrumbLd, organizationId } from "@/src/functions/ld";
-import { ogLocale, shareCardUrl, shareImage, siteOrigin } from "@/src/functions/seo";
-import { siteIndexable } from "@/src/functions/site";
-import { httpsUrl } from "@/src/functions/site-url";
-import type { V2Labels } from "@/src/functions/words";
-import { tx } from "@/src/functions/v2-view";
+} from "@/src/functions/generated-pages.function";
+import { breadcrumbLd, organizationId } from "@/src/functions/ld.function";
+import { ogLocale, shareCardUrl, shareImage, siteOrigin } from "@/src/functions/seo.function";
+import { siteIndexable } from "@/src/functions/site.function";
+import { httpsUrl } from "@/src/functions/site-url.function";
+import type { V2Labels } from "@/src/functions/words.function";
+import { tx } from "@/src/functions/v2-view.function";
 
 import type { SiteCtx } from "../ctx";
 import type { GeneratedInput } from "../generated/types";
@@ -25,7 +25,7 @@ import { Ic } from "../icons";
 import { hrefIn, SiteNavLink } from "../kit";
 import { AcademyShell, generatedCtx } from "../page";
 import { words } from "./links";
-import { siteMoney } from "@/src/functions/intl";
+import { siteMoney } from "@/src/functions/intl.function";
 
 /*
  * What the generated branch and programme pages share (decision G): finding the item by the key

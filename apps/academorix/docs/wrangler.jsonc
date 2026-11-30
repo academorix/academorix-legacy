@@ -11,7 +11,7 @@
   "account_id": "8c6048c0174bc3ae148c88792e7db5a9", // Cloudflare account "Academorix" (an id, not a secret)
   // The entry wraps OpenNext's worker: no cookies in or out, security headers on every answer
   // (scripts/check-worker-entry.mjs fails the build when an environment names another entry).
-  "main": "custom-worker.mjs",
+  "main": "src/worker/custom-worker.mjs",
   "compatibility_date": "2026-09-28",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   // esbuild keep_names wraps functions in __name(); functions Next stringifies into inline

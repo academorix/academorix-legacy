@@ -38,7 +38,7 @@ import {
   REASON_MAX,
   visibleCards,
   type CardEdits,
-} from "@/functions/assistant";
+} from "@/functions/assistant.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { ActionError, PageHeader, Section, StatusNote } from "@/components/ui";
 

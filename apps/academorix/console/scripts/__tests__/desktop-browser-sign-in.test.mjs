@@ -14,7 +14,7 @@ import {
   parseAuthorizeRequest,
   sameState,
   signInWithBrowser,
-} from "../../src/functions/desktop-browser-sign-in.ts";
+} from "../../src/functions/desktop-browser-sign-in.function.ts";
 
 const b64 = (n) => randomBytes(n).toString("base64url");
 const request = () => ({ state: b64(32), codeChallenge: b64(32) });

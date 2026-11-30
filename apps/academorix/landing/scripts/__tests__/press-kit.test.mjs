@@ -1,7 +1,7 @@
 /**
  * The press kit's truth (ACA-2340): the sizes, file counts and date the press page shows are read
- * from the ZIPs in public/press (`scripts/gen-press-files.mjs` → `src/functions/marketing/press-files.ts`),
- * formatted per language by `src/functions/marketing/press-kit.ts`, and the page's content never types a
+ * from the ZIPs in public/press (`scripts/gen-press-files.mjs` → `src/functions/marketing/press-files.function.ts`),
+ * formatted per language by `src/functions/marketing/press-kit.function.ts`, and the page's content never types a
  * size, a date or a Coming status.
  *
  * Run: `pnpm --filter @academorix/landing test` (through scripts/run-node-tests.mjs: TypeScript sources).
@@ -14,7 +14,7 @@ import "../../../../../packages/academorix/cli/src/scripts/structure/ts-resolve.
 
 const { OUT, readKit, render, zipEntries } = await import("../gen-press-files.mjs");
 const { PRESS_FILES, PRESS_KIT_DATE, kitDate, megabytes, pressValues } =
-  await import("../../src/functions/marketing/press-kit.ts");
+  await import("../../src/functions/marketing/press-kit.function.ts");
 
 test("press-files.ts is the generator's output for the ZIPs on disk", () => {
   assert.equal(readFileSync(OUT, "utf8"), render(), "run: node scripts/gen-press-files.mjs");
@@ -53,7 +53,7 @@ test("sizes are decimal megabytes with one decimal, Western digits in every lang
 
 test("the press page types no size, no kit date and nothing Coming", () => {
   const doc = readFileSync(
-    new URL("../../src/constants/marketing/content/docs/land/company.ts", import.meta.url),
+    new URL("../../src/constants/marketing/content/docs/land/company.constant.ts", import.meta.url),
     "utf8",
   );
   const press = doc.slice(doc.indexOf("const PRESS: PageDoc"), doc.indexOf("export const DOCS"));

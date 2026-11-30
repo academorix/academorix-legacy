@@ -1,7 +1,7 @@
 import type { SiteLiveItem, SiteWeekStart } from "@academorix/domain";
 
-import { fill } from "@/src/functions/words";
-import { clockSpan, timeText } from "@/src/functions/v2-view";
+import { fill } from "@/src/functions/words.function";
+import { clockSpan, timeText } from "@/src/functions/v2-view.function";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
@@ -10,7 +10,7 @@ import { hrefIn, SiteNavLink, sportName } from "../kit";
 import { agesOf, branchName } from "./programme-card";
 import { sportClass } from "./sport";
 import { DAY_PARAMS, dayOf, dayRows, filterHref, wallNow, weekAround } from "./model";
-import { siteDate, siteDateRange, sitePlural } from "@/src/functions/intl";
+import { siteDate, siteDateRange, sitePlural } from "@/src/functions/intl.function";
 
 /*
  * The timetable (canvas SiteTimetable, SiteTimetablePhone, SiteSectionsLive): the academy's week

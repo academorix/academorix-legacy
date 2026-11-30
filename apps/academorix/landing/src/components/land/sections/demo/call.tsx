@@ -9,9 +9,9 @@
  * Motion: the bar's parts grow once from the reading-start edge when it first comes into view
  * (`./call-bar.tsx`, the shared in-view rule); the server render and a thumbnail draw the full bar.
  */
-import { intlTag } from "@/src/functions/i18n/locale";
-import type { DemoCallSection } from "@/src/constants/marketing/content/schema/land/demo";
-import { fill } from "@/src/constants/marketing/copy";
+import { intlTag } from "@/src/functions/i18n/locale.function";
+import type { DemoCallSection } from "@/src/constants/marketing/content/schema/land/demo.constant";
+import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { Eyebrow, Section, Title } from "../../kit/base";
 import type { SectionProps } from "../types";

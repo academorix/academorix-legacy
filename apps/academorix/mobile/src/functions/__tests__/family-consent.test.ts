@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { FAMILY_CONSENT_ROUTE, needsFamilyConsentStep } from "../family-consent";
+import { FAMILY_CONSENT_ROUTE, needsFamilyConsentStep } from "../family-consent.function";
 
 const blocked = { state: "required" as const, blocking: true, canRecord: true };
 const given = { state: "given" as const, blocking: false, canRecord: true };
@@ -50,7 +50,7 @@ describe("first-use family consent gate (owner decision 27 Nov 2026)", () => {
 describe("the consent step sends nothing to analytics or notifications", () => {
   const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
   const files = [
-    "../../../app/family-consent.tsx",
+    "../../app/family-consent.tsx",
     "../../components/family-consent/family-consent-guard.tsx",
     "../../components/family-consent/child-consent-notice.tsx",
   ];
@@ -68,7 +68,7 @@ describe("the consent step sends nothing to analytics or notifications", () => {
 
 describe("the step answers with the words this build carries (round-1 review D1)", () => {
   const src = readFileSync(
-    fileURLToPath(new URL("../../../app/family-consent.tsx", import.meta.url)),
+    fileURLToPath(new URL("../../app/family-consent.tsx", import.meta.url)),
     "utf8",
   );
 

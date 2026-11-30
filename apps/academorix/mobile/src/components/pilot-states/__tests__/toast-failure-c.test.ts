@@ -9,9 +9,9 @@ import { readSource } from "../contract";
  * these files is allowed only where listed in KEPT, with the reason.
  */
 const CONVERTED = [
-  "app/help/index.tsx",
-  "app/calendar-subscribe.tsx",
-  "app/notifications/preferences.tsx",
+  "src/app/help/index.tsx",
+  "src/app/calendar-subscribe.tsx",
+  "src/app/notifications/preferences.tsx",
   "src/components/notifications/notification-row.tsx",
   "src/components/appearance/app-icon-picker.tsx",
   "src/components/event/event-detail.tsx",
@@ -20,13 +20,13 @@ const CONVERTED = [
   "src/components/settings/tours-settings.tsx",
   "src/components/ai/chat/use-chat-turns.ts",
   "src/components/shared/ocr-read.tsx",
-  "src/functions/desk-check-in.ts",
+  "src/functions/desk-check-in.function.ts",
   "src/components/onboarding/use-character-pick.ts",
 ] as const;
 
 /** Files that keep a literal `variant: "danger"`: how many, and why. */
 const KEPT: Record<string, { count: number; reason: string }> = {
-  "src/functions/leave-guard.ts": {
+  "src/functions/leave-guard.function.ts": {
     count: 1,
     reason:
       "'still unsent' is a count message after the queue was flushed, not an API failure: no error object exists",

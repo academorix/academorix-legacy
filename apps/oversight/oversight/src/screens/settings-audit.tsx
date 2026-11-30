@@ -39,10 +39,10 @@ import {
   useRoleName,
   useSettingsStack,
 } from "@/components/settings/parts";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
+import { isPersonRefusal } from "@/functions/person.function";
 
 /*
  * Settings: the audit log (design canvas, boards CcAudit and CcAuditor). Every opening, request,

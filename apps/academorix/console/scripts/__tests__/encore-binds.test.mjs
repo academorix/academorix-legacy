@@ -10,7 +10,7 @@ import {
   detachedClientMethods,
   isEncoreClient,
   stripServiceBinds,
-} from "../../build/encore-binds.ts";
+} from "../../src/build/encore-binds.plugin.ts";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const GENERATED = here("../../../../../packages/academorix/api/src/generated/encore-client.ts");

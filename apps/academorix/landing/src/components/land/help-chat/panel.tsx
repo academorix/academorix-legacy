@@ -5,8 +5,8 @@ import { Button, Input, Label, TextField } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
-import type { Locale } from "@/src/functions/i18n/locale";
-import type { HelpChatCopy } from "@/src/constants/marketing/content/schema/site";
+import type { Locale } from "@/src/functions/i18n/locale.function";
+import type { HelpChatCopy } from "@/src/constants/marketing/content/schema/site.constant";
 
 import { AiMark } from "../brand/ai-mark";
 import { More } from "../kit/base";

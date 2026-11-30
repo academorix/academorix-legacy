@@ -17,9 +17,9 @@ import {
 } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
-import { useIsOnline } from "@/src/functions/connectivity";
-import { memberText } from "@/src/functions/member-text";
-import { useToast } from "@/src/functions/toast";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import { memberText } from "@/src/functions/member-text.function";
+import { useToast } from "@/src/functions/toast.function";
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { Empty } from "@/src/components/ui/empty";

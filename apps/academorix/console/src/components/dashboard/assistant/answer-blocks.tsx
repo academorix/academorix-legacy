@@ -5,7 +5,7 @@ import {
   type AssistantGuide,
   type AssistantMessageDraft,
 } from "@academorix/api";
-import { useHasVideoPlayer } from "@/functions/video-seek";
+import { useHasVideoPlayer } from "@/functions/video-seek.function";
 import { blocksHaveVideoTimes, rowVideoTimes } from "./video-times";
 import { ClockText, ClockValue, VideoJumpHint } from "./video-times-view";
 import { useSaveGuide } from "@academorix/api/react";
@@ -42,7 +42,7 @@ import { toolKey } from "./tool-names";
 import { AiMark } from "@/components/platform/ai-mark";
 import { AiAction } from "@/components/platform/ai-action";
 import { notify } from "@/components/platform/notify";
-import { startGuide } from "@/walkthroughs/guide-host";
+import { startGuide } from "@/components/walkthroughs/guide-host";
 import { AiDraftLabel } from "@/components/platform/ai-draft-label";
 import { ProcessedInNotice } from "@/components/dashboard/video/processed-in-notice";
 import { SampleResultNotice } from "@/components/dashboard/video/sample-result-notice";

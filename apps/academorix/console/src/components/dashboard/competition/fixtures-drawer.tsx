@@ -21,7 +21,7 @@ import { Link, useParams } from "react-router";
 import { DrawerFacts, ResourceDrawer, RouteDrawer, RouteOverlayForm } from "../drawer";
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { DetailSkeleton, ErrorNote } from "../ui";
-import { moduleOn } from "@/functions/config";
+import { moduleOn } from "@/functions/config.function";
 import { useT } from "@/components/i18n/i18n";
 import { useNow } from "@/hooks/use-now";
 import { OutcomeChip, whenLabel } from "./fixtures-kit";

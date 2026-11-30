@@ -7,12 +7,12 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { EmptyState, notify } from "@/components/platform";
 import { useConsoleSession } from "@/components/console-session/console-session";
-import { identity } from "@/functions/identity";
-import { emptyStationCache } from "@/functions/kiosk-cache";
-import { endStationSession } from "@/functions/kiosk-signout";
-import { exitKiosk, setKioskLocked, type NavigateTo } from "@/functions/desktop";
+import { identity } from "@/functions/identity.function";
+import { emptyStationCache } from "@/functions/kiosk-cache.function";
+import { endStationSession } from "@/functions/kiosk-signout.function";
+import { exitKiosk, setKioskLocked, type NavigateTo } from "@/functions/desktop.function";
 import { useT } from "@/components/i18n/i18n";
-import { kioskNavigationAllowed } from "@/functions/kiosk-guard";
+import { kioskNavigationAllowed } from "@/functions/kiosk-guard.function";
 import {
   clearStationOpen,
   clearStationOpening,
@@ -24,7 +24,7 @@ import {
   type LockStorage,
   type OpeningVerdict,
   type PinRecord,
-} from "@/functions/kiosk-lock";
+} from "@/functions/kiosk-lock.function";
 import { useIdleLock } from "@/hooks/use-idle-lock";
 
 import { useDeskCan } from "../kit";

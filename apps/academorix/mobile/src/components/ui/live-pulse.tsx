@@ -23,7 +23,7 @@ import Animated, {
 
 import { haloRegistry } from "@/src/components/ui/live-pulse-claim";
 import { useReducedMotion } from "@/src/components/motion/motion";
-import { EASE } from "@/src/constants/motion-tokens";
+import { EASE } from "@/src/constants/motion-tokens.constant";
 
 /** One pulse takes this long (ms); the ring is at rest for the last part of it. */
 const PULSE_MS = 1800;

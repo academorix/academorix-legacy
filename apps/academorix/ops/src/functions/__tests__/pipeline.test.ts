@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { OperatorLead } from "@academorix/api";
 
-import { parseLeadsView, pipelineColumns } from "../pipeline.ts";
+import { parseLeadsView, pipelineColumns } from "../pipeline.function.ts";
 
 const lead = (
   tenantId: string,

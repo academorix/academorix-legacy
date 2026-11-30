@@ -14,7 +14,7 @@
 //   behaviour  the edge helpers themselves, run on a real Request / Response: Cookie and
 //              Authorization are gone, Set-Cookie is removed, and only an exact
 //              `POST /api/revalidate` keeps Authorization (never Cookie)
-//   framing    the embed exception (src/functions/embed.ts) on real responses: a widget frame opens to the
+//   framing    the embed exception (src/functions/embed.function.ts) on real responses: a widget frame opens to the
 //              embedding page's one origin only when the key's allowed sites cover it, never to a
 //              wildcard, and stays `frame-ancestors 'none'` on every miss
 //
@@ -27,7 +27,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-export const ENTRY = "custom-worker.mjs";
+export const ENTRY = "src/worker/custom-worker.mjs";
 
 /** Problems with a wrangler.jsonc + entry source pair (empty = fine). */
 export function workerEntryProblems(wranglerJsonc, entrySource) {
@@ -40,8 +40,10 @@ export function workerEntryProblems(wranglerJsonc, entrySource) {
   // Environments inherit the top-level `main`; one that names its own must name the wrapper too.
   for (const m of mains) if (m !== ENTRY) out.push(`"main" is "${m}", not "${ENTRY}"`);
   const entry = entrySource.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
-  if (!/from "\.\/src\/functions\/edge-request\.ts"/.test(entry))
-    out.push(`${ENTRY} does not import the edge helpers from ./src/functions/edge-request.ts`);
+  if (!/from "\.\.\/functions\/edge-request\.function\.ts"/.test(entry))
+    out.push(
+      `${ENTRY} does not import the edge helpers from ../functions/edge-request.function.ts`,
+    );
   if (!/openNext\.fetch\(\s*withoutCredentials\(request\)/.test(entry))
     out.push(`${ENTRY} does not pass requests through withoutCredentials`);
   if (!/withoutSetCookie\(/.test(entry)) out.push(`${ENTRY} does not strip Set-Cookie`);
@@ -59,7 +61,7 @@ export function workerEntryProblems(wranglerJsonc, entrySource) {
 }
 
 /**
- * What the embed exception really does (empty = fine). `embed` is src/functions/embed.ts, `headers` is
+ * What the embed exception really does (empty = fine). `embed` is src/functions/embed.function.ts, `headers` is
  * security-headers.mjs. Each case is a widget frame rendered for a parent origin, with the key's
  * allowed sites as the API would answer them.
  */
@@ -114,7 +116,7 @@ const HOST = "https://falcons.sites.academorix.com";
 
 /**
  * What the edge helpers really do, on real requests and responses (empty = fine). `edge` is the
- * module `src/functions/edge-request.ts` exports: `withoutCredentials`, `withoutSetCookie`.
+ * module `src/functions/edge-request.function.ts` exports: `withoutCredentials`, `withoutSetCookie`.
  */
 export function edgeBehaviourProblems(edge) {
   const out = [];
@@ -194,9 +196,15 @@ export function edgeBehaviourProblems(edge) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-  const edge = await import(pathToFileURL(join(root, "src", "functions", "edge-request.ts")).href);
-  const embed = await import(pathToFileURL(join(root, "src", "functions", "embed.ts")).href);
-  const headers = await import(pathToFileURL(join(root, "security-headers.mjs")).href);
+  const edge = await import(
+    pathToFileURL(join(root, "src", "functions", "edge-request.function.ts")).href
+  );
+  const embed = await import(
+    pathToFileURL(join(root, "src", "functions", "embed.function.ts")).href
+  );
+  const headers = await import(
+    pathToFileURL(join(root, "src", "functions", "security-headers.function.mjs")).href
+  );
   const problems = [
     ...workerEntryProblems(
       readFileSync(join(root, "wrangler.jsonc"), "utf8"),

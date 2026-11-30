@@ -30,9 +30,9 @@ import {
   storableValue,
   type Draft,
   type Problem,
-} from "@/functions/checklist-draft";
-import { evidenceStatus, type ItemState } from "@/functions/checklist-items";
-import { useFmt } from "@/functions/format";
+} from "@/functions/checklist-draft.function";
+import { evidenceStatus, type ItemState } from "@/functions/checklist-items.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { useVisitWrites } from "@/components/inspector-outbox/inspector-outbox";
 import { notify } from "@/components/notify/notify";

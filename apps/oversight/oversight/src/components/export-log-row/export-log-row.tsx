@@ -11,12 +11,12 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { fileHasExpired } from "@/functions/export-job";
-import { useFmt } from "@/functions/format";
+import { fileHasExpired } from "@/functions/export-job.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { saveBlob } from "@/functions/save-file";
-import { linkFailureOf } from "@/functions/signed-link";
+import { saveBlob } from "@/functions/save-file.function";
+import { linkFailureOf } from "@/functions/signed-link.function";
 
 /*
  * One line of the record of exports, reconciled with its export job (`ReportExport.exportId`, `state`,

@@ -13,19 +13,19 @@
  */
 import type { AnyDoc, NavigationDoc, SiteSettingsDoc } from "../schema";
 
-import * as ai from "./ai";
+import * as ai from "./ai.constant";
 import { LAND_PARTS } from "./land";
-import * as landing from "./landing";
-import * as legal from "./legal";
-import * as navigation from "./navigation";
-import * as pages from "./pages";
-import * as pricing from "./pricing";
-import * as product from "./product";
-import * as resources from "./resources";
-import * as safety from "./safety";
-import * as site from "./site";
-import * as solutions from "./solutions";
-import * as sports from "./sports";
+import * as landing from "./landing.constant";
+import * as legal from "./legal.constant";
+import * as navigation from "./navigation.constant";
+import * as pages from "./pages.constant";
+import * as pricing from "./pricing.constant";
+import * as product from "./product.constant";
+import * as resources from "./resources.constant";
+import * as safety from "./safety.constant";
+import * as site from "./site.constant";
+import * as solutions from "./solutions.constant";
+import * as sports from "./sports.constant";
 import {
   conflicts,
   draftDoc,
@@ -33,7 +33,7 @@ import {
   translate,
   type Dictionary,
   type TranslateResult,
-} from "../translate";
+} from "../translate.constant";
 
 const PARTS = [
   site,

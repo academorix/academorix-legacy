@@ -92,19 +92,19 @@ export const KEY_GREEN_COPIES: readonly KeyGreenCopy[] = [
     why: "avatar SVGs are drawn with literal fills",
   },
   {
-    path: "apps/academorix/landing/src/functions/marketing/og/tokens.ts",
+    path: "apps/academorix/landing/src/functions/marketing/og/tokens.function.ts",
     mode: "dark",
     pattern: 'volt: "{hex}"',
     why: "OG images render without the stylesheet",
   },
   {
-    path: "apps/academorix/mobile/app.json",
+    path: "apps/academorix/mobile/src/app.json",
     mode: "dark",
     pattern: '"backgroundColor": "{hex}"',
     why: "Android adaptive icon background",
   },
   {
-    path: "apps/academorix/mobile/app.json",
+    path: "apps/academorix/mobile/src/app.json",
     mode: "dark",
     pattern: '"color": "{hex}"',
     why: "Android notification accent",

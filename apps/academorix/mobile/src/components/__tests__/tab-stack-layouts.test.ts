@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  * screen name is a route that exists next to the layout, no name repeats, every title key is in the
  * catalogue, and the layout is the factory's default export.
  */
-const APP = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "app");
+const APP = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "app");
 const LOCALE = join(
   dirname(fileURLToPath(import.meta.url)),
   "..",

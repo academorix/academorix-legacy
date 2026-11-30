@@ -11,7 +11,7 @@ import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summa
 import { OrgTile, PersonAvatar } from "@/components/kit/kit";
 import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { useReportCell, useReportLabel } from "@/components/report-cells/report-cells";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { useReportWords } from "@/components/report-words/report-words";
 

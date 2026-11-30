@@ -36,8 +36,8 @@
  */
 import { useEffect } from "react";
 
-import { copyLocale } from "@/src/functions/i18n/locale";
-import type { FrameWords } from "@/src/functions/marketing/live-frame-words";
+import { copyLocale } from "@/src/functions/i18n/locale.function";
+import type { FrameWords } from "@/src/functions/marketing/live-frame-words.function";
 
 import { useSiteCopyOptional } from "../../site/site-copy";
 import { rectInFirstView, settleWhile, startEnter } from "./enter-client";

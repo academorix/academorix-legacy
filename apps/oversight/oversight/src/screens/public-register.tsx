@@ -12,10 +12,10 @@ import { LazyOversightMap, type MapPin } from "@/components/map";
 import { Notice } from "@/components/notice/notice";
 import { Picker } from "@/components/picker/picker";
 import { Ltr } from "@/components/public-layout/public-layout";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
-import { usePublicContext, usePublicWords } from "@/functions/public";
+import { useNames } from "@/functions/names.function";
+import { usePublicContext, usePublicWords } from "@/functions/public.function";
 
 /*
  * The public register (design canvas, boards PubRegister and PubPhoneAr): "Check a sports

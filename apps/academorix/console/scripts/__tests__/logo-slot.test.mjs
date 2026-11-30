@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { logoForMode } from "../../../../../packages/figentra/theming/src/core/logo.ts";
-import { slotForPixels } from "../../src/functions/logo-slot.ts";
+import { slotForPixels } from "../../src/functions/logo-slot.function.ts";
 
 const px = (...rgba) => Uint8ClampedArray.from(rgba);
 
@@ -26,7 +26,7 @@ test("each mode uses its own logo; a lone logo gets the tile it was made for", (
 });
 
 test("a white mark vanishes on a light tile, a black one on a dark tile, a mid one on neither", async () => {
-  const { logoReads, meanLuminance } = await import("../../src/functions/logo-slot.ts");
+  const { logoReads, meanLuminance } = await import("../../src/functions/logo-slot.function.ts");
   assert.deepEqual(logoReads(meanLuminance(px(255, 255, 255, 255))), { light: false, dark: true });
   assert.deepEqual(logoReads(meanLuminance(px(10, 10, 10, 255))), { light: true, dark: false });
   assert.deepEqual(logoReads(meanLuminance(px(120, 120, 120, 255))), { light: true, dark: true });

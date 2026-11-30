@@ -60,11 +60,11 @@ describe("shop follow-ups (60, 64, 68, 70-81, 69, 144, 145, 147, 76, 77)", () =>
   });
 
   it("the Pay lockup is not drawn on a cancelled, draft or unpayable unpaid order (145)", () => {
-    expect(read("../../../../app/orders/[id].tsx")).toContain('o.status !== "cancelled"');
+    expect(read("../../../app/orders/[id].tsx")).toContain('o.status !== "cancelled"');
   });
 
   it("the basket journey asserts the not-open state the route shows (147)", () => {
-    const y = read("../../../../.maestro/journeys/family-shop-basket.yaml");
+    const y = read("../../../../__tests__/maestro/journeys/family-shop-basket.yaml");
     expect(y).not.toContain("shop.basket.empty");
     expect(y).toContain("shop-02-basket-not-open");
   });

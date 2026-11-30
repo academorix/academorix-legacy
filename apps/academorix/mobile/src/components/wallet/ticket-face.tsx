@@ -15,9 +15,9 @@ import { programmeTone } from "@/src/components/brand/programme-tone";
 import { useChalk } from "@/src/components/story/dark";
 import { Icon } from "@/src/components/ui/icon";
 import { leanSkew } from "@/src/components/ui/lean";
-import { longDate, time } from "@/src/functions/format";
+import { longDate, time } from "@/src/functions/format.function";
 import { useI18n, useScript } from "@/src/components/i18n/i18n";
-import { arabicTextStyle } from "@/src/functions/typography";
+import { arabicTextStyle } from "@/src/functions/typography.function";
 
 import {
   TICKET_CANCEL_KEY,

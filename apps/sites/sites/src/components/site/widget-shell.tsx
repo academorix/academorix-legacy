@@ -1,8 +1,8 @@
 import type { SiteLocale } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import { isRtl } from "@/src/functions/locales";
-import { fill } from "@/src/functions/words";
+import { isRtl } from "@/src/functions/locales.function";
+import { fill } from "@/src/functions/words.function";
 
 import { Crest } from "./media";
 

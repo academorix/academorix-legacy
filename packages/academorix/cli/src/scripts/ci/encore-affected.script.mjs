@@ -169,7 +169,7 @@ export const READS = {
   ],
   "lib/error-codes-platform.test.ts": ["packages/figentra/i18n/locales/"],
   "lib/mail-sender-guard.test.ts": ["apps/", "workers/", "packages/academorix/emails/"],
-  "lib/provider-mode.test.ts": ["apps/e2e/preview/support/"],
+  "lib/provider-mode.test.ts": ["apps/e2e/src/__tests__/preview/support/"],
   "platform/config/catalog-coverage.test.ts": ["apps/", "packages/"],
   "platform/iam/catalog-coverage.test.ts": [
     "apps/academorix/console/src/",
@@ -179,7 +179,7 @@ export const READS = {
   "platform/tenancy/domain-connect.test.ts": ["docs/domain-connect/"],
   "platform/website/locales.test.ts": [
     "packages/academorix/api/src/website.ts",
-    "apps/academorix/landing/src/functions/i18n/locale.ts",
+    "apps/academorix/landing/src/functions/i18n/locale.function.ts",
   ],
 };
 

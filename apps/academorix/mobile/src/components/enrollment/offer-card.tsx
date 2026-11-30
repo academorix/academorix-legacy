@@ -10,8 +10,8 @@ import { DataNum } from "@/src/components/ui/typography";
 import { useOfferInvoice } from "@/src/components/enrollment/use-offer-invoice";
 import { offerInvoiceKey } from "@/src/components/enrollment/offer-pay-model";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { memberText } from "@/src/functions/member-text";
-import { programmeOf } from "@/src/functions/programme";
+import { memberText } from "@/src/functions/member-text.function";
+import { programmeOf } from "@/src/functions/programme.function";
 
 const STATE: Record<OfferView["state"], StatusSpec> = {
   sent: { labelKey: "mobile.enrollment.offer.state.sent", tone: "warning" },

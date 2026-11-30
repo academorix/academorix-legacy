@@ -45,10 +45,13 @@ import {
   siteMatches,
   widgetsOn,
   withEmbedHeaders,
-} from "../../src/functions/embed.ts";
-import { isConsoleOrigin } from "../../src/functions/preview.ts";
+} from "../../src/functions/embed.function.ts";
+import { isConsoleOrigin } from "../../src/functions/preview.function.ts";
 import { W } from "../fixtures/words.mjs";
-import { CONTENT_SECURITY_POLICY, withResponseHeaders } from "../../security-headers.mjs";
+import {
+  CONTENT_SECURITY_POLICY,
+  withResponseHeaders,
+} from "../../src/functions/security-headers.function.mjs";
 import { integrity, outputs, serve, versionOf } from "../build-embed.mjs";
 import { hostPage, hostServer } from "../embed-host.mjs";
 
@@ -150,8 +153,8 @@ test("the widgets are off unless SITES_WIDGETS is exactly on", () => {
   for (const v of [undefined, null, "", "1", "true", "yes", "off"])
     assert.equal(widgetsOn(v), false);
   // The route checks it in the layout and the page, before any fetch.
-  const layout = read("app", "embed", "[locale]", "[widget]", "layout.tsx");
-  const page = read("app", "embed", "[locale]", "[widget]", "page.tsx");
+  const layout = read("src", "src", "app", "embed", "[locale]", "[widget]", "layout.tsx");
+  const page = read("src", "src", "app", "embed", "[locale]", "[widget]", "page.tsx");
   assert.match(layout, /if \(!widgetsOn\(process\.env\.SITES_WIDGETS\)\) notFound\(\);/);
   assert.match(page, /if \(!widgetsOn\(process\.env\.SITES_WIDGETS\)\) return null;/);
   assert.ok(
@@ -512,10 +515,10 @@ test("the rewrites send a widget address to the embed route and every other one 
 });
 
 test("the Worker sends embed paths to their own branch, before any not-found view", () => {
-  const entry = code(read("custom-worker.mjs"));
+  const entry = code(read("src", "worker", "custom-worker.mjs"));
   assert.match(
     entry,
-    /import \{[^}]*\bisEmbedPath\b[^}]*\bwithEmbedHeaders\b[^}]*\} from "\.\/src\/functions\/embed\.ts"/,
+    /import \{[^}]*\bisEmbedPath\b[^}]*\bwithEmbedHeaders\b[^}]*\} from "\.\.\/functions\/embed\.function\.ts"/,
   );
   const main = entry.slice(entry.indexOf("export default"));
   const first = main.indexOf("openNext.fetch(withoutCredentials(request)");
@@ -548,9 +551,9 @@ test("the Worker sends embed paths to their own branch, before any not-found vie
 });
 
 test("the frame route: its own root layout, the published stylesheet, the frame script, noindex", () => {
-  const layout = read("app", "embed", "[locale]", "[widget]", "layout.tsx");
-  const page = read("app", "embed", "[locale]", "[widget]", "page.tsx");
-  const published = read("app", "[locale]", "layout.tsx");
+  const layout = read("src", "src", "app", "embed", "[locale]", "[widget]", "layout.tsx");
+  const page = read("src", "src", "app", "embed", "[locale]", "[widget]", "page.tsx");
+  const published = read("src", "src", "app", "[locale]", "layout.tsx");
   const sheet = (src) => /const V2_STYLESHEET = "([^"]+)"/.exec(src)?.[1];
   assert.equal(sheet(layout), sheet(published));
   // Not the classic stylesheet: it paints the page and declares a colour scheme.
@@ -652,7 +655,7 @@ test("the loader's words are the site's catalogue: en, ar and ru, the same keys,
   for (const k of ["wrong", "wrongTrial", "downTrial", "stillTrial", "wrongReg", "downReg"])
     assert.ok(loaderWords("en").fail[k], k);
   // The route that serves them: this site's own, any page may read them, nothing is stored.
-  const route = code(read("app", "embed", "v1", "words", "route.ts"));
+  const route = code(read("src", "src", "app", "embed", "v1", "words", "route.ts"));
   assert.match(route, /if \(!widgetsOn\(process\.env\.SITES_WIDGETS\)\) return miss\(\);/);
   assert.match(route, /"Access-Control-Allow-Origin": "\*"/);
   assert.match(route, /wordsFor\(found\.words, locale\)\.widgets\.loader/);
@@ -727,7 +730,7 @@ test("the local host test page: every widget with its fallback link, on its own 
 });
 
 test("the loader is built from its source: latest 1.x, pinned versions with their integrity", () => {
-  const src = read("embed", "loader.src.js");
+  const src = read("src", "assets", "src", "assets", "embed", "loader.src.js");
   const version = versionOf(src);
   const manifest = JSON.parse(read("public", "embed", "versions.json"));
   assert.equal(manifest.latest, version);
@@ -796,7 +799,7 @@ test("a press on a booking button: counted through /~embed/go, never leaving the
     "https://book.example/",
   );
   // The route: off with the widgets, a 302 on the same host, the count as "book".
-  const route = code(read("app", "embed", "[locale]", "go", "route.ts"));
+  const route = code(read("src", "src", "app", "embed", "[locale]", "go", "route.ts"));
   assert.match(route, /if \(!widgetsOn\(process\.env\.SITES_WIDGETS\)\)/);
   assert.match(
     route,
@@ -806,7 +809,10 @@ test("a press on a booking button: counted through /~embed/go, never leaving the
   // A filter chip's render counts as a filter; anything else as a view.
   assert.equal(embedEventOf(q({ by: "filter" })), "filter");
   assert.equal(embedEventOf(q({ by: "book" })), "view");
-  assert.match(read("custom-worker.mjs"), /event: embedEventOf\(url\.searchParams\)/);
+  assert.match(
+    read("src", "worker", "custom-worker.mjs"),
+    /event: embedEventOf\(url\.searchParams\)/,
+  );
 });
 
 test("the frame: every widget's body, the host page's branch, filters and a test key's tag", () => {

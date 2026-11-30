@@ -1,4 +1,4 @@
-/** Which chunks are one language's strings, as the bundle budget reads it (build/bundle-meta.ts). */
+/** Which chunks are one language's strings, as the bundle budget reads it (src/build/bundle-meta.plugin.ts). */
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,7 +15,7 @@ import {
   describeBundle,
   LANGUAGE_ASSETS,
   languageStylesheets,
-} from "../../build/bundle-meta.ts";
+} from "../../src/build/bundle-meta.plugin.ts";
 
 const locales = "/repo/packages/figentra/i18n/locales";
 

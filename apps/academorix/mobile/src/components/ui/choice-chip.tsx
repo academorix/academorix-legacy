@@ -4,7 +4,7 @@ import { Check, type LucideIcon } from "lucide-react-native";
 import { Text } from "react-native";
 
 import { Icon } from "@/src/components/ui/icon";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useReducedMotion } from "@/src/components/motion/motion";
 
 import {

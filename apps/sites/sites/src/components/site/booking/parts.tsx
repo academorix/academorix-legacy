@@ -1,10 +1,10 @@
 import type { SiteLink as SiteLinkValue, SiteText } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import { commaOf } from "@/src/functions/locales";
-import { type BookingStrings, fill } from "@/src/functions/words";
-import { localizeHref } from "@/src/functions/site-url";
-import { directionsUrl } from "@/src/functions/v2-view";
+import { commaOf } from "@/src/functions/locales.function";
+import { type BookingStrings, fill } from "@/src/functions/words.function";
+import { localizeHref } from "@/src/functions/site-url.function";
+import { directionsUrl } from "@/src/functions/v2-view.function";
 
 import { t, type SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";

@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { preload } from "react-dom";
 
-import { stripLocale } from "@/src/functions/i18n/locale";
+import { stripLocale } from "@/src/functions/i18n/locale.function";
 
 /**
  * The pages whose first screen holds a hero frame drawn in the Geist faces (500, 700, Mono 400):

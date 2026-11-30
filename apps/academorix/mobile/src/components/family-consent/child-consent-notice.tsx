@@ -5,7 +5,7 @@ import { Lock } from "lucide-react-native";
 
 import { Callout } from "@/src/components/safety/callout";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { FAMILY_CONSENT_ROUTE } from "@/src/functions/family-consent";
+import { FAMILY_CONSENT_ROUTE } from "@/src/functions/family-consent.function";
 
 /**
  * Where video analysis, Academorix AI or wearables would work on one child: while the family

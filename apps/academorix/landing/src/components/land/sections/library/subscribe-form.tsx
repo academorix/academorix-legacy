@@ -14,9 +14,9 @@ import { cn } from "@heroui/styles";
 import { useId, useState, type FormEvent } from "react";
 
 import { Honeypot } from "@/src/components/land/util/honeypot";
-import { postForm } from "@/src/functions/forms/post";
-import { HONEYPOT } from "@/src/functions/forms/schemas";
-import { fill } from "@/src/constants/marketing/copy";
+import { postForm } from "@/src/functions/forms/post.function";
+import { HONEYPOT } from "@/src/functions/forms/schemas.function";
+import { fill } from "@/src/constants/marketing/copy.constant";
 import type { FormServerCopy, LibrarySubscribeWords } from "@/src/constants/marketing/content";
 
 import { FieldNote, RetryIcon, StateTile } from "../../kit/form-states";

@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { isTypingTarget } from "@/components/platform";
 import { useT } from "@/components/i18n/i18n";
-import { PIN_MAX_LENGTH, PIN_MIN_LENGTH } from "@/functions/kiosk-lock";
+import { PIN_MAX_LENGTH, PIN_MIN_LENGTH } from "@/functions/kiosk-lock.function";
 import { Mark } from "@/components/platform/mark";
 
 /*

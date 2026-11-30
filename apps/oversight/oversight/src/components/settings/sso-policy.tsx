@@ -14,10 +14,10 @@ import { Block } from "@/components/settings/parts";
 import { StaleNotice } from "@/components/settings/stale-notice";
 import { SwitchRow } from "@/components/settings/switch-row";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { settingsHref } from "@/functions/settings-window";
+import { settingsHref } from "@/functions/settings-window.function";
 import {
   isPasswordFree,
   normalisePolicy,
@@ -27,8 +27,8 @@ import {
   policyRuleOf,
   USUAL,
   type PolicyField,
-} from "@/functions/sign-in-policy";
-import { knownFields } from "@/functions/write-failure";
+} from "@/functions/sign-in-policy.function";
+import { knownFields } from "@/functions/write-failure.function";
 
 /*
  * Settings, sign-in: the sign-in policy. Single sign-on where one is connected, otherwise a passkey plus

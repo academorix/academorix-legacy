@@ -5,10 +5,10 @@ import {
   AI_TOKEN_CREDITS_PER_MONTH,
   MOST_POPULAR_PLAN,
   type AcademyPlanId,
-} from "@/src/functions/marketing/plan-facts";
+} from "@/src/functions/marketing/plan-facts.function";
 import { cn } from "@heroui/styles";
 
-import { intlTag, type Locale } from "@/src/functions/i18n/locale";
+import { intlTag, type Locale } from "@/src/functions/i18n/locale.function";
 import type { HomePricingSection, PricingTeaserSection } from "@/src/constants/marketing/content";
 
 import { Eyebrow, More, Section, Status, Title } from "../../kit/base";

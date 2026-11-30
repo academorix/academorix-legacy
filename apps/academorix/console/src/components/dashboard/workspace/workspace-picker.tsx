@@ -5,8 +5,8 @@ import { useI18n } from "@/components/i18n/i18n";
 import { ArrowRight, CircleCheck } from "@gravity-ui/icons";
 import { clsx } from "clsx";
 
-import type { Workspace } from "@/functions/workspace-directory";
-import { workspaceHost } from "@/functions/workspace-host";
+import type { Workspace } from "@/functions/workspace-directory.function";
+import { workspaceHost } from "@/functions/workspace-host.function";
 
 /*
  * The workspace picker — one card per academy the account belongs to: logo, name, the

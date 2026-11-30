@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
 
-import { Providers } from "@/app/providers";
+import { Providers } from "@/src/app/providers";
 import { HelpChat } from "@/src/components/land/help-chat";
 import { DraftTools } from "@/src/components/sanity/draft-tools";
-import { LOCALE_META, type Locale } from "@/src/functions/i18n/locale";
+import { LOCALE_META, type Locale } from "@/src/functions/i18n/locale.function";
 import { getLibrary, getNavigation, getSiteSettings } from "@/src/constants/marketing/content";
-import { organizationId, websiteLd } from "@/src/functions/marketing/ld";
-import { organizationLd, pricingCountries } from "@/src/functions/marketing/seo";
-import { SITE_NAME, SITE_URL } from "@/src/functions/marketing/site";
-import { manifestPath } from "@/src/functions/marketing/web-app";
-import { visualEditingEnabled } from "@/src/functions/sanity/fetch";
+import { organizationId, websiteLd } from "@/src/functions/marketing/ld.function";
+import { organizationLd, pricingCountries } from "@/src/functions/marketing/seo.function";
+import { SITE_NAME, SITE_URL } from "@/src/functions/marketing/site.function";
+import { manifestPath } from "@/src/functions/marketing/web-app.function";
+import { visualEditingEnabled } from "@/src/functions/sanity/fetch.function";
 
 import { MotionRuntime } from "../kit/motion";
 import { JsonLd } from "../util/json-ld";

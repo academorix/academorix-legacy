@@ -32,9 +32,9 @@ import { SuccessState } from "@/components/success-state/success-state";
 import { useWriteFail } from "@/components/settings/write-fail";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 import { notify } from "@/components/notify/notify";
-import { knownFields, writeFailureOf } from "@/functions/write-failure";
+import { knownFields, writeFailureOf } from "@/functions/write-failure.function";
 
 /*
  * Start a registration (board CcRegister, "Start a registration"): the intake of an academy's application for a

@@ -6,7 +6,7 @@ import { useT } from "@/components/i18n/i18n";
 
 /*
  * The widget screens' words: `console.website.widgets.*`, a part of the Website editor's lazy
- * catalogue part (`<WebsiteStrings>` loads it; build/catalog-parts.ts). New keys travel in the
+ * catalogue part (`<WebsiteStrings>` loads it; src/build/catalog-parts.plugin.ts). New keys travel in the
  * i18n sidecar until they are merged into the catalogues, so the key type is widened here.
  *
  * `useWordsIn(lang)` reads the same part in ANOTHER language: the preview draws the widget in the

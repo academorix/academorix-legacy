@@ -1,8 +1,8 @@
 import { IdentityError } from "@academorix/identity";
 import { describe, expect, it } from "vitest";
 
-import { authErrorKey, looksLikeEmail } from "../auth-errors";
-import { magicLinkPathOf } from "../magic-link";
+import { authErrorKey, looksLikeEmail } from "../auth-errors.function";
+import { magicLinkPathOf } from "../magic-link.function";
 
 const err = (code: ConstructorParameters<typeof IdentityError>[0], detail?: string) =>
   new IdentityError(code, undefined, detail);

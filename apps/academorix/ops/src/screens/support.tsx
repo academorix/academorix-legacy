@@ -6,7 +6,7 @@ import { Link } from "react-router";
 
 import { ListScreen } from "@/components/list-screen/list-screen";
 import { OpsGrid } from "@/components/ops-grid/ops-grid";
-import { matchesText } from "@/functions/filter";
+import { matchesText } from "@/functions/filter.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 type I18n = ReturnType<typeof useI18n>;

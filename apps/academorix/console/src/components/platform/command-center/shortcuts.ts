@@ -3,7 +3,7 @@ import type { CommandShortcut } from "./registry";
 /*
  * The console's global keyboard shortcuts (backlog 3D.17). One table: the shell binds it
  * (`useShortcuts`), the palette and the shortcuts sheet draw it, and the desktop app's native
- * menu takes its accelerators from it (`menuAccelerators`, pushed by `src/functions/desktop.ts`).
+ * menu takes its accelerators from it (`menuAccelerators`, pushed by `src/functions/desktop.function.ts`).
  * Keys bind by `event.code` (the physical key), so ⌘K still works on an Arabic layout.
  */
 export const SHORTCUTS = {

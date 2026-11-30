@@ -15,7 +15,7 @@ import {
   type AcademyFlagLike,
   type ModulePick,
   type ModuleRow,
-} from "@/functions/module-flags";
+} from "@/functions/module-flags.function";
 import {
   LoadError,
   Loading,

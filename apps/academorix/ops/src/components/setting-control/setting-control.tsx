@@ -14,7 +14,7 @@ import { useState } from "react";
 
 import { Picker } from "@/components/picker/picker";
 import { useI18n } from "@/components/i18n/i18n";
-import { controlOf, type DraftProblem } from "@/functions/platform-settings";
+import { controlOf, type DraftProblem } from "@/functions/platform-settings.function";
 import { Choice, MultiChoice } from "@/components/ui";
 
 /*

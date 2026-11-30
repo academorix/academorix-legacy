@@ -27,7 +27,7 @@ import {
   withKind,
   type IncidentDraft,
   type IncidentProblem,
-} from "@/functions/incident-form";
+} from "@/functions/incident-form.function";
 import { notify } from "@/components/notify/notify";
 
 /*

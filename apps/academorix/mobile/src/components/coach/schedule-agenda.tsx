@@ -5,7 +5,7 @@ import { Agenda, useAgenda } from "heroui-native-pro";
 import { useMemo } from "react";
 import { View } from "react-native";
 
-import { toAgendaEvents } from "@/src/functions/agenda-events";
+import { toAgendaEvents } from "@/src/functions/agenda-events.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useReducedMotion } from "@/src/components/motion/motion";
 

@@ -1,4 +1,4 @@
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 
 import { WORDMARK_AR } from "./wordmark-ar-geometry";
 import { WORDMARK_NAME } from "./wordmark-geometry";

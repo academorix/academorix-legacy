@@ -12,7 +12,7 @@ import { DisplayId } from "@/components/platform/records/display-id";
 import { ActivityPanel } from "@/components/platform/records/activity-panel";
 import { RecordBrief } from "@/components/platform/records/record-brief";
 import { recordHref } from "@/components/platform/records/record-links";
-import { useIsTeamScoped } from "@/functions/access";
+import { useIsTeamScoped } from "@/functions/access.function";
 import { useT } from "@/components/i18n/i18n";
 import { ShownOnWebsite } from "@/components/website/shown-on-website";
 

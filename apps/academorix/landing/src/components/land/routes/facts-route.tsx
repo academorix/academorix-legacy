@@ -19,19 +19,24 @@ import {
   isLocale,
   localePath,
   type Locale,
-} from "@/src/functions/i18n/locale";
+} from "@/src/functions/i18n/locale.function";
 import { getPage, getSiteSettings } from "@/src/constants/marketing/content";
-import { getSiteFacts } from "@/src/functions/marketing/facts";
+import { getSiteFacts } from "@/src/functions/marketing/facts.function";
 import {
   FACTS_DRAFT_LOCALES,
   FACTS_LABELS,
   FACTS_PATH,
-} from "@/src/functions/marketing/facts-labels";
-import { breadcrumbLd } from "@/src/functions/marketing/ld";
-import { planLine, type FactLink } from "@/src/functions/marketing/llms";
+} from "@/src/functions/marketing/facts-labels.function";
+import { breadcrumbLd } from "@/src/functions/marketing/ld.function";
+import { planLine, type FactLink } from "@/src/functions/marketing/llms.function";
 import { renderOgCard, OG_CONTENT_TYPE, OG_SIZE } from "@/src/functions/marketing/og";
-import { defineShareMeta } from "@/src/functions/marketing/share-meta";
-import { INDEXABLE, SITE_NAME, SITE_URL, absoluteUrl } from "@/src/functions/marketing/site";
+import { defineShareMeta } from "@/src/functions/marketing/share-meta.function";
+import {
+  INDEXABLE,
+  SITE_NAME,
+  SITE_URL,
+  absoluteUrl,
+} from "@/src/functions/marketing/site.function";
 
 import { Bars, Eyebrow, More, Slab, Title } from "@/src/components/land/kit/base";
 

@@ -9,8 +9,8 @@ import {
 
 import { SafeAreaView } from "@/src/components/ui/styled";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
-import { AUTH_FORM_MAX_WIDTH, authLayoutFor } from "@/src/functions/layout";
-import { verticalScrollProps } from "@/src/functions/scroll";
+import { AUTH_FORM_MAX_WIDTH, authLayoutFor } from "@/src/functions/layout.function";
+import { verticalScrollProps } from "@/src/functions/scroll.function";
 
 import { BrandPanel } from "./brand-panel";
 

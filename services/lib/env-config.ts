@@ -564,7 +564,7 @@ const CLOUDFLARE_ZONE_ID = {
  *     call there fails closed.
  *   - dev: none yet (local only), so a dev call outside a local run fails closed.
  * The staging console Worker checks the same staging AUD itself before forwarding
- * (apps/academorix/console/worker/access-jwt.ts; its `CF_ACCESS_AUD` var comes from Infisical `/ci` at deploy
+ * (apps/academorix/console/src/worker/access-jwt.ts; its `CF_ACCESS_AUD` var comes from Infisical `/ci` at deploy
  * time, packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh); the API checks again.
  */
 export const CF_ACCESS_TEAM_DOMAIN = "academorix.cloudflareaccess.com";
@@ -756,7 +756,7 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         untrustedHosts: STAGING_AWS_DENIED_HOSTS,
       };
     // ADR 0014 §1, owner 25 Nov: `console.` is the console; the retired `app.` only 301s to it
-    // (apps/academorix/console/worker/hosts.ts). Every sign-in screen lives on `auth.`.
+    // (apps/academorix/console/src/worker/hosts.ts). Every sign-in screen lives on `auth.`.
     case "production":
       return {
         consoleUrl: "https://console.academorix.com",

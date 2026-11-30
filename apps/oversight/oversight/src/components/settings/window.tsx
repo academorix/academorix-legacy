@@ -37,7 +37,7 @@ import {
   useSettingsWindow,
   type SettingsSection,
   type SettingsSheetName,
-} from "@/functions/settings-window";
+} from "@/functions/settings-window.function";
 
 import { SettingsStackProvider } from "./parts";
 

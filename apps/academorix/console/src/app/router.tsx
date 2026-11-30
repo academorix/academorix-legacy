@@ -24,7 +24,7 @@ import {
 import { lastRoute } from "@/components/dashboard/settings/last-route";
 import { SettingsBackdropFrame } from "@/components/platform/settings-window/backdrop";
 import { closeTarget } from "@/components/platform/settings-window/model";
-import { canonicalPath, LEGACY_ROUTE_PATHS } from "@/functions/legacy-routes";
+import { canonicalPath, LEGACY_ROUTE_PATHS } from "@/functions/legacy-routes.function";
 
 import {
   AppRoot,
@@ -882,7 +882,7 @@ export const routes: RouteObject[] = [
       { path: "handoff", element: fullPage("auth.handoff.docTitle", <Handoff />) },
       // An academy's custom domain signing in by PKCE redirect (public; needs the session).
       { path: "custom-host", element: fullPage("auth.customHost.docTitle", <CustomHost />) },
-      // A custom domain's return from the hand-off (board AuthRealmStates C; worker/custom-host.ts).
+      // A custom domain's return from the hand-off (board AuthRealmStates C; src/worker/custom-host.ts).
       { path: "auth/return", element: fullPage("auth.realm.return.docTitle", <AuthReturn />) },
       // A realm's single sign-on comes back here with a one-time code in the fragment (public;
       // ADR 0056, identity sso.ts `completePage`).

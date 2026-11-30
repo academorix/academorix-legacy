@@ -6,9 +6,9 @@ import { Text, View } from "react-native";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { Card } from "@/src/components/ui/section";
-import { shortDate } from "@/src/functions/format";
+import { shortDate } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 import { KeyValue } from "./rows";
 import { refundSteps, showVatReturned, type Step, type StepState } from "./refund-steps-model";

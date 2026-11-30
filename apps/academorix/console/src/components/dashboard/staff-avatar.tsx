@@ -11,7 +11,7 @@ import {
   staffAvatarShowsPhoto,
   staffPhotoQueried,
   verifiedMarkSize,
-} from "@/functions/staff-photo";
+} from "@/functions/staff-photo.function";
 
 import { pickedFace, personKindOf } from "./person-face";
 import type { RoleAvatarProps } from "./role-avatar";

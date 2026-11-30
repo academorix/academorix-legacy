@@ -11,7 +11,7 @@ import {
   type OutboxDraft,
   type OutboxItem,
   type OutboxPayload,
-} from "../outbox.ts";
+} from "../outbox.function.ts";
 
 const subject = { academyId: "a1", academyName: { en: "Elite" } as never };
 let n = 0;

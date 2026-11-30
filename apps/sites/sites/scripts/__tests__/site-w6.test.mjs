@@ -10,7 +10,7 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { plural } from "../../src/functions/words.ts";
+import { plural } from "../../src/functions/words.function.ts";
 import { SEED_ENTRIES } from "../fixtures/words.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");

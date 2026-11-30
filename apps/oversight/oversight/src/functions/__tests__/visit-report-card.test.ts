@@ -12,7 +12,7 @@ import {
   showsTime,
   timeFactsOfTime,
   timeFactsOfTimeline,
-} from "../visit-report-card.ts";
+} from "../visit-report-card.function.ts";
 
 const person = (text: string) => /ahmed|sara/i.test(text);
 

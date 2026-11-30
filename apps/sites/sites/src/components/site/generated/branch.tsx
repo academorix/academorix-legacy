@@ -7,9 +7,9 @@ import {
   type SiteLiveItem,
 } from "@academorix/domain";
 
-import { generatedItems, generatedKey, generatedOn, hasGeneratedSource } from "@/src/functions/generated-pages";
-import { fill } from "@/src/functions/words";
-import { liveItems, placesLd, sportNames, timeText, tx, weekdayName, weekOrder } from "@/src/functions/v2-view";
+import { generatedItems, generatedKey, generatedOn, hasGeneratedSource } from "@/src/functions/generated-pages.function";
+import { fill } from "@/src/functions/words.function";
+import { liveItems, placesLd, sportNames, timeText, tx, weekdayName, weekOrder } from "@/src/functions/v2-view.function";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
@@ -22,7 +22,7 @@ import { upcomingTrials, wallNow } from "../live/model";
 import { agesOf, ProgrammeCard } from "../live/programme-card";
 import { TrialRow } from "../sections/trials";
 import type { GeneratedPage } from "./types";
-import { intl } from "@/src/functions/intl";
+import { intl } from "@/src/functions/intl.function";
 
 /*
  * The generated branch page (decision G; canvas SiteBranch P1 and P2, SiteBranchPhone):

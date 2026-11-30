@@ -2,10 +2,10 @@ import { isApiError } from "@academorix/api";
 import { useState } from "react";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
-import * as Haptics from "@/src/functions/haptics";
-import { needsAskAgain } from "@/src/functions/character";
+import * as Haptics from "@/src/functions/haptics.function";
+import { needsAskAgain } from "@/src/functions/character.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 
 /*
  * What a character pick does, for the first-run step and the profile's character sheet alike

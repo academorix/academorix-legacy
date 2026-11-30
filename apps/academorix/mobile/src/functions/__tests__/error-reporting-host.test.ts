@@ -17,14 +17,14 @@ describe("error reporting host (GlitchTip-ready)", () => {
   });
 
   it("the SDK reads only the DSN and keeps sendDefaultPii off", () => {
-    const sdk = read("../error-reporting.ts");
+    const sdk = read("../error-reporting.function.ts");
     expect(sdk).not.toMatch(/sentry\.io/);
     expect(sdk).toContain("EXPO_PUBLIC_SENTRY_DSN");
     expect(sdk).toMatch(/sendDefaultPii:\s*false/);
   });
 
   it("collects no personal data: no screenshot, no view hierarchy, no replay, no tracing (ADR 0008)", () => {
-    const init = read("../error-reporting.ts");
+    const init = read("../error-reporting.function.ts");
     const options = init.slice(init.indexOf("Sentry.init({"));
     expect(options).toMatch(/sendDefaultPii:\s*false/);
     expect(options).toMatch(/attachScreenshot:\s*false/);

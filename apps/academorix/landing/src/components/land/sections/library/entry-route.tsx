@@ -20,7 +20,12 @@ import { stegaClean } from "next-sanity";
 import Link from "@/src/components/land/kit/page-link";
 import { notFound } from "next/navigation";
 
-import { DEFAULT_LOCALE, isLocale, localePath, type Locale } from "@/src/functions/i18n/locale";
+import {
+  DEFAULT_LOCALE,
+  isLocale,
+  localePath,
+  type Locale,
+} from "@/src/functions/i18n/locale.function";
 import {
   COLLECTIONS,
   collectionOfHub,
@@ -35,10 +40,13 @@ import {
   type PostDoc,
   type TemplateDoc,
 } from "@/src/constants/marketing/content";
-import { hubHref as listHref, itemsOf } from "@/src/constants/marketing/content/collections";
-import { fill } from "@/src/constants/marketing/copy";
-import { libraryLocales, pathMetadata } from "@/src/functions/marketing/seo";
-import { SITE_NAME, absoluteUrl } from "@/src/functions/marketing/site";
+import {
+  hubHref as listHref,
+  itemsOf,
+} from "@/src/constants/marketing/content/collections.constant";
+import { fill } from "@/src/constants/marketing/copy.constant";
+import { libraryLocales, pathMetadata } from "@/src/functions/marketing/seo.function";
+import { SITE_NAME, absoluteUrl } from "@/src/functions/marketing/site.function";
 
 import { More, Section, Status, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";

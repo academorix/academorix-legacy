@@ -3,11 +3,11 @@
 import type { SiteFormChannel, SiteFormField } from "@academorix/domain";
 import { startTransition, useActionState, useRef, useState, type ReactNode } from "react";
 
-import type { FormsStrings } from "@/src/functions/words";
+import type { FormsStrings } from "@/src/functions/words.function";
 
 import { Ic } from "../icons";
-import { siteNumber } from "@/src/functions/intl";
-import { isolate } from "@/src/functions/locales";
+import { siteNumber } from "@/src/functions/intl.function";
+import { isolate } from "@/src/functions/locales.function";
 import { sendDetails, type DetailsState } from "./actions";
 import { scripted, useMoveOn } from "./move-on";
 import { Challenge, type CheckState } from "./challenge";

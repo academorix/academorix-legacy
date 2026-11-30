@@ -20,7 +20,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 
 import { useI18n } from "@/components/i18n/i18n";
 import { useTheme } from "@/components/theme/theme";
-import { THEME_DEFS } from "@/functions/theme-defs";
+import { THEME_DEFS } from "@/functions/theme-defs.function";
 
 import { ConfirmDialog, useMediaQuery } from "../../crud";
 import { ViewSegment } from "../../layout/view-segment";

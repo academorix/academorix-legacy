@@ -205,7 +205,7 @@ describe("the family consent says where data is stored and processed in one set 
   it("the console and the mobile step draw both points from the shared keys, never their own words", () => {
     for (const file of [
       "apps/academorix/console/src/components/family-consent/family-consent-step.tsx",
-      "apps/academorix/mobile/app/family-consent.tsx",
+      "apps/academorix/mobile/src/app/family-consent.tsx",
     ]) {
       const src = read(file);
       expect(src, file).toContain("body: FAMILY_CONSENT_WORDING_KEYS.storage");
@@ -256,7 +256,7 @@ describe("the legal pages and web dictionaries on this base agree with the conse
   it("no legal page, legal source or web dictionary keeps the old Ireland hosting wording", () => {
     const sources = [
       ...LEGAL,
-      "apps/academorix/landing/src/constants/marketing/content/docs/legal.ts",
+      "apps/academorix/landing/src/constants/marketing/content/docs/legal.constant.ts",
       "apps/academorix/landing/src/constants/marketing/content/docs/legal-v1.generated.ts",
     ];
     const offenders = sources.filter((f) => IRELAND_HOSTING.test(norm(read(f))));

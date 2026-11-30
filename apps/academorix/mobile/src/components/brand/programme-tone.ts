@@ -10,7 +10,7 @@
  * `--color-programme-*-soft`, `--color-programme-*-soft-foreground`, `--color-accent`, `--color-accent-soft`, `--color-mark`, `--color-night`.
  * There is no poster-ground token yet: `poster` is the programme tone at 45 % to lay over `bg-night`.
  */
-import { PROGRAMMES, programmeOf, type Programme } from "@/src/functions/programme";
+import { PROGRAMMES, programmeOf, type Programme } from "@/src/functions/programme.function";
 
 export interface ProgrammeTone {
   /** The programme, or `null` when the thing is academy-wide (the accent). */

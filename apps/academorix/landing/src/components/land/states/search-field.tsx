@@ -3,7 +3,7 @@
 import { Kbd, Label, SearchField } from "@heroui/react";
 import { useEffect, useRef } from "react";
 
-import type { StatesCopy } from "@/src/constants/marketing/content/schema/site";
+import type { StatesCopy } from "@/src/constants/marketing/content/schema/site.constant";
 
 /**
  * The error pages' search (board LandErrorPages): a real GET form, so it works without JavaScript.

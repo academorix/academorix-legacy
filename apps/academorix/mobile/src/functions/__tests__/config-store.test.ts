@@ -1,7 +1,7 @@
 import { configRenderSource, defaultBootstrap, type MemberConfig } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import { createConfigStore, type ConfigFiles } from "../config-store";
+import { createConfigStore, type ConfigFiles } from "../config-store.function";
 
 function memoryFiles(): ConfigFiles & { files: Map<string, string> } {
   const files = new Map<string, string>();

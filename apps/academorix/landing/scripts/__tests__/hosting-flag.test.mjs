@@ -17,7 +17,7 @@ import "../../../../../packages/academorix/cli/src/scripts/structure/ts-resolve.
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const { hostingFlagLabel, showsHostingFlag, withHostingFlag, HOSTING_FLAG_FALLBACK } =
-  await import("../../src/functions/marketing/hosting-flag.ts");
+  await import("../../src/functions/marketing/hosting-flag.function.ts");
 const C = "../../src/constants/marketing/content";
 const { LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
 const { translate } = await import(`${C}/translate.ts`);
@@ -42,7 +42,10 @@ test("old-shape settings: the flag is named 'Flag of Qatar' in en, ar and ru fro
   assert.equal(hostingFlagLabel({ ...OLD_LAND, hostingFlag: "  " }), "Flag of Qatar");
   for (const dict of [null, AR, RU]) assert.doesNotMatch(name(dict), /Emirates|الإمارات|ОАЭ|Эмират/);
   // no flag names in code: the module holds the English last resort only
-  const src = readFileSync(join(WEB, "src", "functions", "marketing", "hosting-flag.ts"), "utf8");
+  const src = readFileSync(
+    join(WEB, "src", "functions", "marketing", "hosting-flag.function.ts"),
+    "utf8",
+  );
   assert.doesNotMatch(src, /علم|Флаг/);
   // the settings loader fills the name in for a dataset without one
   assert.match(

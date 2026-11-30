@@ -16,8 +16,8 @@ import {
   TEMPLATE_TINTS,
   type TemplateCard,
   type TemplateDraft,
-} from "../templates-view.ts";
-import { eachLocale } from "../words-text.ts";
+} from "../templates-view.function.ts";
+import { eachLocale } from "../words-text.function.ts";
 
 /** Every language ready except the ones given (their percentage). */
 const readiness = (over: Record<string, number> = {}) =>

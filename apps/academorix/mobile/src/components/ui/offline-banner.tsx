@@ -2,7 +2,7 @@ import { CloudOff } from "lucide-react-native";
 import { Text } from "react-native";
 
 import { FeedbackAlert } from "@/src/components/ui/feedback-alert";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useQueue } from "@/src/components/queue-runtime/queue-runtime";
 

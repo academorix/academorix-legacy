@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { afterOutcome, attemptFor, FIRST_ATTEMPT, type PayBody } from "../pay-attempt";
+import { afterOutcome, attemptFor, FIRST_ATTEMPT, type PayBody } from "../pay-attempt.function";
 
 const keys = () => {
   let n = 0;

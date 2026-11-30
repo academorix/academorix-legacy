@@ -16,7 +16,7 @@ import { LANGUAGES, WIDGETS, files } from "../scripts/generate-blocks.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const project = join(here, "..");
-const ext = join(project, "extensions", "academorix-widgets");
+const ext = join(project, "assets", "extensions", "academorix-widgets");
 const repo = join(project, "..", "..", "..");
 const read = (p) => readFileSync(p, "utf8");
 
@@ -80,7 +80,7 @@ test("one block per widget kind, the same list as the platform and the WordPress
   const domain = read(join(repo, "packages/academorix/domain/src/site-widget-keys.ts"));
   const kinds = /SAVED_WIDGET_KINDS[^=]*=\s*\[([^\]]*)\]/.exec(domain)?.[1].match(/"([a-z-]+)"/g);
   assert.ok(kinds?.length, "the domain's widget list");
-  const sites = read(join(repo, "apps/sites/sites/src/functions/embed.ts"));
+  const sites = read(join(repo, "apps/sites/sites/src/functions/embed.function.ts"));
   const embed = /EMBED_WIDGETS = \[([^\]]*)\]/.exec(sites)?.[1].match(/"([a-z-]+)"/g);
   assert.deepEqual([...(embed ?? [])].sort(), [...kinds].sort());
   assert.deepEqual(
@@ -242,7 +242,10 @@ test("no secret, no external address, no scope, no inline script", () => {
   // no client id in the repo.
   assert.ok(!existsSync(join(project, "shopify.app.toml")), "no app config in the widgets folder");
   const app = read(join(project, "..", "academorix-app", "shopify.app.toml"));
-  assert.match(app, /extension_directories\s*=\s*\["\.\.\/academorix-widgets\/extensions\/\*"\]/);
+  assert.match(
+    app,
+    /extension_directories\s*=\s*\["\.\.\/academorix-widgets\/assets\/extensions\/\*"\]/,
+  );
   assert.match(app, /\[access_scopes\]\s*\nscopes\s*=\s*""/);
   assert.match(app, /client_id\s*=\s*"REPLACE_WITH_CLIENT_ID_FROM_app_config_link"/);
   assert.ok(!/client_secret/i.test(app));

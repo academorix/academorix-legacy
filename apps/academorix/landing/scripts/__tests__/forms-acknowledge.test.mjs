@@ -1,5 +1,5 @@
 /**
- * NL2: the visitor's acknowledgement (src/functions/forms/acknowledge.ts) — the page language it is written
+ * NL2: the visitor's acknowledgement (src/functions/forms/acknowledge.function.ts) — the page language it is written
  * in, and that nothing the visitor typed but their address goes into it. The subject per locale
  * is the template's (`@academorix/emails` emails.test.tsx, "lead-acknowledged").
  * Run: `pnpm --filter @academorix/landing test`.
@@ -10,7 +10,7 @@ import { test } from "node:test";
 import "../../../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 const { buildAcknowledgement, pageLocale, PAGE_LOCALE_HEADER } =
-  await import("../../src/functions/forms/acknowledge.ts");
+  await import("../../src/functions/forms/acknowledge.function.ts");
 
 test("the page's locale header wins, then the Referer path, then English", () => {
   assert.equal(pageLocale("ar", null), "ar");

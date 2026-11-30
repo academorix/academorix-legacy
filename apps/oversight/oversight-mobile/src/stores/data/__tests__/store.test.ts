@@ -6,12 +6,12 @@ import {
   CipherKeyError,
   openCipherDatabase,
   type ExpoSqliteDatabase,
-} from "../../../functions/data/cipher-driver";
+} from "../../../functions/data/cipher-driver.function";
 import {
   DATABASE_KEY_NAME,
   KeyVaultError,
   loadOrCreateKey,
-} from "../../../functions/data/key-vault";
+} from "../../../functions/data/key-vault.function";
 import {
   assertContiguous,
   LATEST_VERSION,
@@ -20,15 +20,15 @@ import {
   MigrationError,
   schemaVersion,
   type Migration,
-} from "../../../functions/data/migrations";
-import { scalar, text } from "../../../functions/data/sql";
-import { openSecureStore, StoreError, wipeStore } from "../store";
+} from "../../../functions/data/migrations.function";
+import { scalar, text } from "../../../functions/data/sql.function";
+import { openSecureStore, StoreError, wipeStore } from "../store.store";
 import {
   createMemorySecrets,
   createNodeSqliteHost,
   seededRandom,
   type NodeSqliteHost,
-} from "../../../functions/data/testing/node-sqlite-host";
+} from "../../../functions/data/testing/node-sqlite-host.function";
 
 const hosts: NodeSqliteHost[] = [];
 const newHost = (options?: { cipher?: string | null }) => {

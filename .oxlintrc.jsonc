@@ -93,7 +93,13 @@
       "rules": { "no-console": "off" },
     },
     {
-      "files": ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}", "**/tests/**", "apps/e2e/**"],
+      "files": [
+        "**/*.test.{ts,tsx}",
+        "**/*.spec.{ts,tsx}",
+        "**/tests/**",
+        "**/__tests__/**",
+        "apps/e2e/**",
+      ],
       "rules": { "typescript/no-explicit-any": "off", "no-console": "off" },
     },
     {

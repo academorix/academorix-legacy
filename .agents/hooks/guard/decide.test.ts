@@ -81,7 +81,7 @@ test("git: force-push to main, bulk staging and never-stage paths", () => {
     "git add .mcp.json",
     "git add services/encore.app",
     "git add apps/academorix/landing/next-env.d.ts",
-    "git -C /Users/me/Projects/academorix add apps/academorix/mobile/uniwind-types.d.ts",
+    "git -C /Users/me/Projects/academorix add apps/academorix/mobile/src/uniwind-types.d.ts",
     "git commit -am wip",
     "git clean -fd",
     "git reset --hard origin/main",
@@ -106,7 +106,7 @@ test("heredoc bodies are content, not commands", () => {
 test("simulator, Maestro, Remotion are wrapped in exclusive.sh on the Mac", () => {
   for (const c of [
     "xcrun simctl boot academorix-shots-phone",
-    "maestro test apps/academorix/mobile/.maestro/journeys/welcome.yaml",
+    "maestro test apps/academorix/mobile/__tests__/maestro/journeys/welcome.yaml",
     "~/.maestro/bin/maestro test x.yaml",
     "npx remotion render Main out.mp4",
     "bash apps/academorix/mobile/scripts/store-screenshots-all.sh",

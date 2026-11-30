@@ -1,7 +1,7 @@
 import { Text, View } from "react-native";
 import { useCSSVariable, useUniwind } from "uniwind";
 
-import { PROGRAMMES, programmeOf, type Programme } from "@/src/functions/programme";
+import { PROGRAMMES, programmeOf, type Programme } from "@/src/functions/programme.function";
 
 import { Pictogram } from "./pictogram";
 import { useI18n } from "@/src/components/i18n/i18n";

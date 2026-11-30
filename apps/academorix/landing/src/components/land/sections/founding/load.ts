@@ -3,7 +3,7 @@
  * callout): the founding page document's `foundingHero` section holds them, so one document holds
  * every founding word and its translations.
  */
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 import { getPage, type FoundingHeroSection } from "@/src/constants/marketing/content";
 
 import { foundingPlacesLeft, offerState, offerValuesNow, type OfferState } from "./offer";

@@ -1,6 +1,6 @@
 import type { SiteLiveItem, SiteWeekStart } from "@academorix/domain";
 
-import { zonedWallParts } from "../../../functions/intl.ts";
+import { zonedWallParts } from "../../../functions/intl.function.ts";
 
 /*
  * What the "From your academy" sections work out from the public live data before drawing:

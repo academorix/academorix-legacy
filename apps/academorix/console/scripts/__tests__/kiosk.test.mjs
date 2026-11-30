@@ -34,8 +34,8 @@ before(async () => {
       resolve: { conditions: ["academorix-source", "node", "development|production"] },
     },
   });
-  scan = await server.ssrLoadModule("/src/functions/kiosk-scan.ts");
-  desktop = await server.ssrLoadModule("/src/functions/desktop.ts");
+  scan = await server.ssrLoadModule("/src/functions/kiosk-scan.function.ts");
+  desktop = await server.ssrLoadModule("/src/functions/desktop.function.ts");
   replay = await server.ssrLoadModule("@academorix/analytics");
 });
 after(() => server?.close());

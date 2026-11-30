@@ -9,7 +9,7 @@ import {
   normalisePrefs,
   numberIntl,
   prefsKey,
-} from "../format-preferences";
+} from "../format-preferences.function";
 
 const src = (p: string) => readFileSync(resolve(__dirname, p), "utf8");
 
@@ -81,14 +81,14 @@ describe("the stored values", () => {
 
 describe("wiring (F2: a choice that changed nothing)", () => {
   it("formatNumber and shortDate read the bound choice", () => {
-    const f = src("../format.ts");
+    const f = src("../format.function.ts");
     expect(f).toContain("numberIntl(prefs.numberFormat, env.intl)");
     expect(f).toContain("dateByPref(d, prefs.dateFormat, env.intl)");
     expect(f).toContain("export function bindFormatPreferences");
   });
 
   it("the root layout mounts FormatPreferences inside the session and query providers", () => {
-    const layout = src("../../../app/_layout.tsx");
+    const layout = src("../../app/_layout.tsx");
     expect(layout).toContain("<FormatPreferences>");
     expect(layout.indexOf("<SessionProvider>")).toBeLessThan(layout.indexOf("<FormatPreferences>"));
   });

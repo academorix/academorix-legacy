@@ -12,9 +12,9 @@ import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { CountValue, DataBar, Panel, QueryState, usePrivacyText } from "@/components/kit/kit";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink } from "@/components/pressable/pressable";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n, type OversightI18nValue } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 import { Code } from "@/components/public-layout/public-layout";
 
 /*

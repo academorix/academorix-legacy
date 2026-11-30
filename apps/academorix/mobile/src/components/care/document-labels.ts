@@ -2,7 +2,7 @@
 import type { DocumentReviewState, SignatureRequestStatus } from "@academorix/domain";
 
 import type { Tone } from "@/src/components/ui/pill";
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 export const DOCUMENT_STATE_TONE: Record<DocumentReviewState, Tone> = {
   pending: "info",

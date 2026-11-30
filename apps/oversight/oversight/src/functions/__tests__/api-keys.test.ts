@@ -13,7 +13,7 @@ import {
   rowActions,
   scopesIn,
   validateKey,
-} from "../api-keys.ts";
+} from "../api-keys.function.ts";
 
 const NOW = "2026-11-16T10:00:00.000Z";
 const key = (over: Partial<ApiKey> = {}): ApiKey =>

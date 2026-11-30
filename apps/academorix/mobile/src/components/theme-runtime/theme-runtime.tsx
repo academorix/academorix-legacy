@@ -25,13 +25,18 @@ import Animated, {
 } from "react-native-reanimated";
 import { useReducedMotion } from "@/src/components/motion/motion";
 
-import { appliedTheme, applyAppTheme, secureKV, storeAppearance } from "../../functions/appearance";
+import {
+  appliedTheme,
+  applyAppTheme,
+  secureKV,
+  storeAppearance,
+} from "../../functions/appearance.function";
 import {
   computeMobileTheme,
   readStoredAppearance,
   readStoredTenantTheme,
   writeStoredTenantTheme,
-} from "../../functions/theme-store";
+} from "../../functions/theme-store.function";
 
 /*
  * The mobile theme runtime (spec 043): holds the academy theme and the member's appearance,

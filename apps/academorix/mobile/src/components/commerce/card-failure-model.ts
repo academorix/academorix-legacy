@@ -1,4 +1,4 @@
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 /**
  * Why saving a card failed, read from the sheet's error code (ACA-1891): the screen says "the

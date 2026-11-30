@@ -3,8 +3,8 @@
 import type { SiteFormChannel } from "@academorix/domain";
 import { startTransition, useActionState, useRef, useState } from "react";
 
-import type { FormsStrings } from "@/src/functions/words";
-import { isolate } from "@/src/functions/locales";
+import type { FormsStrings } from "@/src/functions/words.function";
+import { isolate } from "@/src/functions/locales.function";
 
 import { ExtLink } from "../ext";
 import { Ic } from "../icons";

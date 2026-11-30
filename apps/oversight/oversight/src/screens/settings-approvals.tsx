@@ -41,11 +41,11 @@ import {
   useRoleName,
   useSettingsStack,
 } from "@/components/settings/parts";
-import { ruleLinesOf, ungoverned } from "@/functions/approvals";
-import { useFmt } from "@/functions/format";
+import { ruleLinesOf, ungoverned } from "@/functions/approvals.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { notify } from "@/components/notify/notify";
-import { isPersonRefusal } from "@/functions/person";
+import { isPersonRefusal } from "@/functions/person.function";
 
 /*
  * Settings: approvals (design canvas, board CcApprovalChain). Who proposes, reviews and approves

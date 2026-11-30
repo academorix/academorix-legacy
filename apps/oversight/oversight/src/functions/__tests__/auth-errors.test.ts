@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { authRefusalOf, endedKey, stepUpWhyOf } from "../auth-errors.ts";
-import { invitationAcceptUrl, nextPath, signInStartUrl } from "../signin-url.ts";
+import { authRefusalOf, endedKey, stepUpWhyOf } from "../auth-errors.function.ts";
+import { invitationAcceptUrl, nextPath, signInStartUrl } from "../signin-url.function.ts";
 
 describe("auth refusals", () => {
   it("reads the platform's reasons", () => {

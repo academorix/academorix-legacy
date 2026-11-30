@@ -14,7 +14,7 @@ How to read it:
 - "Not done in Academorix yet" marks a step Academorix has not completed. Treat it as unproven.
 - File paths are relative to the Academorix repo root. They exist on `origin/main` as of 2026-10-18.
 - Source of truth for Academorix details: `docs/runbooks/mobile-release.md` (the one runbook and record),
-  `docs/history/REMAINING-TASKS.md` sections 4, 18, 19, `apps/academorix/mobile/store/`.
+  `docs/history/REMAINING-TASKS.md` sections 4, 18, 19, `apps/academorix/mobile/src/content/store/`.
 - This file also holds the generic EAS how-to that used to live in `docs/runbooks/EAS-REACT-NATIVE-PLAYBOOK.md`
   (concepts in 3.0, upload hygiene in 3.5, the local device build in 8.1, rollback in 8.2, the extra
   troubleshooting rows in section 9).
@@ -102,7 +102,7 @@ What the repo does show:
 
 ## 2. Project configuration
 
-Source files: `apps/academorix/mobile/app.json` (source of truth), `apps/academorix/mobile/app.config.ts` (thin wrapper).
+Source files: `apps/academorix/mobile/src/app.json` (source of truth), `apps/academorix/mobile/src/app.config.ts` (thin wrapper).
 
 ### 2.1 Identifiers
 
@@ -150,7 +150,7 @@ bumped together. It is not recorded whether the remote counter advances for `--l
 - Android `adaptiveIcon`: foreground, monochrome (themed icon) and `backgroundColor`. Keep the monochrome
   image; Android 13 themed icons use it.
 - Play needs a separate 512x512 opaque icon and a 1024x500 feature graphic. Academorix generates both with
-  `node apps/academorix/mobile/store/graphics/generate.mjs` (needs `rsvg-convert` and ImageMagick; checks size and no
+  `node apps/academorix/mobile/src/content/store/graphics/generate.mjs` (needs `rsvg-convert` and ImageMagick; checks size and no
   alpha). A Russian feature graphic reuses the English one because the brand font has no Cyrillic.
 - Alternate app icons: ADR `docs/adr/0002-alternate-app-icons.md` (optional).
 
@@ -158,8 +158,8 @@ bumped together. It is not recorded whether the remote counter advances for `--l
 
 | Platform | Config | Served file |
 | --- | --- | --- |
-| iOS | `ios.associatedDomains`: `applinks:<DOMAIN>` and `webcredentials:<DOMAIN>` (the second is for passkeys) | `/.well-known/apple-app-site-association`, route `apps/academorix/landing/app/.well-known/apple-app-site-association/route.ts`, appID `<APPLE_TEAM_ID>.<BUNDLE_ID>` |
-| Android | `android.intentFilters` with `autoVerify: true`, one `data` entry per host and path prefix | `/.well-known/assetlinks.json`, route `apps/academorix/landing/app/.well-known/assetlinks.json/route.ts`, built from env `ANDROID_CERT_SHA256` |
+| iOS | `ios.associatedDomains`: `applinks:<DOMAIN>` and `webcredentials:<DOMAIN>` (the second is for passkeys) | `/.well-known/apple-app-site-association`, route `apps/academorix/landing/src/app/.well-known/apple-app-site-association/route.ts`, appID `<APPLE_TEAM_ID>.<BUNDLE_ID>` |
+| Android | `android.intentFilters` with `autoVerify: true`, one `data` entry per host and path prefix | `/.well-known/assetlinks.json`, route `apps/academorix/landing/src/app/.well-known/assetlinks.json/route.ts`, built from env `ANDROID_CERT_SHA256` |
 
 Rules learned:
 
@@ -187,7 +187,7 @@ Rules learned:
   `GOOGLE_SERVICES_JSON`; `app.config.ts` reads those, falling back to gitignored local copies.
 - **Server-side sending** uses Expo push with a token named `ExpoAccessToken` (Encore secret).
 - Test a real push on a physical device with the app closed (device checklist M5). The Maestro push test
-  (`xcrun simctl push`, `apps/academorix/mobile/.maestro/push/schedule-changed.apns`) only proves tap routing.
+  (`xcrun simctl push`, `apps/academorix/mobile/__tests__/maestro/push/schedule-changed.apns`) only proves tap routing.
 - Notification payloads must not name a child or carry sensitive detail.
 
 ### 2.7 Plugins and wrapper logic worth copying
@@ -439,7 +439,7 @@ chat or file, treat it as exposed and rotate it.
 
 ### 5.2 Listing from config (EAS Metadata)
 
-`apps/academorix/mobile/store.config.json` is the single source for the listing. Per locale: title (30), subtitle (30),
+`apps/academorix/mobile/src/content/store.config.json` is the single source for the listing. Per locale: title (30), subtitle (30),
 promo text (170), description (4000), keywords (100 total), release notes, marketing, support and privacy
 URLs. Plus copyright, categories, `release.automaticRelease: false` and the `advisory` age-rating block.
 
@@ -449,7 +449,7 @@ npx eas-cli@latest metadata:lint   # must print "Store configuration is valid."
 npx eas-cli@latest metadata:push   # prompts for Apple ID + 2FA; needs Admin or App Manager
 ```
 
-- `apps/academorix/mobile/store/__tests__/listing.test.ts` checks field limits in CI.
+- `apps/academorix/mobile/src/content/store/__tests__/listing.test.ts` checks field limits in CI.
 - `metadata:pull` writes unformatted JSON: run the formatter and **delete any `demoPassword`** it writes.
 - `review.phone` is left blank on purpose so `lint` and `push` fail until a real number is entered.
 - `metadata:push` has never been recorded as run for Academorix. Not done in Academorix yet.
@@ -458,7 +458,7 @@ npx eas-cli@latest metadata:push   # prompts for Apple ID + 2FA; needs Admin or 
 ### 5.3 Privacy nutrition labels (from the PII table)
 
 Done by hand in App Store Connect, App Privacy, then **Publish**. Academorix keeps the answers in
-`apps/academorix/mobile/store/APP-PRIVACY.md`, derived from the PII table in `AGENTS.md` and from which product
+`apps/academorix/mobile/src/content/store/app-privacy.md`, derived from the PII table in `AGENTS.md` and from which product
 modules are on in production (`packages/academorix/api/src/flags.ts`, `pilot: true`).
 
 Method to copy:
@@ -495,7 +495,7 @@ Open drift in Academorix: `APP-PRIVACY.md` still says "no Sentry / crash SDK" al
 ### 5.6 Account deletion (guideline 5.1.1(v))
 
 Any app that creates accounts must let the user delete the account **inside the app**. Academorix:
-`apps/academorix/mobile/app/account-deletion.tsx`, reached from Settings (Me, Settings, Delete account), Maestro
+`apps/academorix/mobile/src/app/account-deletion.tsx`, reached from Settings (Me, Settings, Delete account), Maestro
 journey `account-delete.yaml`; policy (owner decision 8.20): deactivate now, hard-delete after 30 days
 (cancellable), legally required records kept de-identified. The web page
 `https://<DOMAIN>/legal/delete-account` (PR #5) is also required by Play. Also add the path to the review
@@ -584,8 +584,8 @@ shipped: NFC Tag Reading entitlement `com.apple.developer.nfc.readersession.form
    Delete stray drafts with wrong package names (Academorix has two: `com.academorix.app`,
    `com.academorix.coach`, row 4.17).
 2. Store settings: contact email, website, phone optional. Store listing text reuses the Apple info; Play has
-   a short description (<= 80 characters) with no Apple field (kept in `apps/academorix/mobile/store/PLAY-CONSOLE.md`,
-   section 11). Graphics from `apps/academorix/mobile/store/graphics/`. Phone screenshots (>= 2, 9:16), 7" and 10" tablet
+   a short description (<= 80 characters) with no Apple field (kept in `apps/academorix/mobile/src/content/store/play-console.md`,
+   section 11). Graphics from `apps/academorix/mobile/src/content/store/graphics/`. Phone screenshots (>= 2, 9:16), 7" and 10" tablet
    screenshots if you target tablets.
 3. **First upload is manual** (Google requirement for a new app). Build the bundle
    (`production.yml`, or locally
@@ -596,7 +596,7 @@ shipped: NFC Tag Reading entitlement `com.apple.developer.nfc.readersession.form
 
 ### 6.2 App content forms
 
-Academorix answers: `apps/academorix/mobile/store/PLAY-CONSOLE.md`.
+Academorix answers: `apps/academorix/mobile/src/content/store/play-console.md`.
 
 | Form | Answer pattern | Academorix |
 | --- | --- | --- |
@@ -644,7 +644,7 @@ Required when the audience includes under-13s. Academorix:
 
 ### 7.1 Maestro journeys
 
-Location `apps/academorix/mobile/.maestro/` (`config.yaml`, `journeys/`, `subflows/`, `scripts/`, `push/`).
+Location `apps/academorix/mobile/__tests__/maestro/` (`config.yaml`, `journeys/`, `subflows/`, `scripts/`, `push/`).
 About 22 journeys: first run per persona, auth (password, magic link), payment with a Stripe **test** card,
 offline attendance, pickup code, Arabic RTL, session isolation between personas, push tap, account delete,
 sign out. Selectors use `testID` (convention `<route>.<element>[.<id>]`). Persona accounts and the demo
@@ -692,7 +692,7 @@ export EMAIL_SARA=... EMAIL_LINA=... EMAIL_ZAIN=... DEMO_PASSWORD=...   # from y
 
 The script refuses the shared dev simulator, runs `.maestro/store-screenshots.yaml`, signs in each
 persona, shoots six screens, and verifies pixel sizes with `sips`. Use a Release build on a dedicated
-device. Layout and sizes: `apps/academorix/mobile/store/screenshots/README.md`. Status in Academorix: only
+device. Layout and sizes: `apps/academorix/mobile/src/content/store/screenshots/README.md`. Status in Academorix: only
 `store/screenshots/en` exists, the AI screenshots must be deleted, there is no Arabic or iPad set, and the
 `compose.mjs` / `captions.json` composer named in row 19.6 does not exist yet. Not done in Academorix yet.
 

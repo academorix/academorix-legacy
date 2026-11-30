@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SIBLING_COLOURS, siblingColour } from "../sibling";
+import { SIBLING_COLOURS, siblingColour } from "../sibling.function";
 
 describe("sibling markers (spec 057 G11)", () => {
   it("gives a child the same colour every time, from the palette", () => {

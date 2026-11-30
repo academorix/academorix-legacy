@@ -32,7 +32,7 @@ import {
   isLocale,
   type CopyLocale,
   type Locale,
-} from "@/src/functions/i18n/locale";
+} from "@/src/functions/i18n/locale.function";
 import { getSiteSettings } from "@/src/constants/marketing/content";
 
 interface JoinLabels {

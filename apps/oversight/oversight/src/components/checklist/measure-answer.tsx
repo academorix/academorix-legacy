@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { useChecklistWords } from "@/components/checklist/use-words";
 import type { AnswerControlProps } from "@/components/checklist/types";
 import { FieldLabel } from "@/components/field-label/field-label";
-import { stopwatchText } from "@/functions/checklist-draft";
-import { useFmt } from "@/functions/format";
+import { stopwatchText } from "@/functions/checklist-draft.function";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /** What the pack expects of a reading, in words: "Expected: from 1 to 4 coaches". */

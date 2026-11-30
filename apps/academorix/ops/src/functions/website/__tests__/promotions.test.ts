@@ -25,7 +25,7 @@ import {
   unfilled,
   validateDraft,
   type PromotionDraft,
-} from "../promotions.ts";
+} from "../promotions.function.ts";
 
 const DAY = 86_400_000;
 // 15 Nov 2026, 10:00 in Dubai (UTC+4): the window starts at Dubai midnight of that day.

@@ -4,7 +4,7 @@
  * tag, sentence with the placeholders already filled, link, dismiss label, aria label and
  * `dismissKey`); when the endpoint returns none, nothing is drawn. Only when it does not answer is
  * the founding offer's wording of the page document drawn (while the offer is open), so the bar
- * never disappears silently; that fallback is recorded (`src/functions/website/client.ts`). In draft mode the
+ * never disappears silently; that fallback is recorded (`src/functions/website/client.function.ts`). In draft mode the
  * preview bar (`../states/preview-banner.tsx`) is drawn instead.
  *
  * The shell renders once for every page and cannot know the path, so the server draws the two
@@ -12,9 +12,9 @@
  * part picks by the visitor's path, asking for the page's own answer only on a page that is neither
  * (one cached call, `announcement-action.ts`). The pages stay static with the 60 s revalidation.
  */
-import type { Locale } from "@/src/functions/i18n/locale";
+import type { Locale } from "@/src/functions/i18n/locale.function";
 import { getSiteSettings } from "@/src/constants/marketing/content";
-import { visualEditingEnabled } from "@/src/functions/sanity/fetch";
+import { visualEditingEnabled } from "@/src/functions/sanity/fetch.function";
 
 import { PreviewBannerLoader } from "../states/preview-banner-loader";
 import { announcementFor, SITEWIDE_PATH } from "../sections/founding/announcement";

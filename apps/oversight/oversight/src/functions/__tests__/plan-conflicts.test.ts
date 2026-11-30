@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { inspectorFlag, isBlocking, planConflicts } from "../plan-conflicts.ts";
+import { inspectorFlag, isBlocking, planConflicts } from "../plan-conflicts.function.ts";
 
 const inspector = {
   officeIds: ["off_a"],

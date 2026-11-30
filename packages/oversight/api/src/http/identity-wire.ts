@@ -14,7 +14,7 @@
  *   getInvitation         `authority` has a plain name and no brand
  *   signOut               `{ success: true }`
  * The three device calls are answered by the host's Worker in the contract's own shapes
- * (`apps/oversight/oversight/worker/sessions.ts`), because the API's lists carry every session's bearer.
+ * (`apps/oversight/oversight/src/worker/sessions.ts`), because the API's lists carry every session's bearer.
  */
 import type { Page } from "../contracts/common";
 import {

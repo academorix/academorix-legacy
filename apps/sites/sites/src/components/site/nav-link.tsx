@@ -17,7 +17,7 @@ import type { AnchorHTMLAttributes, ReactNode } from "react";
  *     words, or an icon with `aria-label`).
  *   - Prefetch is off unless the caller asks (only the main menu does): a visit must not cost a
  *     render of every page it links to. A prefetch is a same-origin request like any other: the
- *     Worker drops the visitor's Cookie / Authorization before the app runs (src/functions/edge-request.ts).
+ *     Worker drops the visitor's Cookie / Authorization before the app runs (src/functions/edge-request.function.ts).
  *   - The editor's preview (`/~preview/<token>/…`, links stay inside the draft) and a widget frame
  *     (a document of its own, counted by its parent page) get a plain anchor: no soft navigation there.
  */

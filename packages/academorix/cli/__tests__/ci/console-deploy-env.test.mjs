@@ -91,7 +91,7 @@ test("every VITE_ variable the deploy builds the console with is listed, and its
 test("every VITE_ variable console code reads is listed (the console's source and the workspace packages it builds with)", () => {
   const files = [
     ...sources(join(root, "apps/academorix/console/src")),
-    ...sources(join(root, "apps/academorix/console/build")),
+    ...sources(join(root, "apps/academorix/console/src/build")),
     join(root, "apps/academorix/console/vite.config.ts"),
     join(root, "apps/academorix/console/index.html"),
     ...consolePackages().flatMap((dir) => sources(join(dir, "src"))),
@@ -234,7 +234,7 @@ test("the gates export the list, the deploy and the desktop release pass as depl
   assert.doesNotMatch(config, /console-deploy-env\.mjs|process\.env\.[A-Z_]+\s*=(?!=)/);
   assert.match(config, /deployEnvNames\(/);
   // Strict env mode: the budget's switches reach the task and its hash (VITE_* come by framework inference), and so
-  // does TAURI_ENV_PLATFORM, which tells the desktop app's build from the web one (apps/academorix/console/build/desktop.ts).
+  // does TAURI_ENV_PLATFORM, which tells the desktop app's build from the web one (apps/academorix/console/src/build/desktop.plugin.ts).
   assert.match(
     read("apps/academorix/console/turbo.jsonc"),
     /"build":\s*\{[\s\S]*"env":\s*\["CI", "CONSOLE_BUDGET_DEPLOY", "TAURI_ENV_PLATFORM"\]/,

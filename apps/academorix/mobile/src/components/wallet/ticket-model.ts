@@ -11,7 +11,7 @@
  * photo, no date of birth, no medical data) and never a surname: a ticket is held by the person
  * who booked it, and what it admits is a count.
  */
-import type { AcademorixMessageKey } from "@/src/types/message";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 
 /** A trial session or an event. */
 export type TicketKind = "trial" | "event";

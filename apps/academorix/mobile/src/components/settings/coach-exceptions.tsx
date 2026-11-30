@@ -17,9 +17,9 @@ import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { Empty } from "@/src/components/ui/empty";
 import { QueryState } from "@/src/components/ui/screen";
 import { Eyebrow } from "@/src/components/ui/typography";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 
 /*
  * A coach's days away (spec 057 V.27 / C5): leave, a tournament, other — whole days in the

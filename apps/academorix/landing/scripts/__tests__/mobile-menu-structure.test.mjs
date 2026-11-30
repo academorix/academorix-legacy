@@ -15,7 +15,7 @@ const read = (...p) => readFileSync(join(WEB, ...p), "utf8");
 
 const menu = read("src", "components", "land", "shell", "mobile-menu.tsx");
 const shell = read("src", "components", "land", "shell", "root-shell.tsx");
-const nav = read("src", "constants", "marketing", "content", "navigation.ts");
+const nav = read("src", "constants", "marketing", "content", "navigation.constant.ts");
 
 /** The menu's pinned bottom block: from the actions to the end of the switchers row. */
 const bottom = menu.slice(

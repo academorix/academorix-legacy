@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { installGlobalErrorReporting, reportError, setErrorReporter } from "../error-reporting.ts";
+import {
+  installGlobalErrorReporting,
+  reportError,
+  setErrorReporter,
+} from "../error-reporting.function.ts";
 
 test("reporting does nothing by default and hands the fault to a wired reporter", () => {
   const seen: unknown[] = [];

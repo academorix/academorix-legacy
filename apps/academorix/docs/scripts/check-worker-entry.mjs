@@ -8,7 +8,7 @@
 // Two checks:
 //   wiring     wrangler.jsonc names the wrapper as `main` everywhere, and the wrapper passes
 //              requests through withoutCredentials and answers through withoutSetCookie +
-//              withResponseHeaders (src/functions/edge.mjs)
+//              withResponseHeaders (src/functions/edge.function.mjs)
 //   behaviour  the edge helpers on a real Request / Response: Cookie and Authorization are gone,
 //              Set-Cookie is removed, the headers are set, noindex outside production
 //
@@ -18,7 +18,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-export const ENTRY = "custom-worker.mjs";
+export const ENTRY = "src/worker/custom-worker.mjs";
 
 const stripComments = (s) =>
   s.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "").replace(/\s\/\/ .*$/gm, "");
@@ -32,8 +32,8 @@ export function workerEntryProblems(wranglerJsonc, entrySource) {
   // Environments inherit the top-level `main`; one that names its own must name the wrapper too.
   for (const m of mains) if (m !== ENTRY) out.push(`"main" is "${m}", not "${ENTRY}"`);
   const entry = stripComments(entrySource);
-  if (!/from "\.\/src\/functions\/edge\.mjs"/.test(entry))
-    out.push(`${ENTRY} does not import the edge helpers from ./src/functions/edge.mjs`);
+  if (!/from "\.\.\/functions\/edge\.function\.mjs"/.test(entry))
+    out.push(`${ENTRY} does not import the edge helpers from ../functions/edge.function.mjs`);
   if (!/openNext\.fetch\(\s*withoutCredentials\(request\)/.test(entry))
     out.push(`${ENTRY} does not pass requests through withoutCredentials`);
   if (!/withoutSetCookie\(/.test(entry)) out.push(`${ENTRY} does not strip Set-Cookie`);
@@ -43,7 +43,7 @@ export function workerEntryProblems(wranglerJsonc, entrySource) {
 
 const SESSION = "__Secure-better-auth.session_token=secret; amx_ad=1";
 
-/** What the edge helpers really do (empty = fine). `edge` is src/functions/edge.mjs. */
+/** What the edge helpers really do (empty = fine). `edge` is src/functions/edge.function.mjs. */
 export function edgeBehaviourProblems(edge) {
   const out = [];
   try {
@@ -82,7 +82,9 @@ export function edgeBehaviourProblems(edge) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-  const edge = await import(pathToFileURL(join(root, "src", "functions", "edge.mjs")).href);
+  const edge = await import(
+    pathToFileURL(join(root, "src", "functions", "edge.function.mjs")).href
+  );
   const problems = [
     ...workerEntryProblems(
       readFileSync(join(root, "wrangler.jsonc"), "utf8"),

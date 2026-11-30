@@ -1,7 +1,7 @@
 import { aiFailureOf, assistantLocale, type StudioAiProposal } from "@academorix/api";
 import { useProposeStudioBoardChanges } from "@academorix/api/react";
 import type { BoardContent, StudioAiOp } from "@academorix/domain";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { Button } from "heroui-native";
 import { Send, X } from "lucide-react-native";
 import { useRef, useState } from "react";
@@ -13,9 +13,9 @@ import { Empty } from "@/src/components/ui/empty";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { Card } from "@/src/components/ui/section";
-import { useIsOnline } from "@/src/functions/connectivity";
+import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useToast } from "@/src/functions/toast";
+import { useToast } from "@/src/functions/toast.function";
 import { FormField } from "@/src/components/ui/form-field";
 
 /*

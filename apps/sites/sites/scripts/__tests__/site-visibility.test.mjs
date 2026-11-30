@@ -15,9 +15,9 @@ import {
   readCappedBody,
   withBodyCap,
   withoutCredentials,
-} from "../../src/functions/edge-request.ts";
-import { outageCopies, withOutageCopy } from "../../src/constants/outage-copy.ts";
-import { robotsFile, siteOpen } from "../../src/functions/seo.ts";
+} from "../../src/functions/edge-request.function.ts";
+import { outageCopies, withOutageCopy } from "../../src/constants/outage-copy.constant.ts";
+import { robotsFile, siteOpen } from "../../src/functions/seo.function.ts";
 import {
   SITE_ACCESS_COOKIE,
   SITE_ACCESS_HEADER,
@@ -32,7 +32,7 @@ import {
   siteAccessHeaders,
   withNotice,
   withSiteAccess,
-} from "../../src/functions/site-access.ts";
+} from "../../src/functions/site-access.function.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (...p) => readFileSync(join(root, ...p), "utf8");
@@ -220,8 +220,8 @@ test("only a same-origin POST is read; without the proof no visitor address is f
 });
 
 test("the Worker answers the form itself, before the app, and still drops every credential", () => {
-  const entry = read("custom-worker.mjs");
-  assert.match(entry, /from "\.\/src\/functions\/site-access\.ts"/);
+  const entry = read("src", "worker", "custom-worker.mjs");
+  assert.match(entry, /from "\.\.\/functions\/site-access\.function\.ts"/);
   const access = entry.indexOf("isSiteAccessPath(path)");
   const app = entry.indexOf("openNext.fetch(withoutCredentials(request)");
   assert.ok(access > 0 && app > access, "the form is answered before the app runs");
@@ -237,7 +237,7 @@ test("a holding mode is never listed: robots.txt closed, the sitemap empty, llms
     ["/", "/"],
   );
   assert.equal(siteOpen({ primaryHost: null, noIndex: false, indexable: true }), false);
-  assert.match(read("app/sitemap.ts"), /if \(!found\) return \[\];/);
+  assert.match(read("src", "src", "app", "sitemap.ts"), /if \(!found\) return \[\];/);
   // An unlocked password-mode site is "don't index": closed the same way (its noIndex).
   assert.deepEqual(
     robotsFile({
@@ -254,7 +254,7 @@ test("a holding mode is never listed: robots.txt closed, the sitemap empty, llms
 });
 
 test("an unlocked password-mode site is drawn as don't index, and never kept for anyone else", () => {
-  const src = read("src", "functions", "site.ts");
+  const src = read("src", "functions", "site.function.ts");
   assert.match(src, /noIndex: true/);
   assert.match(src, /raw = unlisted\(unlocked\)/);
   // The unlocked answer is fetched outside the per-host cache and never stored as the host's
@@ -270,7 +270,7 @@ test("an unlocked password-mode site is drawn as don't index, and never kept for
 });
 
 test("the holding page says noindex and is drawn on every path", () => {
-  const page = read("app/[locale]/[[...path]]/page.tsx");
+  const page = read("src", "src", "app", "[locale]", "[[...path]]", "page.tsx");
   assert.match(
     page,
     /robots: \{ index: false, follow: false, googleBot: \{ index: false, follow: false \} \}/,
@@ -364,7 +364,7 @@ test("every method with a body and every content type is held to the Worker's ca
 });
 
 test("the Worker counts every body before anything reads it, and answers 413 past the cap", () => {
-  const entry = read("custom-worker.mjs");
+  const entry = read("src", "worker", "custom-worker.mjs");
   const cap = entry.indexOf("const arrived = await withBodyCap(incoming)");
   assert.ok(cap > 0, "the body is capped at the entry");
   assert.ok(cap < entry.indexOf("const request = withSiteAccess(arrived)"));
@@ -409,7 +409,10 @@ test("pictures and files carry the visitor's access value to the API, like a pag
   assert.deepEqual(siteAccessHeaders(VALUE), { "X-Site-Access": VALUE });
   for (const bad of [null, undefined, "", "forged", `${VALUE}x`])
     assert.deepEqual(siteAccessHeaders(bad), {}, String(bad));
-  for (const route of ["app/site-image/[key]/route.ts", "app/site-download/[key]/route.ts"]) {
+  for (const route of [
+    "src/app/site-image/[key]/route.ts",
+    "src/app/site-download/[key]/route.ts",
+  ]) {
     const src = read(route);
     assert.match(src, /\.\.\.siteAccessHeaders\(req\.headers\.get\(SITE_ACCESS_HEADER\)\)/, route);
     // A refusal is the same uniform miss as any other (the API decides, the route does not).
@@ -422,7 +425,7 @@ test("pictures and files carry the visitor's access value to the API, like a pag
 });
 
 test("a site that stops being live never serves its old public copy in an outage", () => {
-  const src = read("src", "functions", "site.ts");
+  const src = read("src", "functions", "site.function.ts");
   // Forgotten when the API says the host is not live (a miss; a holding page) and on a purge.
   const lookedUp = src.indexOf(
     "raw = await withOutageCopy(lastGood, host, stamp, lookup, (e) => !(e instanceof NoSite));",
@@ -445,7 +448,7 @@ test("a site that stops being live never serves its old public copy in an outage
     src,
     /export function forgetSite\(host: string\): void \{\n  lastGood\.delete\(host\);/,
   );
-  const purge = read("app/api/revalidate/route.ts");
+  const purge = read("src", "src", "app", "api", "revalidate", "route.ts");
   assert.match(
     purge,
     /revalidateTag\(siteTag\(host\), \{ expire: 0 \}\);\n    forgetSite\(host\);/,

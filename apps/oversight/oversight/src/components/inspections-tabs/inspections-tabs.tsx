@@ -4,7 +4,7 @@ import { Smartphone } from "@gravity-ui/icons";
 import { Chip, Tabs } from "@heroui/react";
 
 import { ActionLink } from "@/components/pressable/pressable";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

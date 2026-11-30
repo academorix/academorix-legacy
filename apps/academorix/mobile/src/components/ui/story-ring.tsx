@@ -21,8 +21,8 @@ import {
   type StoryRingState,
 } from "@/src/components/ui/story-ring-state";
 import { useReducedMotion } from "@/src/components/motion/motion";
-import { PRESS_SCALE } from "@/src/constants/motion-tokens";
-import type { Programme } from "@/src/functions/programme";
+import { PRESS_SCALE } from "@/src/constants/motion-tokens.constant";
+import type { Programme } from "@/src/functions/programme.function";
 
 export type { StoryRingState } from "@/src/components/ui/story-ring-state";
 

@@ -14,7 +14,7 @@ import {
   policyReadiness,
   sameContent,
   type PolicyVersion,
-} from "../policies-view.ts";
+} from "../policies-view.function.ts";
 
 const text = (en: string) => ({ en, ar: `${en} ar`, ru: `${en} ru` });
 const content = () => ({

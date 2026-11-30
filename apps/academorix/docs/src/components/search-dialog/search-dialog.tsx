@@ -16,7 +16,7 @@ import {
   type SearchItemType,
 } from "fumadocs-ui/components/dialog/search";
 
-import { guideVisual } from "@/src/functions/guides";
+import { guideVisual } from "@/src/functions/guides.function";
 
 import { GuideFrame } from "../guide-frame/guide-frame";
 
@@ -46,7 +46,7 @@ function ResultItem({ item, onClick }: { item: SearchItemType; onClick: () => vo
 
 /**
  * The help centre search (⌘K / Ctrl K): Fumadocs' built-in static search. The index is one JSON
- * file written at build (`/api/search`, app/api/search/route.ts) and searched in the browser,
+ * file written at build (`/api/search`, src/app/api/search/route.ts) and searched in the browser,
  * filtered to the page's language; no search service, no query leaves the browser. A guide's result
  * shows its thumbnail (ACA-2351).
  */

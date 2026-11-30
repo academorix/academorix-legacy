@@ -9,7 +9,7 @@ import {
   stripSensitive,
   suggestedPrompts,
   toAssistantRecord,
-} from "../assistant-context";
+} from "../assistant-context.function";
 
 const t = createI18n({
   locales: ACADEMORIX_LOCALES,

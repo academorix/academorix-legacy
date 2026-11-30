@@ -16,8 +16,8 @@ import { modalOverlayOpen } from "@/components/platform/overlay-open";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { useI18n, useT } from "@/components/i18n/i18n";
-import { GuidePlayer } from "@/walkthroughs/guide-player";
-import type { PlayerStep } from "@/walkthroughs/guide-player-model";
+import { GuidePlayer } from "@/components/walkthroughs/guide-player";
+import type { PlayerStep } from "@/components/walkthroughs/guide-player-model";
 
 import { browserJourneyCache, journeyScope } from "./local-cache";
 import {

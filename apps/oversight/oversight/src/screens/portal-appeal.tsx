@@ -12,10 +12,10 @@ import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { Notice } from "@/components/notice/notice";
 import { OpenFileButton } from "@/components/signed-link/signed-link";
 import { TextBlock } from "@/components/text-block/text-block";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { academyAppealStatusKey, appealIsOpen } from "@/functions/portal-cases";
-import { useTextRef } from "@/functions/text-ref";
+import { academyAppealStatusKey, appealIsOpen } from "@/functions/portal-cases.function";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * The academy's own view of its appeal (board CcAppeal, from the portal): where it stands, its grounds and the

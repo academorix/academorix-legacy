@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 
 import { ProductLockup } from "@/src/components/ui/product-lockup";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { useModuleOn } from "@/src/functions/modules";
+import { useModuleOn } from "@/src/functions/modules.function";
 import { MessageScreen } from "@/src/components/ui/message-screen";
 
 /** Opens the "Coming soon" screen when the shop's module is off; otherwise renders its children. */

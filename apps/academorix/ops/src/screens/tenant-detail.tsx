@@ -49,12 +49,16 @@ import { ToneChip } from "@/components/tone-chip/tone-chip";
 import { FoundingOfferSection } from "@/components/founding-offer/founding-offer";
 import { ModuleFlags } from "@/components/module-flags/module-flags";
 import { TypeModules } from "@/components/type-modules/type-modules";
-import { canDo } from "@/functions/capabilities";
-import { creditAmountMinor } from "@/functions/credit-amount";
-import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/functions/go-live";
+import { canDo } from "@/functions/capabilities.function";
+import { creditAmountMinor } from "@/functions/credit-amount.function";
+import {
+  liveNoticeKey,
+  reasonOk as reasonValid,
+  type LiveResult,
+} from "@/functions/go-live.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { accountActions, billingOf, lifecycleOf, liveLine } from "@/functions/lifecycle";
-import { timelineOf } from "@/functions/timeline";
+import { accountActions, billingOf, lifecycleOf, liveLine } from "@/functions/lifecycle.function";
+import { timelineOf } from "@/functions/timeline.function";
 import {
   ActionError,
   Empty,

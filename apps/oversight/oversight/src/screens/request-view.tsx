@@ -23,10 +23,10 @@ import { Notice } from "@/components/notice/notice";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit/request-kit";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
-import { useTextRef } from "@/functions/text-ref";
+import { useNames } from "@/functions/names.function";
+import { useTextRef } from "@/functions/text-ref.function";
 import { TextBlock } from "@/components/text-block/text-block";
 
 /*

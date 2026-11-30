@@ -15,8 +15,8 @@
  * - `libraryKit`: the covers, words and extras the resource pages read; draws nothing.
  *
  * The entry page (`/resources/<hub>/<slug>`) is `./entry-route.tsx` (article, playbook,
- * template), used by `app/[locale]/resources/[slug]/[entry]/page.tsx`; which hub addresses serve a
- * page and which redirect is `./hub-route.ts` (rules in `src/constants/marketing/content/collections.ts`).
+ * template), used by `src/app/[locale]/resources/[slug]/[entry]/page.tsx`; which hub addresses serve a
+ * page and which redirect is `./hub-route.ts` (rules in `src/constants/marketing/content/collections.constant.ts`).
  */
 import type { ComponentType } from "react";
 

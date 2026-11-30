@@ -9,7 +9,7 @@ import { describe, it } from "node:test";
  * source (the module needs Vite's `import.meta.env` and cannot load under plain Node).
  */
 const src = readFileSync(
-  new URL("../../src/functions/error-reporting.ts", import.meta.url),
+  new URL("../../src/functions/error-reporting.function.ts", import.meta.url),
   "utf8",
 );
 

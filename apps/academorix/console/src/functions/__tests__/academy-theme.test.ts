@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { academyThemeInput } from "../academy-theme";
+import { academyThemeInput } from "../academy-theme.function";
 
 /* ACA-2145: the signed-in console paints the academy's colour, as the invite page did. */
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { flagFormatHint, userOverridableKeys } from "../flag-values.ts";
+import { flagFormatHint, userOverridableKeys } from "../flag-values.function.ts";
 
 test("each kind of text flag gets its own hint", () => {
   assert.deepEqual(flagFormatHint({ kind: "pattern", example: "claude-sonnet-5-5" }), {

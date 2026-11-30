@@ -7,10 +7,10 @@ import { useChecklistWords } from "@/components/checklist/use-words";
 import type { AnswerControlProps } from "@/components/checklist/types";
 import { Segment } from "@/components/field-kit/field-kit";
 import { Notice } from "@/components/notice/notice";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
 import { useOutbox } from "@/components/inspector-outbox/inspector-outbox";
-import { writeFailureOf } from "@/functions/write-failure";
+import { writeFailureOf } from "@/functions/write-failure.function";
 
 const CHECKS: readonly ChecklistAnswer[] = ["met", "not_met", "not_seen", "not_applicable"];
 

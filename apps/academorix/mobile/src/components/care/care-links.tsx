@@ -4,7 +4,7 @@ import { ListGroup } from "heroui-native";
 import { FileSignature, HeartPulse, MessagesSquare, type LucideIcon } from "lucide-react-native";
 
 import { NavRow } from "@/src/components/ui/nav-row";
-import { useModuleOn, useRouteOn } from "@/src/functions/modules";
+import { useModuleOn, useRouteOn } from "@/src/functions/modules.function";
 import { Pill } from "@/src/components/ui/pill";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useSignedIn } from "@/src/components/session/session";

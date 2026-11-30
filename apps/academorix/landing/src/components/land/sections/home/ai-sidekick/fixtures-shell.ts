@@ -2,7 +2,7 @@
  * The shell's own fixed parts of the Academorix AI sidekick section (ACA-2386): which picture
  * stands for each role on its card, and for each line of the trust strip. No person, academy or
  * figure lives here: the demos keep their invented data in `./fixtures-<role>.ts`. The words are in
- * `src/constants/marketing/content/ai-sidekick-shell.ts` (English) and its Arabic twin.
+ * `src/constants/marketing/content/ai-sidekick-shell.constant.ts` (English) and its Arabic twin.
  */
 import {
   ChartColumn,

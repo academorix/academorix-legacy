@@ -17,8 +17,8 @@ import {
   toggleShown,
   type WordRow,
   type WordsDraft,
-} from "../words-view.ts";
-import { eachLocale } from "../words-text.ts";
+} from "../words-view.function.ts";
+import { eachLocale } from "../words-text.function.ts";
 
 /** Words in every language: `en` and `ar` as given, the rest empty. */
 const words = (en: string, ar: string, ru: string) =>

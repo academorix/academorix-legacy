@@ -2,7 +2,7 @@ import type { EventDetail } from "@academorix/api";
 import { isApiError } from "@academorix/api";
 import { useCancelEvent, useChaseRsvps } from "@academorix/api/react";
 import { type RsvpStatus } from "@academorix/domain";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { router } from "expo-router";
 import { Button, Spinner } from "heroui-native";
@@ -18,9 +18,9 @@ import {
 import { useState } from "react";
 import { Alert, Platform, Text, View } from "react-native";
 
-import { useToast } from "@/src/functions/toast";
-import { useIsOnline } from "@/src/functions/connectivity";
-import { memberText } from "@/src/functions/member-text";
+import { useToast } from "@/src/functions/toast.function";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import { memberText } from "@/src/functions/member-text.function";
 import { AiCard } from "@/src/components/ai/ai-card";
 import { ReasonPrompt } from "@/src/components/coach/reason-prompt";
 import { attendanceOpen, useNow } from "@/src/components/coach/use-now";
@@ -32,10 +32,10 @@ import { Face } from "@/src/components/ui/staff-avatar";
 import { Section } from "@/src/components/ui/section";
 import { RsvpBar } from "@/src/components/viz/rsvp-bar";
 import { EventLoadPanel } from "@/src/components/wearables/event-load-panel";
-import { relativeFromNow } from "@/src/functions/format";
-import type { AcademorixMessageKey } from "@/src/types/message";
+import { relativeFromNow } from "@/src/functions/format.function";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 import { useSignedIn } from "@/src/components/session/session";
-import { localizedSport } from "@/src/functions/domain-labels";
+import { localizedSport } from "@/src/functions/domain-labels.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 type Rsvps = EventDetail["rsvps"];

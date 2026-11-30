@@ -13,8 +13,8 @@ import { Eyebrow, Title } from "../kit/base";
 import { InlineLink } from "../kit/link";
 import { StateSearch } from "./search-field";
 import { BrandIllustration } from "@/src/components/site/spot-illustration";
-import type { StatesCopy } from "@/src/constants/marketing/content/schema/site";
-import { localePath, type Locale } from "@/src/functions/i18n/locale";
+import type { StatesCopy } from "@/src/constants/marketing/content/schema/site.constant";
+import { localePath, type Locale } from "@/src/functions/i18n/locale.function";
 
 /** "8f3a91c2d0" becomes "8f3a 91c2": a reference short enough to read out. */
 export function referenceOf(digest: string | undefined): string | null {

@@ -3,7 +3,7 @@ import { staffPhotoShownFor, type AvatarRole } from "@academorix/domain";
 import { Text, View } from "react-native";
 
 import { useT } from "@/src/components/i18n/i18n";
-import { staffAvatarSource, staffPhotoWanted } from "@/src/functions/staff-photo";
+import { staffAvatarSource, staffPhotoWanted } from "@/src/functions/staff-photo.function";
 
 import { Avatar, type AvatarProps, type FaceSize } from "./avatar";
 

@@ -67,8 +67,8 @@ function count(file) {
 }
 
 /** Development-only screens whose words are English literals on purpose (the kit gallery). */
-const DEV_ONLY_FILES = new Set(["app/kit.tsx"]);
-const files = ["app", "src/components"]
+const DEV_ONLY_FILES = new Set(["src/app/kit.tsx"]);
+const files = ["src/app", "src/components"]
   .flatMap((d) => walk(join(root, d)))
   .filter(
     (f) => f.endsWith(".tsx") && !f.endsWith(".test.tsx") && !DEV_ONLY_FILES.has(relative(root, f)),

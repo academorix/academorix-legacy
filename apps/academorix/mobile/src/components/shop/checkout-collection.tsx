@@ -13,9 +13,9 @@ import { Icon } from "@/src/components/ui/icon";
 import { MediaStage } from "@/src/components/ui/media-stage";
 import { PressableScale } from "@/src/components/ui/press";
 import { Section } from "@/src/components/ui/section";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import type { Programme } from "@/src/functions/programme";
+import type { Programme } from "@/src/functions/programme.function";
 
 import type { ShopPicture } from "./types";
 

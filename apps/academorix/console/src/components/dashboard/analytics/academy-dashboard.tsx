@@ -13,7 +13,7 @@ import { SummaryTable } from "@/components/platform/summary-table";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { useNow } from "@/hooks/use-now";
 import { useI18n } from "@/components/i18n/i18n";
-import { pathEnabled } from "@/functions/modules";
+import { pathEnabled } from "@/functions/modules.function";
 
 import { useGetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { useAssistantContext } from "../assistant";

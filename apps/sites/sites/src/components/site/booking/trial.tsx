@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { fill, wordsFor, type BookingStrings } from "@/src/functions/words";
-import { dateBlock, tx } from "@/src/functions/v2-view";
+import { fill, wordsFor, type BookingStrings } from "@/src/functions/words.function";
+import { dateBlock, tx } from "@/src/functions/v2-view.function";
 
 import { t, type SiteCtx } from "../ctx";
 import type { GeneratedInput } from "../generated/types";

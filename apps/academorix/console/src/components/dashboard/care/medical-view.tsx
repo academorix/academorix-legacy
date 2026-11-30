@@ -33,7 +33,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
-import { moduleOn } from "@/functions/config";
+import { moduleOn } from "@/functions/config.function";
 import { useT } from "@/components/i18n/i18n";
 
 import { MedicalKpis, type MedicalFilter } from "../analytics/medical-dashboard";

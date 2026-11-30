@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pickerOptions } from "../picker-options";
+import { pickerOptions } from "../picker-options.function";
 
 describe("pickerOptions", () => {
   it("a staff official photo is always a square crop, without EXIF", () => {

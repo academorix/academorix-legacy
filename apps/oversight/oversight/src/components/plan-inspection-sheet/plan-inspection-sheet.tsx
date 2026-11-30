@@ -23,19 +23,19 @@ import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-a
 import { SuccessState } from "@/components/success-state/success-state";
 import { AcademyPicker } from "@/components/academy-picker/academy-picker";
 import { Picker } from "@/components/picker/picker";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";
-import { useNames } from "@/functions/names";
+import { useNames } from "@/functions/names.function";
 import { notify } from "@/components/notify/notify";
 import {
   inspectorFlag,
   isBlocking,
   planConflicts,
   type PlanConflict,
-} from "@/functions/plan-conflicts";
-import { academyIsTold, kindAsks, kindNotes, noticeToSend } from "@/functions/plan-kind";
-import { modulesInput, type PendingChange } from "@/functions/plan-pack";
-import { useTextRef } from "@/functions/text-ref";
+} from "@/functions/plan-conflicts.function";
+import { academyIsTold, kindAsks, kindNotes, noticeToSend } from "@/functions/plan-kind.function";
+import { modulesInput, type PendingChange } from "@/functions/plan-pack.function";
+import { useTextRef } from "@/functions/text-ref.function";
 
 /*
  * Plan an inspection (design canvas, board CcInspectionPlan): the academy, the branch, the kind

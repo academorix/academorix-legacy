@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { connectOnlineManager, snapshotIsOnline, type NetworkSnapshot } from "../network-wiring";
+import {
+  connectOnlineManager,
+  snapshotIsOnline,
+  type NetworkSnapshot,
+} from "../network-wiring.function";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 

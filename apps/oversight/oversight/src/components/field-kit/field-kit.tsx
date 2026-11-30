@@ -40,13 +40,13 @@ import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { Notice } from "@/components/notice/notice";
 import { Picker } from "@/components/picker/picker";
 import { SwitchRow } from "@/components/settings/switch-row";
-import { useFmt } from "@/functions/format";
+import { useFmt } from "@/functions/format.function";
 import {
   emptyIntegrity,
   integrityOf,
   integrityProblem,
   type IntegrityDraft,
-} from "@/functions/integrity-line";
+} from "@/functions/integrity-line.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   pickedPhoto,
@@ -59,9 +59,9 @@ import {
   RAISE_REASON_MAX,
   RAISE_REASON_MIN,
   whatBudget,
-} from "@/functions/checklist-items";
-import { replyByDay } from "@/functions/visit-overlay";
-import { photoNames } from "@/functions/visit-photos";
+} from "@/functions/checklist-items.function";
+import { replyByDay } from "@/functions/visit-overlay.function";
+import { photoNames } from "@/functions/visit-photos.function";
 
 /*
  * Inspections in the field (design canvas, boards CcTabletChecklist, CcTabletFindingP1 / P2 and

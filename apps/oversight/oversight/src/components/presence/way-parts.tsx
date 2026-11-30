@@ -6,7 +6,7 @@ import { FileUpload } from "@/components/file-upload/file-upload";
 import { Notice } from "@/components/notice/notice";
 import { useWriteFail } from "@/components/settings/write-fail";
 import { useI18n } from "@/components/i18n/i18n";
-import type { PlaceReading } from "@/functions/device-place";
+import type { PlaceReading } from "@/functions/device-place.function";
 
 /*
  * The pieces every "I can't start here" form shares: the frame (body, then the buttons), the refusal words of a

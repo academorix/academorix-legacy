@@ -7,10 +7,10 @@ import { Icon } from "@/src/components/ui/icon";
 import { ATTENDANCE } from "@/src/components/status/status";
 import { Pill } from "@/src/components/ui/pill";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import { dayLabel } from "@/src/functions/format";
-import { localizedSport } from "@/src/functions/domain-labels";
+import { dayLabel } from "@/src/functions/format.function";
+import { localizedSport } from "@/src/functions/domain-labels.function";
 import { useI18n } from "@/src/components/i18n/i18n";
-import { programmeOf } from "@/src/functions/programme";
+import { programmeOf } from "@/src/functions/programme.function";
 
 /**
  * Recent completed events with the athlete's own attendance mark (and result, if any). Each row is

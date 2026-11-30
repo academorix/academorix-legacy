@@ -19,7 +19,7 @@ import { Card, Section } from "@/src/components/ui/section";
 import { DataNum, Eyebrow } from "@/src/components/ui/typography";
 import { useT } from "@/src/components/i18n/i18n";
 import { useSignedIn } from "@/src/components/session/session";
-import { shareGate, shortPublicName } from "@/src/functions/share";
+import { shareGate, shortPublicName } from "@/src/functions/share.function";
 
 import { EventMapView } from "./event-map-view";
 

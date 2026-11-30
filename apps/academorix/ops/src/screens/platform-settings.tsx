@@ -21,7 +21,7 @@ import { useMemo, useState } from "react";
 
 import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
 import { SettingControl } from "@/components/setting-control/setting-control";
-import { canDo } from "@/functions/capabilities";
+import { canDo } from "@/functions/capabilities.function";
 import { useI18n } from "@/components/i18n/i18n";
 import {
   controlOf,
@@ -37,8 +37,8 @@ import {
   storedValue,
   valueToSave,
   type SettingGroup,
-} from "@/functions/platform-settings";
-import { readValue } from "@/functions/history";
+} from "@/functions/platform-settings.function";
+import { readValue } from "@/functions/history.function";
 import {
   Empty,
   LoadError,

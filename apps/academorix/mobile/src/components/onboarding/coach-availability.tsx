@@ -8,16 +8,16 @@ import { Text, View } from "react-native";
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { SwitchRow } from "@/src/components/ui/switch-row";
-import * as Haptics from "@/src/functions/haptics";
+import * as Haptics from "@/src/functions/haptics.function";
 import { LTR_INPUT, useI18n } from "@/src/components/i18n/i18n";
-import { useRouteOn } from "@/src/functions/modules";
+import { useRouteOn } from "@/src/functions/modules.function";
 import {
   addWindow,
   removeWindow,
   setWindowTime,
   toggleDay,
-} from "@/src/functions/private-sessions";
-import { useToast } from "@/src/functions/toast";
+} from "@/src/functions/private-sessions.function";
+import { useToast } from "@/src/functions/toast.function";
 
 /*
  * The coach's weekly availability in the arrival journey (spec 057 V.37). Shown only on a coach's

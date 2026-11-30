@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ConfirmFactor } from "@/components/confirm-factor/confirm-factor";
 import { FactorTile } from "@/components/factor-tile/factor-tile";
 import { PasswordField } from "@/components/password-field/password-field";
-import { identity } from "@/functions/backend";
+import { identity } from "@/functions/backend.function";
 import {
   backupCodesText,
   enrolProblem,
@@ -18,10 +18,10 @@ import {
   tileState,
   type EnrolStep,
   type TotpSetup,
-} from "@/functions/enrol";
+} from "@/functions/enrol.function";
 import { useT } from "@/components/i18n/i18n";
-import { encodeQr, qrPath } from "@/functions/qr";
-import { createSubmitGuard } from "@/functions/submit-guard";
+import { encodeQr, qrPath } from "@/functions/qr.function";
+import { createSubmitGuard } from "@/functions/submit-guard.function";
 
 /*
  * Set up a second factor without leaving Ops, for an operator who is on the roster but has none

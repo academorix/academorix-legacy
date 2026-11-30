@@ -50,6 +50,7 @@ export type ToolRefusal =
   | "risk_never"
   | "sensitive"
   | "service_never"
+  | "special_category"
   | "payroll_or_bank"
   | "identity_document"
   | "export"
@@ -144,6 +145,15 @@ const READ_RISKS: ReadonlySet<string> = new Set(["L0", "L1"]);
 const ACT_RISKS: ReadonlySet<string> = new Set(["L0", "L1", "L2"]);
 
 /**
+ * Safeguarding and medical areas by a row's own words, in any service, not only care/safety and
+ * care/medical: a safeguarding-lead nomination lives in platform/iam (`iam.safeguardingLead`,
+ * ACA-2881), so the service list alone let it through once development brought it in (ACA-2736
+ * re-merge). The same line the generated-tools denylist test holds. Rows only: argument and answer
+ * field names keep their own lines (`care`, the field classes).
+ */
+const SPECIAL_CATEGORY_AREA = /safeguard|medical/i;
+
+/**
  * Why this row can never be a tool, or null when it is eligible. `specialFields` holds the field
  * names classed `special` or `secret` in the row's service (docs/privacy/field-classes.json): a
  * tool's output allow-list (`tool.fields`) naming one of them is refused.
@@ -164,6 +174,7 @@ export function toolRowRefusal(
   const words = [row.key, row.name, row.endpoint.path ?? "", row.tool?.name ?? ""].join(" ");
   const line = neverLineOf(words);
   if (line) return line;
+  if (SPECIAL_CATEGORY_AREA.test(words)) return "special_category";
   if ((row.tool?.fields ?? []).some((f) => specialFields.has(f))) return "special_field";
   return null;
 }

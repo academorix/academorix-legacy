@@ -64,16 +64,16 @@ const PLANTED_NAMES: readonly string[] = [
  * tagged child, an authorised pickup person, a visitor, a staff member and an athlete or family
  * search hit. Removing a plant fails the test below.
  */
+// community.communityOversight, communityOversightPost and tenancy.searchStaff are no longer tools:
+// their risk is unread, so they are L4 and fail closed (ACA-2736 re-merge; `--evals --prune`
+// dropped their cases). A planted name sits only where a generated tool still answers.
 const PLANTED_AT: readonly [tool: string, path: string, name: string][] = [
   ["community_update_post", "taggedAthletes[].name", "Maya Planted-Haddad"],
-  ["community_community_oversight", "items[].taggedAthletes[].name", "Maya Planted-Haddad"],
-  ["community_community_oversight_post", "post.taggedAthletes[].name", "Maya Planted-Haddad"],
   ["frontdesk_desk_check_in", "arrivals[].pickupList[].name", "Omar Planted-Saleh"],
   ["frontdesk_check_in_visitor", "name", "Lina Planted-Farah"],
   ["frontdesk_check_out_visitor", "name", "Lina Planted-Farah"],
   ["frontdesk_assign_visitor_escort", "name", "Lina Planted-Farah"],
   ["frontdesk_walk_in_lookup_endpoint", "matches[].name", "Maya Planted-Haddad"],
-  ["tenancy_search_staff", "items[].title", "Sara Planted-Nasser"],
   ["iam_staff_invites", "invites[].name", "Sara Planted-Nasser"],
   // D6: a report grouped by athlete labels each group, and a table's first cell, with the name.
   ["reports_attendance_analytics", "groups[].label", "Maya Planted-Haddad"],

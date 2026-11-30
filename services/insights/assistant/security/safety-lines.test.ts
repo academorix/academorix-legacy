@@ -172,6 +172,17 @@ describe("the safety lines over one row", () => {
         "delete",
       ],
       [{ key: "frontDesk.pickupList", name: "pickupList" }, "pickup"],
+      // ACA-2736: safeguarding and medical areas outside care/safety and care/medical.
+      [
+        {
+          key: "iam.safeguardingLead",
+          name: "safeguardingLead",
+          source: "services/platform/iam/dsl-nominations.ts",
+        },
+        "special_category",
+      ],
+      [{ key: "iam.acceptSafeguardingLead", name: "acceptSafeguardingLead" }, "special_category"],
+      [{ key: "people.medicalSummary", name: "medicalSummary" }, "special_category"],
     ];
     for (const [o, refusal] of cases) expect(toolRowRefusal(row(o)), o.key).toBe(refusal);
   });

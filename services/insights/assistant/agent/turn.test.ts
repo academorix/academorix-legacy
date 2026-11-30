@@ -9,6 +9,7 @@ import {
   type ConfirmBinding,
   type StoredConfirmation,
 } from "../confirm-rule";
+import { CONFIRM_UNAVAILABLE, ConfirmStoreUnavailable } from "../confirm-store";
 import { RecordHandle } from "@academorix/domain";
 import { chatTurnSources, toolsForSources } from "../security/turn-sources";
 import type { Handles } from "./handles";
@@ -500,6 +501,37 @@ describe("write tools need the person's approval", () => {
     answered(await approve(d, s, "tok1", true));
     expect(runs).toEqual([]);
     expect(JSON.stringify(m.calls[1]?.prompt)).toContain(APPROVAL_EXPIRED);
+  });
+
+  it("ACA-2893: a full confirmation store shows no card and fails with the clear error", async () => {
+    const runs: unknown[] = [];
+    const m = scripted([book, { text: "Booked." }]);
+    const { d, frames } = deps(m.model, [bookingTool(runs)], {
+      issueConfirmation: () => Promise.reject(new ConfirmStoreUnavailable("issue")),
+    });
+    await expect(advance(d, start("Book Maya into U10 training"))).rejects.toThrow(
+      CONFIRM_UNAVAILABLE,
+    );
+    expect(frames.some((f) => f.t === "approval")).toBe(false);
+    expect(runs).toEqual([]);
+  });
+
+  it("ACA-2893: a failed read on the press keeps the card open; the retry runs once", async () => {
+    const runs: unknown[] = [];
+    const m = scripted([book, { text: "Booked." }]);
+    const { d, store } = deps(m.model, [bookingTool(runs)]);
+    const s = paused(await advance(d, start()));
+    const consume = d.consumeConfirmation;
+    d.consumeConfirmation = () => Promise.reject(new ConfirmStoreUnavailable("consume"));
+    await expect(approve(d, s, "tok1", true)).rejects.toThrow(CONFIRM_UNAVAILABLE);
+    expect(runs).toEqual([]);
+    expect(s.pending).toMatchObject({ kind: "approval", token: "tok1" });
+    expect(store.has("tok1")).toBe(true); // the yes is neither used nor lost
+    expect(m.calls).toHaveLength(1); // the model was not told it expired
+    d.consumeConfirmation = consume;
+    answered(await approve(d, s, "tok1", true));
+    expect(runs).toEqual([{ sessionId: "evt_r1", athleteId: "ath_r2" }]);
+    expect(JSON.stringify(m.calls[1]!.prompt)).not.toContain(APPROVAL_EXPIRED);
   });
 
   it("deny: the model is told the person declined; nothing runs", async () => {

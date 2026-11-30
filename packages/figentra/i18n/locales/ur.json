@@ -20772,6 +20772,8 @@
   "scope.team.other": "ٹیمیں",
   "setting.ai.academy.features": "اکیڈمی کے AI فیچرز",
   "setting.ai.academy.features.description": "Academorix AI کے وہ حصے جو اس اکیڈمی میں سب کے لیے آن ہیں۔",
+  "setting.ai.academy.instructions": "اکیڈمی کے لیے اسسٹنٹ کی ہدایات",
+  "setting.ai.academy.instructions.description": "اکیڈمی کا انداز جس پر اسسٹنٹ اس اکیڈمی میں سب کے لیے ہر جواب میں عمل کرتا ہے، جیسے سیشنز کا نام یا اختتامی دستخط۔ زیادہ سے زیادہ 1000 حروف؛ صحت، طبی یا بچوں کے تحفظ کے الفاظ اور ذاتی تفصیلات نہ لکھیں۔",
   "setting.ai.tools.generated.on": "تیار کردہ AI ٹولز",
   "setting.ai.tools.generated.on.description": "آپ کی اکیڈمی کے کیٹلاگ کے وہ کام جو Academorix AI آپ کے اراکین کے لیے استعمال کر سکتا ہے۔ ہر ایک اس وقت تک بند رہتا ہے جب تک آپ اسے آن نہ کریں، اور کوئی بھی تبدیلی اب بھی اسی شخص کی اپنی منظوری کا انتظار کرتی ہے۔",
   "setting.ai.approvals.mode": "بیرونی اسسٹنٹس کی تبدیلیوں کی منظوری",

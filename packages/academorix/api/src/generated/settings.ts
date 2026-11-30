@@ -6,11 +6,12 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1vj5kam";
+export const SETTINGS_REGISTRY_FINGERPRINT = "k01ky";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
   | "ai.academy.features"
+  | "ai.academy.instructions"
   | "ai.academy.tools"
   | "ai.academyKey.anthropic"
   | "ai.approvals.mode"
@@ -443,6 +444,7 @@ export type SettingKey =
 export interface SettingValues {
   "accessibility.keepMessagesLonger": boolean;
   "ai.academy.features": unknown;
+  "ai.academy.instructions": string;
   "ai.academy.tools": unknown;
   "ai.academyKey.anthropic": string | null;
   "ai.approvals.mode": "elicitation_or_app" | "app_only" | "off";
@@ -1028,6 +1030,26 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "academy",
     "order": 8,
     "customPage": "sidekick"
+  }),
+  "ai.academy.instructions": /* @__PURE__ */ formMeta("ai.academy.instructions", {
+    "module": "assistant",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "ai",
+      "academy",
+      "instructions",
+      "house style",
+      "assistant",
+      "tone"
+    ],
+    "page": "assistant",
+    "group": "academy",
+    "order": 9,
+    "control": "textarea"
   }),
   "ai.academy.tools": /* @__PURE__ */ formMeta("ai.academy.tools", {
     "module": "assistant",
@@ -10683,6 +10705,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.accessibility.keepMessagesLonger.description",
   "setting.ai.academy.features",
   "setting.ai.academy.features.description",
+  "setting.ai.academy.instructions",
+  "setting.ai.academy.instructions.description",
   "setting.ai.academy.tools",
   "setting.ai.academy.tools.description",
   "setting.ai.academyKey.anthropic",

@@ -24033,6 +24033,8 @@
   "scope.team.other": "Equipes",
   "setting.ai.academy.features": "Recursos de IA da academia",
   "setting.ai.academy.features.description": "Áreas da IA da Academorix ativadas para todos nesta academia.",
+  "setting.ai.academy.instructions": "Instruções do assistente para a academia",
+  "setting.ai.academy.instructions.description": "Estilo da casa que o assistente segue em cada resposta para todos nesta academia, como o nome das sessões ou a assinatura. Até 1.000 caracteres; sem palavras de saúde, médicas ou de proteção infantil nem dados pessoais.",
   "setting.ai.tools.generated.on": "Ferramentas de IA geradas",
   "setting.ai.tools.generated.on.description": "Ações do catálogo da sua academia que a Academorix AI pode usar para seus membros. Cada uma fica desligada até você ativá-la, e qualquer alteração continua aguardando a aprovação da própria pessoa.",
   "setting.ai.approvals.mode": "Aprovação de alterações de assistentes externos",

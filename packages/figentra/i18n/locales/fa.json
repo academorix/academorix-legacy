@@ -26148,6 +26148,8 @@
   "ops.words.withdraw": "پس گرفتن درخواست",
   "setting.ai.academy.features": "قابلیت‌های هوش مصنوعی آکادمی",
   "setting.ai.academy.features.description": "بخش‌هایی از هوش مصنوعی Academorix که برای همه‌ی اعضای این آکادمی روشن است.",
+  "setting.ai.academy.instructions": "دستورالعمل‌های دستیار برای آکادمی",
+  "setting.ai.academy.instructions.description": "سبک آکادمی که دستیار در هر پاسخ برای همه در این آکادمی رعایت می‌کند، مانند نام جلسه‌ها یا شیوه امضا. حداکثر ۱۰۰۰ نویسه؛ بدون واژه‌های سلامت، پزشکی یا حمایت از کودک و بدون اطلاعات شخصی.",
   "setting.ai.tools.generated.on": "ابزارهای هوش مصنوعی ساخته‌شده",
   "setting.ai.tools.generated.on.description": "کارهایی از فهرست آکادمی شما که هوش مصنوعی Academorix می‌تواند برای اعضایتان انجام دهد. هر کدام تا وقتی روشنش نکنید خاموش می‌ماند و هر تغییری همچنان منتظر تأیید خود آن شخص است.",
   "setting.ai.approvals.mode": "تأیید تغییرات دستیارهای بیرونی",

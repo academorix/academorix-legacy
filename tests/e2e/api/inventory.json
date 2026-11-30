@@ -14246,7 +14246,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/insights/assistant/mcp/legacy.ts:428"
+   "source": "services/insights/assistant/mcp/legacy.ts:430"
   },
   {
    "service": "assistant",

@@ -20772,6 +20772,8 @@
   "scope.team.other": "टीमें",
   "setting.ai.academy.features": "अकादमी के AI फ़ीचर",
   "setting.ai.academy.features.description": "Academorix AI के वे हिस्से जो इस अकादमी में सबके लिए चालू हैं।",
+  "setting.ai.academy.instructions": "अकादमी के लिए असिस्टेंट निर्देश",
+  "setting.ai.academy.instructions.description": "अकादमी की शैली जिसका पालन असिस्टेंट इस अकादमी में सभी के लिए हर उत्तर में करता है, जैसे सत्रों का नाम या अंत में हस्ताक्षर। अधिकतम 1,000 अक्षर; स्वास्थ्य, चिकित्सा या बाल सुरक्षा के शब्द और व्यक्तिगत विवरण न लिखें।",
   "setting.ai.tools.generated.on": "जनरेट किए गए AI टूल",
   "setting.ai.tools.generated.on.description": "आपकी अकादमी के कैटलॉग की वे क्रियाएँ जिन्हें Academorix AI आपके सदस्यों के लिए इस्तेमाल कर सकता है। हर एक तब तक बंद रहती है जब तक आप उसे चालू न करें, और कोई भी बदलाव अब भी उसी व्यक्ति की अपनी मंज़ूरी का इंतज़ार करता है।",
   "setting.ai.approvals.mode": "बाहरी असिस्टेंट के बदलावों की मंज़ूरी",

@@ -26146,6 +26146,8 @@
   "ops.words.withdraw": "Die Anfrage zurückziehen",
   "setting.ai.academy.features": "KI-Funktionen der Akademie",
   "setting.ai.academy.features.description": "Bereiche von Academorix AI, die für alle in dieser Akademie eingeschaltet sind.",
+  "setting.ai.academy.instructions": "Assistenten-Anweisungen für die Akademie",
+  "setting.ai.academy.instructions.description": "Hausstil, dem der Assistent in jeder Antwort für alle in dieser Akademie folgt, etwa wie Einheiten heißen oder wie unterschrieben wird. Bis zu 1.000 Zeichen; keine Wörter zu Gesundheit, Medizin oder Kinderschutz und keine persönlichen Daten.",
   "setting.ai.tools.generated.on": "Generierte KI-Werkzeuge",
   "setting.ai.tools.generated.on.description": "Aktionen aus dem Katalog Ihrer Akademie, die Academorix AI für Ihre Mitglieder nutzen darf. Jede bleibt aus, bis Sie sie einschalten, und jede Änderung wartet weiterhin auf die Zustimmung der Person selbst.",
   "setting.ai.approvals.mode": "Freigabe von Änderungen externer Assistenten",

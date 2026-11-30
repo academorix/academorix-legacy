@@ -26146,6 +26146,8 @@
   "ops.words.withdraw": "İsteği geri çek",
   "setting.ai.academy.features": "Akademi AI özellikleri",
   "setting.ai.academy.features.description": "Bu akademideki herkes için açılan Academorix AI alanları.",
+  "setting.ai.academy.instructions": "Akademi için asistan talimatları",
+  "setting.ai.academy.instructions.description": "Asistanın bu akademideki herkese verdiği her yanıtta izlediği akademi üslubu; örneğin seanslara ne denileceği veya nasıl imza atılacağı. En fazla 1.000 karakter; sağlık, tıbbi ve çocuk koruma kelimeleri ile kişisel bilgiler yazmayın.",
   "setting.ai.tools.generated.on": "Oluşturulan yapay zekâ araçları",
   "setting.ai.tools.generated.on.description": "Academorix AI'ın üyeleriniz için kullanabileceği, akademinizin kataloğundaki işlemler. Siz açana kadar her biri kapalı kalır ve her değişiklik yine kişinin kendi onayını bekler.",
   "setting.ai.approvals.mode": "Dış asistanların değişikliklerini onaylama",

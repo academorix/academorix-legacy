@@ -26148,6 +26148,8 @@
   "ops.words.withdraw": "Bawiin ang kahilingan",
   "setting.ai.academy.features": "Mga feature ng AI ng akademya",
   "setting.ai.academy.features.description": "Mga bahagi ng Academorix AI na naka-on para sa lahat sa akademyang ito.",
+  "setting.ai.academy.instructions": "Mga tagubilin ng assistant para sa akademya",
+  "setting.ai.academy.instructions.description": "Estilo ng akademya na sinusunod ng assistant sa bawat sagot para sa lahat sa akademyang ito, gaya ng tawag sa mga sesyon o ng pirma sa dulo. Hanggang 1,000 character; huwag isama ang mga salitang pangkalusugan, medikal o pangangalaga sa bata at personal na detalye.",
   "setting.ai.tools.generated.on": "Mga ginawang AI tool",
   "setting.ai.tools.generated.on.description": "Mga aksyon mula sa katalogo ng iyong akademya na magagamit ng Academorix AI para sa iyong mga miyembro. Naka-off ang bawat isa hangga't hindi mo ito binubuksan, at hinihintay pa rin ng anumang pagbabago ang sariling pag-apruba ng tao.",
   "setting.ai.approvals.mode": "Pag-apruba sa mga pagbabago ng mga panlabas na assistant",

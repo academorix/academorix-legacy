@@ -28,6 +28,7 @@ import {
   BILLING_TOOL_DEFS,
   callBillingTool,
   isBillingTool,
+  toolErrorOf,
   type CallContext,
 } from "./billing-tools";
 import {
@@ -314,7 +315,8 @@ async function callTool(
       );
   } catch (e) {
     if (e instanceof RpcError) throw e;
-    return result(toolError(messageOf(e)));
+    // ACA-2893: the confirmation store's refusal answers retryable, never "not confirmed".
+    return result(toolErrorOf(e));
   }
   throw new RpcError(INVALID_PARAMS, `Unknown tool: ${name}`);
 }

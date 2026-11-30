@@ -1,0 +1,55 @@
+---
+title: Add sessions to your calendar
+description: Subscribe to sessions from Google, Apple or Outlook, and let coaches connect their own calendar both ways.
+product: academorix
+section: schedule
+status: schedule
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/console/src/components/dashboard/schedule/subscribe-drawer.tsx"
+  - "apps/console/src/components/dashboard/schedule/calendar-sync-page.tsx"
+  - "apps/console/src/components/dashboard/settings/registry.ts"
+permission: none
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin", "coach"]} />
+
+Sessions can appear in the calendars people already use. A calendar link works one way. A coach's
+own calendar can be connected both ways. Your academy may use other words.
+
+## Subscribe with a calendar link
+
+1. Open **Schedule → Calendar** and choose **Subscribe to calendar**.
+2. Choose **Create link**.
+3. Copy the link now. For your security, it isn't shown again.
+4. Choose **Add to Google Calendar**, or **Open in Apple / Outlook**. In another app, paste the link
+   as a calendar from the web.
+
+The calendar updates on its own. Anyone with the link sees the times, team and venue, never
+athletes' names. If a link is shared by mistake, choose **Revoke**: calendars using it stop
+updating. A new link for the same calendar replaces the old one.
+
+## Connect a coach's own calendar
+
+1. Open **Settings → Calendar sync**. From **My profile**, **Connected calendars** opens the same
+   page.
+2. Under **Staff calendars (two-way)**, choose **Connect your own calendar** and sign in to your
+   calendar.
+3. Choose whether to **Add sessions** and whether to **Share free/busy**.
+
+Only staff with a coaching profile connect a calendar. Academorix adds their sessions to it and
+reads free and busy times only. Event titles and attendees never leave their calendar.
+
+## Show coaches' busy times
+
+Turn on **Show on the schedule** under **Free/busy overlay**. Connected coaches' busy times show on
+the schedule, and you are warned when a session lands on one.
+
+## Related
+
+- [Create sessions](/academorix/schedule/create-sessions)
+- [Your profile and settings](/start/your-account/your-profile-and-settings)

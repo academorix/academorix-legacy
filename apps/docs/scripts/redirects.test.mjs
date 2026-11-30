@@ -27,10 +27,31 @@ const ADDED_AFTER_MOVE = ["developers"];
  * Sections and articles written after the URL move inside a tab that moved (docs phase 1): new
  * addresses that never had an old one, so no redirect row. A section lists its folder; a page in a
  * moved section lists its own path (ACA-2696: Start here's Welcome and Your account, and the
- * Operator and Authority role pages).
+ * Operator and Authority role pages; ACA-2697: the Academorix console essentials).
  */
 const ADDED_SECTIONS = ["start/welcome", "start/your-account"];
-const ADDED_ARTICLES = ["/start/choose-your-role/operator", "/start/choose-your-role/authority"];
+const ADDED_ARTICLES = [
+  "/start/choose-your-role/operator",
+  "/start/choose-your-role/authority",
+  "/academorix/set-up/go-live",
+  "/academorix/set-up/requirements",
+  "/academorix/set-up/create-a-team",
+  "/academorix/people/register-an-athlete",
+  "/academorix/people/import-athletes",
+  "/academorix/people/change-athlete-status",
+  "/academorix/people/link-a-guardian",
+  "/academorix/people/invite-staff",
+  "/academorix/schedule/create-sessions",
+  "/academorix/schedule/move-or-cancel",
+  "/academorix/schedule/calendar-sync",
+  "/academorix/attendance/take-a-register",
+  "/academorix/attendance/confirm-a-register",
+  "/academorix/attendance/correct-a-mark",
+  "/academorix/settings-and-roles/give-access",
+  "/academorix/settings-and-roles/explain-access",
+  "/academorix/settings-and-roles/custom-roles",
+  "/academorix/settings-and-roles/audit-log",
+];
 /** Whether an article is one written after the move. */
 const addedAfterMove = (path) =>
   ADDED_AFTER_MOVE.some((tab) => path.startsWith(`/${tab}/`)) ||

@@ -1,0 +1,54 @@
+---
+title: Suspend, archive or reactivate an athlete
+description: Pause an athlete, take them off rosters while keeping their history, or bring them back.
+product: academorix
+section: people
+status: athletes
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/console/src/components/dashboard/athletes/status-dialog.tsx"
+  - "apps/console/src/components/dashboard/athletes/athlete-profile.tsx"
+  - "apps/console/src/components/dashboard/athletes-view.tsx"
+permission: athletes.status
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+An athlete's status is **Active**, **Suspended** or **Archived**. Changing it never deletes their
+history. Your academy may use other words.
+
+| Action         | What it does                                                                            |
+| -------------- | --------------------------------------------------------------------------------------- |
+| **Suspend**    | They stay on their teams' records but show as suspended until someone reactivates them. |
+| **Archive**    | They leave rosters and active lists, and their active enrolments end today.             |
+| **Reactivate** | They return to active lists and rosters.                                                |
+
+## Change one athlete's status
+
+1. Open **People → Athletes** and open the athlete's profile.
+2. Open the profile's actions menu and choose **Suspend**, **Archive** or **Reactivate**.
+3. Enter the **Reason**. Suspending and archiving need one. It is recorded on the athlete's history.
+4. Confirm.
+
+The menu offers only the actions the athlete's current status allows.
+
+## Change several at once
+
+1. On **People → Athletes**, select the athletes.
+2. Choose the new status from the actions for your selection.
+3. Enter the reason and confirm. The same reason is recorded for each athlete.
+
+The result says how many changed. Any that could not change keep their status.
+
+## Find an archived athlete
+
+Filter the list by status and choose **Everyone (incl. archived)**.
+
+## Related
+
+- [Athletes](/academorix/people/athletes)
+- [Register an athlete](/academorix/people/register-an-athlete)

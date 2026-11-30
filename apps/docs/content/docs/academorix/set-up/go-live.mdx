@@ -1,0 +1,74 @@
+---
+title: Finish setting up and go live
+description: Work through the set-up checklist, then go live so families start receiving invites and notifications.
+product: academorix
+section: set-up
+status: none
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/console/src/components/dashboard/setup/go-live-page.tsx"
+  - "apps/console/src/components/dashboard/setup/home-setup-card.tsx"
+  - "apps/console/src/components/dashboard/setup/held-invites-card.tsx"
+  - "apps/console/src/components/dashboard/setup/setup-model.ts"
+  - "services/platform/tenancy/readiness-rules.ts"
+  - "services/platform/tenancy/readiness.ts"
+permission: settings.tenant.edit
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+A new academy starts in set-up mode. Until you go live, nothing reaches families or athletes, and
+card payments stay in test mode. You can change settings the whole time.
+Your academy may use other words.
+
+## See what is left
+
+1. Open the console home. The card **Finish setting up your academy** shows how many steps are
+   done.
+2. Choose **Continue set-up**, or open the **Go live** page.
+3. Work through the steps under **Needed to go live** first. Each step links to the page where you
+   do it.
+
+The server checks each step, so a step ticks itself once the work is done. Sample records never
+count towards a step.
+
+## The steps
+
+| Step                                                                    | Needed to go live                        |
+| ----------------------------------------------------------------------- | ---------------------------------------- |
+| Company details: legal name, address, and a trade licence or VAT number | Yes                                      |
+| Academy profile and branding: your logo and your sports                 | Yes                                      |
+| Choose a plan, if you are on the free trial                             | Yes                                      |
+| Your documents for review, the agreements, and a safeguarding lead      | Yes                                      |
+| Your first team                                                         | Yes                                      |
+| Remove the sample data                                                  | Yes                                      |
+| Academorix Pay and the bank account for payouts                         | Only if your academy takes card payments |
+| Invite a coach, add athletes, invite families                           | No                                       |
+| Your own web address                                                    | No                                       |
+
+The documents, agreements and safeguarding lead are on the **Requirements** page. See
+[Send what Academorix asks for](/academorix/set-up/requirements).
+
+## Go live
+
+1. Finish every step under **Needed to go live**. The page tells you how many are still open.
+2. Choose **Go live**.
+
+Only people who can change the academy's settings can go live. That is owners and admins.
+
+## What happens next
+
+- Families and athletes receive their invites, notifications and reminders.
+- Family invites held during set-up are sent. To send them earlier, choose **Send invites now** on
+  the **Family invites waiting** card.
+
+## Related
+
+- [Send what Academorix asks for](/academorix/set-up/requirements)
+- [Create a team](/academorix/set-up/create-a-team)
+- [Import athletes from a spreadsheet](/academorix/people/import-athletes)
+- [Settings and branding](/academorix/settings-and-roles/settings)

@@ -68,26 +68,44 @@ developers:gen`, never the generated pages.
 | Start here / Choose your role: Working as an Academorix operator | `start/choose-your-role/operator.mdx` | needs native translation | needs native translation |
 | Start here / Choose your role: Working as an authority official | `start/choose-your-role/authority.mdx` | needs native translation | needs native translation |
 | Academorix / Settings and roles: Roles and what each can do | `academorix/settings-and-roles/roles.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Academorix / Settings and roles: Give, change and remove access | `academorix/settings-and-roles/give-access.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Academorix / Settings and roles: Check what someone can do | `academorix/settings-and-roles/explain-access.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Academorix / Settings and roles: Create a custom role | `academorix/settings-and-roles/custom-roles.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Academorix / Settings and roles: Read the audit log | `academorix/settings-and-roles/audit-log.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
 | Start here / Sign in: Signing in and security | `start/sign-in/sign-in-and-security.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Start here / Your account: Switch academy or profile | `start/your-account/switch-academy-or-profile.mdx` | needs native translation | needs native translation |
 | Start here / Your account: Your profile and settings | `start/your-account/your-profile-and-settings.mdx` | needs native translation | needs native translation |
 | Start here / Your account: Change your language | `start/your-account/change-your-language.mdx` | needs native translation | needs native translation |
 | Start here / Your account: Delete your account | `start/your-account/delete-your-account.mdx` | needs native translation | needs native translation |
+| Academorix / Academy setup: Finish setting up and go live | `academorix/set-up/go-live.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Academorix / Academy setup: Send what Academorix asks for | `academorix/set-up/requirements.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
 | Academorix / Academy setup: Branches and regions | `academorix/set-up/structure.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Academorix / Academy setup: Seasons, age groups and teams | `academorix/set-up/seasons-and-teams.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Academorix / Academy setup: Create a team | `academorix/set-up/create-a-team.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
 | Academorix / Academy setup: Sports and terminology | `academorix/set-up/sports-and-terminology.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Academorix / Settings and roles: Settings and branding | `academorix/settings-and-roles/settings.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Academorix / Academy setup: Facilities and hires | `academorix/set-up/facilities-and-hires.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | Academorix / People: Athletes | `academorix/people/athletes.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Academorix / People: Register an athlete | `academorix/people/register-an-athlete.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Academorix / People: Import athletes from a spreadsheet | `academorix/people/import-athletes.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Academorix / People: Suspend, archive or reactivate an athlete | `academorix/people/change-athlete-status.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
 | Academorix / Enrolment: Registrations and trials | `academorix/enrolment/registrations.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Academorix / People: Families and guardians | `academorix/people/families.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Academorix / People: Link a guardian and chase invites | `academorix/people/link-a-guardian.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
 | Academorix / People: Staff, invitations and credentials | `academorix/people/staff-and-credentials.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Academorix / People: Invite staff and coaches | `academorix/people/invite-staff.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
 | Academorix / Communication: Announcements and messages | `academorix/communication/announcements-and-messages.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | Academorix / Development: Progress, goals and awards | `academorix/development/progress-goals-and-awards.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | Academorix / Marketing: Leads and marketing | `academorix/marketing/leads-and-marketing.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | Community / Feed: Community | `community/feed/community.mdx` | translated (2026-11-20, from the product's own help catalogue and the community spec, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Academorix / Schedule: Scheduling sessions | `academorix/schedule/sessions.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Academorix / Schedule: Create sessions | `academorix/schedule/create-sessions.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Academorix / Schedule: Move or cancel a session | `academorix/schedule/move-or-cancel.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Academorix / Schedule: Add sessions to your calendar | `academorix/schedule/calendar-sync.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
 | Academorix / Attendance: Taking attendance | `academorix/attendance/registers.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Academorix / Attendance: Take a register | `academorix/attendance/take-a-register.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Academorix / Attendance: Confirm or send back a register | `academorix/attendance/confirm-a-register.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
+| Academorix / Attendance: Correct a mark | `academorix/attendance/correct-a-mark.mdx` | needs native translation (ACA-2699) | needs native translation (ACA-2704) |
 | Desk / Reception: Check-in, pickup and ratios | `desk/reception/check-in-and-pickup.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Academorix / Schedule: Bookings and session credits | `academorix/schedule/bookings-and-credits.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Competitions / Fixtures: Competitions and matches | `competitions/fixtures/competitions-and-matches.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |

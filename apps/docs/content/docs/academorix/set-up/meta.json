@@ -1,4 +1,12 @@
 {
   "title": "Academy setup",
-  "pages": ["structure", "seasons-and-teams", "sports-and-terminology", "facilities-and-hires"]
+  "pages": [
+    "go-live",
+    "requirements",
+    "structure",
+    "seasons-and-teams",
+    "create-a-team",
+    "sports-and-terminology",
+    "facilities-and-hires"
+  ]
 }

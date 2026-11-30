@@ -1,0 +1,60 @@
+---
+title: Link a guardian and chase invites
+description: Add a guardian to a child, then follow up the family invites nobody has claimed yet.
+product: academorix
+section: people
+status: families
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/console/src/components/dashboard/families/families-view.tsx"
+  - "apps/console/src/components/dashboard/families/families-to-chase.tsx"
+  - "apps/console/src/components/dashboard/families/guardian-import.tsx"
+  - "apps/console/src/components/dashboard/analytics/academy-dashboard.tsx"
+permission: guardians.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin", "frontDesk"]} />
+
+**Families & guardians** lists every household: its guardians, children, who pays, what is owed and
+whether consents are in. You can add someone who already has an account, or invite a new guardian
+by email. Your academy may use other words.
+
+## Link a guardian
+
+1. Open **People → Families & guardians** and choose **Link a guardian**.
+2. Choose the **Child**.
+3. If the guardian already has an account here, such as a sibling's guardian, turn on **They already
+   have an account here** and pick them. Otherwise enter their name, **Email** and **Phone**.
+4. Choose the **Relationship**.
+5. Under **Role and pick-up**, choose whether they are the **Primary guardian (called first)** and
+   whether they **May collect the child from sessions**.
+6. Choose **Link guardian**.
+
+A new guardian gets an email invite to the family app. Until your academy goes live, invites are
+held.
+
+## Chase unclaimed invites
+
+The **Families to chase** card on the console home lists invites still unclaimed after two days,
+or expired.
+
+- **Resend**: the guardian gets a new link by email. The earlier link stops working, and the new one
+  lasts 7 days.
+- **Revoke**: the invite stops working.
+- **Confirm on paper**: the guardian signed the form at the desk. Give the reason, and their
+  children are linked at once.
+
+## Many guardians at once
+
+Choose **Import CSV** on **Families & guardians**. You can hold the invite emails while you check the
+data, then send them later.
+
+## Related
+
+- [Families and guardians](/academorix/people/families)
+- [Register an athlete](/academorix/people/register-an-athlete)
+- [Finish setting up and go live](/academorix/set-up/go-live)

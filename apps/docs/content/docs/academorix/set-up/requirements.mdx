@@ -1,0 +1,58 @@
+---
+title: Send what Academorix asks for
+description: Send the documents a payment provider, the law or Academorix asks for, and see where each one stands.
+product: academorix
+section: set-up
+status: none
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/console/src/components/dashboard/setup/requirements-page.tsx"
+  - "apps/console/src/components/dashboard/setup/requirement-documents.tsx"
+  - "services/platform/tenancy/readiness-rules.ts"
+permission: settings.tenant.edit
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+The **Requirements** page lists what your academy still needs before it can go live. That is
+documents to send, agreements to accept and a safeguarding lead to name. Only owners and admins
+see and send these documents.
+
+## Send a document
+
+1. Open **Settings → Requirements**.
+2. Under **Documents asked for**, find the request. It says who asked for it: Stripe, the telecom
+   regulator or Academorix.
+3. Choose **Upload document**.
+4. Add the file. Send a PDF or a photo of up to 10 MB, with every page in one file.
+5. Optionally add the reference on the document, such as the licence number. Only its last four
+   characters are shown.
+6. Choose **Send document**.
+
+The file is stored privately and checked for viruses. Only Academorix reviewers open it, and every
+opening is recorded in your audit log.
+
+## If a document comes back
+
+A returned request shows **What to fix** with the reviewer's note. Fix the document, then choose
+**Send again**.
+
+## Agreements and the safeguarding lead
+
+The same page lists the agreements Academorix needs from you, such as the terms, data processing
+and privacy. It also asks you to name a safeguarding lead: the person who receives child-safety
+concerns. Both are needed to go live.
+
+## What happens next
+
+A sent document waits in review. Nothing more is needed until it is decided, and you are told when
+it is. Once everything needed is done, the matching steps tick on the **Go live** page.
+
+## Related
+
+- [Finish setting up and go live](/academorix/set-up/go-live)
+- [Read the audit log](/academorix/settings-and-roles/audit-log)

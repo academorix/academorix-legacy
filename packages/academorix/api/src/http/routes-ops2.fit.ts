@@ -203,6 +203,14 @@ export const OPS2_ROUTE_SERVES = {
   revokeChannelLink:
     fits<Serves<Wire<"assistant", "revokeChannelLink">, Out<"revokeChannelLink">>>(true),
   moveChannelLink: fits<Serves<Wire<"assistant", "moveChannelLink">, Out<"moveChannelLink">>>(true),
+  startChannelLink:
+    fits<Serves<Wire<"assistant", "startChannelLink">, Out<"startChannelLink">>>(true),
+  channelLinkStart:
+    fits<Serves<Wire<"assistant", "channelLinkStart">, Out<"channelLinkStart">>>(true),
+  confirmChannelLinkStart:
+    fits<Serves<Wire<"assistant", "confirmChannelLinkStart">, Out<"confirmChannelLinkStart">>>(
+      true,
+    ),
   channelStepUp: fits<Serves<Wire<"assistant", "viewChannelStepUp">, Out<"channelStepUp">>>(true),
   confirmChannelStepUp:
     fits<Serves<Wire<"assistant", "confirmChannelStepUp">, Out<"confirmChannelStepUp">>>(true),

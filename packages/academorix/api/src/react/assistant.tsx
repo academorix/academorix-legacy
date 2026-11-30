@@ -6,6 +6,7 @@ import type { AiHintKind, UiApp } from "@academorix/domain";
 
 import type {
   AiAssistantChannel,
+  AiChatStartChannel,
   AiClientBlockInput,
   AiHints,
   CreateConnectorGrantInput,
@@ -100,6 +101,9 @@ export const assistantKeys = {
   channelLinkRequest: ["assistant", "channel-links", "request"] as const,
   channelStepUp: ["assistant", "channel-links", "step-up"] as const,
   channelLinks: ["assistant", "channel-links"] as const,
+  /** ACA-2748: the caller's app-started link for one chat (WhatsApp or Telegram). */
+  channelLinkStart: (channel: AiChatStartChannel) =>
+    ["assistant", "channel-links", "start", channel] as const,
   savedGuides: (app: string) => ["assistant", "guides", app] as const,
   /** The platform scope of the guides store: the apps' read (per app) and Ops' full list. */
   platformGuides: (app: string) => ["assistant", "guides", "platform", app] as const,
@@ -889,6 +893,55 @@ export function useRevokeChannelLink() {
     mutationFn: (id: string) => api.revokeChannelLink({ id }),
     onSuccess: (v) => {
       qc.setQueryData(assistantKeys.channelLinks, v);
+      void qc.invalidateQueries({ queryKey: assistantKeys.aiChannelConsents });
+    },
+  });
+}
+
+/**
+ * ACA-2748: a WhatsApp or Telegram connect button pressed. Answers the deeplink to open once (the
+ * assistant's chat with a start code in it); never store or show it. Draw the button only when
+ * `useAiConnectOptions().data.chats` has the channel (the server decides; rule 5).
+ */
+export function useStartChannelLink() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { channel: AiChatStartChannel; locale?: string }) =>
+      api.startChannelLink(input),
+    onSuccess: (v) => {
+      void qc.invalidateQueries({ queryKey: assistantKeys.channelLinkStart(v.channel) });
+    },
+  });
+}
+
+/**
+ * Where the caller's start stands: polled every 3 s while it waits for the chat, then still until
+ * the person confirms. Never cached past the screen.
+ */
+export function useChannelLinkStart(channel: AiChatStartChannel, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.channelLinkStart(channel),
+    queryFn: () => api.channelLinkStart({ channel }),
+    enabled,
+    retry: false,
+    gcTime: 0,
+    meta: { persist: false },
+    refetchInterval: (q) => (q.state.data?.state === "waiting" ? 3_000 : false),
+  });
+}
+
+/** Confirm the chat that claimed the start: it is linked (Connected apps updates). */
+export function useConfirmChannelLinkStart() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (channel: AiChatStartChannel) => api.confirmChannelLinkStart({ channel }),
+    onSuccess: (v, channel) => {
+      qc.setQueryData(assistantKeys.channelLinks, v);
+      void qc.invalidateQueries({ queryKey: assistantKeys.channelLinkStart(channel) });
+      void qc.invalidateQueries({ queryKey: assistantKeys.aiConnectOptions });
       void qc.invalidateQueries({ queryKey: assistantKeys.aiChannelConsents });
     },
   });

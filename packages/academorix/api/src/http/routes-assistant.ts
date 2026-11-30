@@ -510,6 +510,27 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     endpoint: "POST /assistant/channel-links/move-here/:channel",
     impl: (c) => (i) => wire(c.enc.assistant.moveChannelLink(i.channel)),
   },
+  startChannelLink: {
+    service: "assistant",
+    endpoint: "POST /assistant/channel-links/starts",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.startChannelLink({
+          channel: i.channel,
+          ...(i.locale === undefined ? {} : { locale: i.locale }),
+        }),
+      ),
+  },
+  channelLinkStart: {
+    service: "assistant",
+    endpoint: "GET /assistant/channel-links/starts/:channel",
+    impl: (c) => (i) => wire(c.enc.assistant.channelLinkStart(i.channel)),
+  },
+  confirmChannelLinkStart: {
+    service: "assistant",
+    endpoint: "POST /assistant/channel-links/starts/:channel/confirm",
+    impl: (c) => (i) => wire(c.enc.assistant.confirmChannelLinkStart(i.channel)),
+  },
   channelStepUp: {
     service: "assistant",
     endpoint: "POST /assistant/channel-links/step-up/view",

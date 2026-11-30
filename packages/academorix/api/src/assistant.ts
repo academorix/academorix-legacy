@@ -706,6 +706,17 @@ export interface AssistantApi extends AiCreditsApi {
   revokeChannelLink(input: { id: string }): Promise<ChannelLinks>;
   /** Move the caller's link for a channel from another of their academies to the session's one. */
   moveChannelLink(input: { channel: AiAssistantChannel }): Promise<ChannelLinks>;
+  /**
+   * ACA-2748, a WhatsApp or Telegram connect button pressed: the deeplink that opens the
+   * assistant's chat with a start code in it, for the session's academy (open it once; never cache
+   * it). WhatsApp needs the member's verified phone. Refused when the academy's AI, the channel's
+   * flag, the person or the academy's AI policy says no (the server decides; rule 5).
+   */
+  startChannelLink(input: { channel: AiChatStartChannel; locale?: string }): Promise<ChatStartLink>;
+  /** Where the caller's start stands: waiting for the chat, or claimed by a chat (its •••hint). */
+  channelLinkStart(input: { channel: AiChatStartChannel }): Promise<ChatStartStatus>;
+  /** Confirm the chat that claimed the start: it is linked (once); not_found when gone or expired. */
+  confirmChannelLinkStart(input: { channel: AiChatStartChannel }): Promise<ChannelLinks>;
   /** The page `/link/chat#s=<token>`: what a step-up link is for (the caller's own, else not_found). */
   channelStepUp(input: { token: string }): Promise<ChannelStepUpView>;
   /** Step up a link (a fresh second factor on this session; step_up_required otherwise). */
@@ -1008,6 +1019,46 @@ export interface AiConnectOptions {
   mcpUrl: string | null;
   /** Claude, ChatGPT, Cursor and Codex, in that order; each host's main button first. */
   hosts: readonly AiConnectHostOption[];
+  /**
+   * ACA-2748: the WhatsApp and Telegram buttons the person may use here, in that order, whatever
+   * the MCP hosts' answer (`available` and `hiddenReason` are theirs only). Draw exactly these.
+   */
+  chats: readonly AiChatStartOption[];
+}
+
+/** A chat with an app-started link (ACA-2748): the other chats link from the chat only. */
+export type AiChatStartChannel = "whatsapp" | "telegram";
+
+/** A WhatsApp or Telegram connect button (`aiConnectOptions.chats`). */
+export interface AiChatStartOption {
+  channel: AiChatStartChannel;
+  /** `verify_phone`: WhatsApp waits on the member's verified phone (link to the profile). */
+  state: "ready" | "verify_phone";
+  /** The person already has a live link for this channel here (a new one replaces it). */
+  linked: boolean;
+}
+
+/** The deeplink a WhatsApp or Telegram connect button opens (`startChannelLink`). */
+export interface ChatStartLink {
+  channel: AiChatStartChannel;
+  /** `https://t.me/…?start=lk_…` or `https://wa.me/…?text=…`: open it once, never store it. */
+  url: string;
+  /** Send it in the chat and confirm here before this. */
+  expiresAt: Iso;
+  /** The academy the link will be made in: the session's. */
+  academyId: string;
+}
+
+/** Where the caller's start stands (`channelLinkStart`). */
+export interface ChatStartStatus {
+  channel: AiChatStartChannel;
+  /** `none`: no live start; `waiting`: send it in the chat; `claimed`: confirm the chat below. */
+  state: "none" | "waiting" | "claimed";
+  /** The claiming chat's last four characters (•••4567), once claimed; never more. */
+  chatHint: string | null;
+  /** The caller's live link for this channel here (another chat) would be replaced. */
+  replaces: boolean;
+  expiresAt: Iso | null;
 }
 
 /** An organization's AI ceiling page (`aiPolicyCeiling`, ACA-2744). */

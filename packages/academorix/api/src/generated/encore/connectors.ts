@@ -6,6 +6,7 @@
 /* jshint ignore:start */
 /*jslint-disable*/
 
+import type { channels } from "./channels";
 import type { src } from "./src";
 
 export namespace connectors {
@@ -29,6 +30,12 @@ export namespace connectors {
          * Claude, ChatGPT, Cursor and Codex, in that order (empty when none shows).
          */
         hosts: src.AiConnectHostOption[]
+
+        /**
+         * ACA-2748: the WhatsApp and Telegram buttons the person may use here, in that order, whatever
+         * the MCP gates said (empty when none). `available` and `hiddenReason` are the MCP hosts' only.
+         */
+        chats: channels.AiChatStartOption[]
     }
 
     export interface SetStaffSwitchRequest {

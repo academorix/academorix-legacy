@@ -13,6 +13,18 @@ export namespace channels {
     export type AiChatChannelWire = "whatsapp" | "telegram" | "email" | "apple"
 
     /**
+     * A chat button in the connect list (`aiConnectOptions.chats`).
+     */
+    export interface AiChatStartOption {
+        channel: ChatStartChannel
+        state: ChatStartOptionState
+        /**
+         * The person already has a live link for this channel here (a new one replaces it).
+         */
+        linked: boolean
+    }
+
+    /**
      * Why a link can't be made in the session's academy now (consent-channels-rule.ts `mayGrant`).
      */
     export type ChannelLinkClosedReason = "academy_ai_off" | "channel_off" | "person_ai_off"
@@ -132,6 +144,76 @@ export namespace channels {
         fresh: boolean
 
         expiresAt: string
+    }
+
+    /**
+     * The channels with an app-started link (the others link from the chat only).
+     */
+    export type ChatStartChannel = "whatsapp" | "telegram"
+
+    /**
+     * One chat button the person may use now (`ready`), or one waiting on their verified phone.
+     */
+    export type ChatStartOptionState = "ready" | "verify_phone"
+
+    /**
+     * ACA-2748: a WhatsApp or Telegram connect button pressed (the session's academy and person).
+     */
+    export interface ChatStartRequest {
+        /**
+         * whatsapp or telegram.
+         */
+        channel: string
+
+        /**
+         * The app's language, for WhatsApp's prefilled sentence (en, ar or ru; English otherwise).
+         */
+        locale?: string
+    }
+
+    /**
+     * Where a person's start stands, for the app ("send it in the chat", "confirm •••4567").
+     */
+    export type ChatStartState = "none" | "waiting" | "claimed"
+
+    /**
+     * Where the caller's start for a channel stands in the session's academy.
+     */
+    export interface ChatStartStatus {
+        channel: ChatStartChannel
+        state: ChatStartState
+        /**
+         * The claiming chat's last four characters (•••4567), once claimed; never more.
+         */
+        chatHint: string | null
+
+        /**
+         * The caller's live link for this channel here (another chat) would be replaced.
+         */
+        replaces: boolean
+
+        expiresAt: string | null
+    }
+
+    /**
+     * The deeplink a connect button opens (shown once; only the start code's hash is kept).
+     */
+    export interface ChatStartWire {
+        channel: ChatStartChannel
+        /**
+         * `https://t.me/<bot>?start=lk_…` or `https://wa.me/<number>?text=…lk_…`.
+         */
+        url: string
+
+        /**
+         * Send it in the chat, then confirm here, before this.
+         */
+        expiresAt: string
+
+        /**
+         * The academy the link will be made in: the session's.
+         */
+        academyId: string
     }
 
     export type PhoneCheck = "not_needed" | "match" | "mismatch" | "unverified"

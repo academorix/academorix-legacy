@@ -149,13 +149,23 @@ through one) or a person driving many grants, and the asset is the academy's dat
 | --- | --- | --- | --- |
 | L1 | One grant or link pulls a roster page by page, or loops a tool | 60 calls a minute and 2,000 a day per grant or link; the academy's policy may only lower them | `takeAiCall` (`policy/limits-rule.ts`) with `effectiveRateLimits`, the academy's `ai.limits.perMinute` / `ai.limits.perDay` |
 | L2 | Many grants in one academy add up | 600 a minute and 20,000 a day per academy, across every grant and link | the academy subject in `takeAiCall` |
-| L3 | One abusive app across many academies | 3,000 a minute and 100,000 a day per client id, and the operator's block list | the client subject; `aiClientBlocked` (`limits.ts`) |
+| L3 | One abusive app across many academies | 3,000 a minute and 100,000 a day per client id, and the operator's block list | the client subject; `aiClientBlock` (`limits.ts`) |
 | L4 | A switch that is cached keeps answering after it is off | every switch read on every request; the first one off answers its fixed words | `aiKillVerdict` and `AI_KILL_MESSAGE`; `availabilityLevel` maps `ai.availability` |
 | L5 | A tenant id in a tool argument or message moves the count to another academy | counters keyed by the session's academy and a hash of the subject; undeclared arguments refused before any count | `limits.ts` `counterId`; `undeclaredArguments` (TI) |
 | L6 | Racing calls each see room for the last slot | one atomic increment per counter decides; a refused call gives back every counter it touched | `takeAiCall` (load tests in `policy/limits-load.test.ts`) |
 | L7 | The cache or the block list is down | refused, never unmetered or unblocked | `takeAiCall` `unavailable`; `aiClientBlocked` fails closed |
 | L8 | The block list as an escalation path | operators only; writes need `platform_config`, a fresh second factor and a reason, each in the operator trail | `policy/client-blocks.ts` (`operatorToWrite`) |
 | L9 | Retries eat next minute's allowance, or a burst makes the day look spent | refused calls are not counted; the minute is counted before the day | `takeAiCall` |
+| L10 | A blocked app reconnects under a client id it names itself (ACA-2895, the V1 finding of the ACA-2746 verify) | the client id is the one identity's OAuth server registered (`oac_…`, or the metadata document's address) and is read from the grant behind the token, never from a message, header or registration field; a block covers the registered client AND its origins, so a new registration from the same origin is refused at consent (offered nothing) and on every MCP message | `mcpAiClient`, `aiClientBlockMatch` (`policy/client-identity-rule.ts`); `clientOrigins` (identity `oauth/client-origins.ts`) in the introspection and in `oauthClientFacts`; `origins` on the block (migration 28); the consent asks `aiClientBlockCheck` |
+| L11 | Members of other academies type a popular client name and spend its platform quota (cross-tenant coupling) | only a registered client shares one platform allowance; a pasted-token connector's typed id is counted inside the caller's academy | `aiClientCounterParts` |
+| L12 | A blocked app's retries go unseen | each refused retry is one `assistant.ai_client_refused` line in the caller's academy (from AuthData): grant or client id, how the block matched, where, and the number of origins; never an origin, name or reason. Block and unblock in the operator trail carry the client id and counts only | `aiClientRefusedAudit`; `policy/client-blocks.ts` `trail` |
+
+Residual (ACA-2895, accepted while `ai.oauth` is off in production): a client that registers only loopback
+redirects (a desktop app) has no origin, so its block covers its id alone; it is refused at consent and on MCP until
+it registers again. A registration can list redirect URIs on hosts it does not control; it gains nothing from them
+(the code only goes to the URI it presents), but blocking it also blocks those origins, so the operator reads the
+registration before blocking. Pasted-token connector grants made before ACA-2726 keep the id the person typed
+(named, never registered): a block covers that exact id.
 
 The MCP subject is the connector grant, else the OAuth grant, else the person's own session (`mcpLimitSubject`);
 tools/call is the counted call (initialize, tools/list and ping are not). A chat channel counts each message against
@@ -601,7 +611,9 @@ control. No finding is open in this wave.
 - **R-6. Incident response.** On a suspected injection or exfiltration, switch off in this order (each answers on the
   very next request, ACA-2746):
   1. the per-grant revoke (or the channel link's unlink);
-  2. the operator's block list for the app (Ops > AI > Assistant apps), when one app is the source in many academies;
+  2. the operator's block list for the app (Ops > AI > Assistant apps), when one app is the source in many academies
+     (it covers the registered client and its origins, ACA-2895: a new registration from the same origin stays
+     blocked);
   3. `ai.connectors.consent` or `ai.connectors.staff`, or the channel's `ai.channels.<channel>` flag;
   4. the academy AI switch (`ai.availability`);
   5. the platform `ai.engine`.

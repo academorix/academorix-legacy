@@ -5201,7 +5201,7 @@
   "console.commerce.orderCreate.quote.issuer": "جهة الإصدار",
   "console.commerce.orderCreate.quote.itemCol": "البند",
   "console.commerce.orderCreate.quote.missing": "بيانات ناقصة لدى الجهة: {fields}.",
-  "console.commerce.orderCreate.quote.noIssuer": "لا توجد جهة فوترة لهذا الفرع، لذلك لا يتقاضى ضريبة القيمة المضافة على هذا الطلب.",
+  "console.commerce.orderCreate.quote.noIssuer": "لا توجد جهة فوترة لهذا الطلب، لذلك تصدر فاتورته بدون ضريبة القيمة المضافة.",
   "console.commerce.orderCreate.quote.pricing": "جارٍ التسعير…",
   "console.commerce.orderCreate.quote.problems": "صحّح قبل الإنشاء",
   "console.commerce.orderCreate.quote.promo": "الرمز الترويجي",

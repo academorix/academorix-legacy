@@ -5201,7 +5201,7 @@
   "console.commerce.orderCreate.quote.issuer": "Issuer",
   "console.commerce.orderCreate.quote.itemCol": "Item",
   "console.commerce.orderCreate.quote.missing": "The entity is missing: {fields}.",
-  "console.commerce.orderCreate.quote.noIssuer": "No invoicing entity for this branch, so it does not charge VAT on this order.",
+  "console.commerce.orderCreate.quote.noIssuer": "No invoicing entity covers this order, so its invoice goes out without VAT.",
   "console.commerce.orderCreate.quote.pricing": "Pricing…",
   "console.commerce.orderCreate.quote.problems": "Fix before creating",
   "console.commerce.orderCreate.quote.promo": "Promo",

@@ -145,8 +145,9 @@ export const recordPaperConsentForm = api(
               "Choose the academy's consent form and the version the guardian signed.",
             );
           const policy = await unversionedPhotoPolicy(a.tenantID);
+          // Committed before the write's transaction opens (core.ts `rememberTenant`).
+          await rememberTenant(a.tenantID);
           const recorded = await withTenant(await getOrm(), a, async (em) => {
-            await rememberTenant(em, a.tenantID);
             const x = await em.findOne(AthleteRow, { id: req.athleteId });
             // Outside the caller's reach is indistinguishable from an unknown child.
             if (!x || !recordsPaper(a, x.scopePath))
@@ -370,8 +371,9 @@ export const importLegacyConsents = api(
       }
       const touched = new Map<string, Set<string>>();
       const resolvedAt = new Date().toISOString();
+      // Committed before the write's transaction opens (core.ts `rememberTenant`).
+      await rememberTenant(a.tenantID);
       const counts = await withTenant(await getOrm(), a, async (em) => {
-        await rememberTenant(em, a.tenantID);
         const known = new Set(
           (
             await em.find(AthleteRow, { id: { $in: [...new Set(rows.map((r) => r.athleteId))] } })
@@ -595,8 +597,9 @@ export const recordOwnConsents = api(
       )
         throw readOnlyError();
       const policy = await unversionedPhotoPolicy(a.tenantID);
+      // Committed before the write's transaction opens (core.ts `rememberTenant`).
+      await rememberTenant(a.tenantID);
       const set = await withTenant(await getOrm(), a, async (em) => {
-        await rememberTenant(em, a.tenantID);
         const x = await em.findOne(AthleteRow, { id: req.athleteId });
         // Never on people's word alone: the caller must be this athlete's guardian here too, and
         // the athlete known. Either way not_found, before anything is recorded.

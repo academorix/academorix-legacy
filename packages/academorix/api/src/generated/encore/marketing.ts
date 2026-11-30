@@ -2931,6 +2931,15 @@ export namespace marketing {
     }
 
     export interface StartRequest {
+        platform: string
+        shop: string
+        /**
+         * A path on the shop for "Back to your site" (optional).
+         */
+        returnPath?: string
+    }
+
+    export interface StartRequest {
         workerToken?: string
         forwardedFor?: string
         /**
@@ -2970,15 +2979,6 @@ export namespace marketing {
          * Set by the Worker when the form runs in a widget frame.
          */
         embed?: src.SiteFormEmbed | null
-    }
-
-    export interface StartRequest {
-        platform: string
-        shop: string
-        /**
-         * A path on the shop for "Back to your site" (optional).
-         */
-        returnPath?: string
     }
 
     export interface StartSitePolicyRequest {

@@ -204,6 +204,7 @@ export function makeMoneyGate(read: FlagRead, sink: FlagUnreadableSink = flagUnr
   async function moduleOnForAcademy(module: MoneyModule, tenantId: string): Promise<boolean> {
     return flags.ask(
       gateKey(tenantId, ACADEMY, module),
+      tenantId,
       "module",
       module,
       authAs({ tenantID: tenantId, name: "Money gate" }),

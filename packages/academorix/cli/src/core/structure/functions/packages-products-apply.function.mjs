@@ -268,13 +268,19 @@ export function relativeLiteralEdits({ files, moves, map, exists, read, abs }) {
     if (isText) {
       // `../../academorix/cli/src/scripts/x.mjs` in a package.json script, `./src/http/index.ts` in an exports map, a link in a README
       for (const m of text.matchAll(REL_TOKEN)) {
-        // a key of a package.json (an exports map) is a public specifier, never a path
-        if (
-          file.endsWith("/package.json") &&
-          text[m.index - 1] === '"' &&
-          /^"\s*:/.test(text.slice(m.index + m[0].length))
-        )
-          continue;
+        // a key of a package.json (an exports map, a glob key such as ./locales/*/x.json too) is a public specifier, never a path
+        if (file.endsWith("/package.json")) {
+          const open = text.lastIndexOf('"', m.index);
+          const close = text.indexOf('"', m.index);
+          const lineEnd = text.indexOf("\n", m.index);
+          if (
+            open >= 0 &&
+            close > open &&
+            (lineEnd < 0 || close < lineEnd) &&
+            /^\s*:/.test(text.slice(close + 1))
+          )
+            continue;
+        }
         let lit = m[1];
         let T;
         while (lit.length > 2) {

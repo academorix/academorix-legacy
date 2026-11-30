@@ -586,12 +586,13 @@ test("relativeLiteralEdits follows a repo path joined from separate strings", ()
 
 test("relativeLiteralEdits follows the values of a package.json and leaves its exports keys", () => {
   const file = "packages/a/p/package.json";
-  const text = '{ "exports": { "./tokens.css": "./tokens.css" } }';
+  const text =
+    '{ "exports": { "./tokens.css": "./tokens.css", "./tokens/*/x.css": "./assets/*/x.css" } }';
   const edits = relativeLiteralEdits({
     files: [file],
     moves: new Map(),
     map: (p) => (p === "packages/a/p/tokens.css" ? "packages/a/p/assets/css/tokens.css" : p),
-    exists: (p) => p === "packages/a/p/tokens.css" || p === "packages/a/p",
+    exists: (p) => ["packages/a/p/tokens.css", "packages/a/p", "packages/a/p/tokens"].includes(p),
     read: () => text,
     abs: (f) => f,
   }).get(file);

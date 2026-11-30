@@ -8,8 +8,8 @@ import { readSource } from "./contract";
  * "changed meanwhile". This file covers its group C; a hand-written `variant: "danger"` toast in
  * these files is allowed only where listed in KEPT, with the reason.
  */
+// app/help/index.tsx left the list with its only failure toast, the support chat (ACA-2884).
 const CONVERTED = [
-  "app/help/index.tsx",
   "app/calendar-subscribe.tsx",
   "app/notifications/preferences.tsx",
   "components/notifications/notification-row.tsx",

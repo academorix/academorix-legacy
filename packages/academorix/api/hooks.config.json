@@ -3293,17 +3293,6 @@
             }
           ]
         },
-        "support.intercomIdentity": {
-          "hooks": [
-            {
-              "name": "useIntercomIdentityFor",
-              "gate": "opts",
-              "key": ["support", "intercom"],
-              "staleTime": 600000,
-              "retry": false
-            }
-          ]
-        },
         "support.supportChatIdentity": {
           "hooks": [
             {

@@ -124,7 +124,6 @@ const inventory = {
     row("create", "POST", "/things", "export const create", { fields: [IDEM] }),
     row("archive", "DELETE", "/things/:id", "export const archive"),
     row("ping", "GET", "/things/ping", "export const ping", { auth: false }),
-    row("intercomIdentity", "GET", "/support/intercom", "export const ping"),
     row("sweep", "POST", "/things.sweep", "export const ping", { expose: false, auth: false }),
   ],
 };
@@ -546,10 +545,9 @@ test("actors: user, anonymous, service, operator", () => {
   );
 });
 
-test("Intercom endpoints are left out; rows are sorted by key; no tool is on", () => {
+test("every inventory row is an action; rows are sorted by key; no tool is on", () => {
   const doc = build();
   assert.equal(doc.total, 6);
-  assert.ok(!doc.actions.some((a) => /intercom/i.test(a.key)));
   const keys = doc.actions.map((a) => a.key);
   assert.deepEqual(keys, [...keys].sort());
   assert.ok(doc.actions.every((a) => a.tool.default === false));

@@ -3,7 +3,8 @@
 // between products with file and line, every processor call outside the payments seam.
 //
 //   node tools/scripts/product-map.mjs              write tools/scripts/data/product-map.json
-//   node tools/scripts/product-map.mjs --check      exit 1 when that file is stale
+//   node tools/scripts/product-map.mjs --check      exit 1 when that file is stale (pnpm product:map:check, in
+//                                                  tools/scripts/full-checks.sh's static checks)
 //   node tools/scripts/product-map.mjs --summary    print the tables, write nothing
 //
 // Read-only for the product tree; the one file it writes is the generated map next to the check.
@@ -78,6 +79,11 @@ export function documentOf(map) {
 
 export const render = (doc) => `${JSON.stringify(doc, null, 1)}\n`;
 
+/** Whether the map at `target` is exactly what `doc` renders to (`--check`): a missing, stale or hand-edited map is not. */
+export function mapIsCurrent(target, doc) {
+  return existsSync(target) && readFileSync(target, "utf8") === render(doc);
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2);
   const arg = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : null);
@@ -122,8 +128,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         `shellIn ${c.shellIn}`,
       );
   } else if (argv.includes("--check")) {
-    const target = resolve(root, MAP_PATH);
-    const same = existsSync(target) && readFileSync(target, "utf8") === render(doc);
+    const same = mapIsCurrent(resolve(root, MAP_PATH), doc);
     if (!same) console.error(`${MAP_PATH} is stale: run node tools/scripts/product-map.mjs`);
     process.exit(same ? 0 : 1);
   } else {

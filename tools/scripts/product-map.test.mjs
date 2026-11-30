@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   classify,
   clientCallsOf,
@@ -12,7 +13,9 @@ import {
   importsOf,
   makeLocator,
   makePlacer,
+  readPlacement,
 } from "./lib/product-map.mjs";
+import { mapIsCurrent, render } from "./product-map.mjs";
 import {
   addPathEntries,
   applyMapping,
@@ -82,6 +85,22 @@ test("file rules refine a unit; a target without an extension matches the same r
   assert.equal(placer.ofFile("services/a/b", "services/a/b/stripe.ts").product, "pay");
   assert.equal(placer.ofFile("services/a/b", "services/a/b/stripe").product, "pay");
   assert.equal(placer.ofFile("services/a/b", "services/a/b/api.ts").product, "academorix");
+});
+
+// CTO registry review (ACA-2838, 30 Nov): the console's chat route guard and its test sit in the platform
+// rows of the real placement table, by name, not by a catch-all.
+test("the real placement table puts the console's chat-routes guard and its test in the platform rows", () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+  const placer = makePlacer(readPlacement(root));
+  for (const file of [
+    "apps/console/src/lib/chat-routes.ts",
+    "apps/console/scripts/chat-routes.test.mjs",
+  ]) {
+    assert.ok(existsSync(join(root, file)), `${file} exists`);
+    const placed = placer.ofFile("apps/console", file);
+    assert.equal(placed.product, "platform", file);
+    assert.match(placed.rule ?? "", /\|chat-routes\|/, file);
+  }
 });
 
 test("makeLocator picks the longest unit folder", () => {
@@ -306,4 +325,41 @@ test("a moved package is named in the services tsconfig paths, before the wildca
   const once = addPathEntries(text, entries);
   assert.ok(once.indexOf('"@academorix/venue":') < once.indexOf('"@academorix/*"'));
   assert.equal(addPathEntries(once, entries), once);
+});
+
+test("--check: a missing, stale or hand-edited map fails, the regenerated one passes", () => {
+  const dir = mkdtempSync(join(tmpdir(), "pmap-check-"));
+  try {
+    const target = join(dir, "product-map.json");
+    const doc = {
+      version: 1,
+      units: [{ id: "apps/console", product: "academorix" }],
+      crossings: [],
+    };
+    assert.equal(mapIsCurrent(target, doc), false, "missing");
+    // stale: a unit the tree no longer has is still listed
+    writeFileSync(
+      target,
+      render({ ...doc, units: [...doc.units, { id: "apps/gone", product: null }] }),
+    );
+    assert.equal(mapIsCurrent(target, doc), false, "stale");
+    // the same data in another layout is not the generator's output either
+    writeFileSync(target, JSON.stringify(doc));
+    assert.equal(mapIsCurrent(target, doc), false, "hand-edited");
+    writeFileSync(target, render(doc));
+    assert.equal(mapIsCurrent(target, doc), true, "regenerated");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the CI gate runs the drift check: product:map:check in full-checks' static checks", () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+  const { scripts } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  assert.equal(scripts["product:map"], "node tools/scripts/product-map.mjs");
+  assert.equal(scripts["product:map:check"], "node tools/scripts/product-map.mjs --check");
+  const sh = readFileSync(join(root, "tools/scripts/full-checks.sh"), "utf8");
+  const start = sh.indexOf("static_checks() {");
+  const statics = sh.slice(start, sh.indexOf("\n}", start));
+  assert.match(statics, /^ {2}run "product:map:check" pnpm product:map:check$/m);
 });

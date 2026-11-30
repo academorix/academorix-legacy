@@ -76,24 +76,17 @@
   `support-recorder.ts`. A new tenant-data service mounts
   `impersonationGuard(supportRecorder)` next to `readOnlyGuard`; a new endpoint that moves money
   or changes bank / card details carries `tags: ["financial"]`.
-- The support chat provider is the platform setting `support.chat.provider` (none | intercom,
-  default none: no chat). `GET /support/chat/identity` (chat.ts) answers the provider only, for
-  both apps; Intercom keeps `GET /support/intercom/identity`, which answers `not_configured`
-  unless the provider is "intercom", uses the audience rule (`chatAudience`) and is off inside an
-  Impersonation Session. The academy's `support.chat.enabled` gates its staff AND its families
-  (owner decision 2026-11-13): a guardian also needs `support.chat.mobile` and their own consent.
-  The self-hosted support chat was retired on 29 Nov 2026 (ACA-2838); settings migration 4 cleared
-  its stored values. Support runs on Zoho Desk; do not add a chat provider back without a
+- The support chat provider is the platform setting `support.chat.provider`, whose only choice is
+  none (in-app support: help articles, the Help Centre and contact-support tickets).
+  `GET /support/chat/identity` (chat.ts) answers the provider only, for both apps, and carries no
+  identity. The self-hosted chat was retired on 29 Nov 2026 (ACA-2838, settings migration 4) and
+  the outside chat provider was declined by the owner on 23 Nov 2026 (ACA-2884, settings migration
+  5, which also retired the chat's academy and mobile switches, the guardian consent and the
+  workspace settings). Support runs on Zoho Desk; do not add a chat provider back without a
   processors-registry row and a privacy review.
-- Intercom receives exactly `INTERCOM_ATTRIBUTE_KEYS` (intercom.ts). Adding a key is a privacy
-  change: DPO sign-off first. `IntercomIdentitySecret` is set by a human; never read it except
-  through `secrets.ts` (`readAppSecret`), never log it.
-- `support.chat.mobile` is a setting read here only (`settings-read.ts`). Do not add a flag of the
-  same name to the client catalogue again: the mobile app asks `GET /support/chat/identity` and
-  follows the server's answer, so the two can never disagree.
 - `support.*` settings are declared in `settings.ts` (spec 049) and read through
   `settings-read.ts` (Effective Values for the caller's academy, cached, dropped on
-  `settings-changed`). The apps read the Intercom app id from `GET /support/intercom/identity`.
+  `settings-changed`).
 
 ## PII
 
@@ -106,7 +99,6 @@
 | Screenshot reference                                        | `support_tickets.screenshot_ref`           | pii      | a platform/files id the member chose to attach; may show special-category data (warned)        |
 | Requests served in a session (method, path, outcome)        | `impersonation_requests`                   | internal | paths can carry record ids; special-category routes are redacted in the activity view          |
 | Operator roster (user ids, capabilities) and its change log | `operator_roster`, `operator_roster_changes` | internal | Academorix staff only; the change log and the operator trail are append-only (migration 8)     |
-| Intercom identity                                           | none (computed per request)                | pii      | user id, role, academy id + name, plan, locale only; `intercom_user_jwt` from `IntercomIdentitySecret` |
 | AI triage / Ops assistant placeholder map (ACA-2896)        | none (memory, one request)                 | pii      | names, e-mails, phones and person ids swapped for `[name 1]`… before a model call (`support.ai.redaction`, off in production; ai-redaction.ts); put back on the server for the operator's screen only; never stored, logged or audited (the audit `support_ticket.ai_triaged` carries the ticket id, provider and counts). Flag off: the ai service runs the call on Bedrock or refuses it |
 | Operator notes + action reasons (free text), operator name   | `operator_tenant_log`                      | pii      | operators only (never shown to the academy); the action itself is also in the academy's audit log |
 | Academy owners on the ops academy page                      | none (iam root owners → identity, per request) | pii  | name + masked address (`o•••@domain`) only; the full address never leaves the server           |

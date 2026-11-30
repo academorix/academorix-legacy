@@ -1962,7 +1962,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...ASSISTANT_ROUTES,
   ...ONBOARDING_ROUTES,
 
-  // Support access + help (spec 046): grants, sessions, operator console, tickets, Intercom.
+  // Support access + help (spec 046): grants, sessions, operator console, tickets, chat provider.
   ...SUPPORT_ROUTES,
   ...WEBSITE_ROUTES,
   ...WEBSITE_CONTENT_ROUTES,

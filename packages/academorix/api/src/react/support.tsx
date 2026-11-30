@@ -4,7 +4,6 @@ import { endpointKeys } from "../generated/query-keys";
 import {
   useHelpFor,
   useInfiniteApiKeyRequestList,
-  useIntercomIdentityFor,
   useOperatorHealthFor,
   useSupportTicketList,
 } from "../generated/hooks/support";
@@ -23,7 +22,7 @@ import { useApi } from "./api-context";
  * refetched every minute and on focus (the banner's countdown and an ended session); grants and
  * activity are never cached across mounts. Writes carry a fresh idempotency key per intent.
  *
- * Generated (ACA-183): 22 reads and 7 writes come from `generated/hooks/support.ts`
+ * Generated (ACA-183): 21 reads and 7 writes come from `generated/hooks/support.ts`
  * (`pnpm gen:hooks`; resource "support" in services/endpoints.json, the "support" domain of
  * hooks.config.json). Each read is keyed ["support", <name>, params], so `["support"]` still
  * refreshes the whole domain and `supportKeys` below is built from the generated keys. This file
@@ -58,7 +57,6 @@ export const supportKeys = {
   ticket: (id: string) => endpointKeys.support.supportTicket(id),
   apiKeyRequests: (keyId: string) => endpointKeys.support.apiKeyRequestList({ keyId }),
   routing: endpointKeys.support.supportRouting(),
-  intercom: (locale?: string) => endpointKeys.support.intercomIdentityFor(locale ? { locale } : {}),
   chat: () => endpointKeys.support.supportChatIdentity(),
   operatorTenants: endpointKeys.support.operatorTenants(),
   operatorSubscriptions: endpointKeys.support.operatorSubscriptions(),
@@ -125,10 +123,6 @@ export const useSupportTickets = (status?: SupportTicketStatus, opts: Opts = {})
  */
 export const useApiKeyRequests = (keyId: string | null) =>
   useInfiniteApiKeyRequestList({ keyId: keyId ?? "" }, !!keyId);
-
-/** Whether (and how) the console may load the Intercom Messenger for this staff member. */
-export const useIntercomIdentity = (locale?: string, opts: Opts = {}) =>
-  useIntercomIdentityFor(locale ? { locale } : {}, opts);
 
 /** The ops dashboard's health history (I3): hourly samples, refreshed every 10 minutes. */
 export const useOperatorHealthHistory = (days = 7) => useOperatorHealthFor(days);

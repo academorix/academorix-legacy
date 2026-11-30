@@ -17,7 +17,7 @@ const src = readFileSync(new URL("./support.tsx", import.meta.url), "utf8");
 describe("generated support hooks", () => {
   it("every read is keyed under the support root, each under its own name", () => {
     const reads = Object.values(E).filter((s) => s.method === "GET");
-    expect(reads.length).toBe(22);
+    expect(reads.length).toBe(21);
     const prefixes = reads.map((s) => JSON.stringify(endpointKey(s, {}).slice(0, 2)));
     expect(new Set(prefixes).size).toBe(prefixes.length);
     for (const s of reads) expect(endpointKey(s, {})[0]).toBe("support");

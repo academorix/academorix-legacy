@@ -19,10 +19,10 @@ const migration10 = readFileSync(
 const sqlText = (s: string) => `'${s.replaceAll("'", "''")}'`;
 
 describe("provider processing locations (ACA-1088)", () => {
-  it("covers the four providers of the decision: Resend, WhatsApp, Google Calendar and Intercom", () => {
+  it("covers the providers of the decision: Resend, WhatsApp and Google Calendar", () => {
+    // The outside support chat's entry went with the owner's decline of 23 Nov 2026 (ACA-2884).
     expect(Object.keys(LOCATION_FROM_SOURCE).sort()).toEqual([
       "google_calendar",
-      "intercom",
       "resend",
       "whatsapp",
     ]);
@@ -40,17 +40,17 @@ describe("provider processing locations (ACA-1088)", () => {
     }
   });
 
-  it("listed entries are providers in the catalogue; Intercom is not listed and has no provider", () => {
+  it("every entry is listed and is a provider in the catalogue", () => {
     const keys = new Set(PROVIDERS.map((p) => p.key));
-    for (const [key, f] of Object.entries(LOCATION_FROM_SOURCE))
+    for (const [key, f] of Object.entries(LOCATION_FROM_SOURCE)) {
       expect(keys.has(key), key).toBe(f.listed);
-    expect(LOCATION_FROM_SOURCE.intercom!.listed).toBe(false);
+      expect(f.listed, key).toBe(true);
+    }
   });
 
   it("where a region can be chosen, the one closest to the UAE is recorded", () => {
     expect(LOCATION_FROM_SOURCE.resend!.location).toContain("eu-west-1");
     expect(LOCATION_FROM_SOURCE.whatsapp!.location).toContain("(AE)");
-    expect(LOCATION_FROM_SOURCE.intercom!.location).toContain("eu-west-1");
     // Google Calendar offers no region choice.
     expect(LOCATION_FROM_SOURCE.google_calendar!.regionChoice).toBeNull();
   });
@@ -79,7 +79,5 @@ describe("provider processing locations (ACA-1088)", () => {
     expect(locationSourceOf("resend", "United States")).toBeNull();
     expect(locationSourceOf("resend", null)).toBeNull();
     expect(locationSourceOf("stripe", "Ireland")).toBeNull();
-    // Intercom has no row in Ops, so nothing is ever shown for it.
-    expect(locationSourceOf("intercom", LOCATION_FROM_SOURCE.intercom!.location)).toBeNull();
   });
 });

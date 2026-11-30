@@ -13,12 +13,14 @@ ALTER TABLE registration_kit_outbox ADD CONSTRAINT registration_kit_outbox_phase
 
 -- 2. What people knows about a registration's kit (`crm/registration-kit-rules.ts`, KitState):
 --    `none` no hand-out was ever started, `attempted` one was, `issued` commerce answered one with
---    kit; NULL is unknown. Existing registrations stay NULL (kit could be handed out before this
---    column existed); every registration created from now on starts at `none`. A decline or
---    withdrawal skips its put-back row only on `none`.
-ALTER TABLE registrations ADD COLUMN kit_state text NULL
+--    kit; NULL is "not decided yet" (unknown) and is never read as issued. The column's default
+--    stays NULL (CTO ruling, 30 Nov): existing registrations stay NULL (kit could be handed out
+--    before this column existed), and every create path sets `none` explicitly
+--    (`KIT_STATE_ON_CREATE`), so a writer that forgets to decide leaves the safe unknown, never a
+--    `none` it did not know. A decline or withdrawal skips its put-back row only on `none`; NULL
+--    still stages one.
+ALTER TABLE registrations ADD COLUMN kit_state text NULL DEFAULT NULL
   CHECK (kit_state IS NULL OR kit_state IN ('none', 'attempted', 'issued'));
-ALTER TABLE registrations ALTER COLUMN kit_state SET DEFAULT 'none';
 
 -- 3. The operator's retry of a dead-lettered put-back names the registration only (an operator
 --    is in no academy). This answers the academy holding that registration's put-back rows: one

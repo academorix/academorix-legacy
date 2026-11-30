@@ -2,9 +2,12 @@
  * Kit handed out at registration (ACA-1912): which registrations may be handed kit, which
  * decisions put it back, the key a put-back runs under, and how the put-back outbox retries,
  * backs off and dead-letters a reversal commerce could not take. Follow-ups (30 Nov): what people
- * knows about a registration's kit and when a decision may skip its row, and the hand-out's guard.
+ * knows about a registration's kit and when a decision may skip its row, and the hand-out's guard;
+ * the column defaults to NULL ("not decided yet") and every create sets `none` explicitly.
  * Plain unit test, no Encore runtime.
  */
+import { readFileSync } from "node:fs";
+
 import type { RegistrationDecision } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
@@ -14,6 +17,7 @@ import {
   decisionStagesKitPutBack,
   guardNeedsReversal,
   KIT_GUARD_HOLD_MS,
+  KIT_STATE_ON_CREATE,
   KIT_STATES,
   kitStateOf,
   isRegistrationStatus,
@@ -189,5 +193,44 @@ describe("the hand-out's guard row", () => {
     expect(guardNeedsReversal("not-a-status")).toBe(true);
     for (const s of ["submitted", "in_review", "waitlisted", "accepted"])
       expect(guardNeedsReversal(s)).toBe(false);
+  });
+});
+
+describe("kit_state defaults to NULL; a create sets none explicitly (CTO ruling, 30 Nov)", () => {
+  const source = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
+
+  it("a create writes none: nothing was handed out, so a decline needs no put-back row", () => {
+    expect(KIT_STATE_ON_CREATE).toBe("none");
+    expect(kitStateOf(KIT_STATE_ON_CREATE)).toBe("none");
+    expect(decisionStagesKitPutBack(kitStateOf(KIT_STATE_ON_CREATE))).toBe(false);
+  });
+
+  it("NULL (the column default) reads as unknown, never as none or issued", () => {
+    expect(kitStateOf(null)).toBe(null);
+    expect(kitStateOf(null)).not.toBe("none");
+    expect(kitStateOf(null)).not.toBe("issued");
+  });
+
+  it("a decline on NULL still writes the put-back row", () => {
+    expect(cancelsWithKit("in_review", "decline", "No places this term")).toBe(true);
+    expect(decisionStagesKitPutBack(kitStateOf(null))).toBe(true);
+    expect(decisionStagesKitPutBack(kitStateOf(undefined))).toBe(true);
+  });
+
+  it("migration 26 leaves the column default NULL (no default of none)", () => {
+    const sql = source("../migrations/26_registration_kit_guard.up.sql")
+      .split("\n")
+      .filter((l) => !l.trimStart().startsWith("--"))
+      .join("\n");
+    expect(sql).toMatch(/ADD COLUMN kit_state text NULL DEFAULT NULL/);
+    expect(sql).not.toMatch(/kit_state\s+SET\s+DEFAULT/i);
+    expect(sql).not.toMatch(/DEFAULT\s+'none'/i);
+  });
+
+  it("every create path of a registration sets kit_state explicitly", () => {
+    const code = source("./registrations.ts");
+    const creates = code.match(/em\.create\(RegistrationRow,/g) ?? [];
+    expect(creates.length).toBeGreaterThan(0);
+    expect(code.match(/kitState: KIT_STATE_ON_CREATE,/g) ?? []).toHaveLength(creates.length);
   });
 });

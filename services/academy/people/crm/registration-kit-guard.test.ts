@@ -10,7 +10,7 @@
  *   asking commerce; a closed request arms nothing; a hand-out that settles removes its guard.
  * - Outbox noise. A decline stages no put-back row when people knows no kit was handed out
  *   (`kit_state` none), and still stages one when kit is known (issued or attempted) or unknown (a
- *   registration from before migration 26).
+ *   registration from before migration 26: NULL, the column's default; every create sets none).
  */
 import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -306,6 +306,20 @@ describe("the hand-out's early path (the race)", () => {
     expect(refused).not.toBe("ok");
     expect(await outboxRows(reg.id)).toEqual([]);
     expect(await kitStateOfReg(reg.id)).toBe("attempted");
+  });
+});
+
+describe("kit_state: default NULL, create sets none (CTO ruling, 30 Nov)", () => {
+  it("the column defaults to NULL and a new request starts at none, set by its create", async () => {
+    const defaults = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute<{ column_default: string | null; is_nullable: string }[]>(
+        `SELECT column_default, is_nullable FROM information_schema.columns
+          WHERE table_name = 'registrations' AND column_name = 'kit_state'`,
+      ),
+    );
+    expect(defaults).toEqual([{ column_default: null, is_nullable: "YES" }]);
+    const reg = await openRequest();
+    expect(await kitStateOfReg(reg.id)).toBe("none");
   });
 });
 

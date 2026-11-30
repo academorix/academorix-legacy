@@ -81,7 +81,11 @@ import {
 } from "./shared";
 import { gate } from "../gate";
 import { decisionKitState, stageKitReversal } from "./registration-kit-outbox";
-import { cancelsWithKit, decisionStagesKitPutBack } from "./registration-kit-rules";
+import {
+  cancelsWithKit,
+  decisionStagesKitPutBack,
+  KIT_STATE_ON_CREATE,
+} from "./registration-kit-rules";
 
 /*
  * Registration requests: the family app (signed in), the academy's public link (no sign-in),
@@ -447,6 +451,9 @@ export async function submit(
     decidedByUserId: null,
     declineReason: null,
     result: null,
+    // ACA-1912 (CTO ruling, 30 Nov): the column defaults to NULL ("not decided yet"); a new
+    // request has had nothing handed out, so its creator says so explicitly.
+    kitState: KIT_STATE_ON_CREATE,
   });
   if (lead) {
     lead.registrationId = r.id as never;

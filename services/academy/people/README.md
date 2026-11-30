@@ -95,6 +95,8 @@ once commerce answered (staging its own put-back if the request closed meanwhile
 died in between leaves the guard, which the relay runs after a 15-minute hold (it puts the kit
 back if the request is closed, and finishes without calling commerce if it is still open). A
 decline or withdrawal stages no row when `kit_state` is `none` (no hand-out was ever started).
+The column defaults to NULL ("not decided yet", read as unknown, never as issued, and a decline on
+NULL still stages its row); every create path sets `none` explicitly.
 A dead letter is re-queued by `POST /people/registrations/:id/kit/put-backs/retry`
 (`workflows.manage`) or, for a platform operator, the Support Service's
 `POST /support/operator/jobs/kit-put-backs/:registrationId/retry` (internal

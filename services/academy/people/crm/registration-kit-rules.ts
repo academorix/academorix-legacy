@@ -76,12 +76,14 @@ export const KIT_REVERSAL_PHASES: readonly KitReversalPhase[] = [
 
 /**
  * What people knows about a registration's kit (`registrations.kit_state`, migration 26):
- * - `none`: no hand-out was ever started for it (every registration created since migration 26
- *   starts here), so no kit can be out;
+ * - `none`: no hand-out was ever started for it (every create path sets it explicitly,
+ *   `KIT_STATE_ON_CREATE`), so no kit can be out;
  * - `attempted`: a hand-out was started; commerce may or may not have taken stock;
  * - `issued`: commerce answered a hand-out with kit on it;
- * - `null`: unknown (a registration from before migration 26, when kit could already be handed out
- *   without people recording it).
+ * - `null`: not decided yet, unknown (the column's default: a registration from before migration
+ *   26, when kit could already be handed out without people recording it, or a row written by
+ *   anything that did not set it). Never read as issued, and never as `none`: a decision still
+ *   stages its put-back row for it.
  * Only commerce's internal hand-out takes stock for a registration, and only people's hand-out
  * calls it, so `none` is knowledge, not a guess.
  */
@@ -89,6 +91,13 @@ export type KitState = "none" | "attempted" | "issued";
 
 /** The values the column's CHECK constraint accepts (null aside). */
 export const KIT_STATES: readonly KitState[] = ["none", "attempted", "issued"];
+
+/**
+ * The `kit_state` every create path writes, explicitly (CTO ruling, 30 Nov): the column's default
+ * is NULL ("not decided yet"), so a new registration says `none` only because its creator decided
+ * it: nothing has been handed out for a request that did not exist a moment ago.
+ */
+export const KIT_STATE_ON_CREATE = "none" as const satisfies KitState;
 
 /** A stored `kit_state` as people reads it: a known state, or null for anything else (unknown). */
 export const kitStateOf = (stored: unknown): KitState | null =>

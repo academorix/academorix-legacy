@@ -352,6 +352,11 @@ export const appsStoreHome = defineSection(
             }),
             str("opens", { required: true, description: '"Opens your console."' }),
             str("who", { required: true, description: "Who may add it." }),
+            str("setUp", {
+              required: true,
+              description:
+                'After "Opens your console." on a plan with no price (free, included, or a higher plan): "It shows what your plan gives you and how to set it up."',
+            }),
             str("includedOn", { required: true, description: '"Included on {plans}."' }),
             str("invoice", {
               required: true,

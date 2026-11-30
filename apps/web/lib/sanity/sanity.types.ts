@@ -7659,6 +7659,7 @@ export type AppPagePrice = {
   addNamed: string;
   opens: string;
   who: string;
+  setUp: string;
   includedOn: string;
   invoice: string;
   soon: string;

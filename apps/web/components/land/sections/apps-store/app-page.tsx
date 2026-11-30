@@ -21,9 +21,12 @@
  * the words the install drawer shows) and who processes its data. The price card only displays the
  * price book's amount and hands off to the console's install drawer with the app's id; the store
  * never computes a first partial month. A Coming app has no price card and no price anywhere.
- * While paid apps can't be charged (`ADD_ON_BILLING_READY` off: the drawer refuses them as
- * `billing_pending`) the card keeps the amount but offers no Add and no invoice line: it says plainly
- * that paid apps are coming and offers Ask for it, the page's request dialog with the app's name.
+ * Every plan of the card has exactly one primary action (CTO ruling, 30 Nov; r5): while paid apps
+ * can't be charged (`ADD_ON_BILLING_READY` off: the drawer refuses them as `billing_pending`) a priced
+ * plan keeps the amount but offers no Add and no invoice line: it says plainly that paid apps are
+ * coming and offers Ask for it, the page's request dialog with the app's name. Every other plan,
+ * free connections and plans that include the app among them, offers Add to your academy, the
+ * hand-off to the console (`line.install`), where the console says what the plan gives.
  *
  * Public and read only: no session, no tenant, nothing written.
  */
@@ -198,6 +201,24 @@ export async function AppsStoreApp({
   /* --------------------------------------------------------------------------- price card */
 
   const card = model.priceCard;
+  // The one hand-off: the same address on every plan (the app id only); under it, who adds a priced
+  // app, or, on a plan with no price, that the console shows what the plan gives and how to set it up.
+  const addButton = (install: string, priced: boolean) => (
+    <>
+      <Cta
+        block
+        aria-label={fill(page.price.addNamed, { name })}
+        href={install}
+        track="cta.store.app.add"
+      >
+        {page.price.add}
+        <ExternalMark />
+      </Cta>
+      <p className="as-ap-who">
+        <strong>{page.price.opens}</strong> {priced ? page.price.who : page.price.setUp}
+      </p>
+    </>
+  );
   const cardVariants = card
     ? card.plans.map((line): PlanVariant => {
         const planName = kit.planName(line.plan);
@@ -221,20 +242,7 @@ export async function AppsStoreApp({
                   <span className="as-ap-per">{per}</span>
                 </p>
                 {line.install ? (
-                  <>
-                    <Cta
-                      block
-                      aria-label={fill(page.price.addNamed, { name })}
-                      href={line.install}
-                      track="cta.store.app.add"
-                    >
-                      {page.price.add}
-                      <ExternalMark />
-                    </Cta>
-                    <p className="as-ap-who">
-                      <strong>{page.price.opens}</strong> {page.price.who}
-                    </p>
-                  </>
+                  addButton(line.install, true)
                 ) : line.ask ? (
                   <>
                     <p className="as-ap-soon">
@@ -255,11 +263,14 @@ export async function AppsStoreApp({
         const text = line.fact ? kit.factText(line.fact) : page.plans.contract;
         return {
           plan: line.plan,
-          text,
+          text: `${text} ${line.install ?? ""}`,
           node: (
-            <p className="as-ap-amount as-ap-fact">
-              <span>{text}</span>
-            </p>
+            <>
+              <p className="as-ap-amount as-ap-fact">
+                <span>{text}</span>
+              </p>
+              {line.install ? addButton(line.install, false) : null}
+            </>
           ),
         };
       })

@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+
+import { CONNECTORS as CONSOLE_CONNECTORS } from "../settings/connectors/registry.ts";
 
 import {
   appRoute,
@@ -29,6 +32,57 @@ test("the address names an add-on, a connection or nothing, and nothing else is 
     "a".repeat(49),
   ])
     assert.deepEqual(appRoute(bad, CONNECTORS), { kind: "unknown" }, String(bad));
+});
+
+test("a store connection opens the console's connector for it, or its own page (ACA-2605 r5)", () => {
+  // the console's own connector ids (the registry), as the drawer reads them
+  const ids = CONSOLE_CONNECTORS.map((c) => c.id);
+  assert.deepEqual(appRoute("google-calendar", ids), { kind: "connector", id: "calendar" });
+  assert.deepEqual(appRoute("zapier", ids), { kind: "connector", id: "webhooks" });
+  assert.deepEqual(appRoute("webhooks-api", ids), { kind: "connector", id: "webhooks" });
+  for (const id of ["stripe", "unifonic", "twilio", "footbar", "resend"])
+    assert.deepEqual(appRoute(id, ids), { kind: "connector", id }, id);
+  for (const id of ["quickbooks", "xero", "odoo"])
+    assert.deepEqual(appRoute(id, ids), { kind: "connector", id: "accounting" }, id);
+  assert.deepEqual(appRoute("uae-pass", ids), { kind: "page", path: "/me/security" });
+  // a connector the console does not hold is not in the store, whatever the table says
+  assert.deepEqual(appRoute("google-calendar", ["stripe"]), { kind: "unknown" });
+  assert.deepEqual(appRoute("calendar-x", ids), { kind: "unknown" });
+});
+
+test("every connection the store lists somewhere reaches a console page from its hand-off", () => {
+  // The store's generated catalogue (apps/web), read as data: every app page hands off (r5).
+  const file: unknown = JSON.parse(
+    readFileSync(
+      new URL("../../../../../web/lib/apps-store/catalogue.generated.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  assert.ok(typeof file === "object" && file !== null && "entries" in file);
+  assert.ok(Array.isArray(file.entries));
+  const ids = CONSOLE_CONNECTORS.map((c) => c.id);
+  let checked = 0;
+  for (const entry of file.entries) {
+    const { id, ref, availability } = entry;
+    if (ref?.kind !== "connection") continue;
+    const shown = Object.values(availability ?? {}).some(
+      (at) => typeof at === "object" && at !== null && "status" in at && at.status !== "coming",
+    );
+    if (!shown) continue;
+    assert.notEqual(appRoute(id, ids).kind, "unknown", `${id}: the hand-off lands on a page`);
+    checked += 1;
+  }
+  assert.ok(checked > 0);
+});
+
+test("the drawer follows a connection's own page and never builds a path from the address", () => {
+  const src = readFileSync(new URL("./install-drawer.tsx", import.meta.url), "utf8");
+  assert.match(
+    src,
+    /if \(route\.kind === "page"\) return <Navigate replace to=\{route\.path\} \/>;/,
+  );
+  assert.match(src, /to=\{`\/settings\/integrations\/\$\{route\.id\}`\}/);
+  assert.doesNotMatch(src, /appId\}`/);
 });
 
 test("steps: those before the current one are done; on the last step all are", () => {

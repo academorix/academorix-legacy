@@ -19,6 +19,7 @@ import {
   installDecision,
   installOffer,
   storeAppIdOfAddOn,
+  storeConnectionTarget,
   storeShowsInstall,
   type InstallOffer,
 } from "./app-install";
@@ -58,6 +59,23 @@ describe("the deep link carries only the store app id", () => {
       "own-domain ",
     ])
       expect(addOnOfStoreAppId(raw)).toBeNull();
+  });
+
+  it("a connection opens its console connector, or its own page, by the store id alone (r5)", () => {
+    // the connectors the console names its own way
+    expect(storeConnectionTarget("google-calendar")).toEqual({ kind: "connector", id: "calendar" });
+    expect(storeConnectionTarget("zapier")).toEqual({ kind: "connector", id: "webhooks" });
+    expect(storeConnectionTarget("webhooks-api")).toEqual({ kind: "connector", id: "webhooks" });
+    for (const id of ["quickbooks", "xero", "odoo"])
+      expect(storeConnectionTarget(id)).toEqual({ kind: "connector", id: "accounting" });
+    // UAE PASS is linked by each member on their own security page
+    expect(storeConnectionTarget("uae-pass")).toEqual({ kind: "page", path: "/me/security" });
+    // every other id is the connector of the same id; the console checks it is one of its own
+    for (const id of ["stripe", "unifonic", "twilio", "footbar", "resend", "zoom"])
+      expect(storeConnectionTarget(id)).toEqual({ kind: "connector", id });
+    // nothing on the object's prototype is a target
+    for (const id of ["constructor", "toString", "__proto__"])
+      expect(storeConnectionTarget(id)).toEqual({ kind: "connector", id });
   });
 });
 

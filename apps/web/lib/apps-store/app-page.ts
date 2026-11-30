@@ -14,21 +14,20 @@
  * the plan and what the person may do. A Coming app has no price card and no price anywhere on its
  * page; an add-on no plan prices (a contract on every plan) has no page, as it has no card.
  *
- * The store never offers what the console refuses (CTO ruling, 30 Nov; r3): while a paid app can't be
- * charged (`ADD_ON_BILLING_READY` off, so the drawer refuses it as `billing_pending`) no plan gets a
- * hand-off and the card promises no invoice; a plan that would have one says that paid apps are
- * coming and asks instead (`ask`, the page's request dialog with the app's name).
+ * Exactly one primary action on every plan of the price card (CTO ruling, 30 Nov; r5): a plan where
+ * the app has a price, while paid apps can't be charged (`ADD_ON_BILLING_READY` off, so the drawer
+ * refuses it as `billing_pending`), says that paid apps are coming and asks instead (`ask`, the
+ * page's request dialog with the app's name) and the card promises no invoice; every other plan,
+ * free connections and plans that include the app among them, hands off with "Add to your academy"
+ * (`install`, the console's `/apps/<id>`: the add-on's drawer, or the connection's own page, where
+ * the console says what the plan gives and how to set it up). A Coming app has neither: no price
+ * card, its status chip in the card's place.
  *
  * Nothing here ranks an app: related apps are the category's in the store's order, never by
  * popularity, and no rating, review count or install count exists to show.
  */
 import type { AppEnv } from "@academorix/api";
-import {
-  ADD_ON_BILLING_READY,
-  installOffer,
-  storeShowsInstall,
-  type AppStoreCategoryId,
-} from "@academorix/domain";
+import { ADD_ON_BILLING_READY, type AppStoreCategoryId } from "@academorix/domain";
 
 import {
   storeFact,
@@ -64,13 +63,31 @@ export interface PriceCardPlan {
   price: { amount: string; parts: PriceLineParts } | null;
   /** What the card says instead on a plan with no price: free, included, or the plan it needs. */
   fact: StoreFact | null;
-  /** The hand-off to the console's install drawer (the app id only), or null: no button. */
+  /**
+   * "Add to your academy": the hand-off to the console (`<console>/apps/<id>`, the app id only), or
+   * null: a Coming app, a priced plan while paid apps can't be charged, or a build that does not
+   * know the console. Never with `ask`.
+   */
   install: string | null;
   /**
-   * Whether the plan offers "Ask for it" in the button's place: the app would get the hand-off on
-   * this plan but paid apps can't be charged yet (`ADD_ON_BILLING_READY` off). Never with `install`.
+   * Whether the plan offers "Ask for it" in the button's place: the app has a price on this plan
+   * and paid apps can't be charged yet (`ADD_ON_BILLING_READY` off). Never with `install`.
    */
   ask: boolean;
+}
+
+/** The one primary action a plan's line of the price card offers. */
+export type PrimaryAction = "add" | "ask";
+
+/**
+ * The primary action of a plan's line: "Ask for it", "Add to your academy", or none (a build with no
+ * console origin; a Coming app has no line at all). Never two: `ask` and `install` exclude each other.
+ */
+export function primaryActionOf(
+  line: Pick<PriceCardPlan, "install" | "ask">,
+): PrimaryAction | null {
+  if (line.ask) return "ask";
+  return line.install === null ? null : "add";
 }
 
 /** One row of "Price by plan": the price book's answer for each plan, never a guessed amount. */
@@ -111,24 +128,24 @@ export function displayAmount(parts: PriceLineParts): string | null {
   return parts.price ?? parts.unit ?? null;
 }
 
-/**
- * Whether an add-on is one the console's drawer would add on a plan once paid apps can be charged:
- * Live or Beta where the page is served, priced on that plan by the price book, and something the
- * drawer can add. A connection, a Coming app, a plan that includes it or does not sell it and an
- * unpriced plan are not.
- */
-function drawerSells(entry: StoreAppEntry, source: StoreFactSource, plan: AcademyPlanId): boolean {
-  if (entry.ref.kind !== "addOn") return false;
-  const at = source.availability;
-  if (at.status === "coming" || !at.install) return false;
-  return storeShowsInstall(at.status, installOffer(entry.ref.id, plan), true);
+/** The price the card shows for a plan, or null: the plan's price-book line with an amount to draw. */
+function cardPrice(
+  source: StoreFactSource,
+  plan: AcademyPlanId,
+): { amount: string; parts: PriceLineParts } | null {
+  const fact = storeFact(source, plan);
+  if (fact?.kind !== "price") return null;
+  const amount = displayAmount(fact.parts);
+  return amount ? { amount, parts: fact.parts } : null;
 }
 
 /**
- * The hand-off of an add-on on a plan: only where the store may show an Install (the drawer sells it
- * on that plan, and paid apps can be charged: `billingReady`, `ADD_ON_BILLING_READY` by default),
- * with the id only. A connection, a Coming app, a plan that includes it or does not sell it, an
- * unpriced plan, a build with no console origin and any paid app while billing is not ready get none.
+ * The hand-off of an app on a plan, "Add to your academy" (`<console>/apps/<id>`, the id only):
+ * every Live or Beta app on every plan, free connections and plans that include it among them,
+ * except a plan where the app has a price while paid apps can't be charged (`billingReady`,
+ * `ADD_ON_BILLING_READY` by default: that plan asks instead). A Coming app and a build with no
+ * console origin get none. The console decides the rest on the server: an add-on's drawer quotes
+ * the plan, the price and who may add it; a connection opens its own page.
  */
 export function appInstallHref(
   entry: StoreAppEntry,
@@ -137,11 +154,12 @@ export function appInstallHref(
   consoleOrigin?: string,
   billingReady: boolean = ADD_ON_BILLING_READY,
 ): string | null {
-  if (!billingReady || !drawerSells(entry, source, plan)) return null;
+  if (source.availability.status === "coming") return null;
+  if (!billingReady && cardPrice(source, plan) !== null) return null;
   return storeInstallHref(entry.id, consoleOrigin);
 }
 
-/** The price card's line for one plan. */
+/** The price card's line for one plan: its price or fact, and its one primary action. */
 export function priceCardPlan(
   entry: StoreAppEntry,
   source: StoreFactSource,
@@ -149,15 +167,13 @@ export function priceCardPlan(
   consoleOrigin?: string,
   billingReady: boolean = ADD_ON_BILLING_READY,
 ): PriceCardPlan {
-  const fact = storeFact(source, plan);
-  const amount = fact?.kind === "price" ? displayAmount(fact.parts) : null;
-  const price = fact?.kind === "price" && amount ? { amount, parts: fact.parts } : null;
+  const price = cardPrice(source, plan);
   return {
     plan,
     price,
-    fact: price ? null : fact,
-    install: price ? appInstallHref(entry, source, plan, consoleOrigin, billingReady) : null,
-    ask: price !== null && !billingReady && drawerSells(entry, source, plan),
+    fact: price ? null : storeFact(source, plan),
+    install: appInstallHref(entry, source, plan, consoleOrigin, billingReady),
+    ask: price !== null && !billingReady,
   };
 }
 

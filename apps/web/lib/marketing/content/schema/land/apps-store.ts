@@ -272,6 +272,12 @@ export interface AppsStoreAppPageWords {
     opens: string;
     /** Who may add it: "An owner adds it; staff ask an owner, with the price." */
     who: string;
+    /**
+     * After "Opens your console." on a plan with no price (a free connection, a plan that includes
+     * the app or one it needs a higher plan for): "It shows what your plan gives you and how to set
+     * it up."
+     */
+    setUp: string;
     /** `{plans}`: "Included on {plans}." */
     includedOn: string;
     /** "On the invoice of the 1st, with the first partial month." (the server computes it). */

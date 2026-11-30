@@ -344,6 +344,7 @@ const HOME: AppsStoreHomeSection = {
       addNamed: "Add {name} to your academy in your console",
       opens: "Opens your console.",
       who: "An owner adds it; staff ask an owner, with the price.",
+      setUp: "It shows what your plan gives you and how to set it up.",
       includedOn: "Included on {plans}.",
       invoice: "On the invoice of the 1st, with the first partial month.",
       soon: "Paid apps are coming soon. You can't add this one to your academy yet.",

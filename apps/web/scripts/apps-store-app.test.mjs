@@ -11,14 +11,19 @@
  *       whether the Ops record or the app's pilot switch where the page is served makes it Coming
  *       (Payroll, Live streaming, the Branded app and the Ads connector in production);
  *   T4  an add-on no plan prices (a contract on every plan): no page, no card, no related card;
- *   T5  a refusal that still shows a button: a connection, a plan that includes the app, a plan that
- *       does not sell it, an app the console's drawer cannot add, or a build with no console origin
- *       draw no button;
+ *   T5  a button where nothing can be handed off: a Coming app and a build with no console origin
+ *       draw no button (r5: a connection, a plan that includes the app or needs a higher one, and an
+ *       app with nothing to set up hand off like any other; the console says what the plan gives);
  *   T6  tenant data on a public page: the page reads no session and no tenant (source check);
  *   T7  an offer the console refuses (r3, CTO ruling 30 Nov): while paid apps can't be charged
  *       (`ADD_ON_BILLING_READY` off, the drawer answers `billing_pending`) no plan has an Add and the
  *       card carries no invoice line; a plan that would have one says paid apps are coming and asks
- *       instead (the request dialog with the app's name), in both states of the switch.
+ *       instead (the request dialog with the app's name), in both states of the switch;
+ *   T8  a page with no action, or two (r5, CTO ruling 30 Nov): over the whole catalogue, in every
+ *       environment and both states of the switch, every plan of every app page offers exactly one
+ *       primary action, the right one for its type and billing state: Ask for it on a priced plan
+ *       while paid apps can't be charged, Add to your academy everywhere else, free connections
+ *       included; a Coming app has no card and offers neither.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -42,6 +47,7 @@ const {
   permissionWord,
   planRows,
   priceCardPlan,
+  primaryActionOf,
   relatedApps,
   storeAppName,
   storeAppPage,
@@ -189,7 +195,8 @@ describe("T1: prices are the price book's, displayed and never computed", () => 
         assert.equal(resolveText(price(line.price.amount), ctx), "AED\u00a029.00");
       } else {
         assert.equal(line.price, null, plan);
-        assert.equal(line.install, null, plan);
+        // r5: a plan that includes it still hands off; the console says it is part of the plan
+        assert.equal(line.install, `${CONSOLE}/apps/own-domain`, plan);
         assert.equal(line.fact?.kind, "includedOn", plan);
       }
     }
@@ -277,7 +284,9 @@ describe("T2: the hand-off carries the app id only", () => {
 
   it("the page draws the button from the model's address and never builds one itself", () => {
     const src = readFileSync(join(WEB, "components/land/sections/apps-store/app-page.tsx"), "utf8");
-    assert.match(src, /href=\{line\.install\}/);
+    assert.match(src, /href=\{install\}/);
+    assert.match(src, /addButton\(line\.install, true\)/);
+    assert.match(src, /line\.install \? addButton\(line\.install, false\) : null/);
     assert.doesNotMatch(src, /\/apps\/\$\{/);
   });
 });
@@ -355,60 +364,68 @@ describe("T4: an add-on no plan prices has no page", () => {
   });
 });
 
-describe("T5: refusals draw no button", () => {
-  it("a connection, a plan that includes it, a plan that does not sell it, a build with no console", () => {
+describe("T5: a button only where something can be handed off", () => {
+  it("a Coming app and a build with no console draw none; a connection and every plan hand off", () => {
     const stripe = appOf("stripe");
-    for (const plan of ACADEMY_PLAN_IDS) {
-      assert.equal(
-        appInstallHref(stripe, storeFactSourceIn(stripe, STAGING), plan, CONSOLE, true),
-        null,
-      );
-      assert.equal(priceCardPlan(stripe, storeFactSourceIn(stripe, STAGING), plan).ask, false);
-    }
+    const stripeSource = storeFactSourceIn(stripe, STAGING);
+    for (const plan of ACADEMY_PLAN_IDS)
+      for (const ready of [true, false]) {
+        // a free connection gains the hand-off on every plan (r5), whatever the billing switch
+        const line = priceCardPlan(stripe, stripeSource, plan, CONSOLE, ready);
+        assert.equal(line.install, `${CONSOLE}/apps/stripe`, `${plan} ${ready}`);
+        assert.equal(line.ask, false, `${plan} ${ready}`);
+        assert.equal(appInstallHref(stripe, stripeSource, plan, "", ready), null, plan);
+      }
     const own = appOf("own-domain");
     const ownSource = storeFactSourceIn(own, STAGING);
-    assert.equal(appInstallHref(own, ownSource, "business", CONSOLE, true), null);
+    assert.equal(
+      appInstallHref(own, ownSource, "business", CONSOLE, true),
+      `${CONSOLE}/apps/own-domain`,
+    );
     assert.equal(
       appInstallHref(own, ownSource, "pro", CONSOLE, true),
       `${CONSOLE}/apps/own-domain`,
     );
     assert.equal(appInstallHref(own, ownSource, "pro", "", true), null);
+    // a plan the app needs a higher plan for hands off too: the drawer says which plan it needs
     const branded = appOf("branded-app");
+    const source = storeFactSourceIn(branded, STAGING);
     for (const plan of ACADEMY_PLAN_IDS)
       if (ADD_ONS.branded_app.perPlan[plan].kind === "not_sold") {
-        const source = storeFactSourceIn(branded, STAGING);
-        assert.equal(appInstallHref(branded, source, plan, CONSOLE, true), null, plan);
-        assert.equal(priceCardPlan(branded, source, plan, CONSOLE).ask, false, plan);
+        const line = priceCardPlan(branded, source, plan, CONSOLE);
+        assert.equal(line.install, `${CONSOLE}/apps/branded-app`, plan);
+        assert.equal(line.ask, false, plan);
+        assert.equal(line.fact?.kind, "needs", plan);
       }
   });
 
-  it("an app the console's drawer cannot add (install false) gets no button on any plan", () => {
+  it("an app with nothing to set up (install false) still hands off once, or asks on a priced plan", () => {
     const own = appOf("own-domain");
     const at = own.availability[STAGING];
     assert.equal(at.status, "live");
     const held = { ...storeFactSourceIn(own, STAGING), availability: { ...at, install: false } };
     for (const plan of ACADEMY_PLAN_IDS) {
-      assert.equal(appInstallHref(own, held, plan, CONSOLE, true), null, plan);
-      assert.equal(priceCardPlan(own, held, plan, CONSOLE, true).install, null, plan);
-      // nor an Ask for it while billing is not ready: the drawer could not add it either way
-      assert.equal(priceCardPlan(own, held, plan, CONSOLE, false).ask, false, plan);
+      const priced = ADD_ONS.own_domain.perPlan[plan].kind === "price";
+      assert.equal(appInstallHref(own, held, plan, CONSOLE, true), `${CONSOLE}/apps/own-domain`);
+      const off = priceCardPlan(own, held, plan, CONSOLE, false);
+      assert.equal(primaryActionOf(off), priced ? "ask" : "add", plan);
     }
   });
 
-  it("the button shows only where the domain says the store may show an Install", async () => {
+  it("on a priced plan with billing ready, the hand-off is where the domain shows an Install", async () => {
     const { installOffer, storeShowsInstall } =
       await import("../../../packages/academorix/domain/src/app-install.ts");
     for (const env of ENVS)
       for (const a of listedIn(env)) {
         if (a.entry.ref.kind !== "addOn") continue;
         for (const plan of ACADEMY_PLAN_IDS) {
-          const href = appInstallHref(a.entry, a.source, plan, CONSOLE, true);
-          if (href === null) continue;
+          const line = priceCardPlan(a.entry, a.source, plan, CONSOLE, true);
+          if (line.price === null) continue;
+          assert.equal(line.install, `${CONSOLE}/apps/${a.entry.id}`, a.entry.id);
           assert.ok(
             storeShowsInstall(a.status, installOffer(a.entry.ref.id, plan), true),
-            a.entry.id,
+            `${a.entry.id} ${plan}`,
           );
-          assert.equal(href, `${CONSOLE}/apps/${a.entry.id}`);
         }
       }
   });
@@ -420,19 +437,20 @@ describe("T7: the store never offers what the console refuses (ADD_ON_BILLING_RE
     assert.deepEqual(page("own-domain"), page("own-domain", null, STAGING, ADD_ON_BILLING_READY));
   });
 
-  it("off: Own domain keeps its amount, has no Add and no invoice line, and asks on a priced plan", () => {
+  it("off: Own domain keeps its amount, asks on a priced plan with no Add and no invoice line", () => {
     const m = page("own-domain", null, STAGING, false);
     assert.equal(m.priceCard.invoice, false);
     let asks = 0;
     for (const line of m.priceCard.plans) {
-      assert.equal(line.install, null, line.plan);
       if (ADD_ONS.own_domain.perPlan[line.plan].kind === "price") {
         assert.equal(line.price.amount, `addon.own_domain.${line.plan}`, line.plan);
+        assert.equal(line.install, null, line.plan);
         assert.equal(line.ask, true, line.plan);
         asks += 1;
       } else {
-        // a plan that includes it keeps its fact, and nothing to ask for
+        // a plan that includes it keeps its fact and hands off (r5): nothing to ask for
         assert.equal(line.ask, false, line.plan);
+        assert.equal(line.install, `${CONSOLE}/apps/own-domain`, line.plan);
         assert.equal(line.fact?.kind, "includedOn", line.plan);
       }
     }
@@ -445,9 +463,7 @@ describe("T7: the store never offers what the console refuses (ADD_ON_BILLING_RE
     assert.equal(m.priceCard.invoice, true);
     for (const line of m.priceCard.plans) {
       assert.equal(line.ask, false, line.plan);
-      if (ADD_ONS.own_domain.perPlan[line.plan].kind === "price")
-        assert.equal(line.install, `${CONSOLE}/apps/own-domain`, line.plan);
-      else assert.equal(line.install, null, line.plan);
+      assert.equal(line.install, `${CONSOLE}/apps/own-domain`, line.plan);
     }
   });
 
@@ -470,9 +486,11 @@ describe("T7: the store never offers what the console refuses (ADD_ON_BILLING_RE
         off.priceCard.plans.forEach((line, i) => {
           const ready = on.priceCard.plans[i];
           const where = `${a.entry.id} ${line.plan} ${env}`;
-          assert.equal(line.install, null, where);
           assert.equal(ready.ask, false, where);
-          assert.equal(line.ask, ready.install !== null, where);
+          assert.equal(ready.install, `${CONSOLE}/apps/${a.entry.id}`, where);
+          // off asks exactly on a priced plan, and hands off everywhere else
+          assert.equal(line.ask, line.price !== null, where);
+          assert.equal(line.install, line.ask ? null : ready.install, where);
           // the amount and the facts are the same in both states
           assert.deepEqual(line.price, ready.price, where);
           assert.deepEqual(line.fact, ready.fact, where);
@@ -485,7 +503,7 @@ describe("T7: the store never offers what the console refuses (ADD_ON_BILLING_RE
 
   it("the page draws the coming line and Ask for it in the button's place, and the invoice by the switch", () => {
     const src = readFileSync(join(WEB, "components/land/sections/apps-store/app-page.tsx"), "utf8");
-    assert.match(src, /line\.install \? \(/);
+    assert.match(src, /line\.install \? \(\s*addButton\(line\.install, true\)/);
     assert.match(src, /\) : line\.ask \? \(/);
     assert.match(src, /<span>\{page\.price\.soon\}<\/span>/);
     assert.match(src, /<StoreAskButton[\s\S]*?named=\{fill\(page\.price\.askNamed, \{ name \}\)\}/);
@@ -516,6 +534,111 @@ describe("T7: the store never offers what the console refuses (ADD_ON_BILLING_RE
       assert.ok(dict[p.ask], `${lang}: ${p.ask}`);
       assert.match(dict[p.askNamed] ?? "", /\{name\}/, lang);
     }
+  });
+});
+
+describe("T8: exactly one primary action on every app page (r5, CTO ruling 30 Nov)", () => {
+  it("over the whole catalogue, every plan of every page offers one action, the right one", () => {
+    const seen = { ask: 0, add: 0, freeConnection: 0, included: 0, needs: 0, coming: 0 };
+    for (const env of ENVS)
+      for (const a of listedIn(env))
+        for (const ready of [false, true]) {
+          const m = page(a.entry.id, null, env, ready);
+          const where = `${a.entry.id} ${env} billing ${ready ? "ready" : "off"}`;
+          if (a.status === "coming") {
+            // no card, no price and nothing to add or ask for: the status chip stands there
+            assert.equal(m.priceCard, null, where);
+            for (const plan of ACADEMY_PLAN_IDS)
+              assert.equal(
+                primaryActionOf(priceCardPlan(a.entry, a.source, plan, CONSOLE, ready)),
+                null,
+                `${where} ${plan}`,
+              );
+            seen.coming += 1;
+            continue;
+          }
+          assert.equal(m.priceCard.plans.length, ACADEMY_PLAN_IDS.length, where);
+          for (const line of m.priceCard.plans) {
+            const at = `${where} ${line.plan}`;
+            // never both, never neither
+            assert.ok(!(line.ask && line.install !== null), at);
+            const action = primaryActionOf(line);
+            const paidNow = line.price !== null && !ready;
+            assert.equal(action, paidNow ? "ask" : "add", at);
+            if (action === "add") {
+              // the hand-off is the app id only, the same on every plan
+              assert.equal(line.install, `${CONSOLE}/apps/${a.entry.id}`, at);
+              seen.add += 1;
+            } else seen.ask += 1;
+            const offer = a.source.availability.offers.find((o) => o.plan === line.plan);
+            if (a.entry.ref.kind === "connection" && offer?.offer === "free") {
+              assert.equal(action, "add", `${at}: a free connection adds`);
+              seen.freeConnection += 1;
+            }
+            if (offer?.offer === "included") {
+              assert.equal(action, "add", `${at}: an included plan adds`);
+              seen.included += 1;
+            }
+            if (line.fact?.kind === "needs") {
+              assert.equal(action, "add", `${at}: the drawer says which plan it needs`);
+              seen.needs += 1;
+            }
+          }
+        }
+    for (const [kind, n] of Object.entries(seen)) assert.ok(n > 0, `the catalogue has ${kind}`);
+  });
+
+  it("a paid add-on asks while billing is off and adds once it is on, on every priced plan", () => {
+    const off = page("own-domain", null, STAGING, false);
+    const on = page("own-domain", null, STAGING, true);
+    for (const [i, line] of off.priceCard.plans.entries()) {
+      if (line.price === null) continue;
+      assert.equal(primaryActionOf(line), "ask", line.plan);
+      assert.equal(primaryActionOf(on.priceCard.plans[i]), "add", line.plan);
+    }
+  });
+
+  it("free connections gain Add to your academy, handing off to the console", () => {
+    for (const id of ["stripe", "unifonic", "twilio", "google-calendar", "zapier"]) {
+      const m = page(id, null, STAGING);
+      assert.ok(m.priceCard, id);
+      for (const line of m.priceCard.plans) {
+        assert.equal(line.fact?.kind, "free", `${id} ${line.plan}`);
+        assert.equal(primaryActionOf(line), "add", `${id} ${line.plan}`);
+        assert.equal(line.install, `${CONSOLE}/apps/${id}`, `${id} ${line.plan}`);
+      }
+    }
+  });
+
+  it("the primary of a line is read from its two fields, and none only without a hand-off", () => {
+    assert.equal(primaryActionOf({ install: null, ask: true }), "ask");
+    assert.equal(primaryActionOf({ install: `${CONSOLE}/apps/stripe`, ask: false }), "add");
+    assert.equal(primaryActionOf({ install: null, ask: false }), null);
+  });
+
+  it("the card draws one Add or one Ask per plan, from one button of each", () => {
+    const src = readFileSync(join(WEB, "components/land/sections/apps-store/app-page.tsx"), "utf8");
+    // one Cta in the file (the hand-off), one Ask button, both inside the price card
+    assert.equal(src.match(/<Cta\b/g)?.length, 1);
+    assert.equal(src.match(/<StoreAskButton\b/g)?.length, 1);
+    // a priced plan draws Add, else Ask, else nothing; a plan with no price draws Add or nothing
+    assert.match(
+      src,
+      /line\.install \? \(\s*addButton\(line\.install, true\)\s*\) : line\.ask \? \(/,
+    );
+    assert.match(src, /\{line\.install \? addButton\(line\.install, false\) : null\}/);
+    // under the button on a plan with no price: what the console shows, not who pays
+    assert.match(src, /\{priced \? page\.price\.who : page\.price\.setUp\}/);
+  });
+
+  it("the set-up line reads in en, ar and ru", () => {
+    const p = home.appPage.price;
+    assert.equal(p.setUp, "It shows what your plan gives you and how to set it up.");
+    for (const [lang, dict] of [
+      ["ar", AR],
+      ["ru", RU],
+    ])
+      assert.ok(dict[p.setUp], `${lang}: ${p.setUp}`);
   });
 });
 

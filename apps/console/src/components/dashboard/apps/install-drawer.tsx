@@ -143,6 +143,7 @@ export function AppInstallPage() {
   );
   if (route.kind === "connector")
     return <Navigate replace to={`/settings/integrations/${route.id}`} />;
+  if (route.kind === "page") return <Navigate replace to={route.path} />;
   return (
     <>
       <ConnectorsPage />

@@ -8,27 +8,37 @@
 import {
   addOnOfStoreAppId,
   STORE_APP_ID_PATTERN,
+  storeConnectionTarget,
   type AcademyPlanId,
   type AddOnId,
   type Money,
 } from "@academorix/domain";
 
-/** What `/apps/<appId>` names: an add-on's drawer, a connection's own page, or nothing known. */
+/**
+ * What `/apps/<appId>` names: an add-on's drawer, a connection's connector page, a console page of
+ * its own (UAE PASS, linked on the member's security page), or nothing known.
+ */
 export type AppRoute =
   | { kind: "addOn"; addOn: AddOnId }
   | { kind: "connector"; id: string }
+  | { kind: "page"; path: string }
   | { kind: "unknown" };
 
 /**
  * The store's app id from the address. An add-on opens the install drawer; a connection the store
- * lists (Stripe, Unifonic …) opens its own connector page, where connecting lives; anything else is
- * "not in the store". The id is the only thing read from the address.
+ * lists opens its own connector page, where connecting lives, under the console's own id for it
+ * (`storeConnectionTarget`: Google Calendar is `calendar`, Zapier and Webhooks and API are
+ * `webhooks` …), or the console page that sets it up (UAE PASS); anything else is "not in the
+ * store". The id is the only thing read from the address; a page's path is the domain's table's.
+ * Every app page of the store hands off here, free connections included (ACA-2605 r5).
  */
 export function appRoute(appId: string | undefined, connectorIds: readonly string[]): AppRoute {
   const addOn = addOnOfStoreAppId(appId);
   if (addOn) return { kind: "addOn", addOn };
   if (appId && appId.length <= 48 && STORE_APP_ID_PATTERN.test(appId)) {
-    const id = connectorIds.find((c) => c === appId);
+    const target = storeConnectionTarget(appId);
+    if (target.kind === "page") return { kind: "page", path: target.path };
+    const id = connectorIds.find((c) => c === target.id);
     if (id) return { kind: "connector", id };
   }
   return { kind: "unknown" };

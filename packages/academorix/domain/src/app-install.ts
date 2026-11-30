@@ -49,6 +49,41 @@ export function addOnOfStoreAppId(raw: string | null | undefined): AddOnId | nul
   return ADD_ON_IDS.find((id) => storeAppIdOfAddOn(id) === raw) ?? null;
 }
 
+/** Where the console opens a connection of the store: a connector page, or a page of its own. */
+export type StoreConnectionTarget =
+  | { kind: "connector"; id: string }
+  | { kind: "page"; path: string };
+
+/**
+ * The connections of the store whose console page is not the connector of the same id (ACA-2605
+ * r5, CTO ruling 30 Nov: every app page hands off, free connections included). The console names
+ * some connectors its own way (Google Calendar is `calendar`; Zapier and Webhooks and API share
+ * `webhooks`; the accounting tools share `accounting`), and UAE PASS is linked by each member on
+ * their own security page. Any other store id opens the connector of the same id (Stripe, Unifonic,
+ * Twilio, Footbar, Resend). The deep link still carries the store's id and nothing else.
+ */
+const STORE_CONNECTION_CONSOLE: ReadonlyMap<string, StoreConnectionTarget> = new Map<
+  string,
+  StoreConnectionTarget
+>([
+  ["google-calendar", { kind: "connector", id: "calendar" }],
+  ["webhooks-api", { kind: "connector", id: "webhooks" }],
+  ["zapier", { kind: "connector", id: "webhooks" }],
+  ["quickbooks", { kind: "connector", id: "accounting" }],
+  ["xero", { kind: "connector", id: "accounting" }],
+  ["odoo", { kind: "connector", id: "accounting" }],
+  ["uae-pass", { kind: "page", path: "/me/security" }],
+]);
+
+/**
+ * Where the console opens a store connection's hand-off (`/apps/<storeId>`): its connector page
+ * (the console checks the id is one of its connectors) or a console page of its own. Only a store
+ * app id is read; the page's path is this table's, never the address's.
+ */
+export function storeConnectionTarget(storeId: string): StoreConnectionTarget {
+  return STORE_CONNECTION_CONSOLE.get(storeId) ?? { kind: "connector", id: storeId };
+}
+
 // ── the status ──────────────────────────────────────────────────────────────────────────────
 
 /** What the store, the landing and the console say about an add-on's availability. */

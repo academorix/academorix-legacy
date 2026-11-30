@@ -126,6 +126,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | An app page is the same parts in the same order: head with the price card, gallery, what it does, reads and changes, if you remove it, questions, reviews, related apps | [App page parts](#app-page-parts) |
 | MUST | An app page's price card shows the price book's amount for the chosen plan and hands off with the app id only; a Coming app has no price card and no price anywhere on its page; the first partial month is never computed in the store | [App page parts](#app-page-parts) |
 | MUST | The store never offers what the console refuses: while paid apps can't be charged (`ADD_ON_BILLING_READY` off) no Install and no invoice line shows for a paid app; its page says plainly that paid apps are coming and offers Ask for it (the request dialog, the app's name filled in) | [App page parts](#app-page-parts) |
+| MUST | Every plan of an app page's price card offers exactly one primary action: Ask for it on a priced plan while paid apps can't be charged, Add to your academy everywhere else (free connections, included plans and plans that need a higher one among them); a Coming app has no card and neither | [App page parts](#app-page-parts) |
 | MUST | A deep link to something not allowed shows the no-access state | [5g.3](#5g3-navigation) |
 | MUST | Console navigation never opens a new tab by itself (only the person's Open in a new tab or ⌘ click does); leaving carries the new-tab mark and "(opens in a new tab)" | [Action links](#action-links-and-the-new-tab-mark), [5g.3](#5g3-navigation) |
 | MUST | Language shown in its own script, never a flag | [§4](#4-visual-rules) |
@@ -1702,15 +1703,20 @@ catalogue's. An add-on no plan prices (a contract on every plan) has no page, as
    (Live or Beta, priced on that plan, and paid apps can be charged: `ADD_ON_BILLING_READY`). Under it "Opens your console." in bold with who may add it ("An owner adds
    it; staff ask an owner, with the price.") and one muted line: the plans that include it and "On the invoice of
    the 1st, with the first partial month." The store never prints a partial-month amount: the console's quote is
-   the server's. On a plan that includes the app, or one it needs a higher plan for, the card shows that fact chip
-   and no button. **While paid apps can't be charged** (`ADD_ON_BILLING_READY` off, so the console's drawer refuses
+   the server's. **Exactly one primary action on every plan** (CTO ruling, 30 Nov; r5): on a plan with no price
+   (a free connection, a plan that includes the app, one it needs a higher plan for) the card shows that fact and
+   the same **Add to your academy**, with "Opens your console." in bold and "It shows what your plan gives you and
+   how to set it up." (`setUp`) in place of who pays; a connection's hand-off opens its own console page
+   (`storeConnectionTarget`: the connector page, or UAE PASS on the member's security page). The one exception
+   is the next sentence. **While paid apps can't be charged** (`ADD_ON_BILLING_READY` off, so the console's drawer refuses
    them as `billing_pending`) a priced plan keeps its amount and its "a month, on <plan>", and in place of the
    button, "Opens your console." and the invoice line the card says plainly "Paid apps are coming soon. You can't
    add this one to your academy yet." (info icon, 14 px, the foreground colour) and offers **Ask for it** (lime,
    block, a button, named "Ask for <app>" for a screen reader), which opens the page's request dialog ("Request an
-   app") with the app's name in "Which tool?". The store never offers what the console refuses; a plan that
-   includes the app, and a free connection, keep what they show. **A Coming app has no price card**: its status chip stands in the card's place, and no amount
-   shows anywhere on its page (no price by plan either).
+   app") with the app's name in "Which tool?". The store never offers what the console refuses: Ask for it and
+   Add to your academy never show together, and every other plan, a free connection and an included plan among
+   them, keeps its Add. **A Coming app has no price card** and nothing to add or ask for: its status chip stands
+   in the card's place, and no amount shows anywhere on its page (no price by plan either).
 4. **Gallery**: a scroller of frames (`scroll-snap`, one frame and a part of the next visible), each with a lime-bar
    caption under it, then "1 of 3 · drawn from the product, sample academy" and the previous and next buttons
    (`aria-label`, disabled at the ends, mirrored in right to left). Frame one may be the **poster**: an adult cast
@@ -1856,10 +1862,14 @@ AppsStoreInstall, AppsStoreInstallPhone, light and dark):
 
 - **The link carries the app id only.** No tenant, price, plan, permission, query string or fragment;
   `storeInstallHref` refuses anything else. Signed out, the console signs the person in first and comes
-  back to the same address. An Install shows only on a Live or Beta app priced on the chosen plan, and
-  only while paid apps can be charged (`storeShowsInstall` with `ADD_ON_BILLING_READY`, the switch the drawer
-  reads: off, the drawer refuses a paid app as `billing_pending`, so the store shows no Install and the app page
-  offers Ask for it instead); a Coming app has neither an Install nor a price.
+  back to the same address. On the store's shelves an Install shows only on a Live or Beta app priced on the
+  chosen plan, and only while paid apps can be charged (`storeShowsInstall` with `ADD_ON_BILLING_READY`, the
+  switch the drawer reads: off, the drawer refuses a paid app as `billing_pending`, so the store shows no Install
+  and the app page offers Ask for it instead); a Coming app has neither an Install nor a price. The app page hands
+  off on every other plan too (r5, "App page parts" item 3): the drawer then says why it has no Add (included,
+  needs a higher plan), and a connection's id opens its own console page (`storeConnectionTarget` in
+  `@academorix/domain`: the connector of the same id, the console's own id for it such as `calendar` or
+  `webhooks`, or UAE PASS on `/me/security`).
 - **A route drawer, 560 wide** (`RouteDrawer size="md"`) over the dimmed Apps page; a full-height sheet
   on phones. Header: the app's tile (`DrawerAppTile`: 44 px, the dark illustration panel with one inset ring,
   the category's glyph in the illustration primary, the app tile corner), "Add <app>", the category under it,
@@ -4578,6 +4588,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 30 Nov 2026 | Second step (ACA-2901, CTO): never a passkey by itself, "Use another way" on the lock screen and every console and Ops "Confirm it's you" names each factor (Passkey, Authenticator app, Backup code, Code by email, the last always), a passkey that ends returns to the choice; one shared `SecondFactorPanel` ("Lock screen (console and Ops)"); ACA-2707's fallbacks kept on top (a failed passkey in plain words, backup codes beside a passkey, Ops's "Can't use any of these?" under the choice) |
 | 29 Nov 2026 | Base components aligned with ADR 0052 (CTO follow-up, ACA-2857): the console copies the Stackra components it needs, one at a time, each with a `NOTICE` (ADR 0052 decision 3), and never depends on `@stackra/*` (decisions 2 and 4); section 2 "Base components" and section 3 step 2 rewritten, the rules-index rows, the stack table row and the sources-of-truth line agree, and the heading's anchor is now `#base-components-copied-one-at-a-time-console-adr-0052-decision-3`; ADR 0071 stays Proposed and taking Stackra as a dependency (path B) stays the owner's call |
 | 29 Nov 2026 | Owner-approved patterns (ACA-2856 to ACA-2860; one combined change, ACA-2858 carries it, with ACA-2857, ACA-2859 and ACA-2860): the desktop window chrome, with one title bar, tabs, History and the History menu, and Names hidden (section 4); DH-0090's "app tabs after launch" superseded by ACA-2858 (the hub record is outside this repository); Pinned and Recent in the rail, Back and Forward by surface and ⌘K Recent shared with the rail (5g.3); one context menu from the command registry (5g.4 "Context menus"); What's New and App updates (section 5); the toast, page-load and loop rules each gain one written exception (5e, 5g.5, 5g.8, 5g.11). CTO rulings of 29 Nov applied: (1) ⇧⌘N is Move to a new window, "Open schedule in a new window" has no key; (2) the sidebar toggle is ⌘B and `[` outside a field, everywhere; (3) rail items use ⌘ click and the context-menu order, ⌘↵ only in the History popover; (4) History is ⌘Y on macOS and Ctrl+H on Windows and Linux; (5) update thresholds are the latest version and the minimum supported version; (6) the desktop Update required page uses the `onboarding` drawing and writes "87%"; (7) "Clear history" in both places, no ellipsis, no confirmation, with an Undo toast; (8) pins are typed ids `{kind, id}`, never names, up to 12, planned for the ACA-2858 build; (9) the Desktop shell feel title-bar bullet points at Desktop window chrome and the ACA-2858 build rewrites the Tauri mechanism for Electron; (10) context menus are copied under ADR 0052, not a wrap of `@stackra/ui` (ADR 0071 is only Proposed), and the phone uses the platform's own menu; (11) Windows draws its own caption buttons, which are not mirrored in Arabic, and the macOS window buttons never move; (12) Back and Forward stay in every web top bar and History is desktop-only; (13) the rules-index links to 5f use `#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026` |
+| 30 Nov 2026 | Apps store app page r5 (ACA-2605, CTO ruling): every plan of an app page's price card offers exactly one primary action: Ask for it on a priced plan while paid apps can't be charged, Add to your academy everywhere else, free connections, included plans and plans that need a higher one among them ("It shows what your plan gives you and how to set it up." under it); a connection's hand-off opens its console page (`storeConnectionTarget`); a Coming app has neither (5 "App page parts", "App install hand-off") |
 | 30 Nov 2026 | Integrations hub r4 (ACA-2609, CTO ruling): every directory card stays the link to its provider's page, named by the provider and its status, and now described by its category and "In the app" line (`aria-describedby`), so the link's name no longer hides what the card shows; the card's 0.98 press eases with its background (5 "The integrations hub") |
 | 30 Nov 2026 | App tile corner role (ACA-2606 r3, CTO ruling): `--radius-app-tile` (22.5 %, the boards' squircle) is the one corner outside the four roles, with when it is used and when never; the console writes it only as `rounded-app-tile` inside its tile component (`DrawerAppTile`), which the install drawer's head now uses in place of the 6 px surface corner (5e "Radius roles", 5 "App icon tile", "App install hand-off") |
 | 30 Nov 2026 | Apps store app page r3 (ACA-2605, CTO ruling): while paid apps can't be charged (`ADD_ON_BILLING_READY` off) the store never offers what the console refuses: no Install on the add-ons shelf or the price card and no invoice line; the price card keeps the amount, says plainly that paid apps are coming and offers Ask for it, which opens the request dialog with the app's name (5 "Apps store patterns", "App install hand-off") |

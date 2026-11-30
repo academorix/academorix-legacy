@@ -5202,7 +5202,7 @@
   "console.commerce.orderCreate.quote.issuer": "Выставитель",
   "console.commerce.orderCreate.quote.itemCol": "Позиция",
   "console.commerce.orderCreate.quote.missing": "У организации не заполнено: {fields}.",
-  "console.commerce.orderCreate.quote.noIssuer": "У этого филиала нет организации для выставления счетов, поэтому он не взимает НДС по этому заказу.",
+  "console.commerce.orderCreate.quote.noIssuer": "Для этого заказа нет юрлица, выставляющего счета, поэтому счёт по нему выставляется без НДС.",
   "console.commerce.orderCreate.quote.pricing": "Расчёт цены…",
   "console.commerce.orderCreate.quote.problems": "Исправьте перед созданием",
   "console.commerce.orderCreate.quote.promo": "Промокод",

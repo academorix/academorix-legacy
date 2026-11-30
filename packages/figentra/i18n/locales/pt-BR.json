@@ -5208,7 +5208,7 @@
   "console.commerce.orderCreate.quote.issuer": "Emissor",
   "console.commerce.orderCreate.quote.itemCol": "Item",
   "console.commerce.orderCreate.quote.missing": "Faltam dados da entidade: {fields}.",
-  "console.commerce.orderCreate.quote.noIssuer": "Nenhuma entidade de faturamento para esta unidade, então ela não cobra IVA neste pedido.",
+  "console.commerce.orderCreate.quote.noIssuer": "Não há entidade de faturamento para este pedido, então a fatura dele sai sem IVA.",
   "console.commerce.orderCreate.quote.pricing": "Calculando preço…",
   "console.commerce.orderCreate.quote.problems": "Corrija antes de criar",
   "console.commerce.orderCreate.quote.promo": "Promoção",

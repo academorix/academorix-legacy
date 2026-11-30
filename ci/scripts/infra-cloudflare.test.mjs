@@ -5,7 +5,7 @@
    only. Wave f1 is one Turnstile widget per environment; its host list must cover every form that shows the
    widget: the console, the landing and the Help Centre, inside Cloudflare's 10 hostnames. */
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -23,7 +23,9 @@ const tfFiles = (dir = root, rel = "") =>
   readdirSync(dir).flatMap((f) => {
     if (f.startsWith(".")) return [];
     const p = join(dir, f);
-    if (statSync(p).isDirectory()) return tfFiles(p, join(rel, f));
+    // A folder with its own versions.tf is another Terraform root (f5: access/), with its own token and test.
+    if (statSync(p).isDirectory())
+      return existsSync(join(p, "versions.tf")) ? [] : tfFiles(p, join(rel, f));
     return f.endsWith(".tf") ? [join(rel, f)] : [];
   });
 const allTf = () =>

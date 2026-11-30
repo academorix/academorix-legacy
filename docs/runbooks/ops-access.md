@@ -3,6 +3,13 @@
 ACA-2140 (part 1 of ACA-2139, "Ops staff access"). Owner steps only: an agent never does any step on this
 page. It changes who can open the Ops console, so you do it yourself, in the dashboards named below.
 
+**As code (ACA-2952 f5).** The Ops applications are declared in `infra/cloudflare/access`: `ops` in the
+scopes `academorix-production` (`ops.academorix.com`) and `academorix-staging` (`staging.ops.academorix.com`), and
+`ops-staging-aws` for `ops.academorix.online` (its own application; its AUD tag goes in `CF_ACCESS_AUD_OPS_ONLINE`).
+Every one ships `mode = "off"`. The applications made by hand on 26 Nov stay as they are until the CTO adopts them
+there (import, so each keeps its AUD tag: `infra/cloudflare/README.md`, "Wave f5"); after that a change to them is a
+change to that code, not a click here.
+
 **What this sets up.** One Cloudflare Access application stands in front of the three Ops hosts:
 
 | Host | Environment | How the request reaches the Ops Worker |

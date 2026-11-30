@@ -1,0 +1,69 @@
+# The reusable Access policies (made once per account, shared by the applications). A policy is made only when an
+# application that is not off uses it: with every application off, nothing is made.
+#
+#   staff   Allow: every address of staff_email_domains (figentra.com, academorix.com; owner, 26 Nov).
+#   admins  Allow: the named admins only (TF_VAR_named_admin_emails, never in a file), a second factor required
+#           (`mfa`: passes only when the identity provider reports one), session 1h. Its applications offer the
+#           Zoho provider only (zoho_only), never the one-time PIN (CTO, 28 Nov).
+#   bypass  Everyone, no sign-in: only the machine paths of an otherwise protected host (an error SDK's ingest,
+#           a public API the apps call, a vendor's webhooks), never a whole tool.
+#
+# A policy that already exists (made by hand) is imported with its id from adopt_policy_ids, never made twice.
+
+locals {
+  live_apps   = { for k, a in var.access_applications : k => a if a.mode != "off" }
+  used_policy = toset([for a in values(local.live_apps) : a.policy])
+}
+
+resource "cloudflare_zero_trust_access_policy" "staff" {
+  for_each         = setintersection(local.used_policy, ["staff"])
+  account_id       = var.cloudflare_account_id
+  name             = var.staff_policy_name
+  decision         = "allow"
+  include          = [for d in var.staff_email_domains : { email_domain = { domain = d } }]
+  session_duration = var.staff_session_duration
+}
+
+resource "cloudflare_zero_trust_access_policy" "admins" {
+  for_each         = setintersection(local.used_policy, ["admins"])
+  account_id       = var.cloudflare_account_id
+  name             = var.admin_policy_name
+  decision         = "allow"
+  include          = [for e in var.named_admin_emails : { email = { email = e } }]
+  require          = [{ auth_method = { auth_method = "mfa" } }]
+  session_duration = "1h"
+}
+
+resource "cloudflare_zero_trust_access_policy" "bypass" {
+  for_each   = setintersection(local.used_policy, ["bypass"])
+  account_id = var.cloudflare_account_id
+  name       = var.bypass_policy_name
+  decision   = "bypass"
+  include    = [{ everyone = {} }]
+}
+
+import {
+  for_each = { for kind, id in var.adopt_policy_ids : kind => id if kind == "staff" && contains(local.used_policy, kind) }
+  to       = cloudflare_zero_trust_access_policy.staff[each.key]
+  id       = "accounts/${var.cloudflare_account_id}/${each.value}"
+}
+
+import {
+  for_each = { for kind, id in var.adopt_policy_ids : kind => id if kind == "admins" && contains(local.used_policy, kind) }
+  to       = cloudflare_zero_trust_access_policy.admins[each.key]
+  id       = "accounts/${var.cloudflare_account_id}/${each.value}"
+}
+
+import {
+  for_each = { for kind, id in var.adopt_policy_ids : kind => id if kind == "bypass" && contains(local.used_policy, kind) }
+  to       = cloudflare_zero_trust_access_policy.bypass[each.key]
+  id       = "accounts/${var.cloudflare_account_id}/${each.value}"
+}
+
+locals {
+  policy_id = {
+    staff  = try(cloudflare_zero_trust_access_policy.staff["staff"].id, null)
+    admins = try(cloudflare_zero_trust_access_policy.admins["admins"].id, null)
+    bypass = try(cloudflare_zero_trust_access_policy.bypass["bypass"].id, null)
+  }
+}

@@ -13,8 +13,9 @@ Cloudflare and what stays in Doha" (30 Nov 2026):
 | f2 | `edge-guard/` (`edge-guard.json`, `edge-guard.mjs`) | rate limits and bot rules on the auth and public AI paths | Zone > Zone WAF > Edit + Zone > Zone > Read |
 | f3 | `browser-run/` (`browser-run.json`, `browser-run.mjs`) + `.github/workflows/browser-run.yml` | screenshots, live shots and smoke checks of our public pages from CI | Account > Browser Rendering > Edit |
 | f4 | `page-shield/` (`page-shield.json`, `page-shield.mjs`) | Page Shield: script monitoring on the public sites and an alert on any new third-party script | two jobs: Zone > Page Shield > Edit + Zone > Zone > Read; Account > Notifications > Edit |
+| f5 | `access/` (its own Terraform root: `*.tf`, `envs/<scope>.tfvars.json`, `inventory.json`, `access.mjs`) | Cloudflare Access on every internal tool: the inventory, the applications and policies, the hosts not yet behind Access | Account > Access: Apps and Policies > Edit (one account per scope) |
 
-The later wave (Access) adds its own files and rows here.
+Wave f5 (Access) is its own Terraform root under `access/`, so its token never needs another job's permission.
 
 ## Wave f1: Turnstile
 
@@ -75,6 +76,7 @@ terraform import -var-file=envs/staging.tfvars \
 | f3 | Account > Browser Rendering > Edit | the Academorix account only | kept: a GitHub repository secret for the daily run; rotate yearly |
 | f4 (zone) | Zone > Page Shield > Edit and Zone > Zone > Read | the zones `academorix.com` and `academorix.online` only | revoke after the apply |
 | f4 (alerts) | Account > Notifications > Edit | the Academorix account only | revoke after the apply |
+| f5 | Account > Access: Apps and Policies > Edit | one account: Academorix (scopes `academorix-staging`, `academorix-production`) or Figentra (scope `figentra`) | revoke after the apply |
 
 The f1 token has no DNS, Workers, WAF, Access, R2 or Zone permission and no other account. The f2 token
 has no DNS, Workers, Turnstile, Access or account permission: Zone WAF writes the two rule phases, Zone
@@ -349,6 +351,154 @@ there.
 3. Later, with Client-Side Security Advanced: `alerts.advanced` true; content security rules (an allowlist per
    site, in log mode first) are a separate step, not this wave.
 
+## Wave f5: Cloudflare Access on every internal tool
+
+Every internal tool sits behind a Cloudflare Access application, declared as code in `access/`, its own Terraform
+root (a plan reads every resource of its root, so Access next to the Turnstile widget would need one token with two
+jobs). Three scopes, each with its own account, state and var-file:
+
+| Scope | Account | Var-file | State |
+| --- | --- | --- | --- |
+| `academorix-staging` | Academorix | `access/envs/academorix-staging.tfvars.json` | `academorix-staging-tfstate`, prefix `cloudflare-access` |
+| `academorix-production` | Academorix | `access/envs/academorix-production.tfvars.json` | `academorix-prod-tfstate`, prefix `cloudflare-access` |
+| `figentra` | Figentra | `access/envs/figentra.tfvars.json` | `figentra-ops-tfstate`, prefix `cloudflare-access` |
+
+The Academorix var-files name their account (`account_id_guard`, the id `apps/*/wrangler.jsonc` deploy to), so an
+Academorix application can never be written into the Figentra account. Nothing personal is stored: an application
+holds a name, hosts and paths, a session length and its policy; the admin policy's named addresses come from
+`TF_VAR_named_admin_emails` at apply time and are never written in a file here.
+
+| File | What |
+| --- | --- |
+| `access/policies.tf` | the reusable policies: `staff` (Allow, every address of `figentra.com` and `academorix.com`, owner 26 Nov), `admins` (Allow, named admins only, a second factor required, 1h), `bypass` (everyone, machine paths only) |
+| `access/applications.tf` | one self-hosted application per entry that is not off; SameSite Lax, HttpOnly, binding cookie; deletion refused |
+| `access/envs/<scope>.tfvars.json` | the applications of the scope, each with its switch |
+| `access/inventory.json` | every internal host, what guards it today, and the application that covers it in code |
+| `access/access.mjs` | the offline plan: the same rules as the variables, what an apply would make, and the hosts not behind Access |
+
+### The switch (`access_applications.<key>.mode`; HIGH, every one `off`)
+
+| Mode | Meaning |
+| --- | --- |
+| `off` (every application today) | declared only: nothing is made, the host stays as it is. With every application off, an apply makes nothing at all (no policy either) |
+| `adopt` | the application exists, made by hand: it is imported first (its id in `adopt_ids`), so it is never made twice and keeps its AUD tag; the plan must show only in-place changes |
+| `on` | made by this root: a new application with a new AUD tag, which then goes where the Worker or the API reads it |
+
+Two guards make a mistake stop the plan instead of a host. Deletion is refused for every application except the
+CRM setup window's (`temporary`): deleting one opens its host, or locks everyone out where the Worker checks the
+token itself, and a new one has a new AUD tag. An application listed in `expected_audiences` (the console's Dev
+tools routes, whose AUD tag `services/lib/env-config.ts` trusts) must carry exactly that tag, or the plan stops.
+`needs` keeps an order: the academorix.online zone application cannot go on before the bypass of its machine hosts
+and the Ops staging-aws application (more specific, its own AUD); Figentra Errors not before its ingest bypass;
+Figentra Desk not before its super-admin application. `academorix-production` stays `off` until the production
+approval (`ci/scripts/infra-cloudflare-access.test.mjs` pins every application off, so each switch is reviewed).
+
+How Access picks an application: the most specific match, an exact host before a wildcard and then the longest
+path; a path covers its subpaths. `access.mjs` reads a wildcard as one label, so the two-level academy family
+`*.sites.academorix.online` is listed on its own.
+
+### The inventory (`access/inventory.json`)
+
+| Host | Tool | Today | In code (scope / key) |
+| --- | --- | --- | --- |
+| `ops.academorix.com` | Ops console (production) | behind Access (by hand) | `academorix-production` / `ops` |
+| `staging.ops.academorix.com` | Ops console (staging) | behind Access (by hand) | `academorix-staging` / `ops` |
+| `ops.academorix.online` | Ops console (staging-aws) | **NOT behind Access** | `academorix-staging` / `ops-staging-aws` |
+| `staging.console.academorix.com/api/dev/*` | Console Dev tools (staging) | behind Access (by hand) | `academorix-staging` / `console-dev-routes` |
+| `360.academorix.online` | Internal site (academorix-internal Worker, another repository) | **said to be behind Access; not provable here** | `academorix-staging` / `internal-sites` |
+| `design.academorix.online` | Internal site (academorix-internal Worker, another repository) | **said to be behind Access; not provable here** | `academorix-staging` / `internal-sites` |
+| `brand.academorix.online` | Internal site (academorix-internal Worker, another repository) | **said to be behind Access; not provable here** | `academorix-staging` / `internal-sites` |
+| `hub.academorix.online` | Internal site (academorix-internal Worker, another repository) | **said to be behind Access; not provable here** | `academorix-staging` / `internal-sites` |
+| `pitch.academorix.online` | Internal site (academorix-internal Worker, another repository) | **said to be behind Access; not provable here** | `academorix-staging` / `internal-sites` |
+| `app.academorix.online` | Console (staging-aws) | **NOT behind Access** | `academorix-staging` / `online-zone` |
+| `auth.academorix.online` | Console sign-in (staging-aws) | **NOT behind Access** | `academorix-staging` / `online-zone` |
+| `console.academorix.online` | Console (staging-aws) | **NOT behind Access** | `academorix-staging` / `online-zone` |
+| `help.academorix.online` | Help Centre (staging-aws) | **NOT behind Access** | `academorix-staging` / `online-zone` |
+| `www.academorix.online` | Landing (staging-aws) | **NOT behind Access** | `academorix-staging` / `online-zone` |
+| `<slug>.academorix.online` | Academy websites (staging) | **NOT behind Access** | `academorix-staging` / `online-zone` |
+| `<slug>.sites.academorix.online` | Academy websites (staging-aws) | **NOT behind Access** | `academorix-staging` / `online-zone` |
+| `api.academorix.online` | API (staging-aws) | machine endpoint | `academorix-staging` / `online-zone-machine` |
+| `shopify.academorix.online` | Shopify app (staging-aws) | machine endpoint | `academorix-staging` / `online-zone-machine` |
+| `uptime-check.academorix.online` | Better Stack probe (infra/platform/config/betterstack.json) | machine endpoint | `academorix-staging` / `online-zone-machine` |
+| `routecheck.academorix.online` | Sites route probe (tools/scripts/lib/sites-routes.mjs) | machine endpoint | `academorix-staging` / `online-zone-machine` |
+| `academorix.online` | Bare domain | public by design | none (see note) |
+| `errors.figentra.com` | Figentra Errors (GlitchTip) | by hand per runbook (when the tool serves) | `figentra` / `errors` |
+| `desk.figentra.com` | Figentra Desk (Chatwoot) | by hand per runbook (when the tool serves) | `figentra` / `desk` |
+| `crm.figentra.com` | Figentra CRM (Twenty) | by hand per runbook (when the tool serves) | `figentra` / `crm` |
+| `staging.academorix.com, staging.console.academorix.com, staging.help.academorix.com, apps-staging.academorix.com, <slug>-sites-staging.academorix.com` | Google Cloud staging (public pages) | public by design | none (see note) |
+| `pitch.academorix.com` | Customer pitch deck | public by design | none (see note) |
+| `investors.academorix.com` | Investor site (outside this repository) | **unknown** | none (see note) |
+| `turbo-cache.academorix.com, turbo-cache-write.academorix.com` | CI build cache | machine endpoint | none (see note) |
+| `support.academorix.com, crm.academorix.com, errors.academorix.com` | Old ops host names | not served | none (see note) |
+| `oversight.academorix.com, oversight-demo.academorix.com` | Oversight | not served | none (see note) |
+| `npm.figentra.com` | Figentra package registry | machine endpoint | none (see note) |
+| `agent-desk (workers.dev, Figentra account)` | Agent Desk | retired | none (see note) |
+
+### Not behind Access today
+
+- `ops.academorix.online` (Ops console (staging-aws)): No Access application covers it. The Ops Worker refuses every request without a valid token (403 or 503), so it is closed but unusable. Its AUD goes in CF_ACCESS_AUD_OPS_ONLINE.
+- `360.academorix.online` (Internal site (academorix-internal Worker, another repository)): Behind Access by hand per the owner's 14-15 Nov direction; this repository cannot confirm it. The CTO adopts the existing application, or turns it on if none exists.
+- `design.academorix.online` (Internal site (academorix-internal Worker, another repository)): Behind Access by hand per the owner's 14-15 Nov direction; this repository cannot confirm it. The CTO adopts the existing application, or turns it on if none exists.
+- `brand.academorix.online` (Internal site (academorix-internal Worker, another repository)): Behind Access by hand per the owner's 14-15 Nov direction; this repository cannot confirm it. The CTO adopts the existing application, or turns it on if none exists.
+- `hub.academorix.online` (Internal site (academorix-internal Worker, another repository)): Behind Access by hand per the owner's 14-15 Nov direction; this repository cannot confirm it. The CTO adopts the existing application, or turns it on if none exists.
+- `pitch.academorix.online` (Internal site (academorix-internal Worker, another repository)): Behind Access by hand per the owner's 14-15 Nov direction; this repository cannot confirm it. The CTO adopts the existing application, or turns it on if none exists.
+- `app.academorix.online` (Console (staging-aws)): Public today (test data only). Owner, 30 Nov: anything on academorix.online goes behind Access.
+- `auth.academorix.online` (Console sign-in (staging-aws)): Public today (test data only). Owner, 30 Nov: anything on academorix.online goes behind Access.
+- `console.academorix.online` (Console (staging-aws)): Public today (test data only). Owner, 30 Nov: anything on academorix.online goes behind Access.
+- `help.academorix.online` (Help Centre (staging-aws)): Public today (test data only). Owner, 30 Nov: anything on academorix.online goes behind Access.
+- `www.academorix.online` (Landing (staging-aws)): Public today (test data only). Owner, 30 Nov: anything on academorix.online goes behind Access.
+- `<slug>.academorix.online` (Academy websites (staging)): Public today (test data only). Owner, 30 Nov: anything on academorix.online goes behind Access.
+- `<slug>.sites.academorix.online` (Academy websites (staging-aws)): Public today (test data only). Owner, 30 Nov: anything on academorix.online goes behind Access.
+- `investors.academorix.com` (Investor site (outside this repository)): Private by intent; served outside this repository, so whether it is behind Access is not known here (finding).
+
+### Apply (the CTO; one scope at a time, staging first)
+
+```bash
+node infra/cloudflare/access/access.mjs                      # the offline plan, no network
+cd infra/cloudflare/access
+export CLOUDFLARE_API_TOKEN=…            # the f5 token of THIS scope's account; from the CTO's own vault, never a file
+export TF_VAR_cloudflare_account_id=…    # the scope's account id (the Academorix scopes check it against account_id_guard)
+terraform init -backend-config=envs/academorix-staging.gcs.tfbackend
+terraform plan -var-file=envs/academorix-staging.tfvars.json -out=access.tfplan   # every app off: "No changes"
+terraform apply access.tfplan
+```
+
+**Adopt the applications made by hand** (Ops staging and production, the console's Dev tools routes, the internal
+sites, the Figentra ops tools once made): in a pull request set the application's `mode` to `adopt`; at plan time
+pass its id (Zero Trust > Access > Applications > the application; not a secret) and, to reuse the hand-made staff
+policy rather than make a second one, the policy's id:
+
+```bash
+export TF_VAR_adopt_ids='{"ops":"<application id>"}'
+export TF_VAR_adopt_policy_ids='{"staff":"<policy id>"}'
+terraform plan -var-file=envs/academorix-staging.tfvars.json -out=access.tfplan
+```
+
+The plan must show "import" and only in-place changes the CTO accepts (the cookie settings above, a name). A
+"must be replaced" line means a new AUD tag: stop. The figentra scope also needs `TF_VAR_zoho_idp_id` (the Zoho
+provider's id in the Figentra account) and `TF_VAR_named_admin_emails` (the owner's and the CTO's addresses) for
+its two admin applications.
+
+**Switch on the gaps** (staging scope, in this order, each its own pull request and apply):
+
+1. `ops-staging-aws` `on`; `terraform output access_audiences` gives its tag: Infisical staging `/apps/operator`
+   `CF_ACCESS_AUD_OPS_ONLINE`, then `bash tools/scripts/secrets/sync-to-worker.sh staging staging-aws operator`.
+   Check: `https://ops.academorix.online` asks for the Access sign-in, then opens Ops.
+2. `internal-sites` `adopt` (or `on` if no application exists for them), checked the same way.
+3. `online-zone-machine` `on`, then `online-zone` `on`. Check: `app.academorix.online` asks for the Access sign-in;
+   `api.academorix.online` and the two probe hosts answer as before; the Better Stack monitor stays green.
+
+Rollback: an application made `on` that must go is removed by hand in the dashboard after
+`terraform state rm 'cloudflare_zero_trust_access_application.app["<key>"]'` and `mode` back to `off` (deletion is
+refused in code on purpose); a wrong setting is fixed by the next apply.
+
+### Token (one per scope, revoked after the apply)
+
+Cloudflare > My Profile > API Tokens > Create Custom Token: **Account > Access: Apps and Policies > Edit**, account
+resources: the scope's one account (Academorix for both Academorix scopes, Figentra for `figentra`); no zone
+permission, no DNS, Workers, Turnstile or identity-provider permission. The identity provider's id is a variable, so
+the token never reads providers. Revoke it after the apply.
+
 ## Checks
 
 `node --test ci/scripts/infra-cloudflare.test.mjs` reads these files: one token per job, no secret output,
@@ -365,3 +515,7 @@ retried, the token is never written, and the workflow is inert without its token
 and the alerts ship `off`, reports go to Cloudflare's endpoint and connections are kept as hosts only, every
 public site host is on a configured zone, only our own notification policies are written, each job needs its
 own `--part`, the plan makes no network call and the token is never printed.
+`node --test ci/scripts/infra-cloudflare-access.test.mjs` checks f5 offline: every application ships off, the Academorix
+scopes only reach the Academorix account, every Ops host and everything on academorix.online is covered while the machine
+hosts stay reachable, the console's Dev tools application keeps its trusted AUD tag, deletion is refused, no email
+address is in a file, the Figentra applications are the runbook's bodies, and the plan makes no network call.

@@ -115,7 +115,7 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "attendance.correct": {
     group: "Teams & scheduling",
     label: "Correct a submitted register",
-    description: "Needs a reason; reverses and re-applies session credits.",
+    description: "Needs a reason; gives back and re-takes the sessions it used.",
   },
   "rsvp.chase": { group: "Teams & scheduling", label: "Chase missing RSVPs" },
   "rsvp.respond": { group: "Teams & scheduling", label: "Answer RSVPs" },
@@ -264,10 +264,10 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     label: "Manage prices, packs, pay-as-you-go rates and booking policies",
   },
   "entitlements.view": { group: "Commerce", label: "View session entitlements and exceptions" },
-  "entitlements.adjust": { group: "Commerce", label: "Grant or remove session credits" },
+  "entitlements.adjust": { group: "Commerce", label: "Grant or remove athletes' sessions" },
   "entitlements.exception": {
     group: "Commerce",
-    label: "Fund a session past zero credits",
+    label: "Fund a session when none are left",
     description: "Needs a reason; audited.",
   },
   "extras.decide": { group: "Commerce", label: "Approve, waive or invoice extra sessions" },

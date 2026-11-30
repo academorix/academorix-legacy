@@ -90,7 +90,7 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     key: "schedule.booking_changed",
     category: "schedule",
     name: "Booked session cancelled by the academy",
-    description: "Family: the units are back (and a make-up credit when the policy gives one)",
+    description: "Family: the units are back (and a make-up session when the policy gives one)",
     channels: ["in_app", "push"],
     emailTemplate: null,
   },

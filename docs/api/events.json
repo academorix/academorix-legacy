@@ -4,7 +4,7 @@
  "totals": {
   "topics": 130,
   "subscriptions": 292,
-  "cronJobs": 125,
+  "cronJobs": 126,
   "services": 48
  },
  "topics": [
@@ -3527,6 +3527,13 @@
    "name": "facilities-recorder-retention",
    "service": "facilities",
    "schedule": "40 3 * * *",
+   "every": null,
+   "source": "services/academy/facilities/cron.ts"
+  },
+  {
+   "name": "facilities-session-videos",
+   "service": "facilities",
+   "schedule": "*/5 * * * *",
    "every": null,
    "source": "services/academy/facilities/cron.ts"
   },

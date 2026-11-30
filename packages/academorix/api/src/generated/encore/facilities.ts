@@ -1394,6 +1394,12 @@ export namespace facilities {
         now: CameraSessionLineWire | null
         next: CameraSessionLineWire | null
         lastRecording: CameraLastRecordingWire | null
+        /**
+         * How much of the pitch the camera sees (0 to 1) from its pitch marks (ACA-2831), or null when its pitch is not
+         * marked. The list says "sees 78% of the pitch" for a camera that sees part of it.
+         */
+        pitchShare: number | null
+
         version: number
     }
 

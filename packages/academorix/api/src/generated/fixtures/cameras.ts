@@ -318,6 +318,7 @@ export const venueCamerasFixture: Res<facilities.ServiceClient, "venueCameras"> 
       now: null,
       next: null,
       lastRecording: null,
+      pitchShare: null,
       version: 1,
     },
   ],

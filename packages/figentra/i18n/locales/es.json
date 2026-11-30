@@ -36040,6 +36040,7 @@
   "error.code.showcase_already_published": "Esto ya está publicado.",
   "error.code.showcase_piece_rendering": "Espera a que terminen sus renderizados o cancélalos primero.",
   "error.code.showcase_output_taken_down": "Este renderizado se retiró. Crea uno nuevo.",
+  "error.code.showcase_staff_photo_notice_pending": "Una foto del personal aquí no puede llegar a las familias hasta que esa persona confirme el aviso sobre fotos. Quítala o pídele que lo confirme.",
   "console.showcase.intro": "Collages y series de fotos hechos con fotos que la academia ya tiene con consentimiento. Se comprueba a todas las personas que aparecen antes de publicar.",
   "console.showcase.figures": "Cifras de Showcase",
   "console.showcase.pieces": "Piezas",

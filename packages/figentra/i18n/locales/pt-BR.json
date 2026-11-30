@@ -36040,6 +36040,7 @@
   "error.code.showcase_already_published": "Isto já foi publicado.",
   "error.code.showcase_piece_rendering": "Aguarde o fim das renderizações ou cancele-as primeiro.",
   "error.code.showcase_output_taken_down": "Esta renderização foi retirada. Crie uma nova.",
+  "error.code.showcase_staff_photo_notice_pending": "Uma foto da equipe aqui não pode chegar às famílias até que essa pessoa confirme o aviso sobre fotos. Remova-a ou peça que ela confirme.",
   "console.showcase.intro": "Colagens e séries de fotos feitas com fotos que a academia já tem com consentimento. Todos que aparecem são verificados antes de qualquer publicação.",
   "console.showcase.figures": "Números do Showcase",
   "console.showcase.pieces": "Peças",

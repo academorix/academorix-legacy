@@ -36337,6 +36337,7 @@
   "error.code.showcase_already_published": "यह पहले से प्रकाशित है।",
   "error.code.showcase_piece_rendering": "इसके रेंडर पूरे होने तक रुकें या पहले उन्हें रद्द करें।",
   "error.code.showcase_output_taken_down": "यह रेंडर हटा दिया गया। नया बनाएँ।",
+  "error.code.showcase_staff_photo_notice_pending": "यहाँ स्टाफ़ की एक फ़ोटो परिवारों तक तब तक नहीं पहुँच सकती, जब तक वह स्टाफ़ सदस्य फ़ोटो सूचना को स्वीकार न कर ले। उसे हटाएँ या उनसे स्वीकार करने को कहें।",
   "console.showcase.intro": "अकादमी के पास सहमति से मौजूद फ़ोटो से कोलाज और फ़ोटो सेट। कुछ भी प्रकाशित होने से पहले दिखाए गए हर व्यक्ति की जाँच होती है।",
   "console.showcase.figures": "शोकेस के आँकड़े",
   "console.showcase.pieces": "पीस",

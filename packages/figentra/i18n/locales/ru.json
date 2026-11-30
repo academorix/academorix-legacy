@@ -36599,6 +36599,7 @@
   "error.code.showcase_already_published": "Это уже опубликовано.",
   "error.code.showcase_piece_rendering": "Дождитесь окончания рендеров или сначала отмените их.",
   "error.code.showcase_output_taken_down": "Этот рендер снят. Создайте новый.",
+  "error.code.showcase_staff_photo_notice_pending": "Фото сотрудника здесь не может быть показано семьям, пока этот сотрудник не подтвердит уведомление о фото. Уберите его или попросите подтвердить.",
   "console.showcase.intro": "Коллажи и подборки из фотографий, которые академия уже хранит с согласия. Каждый, кто изображён, проверяется до публикации.",
   "console.showcase.figures": "Показатели Витрины",
   "console.showcase.pieces": "Работы",

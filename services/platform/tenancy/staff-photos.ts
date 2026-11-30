@@ -38,7 +38,7 @@ import {
 } from "./console";
 import { ScopeRow } from "./entities";
 import { getOrm } from "./orm";
-import { initialsOnlyOwners } from "./staff-photo-notice-gate";
+import { familyNoticePending, initialsOnlyOwners } from "./staff-photo-notice-gate";
 import { staffPhotoNoticeReaders } from "./staff-photo-notice-readers";
 import { noticePhotoDecided, noticePhotoWaiting } from "./staff-photo-notices";
 import {
@@ -1998,20 +1998,34 @@ export const staffPhotoPurgeSweep = api(
  * holds a staff role here (`left_at` unset), exactly what every other read of the photo requires.
  * A waiting, rejected or replaced photo is never in the library. Internal; the tenant is named by
  * files; ids only go back.
+ *
+ * For a use that reaches families (`forFamilies`: Showcase's picker, renders and posts, ACA-683
+ * promotion #8b) it also names the shown photos whose staff member has not acknowledged the notice
+ * line while the academy asks for it (`staff.photo.requireAcknowledgement`, on by default); files
+ * keeps them out of those uses. Unknown counts as not acknowledged (staff-photo-notice-gate.ts).
  */
 export const staffPhotosShown = api(
   { expose: false, method: "POST", path: "/internal/tenancy/staff-photos-shown" },
   async (req: {
     tenantId: string;
     items: { fileId: string; ownerId: string }[];
-  }): Promise<{ fileIds: string[] }> =>
+    /**
+     * The use reaches families (Showcase, ACA-683 promotion #8b): also answer which of the shown
+     * photos wait for their staff member's acknowledgement of the notice line (`noticePending`).
+     */
+    forFamilies?: boolean;
+  }): Promise<{
+    fileIds: string[];
+    /** Shown photos a family-facing use must not take yet (only when `forFamilies`). */
+    noticePending: string[];
+  }> =>
     guard(async () => {
       const items = req.items.slice(0, 500).flatMap((i) => {
         const staff = tryFromPublicId("staff", i.ownerId);
         const file = tryFromPublicId("file", i.fileId);
         return staff && file ? [{ fileId: i.fileId, staff, file }] : [];
       });
-      if (items.length === 0) return { fileIds: [] };
+      if (items.length === 0) return { fileIds: [], noticePending: [] };
       const rows = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
         em.execute<PhotoRow[]>(
           `SELECT ${COLS} FROM staff_official_photos WHERE staff_id = ANY(?::uuid[])`,
@@ -2021,10 +2035,17 @@ export const staffPhotosShown = api(
       const approved = new Map(
         rows
           .filter((r) => !r.left_at && r.approved_file_id)
-          .map((r) => [r.staff_id, r.approved_file_id]),
+          .map((r) => [r.staff_id, { file: r.approved_file_id, userId: r.user_id }]),
       );
-      return {
-        fileIds: items.filter((i) => approved.get(i.staff) === i.file).map((i) => i.fileId),
-      };
+      const shown = items.flatMap((i) => {
+        const a = approved.get(i.staff);
+        return a && a.file === i.file
+          ? [{ fileId: i.fileId, userId: toPublicId("user", a.userId) }]
+          : [];
+      });
+      const noticePending = req.forFamilies
+        ? await familyNoticePending(shown, staffPhotoNoticeReaders(req.tenantId))
+        : [];
+      return { fileIds: shown.map((i) => i.fileId), noticePending };
     }),
 );

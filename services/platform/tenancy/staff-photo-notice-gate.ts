@@ -134,3 +134,34 @@ async function viewerIsStaff(
     return false;
   }
 }
+
+/** One approved staff photo a family-facing use asks about: its file and its staff member. */
+export interface NoticePhoto {
+  fileId: string;
+  userId: string;
+}
+
+/**
+ * The photos among `photos` that a use reaching families with no viewer of its own must not take
+ * (Showcase's library picker, renders and posts, ACA-683 promotion #8b): their staff member has not
+ * acknowledged the current notice line while the academy asks for it. A render ends up in front of
+ * families, so nobody counts as "self" or as staff here: the maker's own photo waits too. Fail safe
+ * as `initialsOnlyOwners`: an unknown setting, acknowledgement or owner means waiting.
+ */
+export async function familyNoticePending(
+  photos: readonly NoticePhoto[],
+  readers: StaffPhotoNoticeReaders,
+): Promise<string[]> {
+  if (photos.length === 0) return [];
+  let waiting: Set<string>;
+  try {
+    waiting = await initialsOnlyOwners(
+      photos.map((p) => p.userId),
+      { userId: null },
+      readers,
+    );
+  } catch {
+    return photos.map((p) => p.fileId);
+  }
+  return photos.filter((p) => !p.userId || waiting.has(p.userId)).map((p) => p.fileId);
+}

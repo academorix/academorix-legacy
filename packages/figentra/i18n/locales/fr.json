@@ -36065,6 +36065,7 @@
   "error.code.showcase_already_published": "C'est déjà publié.",
   "error.code.showcase_piece_rendering": "Attendez la fin de ses rendus ou annulez-les d'abord.",
   "error.code.showcase_output_taken_down": "Ce rendu a été retiré. Créez-en un nouveau.",
+  "error.code.showcase_staff_photo_notice_pending": "Une photo d'un membre du personnel ne peut pas être montrée aux familles tant que cette personne n'a pas confirmé l'avis sur les photos. Retirez-la ou demandez-lui de le confirmer.",
   "console.showcase.intro": "Collages et séries de photos réalisés à partir de photos que l'académie détient déjà avec consentement. Chaque personne visible est vérifiée avant toute diffusion.",
   "console.showcase.figures": "Chiffres Showcase",
   "console.showcase.pieces": "Créations",

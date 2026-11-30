@@ -1314,6 +1314,7 @@ export const SERVICE_ERROR_CODES = [
   "showcase_alt_text_required",
   "showcase_piece_rendering",
   "showcase_version_conflict",
+  "showcase_staff_photo_notice_pending",
   // video analysis: the season in review reel for families (L-C1, ACA-1452, video.seasonReel)
   "video_season_reel_ask_a_guardian",
   "video_season_reel_consent_text_changed",

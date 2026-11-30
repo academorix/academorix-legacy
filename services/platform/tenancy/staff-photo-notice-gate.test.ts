@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   ACK_READ_BATCH,
+  familyNoticePending,
   initialsOnlyOwners,
   type StaffPhotoNoticeReaders,
 } from "./staff-photo-notice-gate";
@@ -163,6 +164,54 @@ describe("staff photo notice gate (ACA-683)", () => {
     const r = readers({});
     expect((await initialsOnlyOwners([], family, r)).size).toBe(0);
     expect((await initialsOnlyOwners([GUARDIAN], family, r)).size).toBe(0);
+    expect(r.acknowledgements).not.toHaveBeenCalled();
+  });
+});
+
+/* ACA-683 promotion #8b: Showcase's picker, renders and posts reach families with no viewer. */
+describe("staff photos waiting for the notice, for a use that reaches families", () => {
+  const COACH_PHOTO = { fileId: "fil_COACHPHOTOAA", userId: COACH };
+  const DESK_PHOTO = { fileId: "fil_DESKPHOTOAAA", userId: DESK };
+
+  it("before the acknowledgement the photo waits; after it, it doesn't", async () => {
+    expect(
+      await familyNoticePending([COACH_PHOTO, DESK_PHOTO], readers({ acked: [DESK] })),
+    ).toEqual([COACH_PHOTO.fileId]);
+    expect(
+      await familyNoticePending([COACH_PHOTO, DESK_PHOTO], readers({ acked: [COACH, DESK] })),
+    ).toEqual([]);
+  });
+
+  it("with the academy setting off nothing waits, and no acknowledgement is read", async () => {
+    const r = readers({ require: false });
+    expect(await familyNoticePending([COACH_PHOTO], r)).toEqual([]);
+    expect(r.acknowledgements).not.toHaveBeenCalled();
+  });
+
+  it("nobody is self or staff here: iam's staff answer changes nothing", async () => {
+    expect(await familyNoticePending([COACH_PHOTO], readers({ staff: true }))).toEqual([
+      COACH_PHOTO.fileId,
+    ]);
+  });
+
+  it("unknown is waiting: an unreadable setting, acknowledgement or owner", async () => {
+    expect(
+      await familyNoticePending([COACH_PHOTO], readers({ failRequire: true, acked: [COACH] })),
+    ).toEqual([]);
+    expect(await familyNoticePending([COACH_PHOTO], readers({ failRequire: true }))).toEqual([
+      COACH_PHOTO.fileId,
+    ]);
+    expect(
+      await familyNoticePending([COACH_PHOTO], readers({ failAcks: true, acked: [COACH] })),
+    ).toEqual([COACH_PHOTO.fileId]);
+    expect(
+      await familyNoticePending([{ fileId: "fil_NOOWNERAAAAA", userId: "" }], readers({})),
+    ).toEqual(["fil_NOOWNERAAAAA"]);
+  });
+
+  it("asks nothing for no photos", async () => {
+    const r = readers({});
+    expect(await familyNoticePending([], r)).toEqual([]);
     expect(r.acknowledgements).not.toHaveBeenCalled();
   });
 });

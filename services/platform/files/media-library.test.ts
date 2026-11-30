@@ -38,6 +38,7 @@ beforeEach(() => {
 
 afterEach(() => {
   _mediaOwners.check = undefined;
+  _mediaOwners.noticePending = undefined;
   vi.restoreAllMocks();
 });
 
@@ -446,5 +447,64 @@ describe("a Showcase review hold (spec 059 requirement 6.6, spec 055 CD-19)", ()
     );
     expect(r.objects).toBe(0);
     for (const e of await entries(o.key)) expect(e.held).toBe(false);
+  });
+});
+
+/*
+ * ACA-683 promotion #8b: a staff photo whose staff member has not acknowledged the photo notice is
+ * not offered by Showcase's picker, is named as waiting to Showcase's checks (which refuse it) and
+ * its bytes are refused to the renderer; the staff media library is unchanged. Tenancy's own
+ * answer (setting, acknowledgement, fail safe) is covered in tenancy/staff-photos.test.ts.
+ */
+describe("the staff photo notice line in Showcase's library", () => {
+  const waiting = new Set<string>();
+  beforeEach(() => {
+    waiting.clear();
+    _mediaOwners.noticePending = async (_tenant, items) =>
+      items.filter((i) => waiting.has(i.fileId)).map((i) => i.fileId);
+  });
+  const showcaseIds = async (w: OpsWorld) =>
+    (
+      await files.showcaseLibrary(
+        { purpose: "staff_official_photo", limit: 60 },
+        { authData: w.owner },
+      )
+    ).items.map((i) => i.id);
+
+  it("the picker hides it until the acknowledgement, then shows it", async () => {
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    waiting.add(staff.id);
+    expect(await showcaseIds(A)).not.toContain(staff.id);
+    // The staff media library is a staff view: unchanged.
+    expect(await listIds(A, "staff_official_photo")).toContain(staff.id);
+    waiting.delete(staff.id);
+    expect(await showcaseIds(A)).toContain(staff.id);
+  });
+
+  it("Showcase's check names it as waiting, still listed for the take-down sweep", async () => {
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    const community = await seed(A, "community_media");
+    waiting.add(staff.id);
+    waiting.add(community.id); // only staff photos are asked about the notice
+    const r = await files.libraryMediaShown(
+      { fileIds: [staff.id, community.id] },
+      { authData: A.owner },
+    );
+    expect(r.items.map((i) => i.fileId)).toEqual(expect.arrayContaining([staff.id, community.id]));
+    expect(r.noticePending).toEqual([staff.id]);
+    waiting.delete(staff.id);
+    const after = await files.libraryMediaShown({ fileIds: [staff.id] }, { authData: A.owner });
+    expect(after.noticePending).toEqual([]);
+  });
+
+  it("refuses its bytes to the renderer while it waits", async () => {
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    waiting.add(staff.id);
+    await expect(
+      files.libraryMediaContent({ fileId: staff.id }, { authData: A.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    waiting.delete(staff.id);
+    const ok = await files.libraryMediaContent({ fileId: staff.id }, { authData: A.owner });
+    expect(ok.base64.length).toBeGreaterThan(0);
   });
 });

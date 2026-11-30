@@ -41185,7 +41185,7 @@
    },
    "output": {
     "type": null,
-    "hash": "ce44e3c00cfa"
+    "hash": "017f4b71c365"
    },
    "source": "services/platform/files/media-library.ts"
   },
@@ -120194,13 +120194,13 @@
     "default": false
    },
    "input": {
-    "type": "{ tenantId: string; items: { fileId: string; ownerId: string }[]; }",
-    "fields": 2,
-    "hash": "e8d5b8ccd936"
+    "type": "{ tenantId: string; items: { fileId: string; ownerId: string }[]; /** * The use reaches families (Showcase, ACA-683 promotion #8b): also answer which of the shown * photos wait for their staff member's acknowledgement of the notice line (`noticePending`). */ forFamilies?: boolean; }",
+    "fields": 3,
+    "hash": "1ef903274257"
    },
    "output": {
     "type": null,
-    "hash": "95559bc0e8fb"
+    "hash": "dc7835e3910e"
    },
    "source": "services/platform/tenancy/staff-photos.ts"
   },

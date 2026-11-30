@@ -36603,6 +36603,7 @@
   "error.code.showcase_already_published": "This is already published.",
   "error.code.showcase_piece_rendering": "Wait for its renders to finish, or cancel them first.",
   "error.code.showcase_output_taken_down": "This render was taken down. Make a new one.",
+  "error.code.showcase_staff_photo_notice_pending": "A staff photo here can't reach families until that staff member acknowledges the photo notice. Remove it, or ask them to acknowledge.",
   "console.showcase.intro": "Collages and photo sets made from photos the academy already holds with consent. Everyone shown is checked before anything goes out.",
   "console.showcase.figures": "Showcase figures",
   "console.showcase.pieces": "Pieces",

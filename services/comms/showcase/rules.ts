@@ -38,6 +38,37 @@ export async function inChunks<R>(
   return out;
 }
 
+// --- the staff photo notice line (ACA-683, freeze promotion #8b) --------------------------------
+
+/**
+ * The listing for a moment whose result reaches families (adding a picture, queueing, the worker's
+ * start, publishing): a staff photo the library lists but whose staff member has not acknowledged
+ * the notice line yet counts as not listed, so every check that needs "listed" refuses it, an
+ * output made before the acknowledgement included. The waiting ids stay named so the refusal can
+ * say why. An unreadable listing stays unreadable (the checks fail closed on it).
+ */
+export function withoutNoticePending<I>(l: {
+  listed: ReadonlyMap<string, I> | null;
+  noticePending: ReadonlySet<string>;
+}): { listed: Map<string, I> | null; noticePending: Set<string> } {
+  const noticePending = new Set(l.noticePending);
+  if (!l.listed) return { listed: null, noticePending };
+  return {
+    listed: new Map([...l.listed].filter(([id]) => !noticePending.has(id))),
+    noticePending,
+  };
+}
+
+/**
+ * Whether any of these pictures is a staff photo waiting for its staff member's notice
+ * acknowledgement: adding, queueing and publishing then refuse with
+ * `showcase_staff_photo_notice_pending` (no picture id in the words).
+ */
+export const noticeBlocks = (
+  fileIds: readonly string[],
+  noticePending: ReadonlySet<string>,
+): boolean => fileIds.some((id) => noticePending.has(id));
+
 /** What a rule reads of an output. */
 export interface OutputFacts {
   state: string;

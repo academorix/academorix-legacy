@@ -22,7 +22,7 @@ export function streamDownloadAllowed(url: string, env: { type: string; cloud: s
     !u.username &&
     !u.password &&
     (u.port === "" || u.port === "443") &&
-    /^customer-[a-z0-9]{6,40}\.cloudflarestream\.com$/.test(u.hostname) &&
+    /^customer-[a-z0-9]{3,40}\.cloudflarestream\.com$/.test(u.hostname) &&
     /^\/[A-Za-z0-9._-]{16,4096}\/downloads\/default\.mp4$/.test(u.pathname) &&
     !u.search &&
     !u.hash

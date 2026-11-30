@@ -187,6 +187,19 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
     while consented and on the roster. Tests: `data-platform.test.ts` (Encore), `tracking-rules.test.ts`, `search-embed.test.ts`,
     `search-text.test.ts`, `kind-jobs-rules.test.ts`, `no-faces.test.ts`; files `video-tracking*.test.ts`; worker
     `tests/test_tracking_*.py`.
+- **A session's recording becomes its match video** (Cameras 2, ACA-2831, `session-video.ts`, migration 15; DPIA venue
+  recorder addendum section 9). Facilities' cron calls internal `fileSessionVideo` as the person who switched recording
+  on (a server-built caller with no grants; tenant from facilities' rows). The fixture is competition's `videoFixture`
+  of the recorded session (by the match event scheduling linked to it): a session with no fixture of our team is
+  `not_a_match` and nothing is copied. Otherwise the fixture's match (made when none exists) is claimed
+  (`copy_started_at`, one filing at a time; a coach's upload waits with `video_match_session_copy_under_way`, never
+  the other way round: a match that has a video or an upload under way is `has_video`), files copies the recording
+  server side into the `match_video` slot, and the analysis starts exactly as after an upload (runner choice before
+  the copy, `ai.admitExternal`, the allowance, the consent snapshot at creation and again at the worker's start). The
+  raw copy goes 30 days after the RECORDING started (`sessionVideoRetainUntil`). A start that is refused leaves the
+  video filed and the match `failed` (its coach can press "Try again"). While `video.analysis` is off nothing is
+  filed (`analysis_off`). A coach's calibration of such a match also gives its camera's pitch marks to facilities
+  (`recordCameraPitch`, best effort). Tests: `session-video.test.ts` (Encore).
 - **The review timeline** (`events-api.ts`, migration 9). Only while the match is `review`, only the fixture's coach: list, add,
   correct and remove events. Kind from `VIDEO_EVENT_KINDS`, time inside the video, position on the pitch, track one of OUR side's
   tracks of the match or none (never an opponent, a referee or an athlete id). An edited event has confidence 1 and
@@ -333,7 +346,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 
 | Data | Table | Class | Who | Notes |
 | --- | --- | --- | --- | --- |
-| Match video reference (file id + private object key, never a URL) | `video_matches` | internal | the team's coaches | the raw video itself is a `match_video` file slot (platform/files: the local fake today, or the real video bucket in Qatar (Doha), GCP me-central1, signed links only, closed until `video.privacy.assessmentSigned`), never downloadable, purged after 30 days, also from the real bucket whatever the provider flag says; processed in Doha (the CPU job) or, with the owner's assessments, as a transient copy on the GPU job in europe-west4 (us-central1 only as the declared fallback, off), which keeps nothing; every read says where (`processedIn`) |
+| Match video reference (file id + private object key, never a URL; where it came from: `source` upload or session_recording, the camera and session ids, a copy claim time) | `video_matches` | internal | the team's coaches | the raw video itself is a `match_video` file slot (platform/files: the local fake today, or the real video bucket in Qatar (Doha), GCP me-central1, signed links only, closed until `video.privacy.assessmentSigned`), never downloadable, purged after 30 days, also from the real bucket whatever the provider flag says; processed in Doha (the CPU job) or, with the owner's assessments, as a transient copy on the GPU job in europe-west4 (us-central1 only as the declared fallback, off), which keeps nothing; every read says where (`processedIn`) |
 | Tracked identities (track id, team side, shirt number, average position, the linked athlete id) | `video_track_identities` | pii | the team's coaches; the athlete's guardians / the adult athlete see only their own child's numbers | only video-consented athletes are linked or suggested; a withdrawal unlinks and clears the shirt number; no face data |
 | Events (kind, time, track, pitch position, confidence, source, who edited and when) | `video_events` | internal | the team's coaches | track ids only, no athlete id; edits only in review, audited with kind and time; `edited_by` is the coach's user id |
 | Per-player metrics (metric, value, confidence, athlete id while linked) | `video_player_metrics` | pii | coaches; families after approval, own child, confident numbers only | deleted for an athlete whose consent is withdrawn; never sent to a model unless `ai.video.summaries` and the child's AI consent allow it |

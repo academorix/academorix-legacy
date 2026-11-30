@@ -1111,4 +1111,6 @@ export const SERVICE_ERROR_CODES = [
   "mediaday_provider_not_allowed",
   // video analysis: the superseded AWS Batch runner, refused by the Doha blur rule (ADR 0073 phase B)
   "video_batch_runner_refused",
+  // video analysis: a session's recording is being filed as the match's video (Cameras 2, ACA-2831)
+  "video_match_session_copy_under_way",
 ] as const;

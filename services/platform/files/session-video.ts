@@ -130,7 +130,10 @@ async function dropSlot(a: { tenantID: string }, f: FileEntity, e: unknown): Pro
   throw e;
 }
 
-/** The copy landed: the slot is stored with its real size. */
+/**
+ * The copy landed: the slot is stored with its real size. A slot that went meanwhile (a newer upload of the match
+ * replaced it) fails here, and the caller drops the bytes it wrote.
+ */
 async function storeSlot(
   a: { tenantID: string },
   f: FileEntity,
@@ -215,7 +218,7 @@ export const fileRecordingsAsMatchVideo = api(
       }
       const result = join.result();
       return {
-        file: await storeSlot(a, slot, sizeBytes),
+        file: await storeSlot(a, slot, sizeBytes).catch((e: unknown) => dropSlot(a, slot, e)),
         objectKey: slot.objectKey,
         sizeBytes,
         joined: result.joined,
@@ -270,7 +273,7 @@ export const fileStreamAsMatchVideo = api(
         return dropSlot(a, slot, e);
       }
       return {
-        file: await storeSlot(a, slot, sizeBytes),
+        file: await storeSlot(a, slot, sizeBytes).catch((e: unknown) => dropSlot(a, slot, e)),
         objectKey: slot.objectKey,
         sizeBytes,
         joined: 1,

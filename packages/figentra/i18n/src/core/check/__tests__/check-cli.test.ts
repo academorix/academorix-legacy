@@ -15,26 +15,27 @@ import { afterAll, describe, expect, it } from "vitest";
 const pkg = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 const tmp = mkdtempSync(join(tmpdir(), "i18n-check-"));
 const fake = join(tmp, "a", "b", "pkg"); // the script's repository root is three levels above the package
-for (const dir of ["scripts", "src/core/check", "locales"])
+for (const dir of ["scripts", "src/core/check", "assets/lang"])
   mkdirSync(join(fake, dir), { recursive: true });
 copyFileSync(join(pkg, "scripts", "check.mjs"), join(fake, "scripts", "check.mjs"));
-copyFileSync(join(pkg, "src", "check", "check.ts"), join(fake, "src", "check", "check.ts"));
-symlinkSync(join(pkg, "node_modules"), join(fake, "node_modules"));
-writeFileSync(
-  join(fake, "check.config.json"),
-  JSON.stringify({
-    source: "assets/lang/en.json",
-    targets: ["assets/lang/ar.json"],
-    allowIdentical: [],
-    allow: [],
-    shellDirs: [],
-    shellFiles: [],
-  }),
+copyFileSync(
+  join(pkg, "src", "core", "check", "check.ts"),
+  join(fake, "src", "core", "check", "check.ts"),
 );
+symlinkSync(join(pkg, "node_modules"), join(fake, "node_modules"));
+const baseConfig = {
+  source: "assets/lang/en.json",
+  targets: ["assets/lang/ar.json"],
+  allowIdentical: [],
+  allow: [],
+  shellDirs: [],
+  shellFiles: [],
+};
+writeFileSync(join(fake, "check.config.json"), JSON.stringify(baseConfig));
 
 function run(en: Record<string, string>, ar: Record<string, string>) {
-  writeFileSync(join(fake, "locales", "en.json"), JSON.stringify(en));
-  writeFileSync(join(fake, "locales", "ar.json"), JSON.stringify(ar));
+  writeFileSync(join(fake, "assets", "lang", "en.json"), JSON.stringify(en));
+  writeFileSync(join(fake, "assets", "lang", "ar.json"), JSON.stringify(ar));
   return spawnSync(process.execPath, [join(fake, "scripts", "check.mjs")], { encoding: "utf8" });
 }
 
@@ -70,5 +71,35 @@ describe("scripts/check.mjs on the English and Arabic catalogues", () => {
     const r = run(en, { "x.title": "العنوان", "x.save": "احفظ {name}", "x.old": "قديم" });
     expect(r.status).toBe(0);
     expect(r.stderr).toContain("x.old");
+  });
+});
+
+describe("scripts/check.mjs on a shell tree", () => {
+  /** The script's repository root is three levels above the package: the app sits there. */
+  const app = join(tmp, "app", "src");
+
+  it("reads every screen of a shell dir for hard-coded text, but not a folder of notShellDirs", () => {
+    mkdirSync(join(app, "worker"), { recursive: true });
+    writeFileSync(join(app, "page.tsx"), "export const P = () => <p>Nothing here</p>;\n");
+    writeFileSync(
+      join(app, "worker", "hosts.tsx"),
+      "export const W = () => <p>Nothing here</p>;\n",
+    );
+    writeFileSync(
+      join(fake, "check.config.json"),
+      JSON.stringify({
+        ...baseConfig,
+        shellDirs: ["app/src"],
+        notShellDirs: [{ dir: "app/src/worker", why: "the Cloudflare Worker: server-side HTML" }],
+      }),
+    );
+    try {
+      const r = run({ "x.title": "Title" }, { "x.title": "العنوان" });
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain('app/src/page.tsx:1 hard-coded jsx-text: "Nothing here"');
+      expect(r.stderr).not.toContain("app/src/worker/hosts.tsx");
+    } finally {
+      writeFileSync(join(fake, "check.config.json"), JSON.stringify(baseConfig));
+    }
   });
 });

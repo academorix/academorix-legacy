@@ -97,9 +97,11 @@ function sourceFilesUnder(dir) {
 }
 // Dev-only screens (the kit gallery: redirects away outside __DEV__) show sample text, not product copy.
 const devOnly = new Set(config.devOnlyFiles ?? []);
+// Folders inside a shell tree that are not its screens (an app's Cloudflare Worker, which writes server-side HTML).
+const notShell = (config.notShellDirs ?? []).map((entry) => `${entry.dir}/`);
 const shellFiles = [
   ...new Set([...config.shellFiles, ...(config.shellDirs ?? []).flatMap(sourceFilesUnder)]),
-].filter((f) => !devOnly.has(f));
+].filter((f) => !devOnly.has(f) && !notShell.some((dir) => f.startsWith(dir)));
 
 console.log(`Shell files (${shellFiles.length})`);
 for (const file of shellFiles) {

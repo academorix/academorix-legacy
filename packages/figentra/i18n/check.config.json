@@ -320,6 +320,12 @@
       "why": "no t(\"key\") or <T k=\"key\"> literal call at the time of writing (checked by scanning with the check's own usedKeys). A new app or package that starts calling t() against these locales is added to keyDirs in the same change."
     }
   ],
+  "notShellDirs": [
+    {
+      "dir": "apps/academorix/console/src/worker",
+      "why": "the console's Cloudflare Worker: server-side HTML (page titles, the 404 page) outside the React shell. It sat in worker/ beside src/ (never read by this check) until owner rule b moved it under src/ in Window B."
+    }
+  ],
   "devOnlyFiles": ["apps/academorix/mobile/src/app/kit.tsx"],
   "shellFiles": [
     "apps/academorix/mobile/src/app/coach/_layout.tsx",

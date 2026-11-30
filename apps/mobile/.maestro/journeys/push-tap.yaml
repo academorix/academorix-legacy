@@ -4,9 +4,11 @@
 #   xcrun simctl push booted app.academorix.mobile.dev apps/mobile/.maestro/push/schedule-changed.apns
 #   maestro --device <iPhone 17 Pro UDID> test apps/mobile/.maestro/journeys/push-tap.yaml
 # Tapping the banner cold-starts the app on the push's `url` (lib/deep-link-runtime.tsx).
+# `dev-only` (ACA-74): it targets the dev client's bundle id and needs the push sent by hand first,
+# so the staging runs leave it out.
 appId: app.academorix.mobile.dev
 name: push — tap opens the linked screen
-tags: [journey, push]
+tags: [journey, push, dev-only]
 ---
 - swipe:
     start: 50%, 0%

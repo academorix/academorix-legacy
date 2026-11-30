@@ -11,7 +11,7 @@ native alerts stay addressed by their English text. On a failure, `state.error` 
 
 | Flow | Persona | What it proves |
 | --- | --- | --- |
-| `parent-pay-invoice.yaml` | Sara Al Mansoori (parent) | sign in → Home → Payments → open invoice → pay with the Stripe **test** card 4242… → invoice shows Paid |
+| `parent-pay-invoice.yaml` (`dev-only`) | Sara Al Mansoori (parent) | sign in → Home → Payments → open invoice → pay with the Stripe **test** card 4242… → invoice shows Paid |
 | `coach-message-parent.yaml` (E2, `dev-only`) | Lina Park (head coach) | compose → add a guardian → send → the thread shows it (attendance is J3) |
 | `account-delete.yaml` (`dev-only`) | Rami Saab (parent, no children) | Settings → Delete account → DELETE → signed out; **deletes the account**, re-seed after |
 | `athlete-profile.yaml` | Zain Rahman (athlete, 15) | Progress/player card → Me profile → sign out |
@@ -37,7 +37,7 @@ EMAIL_LINA=… -e EMAIL_ZAIN=…`, values from Infisical `/ci`, never in a file)
 | `session-isolation.yaml` (J5) | Sara → Zain → Sara | no data of the previous person after sign-out on a warm app (**expected red** until spec 050 tasks 14.1–14.3) |
 | `family-request-private-session.yaml` (row 4.36) | Sara | Private sessions → Request a session → two preferred times → Requested → withdraw (needs a coach with availability) |
 | `locale-arabic-rtl.yaml` (J6) | Zain | Settings → العربية → restart → mirrored Arabic tabs → back to English |
-| `push-tap.yaml` | any signed-in | a simulator push of `../push/schedule-changed.apns` (names no child; custom data under `body`, where expo-notifications reads it) with the app closed → tap → the linked screen opens; commands in the flow's header |
+| `push-tap.yaml` (`dev-only`) | any signed-in | a simulator push of `../push/schedule-changed.apns` (names no child; custom data under `body`, where expo-notifications reads it) with the app closed → tap → the linked screen opens; commands in the flow's header |
 
 Shared steps live in `../subflows/`: `launch-live.yaml` (clean launch + Metro), `sign-in-live.yaml`
 (pick a seeded account from the sign-in screen's list, type the password), `sign-out-persona.yaml`.
@@ -71,8 +71,8 @@ display name does (edit `NAME:` in the flow).
   2026-10-18, each run is a paid build): every journey except the `android` and `dev-only` tags on an
   iPhone 17 Pro and an iPad Pro 13" simulator, English then Arabic. Its PR jobs (`--include-tags
   smoke`, English) wait for a PR trigger. Values come from the EAS `preview` environment as
-  `MAESTRO_DEMO_PASSWORD` and `MAESTRO_EMAIL_SARA` / `_LINA` / `_ZAIN` / `_HESSA` (secrets, set by a
-  human). The job cannot pass `-e`, so every flow reads `X` when given with `-e` and falls back to
+  `MAESTRO_DEMO_PASSWORD` and `MAESTRO_EMAIL_SARA` / `_LINA` / `_ZAIN` / `_HESSA` / `_REEM` (secrets,
+  set by a human). The job cannot pass `-e`, so every flow reads `X` when given with `-e` and falls back to
   `MAESTRO_X`. Keep that pattern in new flows.
 - **GitHub (fallback):** `.github/workflows/mobile-e2e.yml`, manual, `macos-15`, suite `smoke` or
   `full`; the plain names from Infisical `/ci` (OIDC; repository secrets of the same names only
@@ -113,8 +113,16 @@ display name does (edit `NAME:` in the flow).
   the flow fails there on purpose. Apple Pay and real cards are **not** automated.
 - **coach-message-parent:** the seed has the Al Mansoori family in Lina's squad. The deep link
   shows iOS's "Open in Academorix?" prompt; the flow taps through it.
-- **`dev-only` flows** (`coach-message-parent`, `account-delete`) write real data; CI runs with
+- **`dev-only` flows** (`coach-message-parent`, `account-delete`, `staff-desk-payment-receipt`) write
+  real data; `parent-pay-invoice`, `auth-magic-link` and `push-tap` need the local backend (Stripe
+  webhook forwarding, the dev outbox, a hand-sent push to the dev client). CI runs with
   `--exclude-tags dev-only`. A local `maestro test …/journeys` runs them — add the same flag to skip.
+- **Staging-ready (ACA-74):** every journey the staging runs pick (no `android` / `dev-only` tag)
+  signs in by typed e-mail through `subflows/sign-in-persona.yaml` (never `sign-in-live.yaml` or
+  `launch-live.yaml` directly, which need the dev account list and Metro), reads each persona as
+  `EMAIL_X` with the `MAESTRO_EMAIL_X` fallback, and every such persona is passed and required by
+  `mobile-e2e.yml` and listed for the EAS `preview` environment. `scripts/lib/maestro-staging.test.ts`
+  fails on a journey or workflow that breaks one of these.
 
 ## Generated: coming-soon sweep and screenshot tours
 

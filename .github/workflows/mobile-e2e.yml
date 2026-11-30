@@ -8,7 +8,7 @@
 #   Infisical vault `/ci`, env `staging`, via GitHub OIDC (.github/actions/vault-secrets, needs the
 #   repository variables INFISICAL_IDENTITY_ID + INFISICAL_PROJECT_SLUG): HEROUI_AUTH_TOKEN,
 #   UNIWIND_AUTH_TOKEN (licensed installs), DEMO_PASSWORD, EMAIL_SARA, EMAIL_LINA, EMAIL_ZAIN,
-#   EMAIL_HESSA (staging persona sign-in); E2E_INBOX_DOMAIN, E2E_INBOX_API_KEY (the e2e inbox the
+#   EMAIL_HESSA, EMAIL_REEM (staging persona sign-in); E2E_INBOX_DOMAIN, E2E_INBOX_API_KEY (the e2e inbox the
 #   `account-deletion` suite reads its emailed links from). Masked in every log line, never echoed.
 #   Fallback while the vault is not wired: repository / environment secrets of the same names. A
 #   vault value always wins; the fallback only fills a name the vault left empty.
@@ -89,10 +89,11 @@ jobs:
           FALLBACK_EMAIL_LINA: ${{ secrets.EMAIL_LINA }}
           FALLBACK_EMAIL_ZAIN: ${{ secrets.EMAIL_ZAIN }}
           FALLBACK_EMAIL_HESSA: ${{ secrets.EMAIL_HESSA }}
+          FALLBACK_EMAIL_REEM: ${{ secrets.EMAIL_REEM }}
           FALLBACK_E2E_INBOX_DOMAIN: ${{ secrets.E2E_INBOX_DOMAIN }}
           FALLBACK_E2E_INBOX_API_KEY: ${{ secrets.E2E_INBOX_API_KEY }}
         run: |
-          for name in DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN EMAIL_HESSA E2E_INBOX_DOMAIN E2E_INBOX_API_KEY; do
+          for name in DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN EMAIL_HESSA EMAIL_REEM E2E_INBOX_DOMAIN E2E_INBOX_API_KEY; do
             fallback="FALLBACK_$name"
             if [ -z "${!name:-}" ] && [ -n "${!fallback:-}" ]; then
               echo "::add-mask::${!fallback}"
@@ -105,11 +106,13 @@ jobs:
           if [ "$SUITE" = "account-deletion" ]; then
             # The front desk (Hessa) adds the throwaway guardian; the inbox delivers its links.
             names="DEMO_PASSWORD EMAIL_HESSA E2E_INBOX_DOMAIN E2E_INBOX_API_KEY"
-          elif [ "$SUITE" = "device-qa" ]; then
-            # Every persona, the front desk included.
-            names="DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN EMAIL_HESSA"
-          else
+          elif [ "$SUITE" = "smoke" ]; then
+            # The personas of the `smoke` journeys.
             names="DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN"
+          else
+            # full and device-qa run every journey without the android / dev-only tags: every persona
+            # they sign in as (ACA-74; scripts/lib/maestro-staging.test.ts keeps this list complete).
+            names="DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN EMAIL_HESSA EMAIL_REEM"
           fi
           for name in $names; do
             test -n "${!name:-}" || { echo "::error::$name is in neither the Infisical vault /ci (staging) nor the repository secrets"; exit 1; }
@@ -176,6 +179,7 @@ jobs:
               maestro --device "$udid" test $tags \
                 -e DEMO_PASSWORD="$DEMO_PASSWORD" -e EMAIL_SARA="$EMAIL_SARA" \
                 -e EMAIL_LINA="$EMAIL_LINA" -e EMAIL_ZAIN="$EMAIL_ZAIN" -e EMAIL_HESSA="${EMAIL_HESSA:-}" \
+                -e EMAIL_REEM="${EMAIL_REEM:-}" \
                 --format junit --output "$dir/report.xml" --test-output-dir "$dir" \
                 apps/mobile/.maestro/journeys || status=1
             done

@@ -514,8 +514,8 @@ node scripts/compare-screenshots.mjs --device phone-s --locale ar --theme light 
 and commits `.maestro/baselines/` in a pull request. Staging data changes move pixels: mask the
 changing rectangle in `.maestro/baselines/masks.json` rather than raising the 1 % limit.
 
-**Values (names only):** `DEMO_PASSWORD`, `EMAIL_SARA`, `EMAIL_LINA`, `EMAIL_ZAIN`, `EMAIL_HESSA` in
-Infisical `/ci` (staging), repository secrets of the same names as the fallback, and the repository
+**Values (names only):** `DEMO_PASSWORD`, `EMAIL_SARA`, `EMAIL_LINA`, `EMAIL_ZAIN`, `EMAIL_HESSA`,
+`EMAIL_REEM` (the owner of the staff Inbox journey) in Infisical `/ci` (staging), repository secrets of the same names as the fallback, and the repository
 variable `CI_MAESTRO_VERSION`. None is written in a file; the runs mask them.
 
 **By hand** (a Release simulator build for staging installed on a booted simulator that is not the

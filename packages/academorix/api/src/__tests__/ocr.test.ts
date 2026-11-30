@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ocrDocumentFill, ocrKindForDocument, type OcrJob } from "../ocr";
+import { ocrDocumentFill, ocrKindForDocument, type OcrJob } from "../core/ocr";
 
 const job = (fields: Record<string, string | null>): Pick<OcrJob, "fields"> => ({
   fields: Object.entries(fields).map(([key, value]) => ({

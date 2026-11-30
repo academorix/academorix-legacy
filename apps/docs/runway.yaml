@@ -16,16 +16,16 @@ paths:
   extra:
     - packages/academorix/cli/**
     - pnpm-lock.yaml
-    - packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
-    - packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs
+    - packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh
+    - packages/academorix/cli/src/core/scripts/structure/source-aliases.script.mjs
     - .github/workflows/frontends.yml
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
     - apps/console/scripts/check-cursors.mjs
-    - packages/academorix/cli/src/scripts/check/check-illustrations.script.mjs
-    - packages/academorix/cli/src/scripts/check/check-rtl.script.mjs
-    - packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs
-    - packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-illustrations.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs
+    - packages/academorix/cli/src/core/scripts/deploy/worker-smoke.script.mjs
+    - packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build]
@@ -95,7 +95,7 @@ legacy:
   deploy:
     by: workflow
     workflows: [frontends.yml]
-    script: packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
+    script: packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh
     target: docs
     fanOut: true
     order: 4
@@ -104,12 +104,12 @@ legacy:
     - packages/academorix/brand/**
     - packages/figentra/theming/**
     - pnpm-lock.yaml
-    - packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
-    - packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs
+    - packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh
+    - packages/academorix/cli/src/core/scripts/structure/source-aliases.script.mjs
     - .github/workflows/frontends.yml
 
 notes:
   - frontends.yml has no per-app split. Any push under the five frontend apps or packages/** deploys target all, so the help centre redeploys with console, web, operator and sites.
   - "The Worker holds no runtime secret. Not in previews.yml: the script allows previews for console and web only, and wrangler.jsonc has no preview env."
-  - packages/academorix/cli/src/scripts/deploy/rollback-frontends.sh does not support docs.
+  - packages/academorix/cli/src/core/scripts/deploy/rollback-frontends.sh does not support docs.
   - "Shadow mode (17 Nov): on a change in another frontend app or in a package this app does not depend on, frontends.yml still starts this unit, because it has no per-app split and deploys target all (fan-out). The shadow report calls that expected; this unit's derived triggers stay narrower on purpose."

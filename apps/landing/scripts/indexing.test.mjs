@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const { docIndexing, indexableLocales, lastModifiedOf } =
   await import("../lib/marketing/indexing.ts");

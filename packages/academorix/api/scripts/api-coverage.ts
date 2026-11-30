@@ -6,8 +6,8 @@
 //
 // Flags: `--markdown` (the coverage table), `--json`, `--services=all|people,commerce` (what
 // an app would get with that `…_API_SERVICES` value).
-import { apiCoverage } from "../src/http/coverage.ts";
-import { DEFAULT_HTTP_SERVICES } from "../src/http/routes.ts";
+import { apiCoverage } from "../src/core/http/coverage.ts";
+import { DEFAULT_HTTP_SERVICES } from "../src/core/http/routes.ts";
 
 const argv = process.argv.slice(2);
 const flag = (name: string) => argv.includes(`--${name}`);

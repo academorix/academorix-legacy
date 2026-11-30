@@ -4,7 +4,7 @@ import {
   directQueries,
   isEndpointFile,
   MIN_COVERED_FILES,
-} from "../../src/scripts/check/guard-queries.script.mjs";
+} from "../../src/core/scripts/check/guard-queries.script.mjs";
 
 // A planted direct query fails, wherever it sits.
 assert.deepEqual(

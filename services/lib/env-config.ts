@@ -450,7 +450,7 @@ export const STAGING_AWS_ENCORE_ENV = "staging-aws";
 /**
  * The Cloudflare account's workers.dev subdomain (Workers → Settings; an address, not a secret).
  * Dev and preview frontends live under it: `<worker>.academorix.workers.dev` and
- * `pr-<N>-<worker>.academorix.workers.dev` (packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh uses the same).
+ * `pr-<N>-<worker>.academorix.workers.dev` (packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh uses the same).
  */
 export const WORKERS_DEV = "academorix.workers.dev";
 const workerOrigin = (worker: string, alias = "") =>
@@ -565,7 +565,7 @@ const CLOUDFLARE_ZONE_ID = {
  *   - dev: none yet (local only), so a dev call outside a local run fails closed.
  * The staging console Worker checks the same staging AUD itself before forwarding
  * (apps/console/worker/access-jwt.ts; its `CF_ACCESS_AUD` var comes from Infisical `/ci` at deploy
- * time, packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh); the API checks again.
+ * time, packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh); the API checks again.
  */
 export const CF_ACCESS_TEAM_DOMAIN = "academorix.cloudflareaccess.com";
 export type CfAccessEnvKey = "dev" | "preview" | "staging";

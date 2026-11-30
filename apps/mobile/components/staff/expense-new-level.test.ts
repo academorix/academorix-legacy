@@ -13,9 +13,18 @@ const read = (p: string) => readFileSync(resolve(root, p), "utf8");
 const screen = read("app/staff/(me)/expense-new.tsx");
 const model = read("components/staff/expense-new-model.ts");
 const catalogues = {
-  en: JSON.parse(read("../../packages/figentra/i18n/locales/en.json")) as Record<string, string>,
-  ar: JSON.parse(read("../../packages/figentra/i18n/locales/ar.json")) as Record<string, string>,
-  ru: JSON.parse(read("../../packages/figentra/i18n/locales/ru.json")) as Record<string, string>,
+  en: JSON.parse(read("../../packages/figentra/i18n/assets/lang/en.json")) as Record<
+    string,
+    string
+  >,
+  ar: JSON.parse(read("../../packages/figentra/i18n/assets/lang/ar.json")) as Record<
+    string,
+    string
+  >,
+  ru: JSON.parse(read("../../packages/figentra/i18n/assets/lang/ru.json")) as Record<
+    string,
+    string
+  >,
 };
 
 const BALL_WORDS = /\b(ball|balls|football|soccer|basketball|netball|volleyball|rugby|cricket)\b/i;

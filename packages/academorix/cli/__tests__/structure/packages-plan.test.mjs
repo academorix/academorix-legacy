@@ -9,13 +9,13 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
-import { verifyPublicSpecifiers } from "../../src/core/structure/packages-verify.function.mjs";
+import { verifyPublicSpecifiers } from "../../src/core/structure/functions/packages-verify.function.mjs";
 import {
   applyFixups,
   applyPackageMoves,
   repairMovedPaths,
   rewriteBaselines,
-} from "../../src/core/structure/packages-apply.function.mjs";
+} from "../../src/core/structure/functions/packages-apply.function.mjs";
 import {
   appliedState,
   buildPackagesPlan,
@@ -26,7 +26,7 @@ import {
   pendingMoves,
   packageLevelTestMoves,
   withPackageTests,
-} from "../../src/core/structure/packages-plan.function.mjs";
+} from "../../src/core/structure/functions/packages-plan.function.mjs";
 
 const base = mkdtempSync(join(tmpdir(), "packages-plan-"));
 after(() => rmSync(base, { recursive: true, force: true }));

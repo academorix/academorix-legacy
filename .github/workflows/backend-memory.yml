@@ -6,9 +6,9 @@
 # and answered 503 on every real endpoint. This workflow starts the backend the way a developer
 # does (`encore run`, unlinked, in its own Encore namespace), reads the Node process's resident
 # set size and live heap at idle and after light traffic, and fails when a reading is over its
-# budget (packages/academorix/cli/src/scripts/check/check-backend-rss.script.mjs, budgets in its header). It is a workflow of its
+# budget (packages/academorix/cli/src/core/scripts/check/check-backend-rss.script.mjs, budgets in its header). It is a workflow of its
 # own, like seed-coverage.yml, so the minutes it takes never hold the backend tests or the
-# staging deploy open. The cheap per-change half, packages/academorix/cli/src/scripts/check/check-lazy-imports.script.mjs (no heavy
+# staging deploy open. The cheap per-change half, packages/academorix/cli/src/core/scripts/check/check-lazy-imports.script.mjs (no heavy
 # library may be imported statically), runs in the services lint.
 name: backend memory
 
@@ -21,8 +21,8 @@ on:
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - .npmrc
-      - packages/academorix/cli/src/scripts/check/check-backend-rss.script.mjs
-      - packages/academorix/cli/src/scripts/check/check-lazy-imports.script.mjs
+      - packages/academorix/cli/src/core/scripts/check/check-backend-rss.script.mjs
+      - packages/academorix/cli/src/core/scripts/check/check-lazy-imports.script.mjs
       - .github/workflows/backend-memory.yml
       - .github/actions/**
   workflow_dispatch:

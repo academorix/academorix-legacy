@@ -20,7 +20,7 @@ import { dubaiDate, dubaiDay, fromDubaiInput, toDubaiInput, WORDING_LOCALES } fr
  * The server is the authority (`services/platform/website/promotion-rule.ts`): everything here
  * only shows an operator what the server will say before they ask, and the server checks again.
  * Limits, placeholders and the "higher priority number shows first" rule mirror the contract
- * (`packages/academorix/api/src/comms/website.ts`); nothing here decides who may do what (that is the
+ * (`packages/academorix/api/src/core/comms/website.ts`); nothing here decides who may do what (that is the
  * server's `canEdit` and `canApprove`).
  */
 

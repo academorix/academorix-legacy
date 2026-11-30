@@ -10,7 +10,7 @@ import {
   officeReach,
   policyWith,
 } from "../testing/auth-test-kit";
-import { collectMembers } from "../fixture/access";
+import { collectMembers } from "../core/fixture/access";
 import {
   AUTHORITY_SIGN_IN_POLICY,
   lifetimesOf,

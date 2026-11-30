@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SCAN_MS } from "../fixture/files";
+import { SCAN_MS } from "../core/fixture/files";
 import {
   AUTHORITIES,
   failure,

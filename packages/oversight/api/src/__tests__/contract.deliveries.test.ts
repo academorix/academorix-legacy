@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { ALL_REACH } from "../testing/auth-test-kit";
-import { collectMembers } from "../fixture/access";
-import { DELIVERY_QUEUED_MS } from "../fixture/deliveries";
-import { createFixtureOversightApi } from "../fixture/index";
+import { collectMembers } from "../core/fixture/access";
+import { DELIVERY_QUEUED_MS } from "../core/fixture/deliveries";
+import { createFixtureOversightApi } from "../core/fixture/index";
 import {
   isApiError,
   OVERSIGHT_METHOD_DOMAINS,

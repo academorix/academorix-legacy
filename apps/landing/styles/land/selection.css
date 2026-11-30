@@ -2,7 +2,7 @@
    sidebars and the selectable lists and cards read it from here, and nowhere else.
 
    It follows ui-console's row tokens (--row-hover, --row-selected, --row-mark-width and the bar's
-   --row-mark-color; owned by ui-console in packages/figentra/theming/css/controls*.css). Until
+   --row-mark-color; owned by ui-console in packages/figentra/theming/assets/css/controls*.css). Until
    those land, the local fallbacks below hold, and the owner rules on the bar width in review:
    - hover: a neutral step of the text colour (about 5 %) only: no tint, no bar, no ring, no weight;
    - selected / current / open: a pale accent tint (about 10 %), the strong text colour and weight, a

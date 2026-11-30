@@ -55,7 +55,7 @@ test("every widget of the set-up is a widget the plugin has a block for", () => 
 /** The tab's words: from the merged catalogues once the lead has merged the sidecar, else from the sidecar. */
 function words() {
   const keys = "console.website.widgets.code.wordpress.";
-  const dir = new URL("../../../packages/figentra/i18n/locales/", import.meta.url);
+  const dir = new URL("../../../packages/figentra/i18n/assets/lang/", import.meta.url);
   const cat = Object.fromEntries(
     ["en", "ar", "ru"].map((l) => [l, JSON.parse(readFileSync(new URL(`${l}.json`, dir), "utf8"))]),
   );

@@ -1,5 +1,5 @@
 /**
- * Display conversion for Footbar metrics — mirrors `packages/academorix/footbar/src/epts/units.ts` (metric
+ * Display conversion for Footbar metrics — mirrors `packages/academorix/footbar/src/core/epts/units.ts` (metric
  * only) so the app doesn't take that package as a dependency. Storage and the API stay SI
  * (m, s, m/s); only screens convert.
  */

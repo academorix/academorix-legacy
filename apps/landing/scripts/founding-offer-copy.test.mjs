@@ -8,7 +8,7 @@
  * Reads the files as text (no TypeScript is imported), comments left out:
  *   - the landing's content and dictionaries (`lib/marketing/content/**`);
  *   - the generated Arabic and Russian dictionary assets (`public/i18n/{ar,ru}.json`, when built);
- *   - the shared catalogues `packages/figentra/i18n/locales/{en,ar,ru}.json` (operator console keys
+ *   - the shared catalogues `packages/figentra/i18n/assets/lang/{en,ar,ru}.json` (operator console keys
  *     `ops.*` are left out: Ops may set a paid price during the offer, and those labels name it);
  *   - the emails (`packages/academorix/emails/src/**`).
  *

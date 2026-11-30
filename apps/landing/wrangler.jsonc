@@ -1,6 +1,6 @@
 // Cloudflare Workers config for the landing site via OpenNext.
 // Build: `pnpm --filter @academorix/landing build:cf`. Local Workers preview: `preview:cf`.
-// Deploys run from CI (frontends.yml through packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh): staging on push
+// Deploys run from CI (frontends.yml through packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh): staging on push
 // to main (`--env staging`), dev on a green push to integrate/launch (`--env dev`), production
 // behind the `production` GitHub environment (a human approves); previews.yml per pull request.
 // NEXT_PUBLIC_* values are inlined at build time, so each environment needs its own build.
@@ -19,7 +19,7 @@
   // wrangler 4 uploads the Worker's source maps unless told not to. The landing's reached 61.6 MiB
   // and Cloudflare refuses more than 60 MiB (error 10021, train/staging-now-4, 27 Nov), so none are
   // uploaded: Workers Logs show minified stack traces. Inherited by every env below.
-  // packages/academorix/cli/src/scripts/deploy/check-worker-size.script.mjs fails any Worker whose uploaded maps would pass 55 MiB.
+  // packages/academorix/cli/src/core/scripts/deploy/check-worker-size.script.mjs fails any Worker whose uploaded maps would pass 55 MiB.
   "upload_source_maps": false,
   "assets": {
     "directory": ".open-next/assets",
@@ -121,7 +121,7 @@
       "images": {
         "binding": "IMAGES",
       },
-      // Its own page cache: no ids here (packages/academorix/cli/src/scripts/deploy/cf-cache-bindings.script.mjs finds or creates
+      // Its own page cache: no ids here (packages/academorix/cli/src/core/scripts/deploy/cf-cache-bindings.script.mjs finds or creates
       // them at deploy, as for dev).
       "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
       "d1_databases": [
@@ -136,7 +136,7 @@
       ],
     },
     // Dev (tracks integrate/launch): https://academorix-web-dev.academorix.workers.dev only.
-    // Page cache: no ids here. packages/academorix/cli/src/scripts/deploy/cf-cache-bindings.script.mjs (run by deploy-frontends.sh)
+    // Page cache: no ids here. packages/academorix/cli/src/core/scripts/deploy/cf-cache-bindings.script.mjs (run by deploy-frontends.sh)
     // finds or creates `academorix-web-dev-cache` and the D1 database below and writes their ids
     // into the deploy checkout only.
     "dev": {

@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
  * notice names the same places.
  */
 const en = JSON.parse(
-  readFileSync(join(__dirname, "../../../packages/figentra/i18n/locales/en.json"), "utf8"),
+  readFileSync(join(__dirname, "../../../packages/figentra/i18n/assets/lang/en.json"), "utf8"),
 ) as Record<string, string>;
 
 describe("the AI consent text in the apps", () => {

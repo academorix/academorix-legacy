@@ -4,7 +4,7 @@
  *
  *   API_URL                   the Encore API origin (default http://localhost:4000; E2E_API_URL
  *                             is honoured too, so one export serves the journeys and this suite)
- *   ACADEMORIX_DEMO_PASSWORD  only needed to SEED (packages/academorix/cli/src/scripts/api/api-e2e.sh passes it to
+ *   ACADEMORIX_DEMO_PASSWORD  only needed to SEED (packages/academorix/cli/src/core/scripts/api/api-e2e.sh passes it to
  *                             /dev/seed). Sessions are minted by the local-only POST /dev/sign-in,
  *                             so the suite itself never needs the password.
  *   API_SWEEP_WRITES=0        sweeps run GET endpoints only (default: writes too, against the

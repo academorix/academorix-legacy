@@ -85,7 +85,7 @@ import {
 } from "../../landing/lib/sanity/normalize";
 import { BASE_LANGUAGE, LANGUAGES } from "../env";
 import { LIBRARY_TYPES, PAGE_BUILDER_TYPES, schemaTypes } from "../schemaTypes";
-import { activeDebt } from "../../../packages/academorix/cli/src/scripts/check/temporary-debts.script.mjs";
+import { activeDebt } from "../../../packages/academorix/cli/src/core/scripts/check/temporary-debts.script.mjs";
 // The assembler's own integrity rule (`.mjs`: the web app's build scripts are plain Node).
 // @ts-expect-error TS7016: a plain JavaScript module with no declaration file
 import { skipReason } from "../../landing/scripts/land-i18n-assemble.mjs";

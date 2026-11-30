@@ -15,7 +15,7 @@ from typing import Optional
 
 import numpy as np
 
-# Bounds the shared schema holds (packages/academorix/domain/src/video/result-schema.ts).
+# Bounds the shared schema holds (packages/academorix/domain/src/core/video/result-schema.ts).
 MIN_STEP_MS = 500
 MAX_STEP_MS = 60_000
 BALL = "ball"

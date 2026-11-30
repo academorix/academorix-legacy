@@ -14,7 +14,7 @@ import {
   planMove,
   relativeSpecifiers,
   verifyResolves,
-} from "../../src/core/structure/move-engine.function.mjs";
+} from "../../src/core/structure/functions/move-engine.function.mjs";
 
 const base = mkdtempSync(join(tmpdir(), "move-engine-"));
 after(() => rmSync(base, { recursive: true, force: true }));

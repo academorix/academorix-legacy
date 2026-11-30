@@ -10,7 +10,7 @@ import {
   officeReach,
 } from "../testing/auth-test-kit";
 import { WITHHELD_CALLS } from "../core/withheld";
-import { collectMembers } from "../fixture/access";
+import { collectMembers } from "../core/fixture/access";
 import {
   isApiError,
   OVERSIGHT_METHOD_DOMAINS,

@@ -7,14 +7,14 @@ import {
   createMockServer,
   type MockFetch,
   type MockResponse,
-} from "../http/mock-server";
+} from "../core/http/mock-server";
 import {
   OFFICIAL_COOKIE,
   PORTAL_COOKIE,
   pathFor,
   routeFor,
   type OversightMethod,
-} from "../http/routes";
+} from "../core/http/routes";
 
 /*
  * The mock server answers the HTTP form of the contract from the fixture. These tests make a

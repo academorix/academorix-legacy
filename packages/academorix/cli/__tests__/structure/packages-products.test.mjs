@@ -21,7 +21,7 @@ import {
   relativeLiteralEdits,
   retargetUnresolved,
   tsdownEntries,
-} from "../../src/core/structure/packages-products-apply.function.mjs";
+} from "../../src/core/structure/functions/packages-products-apply.function.mjs";
 import {
   appliedState,
   buildProductsPlan,
@@ -32,7 +32,7 @@ import {
   namePath,
   pendingAdds,
   pendingProductMoves,
-} from "../../src/core/structure/packages-products-plan.function.mjs";
+} from "../../src/core/structure/functions/packages-products-plan.function.mjs";
 
 const base = mkdtempSync(join(tmpdir(), "packages-products-"));
 after(() => rmSync(base, { recursive: true, force: true }));

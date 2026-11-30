@@ -3,7 +3,7 @@ import { readAppSecret } from "../../lib/secrets";
 
 /*
  * Application secrets — names only. A human sets each value per environment (Infisical
- * `/services/backend` → `packages/academorix/cli/src/scripts/secrets/sync-to-encore.sh`). Never in a file, test,
+ * `/services/backend` → `packages/academorix/cli/src/core/scripts/secrets/sync-to-encore.sh`). Never in a file, test,
  * fixture, log or chat. Tests run with none of them set.
  */
 

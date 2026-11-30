@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mysteryVisibleTo } from "../fixture/mystery";
+import { mysteryVisibleTo } from "../core/fixture/mystery";
 import { AUTHORITIES, key, make } from "../testing/inspection-spine-test-kit";
 
 /*

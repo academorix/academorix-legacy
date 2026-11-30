@@ -27,7 +27,10 @@ import {
 } from "../components/land/kit/motion-tokens.ts";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const brand = readFileSync(resolve(WEB, "../../packages/academorix/brand/tokens.css"), "utf8");
+const brand = readFileSync(
+  resolve(WEB, "../../packages/academorix/brand/assets/css/tokens.css"),
+  "utf8",
+);
 const motionCss = readFileSync(join(WEB, "styles/land/motion.css"), "utf8");
 
 const TOKEN =

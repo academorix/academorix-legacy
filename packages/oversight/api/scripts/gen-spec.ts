@@ -1,10 +1,10 @@
 /*
  * Regenerates the machine-made parts of the Oversight API spec from the route table
- * (`src/http/routes.ts`) and the contract's TypeScript types:
+ * (`src/core/http/routes.ts`) and the contract's TypeScript types:
  *
  *   docs/specs/oversight-api.md              the route tables (between `gen:routes` markers) and the contents table
  *   docs/specs/oversight-api.openapi.json    OpenAPI 3.1
- *   src/http/schemas.generated.json          JSON Schema of the input and output of every call
+ *   src/core/http/schemas.generated.json          JSON Schema of the input and output of every call
  *
  * Run: `pnpm --filter @academorix/oversight-api gen:spec` (`--check` writes nothing and exits 1 on drift).
  * The same functions run in `src/contracts/__tests__/contract.spec-drift.test.ts`.
@@ -17,7 +17,7 @@ import {
   SPEC_PATH,
   applyRegions,
   generateAll,
-} from "./lib/generate.ts";
+} from "./spec/generate.ts";
 
 const check = process.argv.includes("--check");
 const generated = generateAll();

@@ -5,9 +5,9 @@ import {
   presenceLockMayBeOn,
   reviewDecisionNeedsReason,
   weakensVisitRules,
-} from "../checklist";
+} from "../core/checklist";
 import { VISIT_EXCEPTION_KINDS, isReauthRequired } from "../index";
-import { createFixtureOversightApi } from "../fixture/index";
+import { createFixtureOversightApi } from "../core/fixture/index";
 import { AUTHORITIES, failure, key, make } from "../testing/inspection-spine-test-kit";
 
 /*

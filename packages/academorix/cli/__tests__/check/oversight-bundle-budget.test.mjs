@@ -6,7 +6,7 @@ import {
   effective,
   lock,
   ratchet,
-} from "../../src/scripts/check/oversight-bundle-budget.script.mjs";
+} from "../../src/core/scripts/check/oversight-bundle-budget.script.mjs";
 
 const base = {
   version: "0.0.1",

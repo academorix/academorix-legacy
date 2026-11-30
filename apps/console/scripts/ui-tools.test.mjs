@@ -5,7 +5,7 @@
  * screen didn't register, maps each action to one operation (never a press or a submit), and an
  * undo-tier action's Undo restores the previous value.
  */
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";

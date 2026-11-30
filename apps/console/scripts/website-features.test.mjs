@@ -249,7 +249,7 @@ test("Settings → Website only points at the editor; the classic editor retired
 
 test("the 'Shown on the website' chips ask nothing while sites.builder is off", () => {
   const hooks = readFileSync(
-    new URL("../../../packages/academorix/api/src/react/website.tsx", import.meta.url),
+    new URL("../../../packages/academorix/api/src/core/react/website.tsx", import.meta.url),
     "utf8",
   );
   assert.match(hooks, /useFlag\("sites\.builder"\)[\s\S]*enabled: on/);

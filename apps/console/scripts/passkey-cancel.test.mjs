@@ -10,7 +10,8 @@ import { describe, it } from "node:test";
  * is one plain sentence, in every language, with no error name or brackets.
  */
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
-const catalog = (lang) => JSON.parse(read(`../../../packages/figentra/i18n/locales/${lang}.json`));
+const catalog = (lang) =>
+  JSON.parse(read(`../../../packages/figentra/i18n/assets/lang/${lang}.json`));
 const LANGS = [
   "en",
   "ar",

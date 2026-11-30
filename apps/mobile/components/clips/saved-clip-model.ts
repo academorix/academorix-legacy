@@ -1,6 +1,6 @@
 /*
  * Saved clips (FA-12a), the phone's pure side: the shapes the list draws from, newest first, the length
- * label and the state the list shows. The data contract is `packages/academorix/api/src/coaching/saved-clips.ts`
+ * label and the state the list shows. The data contract is `packages/academorix/api/src/core/coaching/saved-clips.ts`
  * (no service yet); nothing here reads a server, so the list can be drawn from any source.
  */
 export type SavedClipKind = "reel" | "community";

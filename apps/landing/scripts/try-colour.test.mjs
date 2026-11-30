@@ -18,7 +18,7 @@ const SOURCE = readFileSync(
   "utf8",
 );
 const TOKENS = readFileSync(
-  new URL("../../../packages/academorix/brand/tokens.css", import.meta.url),
+  new URL("../../../packages/academorix/brand/assets/css/tokens.css", import.meta.url),
   "utf8",
 );
 

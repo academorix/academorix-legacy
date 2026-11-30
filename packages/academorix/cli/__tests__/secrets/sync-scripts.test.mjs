@@ -8,7 +8,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { HERE, repoRoot } from "../../src/scripts/secrets/manifest.script.mjs";
+import { HERE, repoRoot } from "../../src/core/scripts/secrets/manifest.script.mjs";
 
 const FAKE = "fake-value-for-tests-only-0123456789abcdef";
 const SHORT = "fake-short";

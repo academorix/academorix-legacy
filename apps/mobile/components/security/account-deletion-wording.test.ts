@@ -13,7 +13,7 @@ import { RETENTION_WINDOWS } from "@academorix/domain";
  * (`retention.account.deletionGraceDays`, ACA-1547): the stored text holds `{period}` and renders to
  * the approved words with the registry's default.
  */
-const dir = resolve(__dirname, "../../../../packages/figentra/i18n/locales");
+const dir = resolve(__dirname, "../../../../packages/figentra/i18n/assets/lang");
 const load = (l: string) =>
   JSON.parse(readFileSync(resolve(dir, `${l}.json`), "utf8")) as Record<string, string>;
 /** `retention.period.days` for `count`, rendered like the app does (ICU plural, `#` = the count). */

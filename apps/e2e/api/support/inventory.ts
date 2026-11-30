@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-/** One node of the schema tree packages/academorix/cli/src/scripts/api/api-inventory.script.mjs writes. */
+/** One node of the schema tree packages/academorix/cli/src/core/scripts/api/api-inventory.script.mjs writes. */
 export interface Schema {
   type?: "string" | "number" | "boolean" | "object" | "array" | "null" | "any" | "void";
   enum?: (string | number | boolean)[];

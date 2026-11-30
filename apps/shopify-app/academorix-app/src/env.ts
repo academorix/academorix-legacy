@@ -1,6 +1,6 @@
 /*
  * What the Worker is given. Nothing here is a value: the two Shopify names are Worker secrets the
- * owner sets through Infisical and the repo's sync script (packages/academorix/cli/src/scripts/secrets/sync-shopify-app.sh),
+ * owner sets through Infisical and the repo's sync script (packages/academorix/cli/src/core/scripts/secrets/sync-shopify-app.sh),
  * the API address is a public variable in wrangler.jsonc.
  */
 

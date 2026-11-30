@@ -15,7 +15,7 @@ const root = resolve(__dirname, "../../..");
 const read = (p: string) => readFileSync(resolve(root, p), "utf8");
 
 const apiList = (): { id: string; beta: boolean }[] => {
-  const src = read("packages/academorix/api/src/comms/website.ts");
+  const src = read("packages/academorix/api/src/core/comms/website.ts");
   const body = src.slice(src.indexOf("export const WEBSITE_LOCALES"));
   const end = body.indexOf("];");
   return [...body.slice(0, end).matchAll(/\{ id: "([a-z-]+)", beta: (true|false) \}/g)].map(
@@ -27,7 +27,7 @@ const apiList = (): { id: string; beta: boolean }[] => {
 };
 
 const apiUnion = (): string[] => {
-  const src = read("packages/academorix/api/src/comms/website.ts");
+  const src = read("packages/academorix/api/src/core/comms/website.ts");
   const at = src.indexOf("export type WebsiteContentLocale");
   const end = src.indexOf(";", at);
   return [...src.slice(at, end).matchAll(/"([a-z-]+)"/g)].map((m) => m[1]!);

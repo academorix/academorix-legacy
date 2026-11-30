@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
  * medical staff with the restricted permission, and the on-duty coach only inside the session window
  * (AGENTS.md, PII table). The sentence names all three in every language and adds no promise.
  */
-const dir = resolve(__dirname, "../../../../packages/figentra/i18n/locales");
+const dir = resolve(__dirname, "../../../../packages/figentra/i18n/assets/lang");
 const load = (l: string) =>
   JSON.parse(readFileSync(resolve(dir, `${l}.json`), "utf8")) as Record<string, string>;
 

@@ -1,8 +1,8 @@
 import { Type, type Platform, type TransformContext, type EntityProperty } from "@mikro-orm/core";
 
-import { InvalidIdError, decodePublicId, encodePublicId, type PublicId } from "../ids/public-id";
-import { assertLtreePath } from "../rls/scope-predicate";
-import { isUuid } from "../ids/uuid";
+import { InvalidIdError, decodePublicId, encodePublicId, type PublicId } from "./ids/public-id";
+import { assertLtreePath } from "./rls/scope-predicate";
+import { isUuid } from "./ids/uuid";
 
 /**
  * A native `uuid` column the entity sees as a prefixed public id (`ath_…`). Queries convert

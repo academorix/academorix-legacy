@@ -40,7 +40,7 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 import { COMPANY_NAME, UNREGISTERED_NAME } from "./company-name-rule.mjs";
 import { docLines, md, mdContents, mdLines, toc } from "./legal-v1-lines.mjs";
@@ -48,9 +48,9 @@ import { docLines, md, mdContents, mdLines, toc } from "./legal-v1-lines.mjs";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const C = "../lib/marketing/content";
 const { render, check, srcOf, OUT_EN, OUT_AR, SLUGS, VERSIONS, CURRENT, ARCHIVED } =
-  await import("../../../packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs");
+  await import("../../../packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs");
 const { LEGAL_DOCUMENTS, LEGAL_VERSION, documentsInForce } =
-  await import("../../../packages/academorix/domain/src/platform/requirements.ts");
+  await import("../../../packages/academorix/domain/src/core/platform/requirements.ts");
 const { LOCAL_DOCS } = await import(`${C}/local.ts`);
 const { dictionaryFor, draftDoc, translate } = await import(`${C}/translate.ts`);
 const { toDictionary } = await import(`${C}/dictionaries.ts`);
@@ -90,12 +90,13 @@ test("a one-byte change to a v1.0 source fails the v1.0 check (on a temporary co
   try {
     mkdirSync(join(dir, "tools/scripts"), { recursive: true });
     copyFileSync(
-      resolve(ROOT, "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs"),
-      join(dir, "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs"),
+      resolve(ROOT, "packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs"),
+      join(dir, "packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs"),
     );
     cpSync(srcOf("1.0"), join(dir, "docs/policies/legal/v1.0"), { recursive: true });
     const copy = await import(
-      pathToFileURL(join(dir, "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs")).href
+      pathToFileURL(join(dir, "packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs"))
+        .href
     );
     assert.deepEqual(copy.ARCHIVED["1.0"], PRODUCTION_V1_0);
     const untouched = copy.render("1.0");
@@ -151,7 +152,7 @@ test("a one-byte change to a v1.0 source fails the v1.0 check (on a temporary co
 
 test("every train runs legal-v1.mjs --check (full-checks.sh static, run by full-checks.yml on train/**)", () => {
   const sh = readFileSync(
-    resolve(ROOT, "packages/academorix/cli/src/scripts/ci/full-checks.sh"),
+    resolve(ROOT, "packages/academorix/cli/src/core/scripts/ci/full-checks.sh"),
     "utf8",
   );
   const start = sh.indexOf("static_checks() {");

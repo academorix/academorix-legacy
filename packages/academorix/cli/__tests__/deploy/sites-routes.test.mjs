@@ -6,7 +6,7 @@ import {
   SITES_ENVS,
   sitesProbeProblems,
   sitesRouteProblems,
-} from "../../src/core/deploy/sites-routes.function.mjs";
+} from "../../src/core/deploy/functions/sites-routes.function.mjs";
 
 const prod = { pattern: "*.academorix.site/*", script: "academorix-sites" };
 const staging = { pattern: "*.academorix.online/*", script: "academorix-sites-staging" };

@@ -12,7 +12,7 @@ import {
   generateAll,
   readRegions,
   type Generated,
-} from "../../../scripts/lib/generate";
+} from "../../../scripts/spec/generate";
 import { OVERSIGHT_METHOD_DOMAINS, OVERSIGHT_WRITES } from "../api";
 import { OVERSIGHT_STEP_UP, STEP_UP_FOLLOWS_POLICY } from "../auth";
 import {
@@ -21,7 +21,7 @@ import {
   matchRoute,
   type OversightMethod,
   type RouteSpec,
-} from "../../http/routes";
+} from "../../core/http/routes";
 
 /*
  * The route table is the source of truth of how the contract travels over HTTP. This suite keeps
@@ -277,7 +277,7 @@ describe("generated files", () => {
   it("has the JSON Schemas as the generator makes them now", () => {
     expect(
       readFileSync(SCHEMAS_PATH, "utf8") === generated().schemasJson,
-      `src/http/schemas.generated.json is out of date: ${REGENERATE_HINT}`,
+      `src/core/http/schemas.generated.json is out of date: ${REGENERATE_HINT}`,
     ).toBe(true);
   }, 60_000);
 

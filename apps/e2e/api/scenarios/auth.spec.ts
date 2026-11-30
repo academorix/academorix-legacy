@@ -45,7 +45,7 @@ import { confirmBody } from "../../support/one-time-link";
  * passwords are random per scenario and never leave the test. Throttling is not here: every sign-in
  * limit is off on a local backend (better-auth.ts `enabled: !isLocal()`), so it has unit tests
  * (auth-rate-limit.test.ts, sign-in-lockout.test.ts) and a staging-only check in
- * packages/academorix/cli/src/scripts/api/auth-e2e.sh --rate <url>.
+ * packages/academorix/cli/src/core/scripts/api/auth-e2e.sh --rate <url>.
  *
  * Not covered here (too costly, or it needs shared state):
  *   - password reset: the link is single use and revokes every session (the local outbox keeps

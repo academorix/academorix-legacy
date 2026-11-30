@@ -37,12 +37,12 @@
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/web-ui: the parts both apps draw (the lockup, the lock screen). */
-@source "../../../packages/academorix/web-ui/src";
+@source "../../../packages/platform/web-ui/src";
 /* @academorix/tenancy/web — the tenant and scope switchers style with these tokens. */
-@source "../../../packages/figentra/tenancy/src/web";
+@source "../../../packages/figentra/tenancy/src/core/web";
 /* @academorix/analytics/web — the consent banner (without this its `bottom-3` / `inset-x-3`
    aren't generated and the "fixed" banner falls below a tall page, e.g. sign-in). */
-@source "../../../packages/figentra/analytics/src/web";
+@source "../../../packages/figentra/analytics/src/core/web";
 
 @custom-variant dark (&:is(.dark *));
 

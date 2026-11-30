@@ -17,7 +17,7 @@ describe("safety follow-ups (35, 36, 38, 41, 42, 39, 40, 48)", () => {
   });
 
   it("safety writes are never retried by the library under a fresh idempotency key", () => {
-    const s = read("../../../../packages/academorix/api/src/react/safety.tsx");
+    const s = read("../../../../packages/academorix/api/src/core/react/safety.tsx");
     expect(s).toMatch(/networkMode: "always",[\s\S]*?retry: false,[\s\S]*?mutationFn/);
   });
 
@@ -78,7 +78,7 @@ describe("pickup code follow-up (110)", () => {
 
 describe("desk pickup release (R6, F40)", () => {
   it("the desk's pickup release is tried at once, never paused and sent later", () => {
-    const s = read("../../../../packages/academorix/api/src/react/front-desk.tsx");
+    const s = read("../../../../packages/academorix/api/src/core/react/front-desk.tsx");
     expect(s).toMatch(
       /useDeskVerifyPickup = \(\) =>\s+useDeskWrite\("deskVerifyPickup", \["safety"\], 0, \{ networkMode: "always" \}\)/,
     );

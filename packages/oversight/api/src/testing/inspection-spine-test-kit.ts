@@ -1,5 +1,5 @@
-import { createFixtureOversightApi } from "../fixture/index";
-import { SCAN_MS } from "../fixture/files";
+import { createFixtureOversightApi } from "../core/fixture/index";
+import { SCAN_MS } from "../core/fixture/files";
 import {
   ApiError,
   sha256Hex,
@@ -9,7 +9,7 @@ import {
   type UploadPurpose,
   type VisitChecklist,
 } from "../index";
-import { demoAssertionOf } from "../fixture/demo-proofs";
+import { demoAssertionOf } from "../core/fixture/demo-proofs";
 
 /*
  * What the inspection spine's contract tests share (not a test file): a fixture world whose clock the test

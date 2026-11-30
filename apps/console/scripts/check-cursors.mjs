@@ -2,7 +2,7 @@
 /*
  * Cursor rule (docs/standards/ui.md §4 "Cursors"): the hand means "this does something when
  * clicked". The global stylesheet gives every real control its cursor (HeroUI's own rules plus
- * the theme's cursor block in packages/figentra/theming/css/roles.css), so a screen never hand-writes one. This fails
+ * the theme's cursor block in packages/figentra/theming/assets/css/roles.css), so a screen never hand-writes one. This fails
  * on the two ways a screen breaks that promise:
  *
  *   - `onClick` on a plain element (`<div>`, `<span>`, `<li>` …) with no `role`: a click target

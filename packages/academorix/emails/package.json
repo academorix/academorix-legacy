@@ -14,7 +14,7 @@
   },
   "scripts": {
     "build": "tsdown",
-    "preview": "email dev --dir src/emails --port 3300",
+    "preview": "email dev --dir src/core/emails --port 3300",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src",

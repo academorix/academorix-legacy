@@ -9,7 +9,7 @@ import {
   byCodePoint,
   orderMappedRuns,
   sortLiterals,
-} from "../../src/scripts/api/api-inventory-order.script.mjs";
+} from "../../src/core/scripts/api/api-inventory-order.script.mjs";
 
 test("string literals sort the same whatever order the checker hands them in", () => {
   assert.deepEqual(sortLiterals(["read", "full"]), ["full", "read"]);

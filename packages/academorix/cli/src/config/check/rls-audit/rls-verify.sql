@@ -1,7 +1,7 @@
 -- RLS audit (TASKLIST L.4 / BL 1.6): every table in `public` with a `tenant_id` column must have
 -- ROW LEVEL SECURITY enabled AND forced AND at least one policy on `app.tenant_id`.
 -- Read-only (catalog reads only). Returns one row per offending table; zero rows = pass.
--- Same rule as RLS_STATE_SQL in packages/figentra/db/src/rls/rls.ts (each service's migrations.test.ts).
+-- Same rule as RLS_STATE_SQL in packages/figentra/db/src/core/rls/rls.ts (each service's migrations.test.ts).
 SELECT c.relname AS "table",
        c.relrowsecurity AS enabled,
        c.relforcerowsecurity AS forced,

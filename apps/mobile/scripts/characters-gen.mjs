@@ -24,7 +24,7 @@ import {
   characterFile,
   characterFiles,
   CHARACTER_IDS,
-} from "../../../packages/academorix/brand/characters.ts";
+} from "../../../packages/academorix/brand/src/core/characters.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const app = join(here, "..");

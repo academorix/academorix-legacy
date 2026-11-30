@@ -1,6 +1,6 @@
 /*
  * Every language catalogue loads on demand, English included (bundle budget, 27 Nov 2026;
- * packages/academorix/cli/src/scripts/check/console-bundle-budget.script.mjs checks the built chunks). This checks the provider side:
+ * packages/academorix/cli/src/core/scripts/check/console-bundle-budget.script.mjs checks the built chunks). This checks the provider side:
  * `ConsoleI18n` keeps the page's boot splash up until English is in, then paints the console in
  * English; `loadCatalog` fetches a language once; and lib/i18n.tsx imports no catalogue statically
  * (a static import would put it back in the first load). React DOM server through Vite's SSR module

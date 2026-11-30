@@ -3,7 +3,7 @@
 // binding. Runbook: docs/runbooks/edge.md.
 //
 // Routes: NONE here on purpose. Which zone routes the edge owns is src/owned.ts, applied after each
-// deploy by packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs (it takes a route over, or hands it back to its
+// deploy by packages/academorix/cli/src/core/scripts/deploy/cf-edge-routes.script.mjs (it takes a route over, or hands it back to its
 // fallback). wrangler cannot do that: it refuses a route pattern that already exists for another
 // Worker or for no Worker (the ACA-2032 exclusions), and it never hands a route back.
 //

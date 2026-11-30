@@ -1,6 +1,6 @@
 {
   "$comment": [
-    "Ledger of packages/academorix/cli/src/scripts/api/write-permissions.script.mjs (ACA-2006): every exposed write declares a permission from",
+    "Ledger of packages/academorix/cli/src/core/scripts/api/write-permissions.script.mjs (ACA-2006): every exposed write declares a permission from",
     "packages/academorix/iam, or is listed with the written reason it needs none: public (no session is needed),",
     "own (member self-service: the server keeps it to the caller's own records) or operator (Ops roster writes;",
     "operators hold no academy grant). pending holds the writes that declared none when the check started; it",

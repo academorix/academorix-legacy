@@ -1,6 +1,6 @@
 /*
  * The Academorix Shopify app, one screen. Brand tokens only: the values below are copied from
- * packages/figentra/theming/css/theme.css (tests/tokens.test.mjs fails when they drift). Fonts are
+ * packages/figentra/theming/assets/css/theme.css (tests/tokens.test.mjs fails when they drift). Fonts are
  * bundled (assets/fonts, SIL OFL, licences beside them); nothing is loaded from another host.
  * Logical properties only, so Arabic mirrors by itself.
  */

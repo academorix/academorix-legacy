@@ -9,7 +9,7 @@ import {
   validateRegistry,
   withIdempotencyKey,
   type EndpointRegistry,
-} from "../endpoint-registry";
+} from "../core/endpoint-registry";
 
 const ok: EndpointRegistry = {
   "athletes.list": {

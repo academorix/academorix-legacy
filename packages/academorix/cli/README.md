@@ -12,7 +12,7 @@ pnpm academorix meta list                 # the registry as JSON
 
 ```
 bin/academorix.mjs                 the executable (no logic)
-src/commands/<group>/<name>.command.mjs   one command per file; src/commands/index.mjs is the table
+src/core/commands/<group>/<name>.command.mjs   one command per file; src/core/commands/index.mjs is the table
 src/core/                          runner, registry, argument parsing, plan/apply protocol
 src/contracts/  src/config/  src/testing/
 __tests__/                         mirrors src/

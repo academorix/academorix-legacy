@@ -18,7 +18,7 @@ import {
   sourceFacts,
   tablesFromEntities,
   tablesFromMigrations,
-} from "../../src/scripts/gen/addon-facts.script.mjs";
+} from "../../src/core/scripts/gen/addon-facts.script.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 

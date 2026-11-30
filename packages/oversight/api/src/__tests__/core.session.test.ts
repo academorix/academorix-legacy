@@ -1,9 +1,9 @@
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
-import { createFixtureOversightApi } from "../fixture/index";
-import { oversightKey } from "../react/hooks";
-import { oversightSessionOptions } from "../react/session";
+import { createFixtureOversightApi } from "../core/fixture/index";
+import { oversightKey } from "../core/react/hooks";
+import { oversightSessionOptions } from "../core/react/session";
 import { sessionExpiry } from "../core/session-expiry";
 import {
   ApiError,

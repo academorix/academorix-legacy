@@ -8,7 +8,7 @@ import type { AuthData } from "../auth-data";
  * The two audit recorders every service has in its `audit-publish.ts`, written once. The publish
  * is an argument, never an import: Encore attributes a `Topic.publish` to the service whose FILE
  * makes it, so each service keeps one line of its own, `(m) => auditRecorded.publish(m)`, and
- * the generator (packages/academorix/cli/src/scripts/gen/gen-service.script.mjs) writes that file.
+ * the generator (packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs) writes that file.
  *
  * `recordSystemAudit` is the copy of the 38 hand-written ones, with one deliberate difference found by the check
  * (17 Nov): `idempotencyKey` is `input.idempotencyKey ?? null` like lib/system-audit.ts. The hand-written ones

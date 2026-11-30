@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /*
  * Guide anchors (plan ai-full-scope §15): a stable name on a key control, `data-guide-id`, that
  * the guide player and AI spotlight find it by. The Sidekick never reads the page's markup: it
- * knows anchors only from the build-time manifest (`packages/academorix/cli/src/scripts/gen/guide-anchors-gen.script.mjs` collects
+ * knows anchors only from the build-time manifest (`packages/academorix/cli/src/core/scripts/gen/guide-anchors-gen.script.mjs` collects
  * every `guideId="…"` literal). Shared wrappers (page header actions, drawer headers, tabs, table
  * rows, fields) take a `guideId` prop and render it with `guideAttrs`; anything else wraps the
  * control in `<GuideAnchor guideId="…">`. Playwright finds the same anchors (`[data-guide-id=…]`).

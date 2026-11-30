@@ -12,7 +12,7 @@ import {
   rewriteJson,
   rewriteText,
   skipFile,
-} from "../../src/core/structure/codemods/rules/apps.function.mjs";
+} from "../../src/core/structure/codemods/rules/functions/apps.function.mjs";
 
 const renames = [
   {
@@ -63,7 +63,7 @@ test("live names, longer names and other words are never touched", () => {
     "@x/academorix/web",
     "target operator", // a deploy target word
     "operator.rounded-full", // a debt id
-    "packages/academorix/web-ui/src/index.ts",
+    "packages/platform/web-ui/src/index.ts",
     'join(root, "apps", "web-ui")',
     'join(root, "apps", "console")',
   ];
@@ -138,7 +138,7 @@ test("the files the rule leaves alone", () => {
     "docs/runbooks/ci.md",
     "docs/runbooks/staging.md",
     "docs/api/measures.json",
-    "packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh",
+    "packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh",
   ])
     assert.equal(skipFile(f), false, f);
 });

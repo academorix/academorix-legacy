@@ -78,7 +78,7 @@ jobs:
       # turbo --affected only on a pull request (into development, staging or integrate/**) whose every non-note change sits in
       # a workspace tree (apps, packages, services, tests): turbo maps tools/**, .github/**, ci/**, root
       # manifests and docs data to no package, and would verify nothing. Into main, or for paths git
-      # would quote, everything (packages/academorix/cli/src/scripts/ci/changed-files.script.mjs verifyScope).
+      # would quote, everything (packages/academorix/cli/src/core/scripts/ci/changed-files.script.mjs verifyScope).
       - name: Scope (affected workspaces, or everything)
         id: scope
         env:
@@ -210,7 +210,7 @@ jobs:
           pnpm turbo run test --concurrency="$c" --filter='!@academorix/backend' "${scope[@]}"
 
   hosted-production-path:
-    # ACA-2115 part 1b: production deploys run on GitHub-hosted runners only (packages/academorix/cli/src/scripts/ci/prod-jobs-hosted.script.mjs).
+    # ACA-2115 part 1b: production deploys run on GitHub-hosted runners only (packages/academorix/cli/src/core/scripts/ci/prod-jobs-hosted.script.mjs).
     # On a pull request that changes the CI setup, prove that a hosted runner still installs the Pro packages
     # (HeroUI Pro, Uniwind Pro) and builds the console and checks the mobile app, as a production deploy would.
     # Nothing deploys and no production secret is read here.
@@ -225,7 +225,7 @@ jobs:
         id: touched
         shell: bash
         run: |
-          if git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" | grep -qE '^(\.github/(workflows|actions)/|packages/academorix/cli/src/scripts/deploy/deploy-frontends\.sh$)'; then
+          if git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" | grep -qE '^(\.github/(workflows|actions)/|packages/academorix/cli/src/core/scripts/deploy/deploy-frontends\.sh$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "CI setup unchanged in this pull request: nothing to prove on a hosted runner"

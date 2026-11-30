@@ -1,7 +1,7 @@
-"""Pydantic mirror of ``VideoResultV1`` (packages/academorix/domain/src/video/result-schema.ts).
+"""Pydantic mirror of ``VideoResultV1`` (packages/academorix/domain/src/core/video/result-schema.ts).
 
 Field names, enums and bounds match the zod schema one for one; both are tested against
-``packages/academorix/domain/src/video/fixtures/result-v1.json``. Every model forbids extra
+``packages/academorix/domain/src/core/video/fixtures/result-v1.json``. Every model forbids extra
 fields, so a result carrying a face crop, an embedding or an athlete id is invalid.
 """
 

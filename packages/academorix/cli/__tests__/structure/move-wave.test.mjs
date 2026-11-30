@@ -16,7 +16,7 @@ import {
   renamedTypes,
   typeKeys,
   wrap,
-} from "../../src/scripts/structure/move-wave.script.mjs";
+} from "../../src/core/scripts/structure/move-wave.script.mjs";
 
 const BEFORE = `export namespace structure {
     export interface OrganizationWire {

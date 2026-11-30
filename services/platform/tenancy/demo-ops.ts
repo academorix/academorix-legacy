@@ -61,7 +61,7 @@ import { coded } from "../../lib/errors";
  *                                     Body `{ "confirm": "<this environment's name>" }` required.
  *   GET  /ops/seed-demo/runs/:runId   a run's status and result (coverage included)
  *
- * Public on purpose (a human runs packages/academorix/cli/src/scripts/deploy/seed-env.sh; there is no session to use), so
+ * Public on purpose (a human runs packages/academorix/cli/src/core/scripts/deploy/seed-env.sh; there is no session to use), so
  * guarded in this order — every refusal answers `not_found`, as if the path did not exist:
  *   1. the seed policy: never in production (in code, always) or an unknown environment;
  *   2. a per-IP rate limit (counted before the key is looked at, so guessing is slow);

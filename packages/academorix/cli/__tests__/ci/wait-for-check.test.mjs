@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const script = join(
   dirname(fileURLToPath(import.meta.url)),
-  "../../src/scripts/ci/wait-for-check.sh",
+  "../../src/core/scripts/ci/wait-for-check.sh",
 );
 const which = (tool) =>
   spawnSync("bash", ["-c", `command -v ${tool}`], { encoding: "utf8" }).stdout.trim();

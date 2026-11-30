@@ -8,8 +8,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
-import { validateMap } from "../../src/core/structure/move-engine.function.mjs";
-import { classify, proposeMap } from "../../src/scripts/structure/propose-map.script.mjs";
+import { validateMap } from "../../src/core/structure/functions/move-engine.function.mjs";
+import { classify, proposeMap } from "../../src/core/scripts/structure/propose-map.script.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "propose-map-"));
 after(() => rmSync(dir, { recursive: true, force: true }));

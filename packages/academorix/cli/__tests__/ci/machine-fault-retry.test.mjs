@@ -6,7 +6,7 @@ import {
   loadFaults,
   matchFault,
   retryRun,
-} from "../../src/scripts/ci/machine-fault-retry.script.mjs";
+} from "../../src/core/scripts/ci/machine-fault-retry.script.mjs";
 
 const faults = loadFaults();
 

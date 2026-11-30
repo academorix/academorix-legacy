@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const { isUnreachable, mayServeSnapshot, orSnapshot, resetSnapshotState } =
   await import("../lib/sanity/snapshot.ts");

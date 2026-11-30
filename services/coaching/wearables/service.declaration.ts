@@ -7,7 +7,7 @@
 import { defineService } from "../../lib/kit/declaration";
 
 /*
- * The declaration of the wearables service: what packages/academorix/cli/src/scripts/gen/gen-service.script.mjs reads (it never
+ * The declaration of the wearables service: what packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs reads (it never
  * runs this file). Texts (summary, doc, request, response) are copied character for character
  * from the source they replace. Nothing about what is stored, logged, returned or audited
  * changes: tokens, PKCE verifiers, webhook bodies and EPTS aggregates stay where they are, in

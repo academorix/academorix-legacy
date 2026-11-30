@@ -11,7 +11,7 @@ import { dirname, join, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const KIT = resolve(dirname(fileURLToPath(import.meta.url)), "../components/land/kit");
 const core = await import(join(KIT, "motion-kit-core.ts"));

@@ -9,7 +9,7 @@ import { test } from "node:test";
 
 const dir = import.meta.dirname;
 const registry = readFileSync(`${dir}/registry.ts`, "utf-8");
-const locales = `${dir}/../../../../../../packages/figentra/i18n/locales`;
+const locales = `${dir}/../../../../../../packages/figentra/i18n/assets/lang`;
 const cat = (l: string): Record<string, string> =>
   JSON.parse(readFileSync(`${locales}/${l}.json`, "utf-8"));
 

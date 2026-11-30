@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { CHATWOOT_ATTRIBUTE_KEYS } from "../../../packages/academorix/api/src/platform/support.ts";
+import { CHATWOOT_ATTRIBUTE_KEYS } from "../../../packages/academorix/api/src/core/platform/support.ts";
 import {
   CHATWOOT_USER_KEYS,
   chatwootDisplayName,

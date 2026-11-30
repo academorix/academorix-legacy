@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { parse } from "yaml";
-import { findRepoRoot } from "../../../src/core/repo-root.function.mjs";
+import { findRepoRoot } from "../../../src/core/functions/repo-root.function.mjs";
 
 const root = findRepoRoot(import.meta.dirname);
 const hooks = parse(readFileSync(join(root, ".agents/hooks/hooks.yaml"), "utf8")).hooks;

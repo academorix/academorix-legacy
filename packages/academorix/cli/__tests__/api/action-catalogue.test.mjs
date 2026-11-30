@@ -18,17 +18,17 @@ import {
   toolName,
   unreadCount,
   writeDecision,
-} from "../../src/scripts/api/action-catalogue.script.mjs";
+} from "../../src/core/scripts/api/action-catalogue.script.mjs";
 import {
   declaredIndex,
   readDeclarations,
   readDeclarationsFrom,
-} from "../../src/core/api/declaration-facts.function.mjs";
+} from "../../src/core/api/functions/declaration-facts.function.mjs";
 import {
   createFactsReader,
   loadTypeScript,
   ROLE_NAMES,
-} from "../../src/core/api/handler-facts.function.mjs";
+} from "../../src/core/api/functions/handler-facts.function.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const ts = loadTypeScript(root);
@@ -532,7 +532,7 @@ export const data = api({ expose: true, auth: true, method: "POST", path: "/d" }
 
 test("ROLE_NAMES covers every iam role in roles.ts", () => {
   const text = readFileSync(
-    resolve(root, "packages/academorix/iam/src/permissions/roles.ts"),
+    resolve(root, "packages/academorix/iam/src/core/permissions/roles.ts"),
     "utf8",
   );
   const body = text.slice(text.indexOf("export const ACADEMORIX_ROLES"));

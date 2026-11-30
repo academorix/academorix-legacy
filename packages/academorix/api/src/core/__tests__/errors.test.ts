@@ -2,8 +2,8 @@ import { ERROR_CODE_SHAPE, ERROR_CODES, errorCodeOf, stableCodeIn } from "@acade
 import { describe, expect, it } from "vitest";
 
 import { ApiError, MaintenanceError, NotAvailableError, stableErrorCode } from "../errors";
-import { APIError as EncoreAPIError, ErrCode } from "../../generated/encore-client";
-import { HttpApiError, isReportableError, toApiError } from "../../http/errors";
+import { APIError as EncoreAPIError, ErrCode } from "../generated/encore-client";
+import { HttpApiError, isReportableError, toApiError } from "../http/errors";
 
 describe("isReportableError", () => {
   it("reports server faults", () => {

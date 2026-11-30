@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 const script = new URL(
-  "../../../packages/academorix/cli/src/scripts/check/check-rtl.script.mjs",
+  "../../../packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs",
   import.meta.url,
 ).pathname;
 

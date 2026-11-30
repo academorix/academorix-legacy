@@ -12,7 +12,7 @@ import {
   importsOf,
   makeLocator,
   makePlacer,
-} from "../../src/core/structure/product-map.function.mjs";
+} from "../../src/core/structure/functions/product-map.function.mjs";
 import {
   addPathEntries,
   applyMapping,
@@ -22,7 +22,7 @@ import {
   resolveIn,
   simulateRewrites,
   targetOf,
-} from "../../src/scripts/structure/product-move.script.mjs";
+} from "../../src/core/scripts/structure/product-move.script.mjs";
 
 test("importsOf finds static, type, dynamic and mocked imports with their line and names", () => {
   const text = [
@@ -300,7 +300,7 @@ test("a moved package is named in the services tsconfig paths, before the wildca
   );
   assert.deepEqual(entries, [
     ["@academorix/venue", "../packages/venue/venue/src/index.ts"],
-    ["@academorix/venue/scene", "../packages/venue/venue/src/scene/index.ts"],
+    ["@academorix/venue/scene", "../packages/venue/venue/src/core/scene/index.ts"],
   ]);
   const text = '{\n  "paths": {\n      "@academorix/*": [\n        "../x"\n      ]\n  }\n}\n';
   const once = addPathEntries(text, entries);

@@ -4,12 +4,15 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { createFactsReader, loadTypeScript } from "../../src/core/api/handler-facts.function.mjs";
+import {
+  createFactsReader,
+  loadTypeScript,
+} from "../../src/core/api/functions/handler-facts.function.mjs";
 import {
   createOrgGuardReader,
   ORG_ACTIONS_FILE,
   ORG_GUARDS,
-} from "../../src/core/api/org-guard-facts.function.mjs";
+} from "../../src/core/api/functions/org-guard-facts.function.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const ts = loadTypeScript(root);

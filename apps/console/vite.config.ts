@@ -63,7 +63,7 @@ const TRANSLATION_BASENAME = new RegExp(`(?:^|[\\\\/])(?:${TRANSLATED_ALT})\\.js
 const TRANSLATION_SUFFIX = new RegExp(`(${TRANSLATED_ALT})\\.json$`);
 const DEFERRED_ID = new RegExp(`^\\0virtual:console-i18n\\/(help|story)-(${LANGUAGE_ALT})$`);
 const localeFile = (lang: string) =>
-  fileURLToPath(new URL(`../../packages/figentra/i18n/locales/${lang}.json`, import.meta.url));
+  fileURLToPath(new URL(`../../packages/figentra/i18n/assets/lang/${lang}.json`, import.meta.url));
 const readLocale = (lang: string) =>
   JSON.parse(readFileSync(localeFile(lang), "utf8")) as Record<string, string>;
 
@@ -418,10 +418,12 @@ export default defineConfig(({ mode }) => {
       { name: "route-sections-reset", buildStart: () => sectionChunk.reset() },
       react(),
       // After consoleCatalogs: the Website editor's strings leave the catalogues for a lazy part.
-      catalogParts(fileURLToPath(new URL("../../packages/figentra/i18n/locales", import.meta.url))),
+      catalogParts(
+        fileURLToPath(new URL("../../packages/figentra/i18n/assets/lang", import.meta.url)),
+      ),
       // After catalogParts: it reads the English module as catalogParts leaves it.
       indexedCatalogs(devTools),
-      // Which chunks are one language's strings, for packages/academorix/cli/src/scripts/check/console-bundle-budget.script.mjs (never deployed),
+      // Which chunks are one language's strings, for packages/academorix/cli/src/core/scripts/check/console-bundle-budget.script.mjs (never deployed),
       // and which of the deploy's public build variables this build had (booleans only; the budget fails
       // a keyless measurement in CI). The list is read for its NAMES only: the build never fills a value.
       bundleMeta(

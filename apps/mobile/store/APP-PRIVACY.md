@@ -33,7 +33,7 @@ life.
 
 | Apple data type | Collected? | Linked? | Tracking? | Purposes | Where in the code / why |
 | --- | --- | --- | --- | --- | --- |
-| **Contact Info → Name** | Yes | Yes | No | App Functionality | Account profile; child's name in "Request a place" (`packages/figentra/forms/src/schemas/registration-request.ts`); names of pickup people (`app/safety/pickup-person.tsx`). |
+| **Contact Info → Name** | Yes | Yes | No | App Functionality | Account profile; child's name in "Request a place" (`packages/figentra/forms/src/core/schemas/registration-request.schema.ts`); names of pickup people (`app/safety/pickup-person.tsx`). |
 | **Contact Info → Email Address** | Yes | Yes | No | App Functionality | Sign-in (`app/sign-in.tsx`), account, academy emails. |
 | **Contact Info → Phone Number** | Yes | Yes | No | App Functionality | Guardian and pickup-person phone numbers. |
 | **Contact Info → Physical Address** | No | — | — | — | Not asked in the app. |

@@ -17,7 +17,7 @@ import {
   languageStylesheets,
 } from "../build/bundle-meta.ts";
 
-const locales = "/repo/packages/figentra/i18n/locales";
+const locales = "/repo/packages/figentra/i18n/assets/lang";
 
 test("catalogue modules are recognised by the id the catalogue plugins give them", () => {
   assert.deepEqual(catalogModule(`${locales}/en.json`), { lang: "en", kind: "catalog" });
@@ -39,7 +39,7 @@ test("code, other JSON and languages the console does not speak are not catalogu
     "/repo/apps/console/src/lib/i18n.tsx",
     "/repo/apps/console/src/ar.ts",
     `${locales}/xx.json`,
-    "/repo/packages/figentra/i18n/definitions/en.json",
+    "/repo/packages/figentra/i18n/src/core/definitions/en.json",
     "\0virtual:console-catalog/xx",
     "\0virtual:maplibre-worker-url",
   ])

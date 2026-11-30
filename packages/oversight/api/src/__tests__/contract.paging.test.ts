@@ -1,10 +1,10 @@
 import { InfiniteQueryObserver, QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
-import { createFixtureOversightApi } from "../fixture/index";
-import { decodeCursor, encodeCursor } from "../fixture/paging";
+import { createFixtureOversightApi } from "../core/fixture/index";
+import { decodeCursor, encodeCursor } from "../core/fixture/paging";
 import { isApiError, type OversightApi, type OversightCalls } from "../index";
-import { flattenPages, oversightInfiniteOptions, oversightPagesKey } from "../react/hooks";
+import { flattenPages, oversightInfiniteOptions, oversightPagesKey } from "../core/react/hooks";
 
 /*
  * Cursor paging (docs/specs/oversight-api.md, "Wire protocol", 7.3): every list the demo pages

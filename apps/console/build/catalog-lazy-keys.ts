@@ -20,10 +20,10 @@ const DYNAMIC = /\bimport\(\s*["']([^"']+)["']\s*\)/g;
 const LITERAL = /["'`](console\.[A-Za-z0-9_.]*)(\$\{)?/g;
 
 export const ALWAYS_EAGER = [
-  "packages/academorix/api/src/generated/settings.ts",
-  "packages/academorix/domain/src/onboarding/guide-anchors.ts",
-  "packages/academorix/domain/src/generated/guide-manifest.ts",
-  "packages/academorix/domain/src/walkthroughs/model.ts",
+  "packages/academorix/api/src/core/generated/settings.ts",
+  "packages/academorix/domain/src/core/onboarding/guide-anchors.ts",
+  "packages/academorix/domain/src/core/generated/guide-manifest.ts",
+  "packages/academorix/domain/src/core/walkthroughs/model.ts",
 ];
 
 /** `@/x` and relative specifiers inside the console's `src`; anything else is not followed. */
@@ -154,7 +154,7 @@ export function gzipBytes(catalog: Record<string, string>, keys: string[]): numb
 export function scan(root: string) {
   const srcDir = join(root, "apps/console/src");
   const catalog: Record<string, string> = JSON.parse(
-    readFileSync(join(root, "packages/figentra/i18n/locales/en.json"), "utf8"),
+    readFileSync(join(root, "packages/figentra/i18n/assets/lang/en.json"), "utf8"),
   );
   const catalogKeys = Object.keys(catalog).filter((k) => k.startsWith("console."));
 

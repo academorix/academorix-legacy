@@ -4,7 +4,7 @@
 # shows what: docs/runbooks/review-loop.md.
 #
 #   pull_request into development, staging, integrate/** or launch/** → the AFFECTED tests → "encore tests"
-#                          (early answer; the `changes` job picks them with packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs
+#                          (early answer; the `changes` job picks them with packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs
 #                          and runs one parallel job per service they belong to (ACA-2356), or, past 9
 #                          such jobs, spreads them over as few shards as they need, one per ~5 minutes;
 #                          shared foundations — services/lib, a backend package, the lockfile, the
@@ -30,7 +30,7 @@
 #                  of a commit that already passed); env=staging-aws deploys the UAE rehearsal env ALONE
 #                  (KS, me-central-1) without STAGING_ENCORE_ENV, so staging and the frontends do not move
 #                  (docs/runbooks/uae-environment-checklist.md step 11b)
-#   rollback     → deploy only `sha`         (packages/academorix/cli/src/scripts/deploy/rollback-backend.sh: a commit on main that
+#   rollback     → deploy only `sha`         (packages/academorix/cli/src/core/scripts/deploy/rollback-backend.sh: a commit on main that
 #                                             already passed; docs/runbooks/incident.md §3)
 #
 # Production: the Encore environment `prod` (Encore Cloud) until the owner sets the repository variable
@@ -200,9 +200,9 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          # The full suite's shard count, from the same module that plans it (packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs).
+          # The full suite's shard count, from the same module that plans it (packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs).
           full=$(node --input-type=module -e 'import { FULL_SHARDS } from "./tools/ci/encore-affected.mjs"; console.log(FULL_SHARDS)')
-          [[ "$full" =~ ^[0-9]+$ ]] || { echo "::error::no FULL_SHARDS in packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs"; exit 1; }
+          [[ "$full" =~ ^[0-9]+$ ]] || { echo "::error::no FULL_SHARDS in packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs"; exit 1; }
           prove() {
             [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [[ ! "$BEFORE" =~ ^0+$ ]] || { echo "no previous main commit"; return 1; }
             pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
@@ -296,7 +296,7 @@ jobs:
   # duration-balanced shards of about 13 minutes. Affected mode: only `files`, over as many shards as their
   # measured minutes need. Either way each shard packs the same file list by measured duration
   # (services/scripts/test-shards.ts, weights in services/scripts/test-weights.json) and takes its own share,
-  # so the shards never overlap and never miss a file. Both counts live in packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs.
+  # so the shards never overlap and never miss a file. Both counts live in packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs.
   # Affected mode, one job per service (ACA-2356 step 3, CI speed): the planner groups the selected files by the service
   # they belong to (the nearest encore.service.ts in the services tree, so a new service gets its own job with no list
   # to edit) and writes each row's own file list (`files`) and its Vitest shard within the service (`part`, more than
@@ -350,7 +350,7 @@ jobs:
           sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' services/encore.app
           grep -q '"id": ""' services/encore.app || { echo "::error::services/encore.app is still linked"; exit 1; }
       # No licence tokens here: the backend needs neither Pro package, and without a token the
-      # installers skip (packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs), so this job spends no licence downloads.
+      # installers skip (packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs), so this job spends no licence downloads.
       # No Turbo cache either: the shards run no turbo task.
       - uses: ./.github/actions/setup
         with:

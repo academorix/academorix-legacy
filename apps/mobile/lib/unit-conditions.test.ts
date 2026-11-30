@@ -15,7 +15,9 @@ const app = fileURLToPath(new URL("..", import.meta.url));
 const repo = join(app, "..", "..");
 const read = (p: string) => readFileSync(join(app, p), "utf8");
 const catalogue = (lang: string): Record<string, string> =>
-  JSON.parse(readFileSync(join(repo, "packages/figentra/i18n/locales", `${lang}.json`), "utf8"));
+  JSON.parse(
+    readFileSync(join(repo, "packages/figentra/i18n/assets/lang", `${lang}.json`), "utf8"),
+  );
 
 describe("B1: the wallet pass promises no scanner", () => {
   it.each(["en", "ar", "ru"])(

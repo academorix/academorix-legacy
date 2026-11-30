@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { SPLASH_CSS, splashHtml } from "../../../../packages/academorix/brand/splash.ts";
+import { SPLASH_CSS, splashHtml } from "../../../../packages/academorix/brand/src/core/splash.ts";
 
 const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
 

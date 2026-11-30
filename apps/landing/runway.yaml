@@ -17,22 +17,22 @@ paths:
     - packages/academorix/cli/**
     - apps/cms/schemaTypes/**
     - pnpm-lock.yaml
-    - packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs
-    - packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
-    - packages/academorix/cli/src/scripts/deploy/cf-cache-bindings.script.mjs
+    - packages/academorix/cli/src/core/scripts/structure/source-aliases.script.mjs
+    - packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh
+    - packages/academorix/cli/src/core/scripts/deploy/cf-cache-bindings.script.mjs
     - .github/workflows/frontends.yml
     - .github/workflows/previews.yml
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
     - apps/console/scripts/check-cursors.mjs
     - apps/sites/lib/seo.ts
-    - packages/academorix/cli/src/scripts/check/check-illustrations.script.mjs
-    - packages/academorix/cli/src/scripts/check/check-rtl.script.mjs
-    - packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs
-    - packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs
-    - packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs
-    - packages/academorix/cli/src/scripts/check/temporary-debts.script.mjs
-    - packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-illustrations.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs
+    - packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs
+    - packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs
+    - packages/academorix/cli/src/core/scripts/deploy/worker-smoke.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/temporary-debts.script.mjs
+    - packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build, preview, e2e]
@@ -86,7 +86,7 @@ secrets:
     - UNIWIND_AUTH_TOKEN
     - NEXT_PUBLIC_SENTRY_DSN
     - NEXT_PUBLIC_GA_ID
-  # Worker secrets, set by packages/academorix/cli/src/scripts/secrets/sync-to-worker.sh and sync-edge-secret.sh.
+  # Worker secrets, set by packages/academorix/cli/src/core/scripts/secrets/sync-to-worker.sh and sync-edge-secret.sh.
   runtime:
     - SANITY_API_READ_TOKEN
     - SANITY_REVALIDATE_SECRET
@@ -119,7 +119,7 @@ legacy:
   deploy:
     by: workflow
     workflows: [frontends.yml, previews.yml]
-    script: packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
+    script: packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh
     target: web
     fanOut: true
     order: 3
@@ -138,8 +138,8 @@ legacy:
     - packages/figentra/theming/**
     - apps/cms/schemaTypes/**
     - pnpm-lock.yaml
-    - packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
-    - packages/academorix/cli/src/scripts/deploy/cf-cache-bindings.script.mjs
+    - packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh
+    - packages/academorix/cli/src/core/scripts/deploy/cf-cache-bindings.script.mjs
     - .github/workflows/frontends.yml
     - .github/workflows/previews.yml
 
@@ -149,4 +149,4 @@ notes:
   - apps/cms/sanity.cli.ts typegen writes apps/landing/lib/sanity/sanity.types.ts, so a studio schema change can change this unit (the apps/cms/schemaTypes trigger).
   - previews.yml runs the web preview on any PR touching packages/** or the lockfile, not only apps/landing (its header says landing changes only).
   - "Shadow mode (17 Nov): on a change in another frontend app or in a package this app does not depend on, frontends.yml still starts this unit, because it has no per-app split and deploys target all (fan-out). The shadow report calls that expected; this unit's derived triggers stay narrower on purpose."
-  - "Shadow mode (17 Nov): paths.extra gained packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs, which next.config.mjs imports (a build input; frontends.yml's path filter does not list it, so the plan is wider than the workflow there, on purpose). Not added because they are not build inputs: packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs (post-deploy smoke), packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs (a docs generator script run by hand), packages/academorix/cli/src/scripts/check/check-rtl.script.mjs and check-illustrations.mjs (lint checkers), packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs (postinstall installer)."
+  - "Shadow mode (17 Nov): paths.extra gained packages/academorix/cli/src/core/scripts/structure/source-aliases.script.mjs, which next.config.mjs imports (a build input; frontends.yml's path filter does not list it, so the plan is wider than the workflow there, on purpose). Not added because they are not build inputs: packages/academorix/cli/src/core/scripts/deploy/worker-smoke.script.mjs (post-deploy smoke), packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs (a docs generator script run by hand), packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs and check-illustrations.mjs (lint checkers), packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs (postinstall installer)."

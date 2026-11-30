@@ -367,7 +367,7 @@ test("the widget list is the platform's: PHP, blocks, the loader and the domain 
       .matchAll(/"([a-z-]+)"/g),
   ].map((m) => m[1]);
   assert.deepEqual([...widgets].sort(), [...KINDS].sort());
-  const dom = read(join(repo, "packages/academorix/domain/src/site/site-widget-keys.ts"));
+  const dom = read(join(repo, "packages/academorix/domain/src/core/site/site-widget-keys.ts"));
   const kinds = [
     ...dom
       .slice(

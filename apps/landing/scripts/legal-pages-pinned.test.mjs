@@ -18,7 +18,7 @@
  *      Bedrock), never next to Encore or the academy's own data;
  *   3. terms, privacy and DPA read line for line as `docs/policies/legal/v1.0.1/<slug>.<en|ar>.md`, the
  *      current version (Russian and the twelve other languages: the English `.md`), whose
- *      SHA256SUMS and generated modules are current (`packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs --check`); the
+ *      SHA256SUMS and generated modules are current (`packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs --check`); the
  *      drafts (cookies, delete-account, child safety) and the /legal index are exactly the repo
  *      snapshot drafted by the language's dictionary; no page serves a sentence of v1.0 that
  *      v1.0.1 replaced (ACA-2547);
@@ -34,7 +34,7 @@ import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 import { COMPANY_FORMS, COMPANY_NAME, UNREGISTERED_NAME } from "./company-name-rule.mjs";
 import { docLines, md, mdContents, mdLines, toc } from "./legal-v1-lines.mjs";
@@ -75,7 +75,7 @@ const { dictionaryFor, translate } = await import(`${C}/translate.ts`);
 const { toDictionary } = await import(`${C}/dictionaries.ts`);
 const { LOCALES } = await import("../lib/i18n/locale.ts");
 const { render, OUT_EN, OUT_AR, SLUGS, CURRENT } =
-  await import("../../../packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs");
+  await import("../../../packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs");
 
 /* ------------------------------------------------------------------- the stale Sanity stub */
 

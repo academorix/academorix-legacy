@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { ALL_REACH, officeReach } from "../testing/auth-test-kit";
-import { collectMembers } from "../fixture/access";
-import { createFixtureOversightApi } from "../fixture/index";
+import { collectMembers } from "../core/fixture/access";
+import { createFixtureOversightApi } from "../core/fixture/index";
 import { isApiError, OVERSIGHT_METHOD_DOMAINS, OVERSIGHT_WRITES } from "../index";
 
 const AUTHORITIES = ["auth_nysa", "auth_cryso"] as const;

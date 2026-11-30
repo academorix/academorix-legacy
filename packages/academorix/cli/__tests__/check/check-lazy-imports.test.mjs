@@ -8,7 +8,7 @@ import {
   HEAVY,
   scan,
   staticHeavyImports,
-} from "../../src/scripts/check/check-lazy-imports.script.mjs";
+} from "../../src/core/scripts/check/check-lazy-imports.script.mjs";
 
 test("flags a static import of a heavy package, with its line", () => {
   const src = `import { a } from "./a";\nimport sharp from "sharp";\n`;

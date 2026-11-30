@@ -14,7 +14,7 @@ const ids = [...nav.matchAll(/^ {8}id: "([^"]+)"/gm)].map((m) => m[1]);
 const catalog = (l) =>
   JSON.parse(
     readFileSync(
-      new URL(`../../../packages/figentra/i18n/locales/${l}.json`, import.meta.url),
+      new URL(`../../../packages/figentra/i18n/assets/lang/${l}.json`, import.meta.url),
       "utf8",
     ),
   );

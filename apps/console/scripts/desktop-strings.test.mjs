@@ -50,7 +50,7 @@ test("every key the desktop code asks for is in the catalogue", () => {
 
 test("the console's own catalogue no longer carries the desktop strings", () => {
   const main = readFileSync(
-    new URL("../../../packages/figentra/i18n/locales/en.json", import.meta.url),
+    new URL("../../../packages/figentra/i18n/assets/lang/en.json", import.meta.url),
     "utf8",
   );
   assert.doesNotMatch(main, /"console\.desktop\./);

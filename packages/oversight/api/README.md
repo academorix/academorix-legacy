@@ -59,16 +59,16 @@ screen. The set is one list in `src/core/withheld.ts`, tested against the contra
 1. Declare it in its domain's `*Api` interface in `src/contracts/`, with request and response types.
    Figures about children use `Count`, `Rate` or `BandedCount`; rows carry their own permission flags.
 2. Add it to `OVERSIGHT_METHOD_DOMAINS` (and `OVERSIGHT_WRITES` for a write).
-3. Implement it in `src/fixture/<domain>.ts` through `rt.read` / `rt.write`, cut to the caller's
+3. Implement it in `src/core/fixture/<domain>.ts` through `rt.read` / `rt.write`, cut to the caller's
    reach before suppression.
-4. Add its hook in `src/react/<domain>.ts` with `useOversightRead` / `useOversightWrite`.
+4. Add its hook in `src/core/react/<domain>.ts` with `useOversightRead` / `useOversightWrite`.
 5. Add its row to `docs/specs/oversight-api.md` (and anything the fixture invents to its section 5) and
    its cases to `src/contract.<domain>.test.ts`, in the style of `contract.test.ts`, run for both
    sample authorities. `src/contract.registry.test.ts` fails when a call is missing from
    `OVERSIGHT_METHOD_DOMAINS`, a write from `OVERSIGHT_WRITES`, or a domain has no call.
 
-A new domain also adds its name to `OVERSIGHT_DOMAINS` and its fixture to `src/fixture/index.ts`. What a
-domain keeps in the demo is a field of `FixtureState` (`src/fixture/runtime.ts`) with a default in
+A new domain also adds its name to `OVERSIGHT_DOMAINS` and its fixture to `src/core/fixture/index.ts`. What a
+domain keeps in the demo is a field of `FixtureState` (`src/core/fixture/runtime.ts`) with a default in
 `freshState`, so "Reset demo data" clears it; the registry test checks that the reset returns the
 whole state to a fresh one.
 
@@ -79,11 +79,11 @@ that is not listed, and an app checks its catalogue against the list.
 
 ## The sample world
 
-`src/fixture/base.ts` holds what belongs to no jurisdiction (who the sample officials and academies
+`src/core/fixture/base.ts` holds what belongs to no jurisdiction (who the sample officials and academies
 are and how they stand; `inspections-data.ts`, `cases-data.ts`, `academies-data.ts` and
 `requests-data.ts` hold the visits, the cases, the standards pack, staff rosters and licence dates,
 and the named record requests the same way).
-`src/fixture/authorities.ts` holds the two invented authorities and
+`src/core/fixture/authorities.ts` holds the two invented authorities and
 everything that belongs to a jurisdiction: places, names (staff included), the words of its law
 and its article labels, its reference prefixes, its floor for small numbers, its sign-in scheme,
 the legal bases a record request can cite, how the public reaches it, who owns each sample
@@ -102,10 +102,10 @@ The suite is written against `OversightApi`; every adapter listed in `ADAPTERS` 
 
 Checklist packs, typed answers, the proof of presence, visit mode, the handshake and mystery visits (`docs/specs/oversight-api.md`
 section 12) are in `src/contracts/{visit-kinds,checklist-packs,presence,visit-mode,handshake,mystery}.ts`, the hooks in
-`src/react/inspection-spine.ts`, the fixture in `src/fixture/{checklist-packs,packs,presence,visit-mode,handshake,mystery}.ts` and
+`src/core/react/inspection-spine.ts`, the fixture in `src/core/fixture/{checklist-packs,packs,presence,visit-mode,handshake,mystery}.ts` and
 their rules in `@academorix/oversight-api/checklist` (pure, shared with `services/oversight`). The three demo-grade proofs (the simulated
 passkey's signature `demoAssertionOf`, and the keyless handshake and place code `handshakeCodeOf` / `handshakeCodeMatches`) are NOT in
-that entry: they are in `src/fixture/demo-proofs.ts`, reached only through `@academorix/oversight-api/demo-proofs` by the fixture, the demo
+that entry: they are in `src/core/fixture/demo-proofs.ts`, reached only through `@academorix/oversight-api/demo-proofs` by the fixture, the demo
 app's one file `src/demo/device-proofs.ts` (loaded by `main.tsx` behind `isDemo`, so a production build holds none) and tests; `demo-proofs.guard.test.ts` fails if a shared entry exports them or a service
 imports them. The ten owner questions they depend on
 are `INSPECTION_ASSUMPTIONS`: assumed, owner to confirm.

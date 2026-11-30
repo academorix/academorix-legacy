@@ -1,5 +1,5 @@
-import { createFixtureOversightApi, type FixtureOptions } from "../fixture/index";
-import { WORLDS } from "../fixture/world";
+import { createFixtureOversightApi, type FixtureOptions } from "../core/fixture/index";
+import { WORLDS } from "../core/fixture/world";
 import {
   AUTHORITY_SIGN_IN_POLICY,
   type SignInPolicy,

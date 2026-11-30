@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { commands } from "../../src/commands/index.mjs";
+import { commands } from "../../src/core/commands/index.mjs";
 import { legacyScripts } from "../../src/config/legacy-scripts.config.mjs";
-import { expandLegacy } from "../../src/core/legacy-scripts.function.mjs";
-import { createRegistry } from "../../src/core/registry.function.mjs";
-import { main } from "../../src/core/run.function.mjs";
+import { expandLegacy } from "../../src/core/functions/legacy-scripts.function.mjs";
+import { createRegistry } from "../../src/core/functions/registry.function.mjs";
+import { main } from "../../src/core/functions/run.function.mjs";
 import { captureIo, tempRepo } from "../../src/testing/index.mjs";
 
 test("an old script name expands to the words of its command, flags included", () => {

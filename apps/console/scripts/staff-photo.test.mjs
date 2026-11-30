@@ -40,7 +40,7 @@ const src = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8")
 const locale = (l) =>
   JSON.parse(
     readFileSync(
-      new URL(`../../../packages/figentra/i18n/locales/${l}.json`, import.meta.url),
+      new URL(`../../../packages/figentra/i18n/assets/lang/${l}.json`, import.meta.url),
       "utf8",
     ),
   );

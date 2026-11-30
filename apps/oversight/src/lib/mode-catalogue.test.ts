@@ -13,7 +13,10 @@ import {
 const read = (code: string) =>
   JSON.parse(
     readFileSync(
-      new URL(`../../../../packages/figentra/i18n/locales/${code}/oversight.json`, import.meta.url),
+      new URL(
+        `../../../../packages/figentra/i18n/assets/lang/${code}/oversight.json`,
+        import.meta.url,
+      ),
       "utf8",
     ),
   ) as Record<string, string>;

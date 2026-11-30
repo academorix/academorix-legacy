@@ -90,7 +90,7 @@ export const canReleaseOfferPlace = (invite: { status: string; offer?: string | 
 export const canRevoke = (invite: { status: string }): boolean => invite.status === "open";
 
 /*
- * The console that belongs to this ops host (packages/academorix/brand/brand.definition.json
+ * The console that belongs to this ops host (packages/academorix/brand/src/config/brand.definition.json
  * `urls`; local development: the console's Vite port). Null on a host this does not know, so
  * the screen never shows a link that may be wrong.
  */

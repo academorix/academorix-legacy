@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { timeOutlierOf, timeRatioOf } from "../checklist";
+import { timeOutlierOf, timeRatioOf } from "../core/checklist";
 import {
   AUTHORITIES,
   NEXT,

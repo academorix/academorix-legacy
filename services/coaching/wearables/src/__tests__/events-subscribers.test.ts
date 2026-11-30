@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  * notifications tells whoever connected the device); the two internal queues are worked by this
  * service. A new topic in the events file (src/modules/wearables/events/wearable-events.event.ts)
  * without a subscriber fails here, so none goes missing again.
- * Static read of the source (the same rule as packages/academorix/cli/src/scripts/events/event-catalogue.script.mjs), no database.
+ * Static read of the source (the same rule as packages/academorix/cli/src/core/scripts/event-catalogue/event-catalogue.script.mjs), no database.
  */
 
 const here = fileURLToPath(new URL(".", import.meta.url));

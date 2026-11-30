@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 
 const script = join(
   dirname(fileURLToPath(import.meta.url)),
-  "../../src/scripts/deploy/deploy-frontends.sh",
+  "../../src/core/scripts/deploy/deploy-frontends.sh",
 );
 let tmp;
 let repo;
@@ -62,10 +62,10 @@ before(() => {
   tmp = mkdtempSync(join(tmpdir(), "deploy-frontends-"));
   repo = join(tmp, "repo");
   bin = join(tmp, "bin");
-  mkdirSync(join(repo, "packages/academorix/cli/src/scripts/deploy"), { recursive: true });
+  mkdirSync(join(repo, "packages/academorix/cli/src/core/scripts/deploy"), { recursive: true });
   copyFileSync(
     script,
-    join(repo, "packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh"),
+    join(repo, "packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh"),
   );
   for (const app of ["console", "ops", "landing", "docs", "sites"]) {
     mkdirSync(join(repo, "apps", app), { recursive: true });
@@ -95,7 +95,7 @@ function deploy(args, fail = "", env = {}) {
   writeFileSync(log, "");
   const r = spawnSync(
     "bash",
-    ["packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh", ...args],
+    ["packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh", ...args],
     {
       cwd: repo,
       encoding: "utf8",

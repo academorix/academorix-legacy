@@ -151,7 +151,7 @@ export const FIELD_FILL_MIN_DL = 0.06;
  * A field keeps a fill distinct from the page and a card: `field-background` is at least 0.06 L
  * away from both `background` and `surface` — darker on light grounds, lighter on dark ones (hue,
  * chroma and alpha held). That is what a 0 px edge relies on (landing, app); the console and Ops
- * draw a 1 px edge on top (css/roles.css).
+ * draw a 1 px edge on top (assets/css/roles.css).
  *
  * The edge keeps the colours it arrived with: the baseline's, in the academy's hue (`tint`), or a
  * preset's own `field-border` (the contrast gate holds it at 3:1 on the page and on the fill).

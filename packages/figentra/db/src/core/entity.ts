@@ -1,7 +1,7 @@
 import { p, raw, type EntityMetadata } from "@mikro-orm/core";
 
-import type { IdPrefixes } from "../ids/public-id";
-import { scopePredicate } from "../rls/scope-predicate";
+import type { IdPrefixes } from "./ids/public-id";
+import { scopePredicate } from "./rls/scope-predicate";
 import { LtreeType, PublicIdType } from "./types";
 
 /*

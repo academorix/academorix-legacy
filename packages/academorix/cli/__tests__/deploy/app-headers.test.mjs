@@ -8,7 +8,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { filesNeedingHeader, withAppHeader } from "../../src/scripts/deploy/app-headers.script.mjs";
+import {
+  filesNeedingHeader,
+  withAppHeader,
+} from "../../src/core/scripts/deploy/app-headers.script.mjs";
 
 test("only authored source files without a header are chosen", () => {
   const dir = mkdtempSync(join(tmpdir(), "app-headers-"));

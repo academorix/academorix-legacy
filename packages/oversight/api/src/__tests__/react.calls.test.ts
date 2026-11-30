@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { assistantRunPaceMs } from "../react/assistant";
-import { callDeskPaceMs } from "../react/calls";
+import { assistantRunPaceMs } from "../core/react/assistant";
+import { callDeskPaceMs } from "../core/react/calls";
 
 describe("the call desk's polling pace", () => {
   it("is three seconds until the desk has answered", () => {

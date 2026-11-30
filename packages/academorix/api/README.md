@@ -18,20 +18,20 @@ so fixture-only test builds never bundle it.
 | `@academorix/api/fixtures` | Generated typed fake responses, one per registry endpoint (tests only)                                   |
 | `@academorix/api/fixture-client` | `createFixtureClient`: the generated fixture-adapter skeleton for tests and stories (fake data only; never imported by a screen) |
 
-`src/generated/` holds code produced at build time. Do not edit it by hand.
+`src/core/generated/` holds code produced at build time. Do not edit it by hand.
 
 ### Generated hooks (row 14.1, ADR 0018)
 
-`packages/academorix/cli/src/scripts/gen/hooks-generator.script.mjs` reads the endpoint registry (`services/endpoints.json`) and the
+`packages/academorix/cli/src/core/scripts/gen/hooks-generator.script.mjs` reads the endpoint registry (`services/endpoints.json`) and the
 generated Encore client and writes:
 
 | File | Holds |
 | --- | --- |
-| `src/generated/hooks/<domain>.ts` | `useX`, `useInfiniteX` (cursor lists), `useXMutation` (idempotency key added inside, declared invalidations), `useXStream` |
-| `src/generated/query-keys.ts` | every hook's spec and its query key |
-| `src/generated/fixtures/<domain>.ts` | one typed fake response per endpoint |
+| `src/core/generated/hooks/<domain>.ts` | `useX`, `useInfiniteX` (cursor lists), `useXMutation` (idempotency key added inside, declared invalidations), `useXStream` |
+| `src/core/generated/query-keys.ts` | every hook's spec and its query key |
+| `src/core/generated/fixtures/<domain>.ts` | one typed fake response per endpoint |
 
-All of them call the runtime helpers in `src/react/endpoint-hooks.ts`. `hooks.config.json` says what the
+All of them call the runtime helpers in `src/core/react/endpoint-hooks.ts`. `hooks.config.json` says what the
 registry cannot yet: which client method a hook calls, a name kept from the hand-written hook, and,
 during the move only, the query-key root a read keeps (`key`) and the hand-written roots a write still
 refreshes (`legacyInvalidates`). It also holds the per-read options a registry entry does not carry:
@@ -41,7 +41,7 @@ a predicate holds), and on writes `refreshAll` (every read, for a change of what
 Two reads never share a `[root, name]` key prefix: a second read of a resource gets its own `key`.
 
 Athletes was the first domain (row 14.1); row 14.4 moves the others one per commit. A domain's
-`src/react/<domain>.tsx` re-exports the generated hooks under the names screens already import (writes
+`src/core/react/<domain>.tsx` re-exports the generated hooks under the names screens already import (writes
 are aliased from `useXMutation`) and keeps only what a generated hook cannot be: a hook that resets the
 cache (`useSwitchTenant`), one that composes another hook or client state (`useEntitySearch`,
 `useCardPortrait`, `useAssistantChat`), or a call the client makes with two arguments
@@ -55,12 +55,12 @@ replace the hand-written hooks with a re-export, and lower the query-key baselin
 
 ## The contract is generated
 
-`AcademorixClient` lives in `src/generated/academorix-client.ts`. `scripts/gen-contract.mjs` composes
-it from the contract parts (`CoreApi` in `src/client.ts` and every exported `*Api` interface in
-`src/*.ts`) and joins each method with the method map (`src/http/routes*.ts`) and the Encore client
-metadata (`src/generated/encore-client.ts`) into `CONTRACT_METHODS`: the service, the endpoint, the
+`AcademorixClient` lives in `src/core/generated/academorix-client.ts`. `scripts/gen-contract.mjs` composes
+it from the contract parts (`CoreApi` in `src/core/client.ts` and every exported `*Api` interface in
+`src/*.ts`) and joins each method with the method map (`src/core/http/routes*.ts`) and the Encore client
+metadata (`src/core/generated/encore-client.ts`) into `CONTRACT_METHODS`: the service, the endpoint, the
 generated client functions behind it and whether it is an idempotent write. The same run writes
-`src/generated/fixture-client.ts`, one typed entry per method.
+`src/core/generated/fixture-client.ts`, one typed entry per method.
 
 The parts keep the signatures because they narrow the wire types (branded ids, closed unions, read
 models shaped for a screen); the generated Encore client only has the widened ones. To add a method:
@@ -89,5 +89,5 @@ pnpm academorix gen hooks --check                        # fails when the commit
 pnpm --filter @academorix/api test
 ```
 
-The `src/http/__recorded__/` files are recorded responses with fake data. They are replayed by the
+The `src/core/http/__recorded__/` files are recorded responses with fake data. They are replayed by the
 tests and must not be replaced with real responses.

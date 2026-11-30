@@ -108,12 +108,12 @@
     "apps/ops/src/screens/website/status.tsx": 1,
     "apps/sites/components/sections.tsx": 2,
     "apps/sites/lib/v2-view.ts": 7,
-    "packages/academorix/api/src/academy/registers.ts": 2,
-    "packages/academorix/footbar/src/epts/units.ts": 1,
+    "packages/academorix/api/src/core/academy/registers.ts": 2,
+    "packages/academorix/footbar/src/core/epts/units.ts": 1,
     "packages/figentra/pdf/src/index.ts": 2
   },
   "money-div-100": {
     "apps/ops/src/lib/website/prices.ts": 1,
-    "packages/venue/venue/src/planner/pack.ts": 1
+    "packages/venue/venue/src/core/planner/pack.ts": 1
   }
 }

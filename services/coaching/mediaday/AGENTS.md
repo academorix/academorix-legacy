@@ -28,7 +28,7 @@ table before changing anything.
 - Audit (through `audit-publish.ts`): `portrait.requested | started | succeeded | failed |
   cancelled`: ids (portrait, athlete), status words, the failure word, attempts and counts only.
   Never a file id or name, a prompt or the provider's text.
-- Error codes are `mediaday_*` in `packages/academorix/domain/src/errors/error-codes-services.ts`.
+- Error codes are `mediaday_*` in `packages/academorix/domain/src/core/errors/error-codes-services.error.ts`.
 - Secrets: none yet.
 
 ## Known limits (decisions to confirm)

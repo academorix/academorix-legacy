@@ -15,7 +15,7 @@ import {
   loadUnits,
   matchesAny,
   validate,
-} from "../../src/core/runway/runway-lib.function.mjs";
+} from "../../src/core/runway/functions/runway-lib.function.mjs";
 
 const tree = (files) => {
   const dir = mkdtempSync(join(tmpdir(), "runway-lib-"));

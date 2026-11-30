@@ -9,7 +9,7 @@ import {
   docSentence,
   sentenceFor,
   withTsdoc,
-} from "../../src/scripts/structure/tsdoc-wave.script.mjs";
+} from "../../src/core/scripts/structure/tsdoc-wave.script.mjs";
 
 const WITH_DOC =
   'import { defineQuery } from "x";\n\nexport const listPasses = defineQuery({\n  key: "pass.list",\n  doc: "`GET /wallet/passes` - the holder\'s passes. Newest first.",\n  endpoint: { method: "GET", path: "/wallet/passes" },\n});\n';

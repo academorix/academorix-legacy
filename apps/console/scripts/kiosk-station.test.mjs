@@ -191,12 +191,12 @@ test("H3: the station's search is the station-only lookup, not the reception sea
   // The row shows the server's short label ("Sam K."), never a name the page assembled.
   assert.match(station, /<p className="font-medium">\{m\.label\}<\/p>/);
   // The hook is idle until the query has a first name and a last initial, and keeps nothing.
-  const hooks = source("../../packages/academorix/api/src/react/front-desk.tsx");
+  const hooks = source("../../packages/academorix/api/src/core/react/front-desk.tsx");
   assert.match(hooks, /enabled: parseStationQuery\(query\) !== null/);
   assert.match(hooks, /queryFn: \(\) => api\.stationLookup\(\{ q: query \}\)/);
   assert.match(hooks, /gcTime: 0/);
   // The client carries no tenant or scope for it: `q` is the only argument.
-  const client = source("../../packages/academorix/api/src/academy/front-desk.ts");
+  const client = source("../../packages/academorix/api/src/core/academy/front-desk.ts");
   assert.match(client, /stationLookup\(query: \{ q: string \}\)/);
   assert.match(client, /stationBoard\(\): Promise<StationBoard>/);
 });
@@ -333,7 +333,7 @@ test("N5 + N9: the station check-in is limited to today's board sessions, marked
   assert.match(stationSource, /hit\(stationLookups, rule, who/);
   assert.match(stationSource, /max: 30,\s*windowMs: 60_000/);
   assert.match(
-    source("../../packages/academorix/api/src/http/routes-engage.ts"),
+    source("../../packages/academorix/api/src/core/http/routes-engage.ts"),
     /endpoint: "POST \/front-desk\/station\/lookup"/,
   );
 });
@@ -348,7 +348,7 @@ test("N9: the station empties the query cache on mount, and a pickup / check-in 
     /useEffect\(\(\) => \{\s*emptyStationCache\(queryClient\);\s*\}, \[queryClient\]\)/,
   );
   assert.doesNotMatch(view, /queryClient\.clear\(\)/);
-  const hooks = source("../../packages/academorix/api/src/react/front-desk.tsx");
+  const hooks = source("../../packages/academorix/api/src/core/react/front-desk.tsx");
   assert.match(
     hooks,
     /useDeskVerifyPickup = \(\) =>\s+useDeskWrite\("deskVerifyPickup", \["safety"\], 0, \{ networkMode: "always" \}\)/,
@@ -481,7 +481,7 @@ test("P5: reception marks a station arrival; the wire carries the source", () =>
   assert.match(reception, /console\.rest\.reception\.arrivedAtStation/);
   assert.match(source("../../services/academy/front-desk/wire.ts"), /source\?: string;/);
   assert.match(
-    source("../../packages/academorix/api/src/academy/front-desk.ts"),
+    source("../../packages/academorix/api/src/core/academy/front-desk.ts"),
     /source\?: "desk" \| "station"/,
   );
   // The hold: the station asks safety to record the arrival without telling the guardian.

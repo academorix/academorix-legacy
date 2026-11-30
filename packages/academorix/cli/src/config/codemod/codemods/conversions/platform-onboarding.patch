@@ -1,0 +1,2098 @@
+diff --git a/services/platform/onboarding/AGENTS.md b/services/platform/onboarding/AGENTS.md
+index 892e70cbb..729067048 100644
+--- a/services/platform/onboarding/AGENTS.md
++++ b/services/platform/onboarding/AGENTS.md
+@@ -25,6 +25,26 @@
+   - The load is audited (`sample_data.loaded` / `sample_data.removed`) with its size and row counts.
+   - When a load fails part-way, the service removes what that load created.
+ 
++## Generated files
++
++- The service is declared in `service.declaration.ts` (literals only; the generator reads it, never runs it).
++  `node packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs platform/onboarding` writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
++  `audit-publish.ts`, `erasure.ts`, `subscriptions.ts` and `api.ts`; `--check` exits 1 when one is stale, missing or
++  edited by hand. **Never edit those eight files**: change the declaration and run the command.
++- Generated endpoints: `onboardingRun`, `saveOnboardingDraft`, `completeOnboardingStep`, `skipOnboardingStep`,
++  `finishOnboardingLater`, `saveOnboardingPosition`, `onboardingAnalytics` and `onboardingSample`. Their handlers are plain
++  functions in `handlers.ts` (and `sampleStateHandler` in `sample.ts`), their wire types in `wire.ts`. The order in the
++  generated wrapper is fixed: session, input check (`prepare`), key and replay, one transaction in which the run is locked
++  and the ownership rule (`assertAccess`) is read from the row. The run writes record no audit line (`audit: null`);
++  do not add one without changing the declaration and the AGENTS PII table.
++- `onboardingAnalytics` keeps its two checks, the known journey and then the academy owner / admin (with its own
++  `onboarding_only_academy_owner_or_admin_sees` code), in `prepareAnalytics`, in that order.
++- Written by hand and listed under `handWritten`: `startOnboardingRun` (`start.ts`: the permission is checked inside the
++  replay and the transaction is wrapped in `retryOnConflict`), `onboardingSummary` (`summary.ts`: four reads, each in its
++  own transaction, run concurrently), `loadOnboardingSample` and `removeOnboardingSample` (`sample.ts`: a cross-service call
++  and a publish outside the transaction) and the internal summary (`internal.ts`: tenant and user come from the body).
++  `order.test.ts` pins the order of all of them.
++
+ ## PII
+ 
+ | Data                                     | Table          | Class    | Notes                                                                    |
+diff --git a/services/platform/onboarding/README.md b/services/platform/onboarding/README.md
+index fd762ade9..9cf01027c 100644
+--- a/services/platform/onboarding/README.md
++++ b/services/platform/onboarding/README.md
+@@ -50,6 +50,16 @@ The journeys are coded in `@academorix/domain` (`onboarding.ts`). The clients ru
+ - **"Finish later"** keeps the run `in_progress` and sets `deferredAt`, so it stops auto-opening. The next step the member finishes clears it.
+ - **Sample data** is created and removed by tenancy (`tenancy/sample.ts`): a sample branch, squads, season, plan, adult athletes, sessions and a register, every id in `tenancy.sample_records`. The load runs in the background (rows 20.3 / 20.14): the request publishes `sample-load-requested` and returns `loading`; the `onboarding-sample-load` worker seeds as the requesting member, reports progress on a notifications background job (the bell's "Running" group) and finishes with a done / failed inbox notification. A load silent for 15 minutes reads as failed and may be retried. Removal deletes every row referencing those ids in every service (`services/lib/seed/sample-data.ts`).
+ 
++## Generated files
++
++`service.declaration.ts` declares the service (name, middlewares, database, idempotency, audit, erasure, the sample-load
++subscription, the eight generated endpoints). `node packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs platform/onboarding` turns it into
++`encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `erasure.ts`, `subscriptions.ts` and `api.ts`; add
++`--check` to verify them (exit 1 if one is stale, missing or edited by hand). These eight files are generated: edit the
++declaration, never them. The handlers of the eight endpoints are in `handlers.ts` (and `sampleStateHandler` in
++`sample.ts`); `startOnboardingRun` (`start.ts`), `onboardingSummary` (`summary.ts`), the two sample writes (`sample.ts`)
++and the internal summary (`internal.ts`) are written by hand.
++
+ ```bash
+-encore test onboarding/runs.test.ts onboarding/isolation.test.ts onboarding/migrations.test.ts
++encore test onboarding/order.test.ts onboarding/runs.test.ts onboarding/isolation.test.ts onboarding/migrations.test.ts
+ ```
+diff --git a/services/platform/onboarding/api.ts b/services/platform/onboarding/api.ts
+index b4a6db207..d3a563d65 100644
+--- a/services/platform/onboarding/api.ts
++++ b/services/platform/onboarding/api.ts
+@@ -1,112 +1,55 @@
+-import {
+-  isJourneyId,
+-  JOURNEY_STEPS,
+-  journeyFunnel,
+-  shouldAutoOpen,
+-  type StepType,
+-  type JourneyId,
+-} from "@academorix/domain";
++// GENERATED by packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs from ./service.declaration.ts. Do not edit: change the declaration and run it again.
++// gen-service/1 declaration sha256 d09a9b14bfb7dc32.
++
+ import { withTenant } from "@academorix/db";
+-import { api, type Header, type Query } from "encore.dev/api";
++import { api } from "encore.dev/api";
++
++import { tenantCaller } from "../../lib/authz";
++import { guard } from "../../lib/errors";
++import { idempotencyActor, idempotent } from "../../lib/idempotency";
+ 
+-import type { AuthData } from "../../lib/auth-data";
+-import { can, tenantCaller } from "../../lib/authz";
+-import { coded, guard } from "../../lib/errors";
+-import { idempotent, idempotencyActor } from "../../lib/idempotency";
+ import { idempotencyStore } from "./cache";
+-import { JourneyRunRow } from "./entities";
+-import { getOrm } from "./orm";
+ import {
+-  applyAction,
+-  arrivalStepsOf,
+-  applyDraft,
+-  assertSafeAnswers,
+-  asAnswers,
+-  findRun,
+-  mutateRun,
+-  readRun,
+-  savePosition,
+-  startRun,
+-  stepIdOf,
+-  toState,
+-  type AnswersWire,
+-  type JourneyRunWire,
+-} from "./runs";
+-import { sampleState, type SampleStateWire } from "./sample";
+-
+-/*
+- * Journey runs (spec 045 Req 1, 2, 4):
+- *
+- *   POST /onboarding/runs                               start (or return) the caller's run
+- *   GET  /onboarding/runs/:runId                        the run with its draft
+- *   PATCH /onboarding/runs/:runId/draft                 save the Draft Envelope (newest wins)
+- *   PUT  /onboarding/runs/:runId/steps/:stepId/complete record the step's answers, advance
+- *   PUT  /onboarding/runs/:runId/steps/:stepId/skip     mark skipped, advance
+- *   PUT  /onboarding/runs/:runId/position               record the step on screen (resume)
+- *   PUT  /onboarding/runs/:runId/finish-later           keep in progress, stop auto-opening
+- *   GET  /onboarding/summary                            the journeys + sample state, for gates
+- *   GET  /onboarding/analytics?journey=                 per-step funnel over the academy's runs
+- *
+- * A step's settings are written by their owners (tenancy, notifications, iam …) through the
+- * owners' APIs before `complete` is called, each with the key `stepWriteKey(run, step, record)`,
+- * so a retried step replays rather than duplicates. This service records progress only.
+- */
+-
+-type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
+-
+-interface StartRequest extends Idem {
+-  journey: JourneyId;
+-}
++  analyticsHandler,
++  completeStepHandler,
++  finishLaterHandler,
++  prepareAnalytics,
++  prepareComplete,
++  prepareDraft,
++  readRunHandler,
++  saveDraftHandler,
++  savePositionHandler,
++  skipStepHandler,
++} from "./handlers";
++import { getOrm } from "./orm";
++import { sampleStateHandler, type SampleStateWire } from "./sample";
++import type {
++  AnalyticsRequest,
++  CompleteRequest,
++  DraftRequest,
++  JourneyFunnelWire,
++  JourneyRunWire,
++  PositionRequest,
++  RunRequest,
++  StepRequest,
++} from "./wire";
+ 
+-export const startOnboardingRun = api(
+-  { expose: true, auth: true, method: "POST", path: "/onboarding/runs" },
+-  async (req: StartRequest): Promise<JourneyRunWire> =>
++export const onboardingRun = api(
++  { expose: true, auth: true, method: "GET", path: "/onboarding/runs/:runId" },
++  async (req: { runId: string }): Promise<JourneyRunWire> =>
+     guard(async () => {
+       const a = tenantCaller();
+-      if (!isJourneyId(req.journey))
+-        throw coded.invalidArgument("onboarding_unknown_journey", "unknown journey");
+-      return idempotent(
+-        idempotencyStore,
+-        {
+-          tenant: a.tenantID,
+-          actor: idempotencyActor(a),
+-          op: `startOnboardingRun:${a.userID}`,
+-          key: req.idempotencyKey,
+-        },
+-        () => startRun(a, req.journey),
+-      );
++      const orm = await getOrm();
++      return withTenant(orm, a, (em) => readRunHandler({ a, em }, req));
+     }),
+ );
+ 
+-export const onboardingRun = api(
+-  { expose: true, auth: true, method: "GET", path: "/onboarding/runs/:runId" },
+-  async ({ runId }: { runId: string }): Promise<JourneyRunWire> =>
+-    guard(async () => readRun(tenantCaller(), runId)),
+-);
+-
+-interface DraftRequest extends Idem {
+-  runId: string;
+-  stepId: string;
+-  answers: AnswersWire;
+-  /** ISO time the device wrote it (newest wins across devices). */
+-  updatedAt: string;
+-  device: "console" | "mobile";
+-}
+-
+ export const saveOnboardingDraft = api(
+   { expose: true, auth: true, method: "PATCH", path: "/onboarding/runs/:runId/draft" },
+   async (req: DraftRequest): Promise<JourneyRunWire> =>
+     guard(async () => {
+       const a = tenantCaller();
+-      assertSafeAnswers(req.answers);
+-      const at = Date.parse(req.updatedAt);
+-      if (Number.isNaN(at))
+-        throw coded.invalidArgument(
+-          "onboarding_updatedat_must_be_iso_time",
+-          "updatedAt must be an ISO time",
+-        );
+-      // A clock far ahead would pin a draft forever: clamp to now.
+-      const updatedAt = new Date(Math.min(at, Date.now() + 60_000)).toISOString();
++      const prepared = prepareDraft(req);
+       return idempotent(
+         idempotencyStore,
+         {
+@@ -115,27 +58,14 @@ export const saveOnboardingDraft = api(
+           op: `saveOnboardingDraft:${req.runId}`,
+           key: req.idempotencyKey,
+         },
+-        async () =>
+-          (
+-            await mutateRun(a, req.runId, (row) =>
+-              applyDraft(row, {
+-                stepId: stepIdOf(toState(row).journey, req.stepId),
+-                answers: asAnswers(req.answers),
+-                updatedAt,
+-                device: req.device,
+-              }),
+-            )
+-          ).wire,
++        async () => {
++          const orm = await getOrm();
++          return withTenant(orm, a, (em) => saveDraftHandler({ a, em }, req, prepared));
++        },
+       );
+     }),
+ );
+ 
+-interface CompleteRequest extends Idem {
+-  runId: string;
+-  stepId: string;
+-  answers: AnswersWire;
+-}
+-
+ export const completeOnboardingStep = api(
+   {
+     expose: true,
+@@ -146,7 +76,7 @@ export const completeOnboardingStep = api(
+   async (req: CompleteRequest): Promise<JourneyRunWire> =>
+     guard(async () => {
+       const a = tenantCaller();
+-      assertSafeAnswers(req.answers);
++      const prepared = prepareComplete(req);
+       return idempotent(
+         idempotencyStore,
+         {
+@@ -155,25 +85,14 @@ export const completeOnboardingStep = api(
+           op: `completeOnboardingStep:${req.runId}`,
+           key: req.idempotencyKey,
+         },
+-        async () =>
+-          (
+-            await mutateRun(a, req.runId, (row) =>
+-              applyAction(row, {
+-                kind: "complete",
+-                stepId: stepIdOf(toState(row).journey, req.stepId),
+-                answers: asAnswers(req.answers),
+-              }),
+-            )
+-          ).wire,
++        async () => {
++          const orm = await getOrm();
++          return withTenant(orm, a, (em) => completeStepHandler({ a, em }, req, prepared));
++        },
+       );
+     }),
+ );
+ 
+-interface StepRequest extends Idem {
+-  runId: string;
+-  stepId: string;
+-}
+-
+ export const skipOnboardingStep = api(
+   { expose: true, auth: true, method: "PUT", path: "/onboarding/runs/:runId/steps/:stepId/skip" },
+   async (req: StepRequest): Promise<JourneyRunWire> =>
+@@ -187,23 +106,14 @@ export const skipOnboardingStep = api(
+           op: `skipOnboardingStep:${req.runId}`,
+           key: req.idempotencyKey,
+         },
+-        async () =>
+-          (
+-            await mutateRun(a, req.runId, (row) =>
+-              applyAction(row, {
+-                kind: "skip",
+-                stepId: stepIdOf(toState(row).journey, req.stepId),
+-              }),
+-            )
+-          ).wire,
++        async () => {
++          const orm = await getOrm();
++          return withTenant(orm, a, (em) => skipStepHandler({ a, em }, req));
++        },
+       );
+     }),
+ );
+ 
+-interface RunRequest extends Idem {
+-  runId: string;
+-}
+-
+ export const finishOnboardingLater = api(
+   { expose: true, auth: true, method: "PUT", path: "/onboarding/runs/:runId/finish-later" },
+   async (req: RunRequest): Promise<JourneyRunWire> =>
+@@ -217,18 +127,14 @@ export const finishOnboardingLater = api(
+           op: `finishOnboardingLater:${req.runId}`,
+           key: req.idempotencyKey,
+         },
+-        async () =>
+-          (await mutateRun(a, req.runId, (row) => applyAction(row, { kind: "finish_later" }))).wire,
++        async () => {
++          const orm = await getOrm();
++          return withTenant(orm, a, (em) => finishLaterHandler({ a, em }, req));
++        },
+       );
+     }),
+ );
+ 
+-interface PositionRequest extends Idem {
+-  runId: string;
+-  /** A step of the run's journey. */
+-  step: string;
+-}
+-
+ /**
+  * Resume on the step left: records `lastStep` only. The run's status, steps, answers and draft
+  * never change, and a complete run ignores it. Same ownership as every other run write.
+@@ -246,166 +152,32 @@ export const saveOnboardingPosition = api(
+           op: `saveOnboardingPosition:${req.runId}`,
+           key: req.idempotencyKey,
+         },
+-        () => savePosition(a, req.runId, req.step),
++        async () => {
++          const orm = await getOrm();
++          return withTenant(orm, a, (em) => savePositionHandler({ a, em }, req));
++        },
+       );
+     }),
+ );
+ 
+-// --- summary ----------------------------------------------------------------------------------
+-
+-export interface JourneySummaryWire {
+-  journey: JourneyId;
+-  runId: string | null;
+-  status: "not_started" | "in_progress" | "complete";
+-  nextStep: string | null;
+-  /** Open the journey before the home screen (a new account's run, not deferred). */
+-  autoOpen: boolean;
+-  /**
+-   * Steps finished, INCLUDING skipped ones (`completed + skipped`). Kept for the mobile cards;
+-   * new callers read `completed` and `skipped`, because a skipped step is not done.
+-   */
+-  done: number;
+-  /** Steps completed (not skipped). */
+-  completed: number;
+-  /** Steps skipped ("later"). */
+-  skipped: number;
+-  total: number;
+-  /** Personal / academy: security was put off ("I'll do it later") — show the reminder item. */
+-  securityReminder: boolean;
+-}
+-
+-export interface OnboardingSummaryWire {
+-  personal: JourneySummaryWire;
+-  /** Null unless the caller may set the academy up (`settings.tenant.edit`). */
+-  academy: JourneySummaryWire | null;
+-  /**
+-   * Spec 057 §6.3, the app's per-persona first run. `steps` are the ones the caller's roles call
+-   * for; `done` / `total` count those only. Auto-opens for a member who has never seen it.
+-   */
+-  arrival: ArrivalSummaryWire;
+-  sample: SampleStateWire;
+-}
+-
+-export interface ArrivalSummaryWire extends JourneySummaryWire {
+-  steps: string[];
+-}
+-
+-export async function arrivalSummary(
+-  a: AuthData & { tenantID: string },
+-): Promise<ArrivalSummaryWire> {
+-  const steps = arrivalStepsOf(a);
+-  const row = await withTenant(await getOrm(), a, (em) => findRun(em, a, "arrival"));
+-  const s = row ? toState(row) : null;
+-  const finished = s ? [...s.completed, ...s.skipped] : [];
+-  return {
+-    journey: "arrival",
+-    runId: row?.id ?? null,
+-    status: s?.status ?? "not_started",
+-    nextStep: s ? s.currentStep : (steps[0] ?? null),
+-    autoOpen: !s || shouldAutoOpen(s),
+-    done: steps.filter((x) => finished.includes(x)).length,
+-    completed: s ? steps.filter((x) => s.completed.includes(x)).length : 0,
+-    skipped: s ? steps.filter((x) => s.skipped.includes(x)).length : 0,
+-    total: steps.length,
+-    securityReminder: false,
+-    steps,
+-  };
+-}
+-
+-export async function journeySummary(
+-  a: { tenantID: string; userID: string },
+-  journey: JourneyId,
+-): Promise<JourneySummaryWire> {
+-  const row = await withTenant(await getOrm(), a, (em) => findRun(em, a, journey));
+-  const total = JOURNEY_STEPS[journey].length;
+-  if (!row)
+-    return {
+-      journey,
+-      runId: null,
+-      status: "not_started",
+-      nextStep: JOURNEY_STEPS[journey][0] ?? null,
+-      autoOpen: false,
+-      done: 0,
+-      completed: 0,
+-      skipped: 0,
+-      total,
+-      securityReminder: false,
+-    };
+-  const s = toState(row);
+-  const security = s.answers.security;
+-  return {
+-    journey,
+-    runId: row.id,
+-    status: s.status,
+-    nextStep: s.currentStep,
+-    autoOpen: shouldAutoOpen(s),
+-    done: s.completed.length + s.skipped.length,
+-    completed: s.completed.length,
+-    skipped: s.skipped.length,
+-    total,
+-    securityReminder:
+-      // The founder's one journey (academy) carries the security step too.
+-      journey !== "arrival" && (s.skipped.includes("security") || security?.later === true),
+-  };
+-}
+-
+-export async function summaryFor(
+-  a: AuthData & { tenantID: string },
+-): Promise<OnboardingSummaryWire> {
+-  const [personal, academy, arrival, sample] = await Promise.all([
+-    journeySummary(a, "personal"),
+-    can(a, "settings.tenant.edit", null) ? journeySummary(a, "academy") : Promise.resolve(null),
+-    arrivalSummary(a),
+-    sampleState(a),
+-  ]);
+-  return { personal, academy, arrival, sample };
+-}
+-
+-export const onboardingSummary = api(
+-  { expose: true, auth: true, method: "GET", path: "/onboarding/summary" },
+-  async (): Promise<OnboardingSummaryWire> => guard(async () => summaryFor(tenantCaller())),
+-);
+-
+-// --- analytics (row 12.14) -----------------------------------------------------------------------
+-
+-interface AnalyticsRequest {
+-  journey: Query<string>;
+-}
+-
+-/** `JourneyFunnel` with plain step ids (Encore's parser can't read `StepId`). */
+-export interface JourneyFunnelWire {
+-  journey: JourneyId;
+-  runs: number;
+-  notStarted: number;
+-  inProgress: number;
+-  complete: number;
+-  deferred: number;
+-  completionRate: number;
+-  steps: {
+-    stepId: string;
+-    type: StepType;
+-    reached: number;
+-    completed: number;
+-    skipped: number;
+-    waiting: number;
+-  }[];
+-}
+-
+ /** Counts only, never who: the academy's owner / admin sees where members stop. */
+ export const onboardingAnalytics = api(
+   { expose: true, auth: true, method: "GET", path: "/onboarding/analytics" },
+   async (req: AnalyticsRequest): Promise<JourneyFunnelWire> =>
+     guard(async () => {
+       const a = tenantCaller();
+-      if (!isJourneyId(req.journey))
+-        throw coded.invalidArgument("onboarding_unknown_journey", "unknown journey");
+-      if (!can(a, "settings.tenant.edit", null))
+-        throw coded.permissionDenied(
+-          "onboarding_only_academy_owner_or_admin_sees",
+-          "Only the academy's owner or an admin sees onboarding analytics",
+-        );
+-      const journey = req.journey;
+-      const rows = await withTenant(await getOrm(), a, (em) => em.find(JourneyRunRow, { journey }));
+-      return journeyFunnel(journey, rows.map(toState));
++      const prepared = prepareAnalytics(req);
++      const orm = await getOrm();
++      return withTenant(orm, a, (em) => analyticsHandler({ a, em }, req, prepared));
++    }),
++);
++
++export const onboardingSample = api(
++  { expose: true, auth: true, method: "GET", path: "/onboarding/sample" },
++  async (): Promise<SampleStateWire> =>
++    guard(async () => {
++      const a = tenantCaller();
++      const orm = await getOrm();
++      return withTenant(orm, a, (em) => sampleStateHandler({ a, em }));
+     }),
+ );
+diff --git a/services/platform/onboarding/audit-publish.ts b/services/platform/onboarding/audit-publish.ts
+index b663ec978..3fe258670 100644
+--- a/services/platform/onboarding/audit-publish.ts
++++ b/services/platform/onboarding/audit-publish.ts
+@@ -1,8 +1,9 @@
+-import { auditRecorded } from "../audit/events";
+-import { auditMessage, type AuditInput } from "../../lib/audit";
+-import type { AuthData } from "../../lib/auth-data";
++// GENERATED by packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs from ./service.declaration.ts. Do not edit: change the declaration and run it again.
++// gen-service/1 declaration sha256 d09a9b14bfb7dc32.
+ 
+-/** Publish `audit.recorded` v1 for one of this service's writes. */
+-export async function recordAudit(a: AuthData, tenantId: string, input: AuditInput): Promise<void> {
+-  await auditRecorded.publish(auditMessage(a, tenantId, input));
+-}
++import { makeAuditRecorders } from "../../lib/kit/audit";
++import { auditRecorded } from "../../platform/audit/events";
++
++const recorders = makeAuditRecorders((m) => auditRecorded.publish(m));
++
++export const recordAudit = recorders.recordAudit;
+diff --git a/services/platform/onboarding/cache.ts b/services/platform/onboarding/cache.ts
+index 827c4e132..39f04764e 100644
+--- a/services/platform/onboarding/cache.ts
++++ b/services/platform/onboarding/cache.ts
+@@ -1,9 +1,14 @@
++// GENERATED by packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs from ./service.declaration.ts. Do not edit: change the declaration and run it again.
++// gen-service/1 declaration sha256 d09a9b14bfb7dc32.
++
+ import { StructKeyspace, expireInHours } from "encore.dev/storage/cache";
+ 
+ import { cluster } from "../../lib/cache-cluster";
+ import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
+ 
+-/** Replay store for this service's writes (progress records, not money: best effort is enough). */
++/**
++ * Idempotency keyspace for onboarding writes (24h deduplication per tenant).
++ */
+ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRecord>(cluster, {
+   keyPattern: "onboarding/idem/:tenant/:op/:key",
+   defaultExpiry: expireInHours(24),
+diff --git a/services/platform/onboarding/db.ts b/services/platform/onboarding/db.ts
+index 3c3a7b3c8..32804142d 100644
+--- a/services/platform/onboarding/db.ts
++++ b/services/platform/onboarding/db.ts
+@@ -1,3 +1,10 @@
++// GENERATED by packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs from ./service.declaration.ts. Do not edit: change the declaration and run it again.
++// gen-service/1 declaration sha256 d09a9b14bfb7dc32.
++
+ import { SQLDatabase } from "encore.dev/storage/sqldb";
+ 
++/**
++ * Onboarding's own Postgres database (Encore provisions one per service).
++ * Migrations are plain SQL in ./migrations/.
++ */
+ export const db = new SQLDatabase("onboarding", { migrations: "./migrations" });
+diff --git a/services/platform/onboarding/encore.service.ts b/services/platform/onboarding/encore.service.ts
+index 5c1bfa86f..7a582aff2 100644
+--- a/services/platform/onboarding/encore.service.ts
++++ b/services/platform/onboarding/encore.service.ts
+@@ -1,7 +1,10 @@
++// GENERATED by packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs from ./service.declaration.ts. Do not edit: change the declaration and run it again.
++// gen-service/1 declaration sha256 d09a9b14bfb7dc32.
++
+ import { Service } from "encore.dev/service";
+ 
+-import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
+ import { principalGuard } from "../../lib/principal-guard";
++import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
+ 
+ /**
+  * onboarding — spec 045. The journey runs (a member's personal setup, an academy's first run),
+diff --git a/services/platform/onboarding/entities.ts b/services/platform/onboarding/entities.ts
+index d62c25d7c..39688e5d7 100644
+--- a/services/platform/onboarding/entities.ts
++++ b/services/platform/onboarding/entities.ts
+@@ -50,7 +50,5 @@ export const SampleLoadRow = defineEntity({
+   },
+ });
+ 
+-export const ENTITIES = [JourneyRunRow, SampleLoadRow];
+-
+ export type JourneyRun = InferEntity<typeof JourneyRunRow>;
+ export type SampleLoad = InferEntity<typeof SampleLoadRow>;
+diff --git a/services/platform/onboarding/erasure.ts b/services/platform/onboarding/erasure.ts
+index d2e24701e..c9cc2088c 100644
+--- a/services/platform/onboarding/erasure.ts
++++ b/services/platform/onboarding/erasure.ts
+@@ -1,3 +1,6 @@
++// GENERATED by packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs from ./service.declaration.ts. Do not edit: change the declaration and run it again.
++// gen-service/1 declaration sha256 d09a9b14bfb7dc32.
++
+ import { Subscription } from "encore.dev/pubsub";
+ 
+ import { handleTenantErasure, type TenantErasureResult } from "../../lib/tenant-erasure";
+@@ -27,5 +30,7 @@ export async function onTenantErasure(
+ export const _tenantErasure = new Subscription(
+   tenantErasureRequested,
+   "onboarding-tenant-erasure",
+-  { handler: onTenantErasure },
++  {
++    handler: onTenantErasure,
++  },
+ );
+diff --git a/services/platform/onboarding/handlers.ts b/services/platform/onboarding/handlers.ts
+new file mode 100644
+index 000000000..4d88a4224
+--- /dev/null
++++ b/services/platform/onboarding/handlers.ts
+@@ -0,0 +1,157 @@
++import { isJourneyId, journeyFunnel, type JourneyId, type StepAnswers } from "@academorix/domain";
++
++import { can, tenantCaller } from "../../lib/authz";
++import { coded } from "../../lib/errors";
++import type { ActionContext } from "../../lib/kit/action";
++import { JourneyRunRow } from "./entities";
++import {
++  applyAction,
++  applyDraft,
++  asAnswers,
++  assertSafeAnswers,
++  mutateRunIn,
++  readRunIn,
++  savePositionIn,
++  stepIdOf,
++  toState,
++} from "./runs";
++import type {
++  AnalyticsRequest,
++  CompleteRequest,
++  DraftRequest,
++  JourneyFunnelWire,
++  JourneyRunWire,
++  PositionRequest,
++  RunRequest,
++  StepRequest,
++} from "./wire";
++
++/*
++ * The handlers of the eight endpoints the generator writes (the wrappers are in the generated
++ * api.ts, which owns the session, the replay and the transaction):
++ *
++ *   GET  /onboarding/runs/:runId                         readRunHandler
++ *   PATCH /onboarding/runs/:runId/draft                  prepareDraft, saveDraftHandler
++ *   PUT  /onboarding/runs/:runId/steps/:stepId/complete  prepareComplete, completeStepHandler
++ *   PUT  /onboarding/runs/:runId/steps/:stepId/skip      skipStepHandler
++ *   PUT  /onboarding/runs/:runId/finish-later            finishLaterHandler
++ *   PUT  /onboarding/runs/:runId/position                savePositionHandler
++ *   GET  /onboarding/analytics?journey=                  prepareAnalytics, analyticsHandler
++ *   GET  /onboarding/sample                              sampleStateHandler (sample.ts)
++ *
++ * The run writes record no audit line (progress only, nothing to review), so they answer the run
++ * itself. The ownership rule (`assertAccess`) reads the run row inside the transaction, inside
++ * the replay. A step's settings are written by their owners (tenancy, notifications, iam ...)
++ * through the owners' APIs before `complete` is called, each with the key
++ * `stepWriteKey(run, step, record)`, so a retried step replays rather than duplicates; this
++ * service records progress only. `startOnboardingRun` (start.ts), `onboardingSummary` (summary.ts), the two sample
++ * writes (sample.ts) and the internal summary (internal.ts) are written by hand.
++ */
++
++export async function readRunHandler(
++  { a, em }: ActionContext,
++  req: { runId: string },
++): Promise<JourneyRunWire> {
++  return readRunIn(a, em, req.runId);
++}
++
++/** The input checks that ran before the replay: safe answers, an ISO time, clamped to now + 60 s. */
++export function prepareDraft(req: DraftRequest): string {
++  assertSafeAnswers(req.answers);
++  const at = Date.parse(req.updatedAt);
++  if (Number.isNaN(at))
++    throw coded.invalidArgument(
++      "onboarding_updatedat_must_be_iso_time",
++      "updatedAt must be an ISO time",
++    );
++  // A clock far ahead would pin a draft forever: clamp to now.
++  return new Date(Math.min(at, Date.now() + 60_000)).toISOString();
++}
++
++export async function saveDraftHandler(
++  { a, em }: ActionContext,
++  req: DraftRequest,
++  updatedAt: string,
++): Promise<JourneyRunWire> {
++  return mutateRunIn(a, em, req.runId, (row) =>
++    applyDraft(row, {
++      stepId: stepIdOf(toState(row).journey, req.stepId),
++      answers: asAnswers(req.answers),
++      updatedAt,
++      device: req.device,
++    }),
++  );
++}
++
++/** The input check that ran before the replay: no credential-like or oversized answers. */
++export function prepareComplete(req: CompleteRequest): StepAnswers {
++  assertSafeAnswers(req.answers);
++  return asAnswers(req.answers);
++}
++
++export async function completeStepHandler(
++  { a, em }: ActionContext,
++  req: CompleteRequest,
++  answers: StepAnswers,
++): Promise<JourneyRunWire> {
++  return mutateRunIn(a, em, req.runId, (row) =>
++    applyAction(row, {
++      kind: "complete",
++      stepId: stepIdOf(toState(row).journey, req.stepId),
++      answers,
++    }),
++  );
++}
++
++export async function skipStepHandler(
++  { a, em }: ActionContext,
++  req: StepRequest,
++): Promise<JourneyRunWire> {
++  return mutateRunIn(a, em, req.runId, (row) =>
++    applyAction(row, {
++      kind: "skip",
++      stepId: stepIdOf(toState(row).journey, req.stepId),
++    }),
++  );
++}
++
++export async function finishLaterHandler(
++  { a, em }: ActionContext,
++  req: RunRequest,
++): Promise<JourneyRunWire> {
++  return mutateRunIn(a, em, req.runId, (row) => applyAction(row, { kind: "finish_later" }));
++}
++
++export async function savePositionHandler(
++  { a, em }: ActionContext,
++  req: PositionRequest,
++): Promise<JourneyRunWire> {
++  return savePositionIn(a, em, req.runId, req.step);
++}
++
++/**
++ * The two checks that ran before the read, in this order: a known journey (invalid_argument),
++ * then the academy's owner / admin (the service's own permission_denied code). Reads the session
++ * itself: a `prepare` has no caller argument, and the permission is not declared on the endpoint
++ * because it must answer after the journey check, with this code.
++ */
++export function prepareAnalytics(req: AnalyticsRequest): JourneyId {
++  const a = tenantCaller();
++  if (!isJourneyId(req.journey))
++    throw coded.invalidArgument("onboarding_unknown_journey", "unknown journey");
++  if (!can(a, "settings.tenant.edit", null))
++    throw coded.permissionDenied(
++      "onboarding_only_academy_owner_or_admin_sees",
++      "Only the academy's owner or an admin sees onboarding analytics",
++    );
++  return req.journey;
++}
++
++export async function analyticsHandler(
++  { em }: ActionContext,
++  _req: AnalyticsRequest,
++  journey: JourneyId,
++): Promise<JourneyFunnelWire> {
++  const rows = await em.find(JourneyRunRow, { journey });
++  return journeyFunnel(journey, rows.map(toState));
++}
+diff --git a/services/platform/onboarding/internal.ts b/services/platform/onboarding/internal.ts
+index d44bb2996..52f1c9a4d 100644
+--- a/services/platform/onboarding/internal.ts
++++ b/services/platform/onboarding/internal.ts
+@@ -1,7 +1,7 @@
+ import { api } from "encore.dev/api";
+ 
+ import { guard } from "../../lib/errors";
+-import { journeySummary, type JourneySummaryWire } from "./api";
++import { journeySummary, type JourneySummaryWire } from "./summary";
+ 
+ /*
+  * Internal: the Onboarding Summary for spec 042's member payload (`GET /me/config` →
+diff --git a/services/platform/onboarding/order.test.ts b/services/platform/onboarding/order.test.ts
+new file mode 100644
+index 000000000..70eb51563
+--- /dev/null
++++ b/services/platform/onboarding/order.test.ts
+@@ -0,0 +1,568 @@
++import { newPublicId } from "@academorix/db";
++import { ERROR_CODE_FIELD } from "@academorix/domain";
++import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
++import { onboarding, tenancy } from "~encore/clients";
++
++import type { AuthData } from "../../lib/auth-data";
++import { authAs, grant, idem, testSlug } from "../../lib/testing";
++import { auditRecorded } from "../audit/events";
++
++/*
++ * The order of the journey-run writes (and of the reads and sample writes around them), pinned
++ * through what a caller and the audit topic can see:
++ *
++ *   tenant caller  ->  input checks (prepare)  ->  Idempotency-Key checks and replay lookup
++ *                  ->  one transaction (row lock, ownership rule, change)  ->  answer
++ *
++ * No permission line stands in front of a run write: the ownership rule (the run is the member's
++ * own, or the academy's and then `settings.tenant.edit`) reads the run row inside the
++ * transaction, and the transaction is inside the replay, so a replay runs nothing and answers
++ * the caller's first answer. The input check comes before the key. The run writes record no audit
++ * line. `startOnboardingRun`, `loadOnboardingSample` and `removeOnboardingSample` are written by
++ * hand (their order differs: the permission is checked inside the replay, or before the key) and
++ * are pinned here so a later generator cannot change it silently. Any change to how these
++ * endpoints are built, by hand or by the service generator, must keep every case here green
++ * without editing it. Fake ids and answers only.
++ */
++
++interface Stable {
++  code: string;
++  message: string;
++  /** The stable catalogue code carried in `details`, if any. */
++  stable: string | undefined;
++}
++
++// Several calls started together get their handlers in the same tick (an awaited-later promise
++// that rejects first is reported by Node as an unhandled rejection).
++const failures = (ps: Promise<unknown>[]) => Promise.all(ps.map((p) => failure(p)));
++
++const failure = async (p: Promise<unknown>): Promise<Stable | "ok"> => {
++  try {
++    await p;
++    return "ok";
++  } catch (e) {
++    const err = e as {
++      code?: string;
++      message?: string;
++      details?: { fields?: { field: string; message: string }[] };
++    };
++    return {
++      code: err.code ?? String(e),
++      message: err.message ?? "",
++      stable: err.details?.fields?.find((f) => f.field === ERROR_CODE_FIELD)?.message,
++    };
++  }
++};
++
++// The header is optional on the wire; the typed client wants it, so a missing key is cast.
++const noKey = "";
++
++const missingKey = {
++  code: "invalid_argument",
++  message: "Idempotency-Key header is required",
++  stable: "idempotency_key_required",
++};
++
++const invalidKey = {
++  code: "invalid_argument",
++  message: "Idempotency-Key must be 8–128 characters [A-Za-z0-9_.:-]",
++  stable: "idempotency_key_invalid",
++};
++
++// A value outside a union type (journey, size) is refused while the request body is decoded,
++// before any handler code or the key check runs; the message names the field and the value.
++const notDecoded = (field: string) => ({
++  code: "invalid_argument",
++  message: expect.stringContaining(`unable to decode request body: ${field}:`),
++  stable: undefined,
++});
++
++const unknownJourney = {
++  code: "invalid_argument",
++  message: "unknown journey",
++  stable: "onboarding_unknown_journey",
++};
++
++const runNotFound = {
++  code: "not_found",
++  message: "journey run not found",
++  stable: "onboarding_journey_run_not_found",
++};
++
++interface World {
++  tenantId: string;
++  rootPath: string;
++  /** Owner at the academy root: may run the academy journey. */
++  owner: AuthData;
++  /** Admin granted on a branch node only: holds `settings.tenant.edit` somewhere in the tree. */
++  branchAdmin: AuthData;
++  /** Two coaches: members with no settings permission. */
++  coach: AuthData;
++  otherCoach: AuthData;
++  /** The session of no academy. */
++  noTenant: AuthData;
++}
++
++// One tenant per case, so a run or an audit count never carries another case's rows.
++async function world(): Promise<World> {
++  const t = await tenancy.provisionTenant({
++    accountId: null,
++    accountName: "order group",
++    slug: testSlug("onbo"),
++    name: "order academy",
++    businessType: "academy",
++    brandColor: "#123456",
++    reportingCurrency: "AED",
++    sports: [],
++    flags: {},
++    scopeConfig: { enabled: ["academy", "branch", "team"] },
++  });
++  const as = (role: string, path: string) =>
++    authAs({
++      tenantID: t.tenantId,
++      userID: newPublicId("user"),
++      grants: [grant(role, path)],
++    });
++  return {
++    tenantId: t.tenantId,
++    rootPath: t.rootPath,
++    owner: as("owner", t.rootPath),
++    branchAdmin: as("admin", `${t.rootPath}.north`),
++    coach: as("coach", t.rootPath),
++    otherCoach: as("coach", t.rootPath),
++    noTenant: authAs({ tenantID: null, grants: [] }),
++  };
++}
++
++describe("order of the journey-run writes", () => {
++  const audits = vi.spyOn(auditRecorded, "publish");
++
++  // Block bodies: vitest takes a function returned from a hook for its teardown and calls it
++  // without `this`, and the spy forwards to the real Topic.publish (`this.impl`).
++  beforeAll(() => {
++    audits.mockClear();
++  });
++  afterAll(() => {
++    audits.mockRestore();
++  });
++
++  /** The audit lines of this tenant, oldest first. */
++  const lines = (tenantId: string) =>
++    audits.mock.calls.map(([m]) => m).filter((m) => m.tenantId === tenantId);
++
++  const start = (who: AuthData, journey: "personal" | "academy" | "arrival", key = idem()) =>
++    onboarding.startOnboardingRun({ idempotencyKey: key, journey }, { authData: who });
++  const complete = (
++    who: AuthData,
++    runId: string,
++    stepId: string,
++    answers: Record<string, string | number | boolean | string[] | null>,
++    key = idem(),
++  ) =>
++    onboarding.completeOnboardingStep(
++      { idempotencyKey: key, runId, stepId, answers },
++      { authData: who },
++    );
++  const skip = (who: AuthData, runId: string, stepId: string, key = idem()) =>
++    onboarding.skipOnboardingStep({ idempotencyKey: key, runId, stepId }, { authData: who });
++  const read = (who: AuthData, runId: string) =>
++    onboarding.onboardingRun({ runId }, { authData: who });
++
++  it("O1 the session comes first, on every generated endpoint", async () => {
++    const w = await world();
++    const run = await start(w.coach, "personal");
++    const noSession = {
++      code: "failed_precondition",
++      message: "no active tenant; switch tenant first",
++      stable: "no_active_tenant",
++    };
++    const as = { authData: w.noTenant };
++
++    // Even with a missing key and credential-like answers, the session is what is refused.
++    for (const r of await failures([
++      onboarding.onboardingRun({ runId: run.id }, as),
++      onboarding.saveOnboardingDraft(
++        {
++          idempotencyKey: noKey,
++          runId: run.id,
++          stepId: "language",
++          answers: { password: "x" },
++          updatedAt: "nope",
++          device: "console",
++        },
++        as,
++      ),
++      onboarding.completeOnboardingStep(
++        { idempotencyKey: noKey, runId: run.id, stepId: "language", answers: { password: "x" } },
++        as,
++      ),
++      onboarding.skipOnboardingStep({ idempotencyKey: noKey, runId: run.id, stepId: "x" }, as),
++      onboarding.finishOnboardingLater({ idempotencyKey: noKey, runId: run.id }, as),
++      onboarding.saveOnboardingPosition({ idempotencyKey: noKey, runId: run.id, step: "x" }, as),
++      onboarding.onboardingAnalytics({ journey: "nope" }, as),
++      onboarding.onboardingSample(as),
++    ]))
++      expect(r).toMatchObject(noSession);
++  });
++
++  it("O2 the input is checked before the key", async () => {
++    const w = await world();
++    const run = await start(w.coach, "personal");
++
++    // Credential-like answers and no key: the input error is the answer, not the missing key.
++    const credentials = {
++      code: "invalid_argument",
++      message: "Onboarding never stores credentials or payment details",
++      stable: "onboarding_never_stores_credentials_or_payment_details",
++    };
++    expect(await failure(complete(w.coach, run.id, "security", { password: "x" }, noKey))).toEqual(
++      credentials,
++    );
++    expect(
++      await failure(
++        onboarding.saveOnboardingDraft(
++          {
++            idempotencyKey: noKey,
++            runId: run.id,
++            stepId: "security",
++            answers: { iban: "x" },
++            updatedAt: new Date().toISOString(),
++            device: "console",
++          },
++          { authData: w.coach },
++        ),
++      ),
++    ).toEqual(credentials);
++
++    // A draft time that is not a time, and no key.
++    const draft = (updatedAt: string, key: string) =>
++      onboarding.saveOnboardingDraft(
++        {
++          idempotencyKey: key,
++          runId: run.id,
++          stepId: "appearance",
++          answers: { mode: "dark" },
++          updatedAt,
++          device: "mobile",
++        },
++        { authData: w.coach },
++      );
++    expect(await failure(draft("nope", noKey))).toEqual({
++      code: "invalid_argument",
++      message: "updatedAt must be an ISO time",
++      stable: "onboarding_updatedat_must_be_iso_time",
++    });
++    // The same call with valid input and no key: now the key message; a malformed key likewise.
++    expect(await failure(draft(new Date().toISOString(), noKey))).toEqual(missingKey);
++    expect(await failure(draft(new Date().toISOString(), "short"))).toEqual(invalidKey);
++  });
++
++  it("O3 every write needs a key, the reads need none", async () => {
++    const w = await world();
++    const run = await start(w.coach, "personal");
++
++    for (const r of await failures([
++      complete(w.coach, run.id, "language", { locale: "en" }, noKey),
++      skip(w.coach, run.id, "appearance", noKey),
++      onboarding.finishOnboardingLater(
++        { idempotencyKey: noKey, runId: run.id },
++        { authData: w.coach },
++      ),
++      onboarding.saveOnboardingPosition(
++        { idempotencyKey: noKey, runId: run.id, step: "tour" },
++        { authData: w.coach },
++      ),
++      onboarding.saveOnboardingDraft(
++        {
++          idempotencyKey: noKey,
++          runId: run.id,
++          stepId: "appearance",
++          answers: {},
++          updatedAt: new Date().toISOString(),
++          device: "console",
++        },
++        { authData: w.coach },
++      ),
++    ]))
++      expect(r).toEqual(missingKey);
++
++    // Nothing above ran: the run is as it was started.
++    expect(await read(w.coach, run.id)).toMatchObject({
++      status: "not_started",
++      completed: [],
++      skipped: [],
++      lastStep: null,
++    });
++    // The reads answer without a key.
++    expect(await failure(onboarding.onboardingSample({ authData: w.coach }))).toBe("ok");
++    expect(await failure(onboarding.onboardingRun({ runId: run.id }, { authData: w.coach }))).toBe(
++      "ok",
++    );
++  });
++
++  it("O4 a draft time far ahead is clamped to now plus a minute; an older envelope is ignored", async () => {
++    const w = await world();
++    const run = await start(w.coach, "personal");
++    const draft = (updatedAt: string, mode: string) =>
++      onboarding.saveOnboardingDraft(
++        {
++          idempotencyKey: idem(),
++          runId: run.id,
++          stepId: "appearance",
++          answers: { mode },
++          updatedAt,
++          device: "mobile",
++        },
++        { authData: w.coach },
++      );
++
++    const ahead = new Date(Date.now() + 10 * 60_000).toISOString();
++    const saved = await draft(ahead, "dark");
++    const stored = Date.parse(saved.draft!.updatedAt);
++    expect(stored).toBeLessThanOrEqual(Date.now() + 61_000);
++    expect(stored).toBeGreaterThan(Date.now() + 30_000);
++
++    // An envelope older than the stored one is answered unchanged, not refused.
++    const stale = await draft(new Date(Date.now() - 30_000).toISOString(), "light");
++    expect(stale.draft).toMatchObject({ answers: { mode: "dark" } });
++  });
++
++  it("O5 a replay runs nothing and answers the first answer", async () => {
++    const w = await world();
++    const run = await start(w.coach, "personal");
++    const k = idem();
++
++    const first = await complete(w.coach, run.id, "language", { locale: "en" }, k);
++    const again = await complete(w.coach, run.id, "language", { locale: "ar" }, k);
++    expect(again).toEqual(first);
++    expect((await read(w.coach, run.id)).answers.language).toEqual({ locale: "en" });
++
++    // Only a fresh key changes it.
++    await complete(w.coach, run.id, "language", { locale: "ar" });
++    expect((await read(w.coach, run.id)).answers.language).toEqual({ locale: "ar" });
++  });
++
++  it("O6 the replay is per run: one key on two runs performs both writes", async () => {
++    const w = await world();
++    const personal = await start(w.coach, "personal");
++    const arrival = await start(w.coach, "arrival");
++    const k = idem();
++
++    const a = await skip(w.coach, personal.id, "language", k);
++    const b = await skip(w.coach, arrival.id, "profile", k);
++    expect(a.skipped).toContain("language");
++    expect(b.skipped).toContain("profile");
++    expect((await read(w.coach, arrival.id)).skipped).toContain("profile");
++  });
++
++  it("O7 a refusal stores nothing and its key stays usable", async () => {
++    const w = await world();
++    const run = await start(w.coach, "personal");
++    const k = idem();
++
++    expect(await failure(skip(w.coach, run.id, "fees", k))).toEqual({
++      code: "invalid_argument",
++      message: "That step isn't part of this journey",
++      stable: "onboarding_that_step_is_not_part",
++    });
++    expect(await read(w.coach, run.id)).toMatchObject({ status: "not_started", skipped: [] });
++
++    // The same key now succeeds with a valid step: a refusal is never cached.
++    expect((await skip(w.coach, run.id, "appearance", k)).skipped).toEqual(["appearance"]);
++  });
++
++  it("O8 the ownership rule runs inside the replay, after the key", async () => {
++    const w = await world();
++    const run = await start(w.owner, "academy");
++    const k = idem();
++
++    const first = await complete(w.owner, run.id, "security", { later: true }, k);
++    expect(first.completed).toContain("security");
++
++    // The same member, now holding coach rights only, repeats the call with the same key: the
++    // first answer is replayed (the row rule is not read again). A fresh key reads the row.
++    const demoted = authAs({
++      tenantID: w.tenantId,
++      userID: w.owner.userID,
++      grants: [grant("coach", w.rootPath)],
++    });
++    expect(await complete(demoted, run.id, "security", { later: true }, k)).toEqual(first);
++    expect(await failure(complete(demoted, run.id, "security", { later: true }))).toEqual(
++      runNotFound,
++    );
++
++    // The key is per caller: another member never sees the first answer, and never the run.
++    const mine = await start(w.coach, "personal");
++    const k2 = idem();
++    await skip(w.coach, mine.id, "language", k2);
++    expect(await failure(skip(w.otherCoach, mine.id, "language", k2))).toEqual(runNotFound);
++  });
++
++  it("O9 the reads", async () => {
++    const w = await world();
++    const mine = await start(w.coach, "personal");
++    const academy = await start(w.owner, "academy");
++
++    expect(await failure(read(w.coach, newPublicId("onboardingRun")))).toEqual(runNotFound);
++    expect(await failure(read(w.otherCoach, mine.id))).toEqual(runNotFound);
++    // The academy's run is readable by any holder of settings.tenant.edit, not by a coach.
++    expect(await failure(read(w.owner, academy.id))).toBe("ok");
++    expect(await failure(read(w.branchAdmin, academy.id))).toBe("ok");
++    expect(await failure(read(w.coach, academy.id))).toEqual(runNotFound);
++    // Every member sees the sample state; this academy never loaded one.
++    expect(await onboarding.onboardingSample({ authData: w.coach })).toMatchObject({
++      status: "none",
++      loadId: null,
++    });
++  });
++
++  it("O10 analytics: the journey is checked first, then the owner / admin, with the service's code", async () => {
++    const w = await world();
++    await start(w.coach, "personal");
++
++    expect(
++      await failure(onboarding.onboardingAnalytics({ journey: "nope" }, { authData: w.coach })),
++    ).toEqual(unknownJourney);
++    expect(
++      await failure(onboarding.onboardingAnalytics({ journey: "personal" }, { authData: w.coach })),
++    ).toEqual({
++      code: "permission_denied",
++      message: "Only the academy's owner or an admin sees onboarding analytics",
++      stable: "onboarding_only_academy_owner_or_admin_sees",
++    });
++    expect(
++      await failure(onboarding.onboardingAnalytics({ journey: "personal" }, { authData: w.owner })),
++    ).toBe("ok");
++    // The permission counts wherever it is held in the tree: an admin on a branch passes too.
++    expect(
++      await failure(
++        onboarding.onboardingAnalytics({ journey: "personal" }, { authData: w.branchAdmin }),
++      ),
++    ).toBe("ok");
++  });
++
++  it("O11 the run writes record no audit line", async () => {
++    const w = await world();
++    const run = await start(w.coach, "personal");
++    await onboarding.saveOnboardingDraft(
++      {
++        idempotencyKey: idem(),
++        runId: run.id,
++        stepId: "appearance",
++        answers: { mode: "dark" },
++        updatedAt: new Date().toISOString(),
++        device: "console",
++      },
++      { authData: w.coach },
++    );
++    await complete(w.coach, run.id, "language", { locale: "en" });
++    await skip(w.coach, run.id, "appearance");
++    await onboarding.saveOnboardingPosition(
++      { idempotencyKey: idem(), runId: run.id, step: "tour" },
++      { authData: w.coach },
++    );
++    await onboarding.finishOnboardingLater(
++      { idempotencyKey: idem(), runId: run.id },
++      { authData: w.coach },
++    );
++    expect(lines(w.tenantId)).toHaveLength(0);
++  });
++
++  it("O12 a complete run stays complete when written to again", async () => {
++    const w = await world();
++    const run = await start(w.coach, "personal");
++    let done = run;
++    for (const stepId of run.steps) done = await skip(w.coach, run.id, stepId);
++    expect(done).toMatchObject({ status: "complete", currentStep: null });
++
++    const later = await onboarding.finishOnboardingLater(
++      { idempotencyKey: idem(), runId: run.id },
++      { authData: w.coach },
++    );
++    expect(later).toMatchObject({ status: "complete", deferredAt: null });
++    expect(later.completedAt).toBe(done.completedAt);
++  });
++
++  it("O13 startOnboardingRun is written by hand: input, then key, then the permission", async () => {
++    const w = await world();
++
++    // An unknown journey is refused while the body is decoded, before the key (the handler's own
++    // "unknown journey" check cannot be reached through the typed client, before or after the
++    // conversion: `journey` is the JourneyId union on the wire).
++    expect(
++      await failure(
++        onboarding.startOnboardingRun(
++          { idempotencyKey: noKey, journey: "nope" as "personal" },
++          { authData: w.coach },
++        ),
++      ),
++    ).toMatchObject(notDecoded("journey"));
++    // The academy journey for a coach: the key comes first (the permission is read inside the replay) ...
++    expect(await failure(start(w.coach, "academy", noKey))).toEqual(missingKey);
++    // ... then the permission, with the service's own code.
++    expect(await failure(start(w.coach, "academy"))).toEqual({
++      code: "permission_denied",
++      message: "Only the academy's owner or an admin sets the academy up",
++      stable: "onboarding_only_academy_owner_or_admin_sets",
++    });
++
++    // Two members start their own run; the same member starting twice gets the same run.
++    const a = await start(w.coach, "personal");
++    const b = await start(w.otherCoach, "personal");
++    expect(a.id).not.toBe(b.id);
++    expect((await start(w.coach, "personal")).id).toBe(a.id);
++  });
++
++  it("O14 the sample writes are written by hand: permission, then input, then the key", async () => {
++    const w = await world();
++    const denied = {
++      code: "permission_denied",
++      message: "missing permission settings.tenant.edit",
++      stable: "missing_permission",
++    };
++
++    // A coach without a key is told about the permission, on both writes.
++    expect(
++      await failure(
++        onboarding.loadOnboardingSample(
++          { idempotencyKey: noKey, size: "minimal" },
++          { authData: w.coach },
++        ),
++      ),
++    ).toEqual(denied);
++    expect(
++      await failure(
++        onboarding.removeOnboardingSample({ idempotencyKey: noKey }, { authData: w.coach }),
++      ),
++    ).toEqual(denied);
++
++    // The owner: a size that is not one is refused while the body is decoded (same as the journey
++    // in O13), then no key, then `none` records nothing.
++    expect(
++      await failure(
++        onboarding.loadOnboardingSample(
++          { idempotencyKey: noKey, size: "huge" as "minimal" },
++          { authData: w.owner },
++        ),
++      ),
++    ).toMatchObject(notDecoded("size"));
++    expect(
++      await failure(
++        onboarding.loadOnboardingSample(
++          { idempotencyKey: noKey, size: "none" },
++          { authData: w.owner },
++        ),
++      ),
++    ).toEqual(missingKey);
++    expect(
++      await onboarding.loadOnboardingSample(
++        { idempotencyKey: idem(), size: "none" },
++        { authData: w.owner },
++      ),
++    ).toMatchObject({ status: "none", loadId: null });
++    expect(await onboarding.onboardingSample({ authData: w.owner })).toMatchObject({
++      status: "none",
++    });
++    expect(lines(w.tenantId)).toHaveLength(0);
++  });
++});
+diff --git a/services/platform/onboarding/orm.ts b/services/platform/onboarding/orm.ts
+index c3f53f81b..3ec7f5a87 100644
+--- a/services/platform/onboarding/orm.ts
++++ b/services/platform/onboarding/orm.ts
+@@ -1,9 +1,12 @@
++// GENERATED by packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs from ./service.declaration.ts. Do not edit: change the declaration and run it again.
++// gen-service/1 declaration sha256 d09a9b14bfb7dc32.
++
+ import { serviceOrm } from "@academorix/db";
+ 
+ import { db } from "./db";
+-import { ENTITIES } from "./entities";
++import { JourneyRunRow, SampleLoadRow } from "./entities";
+ 
+ export const getOrm = serviceOrm({
+   connectionString: () => db.connectionString,
+-  entities: ENTITIES,
++  entities: [JourneyRunRow, SampleLoadRow],
+ });
+diff --git a/services/platform/onboarding/runs.ts b/services/platform/onboarding/runs.ts
+index ea8a5b8cf..ca35bed92 100644
+--- a/services/platform/onboarding/runs.ts
++++ b/services/platform/onboarding/runs.ts
+@@ -27,6 +27,7 @@ import { retryOnConflict } from "@academorix/backend-kit/retry";
+ import { JourneyRunRow, type JourneyRun } from "./entities";
+ import { getOrm } from "./orm";
+ import { coded } from "../../lib/errors";
++import type { AnswersWire, DraftWire, JourneyRunWire } from "./wire";
+ 
+ /*
+  * Journey runs: load-or-create, access, the domain reducer applied under a row lock, and the
+@@ -36,37 +37,6 @@ import { coded } from "../../lib/errors";
+  * `not_found` (no existence leak).
+  */
+ 
+-export type AnswerValue = string | number | boolean | string[] | null;
+-export type AnswersWire = Record<string, AnswerValue>;
+-
+-export interface DraftWire {
+-  stepId: string;
+-  answers: AnswersWire;
+-  updatedAt: string;
+-  device: "console" | "mobile";
+-}
+-
+-export interface JourneyRunWire {
+-  id: string;
+-  journey: JourneyId;
+-  status: RunStatus;
+-  currentStep: string | null;
+-  /** The step the member last had on screen (resume); null until one is recorded. */
+-  lastStep: string | null;
+-  /** The journey's steps, in order. */
+-  steps: string[];
+-  completed: string[];
+-  skipped: string[];
+-  /** Finished steps' answers, by step id. */
+-  answers: Record<string, AnswersWire>;
+-  draft: DraftWire | null;
+-  deferredAt: string | null;
+-  autoOpen: boolean;
+-  startedAt: string | null;
+-  completedAt: string | null;
+-  updatedAt: string;
+-}
+-
+ /** Answers must stay small and plain: no credential-like keys, ≤ 50 keys, ≤ 16 KB. */
+ const SECRETISH = /(password|passcode|secret|token|otp|backupcodes?|cardnumber|iban|cvc|cvv|pin)$/i;
+ const MAX_ANSWER_BYTES = 16_384;
+@@ -206,73 +176,74 @@ export async function startRun(a: AuthData & { tenantID: string }, journey: Jour
+   );
+ }
+ 
+-export async function readRun(a: AuthData & { tenantID: string }, runId: string) {
+-  return withTenant(await getOrm(), a, async (em) => {
+-    const row = await em.findOne(JourneyRunRow, { id: runId });
+-    if (!row) throw coded.notFound("onboarding_journey_run_not_found", "journey run not found");
+-    assertAccess(a, row);
+-    return toWire(row);
+-  });
++/** The run `runId` for the caller, or `not_found`. Runs inside the caller's transaction. */
++export async function readRunIn(
++  a: AuthData,
++  em: EntityManager,
++  runId: string,
++): Promise<JourneyRunWire> {
++  const row = await em.findOne(JourneyRunRow, { id: runId });
++  if (!row) throw coded.notFound("onboarding_journey_run_not_found", "journey run not found");
++  assertAccess(a, row);
++  return toWire(row);
+ }
+ 
+ /**
+  * Record the step on screen. Touches `lastStep` only: status, steps, answers, draft, `deferredAt`
+  * and `updatedAt` stay as they were. A complete run ignores it (returned unchanged), as drafts do.
++ * Runs inside the caller's transaction.
+  */
+-export async function savePosition(
+-  a: AuthData & { tenantID: string },
++export async function savePositionIn(
++  a: AuthData,
++  em: EntityManager,
+   runId: string,
+   step: string,
+ ): Promise<JourneyRunWire> {
+-  return withTenant(await getOrm(), a, async (em) => {
+-    const row = await em.findOne(
+-      JourneyRunRow,
+-      { id: runId },
+-      { lockMode: LockMode.PESSIMISTIC_WRITE },
+-    );
+-    if (!row) throw coded.notFound("onboarding_journey_run_not_found", "journey run not found");
+-    assertAccess(a, row);
+-    const stepId = stepIdOf(row.journey as JourneyId, step);
+-    if (row.status !== "complete" && row.lastStep !== stepId) {
+-      row.lastStep = stepId;
+-      await em.flush();
+-    }
+-    return toWire(row);
+-  });
++  const row = await em.findOne(
++    JourneyRunRow,
++    { id: runId },
++    { lockMode: LockMode.PESSIMISTIC_WRITE },
++  );
++  if (!row) throw coded.notFound("onboarding_journey_run_not_found", "journey run not found");
++  assertAccess(a, row);
++  const stepId = stepIdOf(row.journey as JourneyId, step);
++  if (row.status !== "complete" && row.lastStep !== stepId) {
++    row.lastStep = stepId;
++    await em.flush();
++  }
++  return toWire(row);
+ }
+ 
+-/** Lock the run, check access, apply `change`, persist. */
+-export async function mutateRun(
+-  a: AuthData & { tenantID: string },
++/** Lock the run, check access, apply `change`, persist. Runs inside the caller's transaction. */
++export async function mutateRunIn(
++  a: AuthData,
++  em: EntityManager,
+   runId: string,
+   change: (row: JourneyRun, em: EntityManager) => RunState | null,
+-): Promise<{ wire: JourneyRunWire; before: RunStatus }> {
+-  return withTenant(await getOrm(), a, async (em) => {
+-    const row = await em.findOne(
+-      JourneyRunRow,
+-      { id: runId },
+-      { lockMode: LockMode.PESSIMISTIC_WRITE },
+-    );
+-    if (!row) throw coded.notFound("onboarding_journey_run_not_found", "journey run not found");
+-    assertAccess(a, row);
+-    const before = row.status as RunStatus;
+-    const next = change(row, em);
+-    if (next) {
+-      const now = new Date();
+-      row.status = next.status;
+-      row.currentStep = next.currentStep;
+-      row.completedSteps = [...next.completed];
+-      row.skippedSteps = [...next.skipped];
+-      row.answers = { ...next.answers };
+-      row.draft = next.draft;
+-      row.deferredAt = next.deferredAt ? new Date(next.deferredAt) : null;
+-      if (next.status !== "not_started" && !row.startedAt) row.startedAt = now;
+-      if (next.status === "complete" && !row.completedAt) row.completedAt = now;
+-      row.updatedAt = now;
+-      await em.flush();
+-    }
+-    return { wire: toWire(row), before };
+-  });
++): Promise<JourneyRunWire> {
++  const row = await em.findOne(
++    JourneyRunRow,
++    { id: runId },
++    { lockMode: LockMode.PESSIMISTIC_WRITE },
++  );
++  if (!row) throw coded.notFound("onboarding_journey_run_not_found", "journey run not found");
++  assertAccess(a, row);
++  const next = change(row, em);
++  if (next) {
++    const now = new Date();
++    row.status = next.status;
++    row.currentStep = next.currentStep;
++    row.completedSteps = [...next.completed];
++    row.skippedSteps = [...next.skipped];
++    row.answers = { ...next.answers };
++    row.draft = next.draft;
++    row.deferredAt = next.deferredAt ? new Date(next.deferredAt) : null;
++    if (next.status !== "not_started" && !row.startedAt) row.startedAt = now;
++    if (next.status === "complete" && !row.completedAt) row.completedAt = now;
++    row.updatedAt = now;
++    await em.flush();
++  }
++  return toWire(row);
+ }
+ 
+ export function applyAction(row: JourneyRun, action: RunAction): RunState {
+diff --git a/services/platform/onboarding/sample.ts b/services/platform/onboarding/sample.ts
+index f1468c5db..cf3ffc0e3 100644
+--- a/services/platform/onboarding/sample.ts
++++ b/services/platform/onboarding/sample.ts
+@@ -8,6 +8,7 @@ import { notifications, tenancy } from "~encore/clients";
+ import { requirePermission, tenantCaller } from "../../lib/authz";
+ import { coded, guard } from "../../lib/errors";
+ import { idempotent, idempotencyActor } from "../../lib/idempotency";
++import type { ActionContext } from "../../lib/kit/action";
+ import { recordAudit } from "./audit-publish";
+ import { idempotencyStore } from "./cache";
+ import { SampleLoadRow, type SampleLoad } from "./entities";
+@@ -94,10 +95,10 @@ export async function sampleState(a: { tenantID: string }): Promise<SampleStateW
+ const describeCounts = (size: string, counts: Record<string, number>) =>
+   [`size=${size}`, ...Object.entries(counts).map(([k, n]) => `${k}=${n}`)].join("; ");
+ 
+-export const onboardingSample = api(
+-  { expose: true, auth: true, method: "GET", path: "/onboarding/sample" },
+-  async (): Promise<SampleStateWire> => guard(async () => sampleState(tenantCaller())),
+-);
++/** `GET /onboarding/sample` (generated wrapper): the newest load, or `none`. Every member may read. */
++export async function sampleStateHandler({ em }: ActionContext): Promise<SampleStateWire> {
++  return toWire(await em.findOne(SampleLoadRow, {}, { orderBy: { loadedAt: "desc" } }));
++}
+ 
+ interface LoadRequest {
+   idempotencyKey: Header<"Idempotency-Key">;
+@@ -185,7 +186,12 @@ export const loadOnboardingSample = api(
+     }),
+ );
+ 
+-/** The background worker: seed as the member who asked, then record, audit and notify. */
++/**
++ * The background worker: seed as the member who asked, then record, audit and notify. Its
++ * subscription (`onboarding-sample-load`) is generated into subscriptions.ts: the seed takes up
++ * to a few minutes (ackDeadline 10m); a failure is recorded (and cleaned up), never retried
++ * blindly (maxRetries 0), the member loads again. A redelivery finds the load finished and returns.
++ */
+ export async function runSampleLoad(msg: SampleLoadRequestedV1): Promise<void> {
+   const a = msg.actor;
+   const as = { authData: a };
+@@ -241,10 +247,15 @@ export async function runSampleLoad(msg: SampleLoadRequestedV1): Promise<void> {
+       );
+ }
+ 
++/*
++ * Written by hand, not generated: the subscription must live in the module the test process loads
++ * with the handler (an `encore test` process imports only the endpoint files it calls, so a
++ * subscription in a generated subscriptions.ts is never registered there and its messages are never
++ * delivered). The seed takes up to a few minutes; a failure is recorded (and cleaned up), never
++ * retried blindly: the member loads again. A redelivery finds the load finished and returns.
++ */
+ export const _sampleLoadWorker = new Subscription(sampleLoadRequested, "onboarding-sample-load", {
+   handler: runSampleLoad,
+-  // The seed takes up to a few minutes; a failure is recorded (and cleaned up), never retried
+-  // blindly — the member loads again. A redelivery finds the load finished and returns.
+   ackDeadline: "10m",
+   retryPolicy: { maxRetries: 0 },
+ });
+diff --git a/services/platform/onboarding/service.declaration.ts b/services/platform/onboarding/service.declaration.ts
+new file mode 100644
+index 000000000..acdd79221
+--- /dev/null
++++ b/services/platform/onboarding/service.declaration.ts
+@@ -0,0 +1,179 @@
++import { defineService } from "../../lib/kit/declaration";
++
++/*
++ * The declaration of the onboarding service: what packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs reads (it never
++ * runs this file) to write encore.service.ts, db.ts, orm.ts, cache.ts, audit-publish.ts,
++ * erasure.ts and api.ts. The sample-load subscription stays written by hand in ./sample (a subscription in a generated file is not registered in an `encore test` process). Literals only. Texts (summary, doc, request, response)
++ * are copied character for character from the source they replace: the typed client copies each
++ * doc and names each request type, and the catalogue records each request text. `doc: null` is
++ * an endpoint with no JSDoc today (adding one would add a comment to the typed client).
++ *
++ * Every generated endpoint is "member": the ownership rule (`assertAccess`) reads the run row, so
++ * it stays inside the transaction, inside the replay, where it is today. The five run writes
++ * record no audit line today (`audit: null`) and none is invented; their handlers answer the
++ * response itself. `onboardingAnalytics` keeps its two checks, the known journey and then the
++ * academy owner / admin, in `prepareAnalytics`, in today's order and with its own error codes.
++ *
++ * The request types of the five writes are flattened in ./wire with `idempotencyKey` as the LAST
++ * member (they said `extends Idem`: a flattened interface with the key first would change the
++ * typed client's field order). The topic stays in ./events next to its payload type.
++ *
++ * Written by hand, listed under handWritten: `startOnboardingRun` (the permission is checked
++ * inside the replay, and the transaction is wrapped in retryOnConflict), `onboardingSummary`
++ * (four reads, each in its own transaction, run concurrently), `loadOnboardingSample` and
++ * `removeOnboardingSample` (a cross-service call and a publish outside the transaction), and the
++ * internal summary (the tenant and user come from the body, there is no session).
++ */
++export const declaration = defineService({
++  name: "onboarding",
++  summary: `onboarding — spec 045. The journey runs (a member's personal setup, an academy's first run),
++their drafts and the "start with sample data" loads. It stores progress only: every setting a
++step configures is written by its owner (tenancy, notifications, iam, settings) through the
++owner's API with a per-record idempotency key, and the sample data itself is generated and
++removed by tenancy's sample engine (\`tenancy.seedSampleTenant\` / \`removeSampleData\`).`,
++  middlewares: ["principalGuard", "readOnlyAuthExposed", "readOnlyAuthInternal", "readOnlyGuard"],
++  database: {
++    name: "onboarding",
++    migrations: "./migrations",
++    entities: ["JourneyRunRow", "SampleLoadRow"],
++  },
++  idempotency: { keyspace: "idempotencyStore", hours: 24 },
++  audit: { recorders: ["recordAudit"] },
++  erasure: {
++    mode: "standard",
++    summary: `onboarding's part of tenant erasure (docs/policies/tenant-erasure.md): on \`due\`, hard-delete
++every tenant-owned table — journey runs and sample loads are operational data. \`requested\` /
++\`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
++  },
++  resources: {
++    topics: [{ name: "sample-load-requested", export: "sampleLoadRequested", file: "./events" }],
++  },
++  endpoints: [
++    {
++      kind: "query",
++      name: "onboardingRun",
++      doc: null,
++      http: { method: "GET", path: "/onboarding/runs/:runId", expose: true, auth: true },
++      permission: "member",
++      request: "{ runId: string }",
++      response: "JourneyRunWire",
++      typeImports: [{ from: "./wire", names: ["JourneyRunWire"] }],
++      handler: { file: "./handlers", export: "readRunHandler" },
++    },
++    {
++      kind: "action",
++      name: "saveOnboardingDraft",
++      doc: null,
++      http: { method: "PATCH", path: "/onboarding/runs/:runId/draft", expose: true, auth: true },
++      permission: "member",
++      idempotency: { op: "saveOnboardingDraft:{req.runId}" },
++      audit: null,
++      prepare: { file: "./handlers", export: "prepareDraft" },
++      request: "DraftRequest",
++      response: "JourneyRunWire",
++      typeImports: [{ from: "./wire", names: ["DraftRequest", "JourneyRunWire"] }],
++      handler: { file: "./handlers", export: "saveDraftHandler" },
++    },
++    {
++      kind: "action",
++      name: "completeOnboardingStep",
++      doc: null,
++      http: {
++        method: "PUT",
++        path: "/onboarding/runs/:runId/steps/:stepId/complete",
++        expose: true,
++        auth: true,
++      },
++      permission: "member",
++      idempotency: { op: "completeOnboardingStep:{req.runId}" },
++      audit: null,
++      prepare: { file: "./handlers", export: "prepareComplete" },
++      request: "CompleteRequest",
++      response: "JourneyRunWire",
++      typeImports: [{ from: "./wire", names: ["CompleteRequest", "JourneyRunWire"] }],
++      handler: { file: "./handlers", export: "completeStepHandler" },
++    },
++    {
++      kind: "action",
++      name: "skipOnboardingStep",
++      doc: null,
++      http: {
++        method: "PUT",
++        path: "/onboarding/runs/:runId/steps/:stepId/skip",
++        expose: true,
++        auth: true,
++      },
++      permission: "member",
++      idempotency: { op: "skipOnboardingStep:{req.runId}" },
++      audit: null,
++      request: "StepRequest",
++      response: "JourneyRunWire",
++      typeImports: [{ from: "./wire", names: ["StepRequest", "JourneyRunWire"] }],
++      handler: { file: "./handlers", export: "skipStepHandler" },
++    },
++    {
++      kind: "action",
++      name: "finishOnboardingLater",
++      doc: null,
++      http: {
++        method: "PUT",
++        path: "/onboarding/runs/:runId/finish-later",
++        expose: true,
++        auth: true,
++      },
++      permission: "member",
++      idempotency: { op: "finishOnboardingLater:{req.runId}" },
++      audit: null,
++      request: "RunRequest",
++      response: "JourneyRunWire",
++      typeImports: [{ from: "./wire", names: ["RunRequest", "JourneyRunWire"] }],
++      handler: { file: "./handlers", export: "finishLaterHandler" },
++    },
++    {
++      kind: "action",
++      name: "saveOnboardingPosition",
++      doc: `Resume on the step left: records \`lastStep\` only. The run's status, steps, answers and draft
++never change, and a complete run ignores it. Same ownership as every other run write.`,
++      http: { method: "PUT", path: "/onboarding/runs/:runId/position", expose: true, auth: true },
++      permission: "member",
++      idempotency: { op: "saveOnboardingPosition:{req.runId}" },
++      audit: null,
++      request: "PositionRequest",
++      response: "JourneyRunWire",
++      typeImports: [{ from: "./wire", names: ["PositionRequest", "JourneyRunWire"] }],
++      handler: { file: "./handlers", export: "savePositionHandler" },
++    },
++    {
++      kind: "query",
++      name: "onboardingAnalytics",
++      doc: "Counts only, never who: the academy's owner / admin sees where members stop.",
++      http: { method: "GET", path: "/onboarding/analytics", expose: true, auth: true },
++      permission: "member",
++      prepare: { file: "./handlers", export: "prepareAnalytics" },
++      request: "AnalyticsRequest",
++      response: "JourneyFunnelWire",
++      typeImports: [{ from: "./wire", names: ["AnalyticsRequest", "JourneyFunnelWire"] }],
++      handler: { file: "./handlers", export: "analyticsHandler" },
++    },
++    {
++      kind: "query",
++      name: "onboardingSample",
++      doc: null,
++      http: { method: "GET", path: "/onboarding/sample", expose: true, auth: true },
++      permission: "member",
++      request: null,
++      response: "SampleStateWire",
++      typeImports: [{ from: "./sample", names: ["SampleStateWire"] }],
++      handler: { file: "./sample", export: "sampleStateHandler" },
++    },
++  ],
++  handWritten: {
++    endpoints: [
++      { export: "startOnboardingRun", file: "./start" },
++      { export: "onboardingSummary", file: "./summary" },
++      { export: "loadOnboardingSample", file: "./sample" },
++      { export: "removeOnboardingSample", file: "./sample" },
++      { export: "internalOnboardingSummary", file: "./internal" },
++    ],
++  },
++});
+diff --git a/services/platform/onboarding/start.ts b/services/platform/onboarding/start.ts
+new file mode 100644
+index 000000000..93617ad54
+--- /dev/null
++++ b/services/platform/onboarding/start.ts
+@@ -0,0 +1,43 @@
++import { isJourneyId, type JourneyId } from "@academorix/domain";
++import { api, type Header } from "encore.dev/api";
++
++import { tenantCaller } from "../../lib/authz";
++import { coded, guard } from "../../lib/errors";
++import { idempotent, idempotencyActor } from "../../lib/idempotency";
++import { idempotencyStore } from "./cache";
++import { startRun } from "./runs";
++import type { JourneyRunWire } from "./wire";
++
++/*
++ * `POST /onboarding/runs`: start (or return) the caller's run. Written by hand, listed under
++ * `handWritten` in service.declaration.ts: the permission for the academy journey is checked
++ * INSIDE the replay (after the key, before the connection), and the transaction is wrapped in
++ * `retryOnConflict` (two devices starting the same run at once must both get the run, not a
++ * unique-violation). The generated wrapper opens the transaction first and has no retry.
++ */
++
++type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
++
++interface StartRequest extends Idem {
++  journey: JourneyId;
++}
++
++export const startOnboardingRun = api(
++  { expose: true, auth: true, method: "POST", path: "/onboarding/runs" },
++  async (req: StartRequest): Promise<JourneyRunWire> =>
++    guard(async () => {
++      const a = tenantCaller();
++      if (!isJourneyId(req.journey))
++        throw coded.invalidArgument("onboarding_unknown_journey", "unknown journey");
++      return idempotent(
++        idempotencyStore,
++        {
++          tenant: a.tenantID,
++          actor: idempotencyActor(a),
++          op: `startOnboardingRun:${a.userID}`,
++          key: req.idempotencyKey,
++        },
++        () => startRun(a, req.journey),
++      );
++    }),
++);
+diff --git a/services/platform/onboarding/summary.ts b/services/platform/onboarding/summary.ts
+new file mode 100644
+index 000000000..0f3c8efec
+--- /dev/null
++++ b/services/platform/onboarding/summary.ts
+@@ -0,0 +1,130 @@
++import { shouldAutoOpen, JOURNEY_STEPS, type JourneyId } from "@academorix/domain";
++import { withTenant } from "@academorix/db";
++import { api } from "encore.dev/api";
++
++import type { AuthData } from "../../lib/auth-data";
++import { can, tenantCaller } from "../../lib/authz";
++import { guard } from "../../lib/errors";
++import { getOrm } from "./orm";
++import { arrivalStepsOf, findRun, toState } from "./runs";
++import { sampleState, type SampleStateWire } from "./sample";
++
++/*
++ * `GET /onboarding/summary`: the journeys and the sample state, for gates. Written by hand,
++ * listed under `handWritten` in service.declaration.ts: it composes four independent reads, each
++ * in its own transaction, run concurrently; a generated query would hold one transaction around
++ * all of them. `journeySummary` is also read by internal.ts.
++ */
++
++export interface JourneySummaryWire {
++  journey: JourneyId;
++  runId: string | null;
++  status: "not_started" | "in_progress" | "complete";
++  nextStep: string | null;
++  /** Open the journey before the home screen (a new account's run, not deferred). */
++  autoOpen: boolean;
++  /**
++   * Steps finished, INCLUDING skipped ones (`completed + skipped`). Kept for the mobile cards;
++   * new callers read `completed` and `skipped`, because a skipped step is not done.
++   */
++  done: number;
++  /** Steps completed (not skipped). */
++  completed: number;
++  /** Steps skipped ("later"). */
++  skipped: number;
++  total: number;
++  /** Personal / academy: security was put off ("I'll do it later") — show the reminder item. */
++  securityReminder: boolean;
++}
++
++export interface OnboardingSummaryWire {
++  personal: JourneySummaryWire;
++  /** Null unless the caller may set the academy up (`settings.tenant.edit`). */
++  academy: JourneySummaryWire | null;
++  /**
++   * Spec 057 §6.3, the app's per-persona first run. `steps` are the ones the caller's roles call
++   * for; `done` / `total` count those only. Auto-opens for a member who has never seen it.
++   */
++  arrival: ArrivalSummaryWire;
++  sample: SampleStateWire;
++}
++
++export interface ArrivalSummaryWire extends JourneySummaryWire {
++  steps: string[];
++}
++
++export async function arrivalSummary(
++  a: AuthData & { tenantID: string },
++): Promise<ArrivalSummaryWire> {
++  const steps = arrivalStepsOf(a);
++  const row = await withTenant(await getOrm(), a, (em) => findRun(em, a, "arrival"));
++  const s = row ? toState(row) : null;
++  const finished = s ? [...s.completed, ...s.skipped] : [];
++  return {
++    journey: "arrival",
++    runId: row?.id ?? null,
++    status: s?.status ?? "not_started",
++    nextStep: s ? s.currentStep : (steps[0] ?? null),
++    autoOpen: !s || shouldAutoOpen(s),
++    done: steps.filter((x) => finished.includes(x)).length,
++    completed: s ? steps.filter((x) => s.completed.includes(x)).length : 0,
++    skipped: s ? steps.filter((x) => s.skipped.includes(x)).length : 0,
++    total: steps.length,
++    securityReminder: false,
++    steps,
++  };
++}
++
++export async function journeySummary(
++  a: { tenantID: string; userID: string },
++  journey: JourneyId,
++): Promise<JourneySummaryWire> {
++  const row = await withTenant(await getOrm(), a, (em) => findRun(em, a, journey));
++  const total = JOURNEY_STEPS[journey].length;
++  if (!row)
++    return {
++      journey,
++      runId: null,
++      status: "not_started",
++      nextStep: JOURNEY_STEPS[journey][0] ?? null,
++      autoOpen: false,
++      done: 0,
++      completed: 0,
++      skipped: 0,
++      total,
++      securityReminder: false,
++    };
++  const s = toState(row);
++  const security = s.answers.security;
++  return {
++    journey,
++    runId: row.id,
++    status: s.status,
++    nextStep: s.currentStep,
++    autoOpen: shouldAutoOpen(s),
++    done: s.completed.length + s.skipped.length,
++    completed: s.completed.length,
++    skipped: s.skipped.length,
++    total,
++    securityReminder:
++      // The founder's one journey (academy) carries the security step too.
++      journey !== "arrival" && (s.skipped.includes("security") || security?.later === true),
++  };
++}
++
++export async function summaryFor(
++  a: AuthData & { tenantID: string },
++): Promise<OnboardingSummaryWire> {
++  const [personal, academy, arrival, sample] = await Promise.all([
++    journeySummary(a, "personal"),
++    can(a, "settings.tenant.edit", null) ? journeySummary(a, "academy") : Promise.resolve(null),
++    arrivalSummary(a),
++    sampleState(a),
++  ]);
++  return { personal, academy, arrival, sample };
++}
++
++export const onboardingSummary = api(
++  { expose: true, auth: true, method: "GET", path: "/onboarding/summary" },
++  async (): Promise<OnboardingSummaryWire> => guard(async () => summaryFor(tenantCaller())),
++);
+diff --git a/services/platform/onboarding/wire.ts b/services/platform/onboarding/wire.ts
+new file mode 100644
+index 000000000..24f56841c
+--- /dev/null
++++ b/services/platform/onboarding/wire.ts
+@@ -0,0 +1,98 @@
++import type { JourneyId, RunStatus, StepType } from "@academorix/domain";
++import type { Header, Query } from "encore.dev/api";
++
++/*
++ * The wire types of the journey-run endpoints: what the typed client and the apps see. Types
++ * only, no logic. The generated `api.ts` names the request and response types from here. The
++ * five write requests carry `idempotencyKey` as their LAST member (they used to extend a local
++ * `Idem` alias; the typed client lists the key last, so a flattened interface keeps it last).
++ */
++
++export type AnswerValue = string | number | boolean | string[] | null;
++export type AnswersWire = Record<string, AnswerValue>;
++
++export interface DraftWire {
++  stepId: string;
++  answers: AnswersWire;
++  updatedAt: string;
++  device: "console" | "mobile";
++}
++
++export interface JourneyRunWire {
++  id: string;
++  journey: JourneyId;
++  status: RunStatus;
++  currentStep: string | null;
++  /** The step the member last had on screen (resume); null until one is recorded. */
++  lastStep: string | null;
++  /** The journey's steps, in order. */
++  steps: string[];
++  completed: string[];
++  skipped: string[];
++  /** Finished steps' answers, by step id. */
++  answers: Record<string, AnswersWire>;
++  draft: DraftWire | null;
++  deferredAt: string | null;
++  autoOpen: boolean;
++  startedAt: string | null;
++  completedAt: string | null;
++  updatedAt: string;
++}
++
++export interface DraftRequest {
++  runId: string;
++  stepId: string;
++  answers: AnswersWire;
++  /** ISO time the device wrote it (newest wins across devices). */
++  updatedAt: string;
++  device: "console" | "mobile";
++  idempotencyKey: Header<"Idempotency-Key">;
++}
++
++export interface CompleteRequest {
++  runId: string;
++  stepId: string;
++  answers: AnswersWire;
++  idempotencyKey: Header<"Idempotency-Key">;
++}
++
++export interface StepRequest {
++  runId: string;
++  stepId: string;
++  idempotencyKey: Header<"Idempotency-Key">;
++}
++
++export interface RunRequest {
++  runId: string;
++  idempotencyKey: Header<"Idempotency-Key">;
++}
++
++export interface PositionRequest {
++  runId: string;
++  /** A step of the run's journey. */
++  step: string;
++  idempotencyKey: Header<"Idempotency-Key">;
++}
++
++export interface AnalyticsRequest {
++  journey: Query<string>;
++}
++
++/** `JourneyFunnel` with plain step ids (Encore's parser can't read `StepId`). */
++export interface JourneyFunnelWire {
++  journey: JourneyId;
++  runs: number;
++  notStarted: number;
++  inProgress: number;
++  complete: number;
++  deferred: number;
++  completionRate: number;
++  steps: {
++    stepId: string;
++    type: StepType;
++    reached: number;
++    completed: number;
++    skipped: number;
++    waiting: number;
++  }[];
++}

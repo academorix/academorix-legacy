@@ -13,7 +13,7 @@ import { test } from "node:test";
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 // The figures rule on table cells moved to the theme's base layer (R1-38a).
 const roles = readFileSync(
-  new URL("../../../packages/figentra/theming/css/roles.css", import.meta.url),
+  new URL("../../../packages/figentra/theming/assets/css/roles.css", import.meta.url),
   "utf8",
 );
 const block = (start, i = css.indexOf(start)) => {

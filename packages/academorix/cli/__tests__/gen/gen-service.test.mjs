@@ -1,7 +1,7 @@
 // node --test packages/academorix/cli/__tests__/gen/gen-service.test.mjs
 //
 // The generator on two fixture services (their expected output is under
-// lib/gen-service/fixtures/expected; UPDATE_FIXTURES=1 rewrites it), the three `--check`
+// fixtures/gen/gen-service/expected; UPDATE_FIXTURES=1 rewrites it), the three `--check`
 // findings, one negative fixture per refusal G1 to G12 (the base declaration with one thing
 // broken), and the surface proof. Everything runs in a temporary directory; nothing writes into
 // the repository.
@@ -31,19 +31,19 @@ import {
   oxfmt,
   surface,
   writeFiles,
-} from "../../src/scripts/gen/gen-service.script.mjs";
+} from "../../src/core/scripts/gen/gen-service.script.mjs";
 import {
   KEY_FIXES,
   convertService,
   keyFor,
-} from "../../src/scripts/codemod/codemods/declaration-to-actions.script.mjs";
-import { loadTypeScript } from "../../src/core/api/handler-facts.function.mjs";
+} from "../../src/core/scripts/codemod/codemods/declaration-to-actions.script.mjs";
+import { loadTypeScript } from "../../src/core/api/functions/handler-facts.function.mjs";
 import {
   canonicalJson,
   declarationHash,
   hashModel,
   parseDeclaration,
-} from "../../src/core/gen/declaration.function.mjs";
+} from "../../src/core/gen/functions/declaration.function.mjs";
 import {
   camel,
   fromSpec,
@@ -52,26 +52,29 @@ import {
   readService,
   readServiceFrom,
   toSpec,
-} from "../../src/core/gen/read-service.function.mjs";
+} from "../../src/core/gen/functions/read-service.function.mjs";
 import {
   layoutDir,
   lit as printLiteral,
   printEndpointFile,
   printServiceFile,
   proposeKey,
-} from "../../src/core/gen/write-format.function.mjs";
-import { renderSurface, surfaceOf } from "../../src/core/gen/surface.function.mjs";
+} from "../../src/core/gen/functions/write-format.function.mjs";
+import { renderSurface, surfaceOf } from "../../src/core/gen/functions/surface.function.mjs";
 import {
   mergeRegistry,
   registryKey,
   registryRows,
-} from "../../src/core/gen/registry-rows.function.mjs";
-import { applyPreset } from "../../src/core/gen/app.function.mjs";
-import { checkTopics, parseTopics } from "../../src/scripts/events/event-versions.script.mjs";
+} from "../../src/core/gen/functions/registry-rows.function.mjs";
+import { applyPreset } from "../../src/core/gen/functions/app.function.mjs";
+import {
+  checkTopics,
+  parseTopics,
+} from "../../src/core/scripts/event-catalogue/event-versions.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../../../../..");
-const fixtures = join(here, "lib/gen-service/fixtures");
+const fixtures = join(here, "../fixtures/gen/gen-service");
 const ts = loadTypeScript(root);
 const temps = [];
 after(() => temps.forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -3030,7 +3033,7 @@ describe("command line", () => {
   const cli = (r, ...args) =>
     spawnSync(
       process.execPath,
-      [join(here, "../../src/scripts/gen/gen-service.script.mjs"), "--root", r, ...args],
+      [join(here, "../../src/core/scripts/gen/gen-service.script.mjs"), "--root", r, ...args],
       {
         encoding: "utf8",
       },
@@ -4063,7 +4066,7 @@ describe("the codemod declaration-to-actions", () => {
       assert.match(x.stdout, /skipped/);
       const gen = spawnSync(
         process.execPath,
-        [join(here, "../../src/scripts/gen/gen-service.script.mjs"), "--root", r, "--all"],
+        [join(here, "../../src/core/scripts/gen/gen-service.script.mjs"), "--root", r, "--all"],
         { encoding: "utf8" },
       );
       assert.equal(gen.status, 0, gen.stdout + gen.stderr);
@@ -4088,7 +4091,7 @@ describe("the generator reads the split format from the command line", () => {
     const cli = (...args) =>
       spawnSync(
         process.execPath,
-        [join(here, "../../src/scripts/gen/gen-service.script.mjs"), "--root", r, ...args],
+        [join(here, "../../src/core/scripts/gen/gen-service.script.mjs"), "--root", r, ...args],
         {
           encoding: "utf8",
         },
@@ -4630,7 +4633,7 @@ describe("the command line refuses what could write outside a service or over ha
   const cli = (r, ...args) =>
     spawnSync(
       process.execPath,
-      [join(here, "../../src/scripts/gen/gen-service.script.mjs"), "--root", r, ...args],
+      [join(here, "../../src/core/scripts/gen/gen-service.script.mjs"), "--root", r, ...args],
       {
         encoding: "utf8",
       },
@@ -6066,7 +6069,7 @@ describe("registry rows: services/endpoints.json is emitted from the declaration
     const cli = (r, ...args) =>
       spawnSync(
         process.execPath,
-        [join(here, "../../src/scripts/gen/gen-service.script.mjs"), "--root", r, ...args],
+        [join(here, "../../src/core/scripts/gen/gen-service.script.mjs"), "--root", r, ...args],
         {
           encoding: "utf8",
         },
@@ -6168,7 +6171,7 @@ describe("golden: the committed generated files of the repository", () => {
   test("every converted service is up to date: a changed generator or declaration without a regeneration fails here", () => {
     const x = spawnSync(
       process.execPath,
-      [join(here, "../../src/scripts/gen/gen-service.script.mjs"), "--all", "--check"],
+      [join(here, "../../src/core/scripts/gen/gen-service.script.mjs"), "--all", "--check"],
       {
         cwd: root,
         encoding: "utf8",
@@ -6177,7 +6180,7 @@ describe("golden: the committed generated files of the repository", () => {
     assert.equal(
       x.status,
       0,
-      `${x.stdout}${x.stderr}\nrun: node packages/academorix/cli/src/scripts/gen/gen-service.script.mjs --all`,
+      `${x.stdout}${x.stderr}\nrun: node packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs --all`,
     );
   });
 });
@@ -6610,7 +6613,7 @@ describe("row 14.22: presets, workflows: true and event versions", () => {
     const res = spawnSync(
       process.execPath,
       [
-        join(here, "../../src/scripts/gen/gen-service.script.mjs"),
+        join(here, "../../src/core/scripts/gen/gen-service.script.mjs"),
         "--all",
         "--check",
         "--root",

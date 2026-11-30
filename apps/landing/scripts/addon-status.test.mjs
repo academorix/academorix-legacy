@@ -7,11 +7,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const P = "../lib/marketing/content/docs/land";
 const { ADD_ONS } =
-  await import("../../../packages/academorix/domain/src/billing/pricing-catalogue.ts");
+  await import("../../../packages/academorix/domain/src/core/billing/pricing-catalogue.ts");
 const {
   ADDON_OF,
   ADDON_SLUGS,

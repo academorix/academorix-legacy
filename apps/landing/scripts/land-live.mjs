@@ -1455,10 +1455,10 @@ for (const r of outRules)
 // frame they must keep the canvas values of the root, unless the canvas's theme blocks set them.
 const siteThemeProps = new Set();
 for (const f of [
-  "packages/academorix/brand/tokens.css",
-  "packages/figentra/theming/css/theme.css",
-  "packages/academorix/brand/illustrations.css",
-  "packages/academorix/brand/ai.css",
+  "packages/academorix/brand/assets/css/tokens.css",
+  "packages/figentra/theming/assets/css/theme.css",
+  "packages/academorix/brand/assets/css/illustrations.css",
+  "packages/academorix/brand/assets/css/ai.css",
 ]) {
   const p = join(REPO, f);
   if (!existsSync(p)) continue;

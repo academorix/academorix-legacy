@@ -170,7 +170,7 @@ export const rootScripts = {
 
 /**
  * File groups, first match wins. `from` is a regex on the repo path. A tool file that matches no rule is `undecided`.
- * The command group is also the folder under src/scripts and src/core.
+ * The command group is also the folder under src/core/scripts and src/core.
  */
 export const fileGroups = [
   [/^tools\/scripts\/secrets\//, "secrets"],
@@ -265,7 +265,7 @@ export const runwayCommands = {
   explain: ["tools/runway/src/explain.mjs"],
 };
 
-/** Commands written by hand in src/commands: the generator writes no wrapper for them. */
+/** Commands written by hand in src/core/commands: the generator writes no wrapper for them. */
 export const BUILTIN_COMMANDS = new Set([
   "agents check",
   "agents sync",

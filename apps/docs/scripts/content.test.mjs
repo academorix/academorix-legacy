@@ -171,7 +171,7 @@ test("the assistant's help corpus is current with these articles", () => {
       "--import",
       relative(
         services,
-        join(root, "packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs"),
+        join(root, "packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs"),
       ),
       "scripts/help-corpus-gen.ts",
       "--check",

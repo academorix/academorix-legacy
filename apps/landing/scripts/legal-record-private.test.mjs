@@ -6,7 +6,7 @@
  * repository (CTO ruling of 28 Nov 2026 on FIG-88, option b): it quotes the former licence, its
  * authority and address, as approved, and the company-name rule keeps exactly three whole-file
  * exemptions, none of them the record. The public texts are built only from
- * `docs/policies/legal/v2.2/<slug>.en.md` (`packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs`).
+ * `docs/policies/legal/v2.2/<slug>.en.md` (`packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs`).
  *
  * Held here, with git (tracked files only):
  *   1. no app, package, service or tool names the record (no import, route, rewrite, copy step),
@@ -91,7 +91,7 @@ test("1: only the generator, the legal modules and the tests name the v2.2 folde
     "apps/landing/scripts/company-name.test.mjs",
     "apps/landing/scripts/legal-record-private.test.mjs",
     "apps/landing/scripts/legal-v22.test.mjs",
-    "packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs",
+    "packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs",
   ]);
   // A whole-folder copy or serve of the legal folders (CI path filters on docs/** only trigger runs).
   const globs = [
@@ -122,10 +122,10 @@ test("2: no tracked file is a copy of the record", () => {
 
 test("3: the generator reads the nine public texts and nothing else", async () => {
   const { SLUGS, SRC } =
-    await import("../../../packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs");
+    await import("../../../packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs");
   assert.equal(SRC, resolve(ROOT, "docs/policies/legal/v2.2"));
   const src = readFileSync(
-    resolve(ROOT, "packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs"),
+    resolve(ROOT, "packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs"),
     "utf8",
   );
   assert.doesNotMatch(src, /readdirSync|\.html/, "the generator lists or reads other files");

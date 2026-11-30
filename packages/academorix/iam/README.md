@@ -15,12 +15,12 @@ resolvePermissions(grants, "elite.fc.jbr").list(); // what the grants give at a 
 roleCan("finance", "wallet.adjust"); // role-level (fixtures, legacy callers)
 ```
 
-- **Definitions:** `src/permissions/permissions.ts` (the catalog), `src/permissions/roles.ts` (owner, admin,
+- **Definitions:** `src/core/permissions/permissions.ts` (the catalog), `src/core/permissions/roles.ts` (owner, admin,
   branch_manager, front_desk, finance, head_coach, coach, dsl, guardian, athlete, medical and
-  viewer), `src/permissions/conditions.ts`, `src/console/console-areas.ts` and `src/console/console-resources.ts` (the
-  console's resource map), `src/permissions/permission-risk.ts` (one risk level per key) and
-  `src/access/api-keys.ts`.
-- **Session glue:** `src/access/academy.ts` maps today's `Me` and domain `Role` to grants and subjects.
+  viewer), `src/core/permissions/conditions.ts`, `src/core/console/console-areas.ts` and `src/core/console/console-resources.ts` (the
+  console's resource map), `src/core/permissions/permission-risk.ts` (one risk level per key) and
+  `src/core/access/api-keys.ts`.
+- **Session glue:** `src/core/access/academy.ts` maps today's `Me` and domain `Role` to grants and subjects.
 - **Refine (`@academorix/iam/refine`):** the generic `createIamAccessControl`;
   `createConsoleAccessControl` is the console preset.
 - **React (`@academorix/iam/react`):** `IamProvider`, `useCan`, `useCanFn`, `useExplain` and

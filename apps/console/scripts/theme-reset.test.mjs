@@ -4,13 +4,13 @@
  * (the light / dark preference stays), the inline academy variables and the theme hash leave
  * :root, and the Academorix baseline is applied again. Also the storage `clearAll` it rests on.
  */
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 const { createThemeStorage, MANAGED_VARS } =
-  await import("../../../packages/figentra/theming/src/web/index.ts");
+  await import("../../../packages/figentra/theming/src/core/web/index.ts");
 const { resetAcademyBrand, mayStoreBrand, onAuthHost } = await import("../src/lib/theme-reset.ts");
 const { readFileSync } = await import("node:fs");
 

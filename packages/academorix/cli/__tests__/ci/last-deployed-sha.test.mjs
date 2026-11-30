@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Tests for packages/academorix/cli/src/scripts/ci/last-deployed-sha.script.mjs (node:test; a fake gh runner, and one real run of the CLI with a fake gh on PATH). */
+/* Tests for packages/academorix/cli/src/core/scripts/ci/last-deployed-sha.script.mjs (node:test; a fake gh runner, and one real run of the CLI with a fake gh on PATH). */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -8,10 +8,10 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { findBase, main, pickBase } from "../../src/scripts/ci/last-deployed-sha.script.mjs";
+import { findBase, main, pickBase } from "../../src/core/scripts/ci/last-deployed-sha.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "../../src/scripts/ci/last-deployed-sha.script.mjs");
+const script = join(here, "../../src/core/scripts/ci/last-deployed-sha.script.mjs");
 
 const sha = (n) => String(n).padStart(40, "0");
 const FALLBACK = sha(999);

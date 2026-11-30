@@ -5,7 +5,7 @@
   "tasks": {
     "build": {
       // The build ends with the bundle budget, which fails a keyless measurement in CI and lets a deploy through
-      // (packages/academorix/cli/src/scripts/check/console-bundle-budget.script.mjs, console-deploy-env.mjs). Strict env mode passes CI but would drop
+      // (packages/academorix/cli/src/core/scripts/check/console-bundle-budget.script.mjs, console-deploy-env.mjs). Strict env mode passes CI but would drop
       // CONSOLE_BUDGET_DEPLOY; both are hashed, so a run under other rules never replays this one. The VITE_*
       // variables reach the task and its hash through turbo's Vite framework inference (turbo --dry=json lists
       // them under environmentVariables.inferred).

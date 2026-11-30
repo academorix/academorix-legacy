@@ -22,19 +22,22 @@ import {
   noticeRole,
   toastTimeout,
 } from "../src/components/platform/feedback-rules.ts";
-import { FEEDBACK_MAX_VISIBLE, FEEDBACK_MS } from "../../../packages/academorix/ui/src/feedback.ts";
+import {
+  FEEDBACK_MAX_VISIBLE,
+  FEEDBACK_MS,
+} from "../../../packages/platform/ui/src/core/feedback.ts";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const notify = read("../src/components/platform/notify.ts");
 const notice = read("../src/components/platform/notice.tsx");
 const providers = read("../src/app/providers.tsx");
-const sharedNotify = read("../../../packages/academorix/ui/src/web/notify.tsx");
+const sharedNotify = read("../../../packages/platform/ui/src/core/web/notify.tsx");
 const desktopMenu = read("../src/components/dashboard/desktop-menu.tsx");
-const lookRules = read("../../../packages/figentra/theming/src/build/console-look.ts");
-const roles = read("../../../packages/figentra/theming/css/roles.css");
-const en = JSON.parse(read("../../../packages/figentra/i18n/locales/en.json"));
-const ar = JSON.parse(read("../../../packages/figentra/i18n/locales/ar.json"));
-const ru = JSON.parse(read("../../../packages/figentra/i18n/locales/ru.json"));
+const lookRules = read("../../../packages/figentra/theming/src/core/build/console-look.plugin.ts");
+const roles = read("../../../packages/figentra/theming/assets/css/roles.css");
+const en = JSON.parse(read("../../../packages/figentra/i18n/assets/lang/en.json"));
+const ar = JSON.parse(read("../../../packages/figentra/i18n/assets/lang/ar.json"));
+const ru = JSON.parse(read("../../../packages/figentra/i18n/assets/lang/ru.json"));
 
 describe("toast durations", () => {
   it("success and info stay 4 s, warning 6 s", () => {

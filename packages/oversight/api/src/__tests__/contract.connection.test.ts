@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createFixtureOversightApi } from "../fixture/index";
+import { createFixtureOversightApi } from "../core/fixture/index";
 
 /*
  * The demo menu's "Connection lost" (boards CcStates and CcWallLaptop): the wall says its

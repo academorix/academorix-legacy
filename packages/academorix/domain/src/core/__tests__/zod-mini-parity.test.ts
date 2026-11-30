@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import fixture from "../../zod-mini-parity.generated.json";
+import fixture from "../zod-mini-parity.generated.json";
 import { z } from "../zod";
 
 import {
   studioAiToolInputSchema,
   StudioAiOpSchema,
   StudioAiProposalSchema,
-} from "../../studio/ai-proposal";
-import { DrillDraftSchema, Intensity } from "../../studio/drills";
+} from "../studio/ai-proposal";
+import { DrillDraftSchema, Intensity } from "../studio/drills";
 import {
   ArrowSchema,
   BoardContentSchema,
@@ -22,22 +22,22 @@ import {
   PointSchema,
   TokenSchema,
   ZoneSchema,
-} from "../../studio/schema";
+} from "../studio/schema";
 import {
   SessionDraftBlockSchema,
   sessionDraftToolInputSchema,
   SessionDraftToolSchema,
-} from "../../studio/session-draft";
-import { PlanBlockSchema, PlanContentSchema } from "../../studio/session-plan";
-import { SwimBlockSchema, SwimPlanSchema, SwimSetSchema } from "../../studio/swim";
-import { TechniqueSequenceSchema, TechniqueStepSchema } from "../../studio/techniques";
+} from "../studio/session-draft";
+import { PlanBlockSchema, PlanContentSchema } from "../studio/session-plan";
+import { SwimBlockSchema, SwimPlanSchema, SwimSetSchema } from "../studio/swim";
+import { TechniqueSequenceSchema, TechniqueStepSchema } from "../studio/techniques";
 import {
   ComposeGuideInput,
   GuidePlanWire,
   GuideStepInput,
   GuideStepWire,
-} from "../../onboarding/guide-plan";
-import { UI_ACTIONS } from "../../ui/ui-actions";
+} from "../onboarding/guide-plan";
+import { UI_ACTIONS } from "../ui/ui-actions";
 import {
   VideoEventV1,
   VideoHeatmapV1,
@@ -45,8 +45,8 @@ import {
   VideoPlayerMetricV1,
   VideoResultV1,
   VideoTrackV1,
-} from "../../video/result-schema";
-import { SkillResultV1 } from "../../video/skills";
+} from "../video/result-schema";
+import { SkillResultV1 } from "../video/skills";
 
 /*
  * zod/mini parity (console bundle diet). These schemas moved from zod classic to zod/mini, which

@@ -12,10 +12,10 @@ import {
   bannedReason,
   packageJsonDeps,
   pythonDeps,
-} from "../../src/scripts/check/check-ai-deps.script.mjs";
+} from "../../src/core/scripts/check/check-ai-deps.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "../../src/scripts/check/check-ai-deps.script.mjs");
+const script = join(here, "../../src/core/scripts/check/check-ai-deps.script.mjs");
 const repo = join(here, "..", "..", "..", "..", "..");
 
 const run = (root) => {

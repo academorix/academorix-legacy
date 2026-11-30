@@ -5,10 +5,10 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
   entry: [
     "src/index.ts",
-    "src/web/index.ts",
-    "src/native/index.ts",
-    "src/email/index.ts",
-    "src/presets/index.ts",
+    "src/core/web/index.ts",
+    "src/core/native/index.ts",
+    "src/core/email/index.ts",
+    "src/core/presets/index.ts",
   ],
   format: "esm",
   platform: "neutral",

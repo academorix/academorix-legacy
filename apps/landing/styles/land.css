@@ -1203,7 +1203,7 @@ html[data-head="hide"] {
     border-radius: inherit;
   }
   /* ── 7c · the family's floating toast and table panel (kit/frames.tsx; the mockup system, 28 Nov) ──
-     PictureToast: a toast in a product picture follows ui.md "Feedback" (packages/academorix/ui/css/
+     PictureToast: a toast in a product picture follows ui.md "Feedback" (packages/platform/ui/assets/css/
      feedback.css, the same --fb-* values per status; never glass): the status's soft tint, one fine
      edge all the way round, the surface corner, a 16px icon, the title 14/600 in the status's tone, the
      body 13 in the normal text, one 12px gap, the close inside (an "Esc" keycap on a fine pointer, an X

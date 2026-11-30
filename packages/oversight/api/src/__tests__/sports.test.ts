@@ -43,7 +43,7 @@ describe("the sports in the catalogue", () => {
   const catalogue = (code: string) =>
     JSON.parse(
       readFileSync(
-        new URL(`../../../../figentra/i18n/locales/${code}/oversight.json`, import.meta.url),
+        new URL(`../../../../figentra/i18n/assets/lang/${code}/oversight.json`, import.meta.url),
         "utf8",
       ),
     ) as Record<string, string>;

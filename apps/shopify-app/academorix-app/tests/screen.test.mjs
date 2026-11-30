@@ -169,7 +169,7 @@ test("every id the script reads exists in the markup", () => {
 // --- brand tokens and fonts ----------------------------------------------------------------
 
 test("the colours and radii are the theming package's, copied exactly", () => {
-  const theme = readFileSync(join(repo, "packages/figentra/theming/css/theme.css"), "utf8");
+  const theme = readFileSync(join(repo, "packages/figentra/theming/assets/css/theme.css"), "utf8");
   const app = read("public/assets/app.css");
   const block = (css, open) => {
     const s = css.indexOf("{", css.indexOf(open));

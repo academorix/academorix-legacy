@@ -15,7 +15,7 @@ import {
   productionCondition,
   productionOnlyIf,
   SELF_HOSTED_OIDC,
-} from "../../src/scripts/ci/prod-jobs-hosted.script.mjs";
+} from "../../src/core/scripts/ci/prod-jobs-hosted.script.mjs";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 

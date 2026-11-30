@@ -99,8 +99,8 @@
         ["^(academy|api-keys)$", "access"]
       ]
     },
-    "packages/academorix/ui": { "default": "core" },
-    "packages/academorix/web-ui": { "default": "components" },
+    "packages/platform/ui": { "default": "core" },
+    "packages/platform/web-ui": { "default": "components" },
     "packages/figentra/audit": {
       "rules": [
         ["^(access-log|event|actions|query|store|retention)$", "log"],
@@ -115,7 +115,7 @@
         ["^(protocol|base64|socket|rules)$", "protocol"]
       ]
     },
-    "packages/figentra/console-kit": {
+    "packages/platform/console-kit": {
       "rules": [["^use-", "react"]],
       "default": "core"
     },

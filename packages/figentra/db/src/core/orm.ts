@@ -5,7 +5,7 @@ import {
   DEFAULT_RLS_ROLE,
   enforceRls,
   type RlsConfinement,
-} from "../rls/rls-role";
+} from "./rls/rls-role";
 
 /*
  * One MikroORM instance per service, over the connection string of that service's Encore

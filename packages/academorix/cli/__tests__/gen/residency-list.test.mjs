@@ -8,11 +8,11 @@ import {
   LIST_PATH,
   render,
   residencyDocument,
-} from "../../src/scripts/gen/residency-list.script.mjs";
+} from "../../src/core/scripts/gen/residency-list.script.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const registry = await import(
-  pathToFileURL(join(root, "packages/academorix/domain/src/platform/processors.ts")).href
+  pathToFileURL(join(root, "packages/academorix/domain/src/core/platform/processors.ts")).href
 );
 
 test("the committed docs/api/residency.json is what the registry generates", () => {

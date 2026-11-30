@@ -7,7 +7,7 @@
 // domain) are missing or malformed, every request answers 503, never "let it through". The check is off
 // only where `ACCESS_MODE` is "off" in wrangler.jsonc (the dev Worker, which has no public address).
 // The AUD tag and team domain are not passwords; they are synced from Infisical as Worker secrets
-// (`packages/academorix/cli/src/scripts/secrets/sync-to-worker.sh operator ...`) and never kept in the repository.
+// (`packages/academorix/cli/src/core/scripts/secrets/sync-to-worker.sh operator ...`) and never kept in the repository.
 
 export interface AccessEnv {
   /** "enforce" (default when unset) or "off" (dev only; no public address). */

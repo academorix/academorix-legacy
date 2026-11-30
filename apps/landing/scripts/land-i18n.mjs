@@ -12,7 +12,7 @@
  * has no translated mark that is a substring of the translated title (add it to MARKS, keyed by
  * the English title). Also prints dictionary conflicts (the same English translated two ways).
  */
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const args = process.argv.slice(2);
 const json = args.includes("--json");

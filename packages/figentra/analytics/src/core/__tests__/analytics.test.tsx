@@ -1,17 +1,17 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { debugAdapter } from "../../adapters/debug";
-import { ga4Adapter } from "../../adapters/ga4";
-import { googleAdsAdapter } from "../../adapters/google-ads";
-import { linkedInInsightAdapter } from "../../adapters/linkedin-insight";
-import { metaPixelAdapter } from "../../adapters/meta-pixel";
-import { posthogNativeAdapter, type PostHogNativeLike } from "../../adapters/posthog-native";
-import { posthogWebAdapter, scrubPostHogUrls } from "../../adapters/posthog-web";
-import { snapPixelAdapter } from "../../adapters/snap-pixel";
-import { tiktokPixelAdapter } from "../../adapters/tiktok-pixel";
-import { AnalyticsProvider } from "../../react/context";
-import { Trackable } from "../../web/trackable";
+import { debugAdapter } from "../adapters/debug";
+import { ga4Adapter } from "../adapters/ga4";
+import { googleAdsAdapter } from "../adapters/google-ads";
+import { linkedInInsightAdapter } from "../adapters/linkedin-insight";
+import { metaPixelAdapter } from "../adapters/meta-pixel";
+import { posthogNativeAdapter, type PostHogNativeLike } from "../adapters/posthog-native";
+import { posthogWebAdapter, scrubPostHogUrls } from "../adapters/posthog-web";
+import { snapPixelAdapter } from "../adapters/snap-pixel";
+import { tiktokPixelAdapter } from "../adapters/tiktok-pixel";
+import { AnalyticsProvider } from "../react/context";
+import { Trackable } from "../web/trackable";
 import { CatalogError, defineEvents, p } from "../catalog";
 import {
   allows,

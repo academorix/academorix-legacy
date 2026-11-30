@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Tests for packages/academorix/cli/src/core/runway/src/rules.function.mjs and the version 2 side of check-runway.mjs (node:test, temp-directory
+/* Tests for packages/academorix/cli/src/core/runway/src/functions/rules.function.mjs and the version 2 side of check-runway.mjs (node:test, temp-directory
    fixture trees). One passing version 2 tree, then one failing case per rule. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -14,21 +14,21 @@ import {
   normalizeUnit,
   runCheck,
   secretLooking,
-} from "../../src/scripts/check/check-runway.script.mjs";
+} from "../../src/core/scripts/check/check-runway.script.mjs";
 import {
   loadRoot,
   loadSchema,
   loadUnits,
   validate,
-} from "../../src/core/runway/runway-lib.function.mjs";
+} from "../../src/core/runway/functions/runway-lib.function.mjs";
 import {
   moduleSpecifiers,
   runRules,
   withoutImageDigests,
-} from "../../src/core/runway/src/rules.function.mjs";
+} from "../../src/core/runway/src/functions/rules.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "../../src/scripts/check/check-runway.script.mjs");
+const script = join(here, "../../src/core/scripts/check/check-runway.script.mjs");
 
 const KS = "111111111111";
 const FIGENTRA = "222222222222";
@@ -675,9 +675,11 @@ test("M1: a managed service with data and no backup; no region on personal data 
 
 test("T1: triggers derived from the workspace against legacy.triggers (skipped when derive.mjs is missing)", async (t) => {
   try {
-    await import("../../src/core/runway/src/derive.function.mjs");
+    await import("../../src/core/runway/src/functions/derive.function.mjs");
   } catch {
-    t.skip("packages/academorix/cli/src/core/runway/src/derive.function.mjs is not there");
+    t.skip(
+      "packages/academorix/cli/src/core/runway/src/functions/derive.function.mjs is not there",
+    );
     return;
   }
   const r = check((m) => {
@@ -695,9 +697,11 @@ test("T1: triggers derived from the workspace against legacy.triggers (skipped w
 
 test("T1: a folder glob inside a folder glob of the other side is covered, not different", async (t) => {
   try {
-    await import("../../src/core/runway/src/derive.function.mjs");
+    await import("../../src/core/runway/src/functions/derive.function.mjs");
   } catch {
-    t.skip("packages/academorix/cli/src/core/runway/src/derive.function.mjs is not there");
+    t.skip(
+      "packages/academorix/cli/src/core/runway/src/functions/derive.function.mjs is not there",
+    );
     return;
   }
   const r = check((m) => {

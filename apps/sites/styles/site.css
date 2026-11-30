@@ -270,7 +270,7 @@ nav a[aria-current="true"] {
   user-select: none;
 }
 
-/* The brand set's illustration colours (packages/academorix/brand/illustrations.ts, the values
+/* The brand set's illustration colours (packages/academorix/brand/src/core/illustrations.ts, the values
    outage/art.json carries; scripts/site-state-pages.test.mjs keeps them in step): brand colours,
    never the academy's. A redesigned site sets its own on `.ax`. */
 :root {

@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 /*
  * The one button of the academy site (ui.md "Public academy sites: library-free", CTO 27 Nov 2026):
  * a plain `<button>` in plain markup, no component library, so the page stays light and works
- * before any script. `packages/academorix/cli/src/scripts/check/check-pressables.script.mjs` names this file, `nav-link.tsx` and `ext.tsx`
+ * before any script. `packages/academorix/cli/src/core/scripts/check/check-pressables.script.mjs` names this file, `nav-link.tsx` and `ext.tsx`
  * as the sites' primitives: a raw `<button>` or `onClick` anywhere else in the sites fails it.
  *
  *   - Keyboard: the native button, so Enter and Space press it (as the shared pressable), and a

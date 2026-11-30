@@ -3,7 +3,7 @@
  * Studio Replay (row 12.24): the 2.5D replay of tagged events — order, timing, the arc's ends
  * and the frame markup (made = filled dot, missed = hollow ring + dashed arc + a cross).
  */
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";

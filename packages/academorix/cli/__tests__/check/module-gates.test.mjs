@@ -19,7 +19,7 @@ import {
   parseModules,
   readServiceFiles,
   readsFlag,
-} from "../../src/scripts/check/module-gates.script.mjs";
+} from "../../src/core/scripts/check/module-gates.script.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
@@ -52,7 +52,7 @@ const MODULE_FLAG_DEFINITIONS = Object.fromEntries(
     const m: ModuleFlag = MODULE_FLAGS[k];
     const def: FlagDefinition<"boolean"> = {
       label: m.label,
-      // packages/academorix/cli/src/scripts/check/module-gates.script.mjs reads these two lines (ACA-2583 D2 (b)).
+      // packages/academorix/cli/src/core/scripts/check/module-gates.script.mjs reads these two lines (ACA-2583 D2 (b)).
       tenantOverridable: m.tenantOverridable ?? true,
       userOverridable: false,
     };

@@ -247,6 +247,6 @@ export function describeMissing(
   return [
     `The seed is missing data the mobile journeys need (${failures.length}):`,
     ...failures.map((f) => `- ${JOURNEY_ACCOUNTS[f.account]}: ${f.needs} — found ${f.found}`),
-    "Re-seed: pnpm --filter @academorix/backend seed:dev (or packages/academorix/cli/src/scripts/deploy/seed-env.sh staging).",
+    "Re-seed: pnpm --filter @academorix/backend seed:dev (or packages/academorix/cli/src/core/scripts/deploy/seed-env.sh staging).",
   ].join("\n");
 }

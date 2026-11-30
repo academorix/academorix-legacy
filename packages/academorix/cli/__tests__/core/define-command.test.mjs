@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { defineCommand } from "../../src/core/define-command.function.mjs";
+import { defineCommand } from "../../src/core/functions/define-command.function.mjs";
 
 test("accepts a kebab-case command", () => {
   const def = { group: "structure", name: "move-units", summary: "s", run() {} };

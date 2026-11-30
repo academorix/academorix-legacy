@@ -1,8 +1,8 @@
-import { demoAssertionOf, handshakeCodeOf } from "../fixture/demo-proofs";
-import { SCAN_MS } from "../fixture/files";
-import { publicCodeOf } from "../fixture/handshake";
-import { licenceCodeOf } from "../fixture/presence";
-import type { OversightMethod } from "../http/routes";
+import { demoAssertionOf, handshakeCodeOf } from "../core/fixture/demo-proofs";
+import { SCAN_MS } from "../core/fixture/files";
+import { publicCodeOf } from "../core/fixture/handshake";
+import { licenceCodeOf } from "../core/fixture/presence";
+import type { OversightMethod } from "../core/http/routes";
 import { sha256Hex, uploadBytes } from "../index";
 import { actorsFor, makeWorld, signIn, type Actor, type World } from "./http-parity-kit";
 

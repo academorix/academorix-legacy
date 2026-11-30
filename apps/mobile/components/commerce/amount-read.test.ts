@@ -12,7 +12,7 @@ const read = (p: string) => readFileSync(resolve(__dirname, "../..", p), "utf8")
 const catalogue = (l: string) =>
   JSON.parse(
     readFileSync(
-      resolve(__dirname, "../../../../packages/figentra/i18n/locales", `${l}.json`),
+      resolve(__dirname, "../../../../packages/figentra/i18n/assets/lang", `${l}.json`),
       "utf8",
     ),
   ) as Record<string, string>;

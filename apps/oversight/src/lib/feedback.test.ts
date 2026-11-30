@@ -24,7 +24,7 @@ test("the shared region: bottom centre, three at most, mounted once", () => {
 });
 
 test("the toast look is the shared recipe of the theming layer, imported, not copied", () => {
-  const roles = read("../../../../packages/figentra/theming/css/roles.css");
+  const roles = read("../../../../packages/figentra/theming/assets/css/roles.css");
   assert.ok(
     roles.includes("  /* Toasts: each variant tints"),
     "roles.css still carries the toast recipe",

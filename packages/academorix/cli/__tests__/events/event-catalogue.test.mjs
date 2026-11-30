@@ -13,7 +13,7 @@ import {
   readSubscriptions,
   readTopics,
   render,
-} from "../../src/scripts/events/event-catalogue.script.mjs";
+} from "../../src/core/scripts/event-catalogue/event-catalogue.script.mjs";
 
 const service = (dir, name) => ({
   path: `services/${dir}/encore.service.ts`,

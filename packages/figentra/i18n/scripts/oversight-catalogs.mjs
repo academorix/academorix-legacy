@@ -3,7 +3,7 @@
  * Oversight catalogue coverage and checks (`pnpm --filter @academorix/i18n check` runs `--check`).
  *
  *   node scripts/oversight-catalogs.mjs            report: coverage per language, problems
- *   node scripts/oversight-catalogs.mjs --write    write locales/oversight-coverage.json
+ *   node scripts/oversight-catalogs.mjs --write    write assets/lang/oversight-coverage.json
  *   node scripts/oversight-catalogs.mjs --check    exit 1 on a problem or a stale manifest
  *   node scripts/oversight-catalogs.mjs --missing hi   list the keys `hi` does not have yet
  *
@@ -37,7 +37,9 @@ for (const code of LANGUAGES) {
     // Arabic is a launch language: its catalogue must exist (the other languages are offered from 90 % coverage).
     if (code === "ar" && args.includes("--check")) {
       problems++;
-      console.error(`  ✗ ar: locales/ar/oversight.json is missing (Arabic is a launch language)`);
+      console.error(
+        `  ✗ ar: assets/lang/ar/oversight.json is missing (Arabic is a launch language)`,
+      );
     }
     continue;
   }
@@ -101,7 +103,7 @@ if (args.includes("--check")) {
   if (stale) {
     problems++;
     console.error(
-      "  ✗ locales/oversight-coverage.json is out of date: run `node scripts/oversight-catalogs.mjs --write`",
+      "  ✗ assets/lang/oversight-coverage.json is out of date: run `node scripts/oversight-catalogs.mjs --write`",
     );
   }
 }

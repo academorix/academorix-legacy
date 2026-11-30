@@ -9,18 +9,18 @@
 //   1. the contract parts: every exported `*Api` interface in `src/**/*.ts` outside generated/, http/, react/ and tests (plus EXTRA_PARTS) —
 //      the narrowed signatures (branded ids, closed unions, screen-shaped read models) that the
 //      wire types of the generated Encore client widen;
-//   2. the method map: `src/http/routes*.ts` (`method: { service, endpoint, impl }`);
-//   3. the Encore client metadata: `src/generated/encore-client.ts` and the per-service files it
+//   2. the method map: `src/core/http/routes*.ts` (`method: { service, endpoint, impl }`);
+//   3. the Encore client metadata: `src/core/generated/encore-client.ts` and the per-service files it
 //      re-exports (`encore/<service>.ts`, read back in order by `readClientText`): service,
 //      function, verb, path, whether the call sends an `Idempotency-Key`;
 //   4. the endpoint registry `services/endpoints.json` when it exists (row 14.17): `resource`
 //      and `sensitive` per `service.function`.
 //
 // Outputs (committed; do not hand-edit):
-//   src/generated/academorix-client.ts   `AcademorixClient` (composed from the parts) and
+//   src/core/generated/academorix-client.ts   `AcademorixClient` (composed from the parts) and
 //                                        `CONTRACT_METHODS`, typed against the interface so a
 //                                        method added or removed without regenerating fails tsc
-//   src/generated/fixture-client.ts      `createFixtureClient`: one entry per contract method,
+//   src/core/generated/fixture-client.ts      `createFixtureClient`: one entry per contract method,
 //                                        typed as `AcademorixClient`, for tests and stories
 //
 // Product-neutral on purpose (it ships with `@figentra/encore-query`, row 14.13): the only
@@ -29,7 +29,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { readClientText } from "../../cli/src/core/api/encore-client-split.function.mjs";
+import { readClientText } from "../../cli/src/core/api/functions/encore-client-split.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkg = resolve(here, "..");

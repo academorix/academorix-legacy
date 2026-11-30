@@ -5,11 +5,11 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
   entry: [
     "src/index.ts",
-    "src/better-auth/index.ts",
-    "src/web/index.ts",
-    "src/native/index.ts",
-    "src/native/live.ts",
-    "src/server/index.ts",
+    "src/core/better-auth/index.ts",
+    "src/core/web/index.ts",
+    "src/core/native/index.ts",
+    "src/core/native/live.ts",
+    "src/core/server/index.ts",
   ],
   format: "esm",
   platform: "neutral",

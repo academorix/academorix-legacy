@@ -10,8 +10,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
-import { activeDebt } from "../../../packages/academorix/cli/src/scripts/check/temporary-debts.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
+import { activeDebt } from "../../../packages/academorix/cli/src/core/scripts/check/temporary-debts.script.mjs";
 
 const C = "../lib/marketing/content";
 const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);

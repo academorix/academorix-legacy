@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createRegistry } from "../../src/core/registry.function.mjs";
-import { defineCommand } from "../../src/core/define-command.function.mjs";
-import { main } from "../../src/core/run.function.mjs";
+import { createRegistry } from "../../src/core/functions/registry.function.mjs";
+import { defineCommand } from "../../src/core/functions/define-command.function.mjs";
+import { main } from "../../src/core/functions/run.function.mjs";
 import { captureIo, tempRepo } from "../../src/testing/index.mjs";
 
 const echo = defineCommand({

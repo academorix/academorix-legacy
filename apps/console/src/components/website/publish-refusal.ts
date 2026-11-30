@@ -7,7 +7,7 @@ import type { MissingPlace } from "./publish-model.ts";
  * What a refused Publish (or Schedule) says, in the member's words (owner, 16 Nov: never the
  * server's raw "Detail from the server: field: ..." text). The server refuses before anything
  * changes with a stable error code and, for an unfinished site, the list of problems the publish
- * check found (`siteV2Problems` with `complete: true`, `packages/academorix/domain/src/site/site-v2.ts`).
+ * check found (`siteV2Problems` with `complete: true`, `packages/academorix/domain/src/core/site/site-v2.ts`).
  * Each problem there is "where: what"; the publish-only ones (the save check lets half-typed work
  * through) are the CODES below, read from the end of the sentence. Each becomes a catalogue
  * sentence with its place named ("Hero, on Home") and, where there is one, the place to fix it.

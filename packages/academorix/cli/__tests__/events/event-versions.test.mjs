@@ -4,7 +4,7 @@ import {
   checkTopics,
   parseTopics,
   typeImportFrom,
-} from "../../src/scripts/events/event-versions.script.mjs";
+} from "../../src/core/scripts/event-catalogue/event-versions.script.mjs";
 
 const v1 = `
 export interface ThingChangedV1 {

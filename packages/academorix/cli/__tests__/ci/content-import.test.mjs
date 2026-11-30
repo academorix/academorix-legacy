@@ -16,7 +16,7 @@ import {
   sha256,
   shortLine,
   summaryTable,
-} from "../../src/scripts/ci/content-import.script.mjs";
+} from "../../src/core/scripts/ci/content-import.script.mjs";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 const line = (o) => JSON.stringify(o);

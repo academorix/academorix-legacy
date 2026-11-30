@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Tests for packages/academorix/cli/src/core/runway/src/derive.function.mjs (node:test, temp-directory pnpm workspaces and the real tree). */
+/* Tests for packages/academorix/cli/src/core/runway/src/functions/derive.function.mjs (node:test, temp-directory pnpm workspaces and the real tree). */
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -7,7 +7,10 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { deriveTriggers, workspacePackages } from "../../src/core/runway/src/derive.function.mjs";
+import {
+  deriveTriggers,
+  workspacePackages,
+} from "../../src/core/runway/src/functions/derive.function.mjs";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 

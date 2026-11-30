@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createFixtureOversightApi } from "../fixture/index";
+import { createFixtureOversightApi } from "../core/fixture/index";
 import { OVERSIGHT_METHOD_DOMAINS, OVERSIGHT_WRITES } from "../index";
 
 const AUTHORITIES = ["auth_nysa", "auth_cryso"] as const;

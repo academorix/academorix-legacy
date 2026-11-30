@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { decodeCursor, encodeCursor, pageLimit } from "../cursor";
 import { defineEntityIds } from "../entity";
-import { definePublicIds, InvalidIdError } from "../../ids/public-id";
-import { tenantTableSql } from "../../rls/rls";
-import { scopePredicate } from "../../rls/scope-predicate";
+import { definePublicIds, InvalidIdError } from "../ids/public-id";
+import { tenantTableSql } from "../rls/rls";
+import { scopePredicate } from "../rls/scope-predicate";
 import { PublicIdType } from "../types";
-import { uuidv7, uuidv7Time } from "../../ids/uuid";
+import { uuidv7, uuidv7Time } from "../ids/uuid";
 
 // A product's prefix table, supplied by the caller: this package names none of its own.
 const PREFIXES = { athlete: "ath", tenant: "ten", scope: "scp" } as const;

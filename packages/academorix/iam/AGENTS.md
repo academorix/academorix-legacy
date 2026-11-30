@@ -6,9 +6,9 @@
   them explicitly to a role.
 - Conditions (`own-teams`, `own-children`, `self`, `own-records`) are pure predicates over subject and
   object. Keep them pure: no I/O.
-- The catalog (`src/permissions/permissions.ts`) and the roles (`src/permissions/roles.ts`) are the product's definitions. A new
+- The catalog (`src/core/permissions/permissions.ts`) and the roles (`src/core/permissions/roles.ts`) are the product's definitions. A new
   role or permission is added there in a reviewed change, with a test; every key gets a risk level in
-  `src/permissions/permission-risk.ts`.
+  `src/core/permissions/permission-risk.ts`.
 - The engine is `@academorix/iam-core` (figentra family). Change it there, never fork it here.
 - Never import from `services/` or `apps/`.
 

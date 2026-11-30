@@ -33,7 +33,7 @@ describe("wallet follow-ups (84, 86, 87, 88, 90, 94, 109, 149, 93, 92, 95)", () 
   it("the 'added' words promise nothing about where Wallet keeps the pass", () => {
     const en = JSON.parse(
       readFileSync(
-        new URL("../../../../packages/figentra/i18n/locales/en.json", import.meta.url),
+        new URL("../../../../packages/figentra/i18n/assets/lang/en.json", import.meta.url),
         "utf8",
       ),
     ) as Record<string, string>;

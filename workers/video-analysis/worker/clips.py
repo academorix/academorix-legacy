@@ -1,7 +1,7 @@
 """Highlight clip step (``video.highlights``): blurred clips around one player's moments, one reel.
 
 Input: a ``HighlightJobSpecV1`` (the pydantic mirror of
-``packages/academorix/domain/src/video/highlights.ts``), the private raw video (a local path
+``packages/academorix/domain/src/core/video/highlights.ts``), the private raw video (a local path
 inside the job), and the person boxes the tracking stage produced for that video
 (``TrackBoxes``: per sampled moment, each person's box and the track it was matched to, or none).
 The step never receives an athlete id or a name: only clip windows and the track ids to keep.

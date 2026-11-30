@@ -15,7 +15,7 @@ import {
   RowRun,
   sweepAction,
 } from "../background-jobs";
-import { deepLinkFor } from "../../comms/notifications";
+import { deepLinkFor } from "../comms/notifications";
 
 const running = { status: "running" as const, done: 2, total: 10, error: null };
 

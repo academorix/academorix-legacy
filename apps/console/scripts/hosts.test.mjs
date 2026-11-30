@@ -256,7 +256,7 @@ test("a staging academy site <slug>-sites-staging.academorix.com is never an aca
 
 test("the Worker's reserved label patterns match sign-up's RESERVED_WORKSPACE_SLUG_PATTERNS", () => {
   const src = readFileSync(
-    new URL("../../../packages/academorix/domain/src/platform/signup.ts", import.meta.url),
+    new URL("../../../packages/academorix/domain/src/core/platform/signup.ts", import.meta.url),
     "utf8",
   );
   const line = /RESERVED_WORKSPACE_SLUG_PATTERNS[^=]*=\s*\[([^\]]*)\]/.exec(src)?.[1] ?? "";
@@ -270,7 +270,7 @@ test("the Worker's reserved label patterns match sign-up's RESERVED_WORKSPACE_SL
 
 test("the Worker's reserved labels match sign-up's RESERVED_WORKSPACE_SLUGS (ACA-2032)", () => {
   const src = readFileSync(
-    new URL("../../../packages/academorix/domain/src/platform/signup.ts", import.meta.url),
+    new URL("../../../packages/academorix/domain/src/core/platform/signup.ts", import.meta.url),
     "utf8",
   );
   const block = src.slice(

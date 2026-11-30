@@ -5,7 +5,7 @@
  * 5g.11 "Motion" and the kit motion of the mobile look (mk-num, mk-ringp, mk-bars, mk-rise, mk-draw,
  * mk-otp in the design folder's mobile.css).
  *
- * Source of the durations, easings and press scale: packages/academorix/brand/tokens.css lines
+ * Source of the durations, easings and press scale: packages/academorix/brand/assets/css/tokens.css lines
  * 150-166 (`--motion-*`, `--ease-*`, `--press-scale`); `motion-tokens.test.ts` reads that file and
  * pins these numbers. Plain data (no Reanimated import) so a node test can read it; the pieces turn
  * the tuples into `Easing.bezier(...)` and the spring configs into `withSpring`.

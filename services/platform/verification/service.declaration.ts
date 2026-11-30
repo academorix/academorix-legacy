@@ -1,7 +1,7 @@
 import { defineService } from "../../lib/kit/declaration";
 
 /*
- * The declaration of the verification service: what packages/academorix/cli/src/scripts/gen/gen-service.script.mjs reads (it never
+ * The declaration of the verification service: what packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs reads (it never
  * runs this file) to write encore.service.ts, db.ts, orm.ts, cache.ts, audit-publish.ts,
  * erasure.ts, cron.ts and api.ts. Literals only. Texts (summary, doc, request, response) are
  * copied character for character from the source they replace: the typed client copies each doc

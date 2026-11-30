@@ -1,10 +1,10 @@
 import { defineService } from "../../lib/kit/declaration";
 
 /*
- * The declaration of the competition service: what packages/academorix/cli/src/scripts/gen/gen-service.script.mjs reads (it never runs this
+ * The declaration of the competition service: what packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs reads (it never runs this
  * file) to write encore.service.ts and the other boilerplate files, and, with one actions/<name>.action.ts or
  * queries/<name>.query.ts file per endpoint, api.ts. Literals only. Written by
- * packages/academorix/cli/src/scripts/codemod/codemods/to-declaration.script.mjs; 14 of 37 endpoints are generated, 23 stay by hand.
+ * packages/academorix/cli/src/core/scripts/codemod/codemods/to-declaration.script.mjs; 14 of 37 endpoints are generated, 23 stay by hand.
  *
  * The endpoints in handWritten stay where they are, with the reason each could not be generated.
  */

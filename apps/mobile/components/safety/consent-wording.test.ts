@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
  * in the code blurs a child's face in team photos, so no photo-consent string says so, in any of the
  * three languages. The owner's sentence on what the photo consent covers is still owed.
  */
-const dir = resolve(__dirname, "../../../../packages/figentra/i18n/locales");
+const dir = resolve(__dirname, "../../../../packages/figentra/i18n/assets/lang");
 const load = (l: string) =>
   JSON.parse(readFileSync(resolve(dir, `${l}.json`), "utf8")) as Record<string, string>;
 

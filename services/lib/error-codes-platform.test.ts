@@ -68,7 +68,7 @@ describe("stable error codes on every platform 4xx (K1)", () => {
   it("every error.code.* translation names a catalogued code and is in en, ar and ru", () => {
     const locale = (l: string) =>
       JSON.parse(
-        readFileSync(join(ROOT, "..", "packages/figentra/i18n/locales", `${l}.json`), "utf8"),
+        readFileSync(join(ROOT, "..", "packages/figentra/i18n/assets/lang", `${l}.json`), "utf8"),
       ) as Record<string, string>;
     const [en, ar, ru] = ["en", "ar", "ru"].map(locale) as [
       Record<string, string>,

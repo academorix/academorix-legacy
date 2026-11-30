@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
-import { endpointsOf, piiRows } from "../../src/scripts/structure/module-readmes.script.mjs";
+import { endpointsOf, piiRows } from "../../src/core/scripts/structure/module-readmes.script.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "module-readmes-"));
 after(() => rmSync(dir, { recursive: true, force: true }));

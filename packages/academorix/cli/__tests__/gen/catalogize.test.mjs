@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 const script = resolve(
   dirname(fileURLToPath(import.meta.url)),
-  "../../src/scripts/gen/catalogize.script.mjs",
+  "../../src/core/scripts/gen/catalogize.script.mjs",
 );
 
 const WORKSPACE = `packages:

@@ -1,33 +1,33 @@
 {
   "$comment": "i18n check (scripts/check.mjs). shellFiles / shellDirs are repo-relative: the files (and whole directory trees, tests excluded) that must read every user-facing string from the catalog. The whole mobile app is a shell tree; the whole console (apps/console/src) is one too (row 3.16).",
-  "source": "locales/en.json",
+  "source": "assets/lang/en.json",
   "targets": [
-    "locales/ar.json",
-    "locales/ru.json",
-    "locales/fr.json",
-    "locales/es.json",
-    "locales/pt-BR.json",
-    "locales/ur.json",
-    "locales/hi.json"
+    "assets/lang/ar.json",
+    "assets/lang/ru.json",
+    "assets/lang/fr.json",
+    "assets/lang/es.json",
+    "assets/lang/pt-BR.json",
+    "assets/lang/ur.json",
+    "assets/lang/hi.json"
   ],
   "partialTargets": [
-    "locales/bn.json",
-    "locales/ml.json",
-    "locales/fil.json",
-    "locales/fa.json",
-    "locales/zh-Hans.json",
-    "locales/de.json",
-    "locales/tr.json"
+    "assets/lang/bn.json",
+    "assets/lang/ml.json",
+    "assets/lang/fil.json",
+    "assets/lang/fa.json",
+    "assets/lang/zh-Hans.json",
+    "assets/lang/de.json",
+    "assets/lang/tr.json"
   ],
-  "sharedWords": ["locales/fr.json", "locales/es.json", "locales/pt-BR.json"],
+  "sharedWords": ["assets/lang/fr.json", "assets/lang/es.json", "assets/lang/pt-BR.json"],
   "fallbackToEnglish": {
-    "why": "ACA-2125: a text that says where academy data is hosted stays English in the newer languages until a native reader translates the new words (src/check/__tests__/data-hosting-claims.test.ts keeps them out of those catalogues). A full target listed here may lack exactly these keys: the listed ones and any whose English names Doha.",
+    "why": "ACA-2125: a text that says where academy data is hosted stays English in the newer languages until a native reader translates the new words (src/core/check/__tests__/data-hosting-claims.test.ts keeps them out of those catalogues). A full target listed here may lack exactly these keys: the listed ones and any whose English names Doha.",
     "targets": [
-      "locales/fr.json",
-      "locales/es.json",
-      "locales/pt-BR.json",
-      "locales/ur.json",
-      "locales/hi.json"
+      "assets/lang/fr.json",
+      "assets/lang/es.json",
+      "assets/lang/pt-BR.json",
+      "assets/lang/ur.json",
+      "assets/lang/hi.json"
     ],
     "pattern": "\\bDoha\\b",
     "keys": [
@@ -284,28 +284,28 @@
   "keyDirs": [
     {
       "dir": "apps/ops/src",
-      "why": "the Ops console: t(\"ops.*\") against locales/en.json. Only the keys are checked (its screens are not a shell tree: no hard-coded-string rule)."
+      "why": "the Ops console: t(\"ops.*\") against assets/lang/en.json. Only the keys are checked (its screens are not a shell tree: no hard-coded-string rule)."
     },
     {
       "dir": "apps/oversight-mobile/app",
-      "source": "locales/en/oversight.json",
-      "why": "the Oversight mobile app (OM-M4) reads the Oversight catalogue: its t() keys are checked against locales/en/oversight.json; lib/catalogue-keys.test.ts there checks en, ar and ru."
+      "source": "assets/lang/en/oversight.json",
+      "why": "the Oversight mobile app (OM-M4) reads the Oversight catalogue: its t() keys are checked against assets/lang/en/oversight.json; lib/catalogue-keys.test.ts there checks en, ar and ru."
     },
     {
       "dir": "apps/oversight-mobile/components",
-      "source": "locales/en/oversight.json",
+      "source": "assets/lang/en/oversight.json",
       "why": "the Oversight mobile app's shared parts, as above."
     },
     {
       "dir": "apps/oversight/src",
-      "source": "locales/en/oversight.json",
-      "why": "Oversight has its own catalogue (locales/<lang>/oversight.json; coverage per language by scripts/oversight-catalogs.mjs): its t() keys are checked against locales/en/oversight.json, not forced into en.json."
+      "source": "assets/lang/en/oversight.json",
+      "why": "Oversight has its own catalogue (assets/lang/<lang>/oversight.json; coverage per language by scripts/oversight-catalogs.mjs): its t() keys are checked against assets/lang/en/oversight.json, not forced into en.json."
     }
   ],
   "notCatalogueCalls": [
     {
       "dir": "apps/landing",
-      "why": "no call against these locales: the landing's t(...) / at(...) are local scene helpers and its copy lives in lib/marketing/content (its own content files, not locales/en.json)."
+      "why": "no call against these locales: the landing's t(...) / at(...) are local scene helpers and its copy lives in lib/marketing/content (its own content files, not assets/lang/en.json)."
     },
     {
       "dir": "packages/oversight/api/src",

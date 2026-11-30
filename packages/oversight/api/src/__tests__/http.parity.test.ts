@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { OVERSIGHT_METHOD_DOMAINS } from "../contracts/api";
-import { OVERSIGHT_ROUTES, type OversightMethod } from "../http/routes";
+import { OVERSIGHT_ROUTES, type OversightMethod } from "../core/http/routes";
 import { CASES } from "../testing/http-parity-inputs";
 import {
   actorName,

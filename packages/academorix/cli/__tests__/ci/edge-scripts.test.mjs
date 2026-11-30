@@ -7,8 +7,15 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
-import { planRoutes, zoneLookupPath } from "../../src/scripts/deploy/cf-edge-routes.script.mjs";
-import { judge, percentile, statusOk } from "../../src/scripts/deploy/edge-host-check.script.mjs";
+import {
+  planRoutes,
+  zoneLookupPath,
+} from "../../src/core/scripts/deploy/cf-edge-routes.script.mjs";
+import {
+  judge,
+  percentile,
+  statusOk,
+} from "../../src/core/scripts/deploy/edge-host-check.script.mjs";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 

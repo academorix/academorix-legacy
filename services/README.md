@@ -40,7 +40,7 @@ pnpm --filter @academorix/backend dev            # encore run → http://127.0.0
 ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/backend seed:dev   # demo world (local / development only)
 pnpm --filter @academorix/backend test           # encore test (all services; zero secrets)
 pnpm --filter @academorix/backend typecheck      # encore gen wrappers + tsc
-pnpm --filter @academorix/backend gen:client     # typed client → packages/academorix/api/src/generated/ (commit it)
+pnpm --filter @academorix/backend gen:client     # typed client → packages/academorix/api/src/core/generated/ (commit it)
 pnpm --filter @academorix/backend gen:client:check   # CI: fails when the committed client is stale
 pnpm academorix gen hooks                                   # from the repo root: hooks, query keys, fixtures from services/endpoints.json (commit them)
 pnpm academorix gen hooks --check                             # from the repo root: fails when they are stale (part of the api package's lint)
@@ -50,7 +50,7 @@ pnpm academorix gen hooks --check                             # from the repo ro
 
 Both apps default to the fixture adapter. The HTTP adapter (`@academorix/api/http`,
 `createHttpClient`) serves each contract method from its Encore endpoint where one is mapped
-(`packages/academorix/api/src/http/routes.ts`) and from the fixture otherwise, signed in as the same person
+(`packages/academorix/api/src/core/http/routes.ts`) and from the fixture otherwise, signed in as the same person
 (the dev seed loads the fixture world, so the demo accounts exist on both sides). A service's
 mapped methods go over http once it is switched on — by default `tenancy`, `identity`, `audit`,
 `people`, `scheduling`, `attendance`; `pnpm academorix api coverage` prints what is http, ready (mapped,
@@ -111,7 +111,7 @@ Tenant and scope come only from AuthData. The one client header read, `X-Scope-P
 only inside a granted path.
 
 **Query guard.** An endpoint file (`**/api*.ts`) never queries through the global `orm.em`;
-`packages/academorix/cli/src/scripts/check/guard-queries.script.mjs` (run by the services lint, `pnpm academorix check queries`) fails on it.
+`packages/academorix/cli/src/core/scripts/check/guard-queries.script.mjs` (run by the services lint, `pnpm academorix check queries`) fails on it.
 A table that is global by design (`known_tenants`, a cron index) is marked
 `// guard-queries: global <reason>` on the line or up to two lines above.
 

@@ -8,7 +8,7 @@ import {
   deepTarget,
   importSpecifiers,
   scan,
-} from "../../src/scripts/check/check-console-deep-imports.script.mjs";
+} from "../../src/core/scripts/check/check-console-deep-imports.script.mjs";
 
 describe("check-console-deep-imports (ACA-168)", () => {
   it("finds static, re-export, type and dynamic import specifiers with their line", () => {

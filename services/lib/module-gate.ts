@@ -24,7 +24,7 @@ import { MAX_ENTRIES, TTL_MS, typeAnswers, type FailOpenSink, type TypeRead } fr
  *   makeModuleGate   the generic gate (ACA-2583): `requireModule("<key>", tenantId)` refuses with
  *                    `module_off`; `requireModuleForAcademy` answers for a public endpoint (no
  *                    member signed in) with the academy's own answer. The key is a string literal
- *                    at every call site: packages/academorix/cli/src/scripts/check/module-gates.script.mjs reads them against
+ *                    at every call site: packages/academorix/cli/src/core/scripts/check/module-gates.script.mjs reads them against
  *                    MODULE_SERVER_GATES (packages/academorix/api/src/core/flags.gates.ts).
  *   makeMoneyGate    the money pilot gate (ACA-2235): `payments` and `expenses` refuse with
  *                    `money_module_off` (a stable code is never renamed). D2 switched both off

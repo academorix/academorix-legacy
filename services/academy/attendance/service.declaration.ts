@@ -1,7 +1,7 @@
 import { defineService } from "../../lib/kit/declaration";
 
 /*
- * The declaration of the attendance service: what packages/academorix/cli/src/scripts/gen/gen-service.script.mjs reads (it never
+ * The declaration of the attendance service: what packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs reads (it never
  * runs this file) to write encore.service.ts, db.ts, orm.ts, cache.ts, audit-publish.ts,
  * support-recorder.ts and erasure.ts. Literals only. Texts (summary) are copied character for
  * character from the source they replace.

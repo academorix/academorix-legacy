@@ -36,4 +36,4 @@ purge endpoints are written by hand. The secrets (`config.ts`) are never generat
 | client id, redirect URI, tier | code config | `footbar` in `../../lib/env-config.ts`, per environment (no process env on Encore Cloud): staging = the "Academorix Staging" app on the free Discovery plan; production client id is empty (feature reports not configured) until the production app is registered; local / test = sandbox |
 
 Tests need none: local / test use a development keyring and a scripted fetch
-(`setFootbarFetchForTests`) over `packages/academorix/footbar/src/__recorded__`.
+(`setFootbarFetchForTests`) over `packages/academorix/footbar/src/core/__recorded__`.

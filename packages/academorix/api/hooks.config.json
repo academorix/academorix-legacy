@@ -1,6 +1,6 @@
 {
   "$comment": [
-    "Input of packages/academorix/cli/src/scripts/gen/hooks-generator.script.mjs (row 14.1, docs/plans/api-hooks-generator.md): what the",
+    "Input of packages/academorix/cli/src/core/scripts/gen/hooks-generator.script.mjs (row 14.1, docs/plans/api-hooks-generator.md): what the",
     "endpoint registry cannot say yet. Paths are relative to this file.",
     "A domain lists the registry resources it owns; every registry endpoint of those resources gets a",
     "hook, or \"hooks\": [] with a \"why\". Per hook: \"name\" (a name kept from the hand-written hook),",
@@ -17,12 +17,12 @@
     "hand-written roots a write still refreshes (\"audit\": every write records an audit event)."
   ],
   "registry": "../../../services/endpoints.json",
-  "encoreClient": "src/generated/encore-client.ts",
-  "outDir": "src/generated",
-  "client": { "type": "AcademorixClient", "module": "src/client.ts" },
+  "encoreClient": "src/core/generated/encore-client.ts",
+  "outDir": "src/core/generated",
+  "client": { "type": "AcademorixClient", "module": "src/core/client.ts" },
   "runtime": {
-    "hooks": "src/react/endpoint-hooks.ts",
-    "rules": "src/endpoint-registry.ts"
+    "hooks": "src/core/react/endpoint-hooks.ts",
+    "rules": "src/core/endpoint-registry.ts"
   },
   "domains": {
     "athletes": {
@@ -273,7 +273,7 @@
               "name": "useOcrJob",
               "call": "ocrJob",
               "nullable": true,
-              "pollWhile": { "module": "src/ocr.ts", "name": "ocrReading", "ms": 2000 }
+              "pollWhile": { "module": "src/core/ocr.ts", "name": "ocrReading", "ms": 2000 }
             }
           ]
         },

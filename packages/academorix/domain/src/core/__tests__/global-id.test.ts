@@ -21,7 +21,7 @@ import {
   type LookupLogEntry,
   type PersonLink,
   type ShareableProfile,
-} from "../../global-id/index";
+} from "../global-id/index";
 
 const NOW = new Date("2026-09-28T09:00:00Z");
 const PERSON: GlobalPerson = {

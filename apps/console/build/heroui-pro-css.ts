@@ -199,7 +199,7 @@ export function readProPackage(consoleDir: string): ProPackage {
   const dist = join(dir, "dist");
   if (!hasProPayload(consoleDir))
     throw new Error(
-      `${PRO_PACKAGE} has no payload in ${dir} (run its installer: packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs)`,
+      `${PRO_PACKAGE} has no payload in ${dir} (run its installer: packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs)`,
     );
   const css = readdirSync(join(dist, "css", "components"))
     .filter((f) => f.endsWith(".css") && f !== "index.css")

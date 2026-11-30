@@ -168,7 +168,7 @@ function denySub(sub: string, cwd: string, ctx: ShellContext): Decision {
         "`sync.sh --apply` writes real secrets; owner-run only. The dry run (no --apply) is allowed.",
       );
     if (/(^|\/)packages\/academorix\/cli\/src\/scripts\/bots\/register\.sh$/.test(t))
-      return deny("packages/academorix/cli/src/scripts/bots/register.sh registers bots with real credentials; owner-run only.");
+      return deny("packages/academorix/cli/src/core/scripts/bots/register.sh registers bots with real credentials; owner-run only.");
   }
   if (cmd === "ci-box" && args.includes("put-env"))
     return deny("`ci-box put-env` copies a token to the boxes; owner-run only.");

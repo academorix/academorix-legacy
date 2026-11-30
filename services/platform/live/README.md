@@ -56,7 +56,7 @@ channel, not even as an id. Published only while `match.live` is on.
 
 ## The client map: record type to query keys (one place)
 
-`LIVE_RESOURCE_KEYS` in `packages/academorix/api/src/react/live.tsx` is the only map from a resource
+`LIVE_RESOURCE_KEYS` in `packages/academorix/api/src/core/react/live.tsx` is the only map from a resource
 key to the TanStack Query key prefixes it refreshes; console and mobile both mount
 `useLiveInvalidation(tenantId)` (`apps/console/src/lib/tenancy.tsx`, `apps/mobile/lib/tenancy.tsx`).
 An unmapped resource is ignored. Every resource a service publishes today (46) is mapped; add the
@@ -82,7 +82,7 @@ await announce(recordChanged.publish(recordChange(a.tenantID, row.scopePath, "in
 - `announce` swallows a failed publish (logged): the write already committed, and a missed
   notice only means the table refreshes on its next fetch.
 - Pick the resource key, then map it on the client: add `invoice: [["admin", "invoices"], …]` to
-  `LIVE_RESOURCE_KEYS` in `packages/academorix/api/src/react/live.tsx`. An unmapped resource is ignored.
+  `LIVE_RESOURCE_KEYS` in `packages/academorix/api/src/core/react/live.tsx`. An unmapped resource is ignored.
 - Only ids: never a name, amount or status in the message.
 
 **Pilot publishers.** tenancy — `tree.ts` `publishScope` (every scope node: `scope`, or `team`

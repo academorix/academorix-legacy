@@ -2,7 +2,7 @@
 
 No model, no video, no randomness: every position is a closed-form function of time, so the
 same job spec always gives the same detections, and therefore the same result JSON (the shared
-fixture ``packages/academorix/domain/src/video/fixtures/result-v1.json`` is this pipeline's
+fixture ``packages/academorix/domain/src/core/video/fixtures/result-v1.json`` is this pipeline's
 output for ``tests/job-spec-v1.json``).
 
 The camera is a perfect top-down view: pixel = metres scaled to the frame. The pitch stage's

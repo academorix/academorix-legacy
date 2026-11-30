@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-const dir = new URL("../../../../packages/figentra/i18n/locales/", import.meta.url);
+const dir = new URL("../../../../packages/figentra/i18n/assets/lang/", import.meta.url);
 
 describe("membership plan copy", () => {
   for (const l of ["en", "ar", "ru"]) {

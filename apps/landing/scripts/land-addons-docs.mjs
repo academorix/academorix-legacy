@@ -29,7 +29,7 @@
  * drawn from its board (the payslips of Payroll and WPS) are written in PAGE below, from the board.
  * A new page converter goes in PAGE as well; a page without one gets the generic sections.
  */
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";

@@ -11,7 +11,7 @@ import {
   changedMigrations,
   report,
   statements,
-} from "../../src/scripts/check/check-migration-safety.script.mjs";
+} from "../../src/core/scripts/check/check-migration-safety.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "../../../../..");
@@ -21,7 +21,7 @@ const rules = (f) => analyse(read(fx(f)), f).map((x) => x.rule);
 const cli = (...args) =>
   spawnSync(
     process.execPath,
-    [join(here, "../../src/scripts/check/check-migration-safety.script.mjs"), ...args],
+    [join(here, "../../src/core/scripts/check/check-migration-safety.script.mjs"), ...args],
     {
       encoding: "utf8",
     },

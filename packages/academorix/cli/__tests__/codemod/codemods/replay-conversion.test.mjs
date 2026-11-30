@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 const tool = join(
   dirname(fileURLToPath(import.meta.url)),
-  "../../../src/scripts/codemod/codemods/replay-conversion.script.mjs",
+  "../../../src/core/scripts/codemod/codemods/replay-conversion.script.mjs",
 );
 
 function sh(cwd, cmd, args) {
@@ -26,7 +26,7 @@ const git = (cwd, ...a) => sh(cwd, "git", a);
 
 function scratch() {
   const dir = mkdtempSync(join(tmpdir(), "replay-test-"));
-  const dest = join(dir, "packages/academorix/cli/src/scripts/codemod/codemods");
+  const dest = join(dir, "packages/academorix/cli/src/core/scripts/codemod/codemods");
   mkdirSync(dest, { recursive: true });
   copyFileSync(tool, join(dest, "replay-conversion.script.mjs"));
   git(dir, "init", "-q", "-b", "main");

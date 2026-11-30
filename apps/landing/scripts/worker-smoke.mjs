@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // `pnpm --filter @academorix/landing smoke:cf` (after build:cf): the built marketing Worker must
-// render under local workerd before it is deployed. See packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs.
+// render under local workerd before it is deployed. See packages/academorix/cli/src/core/scripts/deploy/worker-smoke.script.mjs.
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
   answers,
   smokeMain,
-} from "../../../packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs";
+} from "../../../packages/academorix/cli/src/core/scripts/deploy/worker-smoke.script.mjs";
 
 await smokeMain("landing", {
   appDir: resolve(dirname(fileURLToPath(import.meta.url)), ".."),

@@ -10,7 +10,7 @@ import {
   isRetryableError,
 } from "../index";
 import { reasonCode } from "../core/reason-codes";
-import { createTransport, encodeQuery, type TransportOptions } from "../http/transport";
+import { createTransport, encodeQuery, type TransportOptions } from "../core/http/transport";
 
 /*
  * The HTTP transport on its own: a scripted `fetch`, no fixture. Headers per verb, the request id,

@@ -11,7 +11,7 @@ const here = (p: string) => new URL(p, import.meta.url);
 const source = readFileSync(here("./archive-button.tsx"), "utf8");
 const locale = (lang: string) =>
   JSON.parse(
-    readFileSync(here(`../../../../../../packages/figentra/i18n/locales/${lang}.json`), "utf8"),
+    readFileSync(here(`../../../../../../packages/figentra/i18n/assets/lang/${lang}.json`), "utf8"),
   ) as Record<string, string>;
 
 const keys = [...source.matchAll(/\bt\(\s*"([^"]+)"/g)].map((m) => m[1]!);

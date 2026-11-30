@@ -18,13 +18,13 @@ import {
 } from "../index";
 import { oklchToHex, parseOklch } from "../core/oklch";
 import { color, dark, DARK_TOKEN_SOURCE, TOKEN_SOURCE } from "../core/tokens";
-import { ACADEMORIX_ICON } from "../components/layout";
-import { shortLink } from "../components/parts";
+import { ACADEMORIX_ICON } from "../core/components/layout";
+import { shortLink } from "../core/components/parts";
 
 describe("brand tokens", () => {
   it("match @academorix/brand/tokens.css (light)", () => {
     const css = readFileSync(
-      fileURLToPath(new URL("../../../brand/tokens.css", import.meta.url)),
+      fileURLToPath(new URL("../../../brand/assets/css/tokens.css", import.meta.url)),
       "utf8",
     );
     const light = css.split("}")[0]!;
@@ -38,7 +38,7 @@ describe("brand tokens", () => {
 
   it("match @academorix/brand/tokens.css (dark)", () => {
     const css = readFileSync(
-      fileURLToPath(new URL("../../../brand/tokens.css", import.meta.url)),
+      fileURLToPath(new URL("../../../brand/assets/css/tokens.css", import.meta.url)),
       "utf8",
     );
     const block = css.split('[data-theme="dark"] {')[1]!.split("}")[0]!;

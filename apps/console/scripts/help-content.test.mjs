@@ -20,7 +20,7 @@ import {
 
 const catalog = (l) =>
   JSON.parse(
-    readFileSync(new URL(`../../../packages/figentra/i18n/locales/${l}.json`, import.meta.url)),
+    readFileSync(new URL(`../../../packages/figentra/i18n/assets/lang/${l}.json`, import.meta.url)),
   );
 
 for (const locale of ["en", "ar", "ru"]) {

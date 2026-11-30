@@ -14,11 +14,11 @@ import {
   limitTo,
   parseArgs,
   summary,
-} from "../../src/scripts/structure/repo-layout-check.script.mjs";
+} from "../../src/core/scripts/structure/repo-layout-check.script.mjs";
 
 const script = resolve(
   dirname(fileURLToPath(import.meta.url)),
-  "../../src/scripts/structure/repo-layout-check.script.mjs",
+  "../../src/core/scripts/structure/repo-layout-check.script.mjs",
 );
 const temps = [];
 after(() => {

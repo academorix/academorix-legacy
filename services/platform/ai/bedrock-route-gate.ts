@@ -17,7 +17,7 @@
  * in @academorix/domain (requirements.ts). It is the version academies accept, its hashes are the
  * approved `docs/policies/legal/v<version>/SHA256SUMS`, and the website serves the same text (today
  * `docs/policies/legal/v1.0.1`, v1.0 with only the company's registered name corrected; apps/landing
- * legal-pin.ts, packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs). It changes only with a new owner-approved
+ * legal-pin.ts, packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs). It changes only with a new owner-approved
  * `docs/policies/legal/vX`, never with a flag. Versions are compared IN FULL (major.minor.patch; "1.0" is
  * 1.0.0), never by major.minor: 1.0.1 and 1.0.2 are different versions, and a version with no entry
  * (unknown, future, blank or malformed) has no approved route at all.

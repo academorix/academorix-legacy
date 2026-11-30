@@ -12,24 +12,24 @@
       "default": "./dist/index.mjs"
     },
     "./http": {
-      "academorix-source": "./src/http/index.ts",
-      "types": "./dist/http/index.d.mts",
-      "default": "./dist/http/index.mjs"
+      "academorix-source": "./src/core/http/index.ts",
+      "types": "./dist/core/http/index.d.mts",
+      "default": "./dist/core/http/index.mjs"
     },
     "./react": {
-      "academorix-source": "./src/react/index.tsx",
-      "types": "./dist/react/index.d.mts",
-      "default": "./dist/react/index.mjs"
+      "academorix-source": "./src/core/react/index.tsx",
+      "types": "./dist/core/react/index.d.mts",
+      "default": "./dist/core/react/index.mjs"
     },
     "./fixtures": {
-      "academorix-source": "./src/generated/fixtures/index.ts",
-      "types": "./dist/generated/fixtures/index.d.mts",
-      "default": "./dist/generated/fixtures/index.mjs"
+      "academorix-source": "./src/core/generated/fixtures/index.ts",
+      "types": "./dist/core/generated/fixtures/index.d.mts",
+      "default": "./dist/core/generated/fixtures/index.mjs"
     },
     "./fixture-client": {
-      "academorix-source": "./src/generated/fixture-client.ts",
-      "types": "./dist/generated/fixture-client.d.mts",
-      "default": "./dist/generated/fixture-client.mjs"
+      "academorix-source": "./src/core/generated/fixture-client.ts",
+      "types": "./dist/core/generated/fixture-client.d.mts",
+      "default": "./dist/core/generated/fixture-client.mjs"
     }
   },
   "scripts": {
@@ -44,8 +44,8 @@
     "check:rtl": "node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check .",
-    "coverage": "node --no-warnings --experimental-transform-types --import ../cli/src/scripts/structure/ts-resolve.script.mjs scripts/api-coverage.ts",
-    "smoke:http": "node --no-warnings --experimental-transform-types --import ../cli/src/scripts/structure/ts-resolve.script.mjs scripts/smoke-http.ts"
+    "coverage": "node --no-warnings --experimental-transform-types --import ../cli/src/core/scripts/structure/ts-resolve.script.mjs scripts/api-coverage.ts",
+    "smoke:http": "node --no-warnings --experimental-transform-types --import ../cli/src/core/scripts/structure/ts-resolve.script.mjs scripts/smoke-http.ts"
   },
   "dependencies": {
     "@academorix/audit": "workspace:^",

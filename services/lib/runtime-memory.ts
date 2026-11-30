@@ -12,7 +12,7 @@ import { appMeta } from "encore.dev";
  * frames name the bundle (`main.mjs:line:column`) instead of the TypeScript file, which the
  * bundle's `.map` still maps offline. `ACADEMORIX_SOURCE_MAPS=1` turns it back on (to read one
  * stack on a machine with memory to spare), `=0` forces it off (the memory guard,
- * packages/academorix/cli/src/scripts/check/check-backend-rss.script.mjs, runs the local backend this way to measure what staging
+ * packages/academorix/cli/src/core/scripts/check/check-backend-rss.script.mjs, runs the local backend this way to measure what staging
  * and production run).
  */
 

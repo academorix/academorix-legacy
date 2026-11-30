@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { CONTRACT_METHODS } from "../generated/academorix-client";
-import { HTTP_ROUTES } from "../http/routes";
+import { CONTRACT_METHODS } from "../core/generated/academorix-client";
+import { HTTP_ROUTES } from "../core/http/routes";
 
 /*
  * The Teams page (SiteTeamsApi, wave 3h): one read and a staged write over marketing, linked to the

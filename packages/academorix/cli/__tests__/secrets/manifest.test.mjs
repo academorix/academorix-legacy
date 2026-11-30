@@ -7,7 +7,7 @@ import {
   assess,
   formatLine,
   unmanaged,
-} from "../../src/scripts/secrets/doctor.script.mjs";
+} from "../../src/core/scripts/secrets/doctor.script.mjs";
 import {
   HERE,
   MANIFEST_PATH,
@@ -20,7 +20,7 @@ import {
   scan,
   serialize,
   validate,
-} from "../../src/scripts/secrets/manifest.script.mjs";
+} from "../../src/core/scripts/secrets/manifest.script.mjs";
 import {
   encoreHas,
   listAws,
@@ -30,7 +30,7 @@ import {
   parseEasList,
   parseSecretList,
   runCommand,
-} from "../../src/scripts/secrets/targets.script.mjs";
+} from "../../src/core/scripts/secrets/targets.script.mjs";
 
 const FAKE = "fake-value-for-tests-only";
 

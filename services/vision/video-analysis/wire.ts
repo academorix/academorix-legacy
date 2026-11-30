@@ -1,5 +1,5 @@
 /*
- * video-analysis on the wire (mirrored by packages/academorix/api/src/vision/video.ts). Numbers with
+ * video-analysis on the wire (mirrored by packages/academorix/api/src/core/vision/video.ts). Numbers with
  * their confidence, ids and the coach's roster names only: never a frame, a face, a URL to the
  * raw video or another family's child.
  */

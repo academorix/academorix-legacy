@@ -1,11 +1,6 @@
 packages:
   - "apps/*"
-  - "packages/figentra/*"
-  - "packages/academorix/*"
-  # Product packages (product boundaries, ACA-1197): empty until a product's code moves in.
-  - "packages/oversight/*"
-  - "packages/vision/*"
-  - "packages/venue/*"
+  - "packages/*/*"
   - "services"
   - "infra/*"
 
@@ -63,7 +58,7 @@ catalog:
   # Follow-up: port Sheet to beta.11, after the pilot.
   "@heroui-pro/react": 1.0.0-beta.10
   # 3.2.8 (react and styles move together), the version @stackra/ui 0.33.1 is built on (ACA-2378). The theming
-  # radius map (packages/figentra/theming/src/build/radius-role-map.ts, a design role per corner) is ported to
+  # radius map (packages/figentra/theming/src/core/build/radius-role-map.plugin.ts, a design role per corner) is ported to
   # 3.2.8's corner selectors in the same change; its test reads the installed stylesheet.
   "@heroui/react": 3.2.8
   "@heroui/styles": 3.2.8
@@ -411,7 +406,7 @@ engineStrict: false
 # pnpm 12 runs install scripts only for packages listed here (it replaced onlyBuiltDependencies and ignoredBuiltDependencies; an unlisted
 # package with a script fails the install with ERR_PNPM_IGNORED_BUILDS). true = allowed, false = denied on purpose.
 # The three licensed UI packages are false: their installers need a token or keyring and fail the whole install on Linux, so each app runs them
-# itself (packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs, apps/mobile/scripts/uniwind-pro-install.mjs), only where they can work.
+# itself (packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs, apps/mobile/scripts/uniwind-pro-install.mjs), only where they can work.
 allowBuilds:
   esbuild: true
   lefthook: true
@@ -441,7 +436,7 @@ peerDependencyRules:
 
 # The licensed HeroUI packages import tailwind-variants (Pro's text-shimmer passes a custom twMergeConfig at
 # module load), but the registry stubs pnpm resolves declare no peer for it: the real payload arrives later
-# (packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs). Without a peer they reached whatever copy pnpm hoisted into
+# (packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs). Without a peer they reached whatever copy pnpm hoisted into
 # node_modules/.pnpm/node_modules, which was 4.0.2 and broke the console Assistant (ACA-1995, ACA-2379). This
 # links the app's catalog copy next to them. pnpm academorix check tailwind-variants fails if either entry goes.
 packageExtensions:

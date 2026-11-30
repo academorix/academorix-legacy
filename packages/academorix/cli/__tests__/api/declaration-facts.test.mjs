@@ -12,9 +12,9 @@ import {
   declaredIndex,
   readDeclarations,
   readDeclarationsFrom,
-} from "../../src/core/api/declaration-facts.function.mjs";
-import { readService } from "../../src/core/gen/read-service.function.mjs";
-import { loadTypeScript } from "../../src/core/api/handler-facts.function.mjs";
+} from "../../src/core/api/functions/declaration-facts.function.mjs";
+import { readService } from "../../src/core/gen/functions/read-service.function.mjs";
+import { loadTypeScript } from "../../src/core/api/functions/handler-facts.function.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const ts = loadTypeScript(root);

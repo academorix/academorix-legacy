@@ -20,8 +20,8 @@ import {
   sensitiveIndex,
   sensitiveMatches,
   textWithLocalImports,
-} from "../../src/scripts/gen/field-classes.script.mjs";
-import { loadTypeScript } from "../../src/core/api/handler-facts.function.mjs";
+} from "../../src/core/scripts/gen/field-classes.script.mjs";
+import { loadTypeScript } from "../../src/core/api/functions/handler-facts.function.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const ts = loadTypeScript(root);

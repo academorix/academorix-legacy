@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createFixtureOversightApi } from "../fixture/index";
+import { createFixtureOversightApi } from "../core/fixture/index";
 import { createIntentKey, isApiError, isCancelled, RESUMABLE_FROM_BYTES } from "../index";
 import {
   failureReason,
@@ -10,7 +10,7 @@ import {
   type UploadEvent,
   type UploadPhase,
   type UploadState,
-} from "../react/upload";
+} from "../core/react/upload";
 
 /*
  * The upload a screen runs, at the level of pure functions (the package has no DOM test library):

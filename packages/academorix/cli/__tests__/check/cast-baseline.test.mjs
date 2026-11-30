@@ -14,7 +14,7 @@ import {
   stripComments,
   totals,
   workspaceOf,
-} from "../../src/scripts/check/cast-baseline.script.mjs";
+} from "../../src/core/scripts/check/cast-baseline.script.mjs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 

@@ -59,7 +59,7 @@ function main() {
   }
   if (!fromPayload) {
     console.error(
-      "Writing the list needs the HeroUI Pro payload (packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs).",
+      "Writing the list needs the HeroUI Pro payload (packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs).",
     );
     return 1;
   }

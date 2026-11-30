@@ -77,7 +77,7 @@ test("the blocks are exactly what the generator table makes", () => {
 });
 
 test("one block per widget kind, the same list as the platform and the WordPress plugin", () => {
-  const domain = read(join(repo, "packages/academorix/domain/src/site/site-widget-keys.ts"));
+  const domain = read(join(repo, "packages/academorix/domain/src/core/site/site-widget-keys.ts"));
   const kinds = /SAVED_WIDGET_KINDS[^=]*=\s*\[([^\]]*)\]/.exec(domain)?.[1].match(/"([a-z-]+)"/g);
   assert.ok(kinds?.length, "the domain's widget list");
   const sites = read(join(repo, "apps/sites/lib/embed.ts"));
@@ -300,7 +300,7 @@ test("the loader script: one loader, only from a well-formed https site and key"
 });
 
 test("the key pattern here is the platform's", () => {
-  const domain = read(join(repo, "packages/academorix/domain/src/site/site-widget-keys.ts"));
+  const domain = read(join(repo, "packages/academorix/domain/src/core/site/site-widget-keys.ts"));
   assert.ok(domain.includes(String.raw`/^pk_(live|test)_([a-z]{2}\d)_([A-Za-z0-9_-]{32})$/`));
   assert.ok(
     read(join(ext, "assets", "academorix-widgets.js")).includes(

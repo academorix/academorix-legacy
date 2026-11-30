@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { OVERSIGHT_METHOD_DOMAINS } from "../contracts/api";
-import { OVERSIGHT_ROUTES, matchRoute, pathFor, routeFor } from "../http/routes";
+import { OVERSIGHT_ROUTES, matchRoute, pathFor, routeFor } from "../core/http/routes";
 
 describe("route table helpers", () => {
   it("has a route for every call, in the call's own domain", () => {

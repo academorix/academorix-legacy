@@ -50,8 +50,8 @@ test("the signed-in Ops shell mounts the bridge that hands notify its live setti
 // The server registry (services/platform/config/settings.ts, via the Settings Service) and the shared client clamps agree on every
 // default and bound, so Ops can never store a time the apps would throw away.
 test("the generated settings registry and the shared clamps agree", () => {
-  const shared = read("../../../../packages/academorix/ui/src/feedback.ts");
-  const generated = read("../../../../packages/academorix/api/src/generated/settings.ts");
+  const shared = read("../../../../packages/platform/ui/src/core/feedback.ts");
+  const generated = read("../../../../packages/academorix/api/src/core/generated/settings.ts");
   const form = generated.slice(generated.indexOf("export const SETTINGS_FORM"));
   const num = (src: string, re: RegExp, what: string) => {
     const m = re.exec(src);

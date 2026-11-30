@@ -2,7 +2,7 @@ import type { FileRef } from "@academorix/domain";
 
 /*
  * Wire shapes for finance — field for field the @academorix/api `FinanceApi` results
- * (packages/academorix/api/src/money/finance.ts), with branded ids and literal unions widened to strings.
+ * (packages/academorix/api/src/core/money/finance.ts), with branded ids and literal unions widened to strings.
  * `services/lib/contracts-finance.test.ts` pins the fit. Bank details are masked in every
  * shape here; the full values only ever leave in `PayrollExportFileWire.content`.
  */

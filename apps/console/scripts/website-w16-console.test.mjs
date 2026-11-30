@@ -37,7 +37,7 @@ test("the approval page shows the region and sends the name only when it is tick
     /connect\.ask\.asked", \{\s*shop: host,\s*date: formatDateTime\(preview\.requestedAt\)/,
   );
   const hooks = readFileSync(
-    new URL("../../../packages/academorix/api/src/react/website-revamp.tsx", import.meta.url),
+    new URL("../../../packages/academorix/api/src/core/react/website-revamp.tsx", import.meta.url),
     "utf8",
   );
   assert.match(hooks, /showApproverName\?: boolean/);

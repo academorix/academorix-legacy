@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { AUTHORITY_DEFINITIONS } from "../fixture/authorities";
-import { createFixtureOversightApi } from "../fixture/index";
+import { AUTHORITY_DEFINITIONS } from "../core/fixture/authorities";
+import { createFixtureOversightApi } from "../core/fixture/index";
 import { isApiError, OVERSIGHT_METHOD_DOMAINS, type Count, type OversightApi } from "../index";
 
 const AUTHORITIES = ["auth_nysa", "auth_cryso"] as const;

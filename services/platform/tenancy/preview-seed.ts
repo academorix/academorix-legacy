@@ -24,7 +24,7 @@ import { latestRun } from "./demo-run-store";
  * created only when missing. Preview only: Encore runs no cron in a preview, so the kick is a
  * timer at process start, retried with back-off; `POST /internal/tenancy/preview-seed` runs the
  * same step on demand. Anywhere else (local, test, development, staging, production) neither
- * runs: those environments seed through packages/academorix/cli/src/scripts/deploy/seed-env.sh, as before.
+ * runs: those environments seed through packages/academorix/cli/src/core/scripts/deploy/seed-env.sh, as before.
  */
 
 export interface PreviewSeedResult {

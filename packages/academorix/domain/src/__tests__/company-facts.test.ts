@@ -9,7 +9,7 @@ import {
   companyLine,
   companyRegistration,
   type CompanyFacts,
-} from "../company-facts";
+} from "../core/company-facts";
 
 describe("company facts (ACA-2113, ACA-2547)", () => {
   it("names the company Figentra Technologies FZ-LLC, its only registered entity", () => {

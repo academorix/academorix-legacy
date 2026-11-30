@@ -956,7 +956,7 @@
   color: var(--muted);
 }
 
-/* ── illustration tokens (packages/academorix/brand/illustrations.css; brand colours, never the academy's) ── */
+/* ── illustration tokens (packages/academorix/brand/assets/css/illustrations.css; brand colours, never the academy's) ── */
 .ax,
 .ax .light {
   --illustration-panel: var(--volt-100);

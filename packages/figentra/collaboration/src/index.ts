@@ -4,11 +4,11 @@
  * the keyed Yjs codec, and transport-agnostic client sessions. No UI, no platform code: the
  * console and the mobile app render their own components over `@academorix/api/react` hooks.
  */
-export * from "./protocol/protocol";
-export * from "./protocol/rules";
-export * from "./protocol/base64";
-export * from "./sessions/keyed-doc";
-export * from "./sessions/site-doc";
-export * from "./protocol/socket";
-export * from "./sessions/presence-session";
-export * from "./doc-session";
+export * from "./core/protocol/protocol";
+export * from "./core/protocol/rules";
+export * from "./core/protocol/base64";
+export * from "./core/sessions/keyed-doc";
+export * from "./core/sessions/site-doc";
+export * from "./core/protocol/socket";
+export * from "./core/sessions/presence-session";
+export * from "./core/doc-session";

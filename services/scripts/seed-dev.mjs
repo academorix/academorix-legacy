@@ -5,7 +5,7 @@
 //
 //   ACADEMORIX_DEMO_PASSWORD=<your choice, 12+ chars> pnpm --filter @academorix/backend seed:dev
 //   … seed:dev -- --reset      FULL wipe of every app table first (or use
-//                              packages/academorix/cli/src/scripts/deploy/seed-env.sh local --reset: `encore db reset --all`)
+//                              packages/academorix/cli/src/core/scripts/deploy/seed-env.sh local --reset: `encore db reset --all`)
 //   … seed:dev -- --top-up     fill only the services added after the world was loaded (additive,
 //                              never wipes; docs/runbooks/staging.md "Top-up")
 //

@@ -17,7 +17,7 @@
 @source './node_modules/heroui-native/lib';
 @source './node_modules/heroui-native-pro/lib';
 /* @academorix/tenancy/native — the academy list, scope chip and scope list. */
-@source '../../packages/figentra/tenancy/src/native';
+@source '../../packages/figentra/tenancy/src/core/native';
 
 /*
  * Brand extras + type. Values are copied verbatim from @academorix/brand/tokens.css (the web

@@ -9,7 +9,7 @@ import {
   MINUTE,
   officeReach,
 } from "../testing/auth-test-kit";
-import { collectMembers } from "../fixture/access";
+import { collectMembers } from "../core/fixture/access";
 import {
   OVERSIGHT_METHOD_DOMAINS,
   OVERSIGHT_WRITES,

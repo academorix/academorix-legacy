@@ -9,12 +9,12 @@ import {
   settleWithheld,
   WITHHELD_CALLS,
 } from "../core/withheld";
-import { createFixtureOversightApi } from "../fixture/index";
+import { createFixtureOversightApi } from "../core/fixture/index";
 import {
   oversightWithheldWriteOptions,
   oversightWriteOptions,
   withWriteExtras,
-} from "../react/hooks";
+} from "../core/react/hooks";
 
 /*
  * A write whose answer holds a named record, a secret or a signed link never sits in the mutation

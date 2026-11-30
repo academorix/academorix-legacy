@@ -15,7 +15,7 @@
   },
   "scripts": {
     "build": "tsdown",
-    "gen": "openapi-typescript ./spec/footbar-v1.yaml -o ./src/generated/footbar-api.ts",
+    "gen": "openapi-typescript ./assets/spec/footbar-v1.yaml -o ./src/core/generated/footbar-api.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src",

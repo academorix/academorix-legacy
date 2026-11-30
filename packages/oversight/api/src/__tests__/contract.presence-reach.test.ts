@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { officialInReach } from "../fixture/presence-reach";
+import { officialInReach } from "../core/fixture/presence-reach";
 import {
   AUTHORITIES,
   BROWSER,

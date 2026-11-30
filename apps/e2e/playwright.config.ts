@@ -31,7 +31,7 @@ import { CONSOLE_URL as LIVE_CONSOLE_URL } from "./support/live/env";
  *                 (E2E_ONLY=journeys). See docs/runbooks/TESTING.md.
  *
  * api            (api-setup + api) the HTTP API on its own — no browser, no servers started here:
- *                 `encore run` (:4000, seeded) must already be up (packages/academorix/cli/src/scripts/api/api-e2e.sh does
+ *                 `encore run` (:4000, seeded) must already be up (packages/academorix/cli/src/core/scripts/api/api-e2e.sh does
  *                 that). Inventory sweeps + scenarios in apps/e2e/api; findings land in
  *                 apps/e2e/api/report/FINDINGS.md. Run: `pnpm academorix api e2e` (E2E_ONLY=api).
  *
@@ -174,7 +174,7 @@ const mobileContractProjects: Project[] = [
 ];
 
 /**
- * The pilot projects exist only when asked for (E2E_ONLY=pilot; packages/academorix/cli/src/scripts/ci/full-checks.sh pilot,
+ * The pilot projects exist only when asked for (E2E_ONLY=pilot; packages/academorix/cli/src/core/scripts/ci/full-checks.sh pilot,
  * full-checks.yml): `encore run` (:4000, seeded) must already be up. "pilot" is the people import
  * through the console (a fresh build, started below, owner persona from console-setup); "pilot-api"
  * reads the family billing view without a browser.

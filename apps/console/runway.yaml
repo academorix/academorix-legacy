@@ -15,25 +15,25 @@ paths:
   own: [apps/console]
   extra:
     - packages/academorix/cli/**
-    - packages/academorix/cli/src/scripts/check/console-bundle-budget.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/console-bundle-budget.script.mjs
     - packages/academorix/cli/src/config/check/console-bundle-budget.json
-    - packages/academorix/cli/src/scripts/check/console-no-fixtures.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/console-no-fixtures.script.mjs
     - pnpm-lock.yaml
-    - packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
+    - packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh
     - .github/workflows/frontends.yml
     - .github/workflows/previews.yml
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
     - apps/ops/public/_headers
-    - packages/academorix/cli/src/scripts/check/check-illustrations.script.mjs
-    - packages/academorix/cli/src/scripts/check/check-query-keys.script.mjs
-    - packages/academorix/cli/src/scripts/check/check-rtl.script.mjs
-    - packages/academorix/cli/src/scripts/gen/guide-anchors-gen.script.mjs
-    - packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs
-    - packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs
-    - packages/academorix/cli/src/scripts/check/temporary-debts.script.mjs
-    - packages/academorix/cli/src/scripts/deploy/oryx-import-rehearsal.script.mjs
-    - packages/academorix/cli/src/scripts/deploy/oryx-prepare-athletes.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-illustrations.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-query-keys.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs
+    - packages/academorix/cli/src/core/scripts/gen/guide-anchors-gen.script.mjs
+    - packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs
+    - packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/temporary-debts.script.mjs
+    - packages/academorix/cli/src/core/scripts/deploy/oryx-import-rehearsal.script.mjs
+    - packages/academorix/cli/src/core/scripts/deploy/oryx-prepare-athletes.script.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build, preview, e2e]
@@ -104,7 +104,7 @@ health:
 legacy:
   build:
     command: pnpm --filter @academorix/console build
-    note: deploy-frontends.sh sets the VITE_* values per environment, builds, then runs wrangler deploy. The build chains packages/academorix/cli/src/scripts/check/console-no-fixtures.script.mjs and console-bundle-budget.mjs.
+    note: deploy-frontends.sh sets the VITE_* values per environment, builds, then runs wrangler deploy. The build chains packages/academorix/cli/src/core/scripts/check/console-no-fixtures.script.mjs and console-bundle-budget.mjs.
 
   checks:
     - pnpm --filter @academorix/console typecheck
@@ -115,7 +115,7 @@ legacy:
   deploy:
     by: workflow
     workflows: [frontends.yml, previews.yml]
-    script: packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
+    script: packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh
     target: console
     fanOut: true
     order: 1
@@ -134,17 +134,17 @@ legacy:
     - packages/figentra/identity/**
     - packages/figentra/tenancy/**
     - packages/figentra/theming/**
-    - packages/academorix/cli/src/scripts/check/console-bundle-budget.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/console-bundle-budget.script.mjs
     - packages/academorix/cli/src/config/check/console-bundle-budget.json
-    - packages/academorix/cli/src/scripts/check/console-no-fixtures.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/console-no-fixtures.script.mjs
     - pnpm-lock.yaml
-    - packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
+    - packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh
     - .github/workflows/frontends.yml
     - .github/workflows/previews.yml
 
 notes:
   - frontends.yml has no per-app split. Any push under the five frontend apps or packages/** deploys target all, so the console redeploys with docs, operator and sites.
-  - EDGE_WORKER_SHARED_SECRET is an optional Worker secret (set by packages/academorix/cli/src/scripts/secrets/sync-edge-secret.sh); the VITE_* names are build-time public keys that frontends.yml reads from GitHub Environment secrets.
+  - EDGE_WORKER_SHARED_SECRET is an optional Worker secret (set by packages/academorix/cli/src/core/scripts/secrets/sync-edge-secret.sh); the VITE_* names are build-time public keys that frontends.yml reads from GitHub Environment secrets.
   - frontends.yml offers env staging, dev and prod; staging-aws is chosen only through the variable STAGING_ENCORE_ENV, and preview is reachable only from previews.yml.
   - The production wrangler routes also hold a catch-all `*/*` on zone academorix.com (academies' own domains through Cloudflare for SaaS, fallback origin tenants.academorix.com); it is not a host of this file because no fixed hostname names it.
   - The manifest declares health / and monitors on app.academorix.com; nothing in .github runs them.

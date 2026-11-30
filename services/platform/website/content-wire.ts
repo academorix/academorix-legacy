@@ -1,7 +1,7 @@
 /*
  * The wire types of the content bridge (Ops > Website > Pages, Structure, Redirects, Activity).
  * Encore's parser reads these: explicit interfaces and plain unions only (no `(typeof X)[number]`,
- * no `ReturnType<...>`). The contract the clients use is `packages/academorix/api/src/comms/website-content.ts`.
+ * no `ReturnType<...>`). The contract the clients use is `packages/academorix/api/src/core/comms/website-content.ts`.
  */
 
 /**

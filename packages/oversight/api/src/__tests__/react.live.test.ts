@@ -10,7 +10,7 @@ import {
   liveStatusPaceMs,
   surfaceIsStale,
   worstConnection,
-} from "../react/live";
+} from "../core/react/live";
 
 /*
  * The pure decisions of the live hooks (`useChanges`, `useLiveStatus`): what a feed answer asks of a

@@ -13,7 +13,7 @@ import {
   metaProblem,
   ratchet,
   staticGraph,
-} from "../../src/scripts/check/console-bundle-budget.script.mjs";
+} from "../../src/core/scripts/check/console-bundle-budget.script.mjs";
 
 const base = {
   version: "0.0.1",

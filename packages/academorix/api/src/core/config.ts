@@ -8,7 +8,7 @@ import {
   type FlagValues,
   type ModuleKey,
 } from "./flags";
-import type { TenantThemeInputWire, UserAppearanceWire } from "../platform/theming";
+import type { TenantThemeInputWire, UserAppearanceWire } from "./platform/theming";
 
 /*
  * Remote configuration (spec 042) — the two payloads every client reads before it renders.

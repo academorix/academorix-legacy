@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { planFile, runStructure } from "../../src/core/structure-plan.function.mjs";
+import { planFile, runStructure } from "../../src/core/functions/structure-plan.function.mjs";
 import { captureIo, tempRepo } from "../../src/testing/index.mjs";
 
 function area(state) {

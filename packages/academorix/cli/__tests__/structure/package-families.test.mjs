@@ -4,7 +4,7 @@ import {
   familyOf,
   isAcademorixSpecifier,
   productLiterals,
-} from "../../src/scripts/structure/package-families.script.mjs";
+} from "../../src/core/scripts/structure/package-families.script.mjs";
 
 assert.equal(familyOf("packages/iam"), "figentra");
 assert.equal(familyOf("packages/figentra/iam"), "figentra");

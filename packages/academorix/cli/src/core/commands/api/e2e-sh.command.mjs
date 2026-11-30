@@ -1,0 +1,23 @@
+// Academorix file contract:
+// Purpose: `academorix api e2e-sh`: api e2e-sh (runs api-e2e.sh).
+// Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
+// Runtime: node
+// Governing contract: .generated/structure/tools.json
+import { defineCommand } from "../../functions/define-command.function.mjs";
+import { runSteps } from "../../functions/run-steps.function.mjs";
+
+const spec = {
+  default: [
+    {
+      argv: ["bash", "@repo/packages/academorix/cli/src/core/scripts/api/api-e2e.sh"],
+    },
+  ],
+};
+
+export default defineCommand({
+  group: "api",
+  name: "e2e-sh",
+  summary: "api e2e-sh (runs api-e2e.sh)",
+  passthrough: true,
+  run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
+});

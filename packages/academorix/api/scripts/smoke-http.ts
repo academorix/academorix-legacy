@@ -1,11 +1,11 @@
 // `pnpm --filter @academorix/api smoke:http` — end-to-end check of the HTTP adapter against a
 // real `encore run`: starts the backend on a free port (a dev backend on 4000 is untouched),
 // loads the dev seed, signs in as the seeded owner and coach, and runs the migrated methods
-// over http — the contract scenarios (`src/http/contract-scenarios.ts`), coach scoping, and a
+// over http — the contract scenarios (`src/core/http/contract-scenarios.ts`), coach scoping, and a
 // write round trip (a session created now → the coach's register saved).
 //
 //   pnpm --filter @academorix/api smoke:http              run it
-//   pnpm --filter @academorix/api smoke:http --record     … and re-record src/http/__recorded__/
+//   pnpm --filter @academorix/api smoke:http --record     … and re-record src/core/http/__recorded__/
 //                                                          (the contract test replays those)
 //   SMOKE_SCENARIOS=owner-safety,coach-safety …           only those scenarios (no write checks)
 //
@@ -25,15 +25,15 @@ import { createServer } from "node:net";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { AcademorixClient } from "../src/client.ts";
+import type { AcademorixClient } from "../src/core/client.ts";
 import { newIdempotencyKey } from "../src/core/idempotency.ts";
-import { createHttpClient } from "../src/http/index.ts";
-import { PERSONA_EMAIL, SCENARIOS, type Persona } from "../src/http/contract-scenarios.ts";
-import type { Exchange, Recording } from "../src/http/recording.ts";
+import { createHttpClient } from "../src/core/http/index.ts";
+import { PERSONA_EMAIL, SCENARIOS, type Persona } from "../src/core/http/contract-scenarios.ts";
+import type { Exchange, Recording } from "../src/core/http/recording.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const servicesDir = resolve(here, "../../../../services");
-const recordDir = resolve(here, "../src/http/__recorded__");
+const recordDir = resolve(here, "../src/core/http/__recorded__");
 const record = process.argv.includes("--record");
 const password = process.env.ACADEMORIX_DEMO_PASSWORD || undefined;
 const external = process.env.SMOKE_API_URL?.replace(/\/$/, "");
@@ -237,7 +237,7 @@ try {
       writeFileSync(resolve(recordDir, `${sc.name}.json`), `${JSON.stringify(rec, null, 2)}\n`);
     }
   }
-  if (record) step(`recorded ${results.size} scenarios into src/http/__recorded__/`);
+  if (record) step(`recorded ${results.size} scenarios into src/core/http/__recorded__/`);
   if (only) {
     process.stdout.write("smoke:http passed (SMOKE_SCENARIOS: scenarios only)\n");
     backend?.kill("SIGINT");

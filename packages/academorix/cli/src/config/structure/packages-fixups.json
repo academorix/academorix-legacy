@@ -8,12 +8,12 @@
       "replace": "walk(join(__dirname, \"..\", \"..\"));"
     },
     {
-      "file": "packages/figentra/i18n/src/check/__tests__/check-cli.test.ts",
+      "file": "packages/figentra/i18n/src/core/check/__tests__/check-cli.test.ts",
       "find": "const pkg = join(dirname(fileURLToPath(import.meta.url)), \"..\", \"..\");",
       "replace": "const pkg = join(dirname(fileURLToPath(import.meta.url)), \"..\", \"..\", \"..\");"
     },
     {
-      "file": "packages/academorix/api/src/http/__tests__/contract.test.ts",
+      "file": "packages/academorix/api/src/core/http/__tests__/contract.test.ts",
       "find": "resolve(here, \"__recorded__\",",
       "replace": "resolve(here, \"..\", \"__recorded__\","
     },
@@ -23,22 +23,22 @@
       "replace": "resolve(HERE, \"..\", \"..\", \"fixture\")"
     },
     {
-      "file": "packages/oversight/api/src/fixture/__tests__/contract.api-keys.test.ts",
+      "file": "packages/oversight/api/src/core/fixture/__tests__/contract.api-keys.test.ts",
       "find": "\"contract.api-keys.test.ts\"",
       "replace": "\"fixture/__tests__/contract.api-keys.test.ts\""
     },
     {
-      "file": "packages/oversight/api/src/fixture/__tests__/demo-proofs.guard.test.ts",
+      "file": "packages/oversight/api/src/core/fixture/__tests__/demo-proofs.guard.test.ts",
       "find": "const repo = join(here, \"../../../..\");",
       "replace": "const repo = join(here, \"../../../../../..\");"
     },
     {
-      "file": "packages/oversight/api/src/fixture/__tests__/demo-proofs.guard.test.ts",
+      "file": "packages/oversight/api/src/core/fixture/__tests__/demo-proofs.guard.test.ts",
       "find": "sources(join(here, \"checklist\")",
       "replace": "sources(join(here, \"..\", \"..\", \"checklist\")"
     },
     {
-      "file": "packages/figentra/i18n/src/check/__tests__/tracker.test.ts",
+      "file": "packages/figentra/i18n/src/core/check/__tests__/tracker.test.ts",
       "find": "cwd: join(__dirname, \"..\", \"..\"),",
       "replace": "cwd: join(__dirname, \"..\", \"..\", \"..\"),"
     },
@@ -90,9 +90,9 @@
       "replace": "api(\"money/commerce.ts\")"
     },
     {
-      "file": "packages/academorix/cli/src/scripts/gen/field-classes.script.mjs",
+      "file": "packages/academorix/cli/src/core/scripts/gen/field-classes.script.mjs",
       "find": "const AUDIT_DIR = \"packages/figentra/audit/src\";",
-      "replace": "const AUDIT_DIR = \"packages/figentra/audit/src/privacy\";"
+      "replace": "const AUDIT_DIR = \"packages/figentra/audit/src/core/privacy\";"
     },
     {
       "file": "packages/academorix/api/scripts/gen-contract.mjs",
@@ -110,57 +110,57 @@
       "replace": "'import { NotAvailableError } from \"../core/errors\";',"
     },
     {
-      "file": "packages/academorix/cli/src/scripts/gen/guide-anchors-gen.script.mjs",
+      "file": "packages/academorix/cli/src/core/scripts/gen/guide-anchors-gen.script.mjs",
       "find": "import type { GuideManifestEntry } from \"../guide-anchors\";",
       "replace": "import type { GuideManifestEntry } from \"../onboarding/guide-anchors\";"
     },
     {
-      "file": "packages/figentra/theming/test/__tests__/vendored.test.ts",
+      "file": "packages/figentra/theming/__tests__/vendored.test.ts",
       "find": "read(`../src/presets/generated/${p.id}.json`)",
       "replace": "read(`../../src/presets/generated/${p.id}.json`)"
     },
     {
-      "file": "packages/figentra/theming/test/__tests__/vendored.test.ts",
+      "file": "packages/figentra/theming/__tests__/vendored.test.ts",
       "find": "at(\"../src/presets/generated\")",
       "replace": "at(\"../../src/presets/generated\")"
     },
     {
-      "file": "packages/figentra/theming/test/__tests__/vendored.test.ts",
+      "file": "packages/figentra/theming/__tests__/vendored.test.ts",
       "find": "at(\"../assets/swatches\")",
       "replace": "at(\"../../assets/swatches\")"
     },
     {
-      "file": "packages/figentra/theming/test/__tests__/vendored.test.ts",
+      "file": "packages/figentra/theming/__tests__/vendored.test.ts",
       "find": "at(\"../../../../apps/console/src/components/appearance\")",
       "replace": "at(\"../../../../../apps/console/src/components/appearance\")"
     },
     {
-      "file": "packages/figentra/theming/test/__tests__/vendored.test.ts",
+      "file": "packages/figentra/theming/__tests__/vendored.test.ts",
       "find": "at(\"../../../../apps/console/src/components/dashboard/settings\")",
       "replace": "at(\"../../../../../apps/console/src/components/dashboard/settings\")"
     },
     {
-      "file": "packages/figentra/theming/test/__tests__/vendored.test.ts",
+      "file": "packages/figentra/theming/__tests__/vendored.test.ts",
       "find": "at(\"../../../../apps/mobile/components/appearance\")",
       "replace": "at(\"../../../../../apps/mobile/components/appearance\")"
     },
     {
-      "file": "packages/figentra/theming/test/__tests__/vendored.test.ts",
+      "file": "packages/figentra/theming/__tests__/vendored.test.ts",
       "find": "read(\"../LICENSES/NOTICE\")",
       "replace": "read(\"../../LICENSES/NOTICE\")"
     },
     {
-      "file": "packages/figentra/theming/test/__tests__/vendored.test.ts",
+      "file": "packages/figentra/theming/__tests__/vendored.test.ts",
       "find": "walk(at(\"../src\"))",
       "replace": "walk(at(\"../../src\"))"
     },
     {
-      "file": "packages/figentra/theming/test/__tests__/roles-probe.test.ts",
+      "file": "packages/figentra/theming/__tests__/roles-probe.test.ts",
       "find": "at(\"../../../../apps/console/\")",
       "replace": "at(\"../../../../../apps/console/\")"
     },
     {
-      "file": "packages/figentra/theming/test/__tests__/site-css.test.ts",
+      "file": "packages/figentra/theming/__tests__/site-css.test.ts",
       "find": "new URL(\"../../../package.json\", import.meta.url)",
       "replace": "new URL(\"../../package.json\", import.meta.url)"
     },

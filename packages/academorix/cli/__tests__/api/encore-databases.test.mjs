@@ -13,7 +13,7 @@ import {
   databaseNames,
   declaredDatabases,
   MIN_DATABASES,
-} from "../../src/core/api/encore-databases.function.mjs";
+} from "../../src/core/api/functions/encore-databases.function.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "encore-databases-"));
 after(() => rmSync(root, { recursive: true, force: true }));

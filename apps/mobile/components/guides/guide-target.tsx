@@ -5,7 +5,7 @@ import { notifyGuideTargetPressed, registerGuideTarget } from "./guide-targets";
 
 /**
  * A guide anchor on mobile: the control inside carries `guideId` as its `nativeID` / `testID` and
- * the guide player can spotlight it. `packages/academorix/cli/src/scripts/gen/guide-anchors-gen.script.mjs` collects every
+ * the guide player can spotlight it. `packages/academorix/cli/src/core/scripts/gen/guide-anchors-gen.script.mjs` collects every
  * `guideId="…"` literal into the manifest the Sidekick composes guides from.
  */
 export function GuideTarget({

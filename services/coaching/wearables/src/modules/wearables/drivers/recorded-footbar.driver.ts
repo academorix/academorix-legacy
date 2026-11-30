@@ -11,7 +11,7 @@ import {
   SESSION_DETAIL_SPARSE,
   SESSION_LIST,
   TOKEN_RESPONSE,
-} from "../../../../../../../packages/academorix/footbar/src/__recorded__/recorded";
+} from "../../../../../../../packages/academorix/footbar/src/core/__recorded__/recorded";
 
 /*
  * A recorded-fixture Footbar (token, session list / detail, EPTS streams; fake tokens, zero

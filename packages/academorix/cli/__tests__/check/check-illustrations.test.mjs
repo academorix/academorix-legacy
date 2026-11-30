@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "../../src/scripts/check/check-illustrations.script.mjs");
+const script = join(here, "../../src/core/scripts/check/check-illustrations.script.mjs");
 const repo = resolve(here, "../../../../..");
 
 function setup(files, allowed = []) {

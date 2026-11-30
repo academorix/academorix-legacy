@@ -3,7 +3,7 @@
 // One host, one owner: a host on the edge's owned list must not be a Custom Domain (or a second
 // route) of any other Worker. Two attachments on one hostname work today only because a zone route
 // wins over a Custom Domain on this zone (ACA-2032); if that precedence ever flipped, traffic would
-// skip the edge, including the Ops Access check and the edge proof. `packages/academorix/cli/src/scripts/deploy/edge-domain-check.script.mjs`
+// skip the edge, including the Ops Access check and the edge proof. `packages/academorix/cli/src/core/scripts/deploy/edge-domain-check.script.mjs`
 // fails on every such host, except the ones listed here: staging hosts whose Custom Domain the owner
 // has not detached yet (runbook docs/runbooks/edge.md, "One host, one owner").
 //

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import type { Id } from "../ids";
-import type { ScheduleSlot } from "../../scheduling/conflicts";
-import type { SchedulingResource } from "../../scheduling/resources";
-import { localDateOf } from "../../scheduling/timezone";
+import type { ScheduleSlot } from "../scheduling/conflicts";
+import type { SchedulingResource } from "../scheduling/resources";
+import { localDateOf } from "../scheduling/timezone";
 import {
   blackoutSpan,
   checkBooking,
@@ -31,7 +31,7 @@ import {
   type FacilityPricing,
   type FacilityProfile,
   type WeeklyHours,
-} from "../../facilities/index";
+} from "../facilities/index";
 
 const TZ = "Asia/Dubai"; // UTC+4, no DST
 const localDateOfForTest = (i: string) => localDateOf(i, TZ);

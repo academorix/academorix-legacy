@@ -11,7 +11,7 @@ const catalogs: Record<string, Catalog> = {};
 const catalog = (lang: string): Catalog =>
   (catalogs[lang] ??= JSON.parse(
     readFileSync(
-      new URL(`../../../packages/figentra/i18n/locales/${lang}.json`, import.meta.url),
+      new URL(`../../../packages/figentra/i18n/assets/lang/${lang}.json`, import.meta.url),
       "utf8",
     ),
   ) as Catalog);

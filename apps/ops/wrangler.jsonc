@@ -1,6 +1,6 @@
 // Cloudflare Workers static assets + the `/api/*` proxy for the ops console (ADR-0015).
 // Build: `pnpm --filter @academorix/ops build`, then `wrangler deploy [--env staging|dev]`
-// (CI: .github/workflows/frontends.yml through packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh).
+// (CI: .github/workflows/frontends.yml through packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh).
 // No secrets: the Worker holds no credential; the operator session lives in host-only cookies.
 //
 // ACA-2140: the ops console is reachable ONLY on hosts that Cloudflare Access covers
@@ -23,7 +23,7 @@
   },
   // ACA-2141: ACCESS_MODE "enforce" = the Worker verifies the Cloudflare Access token (worker/access.ts); the
   // AUD tag and team domain (CF_ACCESS_AUD_OPS, CF_ACCESS_TEAM_DOMAIN) are Worker secrets synced from
-  // Infisical (packages/academorix/cli/src/scripts/secrets/sync-to-worker.sh operator <env> [wrangler-env]). Missing = 503, never open.
+  // Infisical (packages/academorix/cli/src/core/scripts/secrets/sync-to-worker.sh operator <env> [wrangler-env]). Missing = 503, never open.
   "vars": { "API_ORIGIN": "https://api.academorix.com", "ACCESS_MODE": "enforce" },
   "routes": [{ "pattern": "ops.academorix.com", "custom_domain": true }],
   "env": {

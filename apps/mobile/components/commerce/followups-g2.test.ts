@@ -7,14 +7,14 @@ const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 
 describe("money follow-ups (11, 12, 56, 53, 135, 134, 133, 131, 54, 59, 63, 58)", () => {
   it("the desk pay link's answer leaves the mutation cache once unobserved", () => {
-    const s = read("../../../../packages/academorix/api/src/react/commerce.tsx");
+    const s = read("../../../../packages/academorix/api/src/core/react/commerce.tsx");
     expect(s).toMatch(
       /useCreateInvoicePaymentLink = \(\) =>\s+useCommerceWrite\("createInvoicePaymentLink", \{ gcTime: 0 \}\)/,
     );
   });
 
   it("a desk payment is always tried, never paused and fired later", () => {
-    const s = read("../../../../packages/academorix/api/src/react/commerce.tsx");
+    const s = read("../../../../packages/academorix/api/src/core/react/commerce.tsx");
     expect(s).toMatch(
       /useRecordDeskPayment = \(\) =>\s+useCommerceWrite\("recordDeskPayment", \{ networkMode: "always" \}\)/,
     );
@@ -62,7 +62,7 @@ describe("money follow-ups (11, 12, 56, 53, 135, 134, 133, 131, 54, 59, 63, 58)"
   });
 
   it("a desk order is tried at once, never paused and sent after the cashier left (R6)", () => {
-    const s = read("../../../../packages/academorix/api/src/react/commerce.tsx");
+    const s = read("../../../../packages/academorix/api/src/core/react/commerce.tsx");
     expect(s).toMatch(
       /useCreateOrder = \(\) => useCommerceWrite\("createOrder", \{ networkMode: "always" \}\)/,
     );

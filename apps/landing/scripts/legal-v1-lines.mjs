@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { CURRENT } from "../../../packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs";
+import { CURRENT } from "../../../packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 

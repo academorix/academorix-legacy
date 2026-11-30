@@ -7,7 +7,7 @@ import type { ExportRef } from "./declaration";
  * What an action or a query says about itself beyond the HTTP shape (platform foundations F13,
  * F18, F20; ADR 0050, 0053, 0054). It sits on a declaration as `meta` (services/lib/kit/
  * declaration.ts) and is LITERALS ONLY, like the rest of `service.declaration.ts`: the generator
- * (packages/academorix/cli/src/scripts/gen/gen-service.script.mjs) and the catalogue (packages/academorix/cli/src/scripts/api/action-catalogue.script.mjs) read it
+ * (packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs) and the catalogue (packages/academorix/cli/src/core/scripts/api/action-catalogue.script.mjs) read it
  * as text and never run it.
  *
  * The generated wrapper acts on four fields: `module` first, right after the session is read
@@ -42,7 +42,7 @@ export interface ActionToolMeta {
 }
 
 export interface ActionMeta {
-  /** The permission's risk level (packages/academorix/iam/src/permissions/permission-risk.ts). */
+  /** The permission's risk level (packages/academorix/iam/src/core/permissions/permission-risk.ts). */
   risk: ActionRisk;
   actors?: readonly ActionActor[];
   /** The ADR 0053 app key (an add-on id) the academy must have, or null for the core. */

@@ -7,15 +7,15 @@
  * console and Ops draw corners by role from css/roles.css and the runtime never writes `--radius`
  * or `--field-radius` (R1-01; the stored step stays for the academy's public website).
  */
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 const { selectAcademyTheme, withAcademyTheme } =
-  await import("../../../packages/academorix/api/src/platform/theming.ts");
+  await import("../../../packages/academorix/api/src/core/platform/theming.ts");
 const theming = await import("../../../packages/figentra/theming/src/index.ts");
-const { cssVariables } = await import("../../../packages/figentra/theming/src/web/vars.ts");
+const { cssVariables } = await import("../../../packages/figentra/theming/src/core/web/vars.ts");
 
 const defs = {
   fonts: theming.defineFonts({

@@ -5,7 +5,7 @@ The public marketing site: Next.js 16 + Sanity, deployed to Cloudflare Workers t
 
 **Status.** The Worker is `academorix-web` (`academorix.com`, `www.academorix.com`); `wrangler.jsonc` also declares
 `staging` (`staging.academorix.com`), `staging-aws` (`academorix.online`) and `dev` (`academorix-web-dev` on
-workers.dev). Deploys run from CI: `.github/workflows/frontends.yml` calls `packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh`
+workers.dev). Deploys run from CI: `.github/workflows/frontends.yml` calls `packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh`
 (staging on a push to `main`, dev on a green push to `integrate/launch`, production through the `production` GitHub
 environment after the owner's approval; `previews.yml` per pull request). Deploy is the build lane's: nobody else
 runs it or starts the workflow. Which URL shows what: `docs/runbooks/staging.md`, `docs/runbooks/review-loop.md`.
@@ -35,7 +35,7 @@ dictionaries, scripts) is the "Structure" section of [`AGENTS.md`](AGENTS.md).
 fetches `/`, `/pricing`, `/ar`, two on-demand languages (`/hi`, `/ur/pricing`) and a dictionary asset
 (`/i18n/de.json`), `/robots.txt`, `/sitemap.xml`, `/llms.txt` and a missing page, and fails when one does not
 answer as expected. It needs no network and deploys nothing;
-`packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh` runs it between the build and the deploy. It exists because a
+`packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh` runs it between the build and the deploy. It exists because a
 bundle can build cleanly and still answer 500 on every page (`next` 16.4.1 with
 `@opennextjs/cloudflare` 1.20.11 did: keep the two on versions OpenNext supports together — its
 peer range names the minimum `next`). Local D1 errors about a missing `revalidations` table in

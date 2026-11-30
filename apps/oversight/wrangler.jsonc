@@ -11,7 +11,7 @@
 //                fails the build otherwise). `pnpm --filter @academorix/oversight build`, then
 //                `wrangler deploy --env <name> --var BUILD_ID:<commit short id>`.
 // The app is not in any workflow yet: the build lane adds it to .github/workflows/frontends.yml and
-// packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh (README.md, "What the build lane needs").
+// packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh (README.md, "What the build lane needs").
 //
 // Bindings (none is a secret; names only, values per environment below; the full table is the README's):
 //   API_ORIGIN       the Encore API the proxy forwards to

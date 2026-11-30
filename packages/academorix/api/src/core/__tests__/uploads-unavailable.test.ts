@@ -8,8 +8,8 @@ import {
   UploadsUnavailableError,
   UPLOADS_UNAVAILABLE_CODE,
   type FilesApi,
-} from "../../platform/files";
-import { HttpApiError } from "../../http/errors";
+} from "../platform/files";
+import { HttpApiError } from "../http/errors";
 
 /*
  * ACA-2192: with no virus scanner the files service refuses an upload before issuing a link

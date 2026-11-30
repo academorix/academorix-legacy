@@ -1,5 +1,5 @@
 {
-  "rule": "ACA-2583, CTO ruling 6 (28 Nov 2026): money endpoints outside every module row on the day the rule came in. Generated once by packages/academorix/cli/src/scripts/check/module-gates-baseline.script.mjs; never regenerated, only shrinks.",
+  "rule": "ACA-2583, CTO ruling 6 (28 Nov 2026): money endpoints outside every module row on the day the rule came in. Generated once by packages/academorix/cli/src/core/scripts/check/module-gates-baseline.script.mjs; never regenerated, only shrinks.",
   "endpoints": [
     "money/commerce/api-billing.ts#adminInvoice",
     "money/commerce/api-billing.ts#adminInvoices",

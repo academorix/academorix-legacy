@@ -25,7 +25,7 @@ import {
 const locale = (l) =>
   JSON.parse(
     readFileSync(
-      new URL(`../../../packages/figentra/i18n/locales/${l}.json`, import.meta.url),
+      new URL(`../../../packages/figentra/i18n/assets/lang/${l}.json`, import.meta.url),
       "utf8",
     ),
   );

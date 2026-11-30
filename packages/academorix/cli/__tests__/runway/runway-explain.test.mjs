@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Tests for packages/academorix/cli/src/core/runway/src/explain.function.mjs and its drivers (node:test; temp-directory trees, the CLI through spawnSync, and the real repository files). */
+/* Tests for packages/academorix/cli/src/core/runway/src/functions/explain.function.mjs and its drivers (node:test; temp-directory trees, the CLI through spawnSync, and the real repository files). */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -9,19 +9,19 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse, stringify } from "yaml";
 
-import { loadUnits } from "../../src/core/runway/runway-lib.function.mjs";
-import { runExplain } from "../../src/core/runway/src/explain.function.mjs";
+import { loadUnits } from "../../src/core/runway/functions/runway-lib.function.mjs";
+import { runExplain } from "../../src/core/runway/src/functions/explain.function.mjs";
 import {
   checkEvidence,
   fromTemplate,
   squish,
   substitute,
-} from "../../src/core/runway/src/drivers/common.function.mjs";
-import * as cdk from "../../src/core/runway/src/drivers/cdk.function.mjs";
-import * as eas from "../../src/core/runway/src/drivers/eas.function.mjs";
-import * as encore from "../../src/core/runway/src/drivers/encore.function.mjs";
-import * as none from "../../src/core/runway/src/drivers/none.function.mjs";
-import * as wrangler from "../../src/core/runway/src/drivers/wrangler.function.mjs";
+} from "../../src/core/runway/src/drivers/functions/common.function.mjs";
+import * as cdk from "../../src/core/runway/src/drivers/functions/cdk.function.mjs";
+import * as eas from "../../src/core/runway/src/drivers/functions/eas.function.mjs";
+import * as encore from "../../src/core/runway/src/drivers/functions/encore.function.mjs";
+import * as none from "../../src/core/runway/src/drivers/functions/none.function.mjs";
+import * as wrangler from "../../src/core/runway/src/drivers/functions/wrangler.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "..", "..", "..", "..", "..");
@@ -95,7 +95,7 @@ const consoleUnit = stringify({
     deploy: {
       by: "workflow",
       workflows: ["frontends.yml", "previews.yml"],
-      script: "packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh",
+      script: "packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh",
       target: "console",
     },
   },
@@ -109,8 +109,8 @@ const frontendTree = (edit = {}) => {
     "apps/console/wrangler.jsonc": read("apps/console/wrangler.jsonc"),
     ".github/workflows/frontends.yml": read(".github/workflows/frontends.yml"),
     ".github/workflows/previews.yml": read(".github/workflows/previews.yml"),
-    "packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh": read(
-      "packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh",
+    "packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh": read(
+      "packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh",
     ),
   };
   for (const [p, f] of Object.entries(edit)) files[p] = f(files[p]);
@@ -191,7 +191,7 @@ test("drift: a workflow that no longer runs the script the way the driver prints
 
 test("drift: the script losing an environment branch fails the equivalence", () => {
   const root = frontendTree({
-    "packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh": (t) =>
+    "packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh": (t) =>
       t.replaceAll("staging-aws)", "staging_aws)"),
   });
   const r = run(["--root", root, "console", "--env", "staging-aws"]);
@@ -390,7 +390,7 @@ test("real tree: backend staging is the test selection and the rollout backend.y
   const x = encore.explain({ unit: "backend", doc, env: "staging", root: repo, options: {} });
   assert.ok(
     x.commands.includes(
-      'node packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs --github-output --full "push to main"',
+      'node packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs --github-output --full "push to main"',
     ),
   );
   assert.ok(x.commands.some((c) => c.includes("/envs/staging/rollouts")));

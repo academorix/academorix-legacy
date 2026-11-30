@@ -13,9 +13,9 @@ import {
 } from "../build/encore-binds.ts";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
-const GENERATED = here("../../../packages/academorix/api/src/generated/encore-client.ts");
+const GENERATED = here("../../../packages/academorix/api/src/core/generated/encore-client.ts");
 /** The split client (services/scripts/gen-client.mjs): the service clients and their binds live here. */
-const SPLIT = here("../../../packages/academorix/api/src/generated/encore/");
+const SPLIT = here("../../../packages/academorix/api/src/core/generated/encore/");
 
 test("only the generated client is transformed", () => {
   assert.equal(isEncoreClient(GENERATED), true);

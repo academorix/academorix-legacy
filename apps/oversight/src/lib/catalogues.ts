@@ -12,8 +12,8 @@ import { catalogueOverEnglish, type AppLocale, type CoverageManifest } from "./l
 
 const MODULES = import.meta.glob<Record<string, string>>(
   [
-    "../../../../packages/figentra/i18n/locales/*/oversight.json",
-    "!../../../../packages/figentra/i18n/locales/en/oversight.json",
+    "../../../../packages/figentra/i18n/assets/lang/*/oversight.json",
+    "!../../../../packages/figentra/i18n/assets/lang/en/oversight.json",
   ],
   { import: "default" },
 );

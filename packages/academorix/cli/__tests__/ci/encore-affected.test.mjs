@@ -19,7 +19,7 @@ import {
   isOddPath,
   verifyScope,
   writeGithubOutputs,
-} from "../../src/scripts/ci/changed-files.script.mjs";
+} from "../../src/core/scripts/ci/changed-files.script.mjs";
 import {
   ALWAYS,
   AUTH_HANDLER,
@@ -51,7 +51,7 @@ import {
   SMOKE_TEST,
   subscriptionTopics,
   testMatrix,
-} from "../../src/scripts/ci/encore-affected.script.mjs";
+} from "../../src/core/scripts/ci/encore-affected.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const json = (v) => `${JSON.stringify(v, null, 2)}\n`;
@@ -72,8 +72,8 @@ const FIXTURE = {
   "packages/figentra/kit/src/index.ts": "export const kit = 1;\n",
   "packages/figentra/core/package.json": json({ name: "@x/core" }),
   "packages/figentra/core/src/index.ts": "export const core = 1;\n",
-  "packages/academorix/web-ui/package.json": json({ name: "@x/web-ui" }),
-  "packages/academorix/web-ui/src/index.ts": "export const ui = 1;\n",
+  "packages/platform/web-ui/package.json": json({ name: "@x/web-ui" }),
+  "packages/platform/web-ui/src/index.ts": "export const ui = 1;\n",
   "apps/landing/package.json": json({
     name: "@x/web",
     dependencies: { "@x/web-ui": "workspace:^" },
@@ -181,7 +181,7 @@ test("foundations run the full suite: lockfile, the app's config, test runner, C
     "services/scripts/test-weights.json",
     ".github/workflows/backend.yml",
     ".github/actions/setup/action.yml",
-    "packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs",
+    "packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs",
     "packages/figentra/kit/src/index.ts",
     // reached only through @x/kit's own dependencies
     "packages/figentra/core/src/index.ts",
@@ -191,7 +191,7 @@ test("foundations run the full suite: lockfile, the app's config, test runner, C
 
 test("a package the backend doesn't import, docs and notes run nothing", () => {
   for (const changed of [
-    ["packages/academorix/web-ui/src/index.ts", "apps/landing/page.tsx"],
+    ["packages/platform/web-ui/src/index.ts", "apps/landing/page.tsx"],
     ["docs/adr/0001.md", ".github/workflows/ci.yml"],
     ["services/academy/people/README.md", "services/endpoints.json"],
     ["packages/figentra/kit/src/index.test.ts", "packages/figentra/kit/README.md"],
@@ -328,7 +328,7 @@ function readOutputs(file) {
 const cli = (args, env = {}) =>
   execFileSync(
     process.execPath,
-    [join(here, "../../src/scripts/ci/encore-affected.script.mjs"), "--repo", dir, ...args],
+    [join(here, "../../src/core/scripts/ci/encore-affected.script.mjs"), "--repo", dir, ...args],
     {
       env: { ...process.env, ...env },
       encoding: "utf8",
@@ -542,10 +542,10 @@ test("a pull request into main runs the full suite for anything but notes (H1)",
   };
   // Data tests read at run time, which no import reveals: still the full suite.
   for (const path of [
-    "packages/figentra/i18n/locales/en.json",
+    "packages/figentra/i18n/assets/lang/en.json",
     "docs/domain-connect/academorix.com.custom-domain.json",
     "apps/mobile/app/index.tsx",
-    "packages/academorix/cli/src/scripts/check/guard-queries.script.mjs",
+    "packages/academorix/cli/src/core/scripts/check/guard-queries.script.mjs",
     "services/academy/people/core.ts",
   ]) {
     const plan = gate(path, "docs/notes.md");
@@ -597,15 +597,15 @@ test("changed files come back as stored: non-ASCII and newlines, never quoted (M
 test("verify narrows to turbo --affected only inside the workspace trees, never into main (H2)", () => {
   const scope = (paths, baseRef = "integrate/launch") => verifyScope(paths, { baseRef });
   for (const path of [
-    "packages/academorix/cli/src/scripts/check/guard-queries.script.mjs",
-    "packages/academorix/cli/src/scripts/events/event-versions.script.mjs",
+    "packages/academorix/cli/src/core/scripts/check/guard-queries.script.mjs",
+    "packages/academorix/cli/src/core/scripts/event-catalogue/event-versions.script.mjs",
     ".github/actions/setup/action.yml",
     ".github/workflows/e2e.yml",
     "package.json",
     "pnpm-workspace.yaml",
     ".npmrc",
     "turbo.jsonc",
-    "packages/academorix/cli/src/scripts/check/check-rtl.script.mjs",
+    "packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs",
     "docs/domain-connect/academorix.com.custom-domain.json",
   ])
     assert.equal(scope([path, "apps/landing/page.tsx"]).affected, false, path);
@@ -629,7 +629,7 @@ const dir2 = (() => {
   const d = fixtureRepo();
   const extra = {
     "services/care/safety/consent-text.test.ts":
-      'import { readFileSync } from "node:fs";\nreadFileSync(join(__dirname, "../../../packages/figentra/i18n/locales/en.json"));\n',
+      'import { readFileSync } from "node:fs";\nreadFileSync(join(__dirname, "../../../packages/figentra/i18n/assets/lang/en.json"));\n',
     "services/academy/people/db.ts":
       'import { SQLDatabase } from "encore.dev/storage/sqldb";\nexport const db = new SQLDatabase("people", { migrations: "./migrations" });\n',
     "services/insights/feed/people-read.test.ts":
@@ -651,7 +651,7 @@ test("tests that read the repository run on every backend change and on the data
     ),
   );
   // A locale file is no backend package, but consent-text reads it.
-  const s = selectEncoreTests(["packages/figentra/i18n/locales/en.json"], repo2);
+  const s = selectEncoreTests(["packages/figentra/i18n/assets/lang/en.json"], repo2);
   assert.equal(s.mode, "affected");
   assert.deepEqual(s.files, ["care/safety/consent-text.test.ts"]);
   assert.equal(selectEncoreTests(["apps/admin/x.css"], repo2).mode, "none");
@@ -714,7 +714,7 @@ test("the three repository readers of the launch branch are listed where their d
   ])
     assert.ok(ALWAYS.includes(t), t);
   assert.deepEqual(READS["care/safety/video-consent-text.test.ts"], [
-    "packages/figentra/i18n/locales/",
+    "packages/figentra/i18n/assets/lang/",
   ]);
 });
 
@@ -726,7 +726,7 @@ test("the tool cap test reruns when the engine step call it reads changes (ACA-2
 
 test("importing the selection needs no TypeScript loader (the pre-push hook on Node before 22.18)", () => {
   const source = readFileSync(
-    join(here, "../../src/scripts/ci/encore-affected.script.mjs"),
+    join(here, "../../src/core/scripts/ci/encore-affected.script.mjs"),
     "utf8",
   );
   assert.doesNotMatch(source, /^\s*import\s[^;]*?from\s*["'][^"']+\.ts["']/ms);

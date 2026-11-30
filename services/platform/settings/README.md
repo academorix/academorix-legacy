@@ -8,7 +8,7 @@ One declaration, one store, one resolution rule and one audit trail for every se
   builds the Registry when the service starts and refuses to start on a duplicate key or an
   invalid definition.
 - **Codegen** (build time only, rule R7): `pnpm --filter @academorix/backend settings:gen`
-  writes `packages/academorix/api/src/generated/settings.ts` (key union, value types, Form Metadata,
+  writes `packages/academorix/api/src/core/generated/settings.ts` (key union, value types, Form Metadata,
   pages, i18n keys) and checks every label exists in the EN and AR catalogs;
   `settings:gen:check` fails on drift. The server sends values, never UI.
 - **Resolution**: platform → plan (computed from tenancy's plan, never stored) → academy →

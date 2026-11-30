@@ -12,7 +12,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { activeDebt } from "../../../packages/academorix/cli/src/scripts/check/temporary-debts.script.mjs";
+import { activeDebt } from "../../../packages/academorix/cli/src/core/scripts/check/temporary-debts.script.mjs";
 
 import { ALLOW_LIST, countTree, isAllowListed } from "./radius-codemod.mjs";
 

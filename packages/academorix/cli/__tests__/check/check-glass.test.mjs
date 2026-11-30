@@ -8,10 +8,10 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { leftToGenerator, scan } from "../../src/scripts/check/check-glass.script.mjs";
+import { leftToGenerator, scan } from "../../src/core/scripts/check/check-glass.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "../../src/scripts/check/check-glass.script.mjs");
+const script = join(here, "../../src/core/scripts/check/check-glass.script.mjs");
 
 const found = (path, text) => scan(path, text).map((f) => f.found);
 
@@ -93,7 +93,7 @@ test("the files whose role is the glass itself pass; the same text elsewhere fai
   assert.deepEqual(found("apps/landing/styles/land/glass.css", recipe), []);
   assert.equal(found("apps/landing/styles/land/other.css", recipe).length, 1);
   const utility = `@utility glass { backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)); }`;
-  assert.deepEqual(found("packages/figentra/theming/css/roles.css", utility), []);
+  assert.deepEqual(found("packages/figentra/theming/assets/css/roles.css", utility), []);
   assert.equal(found("apps/console/src/styles.css", utility).length, 1);
 });
 
@@ -233,7 +233,7 @@ test("must fail: a served stylesheet under public is read unless it is its gener
   );
   writeFileSync(
     join(dir, "public", "v1", "unchecked.css"),
-    header("packages/academorix/cli/src/scripts/check/check-links.script.mjs") + blur,
+    header("packages/academorix/cli/src/core/scripts/check/check-links.script.mjs") + blur,
   );
   const r = spawnSync(process.execPath, [script, dir], { encoding: "utf8" });
   assert.equal(r.status, 1, r.stdout + r.stderr);

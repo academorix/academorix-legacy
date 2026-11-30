@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createRegistry } from "../../src/core/registry.function.mjs";
+import { createRegistry } from "../../src/core/functions/registry.function.mjs";
 
 const entry = (group, name) => ({ group, name, summary: "s", load: async () => ({}) });
 

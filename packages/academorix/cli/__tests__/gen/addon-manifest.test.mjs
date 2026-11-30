@@ -9,7 +9,7 @@ import {
   importSpecifiers,
   manifestFindings,
   run,
-} from "../../src/core/check/addon-manifest.function.mjs";
+} from "../../src/core/check/functions/addon-manifest.function.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 

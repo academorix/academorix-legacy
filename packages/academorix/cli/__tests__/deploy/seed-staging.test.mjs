@@ -2,7 +2,7 @@
 /* ACA-2016: .github/workflows/seed-staging.yml seeds (or wipes, on request) staging only. Reads the
    workflow, checks it can only be started by a person, runs in the staging GitHub Environment on a hosted
    runner and holds no secret but SEED_KEY, then runs the guard step's own shell with each environment value.
-   packages/academorix/cli/src/scripts/deploy/seed-env.sh gets the same names (and refuses every production name). */
+   packages/academorix/cli/src/core/scripts/deploy/seed-env.sh gets the same names (and refuses every production name). */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

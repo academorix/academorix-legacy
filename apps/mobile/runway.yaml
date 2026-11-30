@@ -20,10 +20,10 @@ paths:
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
     - apps/console/src/app/router.tsx
-    - packages/academorix/cli/src/scripts/check/check-illustrations.script.mjs
-    - packages/academorix/cli/src/scripts/check/check-query-keys.script.mjs
-    - packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs
-    - packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-illustrations.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-query-keys.script.mjs
+    - packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs
+    - packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs
 
 ci:
   stages: [typecheck, lint, test, format, preview, e2e, store-build]
@@ -44,7 +44,7 @@ environments:
     data: none
     approval: none
   production:
-    trigger: workflow_dispatch of release.yml on main with mobile ticked, after approve-production; also the manual EAS workflow production.yml (it requires a green Mobile E2E run on the same commit, e2e-gate) or packages/academorix/cli/src/scripts/mobile/mobile-release.sh
+    trigger: workflow_dispatch of release.yml on main with mobile ticked, after approve-production; also the manual EAS workflow production.yml (it requires a green Mobile E2E run on the same commit, e2e-gate) or packages/academorix/cli/src/core/scripts/mobile/mobile-release.sh
     target: EAS channel production (store builds, TestFlight and Play internal draft)
     account: expo
     region: none
@@ -109,4 +109,4 @@ notes:
   - The MAESTRO_* values are EAS preview-environment secrets for the e2e journeys; mobile-e2e.yml reads DEMO_PASSWORD and EMAIL_* GitHub secrets instead.
   - docs/runbooks/mobile-release.md says release.yml reads secrets through a vault step; the job reads EXPO_TOKEN from the mobile-production Environment.
   - uses glitchtip because apps/mobile/app.config.ts says crash reports go to whichever Sentry-compatible server the DSN names, Figentra Errors, the self-hosted GlitchTip at errors.figentra.com once the owner swaps the DSN; the DSN itself is a variable, not a file value.
-  - "Shadow mode (17 Nov): the lint stage reads files outside the folder and the workspace closure (apps/console/src/app/router.tsx through scripts/check-console-paths.mjs, packages/academorix/cli/src/scripts/check/check-query-keys.script.mjs, check-illustrations.mjs, packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs as postinstall). They gate lint and build nothing, so they are not in paths.extra; a console route change does not re-lint the mobile app in the plan."
+  - "Shadow mode (17 Nov): the lint stage reads files outside the folder and the workspace closure (apps/console/src/app/router.tsx through scripts/check-console-paths.mjs, packages/academorix/cli/src/core/scripts/check/check-query-keys.script.mjs, check-illustrations.mjs, packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs as postinstall). They gate lint and build nothing, so they are not in paths.extra; a console route change does not re-lint the mobile app in the plan."

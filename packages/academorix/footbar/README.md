@@ -6,7 +6,7 @@ The package holds no configuration and no secrets. It has zero network access in
 
 | Module                         | What it does                                                                                                                                                                                                           |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `generated/footbar-api.ts`     | Types generated from `spec/footbar-v1.yaml` (openapi-typescript). Regenerate: `pnpm --filter @academorix/footbar gen`. Checked in.                                                                                     |
+| `generated/footbar-api.ts`     | Types generated from `assets/spec/footbar-v1.yaml` (openapi-typescript). Regenerate: `pnpm --filter @academorix/footbar gen`. Checked in.                                                                                     |
 | `schemas.ts`                   | zod schemas for every response. They tolerate the spec's looseness (`run_count`, `stop_and_go` and `acceleration` arrive as strings; numbers may be null or missing). The profile schema drops DOB, height and weight. |
 | `client.ts`                    | `createFootbarClient({ fetch, getAccessToken, onRequest?, retry? })`. Paths are checked against the generated `paths`. It retries 429/503 (Retry-After), and after a 401 it retries once with a forced refresh.        |
 | `pkce.ts`                      | S256 verifier and challenge (RFC 7636), `state`, constant-time state compare, `buildAuthorizeUrl`, `startAuthorization`.                                                                                               |
@@ -21,7 +21,7 @@ The package holds no configuration and no secrets. It has zero network access in
 | `units.ts`                     | Converts SI units to display units (km/h, mph, km, mi, h:mm:ss).                                                                                                                                                       |
 | `mapping.ts`                   | Maps a Footbar session to `WearableMetrics` and `WearableActivity` from `@academorix/domain`.                                                                                                                          |
 
-Tests use recorded Footbar responses (`src/__recorded__/recorded.ts`) and a scripted `fetch` (`src/testing/fake-fetch.ts`).
+Tests use recorded Footbar responses (`src/core/__recorded__/recorded.ts`) and a scripted `fetch` (`src/testing/fake-fetch.ts`).
 The tokens in the recordings are obviously fake placeholders. Never paste a real one.
 
 ## Decisions (2026-09-28)

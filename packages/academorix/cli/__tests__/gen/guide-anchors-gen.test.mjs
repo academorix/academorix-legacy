@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const { buildManifest, collectAnchors, render } =
-  await import("../../src/scripts/gen/guide-anchors-gen.script.mjs");
+  await import("../../src/core/scripts/gen/guide-anchors-gen.script.mjs");
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
 function fixture(files) {
@@ -24,7 +24,7 @@ test("the committed manifest is what the generator writes (drift check)", async 
   const { rows, undefinedAnchors } = await buildManifest();
   assert.deepEqual(undefinedAnchors, []);
   const committed = readFileSync(
-    join(root, "packages/academorix/domain/src/generated/guide-manifest.ts"),
+    join(root, "packages/academorix/domain/src/core/generated/guide-manifest.ts"),
     "utf8",
   );
   assert.equal(committed, render(rows));

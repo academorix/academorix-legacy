@@ -4,7 +4,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 
-import { APPS, stateProblems } from "../../src/scripts/check/check-state-illustrations.script.mjs";
+import {
+  APPS,
+  stateProblems,
+} from "../../src/core/scripts/check/check-state-illustrations.script.mjs";
 
 /** A throwaway app: `files` is path → source; returns the problems' messages with their files. */
 function run(files, extra = {}) {

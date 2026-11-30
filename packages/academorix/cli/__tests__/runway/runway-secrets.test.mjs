@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Tests for packages/academorix/cli/src/core/runway/src/secrets.function.mjs (node:test, temp-directory fixtures, a fake fetch).
+/* Tests for packages/academorix/cli/src/core/runway/src/functions/secrets.function.mjs (node:test, temp-directory fixtures, a fake fetch).
  * Run: node --test packages/academorix/cli/__tests__/runway/runway-secrets.test.mjs
  * The point of the online cases: the fake API answers with VALUES and a token, and none of them may
  * appear in the returned object, the text or the JSON output, or in an error. */
@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { loadRoot, loadUnits } from "../../src/core/runway/runway-lib.function.mjs";
+import { loadRoot, loadUnits } from "../../src/core/runway/functions/runway-lib.function.mjs";
 import {
   checkSecretsOffline,
   checkSecretsOnline,
@@ -19,7 +19,7 @@ import {
   expectedByFolder,
   formatOffline,
   formatOnline,
-} from "../../src/core/runway/src/secrets.function.mjs";
+} from "../../src/core/runway/src/functions/secrets.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const script = join(
@@ -84,7 +84,7 @@ const clean = () => ({
   "apps/landing/runway.yaml": unitFile(
     "web",
     "  folder: /apps/web\n  ci: [CLOUDFLARE_API_TOKEN]\n  runtime: [SANITY_API_READ_TOKEN]\n  manual: [ResendApiKey]",
-    "legacy:\n  deploy:\n    by: workflow\n    workflows: [frontends.yml]\n    script: packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh\n",
+    "legacy:\n  deploy:\n    by: workflow\n    workflows: [frontends.yml]\n    script: packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh\n",
   ),
   "services/runway.yaml": unitFile(
     "backend",

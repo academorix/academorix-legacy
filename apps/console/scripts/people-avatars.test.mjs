@@ -310,7 +310,7 @@ describe("the cast heads", () => {
   const CONSOLE_CAST = fileURLToPath(new URL("../public/cast/", import.meta.url));
   const WEB_CAST = fileURLToPath(new URL("../../landing/public/cast/", import.meta.url));
   const UI_PERSON = fileURLToPath(
-    new URL("../../../packages/academorix/ui/src/person.ts", import.meta.url),
+    new URL("../../../packages/platform/ui/src/core/person.ts", import.meta.url),
   );
 
   test("every head the default can pick is served from /cast, byte-equal to the landing's", () => {

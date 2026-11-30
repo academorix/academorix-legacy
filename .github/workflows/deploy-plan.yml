@@ -7,8 +7,8 @@
 # value; the online check (--online) is never run here. The last step is the shadow comparison
 # (packages/academorix/cli/src/core/runway/src/shadow.function.mjs): the plan against the units the real workflows' path filters would start
 # for the same change.
-# It reads the runway.yaml beside each unit (packages/academorix/cli/src/scripts/check/check-runway.script.mjs checks them, and
-# packages/academorix/cli/src/scripts/ci/deploy-plan.script.mjs turns the changed files into a plan for the job summary).
+# It reads the runway.yaml beside each unit (packages/academorix/cli/src/core/scripts/check/check-runway.script.mjs checks them, and
+# packages/academorix/cli/src/core/scripts/ci/deploy-plan.script.mjs turns the changed files into a plan for the job summary).
 # Switching the real deploys over to these files would mean frontends.yml and backend.yml read the
 # plan instead of their own path filters: details in docs/plans/deploy-units-report-2026-11-16.md.
 name: deploy-plan

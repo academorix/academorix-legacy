@@ -1,5 +1,5 @@
 // Settings Codegen (spec 049, Requirement 7): compile the Registry into
-// packages/academorix/api/src/generated/settings.ts.
+// packages/academorix/api/src/core/generated/settings.ts.
 //
 //   pnpm --filter @academorix/backend settings:gen          write it
 //   pnpm --filter @academorix/backend settings:gen:check    fail if it is stale (CI)
@@ -17,7 +17,7 @@ import { DEFINITION_FILES } from "../platform/settings/definitions";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
-const target = resolve(root, "packages/academorix/api/src/generated/settings.ts");
+const target = resolve(root, "packages/academorix/api/src/core/generated/settings.ts");
 const check = process.argv.includes("--check");
 
 const registry = buildRegistry(DEFINITION_FILES);
@@ -27,7 +27,7 @@ const generated = emitSettingsModule(registry);
 const missing: string[] = [];
 for (const lang of ["en", "ar"]) {
   const catalog = JSON.parse(
-    readFileSync(resolve(root, `packages/figentra/i18n/locales/${lang}.json`), "utf8"),
+    readFileSync(resolve(root, `packages/figentra/i18n/assets/lang/${lang}.json`), "utf8"),
   ) as Record<string, string>;
   for (const k of i18nKeysOf(registry)) if (!(k in catalog)) missing.push(`${lang}: ${k}`);
 }

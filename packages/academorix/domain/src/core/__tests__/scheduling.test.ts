@@ -50,7 +50,7 @@ import {
   type ScheduleSlot,
   type SchedulingResource,
   type SessionSeries,
-} from "../../scheduling/index";
+} from "../scheduling/index";
 
 // --- helpers -------------------------------------------------------------------------
 

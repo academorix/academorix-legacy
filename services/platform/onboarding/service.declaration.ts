@@ -1,7 +1,7 @@
 import { defineService } from "../../lib/kit/declaration";
 
 /*
- * The declaration of the onboarding service: what packages/academorix/cli/src/scripts/gen/gen-service.script.mjs reads (it never
+ * The declaration of the onboarding service: what packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs reads (it never
  * runs this file) to write encore.service.ts, db.ts, orm.ts, cache.ts, audit-publish.ts,
  * erasure.ts and api.ts. The sample-load subscription stays written by hand in ./sample (a subscription in a generated file is not registered in an `encore test` process). Literals only. Texts (summary, doc, request, response)
  * are copied character for character from the source they replace: the typed client copies each

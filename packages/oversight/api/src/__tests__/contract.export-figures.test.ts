@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { QUEUED_MS, RUNNING_MS } from "../fixture/exports";
-import { createFixtureOversightApi } from "../fixture/index";
-import { SURFACE_EXPORTS } from "../fixture/surface-exports";
+import { QUEUED_MS, RUNNING_MS } from "../core/fixture/exports";
+import { createFixtureOversightApi } from "../core/fixture/index";
+import { SURFACE_EXPORTS } from "../core/fixture/surface-exports";
 import {
   ACADEMY_EXPORT_SURFACE_IDS,
   EXPORT_SURFACES,
@@ -15,7 +15,7 @@ import {
   REPORT_EXPORT_FILTERS,
   type RequestExportInput,
 } from "../index";
-import { collectMembers } from "../fixture/access";
+import { collectMembers } from "../core/fixture/access";
 
 /*
  * Exports of a figure's own table (the overview's Scores by office and Trend), the filters a screen

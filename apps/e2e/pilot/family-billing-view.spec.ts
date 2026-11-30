@@ -169,4 +169,4 @@ test.describe("Sara reads her family's invoices", () => {
 });
 
 // Runs as the browserless Playwright project "pilot-api" (E2E_ONLY=pilot, `pnpm test:pilot` or
-// packages/academorix/cli/src/scripts/ci/full-checks.sh pilot).
+// packages/academorix/cli/src/core/scripts/ci/full-checks.sh pilot).

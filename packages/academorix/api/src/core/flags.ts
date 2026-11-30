@@ -14,7 +14,7 @@
  * removal: a Platform Operator turns the module on for one academy with a tenant override (every
  * module the server gates by flag is tenant-overridable; a module the server does not gate is
  * marked `tenantOverridable: false`, so config refuses the override: CTO ruling D2 (b), ACA-2583,
- * 28 Nov 2026, checked by packages/academorix/cli/src/scripts/check/module-gates.script.mjs). The academy's business type leaves some
+ * 28 Nov 2026, checked by packages/academorix/cli/src/core/scripts/check/module-gates.script.mjs). The academy's business type leaves some
  * modules out (FEATURE_MODULES); an operator adds one back for one academy in tenancy ("modules
  * added to this type"), never with a flag override, and the server refuses by the same rule. Owner decision 2026-11-14 ("everything in launch scope")
  * switched on identityDocuments, medicalRecords, safeguarding, raiseConcern and marketing; owner
@@ -53,7 +53,7 @@ import {
   MODEL_TIER_FLAG,
   MODEL_TIERS,
   type ModelTier,
-} from "../platform/bedrock-offers";
+} from "./platform/bedrock-offers";
 
 export type AppEnv = "development" | "staging" | "production";
 
@@ -571,7 +571,7 @@ const MODULE_FLAG_DEFINITIONS = Object.fromEntries(
       kind: "module",
       type: "boolean",
       default: { development: true, staging: m.staging ?? true, production: m.pilot },
-      // packages/academorix/cli/src/scripts/check/module-gates.script.mjs reads these two lines (ACA-2583 D2 (b)).
+      // packages/academorix/cli/src/core/scripts/check/module-gates.script.mjs reads these two lines (ACA-2583 D2 (b)).
       tenantOverridable: m.tenantOverridable ?? true,
       userOverridable: false,
       ...(m.note ? { note: m.note } : {}),

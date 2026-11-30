@@ -78,7 +78,7 @@ pub fn is_app_origin(url: &Url) -> bool {
 /// landing (`www`; the apex has no label at all), the download and media hosts, docs, help,
 /// status, the API, short links (`go.`), the Ops console (`ops.`, its own session) and the other
 /// hosts of the domain map (ADR 0014 §1–2). A link to one of them opens in the browser. Keep in
-/// step with `RESERVED_WORKSPACE_SLUGS` (`packages/academorix/domain/src/platform/signup.ts`): a reserved
+/// step with `RESERVED_WORKSPACE_SLUGS` (`packages/academorix/domain/src/core/platform/signup.ts`): a reserved
 /// slug is never a workspace.
 const NOT_THE_CONSOLE: &[&str] = &[
   "www", "downloads", "download", "media", "docs", "help", "status", "api", "staging", "cdn",

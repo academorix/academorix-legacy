@@ -1,12 +1,12 @@
-import { createFixtureOversightApi } from "../fixture/index";
-import { createHttpOversightApi } from "../http/adapter";
+import { createFixtureOversightApi } from "../core/fixture/index";
+import { createHttpOversightApi } from "../core/http/adapter";
 import {
   createMockFetch,
   createMockServer,
   type MockFetch,
   type MockServer,
-} from "../http/mock-server";
-import type { OversightMethod } from "../http/routes";
+} from "../core/http/mock-server";
+import type { OversightMethod } from "../core/http/routes";
 import { isApiError, type ApiError, type OversightApi } from "../index";
 
 /*

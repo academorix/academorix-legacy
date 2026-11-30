@@ -1,0 +1,195 @@
+#!/bin/sh
+# figbot — act as a product bot on GitHub, Slack and Linear (docs/runbooks/bots.md).
+#
+#   figbot <product> gh <args…>                      gh as <slug>[bot]
+#   figbot <product> git <args…>                     git as <slug>[bot] (HTTPS push, token via GIT_ASKPASS)
+#   figbot <product> slack <#channel|id> <text>      post as "<Product> Bot"
+#   figbot <product> linear comment <ISSUE-KEY> <text>
+#   figbot <product> linear issue <TEAM-KEY> <title> <body>
+#   figbot status                                    which secrets exist (names only)
+#
+# Products: academorix, figentra, retail-os, legal-os.
+# Secrets come from Infisical /agents at run time and live only in this process tree's
+# environment: never in argv, a file, a remote URL or output.
+set -eu
+
+die() { echo "figbot: $*" >&2; exit 1; }
+usage() { sed -n '4,9p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+
+# git calls back into this script as GIT_ASKPASS; answer from env and stop.
+if [ "${FIGBOT_ASKPASS:-}" = 1 ]; then
+  case "${1:-}" in
+    Username*) echo x-access-token ;;
+    *) printf '%s\n' "$FIGBOT_GH_TOKEN" ;;
+  esac
+  exit 0
+fi
+
+PRODUCTS="academorix figentra retail-os legal-os"
+RUNBOOK="docs/runbooks/bots.md"
+
+# product → slug | display name | icon (icons.json is the source; figbot.test.mjs checks they match)
+product_info() {
+  case "$1" in
+    academorix) SLUG=academorix-bot NAME="Academorix Bot" ICON=https://academorix.com/icon-512.png ;;
+    figentra) SLUG=figentra-bot NAME="Figentra Bot" ICON=https://figentra.com/apple-touch-icon.png ;;
+    retail-os) SLUG=retail-os-bot NAME="Retail OS Bot" ICON=https://figentra.com/apple-touch-icon.png ;;
+    legal-os) SLUG=legal-os-bot NAME="Legal OS Bot" ICON=https://figentra.com/apple-touch-icon.png ;;
+    *) return 1 ;;
+  esac
+  KEY=$(echo "$1" | tr 'a-z-' 'A-Z_')
+}
+
+# Directory holding .infisical.json (gitignored, so worktrees and ~/.local/bin find the main checkout).
+find_root() {
+  if [ -n "${FIGBOT_ROOT:-}" ]; then echo "$FIGBOT_ROOT"; return; fi
+  d=$(cd "$(dirname "$0")/../../../../../.." 2>/dev/null && pwd) || d=
+  if [ -n "$d" ] && [ -f "$d/.infisical.json" ]; then echo "$d"; return; fi
+  c=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || die "run inside an academorix checkout or set FIGBOT_ROOT"
+  dirname "$c"
+}
+
+# get_secret NAME → value on stdout; dies with a pointer to the runbook when missing.
+get_secret() {
+  v=$(cd "$(find_root)" && infisical secrets get "$1" --path /agents --silent --plain 2>/dev/null) || v=
+  [ -n "$v" ] || die "$1 not set in Infisical /agents (or the vault is unreachable: infisical login) — see $RUNBOOK"
+  printf '%s\n' "$v"
+}
+
+b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+
+# mint_jwt APP_ID < private-key.pem → GitHub App JWT (RS256, iat-60s, exp+9m).
+# The key arrives on stdin and reaches openssl through a pipe on fd 3, never a file.
+mint_jwt() {
+  now=$(date +%s)
+  unsigned="$(printf '%s' '{"alg":"RS256","typ":"JWT"}' | b64url).$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' $((now - 60)) $((now + 540)) "$1" | b64url)"
+  sig=$({ exec 3<&0; printf '%s' "$unsigned" | openssl dgst -sha256 -binary -sign /dev/fd/3; } | b64url) || die "could not sign the JWT"
+  [ -n "$sig" ] || die "could not sign the JWT"
+  printf '%s.%s\n' "$unsigned" "$sig"
+}
+
+# HTTP + JSON in node (built-in fetch). Token in FIGBOT_TOKEN env, everything else in argv.
+# shellcheck disable=SC2016 # JS template literals, not shell
+JS='
+const [mode, ...a] = process.argv.slice(1);
+const tok = process.env.FIGBOT_TOKEN;
+const fail = (m) => { console.error("figbot: " + m); process.exit(1); };
+const gh = async (method, path) => {
+  const r = await fetch("https://api.github.com" + path, { method, headers: {
+    Authorization: `Bearer ${tok}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "figbot" } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) fail(`GitHub ${method} ${path}: ${r.status} ${j.message ?? ""}`);
+  return j;
+};
+const linear = async (query, variables) => {
+  const r = await fetch("https://api.linear.app/graphql", { method: "POST",
+    headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, body: JSON.stringify({ query, variables }) });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) fail("Linear rejected FIGBOT_LINEAR_TOKEN (expired or revoked) — rerun packages/academorix/cli/src/core/scripts/bots/register.sh linear");
+  if (!r.ok || j.errors) fail(`Linear: ${r.status} ${(j.errors ?? []).map((e) => e.message).join("; ")}`);
+  return j.data;
+};
+const [name, icon] = [process.env.FIGBOT_NAME, process.env.FIGBOT_ICON];
+const run = {
+  async "gh-token"([iid]) { process.stdout.write((await gh("POST", `/app/installations/${iid}/access_tokens`)).token); },
+  async "bot-id"([slug]) { process.stdout.write(String((await gh("GET", `/users/${encodeURIComponent(slug + "[bot]")}`)).id)); },
+  async slack([channel, text]) {
+    const r = await fetch("https://slack.com/api/chat.postMessage", { method: "POST",
+      headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({ channel, text, username: name, icon_url: icon }) });
+    const j = await r.json().catch(() => ({}));
+    if (!j.ok) fail(`Slack: ${j.error ?? r.status}`);
+    console.log(`posted to ${j.channel} ts=${j.ts}`);
+  },
+  async "linear-comment"([key, body]) {
+    const { issue } = await linear("query($id:String!){issue(id:$id){id}}", { id: key });
+    if (!issue) fail(`Linear issue ${key} not found`);
+    const d = await linear("mutation($i:CommentCreateInput!){commentCreate(input:$i){success comment{url}}}",
+      { i: { issueId: issue.id, body, createAsUser: name, displayIconUrl: icon } });
+    console.log(d.commentCreate.comment.url);
+  },
+  async "linear-issue"([team, title, description]) {
+    const { teams } = await linear("query($k:String!){teams(filter:{key:{eq:$k}}){nodes{id}}}", { k: team });
+    if (!teams.nodes.length) fail(`Linear team ${team} not found`);
+    const d = await linear("mutation($i:IssueCreateInput!){issueCreate(input:$i){success issue{identifier url}}}",
+      { i: { teamId: teams.nodes[0].id, title, description, createAsUser: name, displayIconUrl: icon } });
+    console.log(`${d.issueCreate.issue.identifier} ${d.issueCreate.issue.url}`);
+  },
+};
+run[mode](a).catch((e) => fail(e.message));
+'
+js() { node -e "$JS" "$@"; }
+
+# installation token for $KEY → FIGBOT_GH_TOKEN (exported only to children)
+gh_token() {
+  app_id=$(get_secret "FIGBOT_${KEY}_GH_APP_ID")
+  iid=$(get_secret "FIGBOT_${KEY}_GH_INSTALLATION_ID")
+  jwt=$(get_secret "FIGBOT_${KEY}_GH_PRIVATE_KEY" | mint_jwt "$app_id")
+  FIGBOT_GH_TOKEN=$(FIGBOT_TOKEN=$jwt js gh-token "$iid") || exit 1
+  unset jwt
+  export FIGBOT_GH_TOKEN
+}
+
+all_names() {
+  for p in $PRODUCTS; do
+    k=$(echo "$p" | tr 'a-z-' 'A-Z_')
+    echo "FIGBOT_${k}_GH_APP_ID FIGBOT_${k}_GH_PRIVATE_KEY FIGBOT_${k}_GH_INSTALLATION_ID"
+  done
+  echo FIGBOT_SLACK_BOT_TOKEN FIGBOT_LINEAR_TOKEN
+}
+
+[ $# -ge 1 ] || usage
+case "$1" in
+  -h | --help) usage ;;
+  _jwt) [ $# -eq 2 ] || usage; mint_jwt "$2"; exit ;; # self-test hook: key on stdin
+  _names) all_names | tr ' ' '\n'; exit ;;
+  status)
+    for n in $(all_names); do
+      if (get_secret "$n" >/dev/null 2>&1); then echo "set      $n"; else echo "missing  $n"; fi
+    done
+    exit ;;
+esac
+
+product_info "$1" || { echo "figbot: unknown product '$1' (one of: $PRODUCTS)" >&2; exit 2; }
+[ $# -ge 2 ] || usage
+tool=$2
+shift 2
+export FIGBOT_NAME="$NAME" FIGBOT_ICON="$ICON"
+
+case "$tool" in
+  gh)
+    gh_token
+    GH_TOKEN=$FIGBOT_GH_TOKEN exec gh "$@" ;;
+  git)
+    cache="${XDG_CACHE_HOME:-$HOME/.cache}/figbot"
+    gh_token
+    if [ -s "$cache/$SLUG.id" ]; then bot_id=$(cat "$cache/$SLUG.id"); else
+      bot_id=$(FIGBOT_TOKEN=$FIGBOT_GH_TOKEN js bot-id "$SLUG") || exit 1
+      mkdir -p "$cache" && echo "$bot_id" >"$cache/$SLUG.id"
+    fi
+    self=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
+    export GIT_AUTHOR_NAME="${SLUG}[bot]" GIT_COMMITTER_NAME="${SLUG}[bot]" \
+      GIT_AUTHOR_EMAIL="$bot_id+${SLUG}[bot]@users.noreply.github.com" \
+      GIT_COMMITTER_EMAIL="$bot_id+${SLUG}[bot]@users.noreply.github.com" \
+      GIT_ASKPASS="$self" FIGBOT_ASKPASS=1 GIT_TERMINAL_PROMPT=0
+    # no stored credentials, no SSH (the owner's identity), no owner signature
+    exec git -c credential.helper= \
+      -c url.https://github.com/.insteadOf=git@github.com: \
+      -c url.https://github.com/.insteadOf=ssh://git@github.com/ \
+      -c commit.gpgsign=false -c tag.gpgsign=false "$@" ;;
+  slack)
+    [ $# -eq 2 ] || usage
+    tok=$(get_secret FIGBOT_SLACK_BOT_TOKEN)
+    FIGBOT_TOKEN=$tok js slack "$1" "$2" ;;
+  linear)
+    [ $# -ge 1 ] || usage
+    case "$1" in
+      comment) [ $# -eq 3 ] || usage; mode=linear-comment ;;
+      issue) [ $# -eq 4 ] || usage; mode=linear-issue ;;
+      *) usage ;;
+    esac
+    shift
+    tok=$(get_secret FIGBOT_LINEAR_TOKEN)
+    FIGBOT_TOKEN=$tok js "$mode" "$@" ;;
+  *) usage ;;
+esac

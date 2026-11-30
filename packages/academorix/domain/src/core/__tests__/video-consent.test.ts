@@ -17,7 +17,7 @@ import {
   videoAnalysisGranted,
   type ConsentCenterKind,
   type ConsentEntry,
-} from "../../safety/consent";
+} from "../safety/consent";
 
 const ath = "ath_x" as Id<"athlete">;
 let n = 0;

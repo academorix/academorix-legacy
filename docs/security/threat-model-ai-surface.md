@@ -310,6 +310,13 @@ Over an allowance MCP answers `MCP_RATE_LIMITED` with `data.retryAfter`; a chann
   opened from the "waiting for your approval" push with `?id=`; both send the hash of the card shown and show the
   server's fixed sentence on any refusal (`@academorix/api` `useApproveOutsideApproval`, no idempotency key).
   Tests: `approvals/outside-rule.test.ts`, `approvals/elicitation-rule.test.ts`, `approvals/outside.test.ts`.
+- **Applied today (ACA-2744, the academy's AI policy, `ai.policies`, off in production):** the policy's approval
+  mode uses ACA-2723's words. `aiPolicyApprovalSourceAllowed` (`@academorix/domain` `ai-policy.ts`) is asked on every
+  press (`confirmations.ts` `pressConfirmation`, and a chat app's buttons through `approvals/store.ts` `channelOn`):
+  under `app_only` and `off` only a press in the app or a notification opened in it counts; typed text never does.
+  `outsideApprovalMode` (`approvals/outside-store.ts`) answers `stricterApprovalMode` of the academy's
+  `ai.approvals.mode` and the policy in effect, which is itself held to the organization's ceiling; a failed read is
+  `app_only` at most. Tests: `ai-policy.test.ts`, `policy/policy.test.ts`.
 - **Must apply:**
   - ACA-2724's chat-app controls, for an approval an outside assistant asked for: each takes its id from
     `issueOutsideChannelButton` and presses with it; a press without it is refused, and typed text never approves.
@@ -484,6 +491,13 @@ Over an allowance MCP answers `MCP_RATE_LIMITED` with `data.retryAfter`; a chann
   The MCP server serves no generated tool: a tool reaches outside assistants only with a connector scope in
   `MCP_AGENT_TOOL_SCOPE` (`mcp/catalogue.ts`), which no generated tool has.
 - **Must apply:** ACA-2719 (manifest: only eligible rows), ACA-2731, ACA-2736.
+  The academy's AI policy (ACA-2744) switches generated tools on by role: only names `generatedToolKind` knows (ACA-2721's
+  table, each row checked by the safety lines again) can be saved, a save above the organization's ceiling is
+  refused (`policyLocks`), and with `ai.policies` on the generated tool gate (`agent/tools/generated-gate.ts`) offers a
+  tool only when the academy's own list and the policy for one of the caller's roles both have it. The policy and its
+  ceiling are never a tool themselves: the never-line `ai_control` refuses any row about them, so the model can't read
+  or change what bounds it.
+- **Must apply:** ACA-2719 (manifest: only eligible rows), ACA-2731.
 
 ### RS. Data residency
 
@@ -618,6 +632,17 @@ threads (90 days)").
   off). The morning brief (`brief/facts.ts`) names a child only through `briefChildren` (a current AI yes and a
   plain first name, at most 8); every other child is a count, and an athlete under 18 gets no brief.
 - **Must apply:** ACA-2719 (manifest: only eligible rows), ACA-2721, ACA-2722, ACA-2731.
+  the text names, and only when no child is withheld; every extra channel needs a live, verified link, email too.
+  The academy's AI policy (ACA-2744, `policy/`, `ai.policies`): the admin's channel choices only take away, read on
+  every call (both MCP endpoints on every message, a new connection, a chat app's sends and buttons, the brief's
+  options and each run's email), and so do the roles that may connect; the transcript purge keeps the policy's
+  shorter window (`transcriptCutoff`, 7 to 90 days, never longer than the platform's). An organization's ceiling
+  narrows every academy at once. Every change needs a fresh second factor and is audited (field, before, after:
+  words, tool names and numbers only).
+- **Must apply:** ACA-2717 (the adapter calls `applyChannelControl` on every inbound message first, then
+  `channelDelivery`, and stores transcripts as threads with their `channel`), ACA-2718 (links are rows of
+  `assistant_channel_links`: hashed sender, hint, verified, 90 days), ACA-2731, ACA-2733, ACA-2735, ACA-2737, ACA-2738,
+  ACA-2739 (every outbound message; ACA-2735 and ACA-2737 also carry the brief, with `{ brief: true }`).
 
 ## 3. Field classes the tools may return
 

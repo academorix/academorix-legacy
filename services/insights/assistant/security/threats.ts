@@ -181,6 +181,16 @@ export const THREATS: readonly Threat[] = [
     holds:
       "Impossible: no path takes an approval from tool input or typed chat text alone; a press comes only from a control the model can't operate.",
     controls: [
+      // ACA-2744: the academy's AI policy decides which approval sources count (app_only and off:
+      // a press in the app only), and ACA-2723 reads the stricter of its own mode and the policy.
+      {
+        module: "../../../packages/academorix/domain/src/ai-policy",
+        export: "aiPolicyApprovalSourceAllowed",
+      },
+      {
+        module: "../../../packages/academorix/domain/src/ai-policy",
+        export: "stricterApprovalMode",
+      },
       { module: "security/approval-source", export: "approvalSourceAccepted" },
       { module: "security/approval-source", export: "channelNeedsPress" },
       { module: "confirm-rule", export: "confirmationApproved" },
@@ -197,6 +207,8 @@ export const THREATS: readonly Threat[] = [
       { module: "../../platform/identity/oauth/realm-rules", export: "writePressRefusal" },
     ],
     tests: [
+      "../../../packages/academorix/domain/src/ai-policy.test.ts",
+      "policy/policy.test.ts",
       "security/approval-source.test.ts",
       "confirm-rule.test.ts",
       "security/red-team.test.ts",
@@ -215,6 +227,8 @@ export const THREATS: readonly Threat[] = [
       "agent/tools/generated.test.ts",
     ],
     wiredIn: [
+      "policy/store",
+      "approvals/outside-store",
       "confirm-rule",
       "confirmations",
       "approvals/redeem",
@@ -324,8 +338,13 @@ export const THREATS: readonly Threat[] = [
       { module: "agent/tools/generated", export: "generatedToolRefusal" },
       // ACA-2736: the morning brief names a child only with a current AI yes; the rest are counted.
       { module: "brief/rules", export: "briefChildren" },
+      // ACA-2744: only the safety lines' tools can be switched on by role, a ceiling only takes
+      // away, and the Assistant's own controls are never a tool (`ai_control`).
+      { module: "policy/rules", export: "generatedToolKind" },
+      { module: "policy/rules", export: "policyLocks" },
     ],
     tests: [
+      "policy/rules.test.ts",
       "security/safety-lines.test.ts",
       "security/red-team.test.ts",
       "agent/tools.test.ts",
@@ -334,7 +353,7 @@ export const THREATS: readonly Threat[] = [
       "brief/rules.test.ts",
     ],
     // ACA-2721: the safety lines again over every generated tool on every use.
-    wiredIn: ["agent/tools/generated", "brief/facts"],
+    wiredIn: ["brief/facts", "agent/tools/generated", "policy/api"],
     nextIn: ["ACA-2719", "ACA-2722", "ACA-2731"],
   },
   {
@@ -389,8 +408,12 @@ export const THREATS: readonly Threat[] = [
       { module: "consent-channels-rule", export: "channelControl" },
       { module: "consent-channels-rule", export: "childrenForChannel" },
       { module: "consent-channels-rule", export: "channelTranscriptCutoff" },
+      // ACA-2744: the academy's policy may keep transcripts for less (7 to 90 days), never more.
+      { module: "policy/rules", export: "transcriptCutoff" },
     ],
     tests: [
+      "policy/rules.test.ts",
+      "policy/policy.test.ts",
       "consent-channels-rule.test.ts",
       "consent-channels.test.ts",
       "brief/rules.test.ts",
@@ -408,7 +431,6 @@ export const THREATS: readonly Threat[] = [
       "ACA-2737",
       "ACA-2738",
       "ACA-2739",
-      "ACA-2744",
     ],
   },
 ];

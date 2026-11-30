@@ -232,7 +232,9 @@ Each stays opt-in per academy, by role. The hand-written tools stay for the priv
   switched on, plus the hand rows); ACA-2721 (each tool has a description, an output allow-list and an eval case; a
   coverage test fails when a tool has no eval; the denylist test fails on any forbidden row, any L3 or L4 row, any
   `sensitive` row and the named services); ACA-2722 (the role tool sets). The academy's admin policies decide which
-  tools are on for which role (ACA-2744).
+  tools are on for which role (ACA-2744, built behind `ai.policies`: only rows the safety lines let through can be
+  picked, an organization's ceiling only takes away, the policy is read on every call, and the policy itself is never
+  a tool).
 - **Flag:** `ai.tools.generated` (existing): OFF in production. The owner switches rows on in batches from the
   pilot table only, after a privacy review of each batch.
 - **Residual risk:** Medium. The risk is drift: a field that was a label becomes free text, or a new field is

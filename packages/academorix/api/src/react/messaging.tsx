@@ -18,6 +18,7 @@ import {
 import type { MessagingEvent } from "../http/messaging-stream";
 import { useApi } from "./api-context";
 import { usePresenceRoom, useRealtime } from "./collaboration";
+import { useIdempotentWrite } from "./idempotent-write";
 
 /*
  * Messaging (M10) hooks. Reads sit under "messages"; a write refreshes messages, the
@@ -215,7 +216,9 @@ export const useMessagingQuickReactions = (enabled = true) => {
 };
 /** Staff with `settings.tenant.edit` set the three (ACA-1839); idempotent, refreshes messages. */
 export const useUpdateMessagingQuickReactions = () =>
-  useMessagingWrite("updateMessagingQuickReactions");
+  useIdempotentWrite("updateMessagingQuickReactions", {
+    roots: ["messages", "notifications", "audit"],
+  });
 /**
  * The academy's crest as a reaction under a message (ACA-1840): the token, whether the academy has
  * a crest and its signed image. Pass `enabled = false` unless the `comms.crestReaction` flag is on:

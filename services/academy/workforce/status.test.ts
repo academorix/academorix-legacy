@@ -104,7 +104,11 @@ let B: Academy;
 beforeAll(async () => {
   A = await academy("sta");
   B = await academy("stb");
-  vi.spyOn(config, "moduleFlag").mockResolvedValue({ on: true, source: "store" });
+  vi.spyOn(config, "moduleFlag").mockResolvedValue({
+    on: true,
+    source: "store",
+    killSwitch: "clear",
+  });
   vi.spyOn(config, "capabilityFlag").mockImplementation(async () => ({
     on: flagOn,
     source: "store",
@@ -259,7 +263,11 @@ describe("the gates: the module, the flag and the person", () => {
   });
 
   it("refuses while the workforce module is off for the academy", async () => {
-    vi.mocked(config.moduleFlag).mockResolvedValueOnce({ on: false, source: "store" });
+    vi.mocked(config.moduleFlag).mockResolvedValueOnce({
+      on: false,
+      source: "store",
+      killSwitch: "clear",
+    });
     expect(await outcomeOf(mine(A.coach))).toBe("workforce_module_off");
   });
 

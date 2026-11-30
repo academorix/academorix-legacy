@@ -12,6 +12,7 @@ import {
   useVenueVersionsFor,
 } from "../generated/hooks/facilities";
 import { useApi } from "./api-context";
+import { useIdempotentWrite } from "./idempotent-write";
 
 /*
  * Facilities & bookings (M11). Every key sits under "facilities"; a booking write also
@@ -185,7 +186,14 @@ export const useVenueTour = (venueId: Id<"resource">, opts: { enabled?: boolean 
     enabled: opts.enabled !== false,
   });
 };
-export const useSetVenueTour = () => useFacilityWrite("setVenueTour");
+/**
+ * What a hand-written facilities write refreshes: the venue tour and camera plan writes have no
+ * registry rows yet (they came after ACA-183's facilities move), so they keep the roots the old
+ * `useFacilityWrite` refreshed.
+ */
+const FACILITY_WRITE_ROOTS = ["facilities", "schedule", "admin", "commerce", "orders", "audit"];
+export const useSetVenueTour = () =>
+  useIdempotentWrite("setVenueTour", { roots: FACILITY_WRITE_ROOTS });
 /** The query key of a venue's camera plan (LV13). */
 export const cameraPlanKey = (venueId: string): readonly string[] => [
   "facilities",
@@ -205,6 +213,9 @@ export const useVenueCameraPlan = (venueId: Id<"resource">, opts: { enabled?: bo
     enabled: opts.enabled !== false,
   });
 };
-export const useAddPlannedCamera = () => useFacilityWrite("addPlannedCamera");
-export const useUpdatePlannedCamera = () => useFacilityWrite("updatePlannedCamera");
-export const useRemovePlannedCamera = () => useFacilityWrite("removePlannedCamera");
+export const useAddPlannedCamera = () =>
+  useIdempotentWrite("addPlannedCamera", { roots: FACILITY_WRITE_ROOTS });
+export const useUpdatePlannedCamera = () =>
+  useIdempotentWrite("updatePlannedCamera", { roots: FACILITY_WRITE_ROOTS });
+export const useRemovePlannedCamera = () =>
+  useIdempotentWrite("removePlannedCamera", { roots: FACILITY_WRITE_ROOTS });

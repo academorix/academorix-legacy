@@ -64,15 +64,6 @@ function ctx() {
   return { v: fake, c: { enc: { video_analysis: fake } } as unknown as RouteContext };
 }
 
-/** A registered route, or a failure naming the missing one (the routes map is partial). */
-function route<K extends keyof typeof VIDEO_ROUTES>(
-  name: K,
-): NonNullable<(typeof VIDEO_ROUTES)[K]> {
-  const found = VIDEO_ROUTES[name];
-  if (!found) throw new Error(`missing route ${String(name)}`);
-  return found;
-}
-
 describe("video routes", () => {
   it("map each method to its endpoint with the path ids and the idempotency key", async () => {
     const { v, c } = ctx();

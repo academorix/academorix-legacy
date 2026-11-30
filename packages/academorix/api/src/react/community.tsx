@@ -391,7 +391,7 @@ export const useCommunityQuickReactions = (enabled = true) => {
  * refresh covers the home, so every reaction bar follows.
  */
 export const useUpdateCommunityQuickReactions = () =>
-  useCommunityWrite("updateCommunityQuickReactions");
+  useIdempotentWrite("updateCommunityQuickReactions", { roots: COMMUNITY_WRITE_ROOTS });
 /**
  * The academy's crest as a reaction in the Community (ACA-1840): the token, whether the academy
  * has a crest and its signed image. Pass `enabled = false` unless the `comms.crestReaction` flag is

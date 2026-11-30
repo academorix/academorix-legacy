@@ -2005,6 +2005,10 @@ export namespace assistant {
         public async docsHelp(params: {
     question: string
     locale?: string
+    /**
+     * The Cloudflare Turnstile token (action `docs-help`), while `ai.publicHelp.turnstile` is on.
+     */
+    turnstileToken?: string
 }): Promise<DocsHelpWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/public/docs-help`, JSON.stringify(params))
@@ -2012,15 +2016,18 @@ export namespace assistant {
         }
 
         /**
-         * `GET /assistant/public/docs-help/status` — whether the Help Centre shows the Assistant (no sign-in).
+         * `GET /assistant/public/docs-help/status` — whether the Help Centre shows the Assistant (no
+         * sign-in), and, while the Turnstile check is asked, the public site key its widget renders with.
          */
         public async docsHelpStatus(): Promise<{
     enabled: boolean
+    turnstileSiteKey?: string
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/public/docs-help/status`)
             return await resp.json() as {
     enabled: boolean
+    turnstileSiteKey?: string
 }
         }
 
@@ -2215,6 +2222,10 @@ export namespace assistant {
         public async publicHelp(params: {
     question: string
     locale?: string
+    /**
+     * The Cloudflare Turnstile token (action `public-help`), while `ai.publicHelp.turnstile` is on.
+     */
+    turnstileToken?: string
 }): Promise<PublicHelpWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/public/help`, JSON.stringify(params))
@@ -2222,15 +2233,18 @@ export namespace assistant {
         }
 
         /**
-         * `GET /assistant/public/help/status` — whether the website shows the help chat (no sign-in).
+         * `GET /assistant/public/help/status` — whether the website shows the help chat (no sign-in), and,
+         * while the Turnstile check is asked, the public site key its widget renders with (ACA-2952).
          */
         public async publicHelpStatus(): Promise<{
     enabled: boolean
+    turnstileSiteKey?: string
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/public/help/status`)
             return await resp.json() as {
     enabled: boolean
+    turnstileSiteKey?: string
 }
         }
 

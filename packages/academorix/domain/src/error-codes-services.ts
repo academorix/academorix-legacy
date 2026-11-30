@@ -1125,6 +1125,10 @@ export const SERVICE_ERROR_CODES = [
   "assistant_connector_invalid_input",
   "assistant_connector_token_already_shown",
   "assistant_connector_token_retired",
+  // ACA-2952: Cloudflare Turnstile on the public AI (public-turnstile.ts)
+  "assistant_turnstile_failed",
+  "assistant_turnstile_required",
+  "assistant_turnstile_unavailable",
   // AI data residency (services/insights/assistant/residency.ts, ACA-2747): one per refusal
   "assistant_residency_region_unknown",
   "assistant_residency_region_not_open",

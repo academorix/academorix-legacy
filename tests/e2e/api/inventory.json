@@ -16310,13 +16310,16 @@
     "properties": {
      "enabled": {
       "type": "boolean"
+     },
+     "turnstileSiteKey": {
+      "type": "string"
      }
     },
     "required": [
      "enabled"
     ]
    },
-   "source": "services/insights/assistant/docs-help.ts:65"
+   "source": "services/insights/assistant/docs-help.ts:72"
   },
   {
    "service": "assistant",
@@ -16345,6 +16348,15 @@
     {
      "name": "locale",
      "wireName": "locale",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "turnstileToken",
+     "wireName": "turnstileToken",
      "in": "body",
      "required": false,
      "schema": {
@@ -16401,7 +16413,7 @@
     ],
     "name": "DocsHelpWire"
    },
-   "source": "services/insights/assistant/docs-help.ts:70"
+   "source": "services/insights/assistant/docs-help.ts:78"
   },
   {
    "service": "assistant",
@@ -16423,13 +16435,16 @@
     "properties": {
      "enabled": {
       "type": "boolean"
+     },
+     "turnstileSiteKey": {
+      "type": "string"
      }
     },
     "required": [
      "enabled"
     ]
    },
-   "source": "services/insights/assistant/public-help.ts:52"
+   "source": "services/insights/assistant/public-help.ts:59"
   },
   {
    "service": "assistant",
@@ -16463,6 +16478,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "turnstileToken",
+     "wireName": "turnstileToken",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -16485,7 +16509,7 @@
     ],
     "name": "PublicHelpWire"
    },
-   "source": "services/insights/assistant/public-help.ts:57"
+   "source": "services/insights/assistant/public-help.ts:65"
   },
   {
    "service": "assistant",

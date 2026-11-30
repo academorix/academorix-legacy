@@ -5,6 +5,7 @@ import {
   forwardHeaders,
   readAskBody,
   relayAnswer,
+  relayStatus,
 } from "@/lib/assistant-proxy.mjs";
 
 /*
@@ -14,8 +15,10 @@ import {
  * only. Nothing is stored here, and the visitor's credentials never reach it (the Worker entry
  * drops them, lib/edge.mjs). Pure parts: lib/assistant-proxy.mjs.
  *
- *   GET  /api/assistant   { enabled } — the entry points show only when the backend says so
- *   POST /api/assistant   { question, locale } → { outcome, answer, sources, aiGenerated }
+ *   GET  /api/assistant   { enabled, turnstileSiteKey? } — the entry points show only when the
+ *                         backend says so; the public Turnstile site key only while it asks the
+ *                         check (ACA-2952)
+ *   POST /api/assistant   { question, locale, turnstileToken? } → { outcome, answer, sources, aiGenerated }
  */
 
 export const dynamic = "force-dynamic";
@@ -31,10 +34,7 @@ export async function GET(): Promise<Response> {
   if (!origin) return json({ enabled: false });
   try {
     const r = await fetch(`${origin}${BACKEND_STATUS}`, { cache: "no-store", redirect: "manual" });
-    const body: unknown = await r.json().catch(() => ({}));
-    const enabled =
-      r.ok && !!body && typeof body === "object" && "enabled" in body && body.enabled === true;
-    return json({ enabled });
+    return json(relayStatus(r.ok, await r.json().catch(() => ({}))));
   } catch {
     return json({ enabled: false });
   }

@@ -15,7 +15,7 @@
    "org": 12
   },
   "exposedWritesWithPermission": 729,
-  "exposedWritesWithGuardOnly": 217,
+  "exposedWritesWithGuardOnly": 219,
   "exposedWritesWithAudit": 578,
   "exposedWritesIdempotent": 936,
   "withRisk": 2866,
@@ -5357,7 +5357,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requirePublicTurnstile"
+   ],
    "roleGates": [],
    "risk": "L4",
    "riskSource": "unknown",
@@ -5373,9 +5375,9 @@
     "default": false
    },
    "input": {
-    "type": "{ question: string; locale?: string }",
-    "fields": 2,
-    "hash": "fc21c3b2e20e"
+    "type": "{ question: string; locale?: string; /** The Cloudflare Turnstile token (action `docs-help`), while `ai.publicHelp.turnstile` is on. */ turnstileToken?: string; }",
+    "fields": 3,
+    "hash": "186018e9b74a"
    },
    "output": {
     "type": "DocsHelpWire",
@@ -5423,7 +5425,7 @@
    },
    "output": {
     "type": null,
-    "hash": "2468c9545bb4"
+    "hash": "b60c0f58c940"
    },
    "source": "services/insights/assistant/docs-help.ts"
   },
@@ -6221,7 +6223,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requirePublicTurnstile"
+   ],
    "roleGates": [],
    "risk": "L4",
    "riskSource": "unknown",
@@ -6237,9 +6241,9 @@
     "default": false
    },
    "input": {
-    "type": "{ question: string; locale?: string }",
-    "fields": 2,
-    "hash": "fc21c3b2e20e"
+    "type": "{ question: string; locale?: string; /** The Cloudflare Turnstile token (action `public-help`), while `ai.publicHelp.turnstile` is on. */ turnstileToken?: string; }",
+    "fields": 3,
+    "hash": "186018e9b74a"
    },
    "output": {
     "type": "PublicHelpWire",
@@ -6287,7 +6291,7 @@
    },
    "output": {
     "type": null,
-    "hash": "2468c9545bb4"
+    "hash": "b60c0f58c940"
    },
    "source": "services/insights/assistant/public-help.ts"
   },

@@ -58,6 +58,14 @@ export const MCP_AI_OFF = -32003;
 export const MCP_CONSENT_REQUIRED = -32004;
 /** Server-defined: the MCP server is not available for this academy (`ai.mcp.server` off). */
 export const MCP_SERVER_OFF = -32005;
+/** Server-defined: an operator blocked this app (kill switch level 5, ACA-2746). */
+export const MCP_CLIENT_BLOCKED = -32006;
+/**
+ * Server-defined: over an allowance (ACA-2746); `data.retryAfter` holds the seconds to wait. W2 had
+ * -32005 on the session endpoint; the merge with the OAuth server (ACA-2726) moved it here, since
+ * -32005 is `MCP_SERVER_OFF` there. Clients read `data.retryAfter`, never the number.
+ */
+export const MCP_RATE_LIMITED = -32007;
 
 export type RpcId = string | number | null;
 
@@ -68,23 +76,34 @@ export interface RpcRequest {
   params?: Record<string, unknown>;
 }
 
+/** What an error may carry besides its words: the seconds to wait over an allowance (ACA-2746). */
+export interface RpcErrorData {
+  retryAfter: number;
+}
+
 export type RpcResponse =
   | { jsonrpc: "2.0"; id: RpcId; result: unknown }
-  | { jsonrpc: "2.0"; id: RpcId; error: { code: number; message: string } };
+  | { jsonrpc: "2.0"; id: RpcId; error: { code: number; message: string; data?: RpcErrorData } };
 
 export class RpcError extends Error {
   constructor(
     readonly code: number,
     message: string,
+    readonly data?: RpcErrorData,
   ) {
     super(message);
   }
 }
 
-export const rpcError = (id: RpcId, code: number, message: string): RpcResponse => ({
+export const rpcError = (
+  id: RpcId,
+  code: number,
+  message: string,
+  data?: RpcErrorData,
+): RpcResponse => ({
   jsonrpc: "2.0",
   id,
-  error: { code, message },
+  error: { code, message, ...(data ? { data } : {}) },
 });
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>

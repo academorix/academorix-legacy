@@ -10,9 +10,8 @@ import { signupAttempts } from "../cache";
 import { registerClient, unknownClient } from "./clients";
 import { oauthDiscoveryOn, oauthIssuer, serverMetadata } from "./config";
 import { publicJwks, signAccessToken, signingReady, verifyAccessToken } from "./keys";
+import { tokenLifetimes, type OAuthRealm } from "./realm-rules";
 import {
-  ACCESS_TOKEN_TTL_S,
-  REFRESH_TOKEN_TTL_MS,
   clientAuthenticated,
   clientCredentials,
   codeExchangeProblem,
@@ -23,7 +22,6 @@ import {
   tokenHash,
   type OAuthClient,
   type OAuthError,
-  type StoredGrant,
 } from "./rules";
 import { publicUserId, auditGrant, grantStanding } from "./standing";
 import {
@@ -38,6 +36,7 @@ import {
   rotateRefresh,
   touchClient,
   touchGrant,
+  type GrantRecord,
 } from "./store";
 import { canonicalResource } from "../../../insights/assistant/security/deputy-rules";
 
@@ -59,6 +58,11 @@ import { canonicalResource } from "../../../insights/assistant/security/deputy-r
  * Replays: a code used twice revokes every token its first use issued; a refresh token used twice
  * revokes its whole family (OAuth 2.1 §4.1.3, §4.3.1); both are audited (`oauth.replay_refused`).
  * Nothing here logs or audits a code, a token, a verifier or a secret.
+ *
+ * Lifetimes (ACA-2715): the academy's (and its organization's) session policy caps them. The
+ * access token lives at most 10 minutes and never past the idle timeout or the grant's end under
+ * the policy's lifetime; the refresh token at most 30 days, the idle timeout from now and the same
+ * end, so an app idle past the timeout can't refresh (`tokenLifetimes`, realm-rules.ts).
  */
 
 /** Per network. Codes and tokens are 256 random bits; this keeps guessing noise down. */
@@ -86,14 +90,20 @@ const notFound = (): OAuthAnswer => ({ status: 404, body: { error: "not_found" }
 const unavailable = () =>
   err(503, oauthError("temporarily_unavailable", "the authorization server is not available"));
 
-/** A new access token and refresh token in one family (the refresh never outlives the grant). */
+/**
+ * A new access token and refresh token in one family: neither outlives the grant or the session
+ * policy of its academy (`tokenLifetimes`). `ok: false` when no key can sign or nothing is left.
+ */
 async function issueTokens(
-  grant: StoredGrant,
+  grant: GrantRecord,
   client: OAuthClient,
   familyId: string,
   scopes: readonly string[],
   now: Date,
+  realms: readonly OAuthRealm[],
 ): Promise<{ ok: true; body: Record<string, unknown>; jti: string } | { ok: false }> {
+  const life = tokenLifetimes(realms, grant, now.getTime());
+  if (life.accessTtlS < 1) return { ok: false };
   const jti = randomBytes(16).toString("hex");
   const issuer = oauthIssuer(envConfig());
   const signed = await signAccessToken(
@@ -108,12 +118,11 @@ async function issueTokens(
       gid: grant.id,
     },
     now,
+    life.accessTtlS,
   );
   if (!signed) return { ok: false };
   const refresh = randomSecret("oart");
-  const refreshExpires = new Date(
-    Math.min(now.getTime() + REFRESH_TOKEN_TTL_MS, grant.expiresAt.getTime()),
-  );
+  const refreshExpires = life.refreshExpiresAt;
   await insertToken({
     id: jti,
     kind: "access",
@@ -140,7 +149,7 @@ async function issueTokens(
     body: {
       access_token: signed.token,
       token_type: "Bearer",
-      expires_in: ACCESS_TOKEN_TTL_S,
+      expires_in: Math.max(1, Math.round((signed.expiresAt.getTime() - now.getTime()) / 1000)),
       refresh_token: refresh,
       scope: scopes.join(" "),
     },
@@ -215,7 +224,14 @@ export async function tokenAnswer(
       return invalidGrant(
         `the grant can't be used (${standing.ok ? "consent_missing" : standing.refusal})`,
       );
-    const issued = await issueTokens(grant, client, stored.familyId, stored.scopes, now);
+    const issued = await issueTokens(
+      grant,
+      client,
+      stored.familyId,
+      stored.scopes,
+      now,
+      standing.realms,
+    );
     if (!issued.ok) return unavailable();
     await auditGrant(standing.a, grant, "oauth.token_issued", [
       { field: "familyId", after: stored.familyId, class: "internal" },
@@ -254,7 +270,14 @@ export async function tokenAnswer(
     if (!standing.ok) return invalidGrant(`the grant can't be used (${standing.refusal})`);
     // Rotate: the old token is spent before the new pair exists; a racing second use is a replay.
     if (!(await rotateRefresh(stored.id, now))) return replay();
-    const issued = await issueTokens(grant, client, stored.familyId, scopes.scopes, now);
+    const issued = await issueTokens(
+      grant,
+      client,
+      stored.familyId,
+      scopes.scopes,
+      now,
+      standing.realms,
+    );
     if (!issued.ok) return unavailable();
     await auditGrant(standing.a, grant, "oauth.token_refreshed", [
       { field: "familyId", after: stored.familyId, class: "internal" },

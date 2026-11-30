@@ -69,6 +69,10 @@ export type AuditTargetType =
   // an outside AI app's consent to read the member's data; a guide the assistant saved
   | "ai_connector_grant"
   | "ai_saved_guide"
+  // a write an outside AI app asked for, waiting for (or past) the member's approval (ACA-2723)
+  | "ai_outside_approval"
+  // a member's switch for one assistant chat channel or the morning brief (id = the channel)
+  | "ai_channel"
   // a member account (services/platform/identity): the id only, never the name or email
   | "user"
   | "setting"
@@ -272,6 +276,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   ai_workflow: "AI workflow",
   ai_connector_grant: "AI app connection",
   ai_saved_guide: "Saved guide",
+  ai_outside_approval: "Outside AI app approval",
+  ai_channel: "AI chat channel",
   user: "Member",
   medical_card: "Medical card",
   pickup_person: "Pickup person",
@@ -1210,8 +1216,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "ai_settings",
     "update",
   ),
+  // The academy owner let staff connect outside AI apps, or stopped it (ai.connectors.staff): the
+  // switch's before and after only (services/insights/assistant/connectors/staff-switch.ts)
+  "assistant.connectors_staff_changed": a(
+    "Outside AI apps for staff switched",
+    "settings",
+    "ai_settings",
+    "update",
+  ),
   // An outside AI app was connected, disconnected or used a tool with the member's consent: client
-  // name, scopes, expiry and tool name only (services/insights/assistant/connectors.ts)
+  // name, scopes, kind, expiry and tool name only (services/insights/assistant/connectors.ts)
   "assistant.connector_granted": a("AI app connected", "settings", "ai_connector_grant", "create"),
   "assistant.connector_revoked": a(
     "AI app disconnected",
@@ -1230,8 +1244,69 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "oauth_grant",
     "transition",
   ),
+  // An owner or admin recorded (or removed) the provider an assistant chat channel passes through:
+  // the channel, the processor register key and its place only (insights/assistant/policy/residency-api.ts)
+  "assistant.channel_provider_recorded": a(
+    "AI chat channel provider recorded",
+    "settings",
+    "ai_settings",
+    "update",
+  ),
+  "assistant.channel_provider_removed": a(
+    "AI chat channel provider removed",
+    "settings",
+    "ai_settings",
+    "delete",
+  ),
+  // A member's assistant channel switch, unlink, STOP and leaver erasure: the channel, on / off and
+  // counts only, never a sender id (insights/assistant/consent-channels.ts, ACA-2755)
+  "assistant.channel_consent_changed": a(
+    "AI chat channel switched on or off",
+    "settings",
+    "ai_channel",
+    "update",
+  ),
+  "assistant.channel_unlinked": a("AI chat channel unlinked", "settings", "ai_channel", "delete"),
+  "assistant.channel_stopped": a(
+    "AI chat channel stopped by STOP",
+    "settings",
+    "ai_channel",
+    "update",
+  ),
+  "assistant.channels_erased": a(
+    "AI chat channels erased for a member who left",
+    "settings",
+    "user",
+    "delete",
+  ),
   // The assistant saved an app guide for the member: app and step count only (guides.ts)
   "assistant.guide_saved": a("AI guide saved", "settings", "ai_saved_guide", "create"),
+  // A write an outside assistant asked for and the person's approval of it (ACA-2723): ids, the
+  // tool, the control and the outcome or reason only, never the card (approvals/outside-store.ts).
+  "assistant.outside_approval_requested": a(
+    "Outside AI app asked for approval",
+    "settings",
+    "ai_outside_approval",
+    "create",
+  ),
+  "assistant.outside_approval_approved": a(
+    "Outside AI app change approved",
+    "settings",
+    "ai_outside_approval",
+    "update",
+  ),
+  "assistant.outside_approval_declined": a(
+    "Outside AI app change declined",
+    "settings",
+    "ai_outside_approval",
+    "update",
+  ),
+  "assistant.outside_approval_refused": a(
+    "Outside AI app approval refused",
+    "settings",
+    "ai_outside_approval",
+    "view",
+  ),
   // settings framework (spec 049): one key at one scope; values masked by sensitivity
   "setting.changed": a("Setting changed", "settings", "setting", "update"),
   "setting.reset": a("Setting reset to inherited", "settings", "setting", "update"),

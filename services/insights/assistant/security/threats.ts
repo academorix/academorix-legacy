@@ -7,7 +7,7 @@
  * issues that must apply the same rule when they ship (W1–W6 build on this register).
  */
 
-export type ThreatId = "PI" | "EX" | "CD" | "SA" | "CS" | "RP" | "TI" | "SL";
+export type ThreatId = "PI" | "EX" | "CD" | "SA" | "CS" | "RP" | "TI" | "SL" | "RS" | "CN";
 
 export interface ThreatControl {
   /** Path from services/insights/assistant, without the extension. */
@@ -69,15 +69,31 @@ export const THREATS: readonly Threat[] = [
       { module: "security/exfiltration-rules", export: "minimiseChildren" },
       { module: "security/exfiltration-rules", export: "contactDetailsIn" },
       { module: "security/safety-lines", export: "toolRowRefusal" },
+      // ACA-2746: the counts per grant / link, academy and client, and the five kill switches.
+      { module: "policy/limits-rule", export: "takeAiCall" },
+      { module: "policy/limits-rule", export: "aiKillVerdict" },
+      { module: "policy/limits-rule", export: "mcpLimitSubject" },
+      { module: "policy/limits-rule", export: "AI_KILL_MESSAGE" },
     ],
     tests: [
       "security/exfiltration-rules.test.ts",
       "security/tool-output.test.ts",
       "security/safety-lines.test.ts",
       "security/red-team.test.ts",
+      "policy/limits-rule.test.ts",
+      "policy/limits-load.test.ts",
+      "limits.test.ts",
     ],
-    wiredIn: ["agent/turn", "mcp/billing-tools", "mcp/agent-tools"],
-    nextIn: ["ACA-2746", "ACA-2721", "ACA-2731", "ACA-2736"],
+    wiredIn: [
+      "agent/turn",
+      "mcp/billing-tools",
+      "mcp/agent-tools",
+      "mcp/legacy",
+      "mcp/server",
+      "limits",
+      "consent-channels-rule",
+    ],
+    nextIn: ["ACA-2721", "ACA-2731", "ACA-2736"],
   },
   {
     id: "CD",
@@ -94,6 +110,12 @@ export const THREATS: readonly Threat[] = [
       // ACA-2726: the pasted connector token (a bearer bound to no audience) retired where OAuth is on.
       { module: "connectors/retirement", export: "legacyMcpPath" },
       { module: "connectors/retirement", export: "mayMintPastedToken" },
+      // ACA-2715: the academy's (and its organization's) sign-in policy on the consent and on
+      // every use: single sign-on where the realm requires it, its lifetime and idle timeout.
+      { module: "../../platform/identity/oauth/realm-rules", export: "consentRealmVerdict" },
+      { module: "../../platform/identity/oauth/realm-rules", export: "ssoRequiredHere" },
+      { module: "../../platform/identity/oauth/realm-rules", export: "realmUseRefusal" },
+      { module: "../../platform/identity/oauth/realm-rules", export: "tokenLifetimes" },
     ],
     tests: [
       "security/deputy-rules.test.ts",
@@ -104,12 +126,19 @@ export const THREATS: readonly Threat[] = [
       "mcp/server.test.ts",
       "connectors/retirement-rule.test.ts",
       "connectors/retirement.test.ts",
+      "connectors/connectors-v2.test.ts",
+      "../../platform/identity/oauth/realm-rules.test.ts",
+      "../../platform/identity/oauth/sso-step-up.test.ts",
     ],
     // ACA-2714: the authorization server (redirects and resources in its rules, the audience at
     // introspection, the refresh's resource at the token endpoint). ACA-2725: the MCP server's
     // resource (canonical, from our own list only) and one academy per grant on every request.
-    // ACA-2726: no pasted token minted where OAuth is on (connectors), and the session endpoint
-    // takes an old one only through its live grant, never the session alone (mcp/legacy).
+    // ACA-2716: one academy per connector grant (each use and each revoke checks the grant's
+    // academy against the session's). ACA-2715: the consent judges the session by the realm's
+    // policy (authorize), every use judges the grant again (standing) and the token endpoint caps
+    // lifetimes by it (token). ACA-2726: no pasted token minted where OAuth is on (connectors), and
+    // the session endpoint takes an old one only through its live grant, never the session alone
+    // (mcp/legacy).
     wiredIn: [
       "../../platform/identity/oauth/rules",
       "../../platform/identity/oauth/grants",
@@ -118,8 +147,10 @@ export const THREATS: readonly Threat[] = [
       "mcp/endpoint",
       "connectors",
       "mcp/legacy",
+      "../../platform/identity/oauth/authorize",
+      "../../platform/identity/oauth/standing",
     ],
-    nextIn: ["ACA-2715", "ACA-2716"],
+    nextIn: [],
   },
   {
     id: "SA",
@@ -135,6 +166,10 @@ export const THREATS: readonly Threat[] = [
       // ACA-2726: who may press Allow on the OAuth consent (a browser on the sign-in host's page,
       // or the phone app's own session; never an OAuth token, API key, workflow or support session).
       { module: "../../platform/identity/oauth/rules", export: "consentDecider" },
+      // ACA-2715: the person proves a fresh factor themselves before a grant that can act, and at
+      // the press on a write the academy's policy marks; nothing the client sends counts.
+      { module: "../../platform/identity/oauth/realm-rules", export: "consentStepUp" },
+      { module: "../../platform/identity/oauth/realm-rules", export: "writePressRefusal" },
     ],
     tests: [
       "security/approval-source.test.ts",
@@ -146,8 +181,15 @@ export const THREATS: readonly Threat[] = [
       "mcp/server.test.ts",
       "../../platform/identity/oauth/rules.test.ts",
       "../../platform/identity/oauth/oauth.test.ts",
+      "../../platform/identity/oauth/realm-rules.test.ts",
+      "../../platform/identity/oauth/sso-step-up.test.ts",
     ],
-    wiredIn: ["confirm-rule", "confirmations", "../../platform/identity/oauth/authorize"],
+    wiredIn: [
+      "confirm-rule",
+      "confirmations",
+      "../../platform/identity/oauth/authorize",
+      "../../platform/identity/oauth/grants",
+    ],
     nextIn: ["ACA-2723", "ACA-2724", "ACA-2735", "ACA-2737", "ACA-2739"],
   },
   {
@@ -200,9 +242,11 @@ export const THREATS: readonly Threat[] = [
       "security/red-team.test.ts",
       "mcp.test.ts",
       "mcp/server.test.ts",
+      "connectors/connectors-v2.test.ts",
     ],
-    wiredIn: ["mcp/server", "mcp/legacy", "mcp/endpoint"],
-    nextIn: ["ACA-2716", "ACA-2717", "ACA-2721"],
+    // ACA-2716: a connector grant's academy is the session's, never a request field.
+    wiredIn: ["mcp/server", "mcp/legacy", "mcp/endpoint", "connectors"],
+    nextIn: ["ACA-2717", "ACA-2721"],
   },
   {
     id: "SL",
@@ -223,5 +267,73 @@ export const THREATS: readonly Threat[] = [
     ],
     wiredIn: [],
     nextIn: ["ACA-2719", "ACA-2721", "ACA-2722", "ACA-2731", "ACA-2736"],
+  },
+  {
+    id: "RS",
+    title: "Data residency",
+    boundary:
+      "An AI call sends an academy's data to a place the legal text and its region don't allow",
+    holds:
+      "Storage in the academy's region; inference only with approved providers in approved Regions, checked by the engine on every model call made for an academy whoever the caller is; a channel only through a provider on the register, at a confirmed place, recorded by the academy; children only with the academy switch and the guardian's consent; an unknown region is refused.",
+    controls: [
+      { module: "residency", export: "aiResidencyVerdict" },
+      { module: "residency", export: "regionInferenceRoutes" },
+      { module: "residency", export: "channelRefusal" },
+      // CTO ruling D3 (29 Nov): the engine's generate path asks the same rule for every caller.
+      { module: "../../platform/ai/residency-rule", export: "engineResidency" },
+    ],
+    tests: [
+      "residency.test.ts",
+      "agent/turn.test.ts",
+      "policy/residency-api.test.ts",
+      "match-reports.test.ts",
+      "stories/stories.test.ts",
+      "workflows/workflows.test.ts",
+      "workflows/term-reports.test.ts",
+      "../../platform/ai/residency-rule.test.ts",
+      "../../platform/ai/residency-gate.test.ts",
+      "../../platform/ai/platform-rule.test.ts",
+    ],
+    wiredIn: [
+      "policy/residency-api",
+      "match-reports",
+      "stories/generator",
+      "workflows/runner",
+      "workflows/term-reports",
+      "../../platform/ai/residency-gate",
+    ],
+    // Both MCP endpoints (mcp/legacy.ts, mcp/server.ts) ask policy/residency-api `residencyRefusal`
+    // on every message but ping (the ACA-2726 merge brought the ACA-2725 server under it).
+    // ACA-2744: the academy admin's "where AI data goes" card (moved there by the CTO, D1).
+    nextIn: ["ACA-2717", "ACA-2735", "ACA-2736", "ACA-2737", "ACA-2738", "ACA-2739", "ACA-2744"],
+  },
+  {
+    id: "CN",
+    title: "Channel consent, retention and erasure",
+    boundary:
+      "A person's or a child's data keeps reaching a chat channel after a no, beyond the academy's ceiling, after they left or were erased",
+    holds:
+      "Nothing reaches a channel without the academy's AI switch and the channel's ceiling, a live link and the person's latest yes; only the person's own switch records a yes, STOP and unlink only take away; children only with the academy switch and the guardian's AI consent; transcripts at most 90 days; links, consents and grants erased with the member, the leaver and the academy.",
+    controls: [
+      { module: "consent-channels-rule", export: "channelGate" },
+      { module: "consent-channels-rule", export: "mayGrant" },
+      { module: "consent-channels-rule", export: "channelControl" },
+      { module: "consent-channels-rule", export: "childrenForChannel" },
+      { module: "consent-channels-rule", export: "channelTranscriptCutoff" },
+    ],
+    tests: ["consent-channels-rule.test.ts", "consent-channels.test.ts"],
+    wiredIn: ["consent-channels", "thread-retention"],
+    nextIn: [
+      "ACA-2717",
+      "ACA-2718",
+      "ACA-2731",
+      "ACA-2733",
+      "ACA-2735",
+      "ACA-2736",
+      "ACA-2737",
+      "ACA-2738",
+      "ACA-2739",
+      "ACA-2744",
+    ],
   },
 ];

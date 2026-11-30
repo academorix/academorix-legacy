@@ -102,15 +102,20 @@ export async function publicJwks(): Promise<{ keys: JWK[] }> {
   return { keys: (await keys())?.publicJwks ?? [] };
 }
 
-/** Signs one access token (RFC 9068 `at+jwt`); null when no key is available. */
+/**
+ * Signs one access token (RFC 9068 `at+jwt`); null when no key is available. `ttlS` may only
+ * shorten the 10 minutes (the academy's idle timeout or the grant's end, ACA-2715), never lengthen
+ * them, and never below a second.
+ */
 export async function signAccessToken(
   claims: Omit<AccessTokenClaims, "iat" | "exp">,
   now: Date,
+  ttlS: number = ACCESS_TOKEN_TTL_S,
 ): Promise<{ token: string; expiresAt: Date } | null> {
   const set = await keys();
   if (!set) return null;
   const iat = Math.floor(now.getTime() / 1000);
-  const exp = iat + ACCESS_TOKEN_TTL_S;
+  const exp = iat + Math.max(1, Math.min(ACCESS_TOKEN_TTL_S, Math.floor(ttlS)));
   const token = await new SignJWT({
     client_id: claims.client_id,
     scope: claims.scope,

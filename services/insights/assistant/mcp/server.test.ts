@@ -11,24 +11,29 @@ import {
   recordIdsIn,
 } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { ai, safety, scheduling } from "~encore/clients";
+import { withTenant } from "@academorix/db";
+import { ai, config, safety, scheduling } from "~encore/clients";
 
 import type { AuditInput } from "../../../lib/audit";
 import type { AuthData } from "../../../lib/auth-data";
 import { envConfig } from "../../../lib/env-config";
-import { idem } from "../../../lib/testing";
+import { authAs, idem } from "../../../lib/testing";
 import { oneOff, type OpsWorld } from "../../../academy/scheduling/test-world";
 import { careWorld, giveFamilyConsent } from "../../../care/safety/test-world";
 import { oauthIssuer, oauthResources } from "../../../platform/identity/oauth/config";
 import type { OAuthIntrospection } from "../../../platform/identity/oauth/grants";
 import { UNKNOWN_HANDLE } from "../agent/turn";
+import { tokenHash } from "../approvals/outside-rule";
 import { pressConfirmation } from "../confirmations";
+import { AssistantOutsideApprovalRow } from "../entities";
+import { getOrm } from "../orm";
+import { AI_KILL_MESSAGE } from "../policy/limits-rule";
 import { ARGUMENT_REFUSED, noTokenPassthrough } from "../security/deputy-rules";
 import { RESOURCE_NOT_FOUND } from "./apps/resources";
 import { BILLING_TOOL_SCOPE, MCP_TOOLS } from "./billing-tools";
 import { MCP_AGENT_TOOL_SCOPE, MCP_NEVER_TOOLS } from "./catalogue";
 import { mcpEndpointDeps, serveMcp, serveMetadata, type McpHttpResponse } from "./endpoint";
-import { MCP_SERVER_OFF } from "./protocol";
+import { MCP_AI_OFF, MCP_CLIENT_BLOCKED, MCP_RATE_LIMITED, MCP_SERVER_OFF } from "./protocol";
 import { mcpServerDeps } from "./server";
 
 /*
@@ -59,7 +64,10 @@ const TOKEN = "fake-access-token.test-token.sig";
 const realIntrospect = mcpEndpointDeps.introspect;
 const realFlag = mcpEndpointDeps.flagOn;
 const realAudit = mcpServerDeps.audit;
-const realAiOn = mcpServerDeps.aiOn;
+const realAiOff = mcpServerDeps.aiOff;
+const realResidency = mcpServerDeps.residency;
+const realClientBlocked = mcpServerDeps.clientBlocked;
+const realTakeLimit = mcpServerDeps.takeLimit;
 const audits: AuditInput[] = [];
 const introspectCalls: { token: string; resource: string }[] = [];
 
@@ -85,6 +93,7 @@ function live(
     scopes: [...scopes],
     expiresAt: new Date(Date.now() + 600_000).toISOString(),
     authData: c,
+    writeStepUp: { required: false, minutes: 15, strong: false },
   };
 }
 
@@ -98,6 +107,7 @@ const inactive = (refusal: OAuthIntrospection["refusal"]): OAuthIntrospection =>
   scopes: [],
   expiresAt: null,
   authData: null,
+  writeStepUp: null,
 });
 
 /** The grant behind TOKEN for the next requests. */
@@ -224,7 +234,10 @@ afterAll(() => {
   mcpEndpointDeps.introspect = realIntrospect;
   mcpEndpointDeps.flagOn = realFlag;
   mcpServerDeps.audit = realAudit;
-  mcpServerDeps.aiOn = realAiOn;
+  mcpServerDeps.aiOff = realAiOff;
+  mcpServerDeps.residency = realResidency;
+  mcpServerDeps.clientBlocked = realClientBlocked;
+  mcpServerDeps.takeLimit = realTakeLimit;
 });
 
 beforeEach(() => {
@@ -471,7 +484,7 @@ describe("tenant isolation: a token for academy A calling for academy B", () => 
 
 describe("tools/list per caller", () => {
   it("lists what the grant's scopes cover, for this person", async () => {
-    grant = live(A.guardian, ["billing.read"]);
+    grant = live(A.guardian, ["family.read"]);
     expect(names(resultOf(await rpc("tools/list")), "tools")).toEqual([
       "child_balances",
       "explain_charges",
@@ -551,7 +564,7 @@ describe("refusal paths", () => {
   });
 
   it("scope missing: a call outside the grant's scopes is 403 insufficient_scope (step-up)", async () => {
-    grant = live(A.guardian, ["billing.read"]);
+    grant = live(A.guardian, ["family.read"]);
     const r = await rpc("tools/call", {
       name: "book_session",
       arguments: { sessionId: sessionA, athleteId: A.u10.athletes[0] },
@@ -559,7 +572,7 @@ describe("refusal paths", () => {
     expect(r.status).toBe(403);
     const challenge = r.headers["WWW-Authenticate"] ?? "";
     expect(challenge).toContain('error="insufficient_scope"');
-    expect(challenge).toContain("bookings.with_confirmation");
+    expect(challenge).toContain("family.book");
     expect(audits.at(-1)).toMatchObject({ action: "assistant.mcp_tool_refused" });
   });
 
@@ -794,5 +807,170 @@ describe("MCP Apps cards (ACA-2727)", () => {
     const r = await rpc("tools/call", { name: "child_balances", arguments: {} });
     expect(r.status).toBe(403);
     expect(r.body).not.toContain(MCP_CARD_RESULT_META);
+  });
+});
+
+describe("W2 controls on the OAuth server (ACA-2726 merge: ACA-2746, ACA-2747, ACA-2723)", () => {
+  afterEach(() => {
+    mcpServerDeps.aiOff = realAiOff;
+    mcpServerDeps.residency = realResidency;
+    mcpServerDeps.clientBlocked = realClientBlocked;
+    mcpServerDeps.takeLimit = realTakeLimit;
+  });
+
+  const called = () => audits.filter((x) => x.action === "assistant.mcp_tool_called");
+
+  it("kill switch 1: the platform's ai.engine off answers its fixed words; ping still answers", async () => {
+    mcpServerDeps.aiOff = async () => "platform";
+    expect(errorOf(await rpc("tools/list"))).toEqual({
+      code: MCP_AI_OFF,
+      message: AI_KILL_MESSAGE.platform,
+    });
+    expect(errorOf(await callStatus())).toEqual({
+      code: MCP_AI_OFF,
+      message: AI_KILL_MESSAGE.platform,
+    });
+    expect(resultOf(await rpc("ping"))).toEqual({});
+    expect(called()).toHaveLength(0);
+  });
+
+  it("kill switch 2: the academy's own switch off answers the academy's words (real read)", async () => {
+    await aiSwitch(A, false);
+    try {
+      expect(errorOf(await rpc("tools/list"))).toEqual({
+        code: MCP_AI_OFF,
+        message: AI_KILL_MESSAGE.academy,
+      });
+    } finally {
+      await aiSwitch(A, true);
+    }
+  });
+
+  it("residency: a region not served here refuses every message but ping, before any tool runs", async () => {
+    const seen: string[] = [];
+    mcpServerDeps.residency = async (a) => {
+      seen.push(a.tenantID);
+      return "This academy's data isn't served here.";
+    };
+    expect(errorOf(await callStatus())).toEqual({
+      code: MCP_AI_OFF,
+      message: "This academy's data isn't served here.",
+    });
+    expect(errorOf(await rpc("initialize", { protocolVersion: "2025-06-18" })).code).toBe(
+      MCP_AI_OFF,
+    );
+    expect(resultOf(await rpc("ping"))).toEqual({});
+    // The grant's academy is the one judged, never one a request names.
+    expect(new Set(seen)).toEqual(new Set([caller(A.guardian).tenantID]));
+    expect(called()).toHaveLength(0);
+  });
+
+  it("residency: the real check serves the grant's academy in its own region", async () => {
+    expect(await realResidency(caller(A.guardian))).toBeNull();
+    expect((await call("child_balances", {})).isError).toBe(false);
+  });
+
+  it("kill switch 5: an app on the operator's block list is refused, judged by the grant's client", async () => {
+    const asked: string[] = [];
+    mcpServerDeps.clientBlocked = async (clientId) => {
+      asked.push(clientId);
+      return true;
+    };
+    expect(errorOf(await callStatus())).toEqual({
+      code: MCP_CLIENT_BLOCKED,
+      message: AI_KILL_MESSAGE.client,
+    });
+    expect(asked).toEqual([grant.clientId]);
+    expect(called()).toHaveLength(0);
+  });
+
+  it("limits: each tools/call is counted against the OAuth grant, the academy and the app", async () => {
+    const counted: { tenant: string; grantId: string; clientId: string }[] = [];
+    mcpServerDeps.takeLimit = async (a, grantId, clientId) => {
+      counted.push({ tenant: a.tenantID, grantId, clientId });
+      return { ok: true };
+    };
+    await rpc("tools/list");
+    expect(counted).toHaveLength(0);
+    expect((await call("child_balances", {})).isError).toBe(false);
+    expect(counted).toEqual([
+      { tenant: caller(A.guardian).tenantID, grantId: "oag_test_a", clientId: grant.clientId },
+    ]);
+  });
+
+  it("limits: over an allowance nothing runs, nothing is recorded as a use, retryAfter is sent", async () => {
+    mcpServerDeps.takeLimit = async () => ({
+      ok: false,
+      reason: "per_minute",
+      subject: "grant",
+      code: "assistant_ai_limit_per_minute",
+      message: "Too many requests from this assistant. Try again in a minute.",
+      retryAfter: 17,
+    });
+    const r = await callStatus();
+    expect(r.status).toBe(200);
+    const body: unknown = JSON.parse(r.body);
+    expect(body).toMatchObject({
+      error: { code: MCP_RATE_LIMITED, data: { retryAfter: 17 } },
+    });
+    expect(called()).toHaveLength(0);
+  });
+
+  describe("outside approvals for an OAuth grant (ai.approvals.outside on for A)", () => {
+    const operator: AuthData = {
+      ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
+      secondFactor: "totp",
+    };
+    const outside = (value: boolean | null) =>
+      config.setFlagOverride(
+        {
+          idempotencyKey: idem(),
+          layer: "tenant",
+          tenantId: A.tenantId,
+          key: "ai.approvals.outside",
+          value,
+          reason: "test",
+        },
+        { authData: operator },
+      );
+    const rowFor = async (token: string) =>
+      withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.findOne(AssistantOutsideApprovalRow, { tokenHash: tokenHash(token) }),
+      );
+
+    beforeAll(() => outside(true));
+    afterAll(() => outside(null));
+
+    it("a write opens one approval bound to the OAuth grant, with the academy's step-up", async () => {
+      grant = { ...live(A.guardian, AI_CONNECTOR_SCOPES), writeStepUp: null };
+      const day = await bookable(A, 5);
+      const preview = await call("book_session", {
+        sessionId: day,
+        athleteId: A.u10.athletes[0],
+      });
+      expect(preview.structured.needsConfirmation).toBe(true);
+      const row = await rowFor(tokenOf(preview));
+      expect(row).not.toBeNull();
+      expect(row?.oauthGrantId).toBe("oag_test_a");
+      // Unread step-up counts as required: the host's form never approves, Academorix does.
+      expect(row?.stepUpRequired).toBe(true);
+      expect(row?.askerSession).toBeNull();
+      expect(row?.state).toBe("pending");
+    });
+
+    it("a grant whose academy needs no write step-up still approves only in Academorix (no stream)", async () => {
+      grant = live(A.guardian, AI_CONNECTOR_SCOPES);
+      const day = await bookable(A, 6);
+      const args = { sessionId: day, athleteId: A.u10.athletes[0] };
+      const preview = await call("book_session", args);
+      const row = await rowFor(tokenOf(preview));
+      expect(row?.stepUpRequired).toBe(false);
+      // The model carrying its own token back is not the person's yes.
+      const again = await call("book_session", { ...args, confirmationToken: tokenOf(preview) });
+      expect(again.structured.needsConfirmation).toBe(true);
+      expect(
+        (await scheduling.sessionBookings({ id: day }, { authData: A.guardian })).bookings,
+      ).toHaveLength(0);
+    });
   });
 });

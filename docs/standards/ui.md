@@ -2500,6 +2500,56 @@ Allow.
   `error` drawing; an academy that has not switched outside assistants on is the `StatePage` with the `onboarding` drawing
   and Cancel only. Neither ever sends the browser back to the app on its own.
 - The page sends the request's query string to the server as it came and follows only the redirect the server answers.
+- **MUST** (ACA-2716) Each scope's label is the area scope's own message key (`auth.oauth.scope.<area>`: "See the
+  schedule", "Mark attendance for your sessions, after you approve the marks" …), never the raw scope id; the list is exactly what
+  the server offered for this person in this academy now (the four layers), never a list the page builds. Allow sends the
+  academy id the screen showed; when the session's academy changed in another tab the server refuses
+  (`identity_oauth_academy_changed`), the switches reset, the screen is read again and the danger line above the buttons
+  (`role="alert"`) says the academy changed, so the person looks and presses Allow again.
+- **MUST** (ACA-2715) When the academy, or its organization, signs its people in through its identity provider (or wants
+  a newer sign-in, or another way), the server answers `sign_in` and the screen is the `StatePage` with the `onboarding`
+  drawing: the client's title, one line naming the academy and the provider, then one primary button ("Continue with
+  <provider>", which keeps the request in the tab's sign-in note and comes back to this page after `/sso/complete`; or
+  "Sign in again", which signs out and returns here) and Cancel (secondary, "access denied" to the app). Never a form of
+  the page's own: the provider and the way come from the server.
+- **MUST** (ACA-2715) When the server says Allow needs a confirmation (`stepUp.needed`: `writes` while a scope that acts
+  is kept, `always` where the academy requires a second factor), an info `Notice` with the shield-check icon above the
+  buttons says so in words (and, when `strong`, that a code by email doesn't count). Allow then opens "Confirm it's you"
+  (the website editor's dialog, 5e) and sends only after it confirms; a refusal `identity_oauth_step_up_required` opens it
+  again. How long the grant lasts reads in hours below two days (`auth.oauth.howLongHours`), since the academy's session
+  lifetime can cut it.
+
+#### Outside assistants for staff (Sidekick settings → Academy, ACA-2716)
+
+- **MUST** A bordered section (`rounded-surface border border-separator`, heading, one muted line) with one labelled
+  `Switch` "Staff may connect outside assistants" and a status line under it saying on or off in words (colour is never
+  the only signal). It shows only while the server answers the switch (`ai.connectors.staff` on, and the caller manages
+  the academy's AI); not_found or a refusal hides it.
+- **MUST** Only the academy's owner changes it (`canChange`, the server's answer): for everyone else the switch is
+  disabled and a muted line says only the owner can change it. A save confirms with a success toast; an error is the
+  `ApiError` sentence in a danger toast. Turning it off stops every staff grant at once, so no confirm dialog is added
+  on top.
+
+#### Approving an outside assistant's change (ACA-2723)
+
+The console's `/ai/approvals` (`components/dashboard/assistant/outside-approvals.tsx`) and the app's Approvals sheet
+(`app/ai/approvals.tsx`, a `formSheet`), behind `ai.approvals.outside`. The "waiting for your approval" push and inbox
+item open it with `?id=`: that card comes first, in any state, and its press is sent as `push`.
+
+- **MUST** Each waiting card is a bordered surface (`rounded-surface border border-separator bg-surface`; the app's
+  `rounded-2xl bg-surface`) with the shield-check mark, a label line "<client> asks to make this change · <the write in
+  the present tense>", then the server's title, lines and amount (the money formatter, integer minor units), "Nothing
+  changes until you approve. Open until <time>." Nothing on it is the model's.
+- **MUST** Approve (primary) then Decline (secondary), each named with the card's title for assistive tech, at least
+  44 px tall on touch. Approve sends the hash of the card shown; the app adds a success haptic on an approval.
+- **MUST** Every refusal is the server's own fixed sentence, as a danger toast and under the card (`role="alert"`), and
+  the list is read again; no retry button. A `step_up_required` answer opens "Confirm it's you" (console: the website
+  editor's dialog, 5e; app: a sheet with the authenticator code field) and the press is sent once more after it confirms.
+  `needsStepUp` is only a muted line with the shield icon ("may ask you to confirm it's you first").
+- **MUST** A decided or expired card says its outcome in words with an icon (approved, declined, no longer open) and has
+  no buttons. No card waiting: the empty state with its drawing. Off: the unavailable line. A card that is not the
+  person's: a danger line above the list. Not the person's own session (`permission_denied`): the `StatePage` with the
+  `error` drawing saying to open Academorix themselves.
 
 **On the phone (ACA-2726).** The app's "Connect an outside assistant" form sheet (`apps/mobile/app/ai/connect.tsx`)
 is the same consent screen. The sign-in host's `/oauth/authorize` link opens it (associated domains and verified app
@@ -3675,6 +3725,8 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | Date | Change |
 | --- | --- |
 | 29 Nov 2026 | Cards inside outside assistants (MCP Apps): four Stackra-parts cards (KPIs, table, chart, approval preview without controls), the console's look, light + dark + RTL from the host, a strict CSP, only the tool's own result (5e, ACA-2727) |
+| 29 Nov 2026 | SSO-aware connections and step-up on the OAuth consent screen: the "sign in again" state page (through the academy's or organization's identity provider, or simply again), the confirm-first notice and "Confirm it's you" before Allow, the lifetime in hours (5e "Connecting an outside app", ACA-2715) |
+| 29 Nov 2026 | Connector grants v2: the area scope labels and the "academy changed" refusal on the OAuth consent screen, and the owner-only "Outside assistants for staff" switch in Sidekick settings → Academy (5e "Connecting an outside app", ACA-2716) |
 | 29 Nov 2026 | Connecting an outside app: the OAuth consent screen on the sign-in host (client and its address, the session's academy, a switch per scope, what it can never do, how long, Cancel and Allow; refused links and a closed academy as state pages), board `AppConsent` (5e, ACA-2714) |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |
 | 28 Nov 2026 | Sign-in by realm, round 4: the custom domain's return page, an organization's academies on its panel, and single sign-on only for an organization's members with the owners' break-glass passkey (5e "Sign-in by realm") |

@@ -10,7 +10,10 @@ import { auditRecorded } from "../../audit/events";
 import { authDataFor } from "../auth";
 import { recordAudit } from "../audit-publish";
 import { db } from "../db";
+import { realmUseRefusal, type OAuthRealm } from "./realm-rules";
+import { emailOf, governingRealms } from "./realms";
 import { grantRefusal, regionProblem, type GrantRefusal, type StoredGrant } from "./rules";
+import type { GrantRecord } from "./store";
 
 /*
  * Whether a grant may be used right now, asked on every use: the consent's own decision, each
@@ -27,6 +30,19 @@ import { grantRefusal, regionProblem, type GrantRefusal, type StoredGrant } from
  *   region_unknown   the academy's data region is not one this cell serves
  *   scope_missing    the use needs a scope the grant doesn't hold
  *
+ * and the academy's (and its organization's) sign-in policy on the grant (ACA-2715,
+ * realm-rules.ts), read fresh each time so a stricter policy stops grants already given:
+ *
+ *   session_ended       the policy's session lifetime, counted from the consent, has passed
+ *   session_idle        the app made no call for longer than the policy's idle timeout
+ *   sign_in_method      the consent was not made through single sign-on where the person must use
+ *                       it, or with a way of signing in the policy no longer takes
+ *   factor_required     the policy requires a second factor and the consent proved none
+ *   policy_unavailable  the policy could not be read (never open)
+ *
+ * A member whose last role in the academy is taken away has every grant revoked at once
+ * (lifecycle.ts), so the first check above answers `grant_revoked`.
+ *
  * The member's AuthData is built the way the auth handler builds it (`authDataFor`) for the
  * grant's academy, never for one a client names: AGENTS.md rule 10.
  */
@@ -42,15 +58,27 @@ export const oauthDeps = {
   /** The academy's own AI switch (DPIA C11: an outside assistant is Academorix AI). */
   aiOn: async (a: AuthData): Promise<boolean> => (await ai.availability({ authData: a })).on,
   /**
-   * The scopes the assistant offers this member for this client (the assistant decides who may
-   * connect what: personas, minors, its own switch; ACA-2716 widens it). Throws when it offers none.
+   * The area scopes the assistant offers this member for this client now: the overlap of the
+   * academy's ceiling, their role and grants and their AI permissions (ACA-2716; the assistant
+   * decides who may connect what: personas, minors, the staff switch). Throws when it is closed.
    */
   offeredScopes: async (
     a: AuthData,
     client: { key: string; name: string },
   ): Promise<readonly string[]> =>
-    (await assistant.connectorConsent({ client: client.key, name: client.name }, { authData: a }))
-      .scopes,
+    (
+      await assistant.connectorConsent(
+        { client: client.key, name: client.name, catalogue: "area" },
+        { authData: a },
+      )
+    ).scopes,
+  /**
+   * The area scopes in force for this member now (layers 1 to 3 of ACA-2716), asked on every
+   * introspection so a grant's scopes narrow at once when the academy, the role or the person's AI
+   * permissions change. Unreadable = none.
+   */
+  scopesInEffect: async (a: AuthData): Promise<readonly string[]> =>
+    (await assistant.connectorScopesNow({ authData: a })).scopes,
   /** The academy's data region, from tenancy. */
   tenantRegion: async (tenantId: string): Promise<string | null> =>
     (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0]?.dataRegion ?? null,
@@ -102,12 +130,12 @@ export async function memberAuthFor(userUuid: string, tenantId: string): Promise
 }
 
 export type Standing =
-  | { ok: true; a: AuthData }
+  | { ok: true; a: AuthData; realms: OAuthRealm[] }
   | { ok: false; refusal: GrantRefusal; a: AuthData | null };
 
 /** Every live check for one use of a grant (see the file comment). */
 export async function grantStanding(
-  grant: StoredGrant | null,
+  grant: GrantRecord | null,
   now: Date,
   needsScope?: string,
 ): Promise<Standing> {
@@ -132,7 +160,20 @@ export async function grantStanding(
     ...(needsScope !== undefined ? { needsScope } : {}),
   });
   if (refusal !== null || !a) return { ok: false, refusal: refusal ?? "not_member", a };
-  return { ok: true, a };
+  let realms: OAuthRealm[];
+  let email: string | null;
+  try {
+    email = await emailOf(grant.userId);
+    realms = await governingRealms(
+      { uuid: grant.userId, publicId: publicUserId(grant.userId), email },
+      grant.tenantId,
+    );
+  } catch {
+    return { ok: false, refusal: "policy_unavailable", a };
+  }
+  const byRealm = realmUseRefusal(realms, grant, email, now.getTime());
+  if (byRealm !== null) return { ok: false, refusal: byRealm, a };
+  return { ok: true, a, realms };
 }
 
 /** The audit action names this server records (ids only: grant, client, family, token ids, scopes). */

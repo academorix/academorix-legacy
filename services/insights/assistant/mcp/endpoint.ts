@@ -166,7 +166,14 @@ function sessionFrom(
   const userID = a.userID;
   if (!tenantID || !userID) return null;
   const caller: Caller = { ...a, tenantID, userID };
-  return { a: caller, grantId: r.grantId, clientId: r.clientId, scopes: [...r.scopes] };
+  return {
+    a: caller,
+    grantId: r.grantId,
+    clientId: r.clientId,
+    scopes: [...r.scopes],
+    // ACA-2715: the academy's write step-up for this grant (null = unread, so required).
+    writeStepUp: r.writeStepUp ? { required: r.writeStepUp.required } : null,
+  };
 }
 
 /** One request to `/mcp` → its answer (see the file comment for the order). */

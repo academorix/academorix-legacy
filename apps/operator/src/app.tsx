@@ -35,6 +35,7 @@ import { endSession, SESSION_KEY } from "./lib/session";
 import { onOperatorSessionRefused } from "./lib/step-up";
 import { AccessScreen } from "./screens/access";
 import { OpsLockScreen } from "./screens/lock";
+import { AiClientsScreen } from "./screens/ai-clients";
 import { AiFeedbackScreen } from "./screens/ai-feedback";
 import { AiSpendScreen } from "./screens/ai-spend";
 import { VideoRunsScreen } from "./screens/video-runs";
@@ -117,6 +118,7 @@ const SCREENS: Record<string, ReactNode> = {
   aiAssistant: <AssistantScreen />,
   aiSpend: <AiSpendScreen />,
   aiFeedback: <AiFeedbackScreen />,
+  aiClients: <AiClientsScreen />,
   videoRuns: <VideoRunsScreen />,
 };
 

@@ -116,7 +116,7 @@ ticks it in this table. **A row is not ready for sign-off while any line in it i
 | R6 | The channel rules | ACA-2739 | not yet |
 | R7 | The untrusted-source rule; the contact-details rule | ACA-2738 | not yet |
 | R8 | The minimising rule; the scheduled workflow pattern | ACA-2736 | not yet |
-| R9 | 90-day thread retention; member and academy erasure of saved conversations | ACA-2717, ACA-2718, ACA-2755 | not yet |
+| R9 | 90-day thread retention; member and academy erasure of saved conversations; the channel consent records, STOP and unlink, the 90-day channel transcript cap and link erasure (ACA-2755, W2 branch) | ACA-2717, ACA-2718 | not yet |
 
 ## 5. R1. Staff connectors, and the MCP server calls they carry
 
@@ -415,13 +415,16 @@ An opt-in, proactive daily brief per person, at a time they choose, by role (ACA
   `thread-turns.ts` (tool names only; never an approval token; `forgetWithdrawn`); `member-erasure.ts` and
   `erasure.ts` (erase with the member and the academy); `ai-access-log.ts` (the family sees each AI read of a child
   by someone else); `ai-consent-rule.ts`; `security/channel-rules.ts` (`linkedSender`, `replayVerdict`);
-  `services/platform/notifications/text-suppressions.ts` (STOP kept as a keyed hash).
-- **Control in code, built by the issue named:** ACA-2755 (a switch per channel stored as a consent record under
-  the academy ceiling; STOP and unlink work in every channel; transcripts kept 90 days then purged; links and grants
-  erased with the member and the academy; children's data reaches a channel only with the academy switch on and the
-  guardian's AI consent; a test for each). ACA-2717 (the adapter interface and the one transcript model).
-  ACA-2718 (links). **For the build to state:** where channel transcripts live (the saved-conversation tables, with
-  a channel column, or their own), so this row can name the table.
+  `services/platform/notifications/text-suppressions.ts` (STOP kept as a keyed hash). ACA-2755, on the W2 branch:
+  `consent-channels-rule.ts` (`channelGate`, `mayGrant`, `channelControl`, `childrenForChannel`,
+  `channelTranscriptCutoff`) and `consent-channels.ts` (the switch per channel as `assistant_channel_consents`
+  records, append-only, a yes only from the person's own switch; STOP and UNLINK in every channel; the links table
+  `assistant_channel_links`, sender as SHA-256; erasure with the member, the leaver and the academy, OAuth grants
+  included in identity). The build states where channel transcripts live: the saved-conversation tables
+  (`assistant_threads` with a `channel` column, and `assistant_messages`), purged at 90 days at most even if the
+  working-copy window is raised.
+- **Control in code, built by the issue named:** ACA-2717 (the adapter calls the STOP rule and the delivery gate, and
+  writes transcripts as threads with their channel). ACA-2718 (the linking flow on `assistant_channel_links`).
 - **Flag:** none of its own; it follows the channel flags in R4 to R7 and `ai.morningBrief` (R8).
 - **Residual risk:** Medium. Ours is controlled and short. The providers' copies are outside our purge.
 - **TO CONFIRM:** that the 90-day purge covers the channel transcripts as built; each provider's retention

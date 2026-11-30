@@ -88,6 +88,9 @@ export const eraseDeletedAccounts = api(
         await tx.exec`DELETE FROM "passkey" WHERE "userId" = ${id}`;
         await tx.exec`DELETE FROM "twoFactor" WHERE "userId" = ${id}`;
         await tx.exec`DELETE FROM "session" WHERE "userId" = ${id}`;
+        // Outside assistants' OAuth grants, with their codes and tokens (ON DELETE CASCADE): the
+        // user row is anonymised, never deleted, so its own cascade never fires (ACA-2755).
+        await tx.exec`DELETE FROM oauth_grants WHERE user_id = ${id}`;
         // Unused links and codes that still carry the id, address or number (ACA-1450).
         await eraseSignInResidue(tx, {
           id,

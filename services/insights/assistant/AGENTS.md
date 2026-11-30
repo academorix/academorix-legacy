@@ -97,6 +97,35 @@
   and ties them to the code. A new channel gets its consent text and its provider row there before its flag is switched
   on anywhere; never mark them approved, and never move `LEGAL_VERSION` without deciding the family consent re-ask
   (`FAMILY_CONSENT_VERSION` is built from it).
+- AI data residency (ACA-2747, `residency.ts`, threat RS): `aiResidencyVerdict` is the ONE decision for every AI
+  call. It lives in `services/platform/ai/residency-rule.ts` (re-exported by `residency.ts`; never copy it here),
+  because the engine also asks it on every model call made for an academy (`platform/ai/residency-gate.ts` in
+  `admit`, the provider fallback and `ai.generatePlatform` with `tenantId`; CTO ruling D3, 29 Nov), so a product
+  outside this service is covered too. The assistant still asks it first, with what only it knows (channels, MCP,
+  children). The rule: the academy's region is a registry id (unknown or unreadable = refused, nothing sent), the region is open
+  and the serving cell is that region (storage in the academy's region), our own model runs only on an approved
+  route (`LEGAL_AI_ROUTES` ∩ the region's processor policy; never a copy of either), a channel message passes only
+  through a provider on the processor register at a confirmed place that the academy recorded
+  (`assistant_channel_providers`; a changed provider or place pauses the channel), and a child's data needs the
+  academy's switch and the guardian's AI consent. Callers use `policy/residency-api.ts`: `assertAiResidency` (chat
+  turns, `chat.ts`, `run.ts`, `match-reports.ts`), `residencyRefusal` (every chat-agent tool call via
+  `TurnDeps.residency`, every MCP message, story captions, `workflows/runner.ts` (skip `residency`),
+  `workflows/term-reports.ts`). A new AI entry point, channel adapter or brief calls one of them (a channel passes `{ channel }`); a
+  new channel's provider joins `processors.ts` before its channel can be recorded. The admin's "where AI data goes"
+  view and the provider records are behind `ai.policies` (off everywhere); the check itself never is. Its console
+  card is ACA-2744 (CTO ruling D1: drawn on a board first, then built on `useAiDataFlow`).
+- Channel consent, STOP and erasure (ACA-2755, `consent-channels-rule.ts` / `consent-channels.ts`, threat CN): a person
+  has a switch per channel (WhatsApp, Telegram, email, Apple) and one for the morning brief, per academy; each change is
+  a row of `assistant_channel_consents` (append-only, the latest row is the answer, no row is no). A yes only from the
+  person's own `PUT /assistant/ai/channel-consents/:channel` under the academy's ceiling (`ai.availability` and the
+  channel's flag `ai.channels.*` / `ai.morningBrief`, all off in production) — never from typed text, a tool or the
+  model; a no, STOP and unlink are never refused. Every channel adapter calls `applyChannelControl` on each inbound
+  message first (exact STOP / UNLINK in en / ar / ru, applied in every academy the sender is linked to, one reply) and
+  `channelDelivery` / `assertChannelDelivery` before anything reaches the agent or goes out (the gate, children through
+  `childrenForChannel`, then residency); the brief passes `{ brief: true }`. Links live in `assistant_channel_links`
+  (sender id only as SHA-256 + a four-character hint). Channel transcripts are threads with a `channel`, purged at 90
+  days at most (`channelTranscriptCutoff`). Links, consents and connector grants go with the account
+  (`member-erasure.ts`), the leaver (`onGrantRevoked`) and the academy (tenant erasure).
 - AI permissions (`permissions.ts`, `ai.permissions`, on from launch): `aiPermissionsFor` is the one check —
   the academy's ceiling (`ai.academy.features`) ∩ the caller's grants (their server profile) ∩ their
   own choice (`ai.permissions`). The chat agent's tools (`agent/profile.ts` `permittedTools`), card
@@ -150,6 +179,30 @@
   and `recordIdsIn` finds nothing; never put a value in it the result doesn't hold, never a record id or a
   handle, and never give the approval preview a control or a tool the card could call (`visibility: ["model"]`).
   The bundle's policy stays hash-only with `connect-src 'none'`; a card never fetches or links out.
+- Connector grants v2 (ACA-2716, `connectors.ts`, `connectors/`, `@academorix/domain`
+  `ai-connector-scopes.ts`): the area scopes are the only scopes a new grant or an OAuth grant may hold;
+  the two v1 billing scopes stay valid on guardians' earlier grants (they count as `family.read` /
+  `family.book`) and are never an OAuth scope. Effective access is the overlap of four layers read on
+  the server on every use (`connectors/layers.ts`), never cached and never recomputed by a client; a
+  layer that can't be read counts as off. Staff scopes need `ai.connectors.staff` AND the academy
+  owner's switch (`connectors/staff-switch.ts`, owner-only, audited); a `staff` grant stops whole when
+  either goes off, a `family` grant never turns into staff access. A grant is for one academy, the
+  session's (`grantAcademyMatches` on every use and revoke). A new scope is added in
+  `ai-connector-scopes.ts` (and the migration's scope check) first, never carries a never-word, and gets
+  its DPIA row before any flag turns it on.
+- Limits, quotas and kill switches (ACA-2746, `policy/limits-rule.ts` pure, `limits.ts` I/O; no flag, always on):
+  every call an outside party drives is counted per UTC minute and day against its grant or link (60 / 2,000, the
+  academy's `ai.limits.perMinute` / `ai.limits.perDay` may only lower them), its academy (600 / 20,000) and its client
+  (3,000 / 100,000 across academies) with `takeAiCall` (one atomic increment per counter; a refused call is given
+  back; counters that can't be read refuse). The five kill switches are read on every request, never cached, and the
+  first one off answers its fixed words (`AI_KILL_MESSAGE`): platform `ai.engine`, the academy's switch, the
+  channel's `ai.channels.<channel>`, the grant or link, the operator's block list (`aiClientBlocked`, fails closed).
+  MCP counts each tools/call on both endpoints (`mcp/legacy.ts` and the OAuth server `mcp/server.ts`;
+  `mcpLimitSubject`: the connector grant, else the OAuth grant, else the person's session) and answers
+  `MCP_RATE_LIMITED` / `MCP_CLIENT_BLOCKED` (`mcp/protocol.ts`, data `retryAfter`); `channelDelivery` counts every message but a
+  `reply`. A new outside entry point (a channel adapter, the MCP module, the brief) calls `takeAiLimit` and
+  `aiClientBlocked` or goes through `channelDelivery`, never a copy of the numbers. The block list is written only
+  through `policy/client-blocks.ts` (Ops > AI > Assistant apps: `platform_config`, a fresh second factor, a reason).
 
 ## PII
 
@@ -188,8 +241,15 @@
 | Web answer fingerprints (sha-256 of the text, never the text) | cache `assistant/web-answers/:tenant/:user` | internal | the person's own key, 24 hours, at most 20; used only to drop a web answer from a later question's client-kept history |
 | AI permissions (`ai.permissions`, on from launch): preset (read_only / ask_first / custom) and Custom switches (permission ids → on / off) | settings service, user scope `ai.permissions` (`permissions.ts`, written as the caller) | internal | the member only; read on every use; changes audited `assistant.permissions_changed` with the preset, counts and the ids switched off (never free text) |
 | Academy AI ceiling (`ai.permissions`): feature switches (chat, family billing, Studio, briefs, web search, UI tools, guides) | settings service, tenant scope `ai.academy.features` | internal | owners / admins write (`settings.tenant.edit`, re-checked by settings); audited `assistant.academy_features_changed` (feature, before, after) |
-| Outside assistant consents (`ai.connectors.consent`, on from launch): member id, the app's id and display name, scopes, created / expires (90 days) / last used / revoked times, SHA-256 of the connector token | `assistant_connector_grants` (`connectors.ts`, `6_connector_grants.up.sql`; RLS ENABLE + FORCE) | personal | the member only (anyone else, in this academy or another: `not_found`); the academy's owners see grants, uses and revokes in the audit log (`assistant.connector_granted` / `_used` / `_revoked`: grant id, app name, scopes or tool name; never a token or arguments); the token is shown once and never stored; purged 30 days after expiry or revocation; erased with the member and the academy |
+| Outside assistant consents (`ai.connectors.consent`, on from launch; staff grants `ai.connectors.staff`, off): member id, the app's id and display name, scopes (area scopes, or a guardian's earlier v1 billing scopes), kind (family / staff), created / expires (90 days) / last used / revoked times, SHA-256 of the connector token | `assistant_connector_grants` (`connectors.ts`, `7_connector_grants.up.sql`, `21_connector_grants_v2.up.sql`; RLS ENABLE + FORCE) | personal | the member only (anyone else, in this academy or another: `not_found`); the academy's owners see grants, uses and revokes in the audit log (`assistant.connector_granted` / `_used` / `_revoked`: grant id, app name, scopes, kind or tool name; never a token or arguments); the token is shown once and never stored; purged 30 days after expiry or revocation; erased with the member and the academy |
+| Staff connector switch (`ai.connectors.staff`): on / off and when it last changed | `assistant_connector_switches` (`connectors/switch-store.ts`, `21_connector_grants_v2.up.sql`; RLS ENABLE + FORCE) | internal | no person in the row; owners / admins read it, the academy's owner alone changes it; who changed it is in the audit log only (`assistant.connectors_staff_changed`: before / after); erased with the academy |
 | Saved AI guides (`ai.guides`, on from launch): title, steps (route ids, guide anchor names, label keys, one short line each), app, the curator's user id | `assistant_saved_guides` (`guides.ts`, `8_saved_guides.up.sql`; RLS ENABLE + FORCE) | internal | every member of the academy reads them, narrowed to steps they may follow; owners / admins save (`settings.tenant.edit`, after review; audited `assistant.guide_saved` with id, app, step count); anchors checked against the manifest and lines against special-category words on save; no record ids or children's names; `created_by` cleared on the member's erasure; erased with the academy |
 | Platform tours (ACA-1540, move 3; no flag): the walkthroughs Ops manages for every academy and app: console section stories, mobile stories, What's new highlights and the welcome tour — slides (words in English and Arabic, one brand illustration name per slide, scene and spotlight keys, an optional call to action), audience roles, order, on / off, the operator who saved it | `assistant_platform_guides` (`guides-platform.ts`, `15_platform_guides.up.sql`; GLOBAL by design: no tenant, code-enforced) | internal | no personal data; served enabled-only to any signed-in person of an academy (`GET /assistant/guides/platform`, presentation only: the apps still check module, role and route); written only by operators holding `platform_config` with a fresh second factor and a reason (`/assistant/operator/guides/*`, tagged `operator-system`), each change in the operator trail with field names only, never the words; pictures checked against the brand illustration set (shapes, never words), spotlights against the guide map; the code catalogues are the seed (`pnpm tours:seed:gen`) and the fallback, a reset deletes the row |
 | UI actions (`ai.uiTools`, on in staging; production waits for the owner's signature on the AI addendum): action name, resolved route id / record id + label, the app's status word | memory only (the turn's state, 15 minutes while paused) | internal | the caller only; the model sees action names, handles and status words, never page content; no audit row (a UI action changes no record) |
+| AI chat channel provider records (ACA-2747, `ai.policies`, off everywhere): channel, processor register key, the register's place when recorded, the recording member's id and time | `assistant_channel_providers` (`policy/residency-api.ts`, `17_channel_providers.up.sql`; RLS ENABLE + FORCE) | internal | owners / admins read (`settings.tenant.view` / `.edit`) and write (`settings.tenant.edit`); audited `assistant.channel_provider_recorded` / `_removed` (channel, key, place; never a message, number or person); no message content, sender id or child; erased with the academy |
+| Assistant channel switches (ACA-2755): per channel and the morning brief — yes / no, how (settings, stop_reply, unlink), who recorded it (the member's id), when, the consent text version | `assistant_channel_consents` (`consent-channels.ts`, `18_channel_consents.up.sql`; append-only, RLS ENABLE + FORCE) | personal | the member only (their own switches); a yes only from their own switch under the academy's ceiling; audit carries the channel and on / off only; erased with the account, on leaving and with the academy |
+| Assistant channel links (ACA-2755, built on by ACA-2718): channel, the sender id as SHA-256 only, a four-character hint (•••4567), verified / expires (90 days) / revoked times | `assistant_channel_links` (RLS ENABLE + FORCE) | personal | the member sees their own hint; never the full number or address; purged 30 days after revoke or expiry; erased with the account, on leaving and with the academy |
+| Channel transcripts (ACA-2755): a saved conversation held on a chat channel | `assistant_threads.channel` + `assistant_messages` | personal | the member only; 90 days at most whatever the working-copy window (`thread-retention.ts`); erased with the account and the academy |
+| Outside assistant app block list (ACA-2746): the app's client id (a connector id or an OAuth client id), the operator's reason and user id, the time | `assistant_ai_client_blocks` (`policy/client-blocks.ts`, `24_ai_client_blocks.up.sql`; GLOBAL by design, code-enforced) | internal | no academy or member data; every operator reads, `platform_config` writes with a fresh second factor and a reason; each change in the operator trail (client id and reason); read on every MCP message; unblocking deletes the row |
+| AI call counters (ACA-2746): counts per grant or link, academy and client per UTC minute and day | cache `assistant/ai-limit-m/…` (3 minutes), `assistant/ai-limit-d/…` (25 hours) (`limits.ts`) | internal | numbers only; the key holds a hash of the subject (never a grant, link or client id, never a person); the academy's lower policy is the tenant settings `ai.limits.perMinute` / `ai.limits.perDay` |
 | Tenant ids the retention job visits | `known_tenants` | internal | global by design (ids only); backfilled from requests, waitlist and drafts (migration 3) |

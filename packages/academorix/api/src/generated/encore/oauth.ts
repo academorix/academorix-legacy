@@ -28,9 +28,10 @@ export namespace oauth {
 
     export interface OAuthConsentView {
         /**
-         * consent: show the screen; redirect: send the browser to `redirectUrl`; closed: can't be allowed here.
+         * consent: show the screen; redirect: send the browser to `redirectUrl`; closed: can't be allowed
+         * here; sign_in: sign in again first (`signIn` says why and through which provider).
          */
-        outcome: "consent" | "redirect" | "closed"
+        outcome: "consent" | "redirect" | "closed" | "sign_in"
 
         redirectUrl: string | null
         client: OAuthClientView | null
@@ -48,9 +49,14 @@ export namespace oauth {
         scopes: string[]
 
         /**
-         * How long the grant lasts.
+         * How long the grant lasts, in days (rounded up).
          */
         expiresInDays: number
+
+        /**
+         * How long the grant lasts, in hours (rounded up): the academy's session lifetime may cut it.
+         */
+        expiresInHours: number
 
         /**
          * A live grant for this app and academy exists: Allow replaces it.
@@ -61,6 +67,21 @@ export namespace oauth {
          * Why it can't be allowed here: the academy's switch, or nothing to offer this person.
          */
         closedReason: "switch_off" | "not_offered" | null
+
+        /**
+         * The offered scopes that let the app act (a confirmation may be needed when one is kept).
+         */
+        writeScopes: string[]
+
+        /**
+         * Sign in again first (outcome `sign_in`), or null.
+         */
+        signIn: OAuthSignInView | null
+
+        /**
+         * "Confirm it's you" before Allow (outcome `consent`), or null.
+         */
+        stepUp: OAuthStepUpView | null
     }
 
     export interface OAuthDecisionRequest {
@@ -78,6 +99,15 @@ export namespace oauth {
          * The scopes the person kept (Allow only): at least one, each offered on the screen.
          */
         scopes?: string[]
+
+        /**
+         * The academy the screen showed (`OAuthConsentView.academy.id`; Allow only). It never chooses
+         * the academy (the session does, AGENTS.md rule 10): it only confirms that the session's academy
+         * is still the one the person saw, so switching academy in another tab after the screen was drawn
+         * can't bind the grant to an academy they never looked at (ACA-2716: one academy per grant,
+         * chosen on the consent screen).
+         */
+        academyId?: string
     }
 
     export interface OAuthGrantWire {
@@ -91,5 +121,46 @@ export namespace oauth {
         createdAt: string
         expiresAt: string
         lastUsedAt: string | null
+    }
+
+    /**
+     * Why the person must sign in again before the screen, and through which provider.
+     */
+    export interface OAuthSignInView {
+        /**
+         * sso            the academy or organization signs its people in through its identity provider
+         * method         this way of signing in isn't accepted for this academy: sign in another way
+         * session_ended  the session is older than the academy allows, or was idle too long
+         */
+        reason: "sso" | "method" | "session_ended"
+
+        /**
+         * The provider to go through (`startUrl` begins the sign-in there), or null.
+         */
+        sso: {
+            label: string
+            protocol: string
+            startUrl: string
+        } | null
+    }
+
+    /**
+     * Whether Allow needs "Confirm it's you" first, and how.
+     */
+    export interface OAuthStepUpView {
+        /**
+         * never: no confirmation; writes: when a write scope is kept; always: for any grant.
+         */
+        needed: "never" | "writes" | "always"
+
+        /**
+         * Only an authenticator app, a backup code or a passkey counts (the realm requires a factor).
+         */
+        strong: boolean
+
+        /**
+         * How long a confirmation stands for this academy, in minutes.
+         */
+        minutes: number
     }
 }

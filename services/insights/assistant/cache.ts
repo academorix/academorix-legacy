@@ -8,6 +8,7 @@ import {
 import { cluster } from "../../lib/cache-cluster";
 import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
 import type { RateLimitKey } from "../../lib/rate-limit";
+import type { AiLimitKey } from "./policy/limits-rule";
 
 /** Replay store for this service's writes (not money — best effort is enough here). */
 export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRecord>(cluster, {
@@ -87,4 +88,18 @@ export const webAnswers = new StructKeyspace<WebAnswersKey, { hashes: string[] }
 export const publicHelpCounter = new IntKeyspace<RateLimitKey>(cluster, {
   keyPattern: "assistant/public-help/:bucket/:key/:window",
   defaultExpiry: expireInMinutes(70),
+});
+
+/*
+ * The AI call counters (ACA-2746, `limits.ts`): one per grant or link, academy and client, per UTC
+ * minute and per UTC day. Keys hold a hash of the subject (never a grant, link or client id); the
+ * minute counters outlive their minute by two, the day counters their day by one hour.
+ */
+export const aiLimitMinute = new IntKeyspace<AiLimitKey>(cluster, {
+  keyPattern: "assistant/ai-limit-m/:bucket/:key/:window",
+  defaultExpiry: expireInMinutes(3),
+});
+export const aiLimitDay = new IntKeyspace<AiLimitKey>(cluster, {
+  keyPattern: "assistant/ai-limit-d/:bucket/:key/:window",
+  defaultExpiry: expireInHours(25),
 });

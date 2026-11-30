@@ -9,6 +9,13 @@ import {
 import { defineSettings } from "@academorix/settings";
 
 import { DEFAULT_ACADEMY_TOOL_POLICY, validateAcademyToolPolicy } from "./mcp/catalogue";
+import { AI_LIMIT_SETTING, aiLimitSettingError } from "./policy/limits-rule";
+import { AI_RATE_DEFAULTS } from "./security/exfiltration-rules";
+import {
+  DEFAULT_OUTSIDE_APPROVAL_MODE,
+  OUTSIDE_APPROVAL_MODE_KEY,
+  outsideApprovalModeError,
+} from "./approvals/outside-rule";
 
 /*
  * assistant's settings (spec 049 Definitions File: data and pure validators only, never an Encore
@@ -40,6 +47,14 @@ import { DEFAULT_ACADEMY_TOOL_POLICY, validateAcademyToolPolicy } from "./mcp/ca
  *                            mcp/tool-policy.ts): `{ on, off }`: generated tools the academy
  *                            switched on (off by default, ADR 0054) and hand-written ones it
  *                            switched off; read on every message
+ *   ai.approvals.mode        how the person approves a change an outside assistant asked for
+ *                            (ACA-2723, read on the server at every request and press):
+ *                            elicitation_or_app (the host's own form or Academorix, default),
+ *                            app_only (Academorix only) or off (outside assistants change nothing)
+ *   ai.limits.perMinute      the academy's policy for outside assistants and chat channels (ACA-2746,
+ *   ai.limits.perDay         read on the server at every counted call): calls per grant or channel
+ *                            link a minute (1–60) and a day (1–2,000). The plan's numbers are the
+ *                            defaults and the most an academy gets; it may only lower them
  *   stories.autoPublishScoreCards   auto stories (plan ai-full-scope §17, read by
  *                            stories/generator.ts): a score card with no child in it (no tag, no
  *                            photo, no name) posts to the team's community stories without waiting
@@ -245,6 +260,67 @@ export default defineSettings("assistant", {
     order: 8,
     ui: { customPage: "sidekick" },
   },
+  [OUTSIDE_APPROVAL_MODE_KEY]: {
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    page: "assistant",
+    group: "academy",
+    scopes: ["tenant"],
+    surfaces: ["console"],
+    type: "enum",
+    default: DEFAULT_OUTSIDE_APPROVAL_MODE,
+    validate: outsideApprovalModeError,
+    i18n: {
+      label: "setting.ai.approvals.mode",
+      description: "setting.ai.approvals.mode.description",
+    },
+    keywords: ["ai", "approvals", "outside assistants", "mcp", "elicitation", "connected apps"],
+    order: 10,
+    ui: {
+      customPage: "sidekick",
+      options: [
+        { id: "elicitation_or_app", i18n: "setting.option.aiApprovalMode.elicitation_or_app" },
+        { id: "app_only", i18n: "setting.option.aiApprovalMode.app_only" },
+        { id: "off", i18n: "setting.option.aiApprovalMode.off" },
+      ],
+    },
+  },
+  [AI_LIMIT_SETTING.perMinute]: {
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    page: "assistant",
+    group: "limits",
+    scopes: ["tenant"],
+    surfaces: ["console"],
+    type: "integer",
+    default: AI_RATE_DEFAULTS.perMinute,
+    validate: aiLimitSettingError("perMinute"),
+    i18n: {
+      label: "setting.ai.limits.perMinute",
+      description: "setting.ai.limits.perMinute.description",
+    },
+    keywords: ["ai", "limits", "rate", "outside assistants", "mcp", "channels", "per minute"],
+    order: 11,
+    ui: { min: 1, max: AI_RATE_DEFAULTS.perMinute },
+  },
+  [AI_LIMIT_SETTING.perDay]: {
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    page: "assistant",
+    group: "limits",
+    scopes: ["tenant"],
+    surfaces: ["console"],
+    type: "integer",
+    default: AI_RATE_DEFAULTS.perDay,
+    validate: aiLimitSettingError("perDay"),
+    i18n: {
+      label: "setting.ai.limits.perDay",
+      description: "setting.ai.limits.perDay.description",
+    },
+    keywords: ["ai", "limits", "quota", "outside assistants", "mcp", "channels", "per day"],
+    order: 12,
+    ui: { min: 1, max: AI_RATE_DEFAULTS.perDay },
+  },
   [ACADEMY_TOOLS_KEY]: {
     permission: { tenant: "settings.tenant.edit" },
     sensitivity: "public",
@@ -260,7 +336,7 @@ export default defineSettings("assistant", {
       description: "setting.ai.academy.tools.description",
     },
     keywords: ["ai", "academy", "tools", "mcp", "claude", "chatgpt", "outside assistants"],
-    order: 10,
+    order: 13,
     ui: { customPage: "sidekick" },
   },
   "stories.autoPublishScoreCards": {

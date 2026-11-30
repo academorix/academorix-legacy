@@ -1,4 +1,4 @@
-import { AI_CONNECTOR_SCOPES } from "@academorix/domain";
+import { AI_CONNECTOR_AREA_SCOPES } from "@academorix/domain";
 
 import type { EnvConfig } from "../../../lib/env-config";
 
@@ -36,8 +36,12 @@ export const OAUTH_DISCOVERY_ON: Readonly<Record<EnvConfig["name"], boolean>> = 
 export const oauthDiscoveryOn = (env: Pick<EnvConfig, "name">): boolean =>
   OAUTH_DISCOVERY_ON[env.name];
 
-/** The scopes the server knows: the connector catalogue (ACA-2716 widens it in `@academorix/domain`). */
-export const oauthScopeCatalogue = (): readonly string[] => AI_CONNECTOR_SCOPES;
+/**
+ * The scopes the server knows: the connector area scopes (ACA-2716, `@academorix/domain`
+ * ai-connector-scopes.ts). The v1 billing scopes belong to the pasted connector token only and are
+ * never an OAuth scope.
+ */
+export const oauthScopeCatalogue = (): readonly string[] => AI_CONNECTOR_AREA_SCOPES;
 
 const trim = (u: string) => u.replace(/\/+$/, "");
 

@@ -12,7 +12,8 @@ import {
 } from "./rules";
 
 /*
- * The authorization server's rows (migration 36). Every read a person makes filters on their own
+ * The authorization server's rows (migration 36; migration 48 adds how each grant's consent was
+ * signed in and the factor it relied on, ACA-2715). Every read a person makes filters on their own
  * user id here, never in a caller; ids are random, prefixed and never derived from a person.
  */
 
@@ -101,11 +102,17 @@ interface GrantRow {
   expires_at: Date;
   last_used_at: Date | null;
   revoked_at: Date | null;
+  signed_in_with: string | null;
+  step_up_at: Date | null;
 }
 
 export interface GrantRecord extends StoredGrant {
   createdAt: Date;
   lastUsedAt: Date | null;
+  /** How the consenting session was made (`SignInMethod`); null before ACA-2715. */
+  signedInWith: string | null;
+  /** The factor proof the consent relied on (ACA-2715); null when it had none. */
+  stepUpAt: Date | null;
 }
 
 const grant = (r: GrantRow): GrantRecord => ({
@@ -119,12 +126,14 @@ const grant = (r: GrantRow): GrantRecord => ({
   expiresAt: r.expires_at,
   lastUsedAt: r.last_used_at,
   revokedAt: r.revoked_at,
+  signedInWith: r.signed_in_with,
+  stepUpAt: r.step_up_at,
 });
 
 export async function getGrant(id: string): Promise<GrantRecord | null> {
   const r = await db.queryRow<GrantRow>`
     SELECT id, user_id, tenant_id, client_id, scopes, resource, created_at, expires_at,
-           last_used_at, revoked_at
+           last_used_at, revoked_at, signed_in_with, step_up_at
     FROM oauth_grants WHERE id = ${id}`;
   return r ? grant(r) : null;
 }
@@ -134,7 +143,7 @@ export async function grantsOfUser(userUuid: string, now: Date): Promise<GrantRe
   const out: GrantRecord[] = [];
   for await (const r of db.query<GrantRow>`
     SELECT id, user_id, tenant_id, client_id, scopes, resource, created_at, expires_at,
-           last_used_at, revoked_at
+           last_used_at, revoked_at, signed_in_with, step_up_at
     FROM oauth_grants
     WHERE user_id = ${userUuid} AND revoked_at IS NULL AND expires_at > ${now}
     ORDER BY created_at DESC
@@ -155,6 +164,10 @@ export async function createGrant(g: {
   scopes: readonly string[];
   resource: string;
   expiresAt: Date;
+  /** How the consenting session was made (ACA-2715). */
+  signedInWith: string | null;
+  /** The factor proof the consent relied on (ACA-2715). */
+  stepUpAt: Date | null;
   now: Date;
 }): Promise<{ id: string; replaced: string[] }> {
   const id = randomId("oag");
@@ -172,9 +185,11 @@ export async function createGrant(g: {
         UPDATE oauth_tokens SET revoked_at = ${g.now}
         WHERE grant_id = ANY(${replaced}::text[]) AND revoked_at IS NULL`;
     await tx.exec`
-      INSERT INTO oauth_grants (id, user_id, tenant_id, client_id, scopes, resource, created_at, expires_at)
+      INSERT INTO oauth_grants
+        (id, user_id, tenant_id, client_id, scopes, resource, created_at, expires_at,
+         signed_in_with, step_up_at)
       VALUES (${id}, ${g.userUuid}, ${g.tenantId}, ${g.clientId}, ${[...g.scopes]}::text[],
-              ${g.resource}, ${g.now}, ${g.expiresAt})`;
+              ${g.resource}, ${g.now}, ${g.expiresAt}, ${g.signedInWith}, ${g.stepUpAt})`;
     await tx.commit();
     return { id, replaced };
   } catch (e) {
@@ -200,7 +215,7 @@ export async function revokeGrant(
       WHERE id = ${id} AND revoked_at IS NULL
         AND (${userUuid}::text IS NULL OR user_id = ${userUuid})
       RETURNING id, user_id, tenant_id, client_id, scopes, resource, created_at, expires_at,
-                last_used_at, revoked_at`;
+                last_used_at, revoked_at, signed_in_with, step_up_at`;
     if (r)
       await tx.exec`
         UPDATE oauth_tokens SET revoked_at = ${now} WHERE grant_id = ${id} AND revoked_at IS NULL`;
@@ -225,6 +240,19 @@ export async function liveGrantIds(userUuid: string, tenantId: string | null): P
 
 export async function touchGrant(id: string, now: Date) {
   await db.exec`UPDATE oauth_grants SET last_used_at = ${now} WHERE id = ${id}`;
+}
+
+/**
+ * A use of the grant (an introspection): its last use moves on, at most once a minute, so the
+ * academy's idle timeout counts from the app's last call (ACA-2715). Best effort.
+ */
+export async function touchGrantUse(id: string, now: Date) {
+  const minuteAgo = new Date(now.getTime() - 60_000);
+  await db.exec`
+    UPDATE oauth_grants SET last_used_at = ${now}
+    WHERE id = ${id} AND (last_used_at IS NULL OR last_used_at < ${minuteAgo})`.catch(
+    () => undefined,
+  );
 }
 
 // --- codes ------------------------------------------------------------------------------------------

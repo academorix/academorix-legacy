@@ -1,5 +1,5 @@
-import type { AiConnectorScope, AiPermissionId } from "@academorix/domain";
-import { commerce, people } from "~encore/clients";
+import type { AiConnectorAreaScope, AiPermissionId } from "@academorix/domain";
+import { commerce, people, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { AI_CONSENT_MISSING, aiAllowedAthletes } from "../ai-consent";
@@ -14,6 +14,25 @@ import {
   runBooking,
   runCancel,
 } from "../agent/tools/billing";
+import {
+  ELICITATION_WAIT_MS,
+  elicitationAllowed,
+  OUTSIDE_DECLINED,
+  OUTSIDE_WRITES_OFF,
+  requesterKey,
+  type McpOAuthStanding,
+  type OutsideApprovalMode,
+  type OutsidePreview,
+  type OutsideStanding,
+} from "../approvals/outside-rule";
+import {
+  awaitOutsideDecision,
+  mcpSessionElicits,
+  openOutsideApproval,
+  outsideApprovalMode,
+  outsideApprovalsOn,
+  startElicitation,
+} from "../approvals/outside-store";
 import { canonicalArgs, type ConfirmBinding } from "../confirm-rule";
 import {
   confirmationState,
@@ -47,6 +66,17 @@ import { INVALID_PARAMS, RpcError, toolError, toolText, type ToolResult } from "
  * ACA-2724), and the client then calls again with the token. Until that press a second call answers
  * "still waiting" and nothing changes. The confirmations are the chat agent's (confirmations.ts);
  * the writes and their previews are agent/tools/billing.ts, shared too.
+ *
+ * Approvals the model can't fake (ACA-2723, `ai.approvals.outside`; off = exactly the above): a
+ * write's preview also opens one pending approval bound to that exact preview
+ * (approvals/outside-*.ts) for whoever asks (`CallContext.standing`: an OAuth grant on the MCP
+ * server, a connector grant or the person's own session on the session endpoint). The person
+ * approves it in Academorix (the console's `/ai/approvals` card or the app's, never from the asking
+ * credential), or, where the academy's mode (`ai.approvals.mode`, read on the server) allows it, no
+ * write step-up applies and the call has an event stream (the session endpoint only; the OAuth
+ * server answers one JSON body per POST), in the host's elicitation form: the call then waits up to
+ * two minutes for the person and, once they approved, runs the write in the same call. Mode `off`:
+ * outside assistants make no changes (no preview token is issued).
  *
  * Reads copy the assistant's allow-list (`billingFacts`): children by first name, no payer / lot /
  * card ids, and only children with an AI "yes" (C9). Writes answer only the booking's id, status
@@ -142,13 +172,18 @@ export const MCP_TOOL_PERMISSION: Readonly<Record<BillingToolName, AiPermissionI
   cancel_booking: "billing.book",
 };
 
-/** Each tool's connector scope (`@academorix/domain` AI_CONNECTOR_TOOL_SCOPE says the same). */
-export const BILLING_TOOL_SCOPE: Readonly<Record<BillingToolName, AiConnectorScope>> = {
-  child_balances: "billing.read",
-  explain_charges: "billing.read",
-  booking_quote: "billing.read",
-  book_session: "bookings.with_confirmation",
-  cancel_booking: "bookings.with_confirmation",
+/**
+ * Each tool's connector scope, an area scope (`@academorix/domain` AI_CONNECTOR_TOOL_SCOPE says the
+ * same). Connector grants v2 (ACA-2716) made the area scopes the only ones an OAuth grant holds and
+ * what a connector grant's v1 scopes count as in force (billing.read = family.read,
+ * bookings.with_confirmation = family.book), so both endpoints check these (ACA-2726 merge).
+ */
+export const BILLING_TOOL_SCOPE: Readonly<Record<BillingToolName, AiConnectorAreaScope>> = {
+  child_balances: "family.read",
+  explain_charges: "family.read",
+  booking_quote: "family.read",
+  book_session: "family.book",
+  cancel_booking: "family.book",
 };
 
 const TITLES: Readonly<Record<BillingToolName, string>> = {
@@ -223,17 +258,157 @@ export const mcpBinding = (
   subject: canonicalArgs(subject),
 });
 
-/** Issues the pending write and answers its preview (the person approves it in Academorix). */
+/** The call's event stream (the session endpoint's raw response), for an elicitation. */
+export interface McpStream {
+  /** Open the call's event stream (once) and send one server message; false when it can't. */
+  send(message: unknown): boolean;
+  /** A keep-alive comment while the person decides. */
+  keepAlive(): void;
+}
+
+/**
+ * The transport around one message. An outside approval's elicitation needs the call's event
+ * stream (`stream`) and the MCP session id the client sends back (`mcpSession`); the session
+ * endpoint (legacy.ts) sets them, the OAuth server (server.ts) never does (one JSON body per POST).
+ */
+export interface McpTransport {
+  connectorToken?: string;
+  /**
+   * The OAuth access token's standing, from identity's introspection (never from the request): the
+   * grant, its client and the academy's write step-up (ACA-2715). An approval it asks for is bound
+   * to the grant, carries the step-up, and is pressed only after `identity.oauthWriteStepUp`. The
+   * session endpoint takes no OAuth token, so only tests set it there.
+   */
+  oauth?: McpOAuthStanding | null;
+  /** The `Mcp-Session-Id` the client sent. */
+  mcpSession?: string;
+  /** Called at `initialize` with a new session id to send back in `Mcp-Session-Id`. */
+  onSession?: (id: string) => void;
+  /** The call's event stream; null / absent when the client takes JSON only. */
+  stream?: McpStream | null;
+  /** Tests: the wait between reads while the person decides. */
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/** The asking credential an approval is bound to (null = none: no outside approval is opened). */
+export interface CallContext {
+  standing: OutsideStanding | null;
+  transport: McpTransport;
+}
+
+/** No asker known: a write stays at the preview, approved in Academorix only (exactly as before). */
+export const NO_CALL_CONTEXT: CallContext = { standing: null, transport: {} };
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Outside approvals for this call: off (null), or on with the academy's mode read now. */
+export async function outsidePolicy(
+  a: Caller,
+  ctx: CallContext,
+): Promise<OutsideApprovalMode | null> {
+  if (!ctx.standing || !(await outsideApprovalsOn(a))) return null;
+  return outsideApprovalMode(a);
+}
+
+/**
+ * Issues the pending write and answers its preview (the person approves it in Academorix). With
+ * outside approvals on it also opens the approval bound to this preview and, where the mode and
+ * the connection allow it, asks the host's elicitation form and runs the write once approved.
+ */
 export async function askToConfirm(
   a: Caller,
+  ctx: CallContext,
+  mode: OutsideApprovalMode | null,
   tool: string,
   args: Record<string, unknown>,
   subject: Record<string, unknown>,
   preview: string,
   structured: unknown,
+  card: OutsidePreview,
+  run: (yes: ConfirmedWrite) => Promise<ToolResult>,
 ): Promise<ToolResult> {
-  const { token } = await issueConfirmation(a, mcpBinding(tool, args, subject));
-  return waitingResult(token, `${preview}\n\n${APPROVE_IN_ACADEMORIX}`, structured);
+  // The academy turned outside writes off: no token, nothing to approve.
+  if (mode === "off") return toolError(OUTSIDE_WRITES_OFF);
+  const binding = mcpBinding(tool, args, subject);
+  const { token, expiresAt } = await issueConfirmation(a, binding);
+  const waiting = waitingResult(token, `${preview}\n\n${APPROVE_IN_ACADEMORIX}`, structured);
+  const standing = ctx.standing;
+  if (!mode || !standing) return waiting;
+  const opened = await openOutsideApproval(a, {
+    tool,
+    token,
+    tokenExpiresAt: expiresAt,
+    binding,
+    preview: card,
+    requester: standing.requester,
+    askerSession: standing.askerSession,
+    clientName: standing.clientName,
+    oauthGrantId: standing.oauthGrantId,
+    stepUpRequired: standing.stepUpRequired,
+  });
+  const stream = ctx.transport.stream;
+  const elicits =
+    !!stream &&
+    (await mcpSessionElicits(a, ctx.transport.mcpSession, requesterKey(standing.requester)));
+  // Where the connection's policy marks writes (an OAuth grant, ACA-2715), the host's form can't
+  // prove the fresh factor: the person approves in Academorix, where identity checks it.
+  if (
+    !stream ||
+    !elicitationAllowed(mode, {
+      clientSupports: elicits,
+      stepUpRequired: standing.stepUpRequired,
+    })
+  )
+    return waiting;
+  // The host shows the person the server's card; the answer comes back as its own message.
+  const el = await startElicitation(a, opened);
+  if (!stream.send({ jsonrpc: "2.0", id: el.id, method: "elicitation/create", params: el.params }))
+    return waiting;
+  const decided = await awaitOutsideDecision(a, opened.id, {
+    until: Date.now() + ELICITATION_WAIT_MS,
+    sleep: ctx.transport.sleep ?? pause,
+    tick: () => stream.keepAlive(),
+  });
+  if (decided === "declined") return toolText(OUTSIDE_DECLINED, { declined: true });
+  if (decided === "approved") {
+    const yes = await consumeConfirmation(a, token, binding);
+    if (yes) return run(yes);
+  }
+  return waiting;
+}
+
+/** The book card the person approves: their child's first name, the session and the quote. */
+async function bookingCard(
+  a: Caller,
+  booking: { sessionId: string; athleteId: string },
+  q: Parameters<typeof quoteText>[0],
+): Promise<OutsidePreview> {
+  const as = { authData: a };
+  const [fam, ev] = await Promise.all([
+    people.family(as).catch(() => null),
+    scheduling.event({ id: booking.sessionId }, as).catch(() => null),
+  ]);
+  const child = fam?.children.find((c) => c.athlete.id === booking.athleteId)?.athlete.firstName;
+  const amount = quoteAmount(q);
+  return {
+    title: child ? `Book a session for ${child}?` : "Book this session?",
+    lines: [
+      ...(ev ? [`${ev.team.name}: ${ev.event.title}, starts ${ev.event.startsAt}`] : []),
+      quoteText(q),
+    ],
+    amount: amount ? { amountMinor: amount.amountMinor, currency: amount.currency } : null,
+  };
+}
+
+/** The cancel card: the child's first name and what cancelling does. */
+async function cancelCard(a: Caller, athleteId: string): Promise<OutsidePreview> {
+  const fam = await people.family({ authData: a }).catch(() => null);
+  const child = fam?.children.find((c) => c.athlete.id === athleteId)?.athlete.firstName;
+  return {
+    title: child ? `Cancel ${child}'s booking?` : "Cancel this booking?",
+    lines: [CANCEL_PREVIEW],
+    amount: null,
+  };
 }
 
 /**
@@ -269,6 +444,7 @@ export async function callBillingTool(
   a: Caller,
   name: BillingToolName,
   args: Record<string, unknown>,
+  ctx: CallContext = NO_CALL_CONTEXT,
 ): Promise<ToolResult> {
   const as = { authData: a };
   switch (name) {
@@ -344,6 +520,9 @@ export async function callBillingTool(
       const quoted = quoteAmount(q);
       const subject = bookingSubject(booking, quoted);
       const ask = `Book this session? ${quoteText(q)}`;
+      const mode = await outsidePolicy(a, ctx);
+      // Switched off since the preview: an earlier token books nothing either.
+      if (mode === "off") return toolError(OUTSIDE_WRITES_OFF);
       const yes = await mcpApproval(a, "book_session", args, subject);
       if (yes === "waiting")
         return waitingResult(
@@ -351,9 +530,24 @@ export async function callBillingTool(
           `${ask}\n\nStill waiting. ${APPROVE_IN_ACADEMORIX}`,
           q,
         );
-      if (!yes) return askToConfirm(a, "book_session", args, subject, ask, q);
-      const b = await runBooking(a, booking, quoted, yes);
-      return toolText(`Booked (${b.id}).`, writeResult(b));
+      const book = async (confirmed: ConfirmedWrite) => {
+        const b = await runBooking(a, booking, quoted, confirmed);
+        return toolText(`Booked (${b.id}).`, writeResult(b));
+      };
+      if (!yes)
+        return askToConfirm(
+          a,
+          ctx,
+          mode,
+          "book_session",
+          args,
+          subject,
+          ask,
+          q,
+          mode ? await bookingCard(a, booking, q) : { title: ask, lines: [], amount: null },
+          book,
+        );
+      return book(yes);
     }
     case "cancel_booking": {
       const bookingId = arg(args, "bookingId");
@@ -361,8 +555,10 @@ export async function callBillingTool(
       // C9: no cancel through an outside AI assistant for a child without AI consent. Checked on
       // every call, so the preview is never shown and an earlier token cancels nothing once the
       // consent is gone. Someone else's booking answers not found before any consent is read.
-      await assertCancelAllowed(a, bookingId);
+      const athleteId = await assertCancelAllowed(a, bookingId);
       const subject = cancelSubject(bookingId);
+      const mode = await outsidePolicy(a, ctx);
+      if (mode === "off") return toolError(OUTSIDE_WRITES_OFF);
       const yes = await mcpApproval(a, "cancel_booking", args, subject);
       if (yes === "waiting")
         return waitingResult(
@@ -370,10 +566,26 @@ export async function callBillingTool(
           `${CANCEL_PREVIEW}\n\nStill waiting. ${APPROVE_IN_ACADEMORIX}`,
           { bookingId },
         );
+      const cancel = async (confirmed: ConfirmedWrite) => {
+        const b = await runCancel(a, bookingId, confirmed);
+        return toolText(`Cancelled (${b.id}).`, writeResult(b));
+      };
       if (!yes)
-        return askToConfirm(a, "cancel_booking", args, subject, CANCEL_PREVIEW, { bookingId });
-      const b = await runCancel(a, bookingId, yes);
-      return toolText(`Cancelled (${b.id}).`, writeResult(b));
+        return askToConfirm(
+          a,
+          ctx,
+          mode,
+          "cancel_booking",
+          args,
+          subject,
+          CANCEL_PREVIEW,
+          { bookingId },
+          mode
+            ? await cancelCard(a, athleteId)
+            : { title: CANCEL_PREVIEW, lines: [], amount: null },
+          cancel,
+        );
+      return cancel(yes);
     }
     default: {
       const never: never = name;

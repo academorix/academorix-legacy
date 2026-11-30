@@ -533,6 +533,18 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
   },
+  "ai.connectors.staff": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "kill switch for staff connector grants (threat model R-6); off in production until the AI day-1 switch-on gates (ACA-2716)",
+  },
+  "ai.approvals.outside": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "kill switch for approvals of outside assistants' writes (threat SA); off in production until the AI day-1 switch-on gates (ACA-2723)",
+  },
   "ai.oauth": {
     owner: "ai",
     permanent: true,
@@ -550,6 +562,42 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason:
       "kill switch for the MCP Apps cards outside assistants draw (ACA-2727); off in production until the AI day-1 switch-on gates",
+  },
+  "ai.policies": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "the academy admin's AI policies and data-flow view; off in production until the AI day-1 switch-on gates (ACA-2744, ACA-2747)",
+  },
+  "ai.channels.whatsapp": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "off in production until the AI day-1 switch-on gates; the academy's ceiling for a member's channel switch (ACA-2755, ACA-2735)",
+  },
+  "ai.channels.telegram": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "off in production until the AI day-1 switch-on gates; the academy's ceiling for a member's channel switch (ACA-2755, ACA-2737)",
+  },
+  "ai.channels.email": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "off in production until the AI day-1 switch-on gates; the academy's ceiling for a member's channel switch (ACA-2755, ACA-2738)",
+  },
+  "ai.channels.apple": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "off in production until the AI day-1 switch-on gates; the academy's ceiling for a member's channel switch (ACA-2755, ACA-2739)",
+  },
+  "ai.morningBrief": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "off in production until the AI day-1 switch-on gates; the academy's ceiling for a member's channel switch (ACA-2755, ACA-2736)",
   },
   "ai.personas.coach": {
     owner: "ai",

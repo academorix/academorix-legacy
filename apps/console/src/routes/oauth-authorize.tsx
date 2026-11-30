@@ -1,5 +1,7 @@
 import { useOAuthConsent, useOAuthDecision, useSwitchTenant } from "@academorix/api/react";
-import { ArrowRight, Clock, Shield } from "@gravity-ui/icons";
+import type { AiConnectorScope } from "@academorix/domain";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+import { ArrowRight, Clock, Shield, ShieldCheck } from "@gravity-ui/icons";
 import { Button, Card, Label, Spinner, Switch } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -9,17 +11,27 @@ import { SelectField } from "@/components/dashboard/pickers/select-field";
 import { Notice } from "@/components/platform";
 import { stableCodeOf } from "@/components/platform/errors";
 import { StatePage } from "@/components/platform/state-page";
+import {
+  ConfirmItsYou,
+  forgetConfirmation,
+  recentlyConfirmed,
+} from "@/components/website/widgets/confirm-its-you";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import {
+  confirmBeforeAllow,
   followableRedirect,
   forgetOAuthConnect,
   keptScopes,
+  oauthAuthorizePath,
   oauthErrorView,
+  oauthLifetime,
   oauthSignInPath,
   rememberOAuthConnect,
+  ssoStartTarget,
   type OAuthPageView,
 } from "@/lib/oauth-authorize";
+import { encodeSsoNote, SSO_NOTE_KEY } from "@/lib/sign-in-realm";
 
 /*
  * `/oauth/authorize?response_type=code&client_id=…` on the sign-in host (ACA-2714): the consent
@@ -36,17 +48,36 @@ import {
  *                account: one line and Cancel (which tells the app "access denied")
  *   errors       an unknown app or a redirect it never registered is never sent back to: the page
  *                says the link is not valid
+ *   sign in again  (ACA-2715) the academy, or its organization, signs its people in through its
+ *                identity provider ("Continue with Microsoft Entra ID", which keeps this request
+ *                in the tab's sign-in note and comes back here), or wants a newer sign-in or
+ *                another way ("Sign in again"); Cancel tells the app "access denied"
+ *   confirm      (ACA-2715) a scope that lets the app act, or an academy that requires a second
+ *                factor, asks "Confirm it's you" when Allow is pressed (passkey, authenticator,
+ *                backup code or a code by email where the academy takes it); the server checks
+ *                again and the page asks once more if it refuses (`identity_oauth_step_up_required`)
  *
  * The page hands the query string to the server exactly as it came; it trusts nothing in it.
  */
 
-/** The message key of each scope the server knows (ACA-2716 adds its area scopes here). */
-const SCOPE_LABEL: Readonly<
-  Record<string, "auth.oauth.scope.billingRead" | "auth.oauth.scope.bookings">
-> = {
+/** The message key of each scope the server knows: the area scopes (ACA-2716), then the v1 ones. */
+const SCOPE_LABEL = {
+  "family.read": "auth.oauth.scope.familyRead",
+  "family.book": "auth.oauth.scope.familyBook",
+  "schedule.read": "auth.oauth.scope.scheduleRead",
+  "attendance.write": "auth.oauth.scope.attendanceWrite",
+  "people.read": "auth.oauth.scope.peopleRead",
+  "finance.read": "auth.oauth.scope.financeRead",
+  "finance.remind": "auth.oauth.scope.financeRemind",
+  "reports.read": "auth.oauth.scope.reportsRead",
+  "drafts.write": "auth.oauth.scope.draftsWrite",
+  "help.read": "auth.oauth.scope.helpRead",
   "billing.read": "auth.oauth.scope.billingRead",
   "bookings.with_confirmation": "auth.oauth.scope.bookings",
-};
+} satisfies Readonly<Record<AiConnectorScope, AcademorixMessageKey>>;
+
+const scopeLabelKey = (scope: string): AcademorixMessageKey | null =>
+  Object.entries(SCOPE_LABEL).find(([s]) => s === scope)?.[1] ?? null;
 
 export default function OAuthAuthorizePage() {
   const { t } = useI18n();
@@ -61,6 +92,7 @@ export default function OAuthAuthorizePage() {
   const [off, setOff] = useState<ReadonlySet<string>>(new Set());
   const [leaving, setLeaving] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
   // Signed out: the normal sign-in, which comes back to this exact request.
   useEffect(() => {
@@ -93,9 +125,11 @@ export default function OAuthAuthorizePage() {
             ? oauthErrorView(stableCodeOf(consent.error))
             : data?.outcome === "closed"
               ? "closed"
-              : data?.outcome === "consent"
-                ? "consent"
-                : "loading";
+              : data?.outcome === "sign_in"
+                ? "sign_in_again"
+                : data?.outcome === "consent"
+                  ? "consent"
+                  : "loading";
 
   const kept = useMemo(() => keptScopes(data?.scopes ?? [], off), [data, off]);
   const clientName = data?.client?.name ?? t("auth.oauth.thisApp");
@@ -104,11 +138,23 @@ export default function OAuthAuthorizePage() {
   async function answer(allow: boolean) {
     setFailed(null);
     if (allow && kept.length === 0) return setFailed(t("auth.oauth.chooseOne"));
+    // A scope that acts (or an academy that requires a factor): confirm first, then send (ACA-2715).
+    if (
+      allow &&
+      confirmBeforeAllow(data?.stepUp ?? null, data?.writeScopes ?? [], kept) &&
+      !recentlyConfirmed()
+    )
+      return setConfirming(true);
+    await send(allow);
+  }
+
+  async function send(allow: boolean) {
+    setFailed(null);
     try {
       const { redirectUrl } = await decide.mutateAsync({
         query,
         allow,
-        ...(allow ? { scopes: kept } : {}),
+        ...(allow ? { scopes: kept, academyId: data?.academy?.id ?? "" } : {}),
       });
       const to = followableRedirect(redirectUrl);
       if (!to) return setFailed(t("auth.oauth.error.failed"));
@@ -117,12 +163,27 @@ export default function OAuthAuthorizePage() {
       window.location.assign(to);
     } catch (e) {
       const code = stableCodeOf(e);
+      // The server wants a fresh confirmation after all (the window ran out): ask again.
+      if (code === "identity_oauth_step_up_required") {
+        forgetConfirmation();
+        return setConfirming(true);
+      }
+      // The academy's sign-in rules changed since the screen was drawn: read it again.
+      if (code === "identity_oauth_sign_in_required") return void consent.refetch();
+      // The session's academy changed in another tab: read the screen again so it names the
+      // academy the grant would now be for; the person looks and presses Allow again.
+      if (code === "identity_oauth_academy_changed") {
+        setOff(new Set());
+        void consent.refetch();
+      }
       setFailed(
         code === "identity_oauth_scope_missing"
           ? t("auth.oauth.chooseOne")
-          : code === "identity_oauth_off"
-            ? t("auth.oauth.closed.switchOff", { academy: data?.academy?.name ?? "" })
-            : t("auth.oauth.error.failed"),
+          : code === "identity_oauth_academy_changed"
+            ? t("auth.oauth.academyChanged")
+            : code === "identity_oauth_off"
+              ? t("auth.oauth.closed.switchOff", { academy: data?.academy?.name ?? "" })
+              : t("auth.oauth.error.failed"),
       );
     }
   }
@@ -142,6 +203,34 @@ export default function OAuthAuthorizePage() {
     rememberOAuthConnect();
     await signOut().catch(() => undefined);
   }
+
+  /**
+   * Through the academy's identity provider (ACA-2715): the tab's sign-in note keeps this request,
+   * so `/sso/complete` opens it again once the provider's answer became a session here.
+   */
+  function goSso(startUrl: string) {
+    const to = ssoStartTarget(startUrl);
+    const next = oauthAuthorizePath(query);
+    if (!to || !next) return setFailed(t("auth.oauth.error.failed"));
+    try {
+      sessionStorage.setItem(
+        SSO_NOTE_KEY,
+        encodeSsoNote({
+          host: window.location.host,
+          next,
+          back: oauthSignInPath(query) ?? "/sign-in",
+        }),
+      );
+    } catch {
+      // storage blocked: the provider still signs in; the app's link starts the connection again
+    }
+    rememberOAuthConnect();
+    window.location.assign(to);
+  }
+
+  const academyName = data?.academy?.name ?? "";
+  const sso = data?.signIn?.sso ?? null;
+  const lifetime = oauthLifetime(data ?? { expiresInDays: 90, expiresInHours: 90 * 24 });
 
   const errorTitle = t("auth.oauth.error.title");
   const errorBody =
@@ -182,6 +271,47 @@ export default function OAuthAuthorizePage() {
             ) : null
           }
         />
+      ) : view === "sign_in_again" ? (
+        <StatePage
+          illustration="onboarding"
+          level={1}
+          testId="oauth-authorize-sign-in"
+          title={t("auth.oauth.title", { client: clientName })}
+          body={
+            data?.signIn?.reason === "sso" && sso
+              ? t("auth.oauth.signIn.sso", { academy: academyName, provider: sso.label })
+              : data?.signIn?.reason === "session_ended"
+                ? t("auth.oauth.signIn.ended", { academy: academyName })
+                : t("auth.oauth.signIn.method", { academy: academyName })
+          }
+          actions={
+            <>
+              {sso ? (
+                <Button onPress={() => goSso(sso.startUrl)}>
+                  {t("auth.oauth.signIn.continueWith", { provider: sso.label })}
+                  <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+                </Button>
+              ) : (
+                <Button onPress={() => void anotherAccount()}>
+                  {t("auth.oauth.signIn.again")}
+                </Button>
+              )}
+              <Button
+                isPending={decide.isPending}
+                variant="secondary"
+                onPress={() => void answer(false)}
+              >
+                {t("auth.oauth.cancel")}
+              </Button>
+            </>
+          }
+        >
+          {failed ? (
+            <p className="type-small text-danger" role="alert">
+              {failed}
+            </p>
+          ) : null}
+        </StatePage>
       ) : view === "closed" ? (
         <StatePage
           illustration="onboarding"
@@ -261,7 +391,7 @@ export default function OAuthAuthorizePage() {
             </h2>
             <ul className="space-y-1">
               {(data?.scopes ?? []).map((scope) => {
-                const key = SCOPE_LABEL[scope];
+                const key = scopeLabelKey(scope);
                 const label = key ? t(key) : scope;
                 return (
                   <li key={scope} className="flex min-h-11 items-center">
@@ -298,7 +428,9 @@ export default function OAuthAuthorizePage() {
             <div>
               <dt className="sr-only">{t("auth.oauth.howLong")}</dt>
               <dd className="type-small text-muted text-pretty">
-                {t("auth.oauth.howLongValue", { days: data?.expiresInDays ?? 90 })}
+                {lifetime.unit === "hours"
+                  ? t("auth.oauth.howLongHours", { hours: lifetime.count })
+                  : t("auth.oauth.howLongValue", { days: lifetime.count })}
               </dd>
               {data?.replaces ? (
                 <dd className="type-small text-muted text-pretty">
@@ -314,6 +446,15 @@ export default function OAuthAuthorizePage() {
               {`${me?.user.firstName ?? ""} ${me?.user.lastName ?? ""}`.trim()}
             </dd>
           </dl>
+
+          {data?.stepUp && data.stepUp.needed !== "never" ? (
+            <Notice icon={ShieldCheck} kind="info">
+              {data.stepUp.needed === "always"
+                ? t("auth.oauth.stepUp.always", { academy: academyName })
+                : t("auth.oauth.stepUp.writes")}
+              {data.stepUp.strong ? ` ${t("auth.oauth.stepUp.strong")}` : null}
+            </Notice>
+          ) : null}
 
           {failed ? (
             <p className="type-small text-danger" role="alert">
@@ -349,6 +490,17 @@ export default function OAuthAuthorizePage() {
           </Button>
         </Card>
       )}
+      <ConfirmItsYou
+        detail={academyName}
+        isOpen={confirming}
+        what={t("auth.oauth.stepUp.what", { client: clientName })}
+        why={t("auth.oauth.stepUp.why", { academy: academyName })}
+        onCancel={() => setConfirming(false)}
+        onConfirmed={() => {
+          setConfirming(false);
+          void send(true);
+        }}
+      />
     </AuthFrame>
   );
 }

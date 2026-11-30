@@ -1272,6 +1272,45 @@ export const CAPABILITY_FLAGS = {
    * resources/read refuses, at once.
    */
   "ai.mcp.apps": offEverywhere("Academorix AI: cards inside outside assistants (MCP Apps)", true),
+  /**
+   * The academy admin's AI policies (ACA-2744) and where AI data goes (ACA-2747,
+   * services/insights/assistant/policy/residency-api.ts: the data-flow view and the chat channel
+   * provider records). Off in every environment and out of every all-on list; staging turns it on
+   * for the demo academy only. The residency CHECK is never behind this flag.
+   */
+  "ai.policies": offEverywhere("Academorix AI: AI policies and where AI data goes", true),
+  /**
+   * The academy's ceiling for each assistant chat channel and the morning brief (ACA-2755,
+   * services/insights/assistant/consent-channels-rule.ts `CHANNEL_FLAG`): with the academy's AI
+   * switch, a member may switch the channel on for themself only while its flag is on, and nothing
+   * goes to the channel while it is off. Off in every environment and out of every all-on list;
+   * staging turns them on for the demo academy only. Switching off, STOP and unlink never need
+   * a flag.
+   */
+  "ai.channels.whatsapp": offEverywhere("Academorix AI: the Assistant on WhatsApp", true),
+  "ai.channels.telegram": offEverywhere("Academorix AI: the Assistant on Telegram", true),
+  "ai.channels.email": offEverywhere("Academorix AI: the Assistant by email", true),
+  "ai.channels.apple": offEverywhere("Academorix AI: the Assistant on Apple Messages", true),
+  "ai.morningBrief": offEverywhere("Academorix AI: the morning brief", true),
+  /**
+   * Connector grants v2 for staff (ACA-2716, services/insights/assistant/connectors): coaches,
+   * owners and admins, finance and front desk may connect an outside assistant with the staff area
+   * scopes (attendance.write, people.read, finance.read, finance.remind, reports.read,
+   * drafts.write). Needs this flag AND the academy owner's own switch (off by default). Off in every
+   * environment and out of every all-on list; staging turns it on for the demo academy only.
+   * Production waits for the switch-on gates. Read on every use: off = every staff scope stops.
+   */
+  "ai.connectors.staff": offEverywhere("Academorix AI: staff connect outside assistants", true),
+  /**
+   * Approvals the model can't fake (ACA-2723, services/insights/assistant/approvals/outside-*): a
+   * write an outside assistant previews opens one pending approval bound to that exact preview; the
+   * person approves it in Academorix (console `/ai/approvals`, the app's Approvals screen, opened
+   * from the "waiting for your approval" push) or, where the academy's `ai.approvals.mode` allows
+   * it, in the host's MCP elicitation form. Off = outside writes stay at the preview, exactly as
+   * before. Off in every environment and out of every all-on list; staging turns it on for the demo
+   * academy only. Production waits for the switch-on gates.
+   */
+  "ai.approvals.outside": offEverywhere("Academorix AI: approvals for outside assistants", true),
   /** Persona additions (§2, phase 4 column): one switch per persona. */
   "ai.personas.coach": onFromLaunch("Academorix AI: coach additions (phase 4)", true),
   "ai.personas.family": onFromLaunch("Academorix AI: family additions (phase 4)", true),

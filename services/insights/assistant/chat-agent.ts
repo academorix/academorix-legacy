@@ -73,6 +73,7 @@ import { consumeConfirmation, dropConfirmation, issueConfirmation } from "./conf
 import { draftAcademyName } from "./draft-placeholders";
 import { saveDraft } from "./drafts";
 import { assertNotMinorAthlete } from "./minors";
+import { assertAiResidency, residencyRefusal } from "./policy/residency-api";
 import { AttachmentRefusedError, checkAttachments, frameAttachments } from "./attachments";
 import { aiPermissionsFor, aiPermits, assertCapabilityPermitted } from "./permissions";
 import { instructionPreferences, readPreferences, replyLocale } from "./preferences";
@@ -630,6 +631,8 @@ export function agentSession(
       specialTerms,
       check: (out, sent, attempt) => checkDraft(out, sent, s.locale, attempt).pass,
       can: holds,
+      // ACA-2747: every tool call asks the one residency rule (residency.ts).
+      residency: () => residencyRefusal(a, "chat"),
     };
     return { d, meta, last: () => last };
   }
@@ -812,6 +815,7 @@ export function agentSession(
   async function webTurn(f: ChatInFrame, locale: AssistantLocale, signal: AbortSignal) {
     const { question } = questionOf(f); // the client's history is ignored here
     await assertNotMinorAthlete(a); // DPIA C10: no AI for athletes under 18
+    await assertAiResidency(a, "chat"); // ACA-2747: the academy's data region, before anything
     const turnId = randomUUID();
     if (specialTerms(question).length) {
       // C6: never sent to a model (not even to search), never stored.
@@ -929,6 +933,7 @@ export function agentSession(
           ({ question, history } = questionOf(f));
           history = guardClientHistory(history, await webHashes(a), special);
           await assertNotMinorAthlete(a); // DPIA C10: no AI for athletes under 18
+          await assertAiResidency(a, "chat"); // ACA-2747: residency before anything is sent
           turnId = randomUUID();
           if (specialTerms(question).length) {
             // C6: never sent to a model, never stored.
@@ -955,6 +960,7 @@ export function agentSession(
             history: guardClientHistory(asked.history, await webHashes(a), special),
           };
           await assertNotMinorAthlete(a); // before anything is stored
+          await assertAiResidency(a, "chat"); // ACA-2747: and residency, before anything is stored
           // A question's attachments are checked before it is stored (a regenerate's below).
           if (!regenerating) await attachmentRule(attachments);
           turnId = randomUUID();
@@ -1087,6 +1093,7 @@ export function agentSession(
           return;
         }
         await assertNotMinorAthlete(a);
+        await assertAiResidency(a, "chat"); // ACA-2747: residency holds for a paused question too
         const store = await threadsFor(saved.meta);
         if (saved.meta.attachments?.length) {
           // ACA-1513: the attachments again (a withdrawn AI yes, an expired file) before the next

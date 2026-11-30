@@ -22,6 +22,16 @@
   2026). Same model (`zai.glm-5`) and Region (`eu-north-1`, `ai_usage.region`): an endpoint note
   for the sub-processor record, not a residency change. Tests run the real Mantle SDK over
   `lib/ai/bedrock-mantle-fake.ts`; the Converse fake stays for the assistant evals only.
+- Data residency (ACA-2747, CTO ruling D3, threat RS in docs/security/threat-model-ai-surface.md): every model
+  call made for an academy asks the ONE rule, `aiResidencyVerdict` (`residency-rule.ts`, pure; the assistant
+  re-exports it, never copies it), through `engineResidency` and `residency-gate.ts`: `admit` / `admitPriced`
+  (so `ai.generate`, `ai.stream`, every `ai.step`) after the provider pick and before any credit, hold, limit or
+  provider; the provider fallback (a route the academy's region doesn't allow is never a fallback); and
+  `ai.generatePlatform` when the call carries one academy's data (`tenantId`, set by the calling service from its
+  own record, never a client; required for `ACADEMY_DATA_CAPABILITIES`). The region is tenancy's answer for the
+  session's tenant (or the named academy); unreadable is `unknown` and refused; a refusal is `failed_precondition`
+  with an `ai_residency_*` code and the rule's sentence. Never behind a flag; a new model entry point goes through
+  `admit` or calls the gate itself.
 - The fake engine is selected only by the test environment — never by a request field.
 - Redaction (`redact.ts`) runs on everything sent; extend it with a test, never weaken it.
 - Tools (`tools` on `ai.generate`, not `ai.stream`): the product defines them (name, description,

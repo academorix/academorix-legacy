@@ -11,7 +11,16 @@ import { aiPermissionsFor } from "../permissions";
 import { APPROVE_IN_ACADEMORIX } from "../security/approval-source";
 import { guardModelFacts } from "../security/tool-output";
 import { mcpDescription, mcpInputSchema, structured, toolTitle } from "./agent-tools-rule";
-import { askToConfirm, isBillingTool, mcpApproval, waitingResult } from "./billing-tools";
+import { OUTSIDE_WRITES_OFF, type OutsidePreview } from "../approvals/outside-rule";
+import {
+  askToConfirm,
+  isBillingTool,
+  mcpApproval,
+  NO_CALL_CONTEXT,
+  outsidePolicy,
+  waitingResult,
+  type CallContext,
+} from "./billing-tools";
 import { agentToolEligible, MCP_AGENT_TOOL_SCOPE, type McpToolDef } from "./catalogue";
 import { resolveHandles, sealHandles, type HandleOwner } from "./handles";
 import { toolError, toolText, type ToolResult } from "./protocol";
@@ -27,7 +36,9 @@ import { toolError, toolText, type ToolResult } from "./protocol";
  * handles (handles.ts) and through `guardModelFacts`. A write previews as the person and parks a
  * single-use confirmation in the store the chat's approval card uses (confirmations.ts), bound to
  * this tool, these exact arguments and the resolved write; it runs only after the person approved
- * it from a control the model can't operate, exactly as the billing writes do (billing-tools.ts).
+ * it from a control the model can't operate, exactly as the billing writes do (billing-tools.ts),
+ * including the outside approval bound to the preview for the OAuth grant that asked (ACA-2723,
+ * `ai.approvals.outside`; the card is the server's preview, never the model's words).
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -112,6 +123,13 @@ function previewText(p: ApprovalPreview): string {
   return [p.title, ...p.lines, ...amount].join("\n");
 }
 
+/** The outside approval's card: the server's preview as it is (ACA-2723). */
+const previewCard = (p: ApprovalPreview): OutsidePreview => ({
+  title: p.title,
+  lines: [...p.lines],
+  amount: p.amount ? { amountMinor: p.amount.amountMinor, currency: p.amount.currency } : null,
+});
+
 /**
  * One call of an adapted chat tool, as the person. Product errors become a tool error (the client
  * may correct the call); nothing here throws for a refused input.
@@ -121,6 +139,7 @@ export async function callAgentTool(
   owner: HandleOwner,
   t: AgentMcpTool,
   args: Record<string, unknown>,
+  call: CallContext = NO_CALL_CONTEXT,
 ): Promise<ToolResult> {
   const input = Object.fromEntries(Object.entries(args).filter(([k]) => k !== "confirmationToken"));
   const resolved = await resolveHandles(owner, input);
@@ -147,6 +166,9 @@ export async function callAgentTool(
     const tool = t.tool;
     const p = await tool.preview(parsed.data, ctx);
     const ask = previewText(p.preview);
+    const mode = await outsidePolicy(a, call);
+    // Switched off since the preview: an earlier token changes nothing either.
+    if (mode === "off") return toolError(OUTSIDE_WRITES_OFF);
     const yes = await mcpApproval(a, tool.name, args, p.subject);
     if (yes === "waiting")
       return waitingResult(
@@ -154,9 +176,22 @@ export async function callAgentTool(
         `${ask}\n\nStill waiting. ${APPROVE_IN_ACADEMORIX}`,
         p.preview,
       );
-    if (!yes) return askToConfirm(a, tool.name, args, p.subject, ask, p.preview);
-    const out = await tool.run(yes, p.subject, ctx);
-    return answer(out.model);
+    const run = async (confirmed: Parameters<typeof tool.run>[0]): Promise<ToolResult> =>
+      answer((await tool.run(confirmed, p.subject, ctx)).model);
+    if (!yes)
+      return askToConfirm(
+        a,
+        call,
+        mode,
+        tool.name,
+        args,
+        p.subject,
+        ask,
+        p.preview,
+        previewCard(p.preview),
+        run,
+      );
+    return run(yes);
   } catch (e) {
     return toolError(messageOf(e));
   }

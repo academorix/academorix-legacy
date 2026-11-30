@@ -8,15 +8,28 @@ import { getAuthData } from "~encore/auth";
 import { coded } from "../../../lib/errors";
 import type { AuthData } from "../../../lib/auth-data";
 import {
+  acceptsEventStream,
+  clientSupportsElicitation,
+  MCP_SESSION_HEADER,
+  rpcResponseMessage,
+  sseEvent,
+  SSE_KEEPALIVE,
+} from "../approvals/elicitation-rule";
+import { outsideStandingOf, requesterKey, type OutsideStanding } from "../approvals/outside-rule";
+import { answerElicitation, openMcpSession, outsideApprovalsOn } from "../approvals/outside-store";
+import {
   connectorsOn,
   liveConnectorGrant,
   pastedTokenRetired,
   recordConnectorUse,
   type LiveConnectorGrant,
 } from "../connectors";
-import { legacyMcpPath, needsGrant } from "../connectors/retirement";
+import { legacyMcpPath, needsGrant, type LegacyPathVerdict } from "../connectors/retirement";
+import { aiClientBlocked, takeAiLimit } from "../limits";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "../minors";
 import { aiPermissionsFor, NOT_PERMITTED } from "../permissions";
+import { AI_KILL_MESSAGE, availabilityLevel, mcpLimitSubject } from "../policy/limits-rule";
+import { residencyRefusal } from "../policy/residency-api";
 import { ARGUMENT_REFUSED, undeclaredArguments } from "../security/deputy-rules";
 import {
   BILLING_TOOL_SCOPE,
@@ -24,6 +37,9 @@ import {
   isBillingTool,
   MCP_TOOL_PERMISSION,
   MCP_TOOLS,
+  type CallContext,
+  type McpStream,
+  type McpTransport,
 } from "./billing-tools";
 import {
   CONNECT_WITH_OAUTH,
@@ -32,10 +48,13 @@ import {
   INVALID_PARAMS,
   INVALID_REQUEST,
   MCP_AI_OFF,
+  MCP_CLIENT_BLOCKED,
   MCP_CONSENT_REQUIRED,
   MCP_PROTOCOL_VERSION,
+  MCP_RATE_LIMITED,
   MCP_SIGN_IN,
   METHOD_NOT_FOUND,
+  rpcError,
   RpcError,
   SCOPE_MISSING,
   toolError,
@@ -47,12 +66,15 @@ export {
   CONNECT_WITH_OAUTH,
   CONSENT_REQUIRED,
   MCP_AI_OFF,
+  MCP_CLIENT_BLOCKED,
   MCP_CONSENT_REQUIRED,
   MCP_PROTOCOL_VERSION,
+  MCP_RATE_LIMITED,
   MCP_TOOL_PERMISSION,
   MCP_TOOLS,
   SCOPE_MISSING,
 };
+export type { McpStream, McpTransport };
 
 /*
  * The session MCP endpoint, `POST /assistant/mcp` (spec 058 E.42), on the shared billing tools
@@ -72,6 +94,22 @@ export {
  * audited. AI permissions (`ai.permissions`; off = no change): each tool needs its permission,
  * resolved like the chat's. Every result passes `guardModelFacts`, and a call with an argument its
  * schema doesn't declare (a tenant, an academy or a scope above all) is refused.
+ *
+ * Data residency (ACA-2747): every message but ping checks the academy's data region
+ * (`residencyRefusal(a, "mcp")`); an unknown, closed or elsewhere-served region is refused.
+ *
+ * Limits and kill switches (ACA-2746, `limits.ts`; no flag, always on): every message but ping
+ * reads the five switches top to bottom (the platform's `ai.engine` and the academy's switch, the
+ * grant, the operator's block list for the app) and the first one off answers its fixed words
+ * (`AI_KILL_MESSAGE`) on that very request; every tools/call is counted against the grant (or the
+ * person's own session), the academy and the app, and over an allowance answers MCP_RATE_LIMITED
+ * with the seconds to wait (`data.retryAfter`).
+ *
+ * Approvals the model can't fake (ACA-2723, `ai.approvals.outside`; billing-tools.ts): a client
+ * that declared elicitation at `initialize` gets an MCP session id (`Mcp-Session-Id`); a write can
+ * then answer on an event stream with `elicitation/create` and wait for the person. The host's
+ * answer is a JSON-RPC response of its own (never tool input), recorded only on the asking
+ * connection (`mcpStanding`: one answer for the tool call and the reply).
  */
 
 /** The header an outside assistant sends its connector token in. */
@@ -83,43 +121,137 @@ type Caller = AuthData & { tenantID: string; userID: string };
 const permissionOf = (tool: string): AiPermissionId | undefined =>
   isBillingTool(tool) ? MCP_TOOL_PERMISSION[tool] : undefined;
 
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** A message's id: absent (a notification), a string or number, or null for anything else. */
+const rpcIdOf = (v: unknown): string | number | null | undefined => {
+  if (!isRecord(v) || !("id" in v)) return undefined;
+  const id = v.id;
+  return typeof id === "string" || typeof id === "number" ? id : null;
+};
+
+/** A JSON-RPC request or notification, or null when the message is not one. */
+function rpcRequestOf(v: unknown): RpcRequest | null {
+  if (!isRecord(v) || v.jsonrpc !== "2.0" || typeof v.method !== "string") return null;
+  const id = rpcIdOf(v);
+  return {
+    jsonrpc: "2.0",
+    ...(id === undefined ? {} : { id }),
+    method: v.method,
+    ...(isRecord(v.params) ? { params: v.params } : {}),
+  };
+}
+
 /**
- * One JSON-RPC message → its response (null for a notification). Product errors from a tool
- * (not found, refused, permission) come back as a tool result with `isError`, as MCP expects.
+ * The grant and the asking credential of one message (ACA-2723 D3, ACA-2726): the tool call and
+ * the host's reply to an elicitation both read it here, so they never disagree about who asks.
+ * A grant is looked up while the consent is on or the pasted token is retired (`needsGrant`);
+ * `path` is how the message may reach the tools (connectors/retirement.ts).
+ */
+async function mcpStanding(
+  a: Caller,
+  opts: McpTransport,
+): Promise<{
+  path: LegacyPathVerdict;
+  grant: LiveConnectorGrant | null;
+  standing: OutsideStanding | null;
+}> {
+  const [retired, consentOn] = await Promise.all([pastedTokenRetired(a), connectorsOn(a)]);
+  const facts = { retired, consentOn };
+  const grantNeeded = needsGrant(facts);
+  const grant = grantNeeded ? await liveConnectorGrant(a, opts.connectorToken) : null;
+  return {
+    path: legacyMcpPath({ ...facts, grant: grant !== null }),
+    grant,
+    standing: outsideStandingOf({
+      oauth: opts.oauth ?? null,
+      connectorsOn: grantNeeded,
+      grant,
+      sessionID: a.sessionID,
+    }),
+  };
+}
+
+/**
+ * The host's answer to an `elicitation/create` the server sent (ACA-2723): recorded only on the
+ * connection that was asked, for the person's own pending approval, once (outside-store.ts).
+ */
+async function answerReply(
+  a: AuthData,
+  reply: NonNullable<ReturnType<typeof rpcResponseMessage>>,
+  opts: McpTransport,
+): Promise<void> {
+  const tenantID = a.tenantID;
+  const userID = a.userID;
+  if (!tenantID || !userID) return;
+  const caller: Caller = { ...a, tenantID, userID };
+  if (!(await ai.availability({ authData: a })).on) return;
+  // The same answer as the tool call's (mcpStanding): who asks, or nobody.
+  const { path, standing } = await mcpStanding(caller, opts);
+  if (!path.ok || !standing) return;
+  await answerElicitation(caller, reply, requesterKey(standing.requester));
+}
+
+/**
+ * One JSON-RPC message → its response (null for a notification, or for the host's answer to an
+ * elicitation). Product errors from a tool (not found, refused, permission) come back as a tool
+ * result with `isError`, as MCP expects.
  */
 export async function handleMcp(
   a: AuthData,
-  msg: RpcRequest,
-  opts: { connectorToken?: string } = {},
+  input: unknown,
+  opts: McpTransport = {},
 ): Promise<RpcResponse | null> {
-  const id = msg.id ?? null;
-  const isNotification = msg.id === undefined;
+  // The host's answer to an elicitation (a JSON-RPC response of its own, never tool input).
+  const reply = rpcResponseMessage(input);
+  if (reply && (await outsideApprovalsOn(a))) {
+    await answerReply(a, reply, opts).catch(() => undefined);
+    return null;
+  }
+  const rawId = rpcIdOf(input);
+  const id = rawId ?? null;
+  const isNotification = rawId === undefined;
   try {
-    if (msg?.jsonrpc !== "2.0" || typeof msg.method !== "string")
-      throw new RpcError(INVALID_REQUEST, "Invalid request");
+    const msg = rpcRequestOf(input);
+    if (!msg) throw new RpcError(INVALID_REQUEST, "Invalid request");
     const tenantID = a.tenantID;
     const userID = a.userID;
     if (!tenantID || !userID) throw new RpcError(MCP_SIGN_IN, "Sign in to an academy first");
     const caller: Caller = { ...a, tenantID, userID };
     /** The person's live grant for this app, while a grant is needed at all; null = none or not needed. */
     let grant: LiveConnectorGrant | null = null;
+    /** Who asks for a write (ACA-2723): read once per message with the grant (mcpStanding). */
+    let standing: OutsideStanding | null = null;
+    /** The app asking (a connector grant's or an OAuth client's id), for the block list and its allowance. */
+    let clientId: string | null = null;
     // DPIA C11: the billing tools are Academorix AI, so they obey the platform kill switch and
     // the academy's own switch like every other AI surface (checked on every message).
     if (msg.method !== "ping" && !msg.method.startsWith("notifications/")) {
-      const on = await ai.availability({ authData: a });
-      if (!on.on) throw new RpcError(MCP_AI_OFF, on.message ?? "Academorix AI is turned off");
+      // ACA-2746 kill switches 1 and 2: the platform's `ai.engine`, then the academy's switch.
+      const level = availabilityLevel(await ai.availability({ authData: a }));
+      if (level) throw new RpcError(MCP_AI_OFF, AI_KILL_MESSAGE[level]);
       // DPIA C10: no AI for athletes under 18, whatever the switches say.
       if (await callerIsMinorAthlete(a)) throw new RpcError(MCP_AI_OFF, MINOR_AI_OFF);
+      // ACA-2747: the academy's data region, on every message (each tool call included): an
+      // unknown, closed or elsewhere-served region is refused (residency.ts).
+      const away = await residencyRefusal(a, "mcp");
+      if (away) throw new RpcError(MCP_AI_OFF, away);
       // Plan §14 and ACA-2726: with consent in force, or the pasted token retired, a live grant
-      // the person gave this app, or nothing (connectors/retirement.ts).
-      const facts = { retired: await pastedTokenRetired(a), consentOn: await connectorsOn(a) };
-      if (needsGrant(facts)) grant = await liveConnectorGrant(caller, opts.connectorToken);
-      const path = legacyMcpPath({ ...facts, grant: grant !== null });
-      if (!path.ok)
+      // the person gave this app, or nothing (connectors/retirement.ts). Kill switch 4: a
+      // revoked, expired or missing grant.
+      const s = await mcpStanding(caller, opts);
+      if (!s.path.ok)
         throw new RpcError(
           MCP_CONSENT_REQUIRED,
-          path.refusal === "connect_with_oauth" ? CONNECT_WITH_OAUTH : CONSENT_REQUIRED,
+          s.path.refusal === "connect_with_oauth" ? CONNECT_WITH_OAUTH : CONSENT_REQUIRED,
         );
+      grant = s.grant;
+      standing = s.standing;
+      // Kill switch 5: the operator's block list for this app, read now (a failed read blocks).
+      clientId = s.grant?.clientId ?? opts.oauth?.clientId ?? null;
+      if (await aiClientBlocked(clientId))
+        throw new RpcError(MCP_CLIENT_BLOCKED, AI_KILL_MESSAGE.client);
     }
     /** What the AI may do for this person (null while `ai.permissions` is off: no change). */
     const allowed =
@@ -130,9 +262,18 @@ export async function handleMcp(
       const p = permissionOf(tool);
       return !allowed || (!!p && allowed.has(p));
     };
+    const ctx: CallContext = { standing, transport: opts };
     let result: unknown;
     switch (msg.method) {
       case "initialize":
+        // A client that declared elicitation gets an MCP session id to send back (ACA-2723).
+        if (
+          standing &&
+          opts.onSession &&
+          clientSupportsElicitation(msg.params) &&
+          (await outsideApprovalsOn(a))
+        )
+          opts.onSession(await openMcpSession(caller, requesterKey(standing.requester), true));
         result = {
           protocolVersion: MCP_PROTOCOL_VERSION,
           capabilities: { tools: { listChanged: false } },
@@ -172,15 +313,27 @@ export async function handleMcp(
           result = toolError(ARGUMENT_REFUSED);
           break;
         }
-        if (grant) {
-          if (!grant.scopes.includes(BILLING_TOOL_SCOPE[name])) {
-            result = toolError(SCOPE_MISSING);
-            break;
-          }
-          await recordConnectorUse(caller, grant, name);
+        if (grant && !grant.scopes.includes(BILLING_TOOL_SCOPE[name])) {
+          result = toolError(SCOPE_MISSING);
+          break;
         }
+        // ACA-2746: one call against the grant (or the person's own session), the academy and the
+        // app; over any allowance nothing runs and nothing is recorded as a use.
+        const limited = await takeAiLimit(caller, {
+          subject: mcpLimitSubject({
+            connectorGrantId: grant?.id ?? null,
+            oauthGrantId: opts.oauth?.grantId ?? null,
+            userId: caller.userID,
+          }),
+          clientId,
+        });
+        if (!limited.ok)
+          throw new RpcError(MCP_RATE_LIMITED, limited.message, {
+            retryAfter: limited.retryAfter,
+          });
+        if (grant) await recordConnectorUse(caller, grant, name);
         try {
-          result = await callBillingTool(caller, name, args);
+          result = await callBillingTool(caller, name, args, ctx);
         } catch (e) {
           if (e instanceof RpcError) throw e;
           result = toolError(e instanceof Error ? e.message : "The request failed");
@@ -198,7 +351,7 @@ export async function handleMcp(
       e instanceof RpcError
         ? e
         : new RpcError(INTERNAL_ERROR, e instanceof Error ? e.message : "Internal error");
-    return { jsonrpc: "2.0", id, error: { code: err.code, message: err.message } };
+    return rpcError(id, err.code, err.message, err.data);
   }
 }
 
@@ -215,34 +368,58 @@ async function readBody(req: IncomingMessage): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
-
-/** A parsed body as a JSON-RPC message, when it has the shape of one. */
-function asRequest(v: unknown): RpcRequest | null {
-  if (!isRecord(v) || v.jsonrpc !== "2.0" || typeof v.method !== "string") return null;
+/** A parsed body as a JSON-RPC message (or the host's answer to an elicitation), when it has the shape of one. */
+function acceptable(v: unknown): boolean {
+  if (rpcResponseMessage(v)) return true;
+  if (!isRecord(v) || v.jsonrpc !== "2.0" || typeof v.method !== "string") return false;
   const id = v.id;
   const validId =
     id === undefined || id === null || typeof id === "string" || typeof id === "number";
-  if (!validId || (v.params !== undefined && !isRecord(v.params))) return null;
-  return {
-    jsonrpc: "2.0",
-    method: v.method,
-    ...(id !== undefined ? { id } : {}),
-    ...(isRecord(v.params) ? { params: v.params } : {}),
-  };
+  return validId && (v.params === undefined || isRecord(v.params));
 }
 
 /** `POST /assistant/mcp` — the session MCP endpoint (signed-in families; tenant from the session). */
 export const mcp = api.raw(
   { expose: true, auth: true, method: "POST", path: "/assistant/mcp", sensitive: true },
   async (req, res) => {
+    /** The MCP session id issued at `initialize` (ACA-2723), sent back in `Mcp-Session-Id`. */
+    let session: string | null = null;
+    /** The call answers on an event stream once an elicitation went out on it. */
+    let streaming = false;
+    const sessionHeader = (): Record<string, string> =>
+      session ? { [MCP_SESSION_HEADER]: session } : {};
     const send = (status: number, body: unknown) => {
+      if (streaming) {
+        if (body !== null && !res.writableEnded) res.write(sseEvent(body));
+        res.end();
+        return;
+      }
       res.writeHead(status, {
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "private, no-store",
+        ...sessionHeader(),
       });
       res.end(body === null ? "" : JSON.stringify(body));
+    };
+    const acceptsStream = acceptsEventStream(req.headers.accept);
+    const stream: McpStream = {
+      send: (message) => {
+        if (!acceptsStream || res.writableEnded) return false;
+        if (!streaming) {
+          res.writeHead(200, {
+            "Content-Type": "text/event-stream; charset=utf-8",
+            "Cache-Control": "private, no-store",
+            "X-Accel-Buffering": "no",
+            ...sessionHeader(),
+          });
+          streaming = true;
+        }
+        res.write(sseEvent(message));
+        return true;
+      },
+      keepAlive: () => {
+        if (streaming && !res.writableEnded) res.write(SSE_KEEPALIVE);
+      },
     };
     const a = getAuthData();
     if (!a)
@@ -268,8 +445,7 @@ export const mcp = api.raw(
         id: null,
         error: { code: INVALID_REQUEST, message: "Batching not supported" },
       });
-    const msg = asRequest(parsed);
-    if (!msg)
+    if (!acceptable(parsed))
       return send(400, {
         jsonrpc: "2.0",
         id: null,
@@ -277,9 +453,18 @@ export const mcp = api.raw(
       });
     const header = req.headers[CONNECTOR_HEADER];
     const connectorToken = typeof header === "string" ? header.trim() : undefined;
-    const r = await handleMcp(a, msg, { connectorToken });
+    const sessionIn = req.headers[MCP_SESSION_HEADER];
+    const r = await handleMcp(a, parsed, {
+      connectorToken,
+      mcpSession: typeof sessionIn === "string" ? sessionIn.trim() : undefined,
+      onSession: (id) => {
+        session = id;
+      },
+      stream,
+    });
     if (!r) {
-      res.writeHead(202);
+      if (streaming) return send(200, null);
+      res.writeHead(202, sessionHeader());
       res.end();
       return;
     }

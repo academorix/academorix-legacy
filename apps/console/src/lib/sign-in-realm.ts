@@ -9,6 +9,7 @@ import type { SignInMethod, SocialProvider } from "@academorix/identity";
 
 import { isCustomHost } from "../../worker/custom-host";
 import { authHost, consoleHost } from "../../worker/hosts";
+import { OAUTH_AUTHORIZE_NEXT } from "./oauth-authorize";
 import { isWorkspaceSlug } from "./workspace-host";
 
 /*
@@ -54,10 +55,15 @@ export interface RealmHostInput {
 const HANDOFF =
   /^\/custom-host\?return=[a-z0-9.-]+&state=[\w-]{16,128}&code_challenge=[\w.~-]{43,128}$/;
 
-/** A destination a note may carry: a plain console path or a realm host's hand-off; else `/`. */
+/**
+ * A destination a note may carry: a plain console path, a realm host's hand-off, or an outside
+ * assistant's OAuth request on this sign-in host (ACA-2715: an academy that signs its people in
+ * through its identity provider sends the consent there and back); else `/`.
+ */
 function plainNext(path: string): string {
   return (/^(\/[\w-]+)*\/?$/.test(path) && !path.startsWith("//") && path !== "/sign-in") ||
-    HANDOFF.test(path)
+    HANDOFF.test(path) ||
+    OAUTH_AUTHORIZE_NEXT.test(path)
     ? path
     : "/";
 }
@@ -491,7 +497,8 @@ export function afterSsoTarget(input: {
   apex: string;
 }): string {
   const next = input.note?.next ?? "/";
-  if (next.startsWith("/custom-host?")) return next;
+  // The hand-off and the OAuth consent both live on this sign-in host: never another origin.
+  if (next.startsWith("/custom-host?") || OAUTH_AUTHORIZE_NEXT.test(next)) return next;
   const origin = safeReturnOrigin(input.returnHost ?? input.note?.host, {
     apex: input.apex,
     verified: [input.note?.host],

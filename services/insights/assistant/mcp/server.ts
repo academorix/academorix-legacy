@@ -4,12 +4,27 @@ import { ai, config } from "~encore/clients";
 import type { AuditInput } from "../../../lib/audit";
 import type { AuthData } from "../../../lib/auth-data";
 import { profileOf } from "../agent/profile";
+import { outsideStandingOf, type McpOAuthStanding } from "../approvals/outside-rule";
 import { recordAudit } from "../audit-publish";
+import { aiClientBlocked, takeAiLimit } from "../limits";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "../minors";
 import { aiPermissionsFor, NOT_PERMITTED } from "../permissions";
+import {
+  AI_KILL_MESSAGE,
+  availabilityLevel,
+  mcpLimitSubject,
+  type AiKillLevel,
+  type AiLimitVerdict,
+} from "../policy/limits-rule";
+import { residencyRefusal } from "../policy/residency-api";
 import { ARGUMENT_REFUSED, undeclaredArguments } from "../security/deputy-rules";
 import { agentToolsFor, callAgentTool, type AgentMcpTool } from "./agent-tools";
-import { BILLING_TOOL_DEFS, callBillingTool, isBillingTool } from "./billing-tools";
+import {
+  BILLING_TOOL_DEFS,
+  callBillingTool,
+  isBillingTool,
+  type CallContext,
+} from "./billing-tools";
 import {
   listing,
   toolRefusal,
@@ -36,7 +51,9 @@ import {
   INVALID_PARAMS,
   isNotification,
   MCP_AI_OFF,
+  MCP_CLIENT_BLOCKED,
   MCP_CONSENT_REQUIRED,
+  MCP_RATE_LIMITED,
   METHOD_NOT_FOUND,
   negotiateVersion,
   rpcError,
@@ -74,6 +91,18 @@ import { academyToolPolicy } from "./tool-policy";
  * With `ai.mcp.apps` on for the academy (ACA-2727, apps/resources.ts) the tools that opt in name a
  * card (MCP Apps `ui://` resource) in `tools/list`, their results carry the card model in `_meta`,
  * and `resources/list` / `resources/read` serve the four cards; off, none of that is there.
+ *
+ * Joined with W2 by the ACA-2726 merge, on every message but ping and notifications, in this order:
+ * the kill switches answer their fixed words (ACA-2746 `AI_KILL_MESSAGE`: the platform's
+ * `ai.engine`, the academy's switch), the minors rule, the academy's data region (ACA-2747
+ * `residencyRefusal(a, "mcp")`: unknown, closed or elsewhere-served is refused), and the operator's
+ * block list for the grant's app (kill switch 5, `aiClientBlocked`, fails closed). The grant itself
+ * (kill switch 4) is identity's introspection, before this file. Every tools/call that reaches a
+ * tool is counted against the OAuth grant, the academy and the app (`takeAiLimit`,
+ * `mcpLimitSubject`); over an allowance nothing runs and the answer is MCP_RATE_LIMITED with
+ * `data.retryAfter`. A write opens the outside approval bound to its preview for this grant
+ * (ACA-2723, `ai.approvals.outside`), carrying the academy's write step-up from the introspection
+ * (ACA-2715): the person approves it in Academorix (no host form here: one JSON body per POST).
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -84,6 +113,11 @@ export interface OAuthSession {
   grantId: string;
   clientId: string;
   scopes: readonly string[];
+  /**
+   * The academy's rule for this grant's writes, from the introspection (ACA-2715); null = unread,
+   * which counts as required (`outsideStandingOf`).
+   */
+  writeStepUp: { required: boolean } | null;
 }
 
 /** One answer; `stepUpScope` asks endpoint.ts for a 403 insufficient_scope challenge. */
@@ -97,10 +131,19 @@ export const SERVER_VERSION = "2.0.0";
 
 /** What other services answer, behind one object so tests can stand in for one of them. */
 export const mcpServerDeps = {
-  aiOn: async (a: Caller): Promise<{ on: boolean; message: string | null }> => {
-    const r = await ai.availability({ authData: a });
-    return { on: r.on, message: r.message ?? null };
-  },
+  /** Kill switches 1 and 2 (ACA-2746): the level that is off, or null when AI is on. */
+  aiOff: async (a: Caller): Promise<Extract<AiKillLevel, "platform" | "academy"> | null> =>
+    availabilityLevel(await ai.availability({ authData: a })),
+  /** The academy's data region (ACA-2747): the refusal's words, or null when it is served here. */
+  residency: (a: Caller): Promise<string | null> => residencyRefusal(a, "mcp"),
+  /** Kill switch 5: the operator's block list for this app (fails closed). */
+  clientBlocked: (clientId: string): Promise<boolean> => aiClientBlocked(clientId),
+  /** One counted call against the grant, the academy and the app (ACA-2746). */
+  takeLimit: (a: Caller, grantId: string, clientId: string): Promise<AiLimitVerdict> =>
+    takeAiLimit(a, {
+      subject: mcpLimitSubject({ connectorGrantId: null, oauthGrantId: grantId, userId: a.userID }),
+      clientId,
+    }),
   minorAthlete: (a: Caller): Promise<boolean> => callerIsMinorAthlete(a),
   allowed: async (a: Caller): Promise<ReadonlySet<AiPermissionId> | null> =>
     (await aiPermissionsFor(a))?.allowed ?? null,
@@ -154,6 +197,20 @@ function auditInput(
 
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : "The request failed");
 
+/** The OAuth grant as the asker of a write (ACA-2723): its approval is bound to the grant. */
+function callContextOf(s: OAuthSession): CallContext {
+  const oauth: McpOAuthStanding = {
+    grantId: s.grantId,
+    clientId: s.clientId,
+    clientName: null,
+    writeStepUp: s.writeStepUp,
+  };
+  return {
+    standing: outsideStandingOf({ oauth, connectorsOn: false, grant: null, sessionID: null }),
+    transport: { oauth },
+  };
+}
+
 /** One `tools/call`, after the switches. */
 async function callTool(
   s: OAuthSession,
@@ -196,6 +253,11 @@ async function callTool(
     );
     return result(toolError(ARGUMENT_REFUSED));
   }
+  // ACA-2746: one call against the grant, the academy and the app; over any allowance nothing runs
+  // and nothing is recorded as a use.
+  const limited = await mcpServerDeps.takeLimit(s.a, s.grantId, s.clientId);
+  if (!limited.ok)
+    throw new RpcError(MCP_RATE_LIMITED, limited.message, { retryAfter: limited.retryAfter });
   await mcpServerDeps.audit(
     s.a,
     auditInput(s, "assistant.mcp_tool_called", [
@@ -204,14 +266,15 @@ async function callTool(
     ]),
   );
   const agentTool = reg.agent.get(name);
+  const call = callContextOf(s);
   // ACA-2727: with the cards on, the result carries its card model (built from the result alone).
   const carded = async (r: ToolResult): Promise<McpAnswer> =>
     result((await mcpServerDeps.appsOn(s.a)) ? withCardModel(name, def.kind, r) : r);
   try {
-    if (isBillingTool(name)) return carded(await callBillingTool(s.a, name, args));
+    if (isBillingTool(name)) return carded(await callBillingTool(s.a, name, args, call));
     if (agentTool)
       return carded(
-        await callAgentTool(s.a, { tenant: s.a.tenantID, grant: s.grantId }, agentTool, args),
+        await callAgentTool(s.a, { tenant: s.a.tenantID, grant: s.grantId }, agentTool, args, call),
       );
   } catch (e) {
     if (e instanceof RpcError) throw e;
@@ -231,12 +294,19 @@ export async function handleOAuthMcp(s: OAuthSession, msg: RpcRequest): Promise<
   try {
     if (msg.method.startsWith("notifications/")) return { response: null };
     if (msg.method !== "ping") {
-      // DPIA C11: these tools are Academorix AI, so they obey the platform kill switch and the
-      // academy's own switch like every other AI surface (checked on every message).
-      const on = await mcpServerDeps.aiOn(s.a);
-      if (!on.on) throw new RpcError(MCP_AI_OFF, on.message ?? "Academorix AI is turned off");
+      // DPIA C11 and ACA-2746 kill switches 1 and 2: these tools are Academorix AI, so they obey
+      // the platform's `ai.engine` and the academy's own switch like every other AI surface,
+      // checked on every message and answered with the fixed words.
+      const off = await mcpServerDeps.aiOff(s.a);
+      if (off) throw new RpcError(MCP_AI_OFF, AI_KILL_MESSAGE[off]);
       // DPIA C10: no AI for athletes under 18, whatever the switches say.
       if (await mcpServerDeps.minorAthlete(s.a)) throw new RpcError(MCP_AI_OFF, MINOR_AI_OFF);
+      // ACA-2747: the academy's data region, on every message (each tool call included).
+      const away = await mcpServerDeps.residency(s.a);
+      if (away) throw new RpcError(MCP_AI_OFF, away);
+      // Kill switch 5: the operator's block list for this app, read now (a failed read blocks).
+      if (await mcpServerDeps.clientBlocked(s.clientId))
+        throw new RpcError(MCP_CLIENT_BLOCKED, AI_KILL_MESSAGE.client);
     }
     const ok = (result: unknown): McpAnswer => ({
       response: notification ? null : { jsonrpc: "2.0", id, result },
@@ -301,6 +371,6 @@ export async function handleOAuthMcp(s: OAuthSession, msg: RpcRequest): Promise<
   } catch (e) {
     if (notification) return { response: null };
     const err = e instanceof RpcError ? e : new RpcError(INTERNAL_ERROR, messageOf(e));
-    return { response: rpcError(id, err.code, err.message) };
+    return { response: rpcError(id, err.code, err.message, err.data) };
   }
 }

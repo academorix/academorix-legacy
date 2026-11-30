@@ -3,12 +3,15 @@ import { describe, it } from "node:test";
 
 import {
   OAUTH_AUTHORIZE_NEXT,
+  confirmBeforeAllow,
   followableRedirect,
   keptScopes,
   oauthAuthorizePath,
   oauthConnectPending,
   oauthErrorView,
+  oauthLifetime,
   oauthSignInPath,
+  ssoStartTarget,
 } from "./oauth-authorize";
 
 /* The consent page's routing helpers (ACA-2714). The server checks the request itself. */
@@ -89,5 +92,45 @@ describe("what the page shows", () => {
       null,
     ])
       assert.equal(followableRedirect(bad), null);
+  });
+});
+
+describe("SSO-aware connections and step-up (ACA-2715)", () => {
+  it("asks 'Confirm it's you' before Allow only when the server says so for the scopes kept", () => {
+    const writes: { needed: "writes" } = { needed: "writes" };
+    assert.equal(confirmBeforeAllow(null, ["family.book"], ["family.book"]), false);
+    assert.equal(confirmBeforeAllow({ needed: "never" }, ["family.book"], ["family.book"]), false);
+    assert.equal(confirmBeforeAllow(writes, ["family.book"], ["family.read"]), false);
+    assert.equal(confirmBeforeAllow(writes, ["family.book"], ["family.read", "family.book"]), true);
+    assert.equal(confirmBeforeAllow({ needed: "always" }, [], ["family.read"]), true);
+  });
+
+  it("says hours under two days and days after", () => {
+    assert.deepEqual(oauthLifetime({ expiresInDays: 1, expiresInHours: 12 }), {
+      unit: "hours",
+      count: 12,
+    });
+    assert.deepEqual(oauthLifetime({ expiresInDays: 90, expiresInHours: 2160 }), {
+      unit: "days",
+      count: 90,
+    });
+    assert.deepEqual(oauthLifetime({ expiresInDays: 2, expiresInHours: 48 }), {
+      unit: "days",
+      count: 2,
+    });
+  });
+
+  it("opens the provider only at an https address (loopback http for local runs)", () => {
+    const start =
+      "https://api.academorix.com/public/sso/start?connection=sso_1&return=auth.academorix.com";
+    assert.equal(ssoStartTarget(start), start);
+    assert.equal(
+      ssoStartTarget("http://localhost:4000/public/sso/start"),
+      "http://localhost:4000/public/sso/start",
+    );
+    assert.equal(ssoStartTarget("http://evil.example/start"), null);
+    assert.equal(ssoStartTarget("javascript:alert(1)"), null);
+    assert.equal(ssoStartTarget(null), null);
+    assert.equal(ssoStartTarget("not a url"), null);
   });
 });

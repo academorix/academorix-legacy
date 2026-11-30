@@ -291,6 +291,7 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "account.requirement_requested": NONE,
   // Academorix AI credits (ADR 0038): owners / admins, in-app and email only.
   "account.ai_credits_low": NONE,
+  "account.ai_approval_waiting": NONE, // in-app + push only: the change is shown in Academorix
   "account.ai_credits_used_up": NONE,
   // Video Analytics allowance alerts: numbers only, in-app and email (never push or text).
   "account.ai_video_low": NONE,

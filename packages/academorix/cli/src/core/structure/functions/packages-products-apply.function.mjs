@@ -101,6 +101,9 @@ const LITERAL = /(["'`])(\.{1,2}\/[^"'`\n\r${}?\\]*)\1/g;
 // `new URL(`../../x/${name}`, import.meta.url)`: a template literal that starts with a path
 const URL_TEMPLATE = /new URL\(\s*`(\.{1,2}\/[^`$\n]*)(?=\$\{)/g;
 const UP_RUN = /(["'])\.\.\1(?:\s*,\s*\1\.\.\1)*/g;
+// a run of quoted strings that join into a repo path: `join(root, "packages", "academorix", "cli", "src", "x.mjs")`
+const SEGMENT_RUN = /(["'])[^"'\n]+\1(?:\s*,\s*(["'])[^"'\n]+\2){2,}/g;
+const QUOTED = /(["'])([^"'\n]+)\1/g;
 // the calls whose ".." argument is a path
 const PATH_CALLS = new Set(["resolve", "join", "URL"]);
 const TEXT_FILE = /\.(?:jsonc?|ya?ml|sh|bash|md|mdx|html|toml|txt)$/i;
@@ -220,6 +223,43 @@ export function relativeLiteralEdits({ files, moves, map, exists, read, abs }) {
             next: Array(n2).fill(`${quote}..${quote}`).join(sep),
           });
         }
+    }
+    if (isCode) {
+      // `join(root, "packages", "academorix", "cli", "src", "x.mjs")`: the longest leading part of the run that is an existing path follows its move
+      for (const run of text.matchAll(SEGMENT_RUN)) {
+        const parts = [...run[0].matchAll(QUOTED)].map((q) => ({
+          value: q[2],
+          quote: q[1],
+          start: run.index + q.index,
+          length: q[0].length,
+        }));
+        const first = parts.findIndex((q) => q.value === "packages");
+        if (first < 0) continue;
+        const rest = parts.slice(first);
+        for (let k = rest.length; k >= 1; k--) {
+          const P = rest
+            .slice(0, k)
+            .map((q) => q.value)
+            .join("/");
+          if (!exists(P)) continue;
+          const M = map(P);
+          if (M !== P) {
+            const quote = rest[0].quote;
+            const sep =
+              /,\s*/.exec(run[0].slice(rest[0].start - run.index + rest[0].length))?.[0] ?? ", ";
+            const spanEnd = rest[k - 1].start + rest[k - 1].length;
+            list.push({
+              spec: text.slice(rest[0].start, spanEnd),
+              start: rest[0].start,
+              length: spanEnd - rest[0].start,
+              next: M.split("/")
+                .map((x) => `${quote}${x}${quote}`)
+                .join(sep),
+            });
+          }
+          break;
+        }
+      }
     }
     if (isCss) {
       scan(CSS_URL, 2);

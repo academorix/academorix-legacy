@@ -553,3 +553,33 @@ test("rewriteTokens follows the values of a package.json and never its exports k
     "./src/core/definitions/index.ts",
   );
 });
+
+test("relativeLiteralEdits follows a repo path joined from separate strings", () => {
+  const file = "packages/a/p/__tests__/t.test.mjs";
+  const text =
+    'const script = join(here, "..", "..", "packages", "a", "p", "src", "x.mjs");\nconst other = join(root, "services", "y", "z");\n';
+  const known = new Set([
+    "packages",
+    "packages/a",
+    "packages/a/p",
+    "packages/a/p/src",
+    "packages/a/p/src/x.mjs",
+    file,
+  ]);
+  const to = "packages/a/p/src/core/functions/x.mjs";
+  const edits = relativeLiteralEdits({
+    files: [file],
+    moves: new Map(),
+    map: (p) => (p === "packages/a/p/src/x.mjs" ? to : p),
+    exists: (p) => known.has(p),
+    read: () => text,
+    abs: (f) => f,
+  }).get(file);
+  let out = text;
+  for (const e of [...edits].sort((a, b) => b.start - a.start))
+    out = out.slice(0, e.start) + e.next + out.slice(e.start + e.length);
+  assert.equal(
+    out,
+    'const script = join(here, "..", "..", "packages", "a", "p", "src", "core", "functions", "x.mjs");\nconst other = join(root, "services", "y", "z");\n',
+  );
+});

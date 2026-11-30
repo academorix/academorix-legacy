@@ -228,11 +228,14 @@ describe("one response never sets and deletes the same cookie (ACA-2707)", () =>
   it("the passkey step-up is outside /auth/*: it mints no session and declares no cookie", () => {
     expect(isSessionRoute("/identity/me/step-up/passkey/options")).toBe(false);
     expect(isSessionRoute("/identity/me/step-up/passkey/verify")).toBe(false);
+    expect(isSessionRoute("/identity/me/step-up/passkey/failed")).toBe(false);
     const src = readFileSync(new URL("./step-up-passkey.ts", import.meta.url), "utf8");
     const paths = [...src.matchAll(/path:\s*"([^"]+)"/g)].map((m) => m[1]);
     expect(paths).toEqual([
       "/identity/me/step-up/passkey/options",
       "/identity/me/step-up/passkey/verify",
+      // The browser's report of a failed ceremony (ACA-2707): a security event, never a session.
+      "/identity/me/step-up/passkey/failed",
     ]);
     // A typed Encore endpoint can only answer a header it declares; these declare none.
     expect(src).not.toMatch(/set-cookie|setCookie|Header<"Set/i);

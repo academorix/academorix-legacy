@@ -38,6 +38,7 @@ const filesDb = SQLDatabase.named("files");
 const financeDb = SQLDatabase.named("finance");
 const formsDb = SQLDatabase.named("forms");
 const frontdeskDb = SQLDatabase.named("frontdesk");
+const handshakeDb = SQLDatabase.named("handshake");
 const iamDb = SQLDatabase.named("iam");
 const identityDb = SQLDatabase.named("identity");
 const marketingDb = SQLDatabase.named("marketing");
@@ -47,6 +48,7 @@ const messagingDb = SQLDatabase.named("messaging");
 const notificationsDb = SQLDatabase.named("notifications");
 const ocrDb = SQLDatabase.named("ocr");
 const onboardingDb = SQLDatabase.named("onboarding");
+const oversightDb = SQLDatabase.named("oversight");
 const peopleDb = SQLDatabase.named("people");
 const personRegistryDb = SQLDatabase.named("person_registry");
 const plannerDb = SQLDatabase.named("planner");
@@ -153,6 +155,11 @@ export const DEPLOY_DATABASES: readonly DeployDatabase[] = [
     rows: () => frontdeskDb.rawQueryAll<MigrationRow>(SQL_VERSIONS),
   },
   {
+    name: "handshake",
+    present: () => handshakeDb.rawQueryRow<TablePresent>(SQL_TABLE_PRESENT),
+    rows: () => handshakeDb.rawQueryAll<MigrationRow>(SQL_VERSIONS),
+  },
+  {
     name: "iam",
     present: () => iamDb.rawQueryRow<TablePresent>(SQL_TABLE_PRESENT),
     rows: () => iamDb.rawQueryAll<MigrationRow>(SQL_VERSIONS),
@@ -196,6 +203,11 @@ export const DEPLOY_DATABASES: readonly DeployDatabase[] = [
     name: "onboarding",
     present: () => onboardingDb.rawQueryRow<TablePresent>(SQL_TABLE_PRESENT),
     rows: () => onboardingDb.rawQueryAll<MigrationRow>(SQL_VERSIONS),
+  },
+  {
+    name: "oversight",
+    present: () => oversightDb.rawQueryRow<TablePresent>(SQL_TABLE_PRESENT),
+    rows: () => oversightDb.rawQueryAll<MigrationRow>(SQL_VERSIONS),
   },
   {
     name: "people",

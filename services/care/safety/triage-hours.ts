@@ -2,7 +2,7 @@ import { TRIAGE_HOURS_KEYS, type TriageHours } from "@academorix/domain";
 import { warn } from "encore.dev/log";
 import { settings } from "~encore/clients";
 
-import { triageHoursVia } from "./triage-hours-rule";
+import { TRIAGE_SETTINGS_PREFIX, triageHoursVia } from "./triage-hours-rule";
 
 /*
  * The triage hours that apply to an academy (HARDCODED-SCAN-PLAN move 9): the platform standard
@@ -15,7 +15,8 @@ export const triageHoursOf = (tenantId: string): Promise<TriageHours> =>
   triageHoursVia(
     {
       platform: () => settings.platformValues({ keys: [...TRIAGE_HOURS_KEYS] }),
-      academy: (prefix) => settings.tenantValuesInternal({ tenantId, prefix }),
+      // The prefix the rule asks for, named here so the settings prefix scan can trace it.
+      academy: () => settings.tenantValuesInternal({ tenantId, prefix: TRIAGE_SETTINGS_PREFIX }),
     },
     (e) =>
       warn("safety: triage hours unavailable; the platform standard applies", {

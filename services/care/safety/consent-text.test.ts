@@ -46,7 +46,7 @@ describe("the AI consent text in the apps", () => {
     expect(self).not.toContain("child");
   });
 
-  it("the Arabic and Russian texts carry the match video passage too (ACA-2499)", () => {
+  it("Arabic carries the match video passage; Russian serves the approved English (ACA-2499)", () => {
     const read = (lang: string): Record<string, string> =>
       JSON.parse(
         readFileSync(
@@ -56,14 +56,23 @@ describe("the AI consent text in the apps", () => {
       );
     const ar = read("ar");
     const ru = read("ru");
+    // A catalogue with no native review recorded never carries consent text (i18n check config
+    // `legalTexts`, CTO ruling 29 Nov). Russian is one of those, so it has no copy of these keys
+    // and a Russian reader gets the approved English text, passage included. Once a native review
+    // of ru is recorded this fails on purpose: then assert the Russian passage again.
+    const config: { legalTexts: { targets: string[] } } = JSON.parse(
+      readFileSync(join(__dirname, "../../../packages/figentra/i18n/check.config.json"), "utf8"),
+    );
+    expect(config.legalTexts.targets).toContain("locales/ru.json");
     for (const key of [
       "mobile.safety.consentKind.ai.description",
       "mobile.safety.consentKind.ai.descriptionSelf",
     ]) {
       expect(ar[key]).toContain("«تحليل الفيديو»");
       expect(ar[key]).toContain("«لاعباً من فريقنا»");
-      expect(ru[key]).toContain("видеоанализ");
-      expect(ru[key]).toContain("«игрок нашей команды»");
+      expect(ru[key]).toBeUndefined();
+      expect(en[key]).toContain("said yes to Video analysis");
+      expect(en[key]).toContain('"a player of ours"');
     }
   });
 });

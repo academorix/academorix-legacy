@@ -5,8 +5,8 @@
   "services": 49,
   "sourceFiles": 2090,
   "sourceLines": 430228,
-  "testFiles": 1180,
-  "testLines": 260649,
+  "testFiles": 1182,
+  "testLines": 260879,
   "endpoints": 2462
  },
  "casts": {
@@ -539,7 +539,7 @@
   },
   "community": {
    "sourceLines": 10052,
-   "testLines": 6893,
+   "testLines": 6984,
    "casts": {
     "asAny": 0,
     "asNever": 108,
@@ -1351,7 +1351,7 @@
   },
   "showcase": {
    "sourceLines": 4371,
-   "testLines": 529,
+   "testLines": 668,
    "casts": {
     "asAny": 0,
     "asNever": 0,

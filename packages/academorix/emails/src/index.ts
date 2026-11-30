@@ -109,6 +109,10 @@ import FactorChangedEmail, {
   subject as factorChangedSubject,
   type FactorChangedEmailProps,
 } from "./emails/factor-changed";
+import EmailUnlockedEmail, {
+  subject as emailUnlockedSubject,
+  type EmailUnlockedEmailProps,
+} from "./emails/email-unlocked";
 import NewSignInEmail, {
   subject as newSignInSubject,
   type NewSignInEmailProps,
@@ -197,6 +201,7 @@ export type {
   DigestEmailProps,
   DocumentRequestEmailProps,
   FactorChangedEmailProps,
+  EmailUnlockedEmailProps,
   FamilyInviteEmailProps,
   IncidentReportEmailProps,
   LeadAcknowledgedEmailProps,
@@ -237,6 +242,7 @@ export {
   DigestEmail,
   DocumentRequestEmail,
   FactorChangedEmail,
+  EmailUnlockedEmail,
   FamilyInviteEmail,
   IncidentReportEmail,
   LeadAcknowledgedEmail,
@@ -300,6 +306,7 @@ export interface EmailTemplates {
   "new-sign-in": NewSignInEmailProps;
   "sign-in-attempts": SignInAttemptsEmailProps;
   "factor-changed": FactorChangedEmailProps;
+  "email-unlocked": EmailUnlockedEmailProps;
   "password-breached": PasswordBreachedEmailProps;
   "password-changed": PasswordChangedEmailProps;
   "domain-status": DomainStatusEmailProps;
@@ -347,6 +354,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "new-sign-in": NewSignInEmail,
   "sign-in-attempts": SignInAttemptsEmail,
   "factor-changed": FactorChangedEmail,
+  "email-unlocked": EmailUnlockedEmail,
   "password-breached": PasswordBreachedEmail,
   "password-changed": PasswordChangedEmail,
   "domain-status": DomainStatusEmail,
@@ -389,6 +397,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "new-sign-in": newSignInSubject,
   "sign-in-attempts": signInAttemptsSubject,
   "factor-changed": factorChangedSubject,
+  "email-unlocked": emailUnlockedSubject,
   "password-breached": passwordBreachedSubject,
   "password-changed": passwordChangedSubject,
   "domain-status": domainStatusSubject,

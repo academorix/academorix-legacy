@@ -44,10 +44,18 @@ export interface MySecurityWire {
    * instead of predicting it from this flag (ACA-1450, ID-D12 follow-up 100).
    */
   hasPassword: boolean;
+  /**
+   * The code mailed to the caller's own address may confirm a step-up now (ACA-2901 f3; the rule
+   * of the step-up endpoints, step-up-email-rule.ts `emailCodeOffered`): never for an operator,
+   * never while a realm's factor is due or for an authority; for a member with a passkey or an
+   * authenticator app only while `identity.emailStepUpForEnrolled` is on. Ops lists "Code by email"
+   * only when this is true; the console always lists it. Display only; the endpoints check again.
+   */
+  emailCode: boolean;
 }
 
-/** The factor part of the status; the endpoint adds `hasPassword`. */
-export type FactorStatusWire = Omit<MySecurityWire, "hasPassword">;
+/** The factor part of the status; the endpoint adds `hasPassword` and `emailCode`. */
+export type FactorStatusWire = Omit<MySecurityWire, "hasPassword" | "emailCode">;
 
 export interface PolicyValues {
   requireFor: readonly string[];

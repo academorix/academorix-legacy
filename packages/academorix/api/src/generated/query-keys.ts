@@ -373,7 +373,7 @@ export const endpointSpecs = {
       resource: "aiConnectors",
       op: "list",
       method: "GET",
-      params: ["client", "name"],
+      params: ["catalogue", "client", "name"],
       key: ["aiConnectors", "consent"],
     },
     /** `GET /assistant/connectors/grants` (assistant.connectorGrants) */
@@ -388,7 +388,7 @@ export const endpointSpecs = {
       resource: "aiConnectors",
       op: "create",
       method: "POST",
-      params: ["clientId", "clientName", "scopes"],
+      params: ["catalogue", "clientId", "clientName", "scopes"],
       invalidates: ["aiConnectors"],
       idempotent: true,
     },

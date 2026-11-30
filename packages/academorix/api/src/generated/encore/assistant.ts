@@ -1555,10 +1555,9 @@ export namespace assistant {
         }
 
         /**
-         * `POST /assistant/approvals/link/press` — the press on the page: runs the link's control once
-         * (Approve records the person's approval on the paused question's confirmation; Change and Cancel
-         * drop it), audits it and hands the decision to the email adapter. A second press answers the
-         * fixed message.
+         * `POST /assistant/approvals/link/press` — ACA-2738: always refused. An email link never approves,
+         * changes or cancels anything; nothing is read, taken, pressed, dropped, audited or published. The
+         * answer says to approve in the app.
          */
         public async approvalLinkPress(params: approvals.ApprovalLinkRequest): Promise<approvals.ApprovalLinkPressResponse> {
             // Now make the actual call to the API

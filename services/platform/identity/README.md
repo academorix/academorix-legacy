@@ -546,3 +546,53 @@ Neither typed route is a Better Auth route and neither redirects: nothing lands 
 called it, so CSP `form-action` and cross-host cookies are not involved. No Playwright run is needed for them; the
 console screens, when they exist, get one.
 
+## A realm's sign-in rules hold on every host (ACA-2778)
+
+Before this, the authHandler judged a session against a realm's sign-in policy only when the session
+was made on that realm's own host (`realmVerdictOf`). A member of an academy that signs in through
+single sign-on only could sign in with a password on the platform host and switch into the academy.
+
+Now the realm **in use** judges every request and every switch, whatever host the session came from
+(`realm-entry-rule.ts`, pure; `realm-entry.ts`, the reads and records):
+
+| Realm | What judges the session | When |
+| --- | --- | --- |
+| Academy | its opted-in policy (`security.signIn.*`): ways in, required ways in, absolute and idle lifetime, second factor, step-up window; before opting in, only its own `security.session.maxAgeHours` | it is the active academy (the session's, or a tab's `X-Tenant-Hint`) |
+| Organization | r5's "single sign-on only" (`org-sso-rule.ts`), re-judged from the session's recorded way in | the active academy belongs to it, the session is bound to its host, or the request is to its endpoints (tenancy `org-sign-in-gate.ts`) |
+| Authority | its policy, on its own host only (unchanged: only a session bound to an authority's host is an official's) | every request of such a session |
+
+- **Refused, not silent.** The request gets no academy access (no tenant, grants or scope; personal
+  endpoints still answer) and `AuthData.realmSignInRequired` names the realm. `GET /identity/me`
+  returns it as `realmSignIn` (with the academy's slug), and the console sends the person to that
+  realm's existing sign-in (`/sign-in?workspace=<slug>`; an organization's members reach its single
+  sign-on from the email step). `POST /identity/switch-tenant` refuses before the session moves
+  (`failed_precondition`, `identity_realm_sign_in_required`). Each refusal is recorded once per
+  session and realm every ten minutes (`session.realm_sign_in_required`, ids and the reason only).
+- **Each realm only while it is in use.** An academy's shorter lifetime no longer ends the session
+  in the person's other academies (`sessionTooOld` keeps only the platform lifetime); a strict
+  organization never reaches an academy outside it.
+- **Break-glass.** An academy owner's passkey enters an academy whose policy refuses it only because
+  the academy signs in through single sign-on; an organization owner's passkey keeps working as r5
+  allows. Each is recorded once per session before the request goes on (`sign_in.break_glass`, with
+  a value-free session tag; an academy audit line `academy.break_glass_entry`; for an organization,
+  r5's audit line and the owners' alert). If the record can't be written the request is refused.
+- **Derived sessions** (console hand-off, desktop exchange; realm hosts already did) carry the
+  parent's `signInMethod` and `providerMfa`, so they are judged by the sign-in they came from.
+- **Not judged:** API keys (the academy's own credential) and Impersonation Sessions (the operator's
+  sign-in is not the member's; support access has its own grant).
+- **Failure.** Academy policy reads never throw (last known values or the older settings). The
+  organization read is cached 30 s per person and way in; while tenancy can't answer, the value read
+  in the last hour applies, past that the request is refused, never let through.
+
+Threat model: a password (or email-link, social, phone) session made on the platform host, a tab's
+academy hint, a switch, a JWT minted from such a session, a desktop or console hand-off session, or a
+session made before a realm tightened its rules, reaching an academy or organization that requires
+single sign-on (or a second factor, or a shorter lifetime); a strict realm's rules leaking into the
+person's unrelated academies; break-glass used without a record. Parsed routes: no new route; the
+switch is JSON only (`POST /identity/switch-tenant`), and the authHandler reads the same credentials
+as before (cookie, bearer session, JWT, API key).
+
+Residual: a session bound to an academy's own host is judged by the host policy (`realmVerdictOf`)
+as before, which offers no break-glass there; the owner uses the platform host. The mobile app gets
+the same server answers (no academy access, the switch refusal); taking a mobile session to an
+academy's single sign-on waits for mobile single sign-on (ACA-2780).

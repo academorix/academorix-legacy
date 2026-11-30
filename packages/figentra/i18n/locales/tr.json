@@ -26142,6 +26142,8 @@
   "ops.words.withdraw": "İsteği geri çek",
   "setting.ai.academy.features": "Akademi AI özellikleri",
   "setting.ai.academy.features.description": "Bu akademideki herkes için açılan Academorix AI alanları.",
+  "setting.ai.academy.instructions": "Akademi için asistan talimatları",
+  "setting.ai.academy.instructions.description": "Asistanın bu akademideki herkese verdiği her yanıtta izlediği akademi üslubu; örneğin seanslara ne denileceği veya nasıl imza atılacağı. En fazla 1.000 karakter; sağlık, tıbbi ve çocuk koruma kelimeleri ile kişisel bilgiler yazmayın.",
   "setting.ai.credits.memberCap": "Üye başına aylık AI kredisi",
   "setting.ai.credits.memberCap.description": "Her üyenin bir takvim ayında kullanabileceği AI kredisi sayısı; üye sınırı istemiyorsanız 0. Tek bir üye için farklı bir sayı belirleyebilirsiniz. Satın alınan krediler bu sınırı asla yükseltmez.",
   "setting.ai.academyKey.anthropic": "Kendi Claude API anahtarınız",

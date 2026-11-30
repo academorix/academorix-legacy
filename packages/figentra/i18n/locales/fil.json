@@ -26144,6 +26144,8 @@
   "ops.words.withdraw": "Bawiin ang kahilingan",
   "setting.ai.academy.features": "Mga feature ng AI ng akademya",
   "setting.ai.academy.features.description": "Mga bahagi ng Academorix AI na naka-on para sa lahat sa akademyang ito.",
+  "setting.ai.academy.instructions": "Mga tagubilin ng assistant para sa akademya",
+  "setting.ai.academy.instructions.description": "Estilo ng akademya na sinusunod ng assistant sa bawat sagot para sa lahat sa akademyang ito, gaya ng tawag sa mga sesyon o ng pirma sa dulo. Hanggang 1,000 character; huwag isama ang mga salitang pangkalusugan, medikal o pangangalaga sa bata at personal na detalye.",
   "setting.ai.credits.memberCap": "Buwanang AI credit kada miyembro",
   "setting.ai.credits.memberCap.description": "Ilang AI credit ang puwedeng gamitin ng bawat miyembro sa isang kalendaryong buwan, o 0 kung walang limitasyon sa miyembro. Puwede kang magtakda ng ibang bilang para sa isang miyembro. Hindi ito tinataasan ng mga biniling credit.",
   "setting.ai.academyKey.anthropic": "Sariling Claude API key",

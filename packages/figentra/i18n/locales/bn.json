@@ -20044,6 +20044,8 @@
   "ops.tenants.title": "একাডেমি",
   "setting.ai.academy.features": "একাডেমির AI ফিচার",
   "setting.ai.academy.features.description": "এই একাডেমির সবার জন্য চালু থাকা Academorix AI-এর ক্ষেত্রগুলো।",
+  "setting.ai.academy.instructions": "অ্যাকাডেমির জন্য অ্যাসিস্ট্যান্টের নির্দেশনা",
+  "setting.ai.academy.instructions.description": "অ্যাকাডেমির ধরন যা অ্যাসিস্ট্যান্ট এই অ্যাকাডেমির সবার জন্য প্রতিটি উত্তরে মেনে চলে, যেমন সেশনের নাম বা শেষে স্বাক্ষর। সর্বোচ্চ ১,০০০ অক্ষর; স্বাস্থ্য, চিকিৎসা বা শিশু সুরক্ষার শব্দ এবং ব্যক্তিগত তথ্য লিখবেন না।",
   "setting.ai.credits.memberCap": "প্রতি সদস্যের মাসিক AI ক্রেডিট",
   "setting.ai.credits.memberCap.description": "প্রতিটি সদস্য এক ক্যালেন্ডার মাসে কতগুলো AI ক্রেডিট ব্যবহার করতে পারেন, অথবা সদস্যপ্রতি কোনো সীমা না চাইলে 0। কোনো একজন সদস্যের জন্য আলাদা সংখ্যা দিতে পারেন। কেনা ক্রেডিট এই সীমা কখনো বাড়ায় না।",
   "setting.ai.academyKey.anthropic": "আপনার নিজস্ব Claude API কী",

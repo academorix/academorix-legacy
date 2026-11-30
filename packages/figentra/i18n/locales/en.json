@@ -23969,6 +23969,8 @@
   "scope.team.other": "Teams",
   "setting.ai.academy.features": "Academy AI features",
   "setting.ai.academy.features.description": "Areas of Academorix AI switched on for everyone in this academy.",
+  "setting.ai.academy.instructions": "Assistant instructions for the academy",
+  "setting.ai.academy.instructions.description": "House style the assistant follows in every answer for everyone in this academy, such as what to call sessions or how to sign off. Up to 1,000 characters; leave out health, medical and safeguarding words and personal details.",
   "setting.ai.credits.memberCap": "AI credits per member each month",
   "setting.ai.credits.memberCap.description": "How many AI credits each member may use in a calendar month, or 0 for no member limit. You can set a different number for one member. Purchased credits never raise it.",
   "setting.ai.academyKey.anthropic": "Your own Claude API key",

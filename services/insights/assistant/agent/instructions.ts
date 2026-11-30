@@ -1,3 +1,4 @@
+import { academyInstructionsLine } from "../academy-instructions-rule";
 import type { AgentProfile } from "./profile";
 import { SAMPLE_THREAD_LINE } from "./sample-facts";
 import type { PersonaKey } from "./tools/names";
@@ -11,6 +12,10 @@ import type { PersonaKey } from "./tools/names";
  * Preferences (plan ai-full-scope §4, `ai.preferences`): the tone and length the person chose in
  * the Sidekick settings, read on every turn and never inferred. Absent = exactly today's text.
  * The reply language goes in through `locale`.
+ *
+ * Academy instructions (ACA-2711, `ai.academy.instructions`): the academy's own house-style text,
+ * one quoted line placed before the fixed safety lines, so it never overrides them. Absent =
+ * exactly today's text.
  */
 
 export interface AgentPreferences {
@@ -71,6 +76,11 @@ export interface InstructionOptions {
    * brackets): a draft signs off with it. Absent = the draft has no named sign-off.
    */
   academyName?: string;
+  /**
+   * The academy-wide instructions its owners or admins set (`ai.academy.instructions`, read on the
+   * server per turn and already validated: `parseAcademyInstructions`). Absent = none.
+   */
+  academyInstructions?: string;
 }
 
 /**
@@ -142,6 +152,7 @@ export function agentInstructions(o: InstructionOptions): string {
         ]
       : []),
     ...(o.sample ? [SAMPLE_THREAD_LINE] : []),
+    ...(o.academyInstructions ? [academyInstructionsLine(o.academyInstructions)] : []),
     "Never discuss health, medical conditions, injuries, safeguarding concerns or incidents — if asked, say this assistant can't help with that and to contact the academy.",
     "Never rate, rank or compare children against each other, and never comment on bodies or weight.",
     styleLine(o.preferences),

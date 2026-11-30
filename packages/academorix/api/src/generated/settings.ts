@@ -6,11 +6,12 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1nozd8i";
+export const SETTINGS_REGISTRY_FINGERPRINT = "zayova";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
   | "ai.academy.features"
+  | "ai.academy.instructions"
   | "ai.academyKey.anthropic"
   | "ai.consent.answeredAt"
   | "ai.credits.memberCap"
@@ -435,6 +436,7 @@ export type SettingKey =
 export interface SettingValues {
   "accessibility.keepMessagesLonger": boolean;
   "ai.academy.features": unknown;
+  "ai.academy.instructions": string;
   "ai.academyKey.anthropic": string | null;
   "ai.consent.answeredAt": string;
   "ai.credits.memberCap": number;
@@ -1012,6 +1014,26 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "academy",
     "order": 8,
     "customPage": "sidekick"
+  }),
+  "ai.academy.instructions": /* @__PURE__ */ formMeta("ai.academy.instructions", {
+    "module": "assistant",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "ai",
+      "academy",
+      "instructions",
+      "house style",
+      "assistant",
+      "tone"
+    ],
+    "page": "assistant",
+    "group": "academy",
+    "order": 9,
+    "control": "textarea"
   }),
   "ai.academyKey.anthropic": /* @__PURE__ */ formMeta("ai.academyKey.anthropic", {
     "module": "ai",
@@ -10487,6 +10509,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.accessibility.keepMessagesLonger.description",
   "setting.ai.academy.features",
   "setting.ai.academy.features.description",
+  "setting.ai.academy.instructions",
+  "setting.ai.academy.instructions.description",
   "setting.ai.academyKey.anthropic",
   "setting.ai.academyKey.description",
   "setting.ai.consent.answeredAt",

@@ -131,8 +131,45 @@
 | Web answer fingerprints (sha-256 of the text, never the text) | cache `assistant/web-answers/:tenant/:user` | internal | the person's own key, 24 hours, at most 20; used only to drop a web answer from a later question's client-kept history |
 | AI permissions (`ai.permissions`, on from launch): preset (read_only / ask_first / custom) and Custom switches (permission ids → on / off) | settings service, user scope `ai.permissions` (`permissions.ts`, written as the caller) | internal | the member only; read on every use; changes audited `assistant.permissions_changed` with the preset, counts and the ids switched off (never free text) |
 | Academy AI ceiling (`ai.permissions`): feature switches (chat, family billing, Studio, briefs, web search, UI tools, guides) | settings service, tenant scope `ai.academy.features` | internal | owners / admins write (`settings.tenant.edit`, re-checked by settings); audited `assistant.academy_features_changed` (feature, before, after) |
+| Academy assistant instructions (ACA-2711, no flag; empty by default = no change): one house-style text (at most 1 000 characters, 20 lines) the academy's owners / admins write | settings service, tenant scope `ai.academy.instructions` (`settings.ts`, `academy-instructions-rule.ts`) | internal | written only through the Settings Service's own write (`settings.tenant.edit`; versioned; audited `setting.changed` with the before / after text); the validator refuses special-category words (`specialTerms`, EN / AR / RU), email addresses, phone numbers and record ids, so it can't hold a note about a person; read per turn on the server as the session's academy (`academyInstructionsFor`), a refused or unreadable value reads as none (fail closed); goes into the chat agent's system text as one quoted line before the fixed safety lines, never into a web step, tool, log or event |
 | Outside assistant consents (`ai.connectors.consent`, on from launch): member id, the app's id and display name, scopes, created / expires (90 days) / last used / revoked times, SHA-256 of the connector token | `assistant_connector_grants` (`connectors.ts`, `6_connector_grants.up.sql`; RLS ENABLE + FORCE) | personal | the member only (anyone else, in this academy or another: `not_found`); the academy's owners see grants, uses and revokes in the audit log (`assistant.connector_granted` / `_used` / `_revoked`: grant id, app name, scopes or tool name; never a token or arguments); the token is shown once and never stored; purged 30 days after expiry or revocation; erased with the member and the academy |
 | Saved AI guides (`ai.guides`, on from launch): title, steps (route ids, guide anchor names, label keys, one short line each), app, the curator's user id | `assistant_saved_guides` (`guides.ts`, `8_saved_guides.up.sql`; RLS ENABLE + FORCE) | internal | every member of the academy reads them, narrowed to steps they may follow; owners / admins save (`settings.tenant.edit`, after review; audited `assistant.guide_saved` with id, app, step count); anchors checked against the manifest and lines against special-category words on save; no record ids or children's names; `created_by` cleared on the member's erasure; erased with the academy |
 | Platform tours (ACA-1540, move 3; no flag): the walkthroughs Ops manages for every academy and app: console section stories, mobile stories, What's new highlights and the welcome tour — slides (words in English and Arabic, one brand illustration name per slide, scene and spotlight keys, an optional call to action), audience roles, order, on / off, the operator who saved it | `assistant_platform_guides` (`guides-platform.ts`, `15_platform_guides.up.sql`; GLOBAL by design: no tenant, code-enforced) | internal | no personal data; served enabled-only to any signed-in person of an academy (`GET /assistant/guides/platform`, presentation only: the apps still check module, role and route); written only by operators holding `platform_config` with a fresh second factor and a reason (`/assistant/operator/guides/*`, tagged `operator-system`), each change in the operator trail with field names only, never the words; pictures checked against the brand illustration set (shapes, never words), spotlights against the guide map; the code catalogues are the seed (`pnpm tours:seed:gen`) and the fallback, a reset deletes the row |
 | UI actions (`ai.uiTools`, on in staging; production waits for the owner's signature on the AI addendum): action name, resolved route id / record id + label, the app's status word | memory only (the turn's state, 15 minutes while paused) | internal | the caller only; the model sees action names, handles and status words, never page content; no audit row (a UI action changes no record) |
 | Tenant ids the retention job visits | `known_tenants` | internal | global by design (ids only); backfilled from requests, waitlist and drafts (migration 3) |
+
+## Memory notes: privacy review (ACA-2711, carried from ACA-1509)
+
+Reviewed 30 Nov 2026 for the AI day-1 build. "Memory notes" means anything the Assistant keeps about a
+person, or about the academy, that it uses again in a later conversation. `memory-notes-privacy.test.ts`
+holds this review in code and fails when the code drifts from it.
+
+**What the Assistant remembers between conversations**, and nothing else:
+
+1. **The person's own settings** (user scope, the Sidekick drawer's Me tab): tone, length, reply language
+   (enums), dictation and "Suggest AI on tasks" (booleans), hint counters (coded kinds and counts,
+   validated), AI permissions (a preset and switches, validated) and when the first-open choice was
+   answered (an ISO time). None of them is free text, so none can hold a note about a child. A new
+   user-scope key, or one that becomes free text, fails the test until this review is updated.
+2. **Saved conversations** (`ai.threads`, see the PII table): the owner's own, purged 90 days after the
+   last message. A question with special-category words is stored as an empty `refused` placeholder and
+   never becomes a title; a model title with such words is refused; a child whose AI consent ends has the
+   messages that read their records deleted before the conversation is used again.
+3. **The academy's instructions** (`ai.academy.instructions`): one house-style text from owners / admins,
+   audited, which refuses special-category words and personal details (email, phone, record id).
+
+**What it does not do.** There is no free-text memory store: the Assistant never writes a note about a
+person from a conversation, never infers a preference, and never learns from one member's chat for
+another. The console's "What the assistant remembers" card lists exactly items 1 and 2 and deletes the
+conversations.
+
+**Rule for any future memory feature.** A memory note never holds special-category data (health, medical,
+injury, safeguarding): the write passes `specialTerms` and refuses, never strips; it is the owner's own
+(or, at academy level, owners / admins, audited); it has a retention limit no longer than saved
+conversations (90 days); it is deleted with the member and the academy; and it is added to this review
+and to `memory-notes-privacy.test.ts` before it ships. Medical staff and minors get no AI at all
+(`role-rule.ts`, `minors.ts`), so nothing about them is remembered.
+
+**Result.** No special-category data is kept as a memory note today; the one new free-text value
+(academy instructions) is validated against it. This review changes no DPIA text; a future memory
+feature needs its own row in the AI agent addendum (`docs/policies/dpia-ai-agent-addendum.md`) as well.

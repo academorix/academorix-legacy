@@ -23970,6 +23970,8 @@
   "scope.team.other": "Equipes",
   "setting.ai.academy.features": "Recursos de IA da academia",
   "setting.ai.academy.features.description": "Áreas da IA da Academorix ativadas para todos nesta academia.",
+  "setting.ai.academy.instructions": "Instruções do assistente para a academia",
+  "setting.ai.academy.instructions.description": "Estilo da casa que o assistente segue em cada resposta para todos nesta academia, como o nome das sessões ou a assinatura. Até 1.000 caracteres; sem palavras de saúde, médicas ou de proteção infantil nem dados pessoais.",
   "setting.ai.credits.memberCap": "Créditos de IA por membro a cada mês",
   "setting.ai.credits.memberCap.description": "Quantos créditos de IA cada membro pode usar em um mês do calendário, ou 0 para nenhum limite por membro. Você pode definir outro número para um membro. Créditos comprados nunca aumentam esse limite.",
   "setting.ai.academyKey.anthropic": "Sua própria chave da API do Claude",

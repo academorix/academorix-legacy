@@ -23969,6 +23969,8 @@
   "scope.team.other": "فرق",
   "setting.ai.academy.features": "ميزات الذكاء الاصطناعي في الأكاديمية",
   "setting.ai.academy.features.description": "مجالات Academorix AI المفعّلة للجميع في هذه الأكاديمية.",
+  "setting.ai.academy.instructions": "تعليمات المساعد للأكاديمية",
+  "setting.ai.academy.instructions.description": "أسلوب الأكاديمية الذي يتبعه المساعد في كل إجابة لكل من في هذه الأكاديمية، مثل تسمية الحصص أو طريقة الختام. حتى 1000 حرف؛ لا تكتب كلمات صحية أو طبية أو متعلقة بحماية الطفل ولا بيانات شخصية.",
   "setting.ai.credits.memberCap": "أرصدة الذكاء الاصطناعي لكل عضو شهريًا",
   "setting.ai.credits.memberCap.description": "عدد أرصدة الذكاء الاصطناعي التي يمكن لكل عضو استخدامها في الشهر، أو 0 بلا حد للعضو. يمكنك تحديد عدد مختلف لعضو واحد. الأرصدة المشتراة لا ترفع هذا الحد.",
   "setting.ai.academyKey.anthropic": "مفتاح Claude API الخاص بأكاديميتك",

@@ -20709,6 +20709,8 @@
   "scope.team.other": "ٹیمیں",
   "setting.ai.academy.features": "اکیڈمی کے AI فیچرز",
   "setting.ai.academy.features.description": "Academorix AI کے وہ حصے جو اس اکیڈمی میں سب کے لیے آن ہیں۔",
+  "setting.ai.academy.instructions": "اکیڈمی کے لیے اسسٹنٹ کی ہدایات",
+  "setting.ai.academy.instructions.description": "اکیڈمی کا انداز جس پر اسسٹنٹ اس اکیڈمی میں سب کے لیے ہر جواب میں عمل کرتا ہے، جیسے سیشنز کا نام یا اختتامی دستخط۔ زیادہ سے زیادہ 1000 حروف؛ صحت، طبی یا بچوں کے تحفظ کے الفاظ اور ذاتی تفصیلات نہ لکھیں۔",
   "setting.ai.credits.memberCap": "ہر رکن کے لیے ماہانہ AI کریڈٹس",
   "setting.ai.credits.memberCap.description": "ہر رکن ایک کیلنڈر مہینے میں کتنے AI کریڈٹس استعمال کر سکتا ہے، یا 0 اگر رکن کے لیے کوئی حد نہ ہو۔ آپ کسی ایک رکن کے لیے الگ تعداد مقرر کر سکتے ہیں۔ خریدے گئے کریڈٹس اس حد کو نہیں بڑھاتے۔",
   "setting.ai.academyKey.anthropic": "آپ کی اپنی Claude API کلید",

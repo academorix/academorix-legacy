@@ -8,6 +8,8 @@ import {
 } from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 
+import { academyInstructionsError } from "./academy-instructions-rule";
+
 /*
  * assistant's settings (spec 049 Definitions File: data and pure validators only, never an Encore
  * primitive; the Settings Service's registry and `pnpm settings:gen` import it).
@@ -30,10 +32,18 @@ import { defineSettings } from "@academorix/settings";
  *                            `ai.permissions` (the server reads it per turn); this key only records
  *                            that the question was answered, so the console does not ask again.
  *
- * And one academy setting (tenant scope, owners / admins through `PUT /assistant/academy-features`):
+ * And the academy settings (tenant scope, owners / admins):
  *
  *   ai.academy.features      the academy's AI ceiling: chat & page drafts, family billing help,
- *                            Studio drafts, scheduled briefs, web search, UI tools, guides (§14)
+ *                            Studio drafts, scheduled briefs, web search, UI tools, guides (§14;
+ *                            through `PUT /assistant/academy-features`)
+ *   ai.academy.instructions  academy-wide assistant instructions (ACA-2711): one short house-style
+ *                            text added to every chat answer's system text in the academy
+ *                            (academy-instructions-rule.ts: no special-category words, no personal
+ *                            details, at most 1 000 characters); written through the Settings
+ *                            Service's own write (settings.tenant.edit, audited `setting.changed`
+ *                            with the before / after text), read per turn by chat-agent.ts; empty
+ *                            = none
  *   stories.autoPublishScoreCards   auto stories (plan ai-full-scope §17, read by
  *                            stories/generator.ts): a score card with no child in it (no tag, no
  *                            photo, no name) posts to the team's community stories without waiting
@@ -62,6 +72,8 @@ export const PREFERENCE_KEYS = {
 
 /** The academy's AI ceiling (tenant scope). */
 export const ACADEMY_FEATURES_KEY = "ai.academy.features";
+/** Academy-wide assistant instructions (tenant scope, ACA-2711). */
+export const ACADEMY_INSTRUCTIONS_KEY = "ai.academy.instructions";
 
 const oneOf =
   (allowed: readonly string[], what: string) =>
@@ -236,6 +248,24 @@ export default defineSettings("assistant", {
     keywords: ["ai", "academy", "features", "web search", "studio", "briefs"],
     order: 8,
     ui: { customPage: "sidekick" },
+  },
+  [ACADEMY_INSTRUCTIONS_KEY]: {
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    page: "assistant",
+    group: "academy",
+    scopes: ["tenant"],
+    surfaces: ["console"],
+    type: "string",
+    default: "",
+    validate: academyInstructionsError,
+    i18n: {
+      label: "setting.ai.academy.instructions",
+      description: "setting.ai.academy.instructions.description",
+    },
+    keywords: ["ai", "academy", "instructions", "house style", "assistant", "tone"],
+    order: 9,
+    ui: { control: "textarea" },
   },
   "stories.autoPublishScoreCards": {
     type: "boolean",

@@ -5,7 +5,7 @@ import { ASSISTANT_MAX_PROMPT, isId } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { info as logInfo, warn as logWarn } from "encore.dev/log";
-import { ai, config, tenancy } from "~encore/clients";
+import { ai, config, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
@@ -70,12 +70,14 @@ import {
 } from "./chat-dispatch";
 import { checkDraft, specialTerms } from "./checks";
 import { consumeConfirmation, dropConfirmation, issueConfirmation } from "./confirmations";
+import { parseAcademyInstructions } from "./academy-instructions-rule";
 import { draftAcademyName } from "./draft-placeholders";
 import { saveDraft } from "./drafts";
 import { assertNotMinorAthlete } from "./minors";
 import { AttachmentRefusedError, checkAttachments, frameAttachments } from "./attachments";
 import { aiPermissionsFor, aiPermits, assertCapabilityPermitted } from "./permissions";
 import { instructionPreferences, readPreferences, replyLocale } from "./preferences";
+import { ACADEMY_INSTRUCTIONS_KEY } from "./settings";
 import {
   answerMessage,
   answerToAsk,
@@ -319,6 +321,27 @@ export async function draftAcademyNameFor(a: Caller): Promise<string | null> {
     return draftAcademyName((await tenancy.context({ authData: a })).tenant.name);
   } catch (e) {
     logWarn("assistant: academy name unavailable for message drafts", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
+    return null;
+  }
+}
+
+/**
+ * The academy-wide assistant instructions (ACA-2711, `ai.academy.instructions`), read per turn as
+ * the academy (the tenant is the caller's session tenant, never the request) so an admin's change
+ * applies at once. Null when none are set, the stored value fails the validator (fail closed) or
+ * the settings service can't be read: the system text is then exactly as before.
+ */
+export async function academyInstructionsFor(a: Caller): Promise<string | null> {
+  try {
+    const { entries } = await settings.tenantValuesInternal({
+      tenantId: a.tenantID,
+      prefix: "ai.",
+    });
+    return parseAcademyInstructions(entries.find((e) => e.key === ACADEMY_INSTRUCTIONS_KEY)?.value);
+  } catch (e) {
+    logWarn("assistant: academy instructions unavailable", {
       error: e instanceof Error ? e.message : "unknown",
     });
     return null;
@@ -1005,6 +1028,7 @@ export function agentSession(
         const guides = await guidesOn(a);
         const drafts = await draftsOn(a, app);
         const academyName = drafts ? await draftAcademyNameFor(a) : null;
+        const academyInstructions = await academyInstructionsFor(a);
         const s = newTurn({
           turnId,
           locale,
@@ -1017,6 +1041,7 @@ export function agentSession(
             studio: await studioOn(a),
             drafts,
             ...(academyName ? { academyName } : {}),
+            ...(academyInstructions ? { academyInstructions } : {}),
             ...(prefs ? { preferences: instructionPreferences(prefs) } : {}),
             ...(uiOn && screen.length ? { ui: true } : {}),
             ...(guides ? { guides: true } : {}),

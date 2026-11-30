@@ -26144,6 +26144,8 @@
   "ops.words.withdraw": "پس گرفتن درخواست",
   "setting.ai.academy.features": "قابلیت‌های هوش مصنوعی آکادمی",
   "setting.ai.academy.features.description": "بخش‌هایی از هوش مصنوعی Academorix که برای همه‌ی اعضای این آکادمی روشن است.",
+  "setting.ai.academy.instructions": "دستورالعمل‌های دستیار برای آکادمی",
+  "setting.ai.academy.instructions.description": "سبک آکادمی که دستیار در هر پاسخ برای همه در این آکادمی رعایت می‌کند، مانند نام جلسه‌ها یا شیوه امضا. حداکثر ۱۰۰۰ نویسه؛ بدون واژه‌های سلامت، پزشکی یا حمایت از کودک و بدون اطلاعات شخصی.",
   "setting.ai.credits.memberCap": "اعتبار هوش مصنوعی هر عضو در ماه",
   "setting.ai.credits.memberCap.description": "هر عضو در یک ماه تقویمی چند اعتبار هوش مصنوعی می‌تواند مصرف کند، یا 0 برای بدون محدودیت عضو. برای یک عضو می‌توانید عددی متفاوت تعیین کنید. اعتبارهای خریداری‌شده هرگز آن را بالا نمی‌برند.",
   "setting.ai.academyKey.anthropic": "کلید API اختصاصی Claude",

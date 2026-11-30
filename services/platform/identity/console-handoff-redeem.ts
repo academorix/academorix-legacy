@@ -44,11 +44,16 @@ export async function redeemHandoff(
     RETURNING session_id, tenant_id`;
   if (!used) return null;
   const sessionToken = randomBytes(24).toString("base64url");
+  // The console session is the phone's sign-in continued, not a new one (ACA-2778): it keeps the
+  // parent's age and last activity, so an academy's lifetime or idle limit can't be restarted by
+  // handing off from another academy (as custom-host-sign-in.ts and the desktop exchange do).
   const row = await db.queryRow<{ userId: string }>`
     INSERT INTO "session" (id, "expiresAt", token, "createdAt", "updatedAt", "ipAddress", "userAgent",
-      "userId", "activeTenantId", "secondFactor", "parentSessionId", "signInMethod", "providerMfa")
-    SELECT ${uuidv7()}, p."expiresAt", ${sessionToken}, now(), now(), NULL, 'academorix-console-handoff',
-      p."userId", ${used.tenant_id}, p."secondFactor", p.id, p."signInMethod", p."providerMfa"
+      "userId", "activeTenantId", "secondFactor", "parentSessionId", "signInMethod", "providerMfa",
+      "lastActiveAt")
+    SELECT ${uuidv7()}, p."expiresAt", ${sessionToken}, p."createdAt", now(), NULL,
+      'academorix-console-handoff', p."userId", ${used.tenant_id}, p."secondFactor", p.id,
+      p."signInMethod", p."providerMfa", p."lastActiveAt"
     FROM "session" p
     WHERE p.id = ${used.session_id} AND p."expiresAt" > now() AND p."impersonationId" IS NULL
     RETURNING "userId"`;

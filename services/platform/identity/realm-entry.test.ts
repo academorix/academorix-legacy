@@ -5,7 +5,8 @@
  * in through single sign-on only. Then: a single sign-on session can; an owner's break-glass passkey
  * can and is recorded; the strict academy never reaches the person's other academies; an
  * organization's "single sign-on only" (r5) holds per request; an academy's own older lifetime
- * holds on its own host before it opts in; an authority's host stays the only way to be an official.
+ * holds on its own host before it opts in; a console hand-off keeps the session's age; an
+ * authority's host stays the only way to be an official.
  */
 import { randomBytes } from "node:crypto";
 
@@ -15,6 +16,7 @@ import { iam, identity, settings, tenancy } from "~encore/clients";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { resolveAuth } from "./auth";
 import { getAuth } from "./better-auth";
+import { redeemHandoff } from "./console-handoff-redeem";
 import { db } from "./db";
 import { liveRealmEntryDeps, sessionTag, setRealmEntryDepsForTests } from "./realm-entry";
 import { forgetSignInPolicies } from "./sign-in-policy";
@@ -316,6 +318,68 @@ describe("an academy's single sign-on holds on every host (ACA-2778)", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("keeps a console hand-off session's age, so another academy's lifetime still refuses it", async () => {
+    // Academy B keeps sessions 12 hours (its own lifetime, not opted in); `open` keeps the
+    // platform's. A phone session B refuses, handed off from `open`, must not restart its age.
+    const b = await provision("rk");
+    await settings.putValue(
+      { idempotencyKey: idem(), scope: "tenant", key: "security.session.maxAgeHours", value: 12 },
+      { authData: b.owner },
+    );
+    const handOff = async (tag: string, ageHours: number) => {
+      const m = await passwordMember(tag, [open.tenantId, b.tenantId]);
+      await identity.switchTenant(
+        { idempotencyKey: idem(), tenantId: open.tenantId },
+        { authData: await resolveAuth({ authorization: `Bearer ${m.token}` }) },
+      );
+      const signedIn = new Date(Date.now() - ageHours * 3_600_000);
+      await db.exec`UPDATE "session" SET "createdAt" = ${signedIn} WHERE token = ${m.token}`;
+      const phone = await resolveAuth({ authorization: `Bearer ${m.token}` });
+      expect(phone.tenantID).toBe(open.tenantId);
+      const h = await identity.createConsoleHandoff({ authData: phone });
+      const out = await redeemHandoff(h.token);
+      if (!out) throw new Error("the hand-off was not redeemed");
+      return { parent: m.token, console: out.sessionToken };
+    };
+
+    // 13 hours old: admitted in `open`, past B's lifetime.
+    const old = await handOff("rk1", 13);
+    const ages = await db.queryRow<{ same: boolean }>`
+      SELECT c."createdAt" = p."createdAt" AS same
+      FROM "session" c JOIN "session" p ON p.id = c."parentSessionId"
+      WHERE c.token = ${old.console} AND p.token = ${old.parent}`;
+    expect(ages?.same).toBe(true);
+    const inConsole = await resolveAuth({ authorization: `Bearer ${old.console}` });
+    expect(inConsole.tenantID).toBe(open.tenantId);
+    expect(
+      await code(
+        identity.switchTenant(
+          { idempotencyKey: idem(), tenantId: b.tenantId },
+          { authData: inConsole },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    expect((await resolveAuth({ authorization: `Bearer ${old.console}` })).tenantID).toBe(
+      open.tenantId,
+    );
+    const hinted = await resolveAuth({
+      authorization: `Bearer ${old.console}`,
+      tenantHint: b.tenantId,
+    });
+    expect(hinted.tenantID).toBeNull();
+    expect(hinted.realmSignInRequired).toEqual({ kind: "academy", id: b.tenantId });
+
+    // A fresh phone session hands off and the console session switches into B.
+    const fresh = await handOff("rk2", 0);
+    await identity.switchTenant(
+      { idempotencyKey: idem(), tenantId: b.tenantId },
+      { authData: await resolveAuth({ authorization: `Bearer ${fresh.console}` }) },
+    );
+    const moved = await resolveAuth({ authorization: `Bearer ${fresh.console}` });
+    expect(moved.tenantID).toBe(b.tenantId);
+    expect(moved.realmSignInRequired).toBeUndefined();
   });
 
   it("never lets a platform session act as an official; an authority's host judges its own", async () => {

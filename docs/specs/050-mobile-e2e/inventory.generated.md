@@ -11,10 +11,10 @@
 | `/account-deletion` | — | — | RequestAccountDeletion |
 | `/ai/approvals` | Flag, OutsideApproval, OutsideApprovals | — | ApproveOutsideApproval, ConfirmSecondFactor, DeclineOutsideApproval |
 | `/ai/connect` | ConnectorConsent, OAuthConsent | — | CreateConnectorGrant, OAuthDecision |
-| `/ai/connected-apps` | AiChannelConsents, ConnectorGrants, OAuthGrants | — | RevokeConnectorGrant, RevokeOAuthGrant, UnlinkAiChannel |
+| `/ai/connected-apps` | AiChannelConsents, ChannelLinks, ConnectorGrants, OAuthGrants | — | RevokeChannelLink, RevokeConnectorGrant, RevokeOAuthGrant, UnlinkAiChannel |
 | `/ai/permissions` | AiPermissions | — | SetAiPermissions |
 | `/ai/settings` | AiSettings, AssistantAvailability, AssistantThreads, ConsentCenter, FamilySafety, Flag, SidekickSettings | — | CheckAiProvider, ResetAiHints, SetAiPreferences, UpdateAiSettings |
-| `/ai/usage` | AcademyAiCredits, AcademyBilling, AiAllowances, MyAiCredits, SidekickSettings | — | — |
+| `/ai/usage` | AcademyAiChannelUsage, AcademyAiCredits, AcademyBilling, AiAllowances, MyAiChannelUsage, MyAiCredits, SidekickSettings | — | — |
 | `/announcements` | Announcements | announcements | ReportAnnouncementsSeen |
 | `/app-icon-offer` | EffectiveSettings | — | — |
 | `/assess` | Athlete, AttributeSuggestions, PbSuggestions, StaffPhoto, Team, TenantContext | — | DecidePbSuggestion, DecideSuggestion, UpdateAttributes |

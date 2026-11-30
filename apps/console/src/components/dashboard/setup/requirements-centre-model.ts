@@ -7,6 +7,8 @@
  * nothing is ever shown as accepted unless the server returned an acceptance for the version in
  * force. Who may accept is the server's `canAccept`, passed through and never worked out here. A
  * deep link (`/settings/requirements#terms`, `#safeguarding_lead`) names one row by its key.
+ * Naming a safeguarding lead can't be done from the console yet (Users and roles refuses the
+ * role), so that row has no action and says in words that it is coming.
  */
 import type {
   AcceptAgreementInput,
@@ -53,16 +55,25 @@ export interface CentreRow {
   item: GoLiveRequirementItem | null;
   /** The row's one action, or null when there is nothing for this person to do here. */
   action: RowAction | null;
+  /**
+   * True while the item is open but can't be finished from the console yet: the row shows a plain
+   * line saying it is coming (never a button that leads nowhere).
+   */
+  soon: boolean;
 }
 
 /** Where a derived item is finished in the console (the same places the go-live steps link to). */
 const LINKS: Readonly<Partial<Record<RequirementKey, string>>> = {
   payout_details: "/settings/pay",
   staff_background_checks: "/people/staff",
-  // The safeguarding lead is a role: it is given in Settings, Users and roles.
-  safeguarding_lead: "/settings/users",
   sms_sender_name: "/settings/notifications",
 };
+
+/**
+ * Items the console can't finish yet. The safeguarding lead is not given in Users and roles (it
+ * refuses the role), and naming one from here is still to come, so the row says so instead.
+ */
+const SOON_KEYS: readonly RequirementKey[] = ["safeguarding_lead"];
 
 /** Items whose documents are sent from the "Documents asked for" card on the same page (ACA-2444). */
 const DOCUMENT_KEYS: readonly RequirementKey[] = [
@@ -124,6 +135,10 @@ const OPEN: readonly RowState[] = ["todo", "redo", "changes", "rejected"];
 /** True while the row needs the academy to act. */
 export const needsAcademy = (s: RowState): boolean => OPEN.includes(s);
 
+/** True while an open item can't be finished from the console yet (the row's "coming" line). */
+export const comingSoon = (key: RequirementKey, state: RowState): boolean =>
+  SOON_KEYS.includes(key) && needsAcademy(state);
+
 /** The segment a row falls under. */
 export function filterOf(s: RowState): Exclude<CentreFilter, "all"> {
   if (s === "done") return "done";
@@ -166,6 +181,7 @@ export function centreRows(page: GoLiveRequirements): CentreRow[] {
       agreement,
       item: agreement ? null : item,
       action: actionOf(item.key, state, page.canAccept),
+      soon: comingSoon(item.key, state),
     };
   });
 }

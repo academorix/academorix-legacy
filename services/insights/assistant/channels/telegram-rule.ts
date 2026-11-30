@@ -9,6 +9,7 @@ import {
   type TelegramMessage,
 } from "@academorix/domain";
 
+import { presentSecret } from "../../../lib/secret-sentinel";
 import { isControlId } from "../approvals/control-rule";
 import type { IssueResult } from "../approvals/redeem";
 import { approvalWords } from "../approvals/words";
@@ -388,7 +389,9 @@ export async function handleTelegramWebhook(
     outcome,
     sent,
   });
-  if (!secretTokenMatches(deps.secret() ?? "", req.secretHeader)) return done(401, "unauthorized");
+  // ACA-2736: a secret reading the reserved "unset" is no secret, from whatever source it came.
+  if (!secretTokenMatches(presentSecret(deps.secret()) ?? "", req.secretHeader))
+    return done(401, "unauthorized");
   if (req.body.length > TELEGRAM_MAX_BODY) return done(413, "too_large");
   let body: unknown;
   try {
@@ -425,6 +428,29 @@ export async function handleTelegramWebhook(
   // ACA-2751: what went out, recorded as the linked person (priced 0: the Bot API is free).
   await meterReply(reply, sent, `tg:${update.update_id}`);
   return done(200, reply.outcome, sent);
+}
+
+// --- readiness ------------------------------------------------------------------------------------
+
+/** The two Telegram secrets as read (raw: before the sentinel), and whether a fake bot stands in. */
+export interface TelegramSecretsRead {
+  webhookSecret: string | null | undefined;
+  botToken: string | null | undefined;
+  /** A test's or a preview's fake bot stands in for the token (never in production). */
+  fakeBot?: boolean;
+}
+
+/**
+ * What an operator must set before the Telegram channel works here (names only, never a value).
+ * No value, an empty one or the reserved `"unset"` (ACA-2736, lib/secret-sentinel.ts) is missing.
+ * The academies' `ai.channels.telegram` is not an input: a flag that is on never stands in for a
+ * secret, so a channel switched on with its secrets still "unset" reports them missing.
+ */
+export function telegramMissingFrom(read: TelegramSecretsRead): string[] {
+  return [
+    ...(presentSecret(read.webhookSecret) ? [] : ["TelegramAssistantWebhookSecret"]),
+    ...(read.fakeBot || presentSecret(read.botToken) ? [] : ["TelegramAssistantBotToken"]),
+  ];
 }
 
 // --- a fake bot for tests -------------------------------------------------------------------------

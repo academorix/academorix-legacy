@@ -24,7 +24,8 @@ environments:
   production:
     trigger: manual, an installer runs image/install.sh on the venue's mini PC and pairs it from Venue - Cameras - Pair a recorder; no workflow builds or ships it
     target: a paired recorder box at a venue (Debian 12, Node 24, ffmpeg)
-    region: none
+    region: on-premises
+    exception: venue-premises
     data: personal
     approval: none
 
@@ -42,4 +43,5 @@ legacy:
 notes:
   - On the existing none driver (kind external), like the desktop shell; the tool plans and checks this unit and runs nothing for it.
   - Not a workspace (no package.json, nothing from npm); CI runs pnpm recorder:test in ci.yml's repository checks.
+  - "Residency (30 Nov 2026, ACA-96): venue recorders keep video on the academy's own premises (region on-premises, the root's exception venue-premises): an encrypted ring buffer (LUKS2 sealed to the TPM) in the box at the venue, 30 days at most. The box uploads each file itself over outbound HTTPS straight into the private video store in GCP me-central1 (Doha); nothing is stored on Academorix infrastructure anywhere else."
   - Data - recorded session video waits in the box's encrypted ring buffer (sealed to its TPM, 30 days at most) until it is uploaded to the academy's private video storage; no audio.

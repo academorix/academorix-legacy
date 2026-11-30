@@ -42,3 +42,23 @@ Login help (ACA-2776): `recordLoginHelp` (`login-help-access.ts`, internal) writ
 line when a guardian helps their minor back into the minor's own login (people
 `own-login-help.ts`): the guardian is the caller (never a request field), a caller who is not a
 guardian of the athlete here writes nothing; the line names no address or number.
+
+## Incident kinds and the safeguarding minimum
+
+ACA-2708 (carried from ACA-1938), behind the platform flag `care.safeguardingTypeMinimum` (on in
+development and staging, OFF in production until its staging run).
+
+- `incidents.hiddenKinds` (./settings-definitions.ts): the incident kinds an academy does not use.
+  Ops sets the platform default for every academy without its own value; an academy sets its own.
+  Only behaviour and near miss can be switched off: injury, illness and other are the safeguarding
+  minimum, refused on write at every scope and ignored if a stored value names them
+  (`hiddenIncidentKindsFrom` in @academorix/domain).
+- With the flag on, `reportIncident` refuses a new report of a switched-off kind with
+  `safety_incident_kind_off` (./incident-kind-gate.ts). Reports already on file keep their kind.
+  An unreadable flag reads as off; an unreadable Settings Service serves the last set, then the
+  default (nothing switched off).
+- The same flag keeps the medical form, the photo consent and "Other document" out of people's
+  `documents.hiddenTypes` and makes people refuse a new document of a hidden type
+  (`people_document_type_off`, services/academy/people/document-type-gate.ts).
+- Removal: once the flag has been on in production through a release, delete the flag and its reads
+  in both gates and in the console and mobile hooks, keeping the behaviour on.

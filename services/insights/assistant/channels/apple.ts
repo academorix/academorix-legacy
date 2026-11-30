@@ -5,12 +5,13 @@ import { secret } from "encore.dev/config";
 import { warn } from "encore.dev/log";
 
 import { assertFakesAllowed, fakeProviders } from "../../../lib/provider-mode";
-import { readAppSecret } from "../../../lib/secrets";
+import { presentSecret, readAppSecret } from "../../../lib/secrets";
 import { appleMessageIds } from "../cache";
 import {
   APPLE_MAX_BODY,
   APPLE_SIGNATURE_HEADER,
   appleAdapter,
+  appleMissingFrom,
   fakeAppleProvider,
   handleAppleWebhook,
   type AppleMessagesProvider,
@@ -42,7 +43,8 @@ import { channelLinkPorts } from "./link";
  *
  * The webhook secret is an application secret (`AppleMessagesWebhookSecret`), read only through
  * `readAppSecret()` and set by the owner per environment once the MSP is chosen (names only, never
- * a value in the repo). Unset: every request is refused. Under `encore test` it is never read.
+ * a value in the repo). Unset (empty, or the reserved "unset" while the feature is off, ACA-2736):
+ * every request is refused. Under `encore test` it is never read.
  *
  * The academy's switch is `ai.channels.apple` (OFF in every environment), read by THE gate for the
  * linked person's academy; this file reads no tenant, no academy and no person: the link does.
@@ -67,7 +69,7 @@ export function setAppleForTests(s: AppleTestSetup | undefined): void {
 const previewProvider = fakeAppleProvider();
 
 function webhookSecretValue(): string | null {
-  if (testSetup) return testSetup.secret;
+  if (testSetup) return presentSecret(testSetup.secret) ?? null;
   return readAppSecret(webhookSecret) ?? null;
 }
 
@@ -80,10 +82,7 @@ function provider(): AppleMessagesProvider | null {
 
 /** What an operator must set (or choose) before the Apple channel works here (names only). */
 export function appleMissing(): string[] {
-  return [
-    ...(webhookSecretValue() ? [] : ["AppleMessagesWebhookSecret"]),
-    ...(provider() ? [] : ["messaging service provider (ACA-2757)"]),
-  ];
+  return appleMissingFrom({ webhookSecret: webhookSecretValue(), provider: provider() !== null });
 }
 
 /** Record a message id once (ten minutes); false when it was already seen. */

@@ -223,6 +223,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/config",
   },
   {
+    name: "config-pubsub-canary",
+    title: "Pub/Sub canary: publish one test event (a time only) for the delivery health check",
+    schedule: "every 5m",
+    service: "platform/config",
+  },
+  {
     name: "development-goals-daily",
     title: "Goals: auto-achieve, mark missed, due-soon notices",
     schedule: "30 3 * * *",

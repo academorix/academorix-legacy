@@ -48,6 +48,8 @@ import { CheckField } from "@/components/ui/check-field";
 import { Empty } from "@/components/ui/empty";
 import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
 import { FormScreen } from "@/components/ui/form-screen";
+import { PermissionGateState, usePermissionGate } from "@/components/ui/permission-gate";
+import { gateWaits } from "@/components/ui/permission-gate-model";
 import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
 import { Pill } from "@/components/ui/pill";
@@ -142,6 +144,8 @@ export default function DeskPaymentScreen() {
   // Off in staging / production until the desk payment flow is signed off (capability flag).
   const paymentsOn = useFlag("frontDesk.mobilePayments");
   const allowed = paymentsOn && payPerm && deskActionAllowed(policy, "payments");
+  // A permission read that failed is "can't reach", never "your role can't" (ACA-2933).
+  const gate = usePermissionGate(payPerm);
   const [search, setSearch] = useState("");
   // The payer chosen on this screen (null = cleared). A payer named by the route (from the walk-in screen)
   // is shown only once the server's own payer search lists that id, and with the server's name: a link
@@ -164,6 +168,9 @@ export default function DeskPaymentScreen() {
   });
   const payer = resolved.state === "selected" ? resolved.payer : null;
   const payers = useAdminPayers({ q: search.trim() || undefined, limit: 20 });
+  // Only the permission part waits; the flag and the desk policy are already known here.
+  if (paymentsOn && deskActionAllowed(policy, "payments") && gateWaits(gate.view))
+    return <PermissionGateState gate={gate} title={t("mobile.queryState.title.desk")} />;
   if (!allowed)
     return (
       <View className="flex-1 bg-background">

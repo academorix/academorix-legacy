@@ -9,9 +9,11 @@ import {
   readView,
   switchProblem,
 } from "./maintenance.ts";
+import type { BreakGlass, GroupAnswer } from "./break-glass.ts";
 
-/* ACA-2928: Ops > Maintenance, the Worker side: the rules it checks, the API's word first, the
-   journal when the API is away, expiry, and the flush to the operator trail. */
+/* ACA-2928: Ops > Maintenance, the Worker side: the rules it checks, the API's word first,
+   break-glass when the API is away (w2: ON only, operators group only, end time required and at most
+   8 h; OFF needs the API), expiry, and the flush to the operator trail. */
 
 const NOW = Date.parse("2026-11-30T20:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -58,6 +60,31 @@ const decision = (on: boolean, until: string | null) =>
     },
   );
 
+/** The Access identity with a fixed answer about the operators group. */
+const OPS = "op@academorix.com";
+const GROUP = "academorix-ops-break-glass";
+function bg(answer: GroupAnswer = "yes", email = OPS): BreakGlass & { checks: number } {
+  const b = {
+    email,
+    group: answer === "disabled" ? null : GROUP,
+    checks: 0,
+    async check() {
+      b.checks++;
+      return answer;
+    },
+  };
+  return b;
+}
+
+const awayCalls: ApiCall[] = [
+  async () => {
+    throw new TypeError("fetch failed");
+  },
+  async () => new Response("", { status: 502 }),
+  async () => new Response("", { status: 503 }),
+  async () => new Response("", { status: 504 }),
+];
+
 const journal = (kv: { data: Map<string, string> }) =>
   [...kv.data.keys()].filter((k) => k.startsWith(MAINTENANCE_KEYS.journal));
 
@@ -95,7 +122,7 @@ test("on: the API decides first, then the switch is written with KV expiry after
   const res = await handleMaintenance(
     post({ on: true, until: iso(NOW + H), reason: "Database upgrade now" }),
     kv,
-    "op@academorix.com",
+    bg(),
     call,
     NOW,
   );
@@ -124,7 +151,7 @@ test("a refusal from the API (step-up, roster, reason) is passed on as it came a
   const res = await handleMaintenance(
     post({ on: true, until: iso(NOW + H), reason: "Database upgrade now" }),
     kv,
-    "op@academorix.com",
+    bg(),
     async () => refusal,
     NOW,
   );
@@ -134,7 +161,7 @@ test("a refusal from the API (step-up, roster, reason) is passed on as it came a
   const res500 = await handleMaintenance(
     post({ on: true, until: iso(NOW + H), reason: "Database upgrade now" }),
     kv,
-    "op@academorix.com",
+    bg(),
     async () => new Response("{}", { status: 500 }),
     NOW,
   );
@@ -142,39 +169,166 @@ test("a refusal from the API (step-up, roster, reason) is passed on as it came a
   assert.equal(kv.data.size, 0);
 });
 
-test("the API away: the switch is still written for the person Access let in, unaudited, with a journal entry", async () => {
-  for (const away of [
-    async () => {
-      throw new TypeError("fetch failed");
-    },
-    async () => new Response("", { status: 503 }),
-  ] as ApiCall[]) {
+test("break-glass: with the API away, an operators-group member can turn it ON, unaudited, journalled with the group", async () => {
+  for (const away of awayCalls) {
     const kv = memoryKv();
+    const who = bg("yes");
     const res = await handleMaintenance(
       post({ on: true, until: iso(NOW + H), reason: "API is down, holding the console" }),
       kv,
-      "op@academorix.com",
+      who,
       away,
       NOW,
     );
     assert.equal(res.status, 200);
+    assert.equal(who.checks, 1);
     const record = JSON.parse(kv.data.get(MAINTENANCE_KEYS.manual)!);
-    assert.deepEqual([record.by, record.audited], ["op@academorix.com", false]);
+    assert.deepEqual([record.by, record.audited, record.until], [OPS, false, iso(NOW + H)]);
+    assert.deepEqual(kv.options.get(MAINTENANCE_KEYS.manual), {
+      expiration: Math.ceil((NOW + H) / 1000) + 60,
+    });
     assert.equal(journal(kv).length, 1);
     const entry = JSON.parse(kv.data.get(journal(kv)[0]!)!);
-    assert.deepEqual([entry.kind, entry.on, entry.by], ["manual", true, "op@academorix.com"]);
+    assert.deepEqual(
+      [entry.kind, entry.on, entry.by, entry.until, entry.group],
+      ["manual", true, OPS, iso(NOW + H), GROUP],
+    );
   }
-  // Without an Access identity (Access off), nothing is written.
+});
+
+test("break-glass: any other Access user is refused and nothing is written", async () => {
+  const cases: [GroupAnswer, number, string][] = [
+    ["no", 403, "maintenance_break_glass_operators_group_only"],
+    ["unknown", 503, "maintenance_break_glass_group_unverified"],
+    ["disabled", 503, "maintenance_break_glass_not_configured"],
+  ];
+  for (const [answer, status, code] of cases) {
+    const kv = memoryKv();
+    const res = await handleMaintenance(
+      post({ on: true, until: iso(NOW + H), reason: "API is down, holding the console" }),
+      kv,
+      bg(answer, "someone@academorix.com"),
+      async () => new Response("", { status: 503 }),
+      NOW,
+    );
+    assert.equal(res.status, status, answer);
+    assert.equal(((await res.json()) as { details: { code: string } }).details.code, code);
+    assert.equal(kv.data.size, 0, answer);
+  }
+  // A check that throws is "unknown": refused.
   const kv = memoryKv();
   const res = await handleMaintenance(
     post({ on: true, until: iso(NOW + H), reason: "API is down, holding the console" }),
     kv,
-    null,
-    async () => new Response("", { status: 502 }),
+    {
+      email: OPS,
+      group: GROUP,
+      check: async () => {
+        throw new Error("identity endpoint blew up");
+      },
+    },
+    async () => new Response("", { status: 503 }),
     NOW,
   );
   assert.equal(res.status, 503);
   assert.equal(kv.data.size, 0);
+  // Without an Access identity (Access off), nothing is written.
+  const none = memoryKv();
+  const off = await handleMaintenance(
+    post({ on: true, until: iso(NOW + H), reason: "API is down, holding the console" }),
+    none,
+    null,
+    async () => new Response("", { status: 502 }),
+    NOW,
+  );
+  assert.equal(off.status, 503);
+  assert.equal(none.data.size, 0);
+});
+
+test("break-glass: OFF without the API is refused, even for the operators group, and the switch stays on", async () => {
+  const manual = JSON.stringify({
+    on: true,
+    until: iso(NOW + H),
+    reason: "API is down, holding the console",
+    by: OPS,
+    at: iso(NOW - 60_000),
+    audited: false,
+  });
+  for (const away of awayCalls) {
+    const kv = memoryKv({ [MAINTENANCE_KEYS.manual]: manual });
+    const who = bg("yes");
+    const res = await handleMaintenance(
+      post({ on: false, reason: "Upgrade finished early" }),
+      kv,
+      who,
+      away,
+      NOW,
+    );
+    assert.equal(res.status, 503);
+    assert.equal(
+      ((await res.json()) as { details: { code: string } }).details.code,
+      "maintenance_off_needs_the_api",
+    );
+    assert.equal(kv.data.get(MAINTENANCE_KEYS.manual), manual);
+    assert.equal(journal(kv).length, 0);
+    // The group is never even asked: OFF has no break-glass.
+    assert.equal(who.checks, 0);
+  }
+});
+
+test("break-glass: the end time is required and at most 8 hours away; refused before anything is asked", async () => {
+  const cases: [unknown, string][] = [
+    [undefined, "maintenance_end_time_required"],
+    [null, "maintenance_end_time_required"],
+    ["later", "maintenance_end_time_required"],
+    [iso(NOW), "maintenance_end_time_must_be_in_the_future"],
+    [iso(NOW + 8 * H + 1), "maintenance_end_time_at_most_8_hours"],
+    [iso(NOW + 24 * H), "maintenance_end_time_at_most_8_hours"],
+  ];
+  for (const [until, code] of cases) {
+    const kv = memoryKv();
+    const who = bg("yes");
+    let called = false;
+    const res = await handleMaintenance(
+      post({ on: true, until, reason: "API is down, holding the console" }),
+      kv,
+      who,
+      async () => {
+        called = true;
+        return new Response("", { status: 503 });
+      },
+      NOW,
+    );
+    assert.equal(res.status, 400, String(until));
+    assert.equal(((await res.json()) as { details: { code: string } }).details.code, code);
+    assert.deepEqual([called, who.checks, kv.data.size], [false, 0, 0]);
+  }
+  // Exactly 8 hours is allowed.
+  const kv = memoryKv();
+  const res = await handleMaintenance(
+    post({ on: true, until: iso(NOW + 8 * H), reason: "API is down, holding the console" }),
+    kv,
+    bg("yes"),
+    async () => new Response("", { status: 503 }),
+    NOW,
+  );
+  assert.equal(res.status, 200);
+  assert.equal(JSON.parse(kv.data.get(MAINTENANCE_KEYS.manual)!).until, iso(NOW + 8 * H));
+});
+
+test("with the API up, the group is never asked: the API's word decides", async () => {
+  const kv = memoryKv();
+  const who = bg("no");
+  const res = await handleMaintenance(
+    post({ on: true, until: iso(NOW + H), reason: "Database upgrade now" }),
+    kv,
+    who,
+    async () => decision(true, iso(NOW + H)),
+    NOW,
+  );
+  assert.equal(res.status, 200);
+  assert.equal(who.checks, 0);
+  assert.equal(JSON.parse(kv.data.get(MAINTENANCE_KEYS.manual)!).audited, true);
 });
 
 test("off removes the manual switch; a bad request never reaches the API; no binding is 'not configured'", async () => {
@@ -191,7 +345,7 @@ test("off removes the manual switch; a bad request never reaches the API; no bin
   const res = await handleMaintenance(
     post({ on: false, reason: "Upgrade finished early" }),
     kv,
-    "op@academorix.com",
+    bg(),
     async () => decision(false, null),
     NOW,
   );
@@ -201,7 +355,7 @@ test("off removes the manual switch; a bad request never reaches the API; no bin
   const bad = await handleMaintenance(
     post({ on: true, reason: "Database upgrade now" }),
     kv,
-    "op@academorix.com",
+    bg(),
     async () => {
       called = true;
       return decision(true, null);
@@ -213,7 +367,7 @@ test("off removes the manual switch; a bad request never reaches the API; no bin
   const none = await handleMaintenance(
     post({ on: false, reason: "Upgrade finished early" }),
     undefined,
-    "op@academorix.com",
+    bg(),
     async () => decision(false, null),
     NOW,
   );
@@ -262,7 +416,7 @@ test("a read hands waiting journal entries to the operator trail and deletes the
   });
   const bodies: unknown[] = [];
   const down: ApiCall = async () => new Response("", { status: 503 });
-  let v = (await (await handleMaintenance(get(), kv, "op@academorix.com", down, NOW)).json()) as {
+  let v = (await (await handleMaintenance(get(), kv, bg(), down, NOW)).json()) as {
     waiting: number;
   };
   assert.equal(v.waiting, 2);
@@ -271,7 +425,7 @@ test("a read hands waiting journal entries to the operator trail and deletes the
     bodies.push(JSON.parse(String(init.body)));
     return new Response(JSON.stringify({ recorded: 2 }), { status: 200 });
   };
-  v = (await (await handleMaintenance(get(), kv, "op@academorix.com", up, NOW)).json()) as {
+  v = (await (await handleMaintenance(get(), kv, bg(), up, NOW)).json()) as {
     waiting: number;
   };
   assert.equal(v.waiting, 0);

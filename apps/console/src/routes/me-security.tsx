@@ -270,21 +270,22 @@ const DesktopPasskeyNote = __DESKTOP__
 const fmtDate = (iso: string | null, locale: string) =>
   iso ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(iso)) : "";
 
-/** Exported for onboarding's inline security step (row 20.24). */
+/** The member's passkeys (name, date), the list both the card and the set-up step read. */
+export const usePasskeyList = () =>
+  useQuery({ queryKey: KEYS.passkeys, queryFn: () => identity.listPasskeys() });
+
 /**
- * `once`: the onboarding step, where the job is done after the first passkey. The add action
- * goes away once one exists; more devices are added from Sign-in and security.
+ * Add a passkey: the WebAuthn ceremony, "Confirm it's you" when identity asks for it (ACA-2432,
+ * ACA-2769), the toast, and the refreshed list and status. `register` answers whether one was
+ * added. `available` is false in the desktop app, whose window can't make a passkey (the prompt
+ * fails with NotAllowedError), so the action is not offered there. `codes` is the one-time view of
+ * the backup codes issued with the new passkey (ACA-2764), null when none were. Render `dialog` and
+ * `codes` once wherever the hook is used.
  */
-export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
-  const { t, locale } = useI18n();
+export function useAddPasskey() {
+  const { t } = useI18n();
   const qc = useQueryClient();
-  const list = useQuery({ queryKey: KEYS.passkeys, queryFn: () => identity.listPasskeys() });
   const refreshStatus = useRefreshMySecurity();
-  const [adding, setAdding] = useState(false);
-  const [removing, setRemoving] = useState<string | null>(null);
-  // Removing a passkey can lock someone out and can't be undone: a dialog (ui.md, "Confirming").
-  const [confirming, setConfirming] = useState<PasskeySummary | null>(null);
-  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   // ACA-2764: the backup codes issued with a new passkey (an account that had none left), shown
   // once here; never stored anywhere else.
@@ -293,11 +294,8 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
   // a passkey on this session, a code, or a backup code, then the change runs once more. Setting up
   // the first factor needs one too: the code emailed to the member's own address (ACA-2769 D1).
   const retry = useConfirmThenRetry();
-  // The desktop app's window is not a web page, so a passkey can't be made in it (the prompt
-  // fails with NotAllowedError): the action is not offered there, with a line saying where it is.
-  const inApp = isDesktop();
 
-  async function register(passkeyName: string): Promise<void> {
+  async function register(passkeyName: string): Promise<boolean> {
     setBusy(true);
     try {
       const added = await retry.run(t("auth.security.addPasskey"), () =>
@@ -305,9 +303,8 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
       );
       setIssued(added.backupCodes);
       notify.success(t("auth.security.passkeyAdded"));
-      setAdding(false);
-      setName("");
       await Promise.all([qc.invalidateQueries({ queryKey: KEYS.passkeys }), refreshStatus()]);
+      return true;
     } catch (err) {
       // Say why: a refusal of the change itself, else the passkey's reason in plain words (a wrong
       // RP id is a SecurityError). A closed prompt says nothing (ui.md 5g.8).
@@ -316,14 +313,44 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
       const failure = passkeyFailure(err, { ceremony: "register", otherWay: false });
       if (line) notify.danger(line);
       else if (line === null && !failure.cancelled) notify.danger(t(failure.copyKey));
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
+  const codes =
+    issued.length > 0 ? <BackupCodes codes={issued} onDone={() => setIssued([])} /> : null;
+  return { register, busy, dialog: retry.dialog, codes, available: !isDesktop() };
+}
+
+/** Exported for onboarding's inline security step (row 20.24). */
+/**
+ * `once`: the onboarding step, where the job is done after the first passkey. The add action
+ * goes away once one exists; more devices are added from Sign-in and security.
+ */
+export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
+  const { t, locale } = useI18n();
+  const qc = useQueryClient();
+  const list = usePasskeyList();
+  const refreshStatus = useRefreshMySecurity();
+  const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+  // Removing a passkey can lock someone out and can't be undone: a dialog (ui.md, "Confirming").
+  const [confirming, setConfirming] = useState<PasskeySummary | null>(null);
+  const [name, setName] = useState("");
+  const addPasskey = useAddPasskey();
+  const busy = addPasskey.busy;
+  // Once the account has a factor, a change needs a fresh "Confirm it's you" (ACA-2432, ACA-2769).
+  const retry = useConfirmThenRetry();
+  const inApp = !addPasskey.available;
+
   async function add(e: FormEvent) {
     e.preventDefault();
-    await register(name.trim());
+    if (await addPasskey.register(name.trim())) {
+      setAdding(false);
+      setName("");
+    }
   }
 
   async function remove(p: PasskeySummary): Promise<void> {
@@ -382,7 +409,7 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
           </Button>
         </form>
       ) : null}
-      {issued.length > 0 ? <BackupCodes codes={issued} onDone={() => setIssued([])} /> : null}
+      {addPasskey.codes}
       {list.isPending ? (
         <RowsSkeleton label={t("auth.security.passkeys")} rows={2} />
       ) : !list.data?.length ? (
@@ -431,6 +458,7 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
         }}
       />
       {retry.dialog}
+      {addPasskey.dialog}
     </Section>
   );
 }

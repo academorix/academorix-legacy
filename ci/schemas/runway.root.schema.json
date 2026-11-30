@@ -193,7 +193,7 @@
       "additionalProperties": false,
       "required": ["provider", "purpose"],
       "properties": {
-        "provider": { "enum": ["aws", "cloudflare", "expo", "encore", "sanity"] },
+        "provider": { "enum": ["aws", "gcp", "cloudflare", "expo", "encore", "sanity"] },
         "id": {
           "type": "string",
           "pattern": "^\\d{12}$",
@@ -222,6 +222,12 @@
           "minItems": 1,
           "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
           "description": "The AWS account aliases this environment may use; the account rule."
+        },
+        "gcp": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "description": "The Google Cloud project aliases (accounts with provider gcp) an Encore environment of this logical environment may name (rule A4)."
         },
         "approval": { "enum": ["none", "approve-production"] }
       }

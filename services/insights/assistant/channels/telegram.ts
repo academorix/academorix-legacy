@@ -6,7 +6,7 @@ import { secret } from "encore.dev/config";
 import { warn } from "encore.dev/log";
 
 import { assertFakesAllowed, fakeProviders } from "../../../lib/provider-mode";
-import { readAppSecret } from "../../../lib/secrets";
+import { presentSecret, readAppSecret } from "../../../lib/secrets";
 import { telegramUpdates } from "../cache";
 import { runChannelMessage } from "./brain";
 import { channelLinkPorts } from "./link";
@@ -16,6 +16,7 @@ import {
   TELEGRAM_MAX_BODY,
   TELEGRAM_SECRET_HEADER,
   telegramAdapter,
+  telegramMissingFrom,
   type TelegramBot,
   type TelegramWebhookDeps,
 } from "./telegram-rule";
@@ -33,9 +34,10 @@ import {
  *
  * The bot token and the webhook secret are application secrets (`TelegramAssistantBotToken`,
  * `TelegramAssistantWebhookSecret`), read only through `readAppSecret()` and set by the owner per
- * environment (owner step ACA-2759; names only, never a value in the repo). Unset: the webhook
- * refuses every request (no secret) or processes nothing (no token). Under `encore test` both are
- * unset, so tests run the rules with a fake bot (`setTelegramForTests`) and never call Telegram.
+ * environment (owner step ACA-2759; names only, never a value in the repo). Unset (empty, or the
+ * reserved "unset" while the feature is off, ACA-2736): the webhook refuses every request (no
+ * secret) or processes nothing (no token). Under `encore test` both are unset, so tests run the
+ * rules with a fake bot (`setTelegramForTests`) and never call Telegram.
  *
  * The academy's switch is `ai.channels.telegram` (OFF in production), read by THE gate for the
  * linked person's academy; this file reads no tenant, no academy and no person: the link does.
@@ -86,7 +88,7 @@ export function setTelegramForTests(s: TelegramTestSetup | undefined): void {
 const previewBot = fakeTelegramBot();
 
 function webhookSecretValue(): string | null {
-  if (testSetup) return testSetup.secret;
+  if (testSetup) return presentSecret(testSetup.secret) ?? null;
   return readAppSecret(webhookSecret) ?? null;
 }
 
@@ -99,10 +101,17 @@ function bot(): TelegramBot | null {
 
 /** What an operator must set before the Telegram channel works here (names only). */
 export function telegramMissing(): string[] {
-  return [
-    ...(webhookSecretValue() ? [] : ["TelegramAssistantWebhookSecret"]),
-    ...(bot() ? [] : ["TelegramAssistantBotToken"]),
-  ];
+  if (testSetup)
+    return telegramMissingFrom({
+      webhookSecret: testSetup.secret,
+      botToken: null,
+      fakeBot: testSetup.bot !== null,
+    });
+  return telegramMissingFrom({
+    webhookSecret: readAppSecret(webhookSecret),
+    botToken: readAppSecret(botToken),
+    fakeBot: fakeProviders(),
+  });
 }
 
 /** Record an update id once (ten minutes); false when it was already seen. */

@@ -449,6 +449,20 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "ACA-2919 revoked-before check, a kept kill switch: on in development and staging; OFF in production until the test track's adversarial verify of ACA-2919 passes, then ON. Once on it goes off only through the Ops incident pause (60 minutes, then on again by itself). identity.emailStepUpForEnrolled (ACA-2901 f3/f4) and identity.academyRemoval (ACA-2773) go on in production only after this one is on (CTO FIG-88, 30 Nov)",
   },
+  "care.safeguardingTypeMinimum": {
+    owner: "safety",
+    expires: "2027-03-31",
+    reason:
+      "the safeguarding minimum of document types and incident kinds, and the server refusing a switched-off type (ACA-2708): on in development and staging, off in production until its staging run; then on for good and removed",
+    removal: "services/care/safety/README.md (Incident kinds and the safeguarding minimum)",
+  },
+  "wearables.footbarConsentFromEighteen": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason:
+      "the from-18 rule for the Footbar data-sharing consent (ACA-2674): on in development and staging, off in production until its staging run; then on for good and removed",
+    removal: "services/coaching/wearables/README.md (Who gives the Footbar consent)",
+  },
   "collaboration.liveBoards": {
     owner: "coaching",
     permanent: true,

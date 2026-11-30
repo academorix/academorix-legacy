@@ -21,6 +21,7 @@ import {
   ownPhotoView,
   PHOTO_STATUS_LIFECYCLE,
   photoNeeded,
+  photoNoticeView,
   photoToSend,
   photoUsable,
   pollAgain,
@@ -39,6 +40,47 @@ import {
   stillChecking,
   verifiedMarkSize,
 } from "../src/lib/staff-photo.ts";
+
+describe("staff photo notice line (ACA-683)", () => {
+  test("holds the photo from others until the current notice is acknowledged", () => {
+    const held = photoNoticeView({ requireValue: undefined, acknowledgedValue: "", loaded: true });
+    assert.deepEqual(held, {
+      asked: true,
+      acknowledged: false,
+      offerAcknowledge: true,
+      photoHeld: true,
+    });
+    const off = photoNoticeView({ requireValue: false, acknowledgedValue: "", loaded: true });
+    assert.equal(off.photoHeld, false);
+    const done = photoNoticeView({
+      requireValue: true,
+      acknowledgedValue: "2026-11-26",
+      loaded: true,
+    });
+    assert.equal(done.acknowledged, true);
+    assert.equal(done.offerAcknowledge, false);
+    assert.equal(done.photoHeld, false);
+    const stale = photoNoticeView({
+      requireValue: true,
+      acknowledgedValue: "1999-01-01",
+      loaded: true,
+    });
+    assert.equal(stale.photoHeld, true);
+    assert.equal(
+      photoNoticeView({ requireValue: true, acknowledgedValue: "", loaded: false })
+        .offerAcknowledge,
+      false,
+    );
+  });
+
+  test("the notice line is translated in en, ar and ru", () => {
+    for (const l of ["en", "ar", "ru"]) {
+      const c = locale(l);
+      for (const k of ["line", "acknowledge", "acknowledgeA11y", "acknowledged", "held", "saved"])
+        assert.ok(c[`console.staffPhoto.notice.${k}`], `${l} console.staffPhoto.notice.${k}`);
+    }
+  });
+});
 
 const src = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
 const locale = (l) =>

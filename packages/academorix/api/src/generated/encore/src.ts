@@ -1504,7 +1504,7 @@ export namespace src {
      */
     export type RealmSurface = "console" | "officials" | "register" | "portal"
 
-    export type RequirementKey = "terms" | "dpa" | "founding_agreement" | "privacy_notice" | "trade_licence" | "owner_identity" | "coach_identity" | "signatory_authority" | "payout_details" | "sms_sender_name" | "staff_background_checks" | "safeguarding_lead"
+    export type RequirementKey = "terms" | "dpa" | "founding_agreement" | "privacy_notice" | "trade_licence" | "owner_identity" | "coach_identity" | "signatory_authority" | "payout_details" | "business_verification" | "sms_sender_name" | "staff_background_checks" | "safeguarding_lead"
 
     export type RequirementSource = "agreement" | "review" | "derived"
 

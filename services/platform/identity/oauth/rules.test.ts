@@ -41,6 +41,7 @@ import {
   requestedScopes,
   resourceFor,
   scopeCatalogueProblem,
+  signingKeyPlan,
   tokenHash,
   type StoredGrant,
 } from "./rules";
@@ -822,6 +823,56 @@ describe("consentDecider: only a person's own first-party session presses Allow 
     expect(consentDecider({ ...phone, supportSession: true })).toEqual({
       ok: false,
       refusal: "support_session",
+    });
+  });
+});
+
+// --- ACA-2736: signing keys reading the reserved "unset" ------------------------------------------
+
+describe('OAuth signing keys reading "unset" (ACA-2736)', () => {
+  const KEY = JSON.stringify({ kty: "OKP", crv: "Ed25519", x: "pub", d: "priv" });
+  const OLD = JSON.stringify({ kty: "OKP", crv: "Ed25519", x: "pub-old", d: "priv-old" });
+
+  it('a current key reading "unset" fails closed: temporarily unavailable, nothing issued', () => {
+    expect(parseSigningJwk("unset")).toBeNull();
+    expect(signingKeyPlan({ current: "unset", previous: undefined, local: false })).toEqual({
+      kind: "unavailable",
+    });
+    // A previous key never stands in for the current one.
+    expect(signingKeyPlan({ current: "unset", previous: OLD, local: false })).toEqual({
+      kind: "unavailable",
+    });
+    expect(signingKeyPlan({ current: "", previous: "unset", local: false })).toEqual({
+      kind: "unavailable",
+    });
+  });
+
+  it('a previous key reading "unset" means there is none', () => {
+    expect(signingKeyPlan({ current: KEY, previous: "unset", local: false })).toEqual({
+      kind: "configured",
+      current: { kty: "OKP", crv: "Ed25519", x: "pub", d: "priv" },
+      previous: null,
+    });
+  });
+
+  it("both really set: the current key signs and the previous one still verifies", () => {
+    expect(signingKeyPlan({ current: KEY, previous: OLD, local: false })).toEqual({
+      kind: "configured",
+      current: { kty: "OKP", crv: "Ed25519", x: "pub", d: "priv" },
+      previous: { kty: "OKP", crv: "Ed25519", x: "pub-old", d: "priv-old" },
+    });
+  });
+
+  it("local runs and tests make a key of the process instead", () => {
+    expect(signingKeyPlan({ current: "unset", previous: "unset", local: true })).toEqual({
+      kind: "local",
+    });
+  });
+
+  it("only the exact value is the sentinel (anything else is parsed, and malformed is nothing)", () => {
+    expect(parseSigningJwk("Unset")).toBeNull(); // not JSON: malformed, so still no key
+    expect(signingKeyPlan({ current: " unset", previous: undefined, local: false })).toEqual({
+      kind: "unavailable",
     });
   });
 });

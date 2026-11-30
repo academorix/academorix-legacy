@@ -135,13 +135,17 @@ export function WelcomeTour() {
     <GuidePlayer
       extra={(i) => {
         const s = steps[i];
-        // New shell: one set of controls (Back, Skip, Next). The shortcut stays as a hint; the
-        // "Try it" buttons were a second set and are gone.
-        if (v2) return s === "search" ? <ShortcutKbd shortcut={SHORTCUTS.palette} /> : null;
+        // New shell: one set of controls (Back, Skip, Next). The search step's words end "Open it
+        // with:", so its key caps always show and are read out (ACA-2627); the "Try it" buttons
+        // were a second set and are gone.
+        if (v2)
+          return s === "search" ? (
+            <ShortcutKbd always decorative={false} shortcut={SHORTCUTS.palette} />
+          ) : null;
         if (s === "search")
           return (
             <>
-              <ShortcutKbd decorative={false} shortcut={SHORTCUTS.palette} />
+              <ShortcutKbd always decorative={false} shortcut={SHORTCUTS.palette} />
               <Button size="sm" variant="ghost" onPress={() => tryIt(OPEN_PALETTE_EVENT)}>
                 {t("console.welcome.search.try")}
               </Button>

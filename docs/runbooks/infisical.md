@@ -147,6 +147,28 @@ undefined, so an **empty value is allowed and synced** ("provider off").
 The live list of names is the `secret("…")` declarations in `services/`. List them (names only) with
 `node tools/scripts/secrets/doctor.mjs`. If this table and that list differ, the code wins.
 
+#### The reserved value `unset` (feature off, ACA-2736)
+
+Where a value can't be left empty, a secret whose feature is off holds the exact text `unset` (lower case,
+nothing around it). `readAppSecret()` reads it as missing, exactly like an empty value
+(`services/lib/secret-sentinel.ts`), so it never authenticates a webhook, signs a token or a link, or makes a
+channel look ready: the channel's readiness names it as missing even where its `ai.*` flag is on. Only the exact
+value counts: `Unset` or ` unset` would be read as a real secret, so copy it exactly. It is never logged, and no
+user-facing error names it.
+
+The owner's plan: these seven are `unset` in Staging and Production until their feature is switched on, then
+replaced by the real value (and synced) before the flag goes on:
+
+| NAME | Feature (flag) | Real value when switched on |
+| --- | --- | --- |
+| `OAuthSigningKey` | outside assistants' OAuth (`ai.oauth`) | Ed25519 private JWK (`{"kty":"OKP","crv":"Ed25519","d":…,"x":…}`); `unset`: the authorization server answers "temporarily unavailable" and issues nothing |
+| `OAuthSigningKeyPrevious` | key rotation of the above | the previous Ed25519 private JWK during a rotation; `unset`: there is no previous key |
+| `AssistantApprovalLinkKey` | assistant approval links by email | 32 random bytes, base64 (`openssl rand -base64 32`); `unset`: no email links are offered (approve in the app) |
+| `TelegramAssistantBotToken` | `ai.channels.telegram` | the BotFather token (`integrations-and-secrets.md`, Telegram); `unset`: the webhook processes nothing |
+| `TelegramAssistantWebhookSecret` | `ai.channels.telegram` | `openssl rand -hex 32`; `unset`: every webhook request is refused |
+| `WhatsAppAssistantAccessToken` | `ai.channels.whatsapp` (assistant number) | the assistant number's system-user token; `unset`: the assistant sender is not used |
+| `AppleMessagesWebhookSecret` | `ai.channels.apple` | the MSP's webhook signing secret (after ACA-2757); `unset`: every webhook request is refused |
+
 ### 3.3 Other folders
 
 | Folder | Env | NAME | Consumed by | Owner / notes |

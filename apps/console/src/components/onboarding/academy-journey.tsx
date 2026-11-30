@@ -91,7 +91,6 @@ import { clearMemberCaches } from "@/lib/remote-config";
 import { useTheme, type Theme } from "@/lib/theme";
 import { THEME_DEFS } from "@/lib/theme-defs";
 
-import { AcademyChip } from "./academy-chip";
 import { payloadDigest } from "./branch-rows";
 import {
   AcademyLead,
@@ -175,7 +174,6 @@ export function AcademyJourneyPage() {
         assist={(stepId, apply) => <GuidePanel key={stepId} stepId={stepId} onApply={apply} />}
         celebrate={(j, finish) => <AcademyFinish finish={finish} j={j} />}
         docTitle={t("console.onb.academy.docTitle")}
-        headerChip={<AcademyChip />}
         journey="academy"
         steps={steps}
       />
@@ -243,7 +241,6 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
         </>
       }
       continueLabel={enrolled ? t("console.onb.continue") : t("console.onb.security.later")}
-      illustration="security"
       skippable={false}
       subtitle={
         enrolled
@@ -324,7 +321,6 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
       <StepShell
         canContinue={false}
         context={context}
-        illustration="plan"
         skippable={false}
         subtitle={t("console.onb.plan.subtitle", { days: TRIAL_DAYS })}
         title={t("console.onb.plan.title")}
@@ -342,7 +338,6 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
       <StepShell
         canContinue={false}
         context={context}
-        illustration="plan"
         skippable={false}
         subtitle={t("console.onb.plan.subtitle", { days: TRIAL_DAYS })}
         title={t("console.onb.plan.title")}
@@ -355,7 +350,6 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
     return (
       <StepShell
         context={context}
-        illustration="plan"
         skippable={false}
         subtitle={t("console.onb.plan.offerSubtitle")}
         title={t("console.onb.plan.title")}
@@ -367,7 +361,6 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
   return (
     <StepShell
       context={context}
-      illustration="plan"
       subtitle={
         founding
           ? t("console.onb.plan.founding")
@@ -499,7 +492,7 @@ function OfferCard({ offer }: { offer: OfferView }) {
 
 function ProfileStep({ ctx }: { ctx: StepContext }) {
   const { t, locale, setLocale } = useI18n();
-  const { theme, setTheme } = useTheme();
+  const { mode, setTheme } = useTheme();
   const structure = useAdminStructure();
   const save = useSaveSettingsValues();
   const saveSettings = useSaveUserSettings();
@@ -529,7 +522,7 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
     athletes,
     staff,
     locale,
-    mode: theme,
+    mode,
     ...over,
   });
   const nameError = !name.trim()
@@ -551,7 +544,6 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
           </ContextNote>
         </>
       }
-      illustration="academy"
       subtitle={t("console.onb.profile.subtitle")}
       title={t("console.onb.profile.title")}
       onContinue={async () => {
@@ -572,8 +564,8 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
         if (!ACADEMORIX_LOCALES.get(locale).qa)
           await saveSettings({ "appearance.locale": locale }, ctx.writeKey);
         await saveAppearance(
-          { mode: theme, preset: "academy" },
-          ctx.writeKey(`appearance:${payloadDigest({ theme })}`),
+          { mode, preset: "academy" },
+          ctx.writeKey(`appearance:${payloadDigest({ theme: mode })}`),
         );
         await ctx.complete(answers());
       }}
@@ -683,11 +675,11 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
           <p className="type-small font-medium">{t("console.onb.step.appearance")}</p>
           <ViewSegment<Theme>
             ariaLabel={t("console.onb.step.appearance")}
-            options={(["light", "dark"] as const).map((m) => ({
+            options={(["system", "light", "dark"] as const).map((m) => ({
               id: m,
               label: t(`theming.mode.${m}`),
             }))}
-            value={theme}
+            value={mode}
             onChange={(m) => {
               setTheme(m);
               ctx.setAnswers(answers({ mode: m }));
@@ -728,7 +720,6 @@ function SportsStep({ ctx }: { ctx: StepContext }) {
           {t("console.onb.sports.why")}
         </ContextNote>
       }
-      illustration="sports"
       subtitle={t("console.onb.sports.subtitle")}
       title={t("console.onb.sports.title")}
       onContinue={async () => {
@@ -847,7 +838,6 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           valid={Boolean(palette)}
         />
       }
-      illustration="branding"
       subtitle={t("console.onb.branding.subtitle")}
       title={t("console.onb.branding.title")}
       onContinue={async () => {
@@ -1160,7 +1150,6 @@ function StaffStep({ ctx }: { ctx: StepContext }) {
             ? t("console.onb.continue")
             : t("console.onb.staff.later")
       }
-      illustration="staff"
       subtitle={t("console.onb.staff.subtitle")}
       title={t("console.onb.staff.title")}
       onContinue={async () => {
@@ -1307,7 +1296,6 @@ function SampleStep({ ctx }: { ctx: StepContext }) {
       continueLabel={
         size === "none" ? t("console.onb.sample.startEmpty") : t("console.onb.sample.load")
       }
-      illustration="sample-data"
       skippable={false}
       subtitle={t("console.onb.sample.subtitle")}
       title={t("console.onb.sample.title")}

@@ -86,6 +86,8 @@ export type GoLiveRequirementDetail =
       state: "not_started" | "onboarding" | "restricted" | "active";
       dueCount: number;
     }
+  /** The business verification case behind the business row (ACA-2586 register); null before one is opened. */
+  | { kind: "business_verification"; caseId: string | null }
   | { kind: "background_checks"; total: number; valid: number; expired: number; missing: number }
   | { kind: "safeguarding_lead"; leadCount: number | null };
 

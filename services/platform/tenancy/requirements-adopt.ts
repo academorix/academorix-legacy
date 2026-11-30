@@ -163,7 +163,7 @@ export async function adoptAcademy(tenantUuid: string): Promise<AdoptTally> {
     );
   const ids = read.items.map((i) => i.id);
   await withTenant(orm, { tenantID: tenantId }, async (em) => {
-    // The trail is append-only; the trigger lets it go only with this flag (migration 70).
+    // The trail is append-only; the trigger lets it go only with this flag (migration 74).
     await em.execute("select set_config('app.requirement_adopted', 'on', true)");
     await em.execute(
       `DELETE FROM requirement_reviews WHERE tenant_id = ?::uuid AND item_id = ANY(?::uuid[])`,

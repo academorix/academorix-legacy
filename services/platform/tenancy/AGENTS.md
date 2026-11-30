@@ -114,7 +114,7 @@
   from the register and the owners and admins get the notice; `GET /tenancy/requirements` heals the
   badge when that word never arrived. `requirement_items` / `requirement_reviews` are legacy: the cron
   in `requirements-adopt.ts` hands them to the register (`registerAdopt`, idempotent) and removes the
-  copy once every item is accounted for (migration 70 lets the append-only trail go only with
+  copy once every item is accounted for (migration 74 lets the append-only trail go only with
   `app.requirement_adopted`); `opsRequirementsAdoption` shows where it stands and the register's counts.
 - Versioned acceptance (Legal & Compliance Framework v2.2, T16; migration 68, `agreement-records.ts`,
   `agreement-proof.ts`): every acceptance also records its `method` (`click_through` on

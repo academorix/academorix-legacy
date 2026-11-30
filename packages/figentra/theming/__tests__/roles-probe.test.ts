@@ -11,7 +11,7 @@ import {
 } from "../src/core/build/radius-role-map.plugin";
 import { renderWebRolesFile } from "../src/core/build/theme-css.plugin";
 import { AVATAR_RADIUS, RADIUS_ROLES } from "../src";
-import { CONSOLE_FONT_STACKS, VETTED_FONTS } from "../src/testing/vetted-fonts";
+import { CONSOLE_FONT_STACKS, VETTED_FONTS } from "./vetted-fonts";
 import {
   installedStylesheets,
   isNeutralRadius,

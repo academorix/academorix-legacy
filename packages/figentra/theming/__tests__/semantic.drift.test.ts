@@ -25,7 +25,7 @@ import {
 } from "../src";
 import { FIELD_FILL_MIN_DL } from "../src/core/derive";
 import { defs, randomInput, rng } from "../src/testing/fixtures";
-import { CONSOLE_FONT_STACKS, VETTED_FONTS } from "../src/testing/vetted-fonts";
+import { CONSOLE_FONT_STACKS, VETTED_FONTS } from "./vetted-fonts";
 
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const read = (p: string) => readFileSync(at(p), "utf8");

@@ -4,7 +4,7 @@ import {
   ACADEMORIX_VETTED_FONTS,
 } from "@academorix/brand/theme-definitions";
 
-import { defineFonts } from "../core/fonts";
+import { defineFonts } from "../src/core/fonts";
 
 /** The vetted fonts scripts/build.ts writes into assets/css/roles.css (the brand's list). */
 export const VETTED_FONTS = defineFonts({

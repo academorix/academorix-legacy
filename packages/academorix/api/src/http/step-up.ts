@@ -24,6 +24,9 @@ export interface StepUpOptions {
 
 export const STEP_UP_CODES: Readonly<Record<string, "step_up" | "locked">> = {
   operator_step_up_required: "step_up",
+  // ACA-2769: a member's act behind requireFresh (lib/step-up.ts): API keys, a factor reset,
+  // closing the academy. The app opens "Confirm it's you"; the same request is sent again.
+  step_up_required: "step_up",
   operator_session_locked: "locked",
   // The member session lock (console and Ops, CTO 27 Nov 2026): the app shows its lock screen and,
   // once unlocked, the same request is sent again.
@@ -35,8 +38,10 @@ export const SESSION_EXPIRED_CODE = "operator_session_expired";
 export async function refusalCode(res: Response): Promise<string | undefined> {
   if (res.status !== 403) return undefined;
   try {
-    const body = (await res.clone().json()) as { details?: unknown } | null;
-    return stableCodeIn(body?.details);
+    const body: unknown = await res.clone().json();
+    return stableCodeIn(
+      body !== null && typeof body === "object" ? Reflect.get(body, "details") : undefined,
+    );
   } catch {
     return undefined;
   }

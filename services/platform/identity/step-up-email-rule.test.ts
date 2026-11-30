@@ -5,6 +5,7 @@ import {
   emailCodeOffered,
   emailStepUpAllowed,
   emailStepUpFlagOn,
+  emailUnlockEscape,
 } from "./step-up-email-rule";
 
 /*
@@ -83,5 +84,67 @@ describe("the server's emailed-code answer (me/security emailCode, ACA-2901 f3)"
   it("an enrolled member: the flag decides", async () => {
     expect(await emailCodeOffered({ ...member, enrolled: true }, flag(true))).toBe(true);
     expect(await emailCodeOffered({ ...member, enrolled: true }, flag(false))).toBe(false);
+  });
+});
+
+/*
+ * CTO ruling (30 Nov, ACA-2901 vs ACA-2765): the server accepts what the choice lists, per action.
+ * The lock screen's escape: a passkey-only member may UNLOCK their own locked session with the
+ * emailed code whatever the flag; a step-up for a sensitive action stays under the flag; operators
+ * keep the refusal.
+ */
+describe("the lock screen's escape (CTO ruling 30 Nov)", () => {
+  const passkeyOnly = { ...member, enrolled: true, passkeyOnly: true };
+  const totpMember = { ...member, enrolled: true, passkeyOnly: false };
+  const flag = (on: boolean) => vi.fn(async () => on);
+
+  it("ruling: a passkey-only member is offered and accepted the emailed code on the lock screen, flag off", async () => {
+    const read = flag(false);
+    // GET /identity/me/security's unlock answer: yes, and the flag is not even read.
+    expect(await emailCodeOffered({ ...passkeyOnly, unlocking: true }, read)).toBe(true);
+    expect(read).not.toHaveBeenCalled();
+    // The send and the confirm endpoints accept it (the same rule, flag off).
+    expect(emailStepUpAllowed({ ...passkeyOnly, unlocking: true, forEnrolled: false })).toBe(true);
+    expect(emailUnlockEscape({ passkeyOnly: true, unlocking: true })).toBe(true);
+  });
+
+  it("ruling: a TOTP member is offered no emailed code on the lock screen (flag off)", async () => {
+    expect(await emailCodeOffered({ ...totpMember, unlocking: true }, flag(false))).toBe(false);
+    expect(emailStepUpAllowed({ ...totpMember, unlocking: true, forEnrolled: false })).toBe(false);
+    // A passkey AND an app is not passkey-only: the app is the way out.
+    expect(emailUnlockEscape({ passkeyOnly: false, unlocking: true })).toBe(false);
+  });
+
+  it("ruling: an operator is refused, on the lock screen too, flag or not", async () => {
+    for (const forEnrolled of [true, false]) {
+      expect(
+        emailStepUpAllowed({
+          ...passkeyOnly,
+          operator: true,
+          unlocking: true,
+          forEnrolled,
+        }),
+      ).toBe(false);
+      expect(
+        await emailCodeOffered(
+          { ...passkeyOnly, operator: true, unlocking: true },
+          flag(forEnrolled),
+        ),
+      ).toBe(false);
+    }
+    // A realm's due factor or an authority stays refused on the lock screen too.
+    expect(
+      emailStepUpAllowed({ ...passkeyOnly, barred: true, unlocking: true, forEnrolled: true }),
+    ).toBe(false);
+  });
+
+  it("ruling: a step-up with the flag off refuses the emailed code to an enrolled member", async () => {
+    // Not unlocking: a "Confirm it's you" before a sensitive action.
+    for (const who of [passkeyOnly, totpMember]) {
+      expect(emailStepUpAllowed({ ...who, unlocking: false, forEnrolled: false })).toBe(false);
+      expect(await emailCodeOffered({ ...who, unlocking: false }, flag(false))).toBe(false);
+    }
+    // The flag on: the step-up allows it (ACA-2901 f1, development and staging).
+    expect(emailStepUpAllowed({ ...passkeyOnly, unlocking: false, forEnrolled: true })).toBe(true);
   });
 });

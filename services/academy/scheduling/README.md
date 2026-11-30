@@ -45,6 +45,7 @@ table: [`AGENTS.md`](./AGENTS.md).
 | `revokeCalendarFeed`   | PUT    | `/calendar/feeds/:id/revoke`              | yes      | idempotent                                                                                |
 | `calendarFeedIcs`      | GET    | `/feeds/:feedId/:file`                    | token    | public `api.raw` ICS download, authorised by the feed token in the URL                    |
 | `sync*`, `*Info`, …    | POST   | `/internal/scheduling/*`                  | internal | read-model backfill, busy blocks, leave, occupancy, session info for other services       |
+| `staffSessionWindows`, `familyCoaches` | POST | `/internal/scheduling/staff-session-windows`, `/internal/scheduling/family-coaches` | internal | ACA-1837, workforce's staff status: the scheduled sessions each asked-about login coaches in a window of at most 48 h (the person, the session id, its kind and times; never a team, venue, resource, roster or title; 200 people at most), and the logins of the coaches of the teams the CALLER's own family is on (their person links; ids only) |
 | `siteSpaceOccupancy`   | POST   | `/internal/scheduling/site-space-occupancy` | internal, no caller | V18: an academy's spaces, session times + head counts and closed days over ≤ 32 days, keyed by the tenant id facilities passes; no title, team, coach or person |
 
 **Events.** Publishes `session-changed` v1 after every write (notifications, calendar-sync and

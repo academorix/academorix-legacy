@@ -43,6 +43,18 @@ import StaffNoticeEmail, {
   subject as staffNoticeSubject,
   type StaffNoticeEmailProps,
 } from "./emails/staff-notice";
+import AccountChangeEmail, {
+  subject as accountChangeSubject,
+  type AccountChangeEmailProps,
+} from "./emails/account-change";
+import EmailChangeCodeEmail, {
+  subject as emailChangeCodeSubject,
+  type EmailChangeCodeEmailProps,
+} from "./emails/email-change-code";
+import EmailChangeTakenEmail, {
+  subject as emailChangeTakenSubject,
+  type EmailChangeTakenEmailProps,
+} from "./emails/email-change-taken";
 import AccountExistsEmail, {
   subject as accountExistsSubject,
   type AccountExistsEmailProps,
@@ -114,6 +126,11 @@ import FactorChangedEmail, {
   subject as factorChangedSubject,
   type FactorChangedEmailProps,
 } from "./emails/factor-changed";
+import AccountRecoveryEmail, {
+  subject as accountRecoverySubject,
+  type AccountRecoveryEmailProps,
+  type AccountRecoveryStage,
+} from "./emails/account-recovery";
 import EmailUnlockedEmail, {
   subject as emailUnlockedSubject,
   type EmailUnlockedEmailProps,
@@ -187,6 +204,11 @@ export {
   type EmailLocale,
   type FullCopy,
 } from "./i18n";
+export {
+  accountRecoveryNotice,
+  type AccountRecoveryNoticeStage,
+  type AccountRecoveryNoticeWords,
+} from "./account-recovery-notice";
 export { Blocks } from "./components/blocks";
 export { EVENT_NOTICE_KINDS, type EventNoticeKind } from "./emails/event-notice";
 export {
@@ -199,10 +221,23 @@ export type { Academy, AcademyContact } from "./components/layout";
 export { brandOf, type EmailBrand } from "./components/brand";
 export { personName } from "./names";
 export { assistantAnswerPreview };
+export {
+  ACCOUNT_CHANGES,
+  accountChangeDevice,
+  accountChangeLine,
+  accountChangePushBody,
+  type AccountChange,
+  type AccountChangeDevice,
+} from "./emails/account-change";
 export type {
   AcademyInviteEmailProps,
   AcademyWelcomeEmailProps,
+  AccountChangeEmailProps,
   AccountExistsEmailProps,
+  AccountRecoveryEmailProps,
+  AccountRecoveryStage,
+  EmailChangeCodeEmailProps,
+  EmailChangeTakenEmailProps,
   AnnouncementEmailProps,
   AssistantAnswerEmailProps,
   DigestEmailProps,
@@ -244,7 +279,11 @@ export type {
 export {
   AcademyInviteEmail,
   AcademyWelcomeEmail,
+  AccountChangeEmail,
   AccountExistsEmail,
+  AccountRecoveryEmail,
+  EmailChangeCodeEmail,
+  EmailChangeTakenEmail,
   AnnouncementEmail,
   AssistantAnswerEmail,
   DigestEmail,
@@ -315,6 +354,10 @@ export interface EmailTemplates {
   "new-sign-in": NewSignInEmailProps;
   "sign-in-attempts": SignInAttemptsEmailProps;
   "factor-changed": FactorChangedEmailProps;
+  "account-recovery": AccountRecoveryEmailProps;
+  "account-change": AccountChangeEmailProps;
+  "email-change-code": EmailChangeCodeEmailProps;
+  "email-change-taken": EmailChangeTakenEmailProps;
   "email-unlocked": EmailUnlockedEmailProps;
   "password-breached": PasswordBreachedEmailProps;
   "password-changed": PasswordChangedEmailProps;
@@ -364,6 +407,10 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "new-sign-in": NewSignInEmail,
   "sign-in-attempts": SignInAttemptsEmail,
   "factor-changed": FactorChangedEmail,
+  "account-recovery": AccountRecoveryEmail,
+  "account-change": AccountChangeEmail,
+  "email-change-code": EmailChangeCodeEmail,
+  "email-change-taken": EmailChangeTakenEmail,
   "email-unlocked": EmailUnlockedEmail,
   "password-breached": PasswordBreachedEmail,
   "password-changed": PasswordChangedEmail,
@@ -408,6 +455,10 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "new-sign-in": newSignInSubject,
   "sign-in-attempts": signInAttemptsSubject,
   "factor-changed": factorChangedSubject,
+  "account-recovery": accountRecoverySubject,
+  "account-change": accountChangeSubject,
+  "email-change-code": emailChangeCodeSubject,
+  "email-change-taken": emailChangeTakenSubject,
   "email-unlocked": emailUnlockedSubject,
   "password-breached": passwordBreachedSubject,
   "password-changed": passwordChangedSubject,

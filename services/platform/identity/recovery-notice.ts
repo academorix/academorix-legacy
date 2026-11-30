@@ -6,26 +6,24 @@ import { notifications } from "~encore/clients";
 import { db } from "./db";
 
 /*
- * The emails an operator gets about their own recovery request (ACA-2707). Words only: no link
+ * The emails an operator gets about the DECISION on their own recovery request (ACA-2707). Asking
+ * for recovery is an account change, told by the account-change email (ACA-2772,
+ * account-events.ts `recovery.started`). Words only: no link
  * that signs anyone in, no code, no factor, no other operator's name or address. "Not you?" is in
  * every one, because someone holding the inbox may have asked. Best effort: a delivery problem is
  * logged (the kind only) and never undoes the step it reports.
  */
 
-export type RecoveryNoticeEvent = "requested" | "approved" | "declined";
+export type RecoveryNoticeEvent = "approved" | "declined";
 
 const COPY: Record<
   "en" | "ar",
   Record<RecoveryNoticeEvent, (when: string) => { subject: string; body: string }>
 > = {
   en: {
-    requested: (when) => ({
-      subject: "You asked for second-factor recovery in Academorix Ops",
-      body: `We received a request to recover access to Ops for your account. Nothing changes until another operator checks with you and approves it, no sooner than ${when}. If this wasn't you, tell the Ops team now.`,
-    }),
     approved: (when) => ({
       subject: "Your Ops recovery was approved",
-      body: `Another operator approved your recovery. Sign in to Ops again with the email link and set up a new passkey or authenticator app before ${when}. You'll get new backup codes. If this wasn't you, tell the Ops team now.`,
+      body: `Another operator approved your recovery. Your old passkeys, authenticator app and backup codes were removed and you were signed out everywhere. Sign in to Ops again with the email link and set up a new passkey or authenticator app before ${when}. You'll get new backup codes. If this wasn't you, tell the Ops team now.`,
     }),
     declined: () => ({
       subject: "Your Ops recovery was declined",
@@ -33,13 +31,9 @@ const COPY: Record<
     }),
   },
   ar: {
-    requested: (when) => ({
-      subject: "طلبتَ استعادة عامل التحقق الثاني في Academorix Ops",
-      body: `تلقّينا طلبًا لاستعادة الوصول إلى Ops لحسابك. لن يتغيّر شيء حتى يتحقّق منك مشغّل آخر ويوافق، ولن يكون ذلك قبل ${when}. إن لم تكن أنت، فأبلغ فريق Ops الآن.`,
-    }),
     approved: (when) => ({
       subject: "تمت الموافقة على استعادة الوصول إلى Ops",
-      body: `وافق مشغّل آخر على طلب الاستعادة. سجّل الدخول إلى Ops مجددًا برابط البريد وأعدّ مفتاح مرور أو تطبيق مصادقة جديدًا قبل ${when}. ستحصل على رموز احتياطية جديدة. إن لم تكن أنت، فأبلغ فريق Ops الآن.`,
+      body: `وافق مشغّل آخر على طلب الاستعادة. أُزيلت مفاتيح المرور وتطبيق المصادقة والرموز الاحتياطية القديمة، وسُجّل خروجك من كل الأجهزة. سجّل الدخول إلى Ops مجددًا برابط البريد وأعدّ مفتاح مرور أو تطبيق مصادقة جديدًا قبل ${when}. ستحصل على رموز احتياطية جديدة. إن لم تكن أنت، فأبلغ فريق Ops الآن.`,
     }),
     declined: () => ({
       subject: "رُفض طلب استعادة الوصول إلى Ops",

@@ -23,20 +23,24 @@ import {
 import { consolePage, sendAuthEmail } from "./mailer";
 import { authSecret } from "./secrets";
 import { recordSecurityEvent } from "./security-events-store";
+import { revokeTokensBefore } from "./token-revocation";
 
 /*
  * The email-unlock notice (ACA-2901 f4, CTO 30 Nov; behind `identity.emailStepUpForEnrolled`,
- * off in production). When a member who has a passkey or an authenticator app unlocks the idle
- * lock, or passes a "Confirm it's you", with the code mailed to their own address (step-up.ts),
- * this module, best effort and after the unlock itself:
+ * off in production, except the lock screen's escape of a passkey-only member, CTO ruling 30 Nov,
+ * which is always noted and carries "This wasn't me" only while the flag is on). When a member who
+ * has a passkey or an authenticator app unlocks the idle lock, or passes a "Confirm it's you", with
+ * the code mailed to their own address (step-up.ts), this module, best effort and after the unlock
+ * itself:
  *
  *   1. records a security event and, in the active academy's log, an audit line: the actor, the
  *      factor `email_code`, the surface (idle lock or step-up), and the IP and user agent as salted
  *      hashes (`ipHash` / `uaHash`). Ids and words only;
- *   2. mints a signed, single-use, time-limited "This wasn't me" link (email-unlock-rule.ts); the
- *      server keeps only the SHA-256 of its random id (`wasnt_me_links`, migration 42);
- *   3. mails the member (`email-unlocked`, Academorix-framed like every security mail) with the
- *      link, when the address is verified;
+ *   2. while the flag is on (`wasntMe`), mints a signed, single-use, time-limited "This wasn't me"
+ *      link (email-unlock-rule.ts); the server keeps only the SHA-256 of its random id
+ *      (`wasnt_me_links`, migration 42);
+ *   3. mails the member (`email-unlocked`, Academorix-framed like every security mail), with the
+ *      link when there is one, when the address is verified;
  *   4. puts the same notice in the member's inbox in the active academy (`account.email_unlock`,
  *      in-app only: the email above is the mail), with the link as the notice's own page.
  *
@@ -95,7 +99,7 @@ export interface EmailUnlockNoteResult {
  */
 export async function noteEmailUnlock(
   a: AuthData,
-  n: { at: string; surface: EmailUnlockSurface },
+  n: { at: string; surface: EmailUnlockSurface; wasntMe?: boolean },
 ): Promise<EmailUnlockNoteResult> {
   const out: EmailUnlockNoteResult = { audited: false, mailed: false, inbox: false };
   try {
@@ -130,15 +134,19 @@ export async function noteEmailUnlock(
       }
     }
 
-    // The link: a random id (only its hash is stored), the member and the expiry, signed.
-    const linkId = randomBytes(32).toString("base64url");
-    const expiresAt = Math.floor(Date.now() / 1000) + WASNT_ME_TTL_SECONDS;
-    await db.exec`
-      INSERT INTO wasnt_me_links (id, user_id, surface, expires_at)
-      VALUES (${linkIdHash(linkId)}, ${uid}, ${n.surface}, to_timestamp(${expiresAt}))`;
-    await db.exec`DELETE FROM wasnt_me_links WHERE expires_at < now() - interval '30 days'`;
-    const token = signWasntMeToken({ linkId, userId: a.userID, expiresAt }, emailUnlockKey());
-    const path = wasntMePath(token);
+    // The link (only while the flag is on: its endpoint answers only then): a random id (only its
+    // hash is stored), the member and the expiry, signed.
+    let path: string | null = null;
+    if (n.wasntMe !== false) {
+      const linkId = randomBytes(32).toString("base64url");
+      const expiresAt = Math.floor(Date.now() / 1000) + WASNT_ME_TTL_SECONDS;
+      await db.exec`
+        INSERT INTO wasnt_me_links (id, user_id, surface, expires_at)
+        VALUES (${linkIdHash(linkId)}, ${uid}, ${n.surface}, to_timestamp(${expiresAt}))`;
+      await db.exec`DELETE FROM wasnt_me_links WHERE expires_at < now() - interval '30 days'`;
+      const token = signWasntMeToken({ linkId, userId: a.userID, expiresAt }, emailUnlockKey());
+      path = wasntMePath(token);
+    }
 
     const user = await db.queryRow<{
       email: string;
@@ -153,7 +161,7 @@ export async function noteEmailUnlock(
         to: user.email,
         surface: n.surface,
         at: new Date(n.at),
-        url: consolePage(path),
+        url: path ? consolePage(path) : null,
         firstName: user.name.trim().split(/\s+/)[0] || null,
         locale: user.locale,
       });
@@ -176,7 +184,9 @@ export async function noteEmailUnlock(
               body: words.body,
               createdAt: n.at,
               channels: ["in_app"],
-              data: { at: n.at, surface: n.surface, link: path },
+              data: path
+                ? { at: n.at, surface: n.surface, link: path }
+                : { at: n.at, surface: n.surface },
             },
           ],
         });
@@ -197,10 +207,13 @@ export async function noteEmailUnlock(
  * other refresh token), and their pending emailed step-up code. The same DELETE the console's
  * "Sign out everywhere" (Better Auth `/revoke-sessions`) and the operator factor reset run, by the
  * member's id only: another member, in this academy or another, is never touched.
+ * The member's revoked-before stamp moves first (token-revocation.ts, ACA-2919): every token
+ * issued before now, a JWT included, is refused within 5 s even if the DELETE fails half-way.
  * Returns how many sessions ended.
  */
 export async function endEverySession(userId: string): Promise<number> {
   const uid = fromPublicId("user", userId);
+  await revokeTokensBefore({ userId, cause: "wasnt_me" });
   const ended = await db.queryRow<{ n: number }>`
     WITH d AS (DELETE FROM "session" WHERE "userId" = ${uid} RETURNING 1)
     SELECT count(*)::int AS n FROM d`;

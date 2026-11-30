@@ -222,4 +222,9 @@ export const SETTINGS_ROUTES: Routes = {
     impl: (c) => async (input) =>
       wire((await c.enc.settings.history(input.key, { scope: input.scope })).items),
   },
+  layoutOverview: {
+    service: "settings",
+    endpoint: "GET /settings/overview/layout",
+    impl: (c) => () => wire(c.enc.settings.layoutOverview()),
+  },
 };

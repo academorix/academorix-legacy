@@ -1033,6 +1033,7 @@ export const setConsentsFixture: Res<people.ServiceClient, "setConsents"> = {
   consentLog: {},
   order: 1,
   custodyNote: null,
+  parentalAuthority: false,
   canPickUp: false,
   communication: {
     channels: ["channels"],
@@ -1076,6 +1077,7 @@ export const setGuardianPreferencesFixture: Res<people.ServiceClient, "setGuardi
   consentLog: {},
   order: 1,
   custodyNote: null,
+  parentalAuthority: false,
   canPickUp: false,
   communication: {
     channels: ["channels"],
@@ -1186,6 +1188,7 @@ export const upsertGuardianLinkFixture: Res<people.ServiceClient, "upsertGuardia
   consentLog: {},
   order: 1,
   custodyNote: null,
+  parentalAuthority: false,
   canPickUp: false,
   communication: {
     channels: ["channels"],

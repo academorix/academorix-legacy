@@ -61,6 +61,7 @@ import { markTakeDown, sendTakeDownNotices } from "./external-records";
 import { applyImageCheck, checkPostImages, needsImageScan } from "./image-scan";
 import { followersOf, moderatorIds, sendNotices, type Notice } from "./notify";
 import { postEvent } from "./signals";
+import { homeQuickReactions } from "./quick-reactions";
 import { countWrite } from "./rate";
 import {
   MEDIA_PURPOSE,
@@ -122,6 +123,8 @@ export const communityHome = api(
     guard(async () => {
       const a = await gatedCaller();
       const external = await externalPublishingAvailable();
+      // The academy's three while `comms.quickReactions` is on (ACA-1839), else the standard six.
+      const quickReactions = await homeQuickReactions(a.tenantID, COMMUNITY_QUICK_REACTIONS);
       return run(a, async (_em, c) => {
         const video = (await videoProvider()) !== null;
         const moderatesSomewhere = c.viewer.staffPaths.some((g) => canModerate(a, g));
@@ -141,7 +144,7 @@ export const communityHome = api(
           canModerate: moderatesSomewhere,
           canOversee: c.canOversee,
           video,
-          quickReactions: [...COMMUNITY_QUICK_REACTIONS],
+          quickReactions,
           postsHeld:
             (c.actor.minor && c.settings.holdMinors) ||
             (c.settings.preModeration && !moderatesSomewhere),

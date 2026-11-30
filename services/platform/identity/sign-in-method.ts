@@ -27,6 +27,8 @@ const EXACT: ReadonlyMap<string, SignInMethod> = new Map<string, SignInMethod>([
   ["/sign-in/email", "password"],
   ["/two-factor/verify-totp", "password"],
   ["/two-factor/verify-backup-code", "password"],
+  // ACA-2770: a trusted device skipped the second step of a password sign-in (no factor recorded).
+  ["/trusted-device/sign-in", "password"],
   ["/magic-link/verify", "email_link"],
   ["/email-otp/verify-email", "email_code"],
   ["/sign-in/email-otp", "email_code"],

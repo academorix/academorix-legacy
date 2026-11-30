@@ -873,6 +873,18 @@ tags: [tour, athlete]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-athlete-security-add-passkey
+- openLink: academorix://security/backup-codes
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-security-backup-codes
 - openLink: academorix://security/identity-checks
 - runFlow:
     when:

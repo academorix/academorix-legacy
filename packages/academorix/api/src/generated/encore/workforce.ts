@@ -9,6 +9,7 @@
 import { makeRecord, BaseClient } from "./base";
 import type { safety } from "./safety";
 import type { contracts } from "./contracts";
+import type { src } from "./src";
 
 /**
  * workforce — the duty rota (shifts and who is on them), shift swaps and cover offers, staff
@@ -143,6 +144,14 @@ export namespace workforce {
         createdAt: string
     }
 
+    export interface AutoStatusRequest {
+        idempotencyKey: string
+        /**
+         * Work a status out from the schedule and the clock-in (default off).
+         */
+        autoFromSchedule: boolean
+    }
+
     export type AvailabilityKind = "weekly" | "date"
 
     export interface AvailabilityList {
@@ -247,6 +256,10 @@ export namespace workforce {
          * The live lines, in template order.
          */
         tasks: contracts.WorkforceTaskWire[]
+    }
+
+    export interface ClearStatusRequest {
+        idempotencyKey: string
     }
 
     /**
@@ -436,17 +449,9 @@ export namespace workforce {
     export interface DecideRequest {
         idempotencyKey: string
         /**
-         * The state the caller last saw; a different stored state answers `aborted`.
+         * Shown to the person who asked (up to 500 characters). Never in the audit.
          */
-        expectedState?: string | null
-    }
-
-    export interface DecideRequest {
-        idempotencyKey: string
-        /**
-         * The state the caller last saw; a different stored state answers `aborted`.
-         */
-        expectedState?: string | null
+        note?: string | null
     }
 
     export interface DecideRequest {
@@ -468,9 +473,17 @@ export namespace workforce {
     export interface DecideRequest {
         idempotencyKey: string
         /**
-         * Shown to the person who asked (up to 500 characters). Never in the audit.
+         * The state the caller last saw; a different stored state answers `aborted`.
          */
-        note?: string | null
+        expectedState?: string | null
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+        /**
+         * The state the caller last saw; a different stored state answers `aborted`.
+         */
+        expectedState?: string | null
     }
 
     export interface DecideRequest {
@@ -538,11 +551,93 @@ export namespace workforce {
         canRevoke: boolean
     }
 
+    export interface DraftRequest {
+        /**
+         * A shift (`wsh_…`) of the caller's to hand over; default: the one open now.
+         */
+        shiftId?: string
+    }
+
     export interface GetAvailabilityRequest {
         /**
          * Another person's windows (`usr_…`): only with `workforce.view` / `workforce.manage`.
          */
         staffId?: string
+    }
+
+    export interface HandoverChecksWire {
+        keysReturned: boolean
+        pickupsDone: boolean
+        issueReported: boolean
+        equipmentBack: boolean
+    }
+
+    /**
+     * The shift a staff member can hand over now, and who comes next at its venue.
+     */
+    export interface HandoverDraftWire {
+        shift: {
+            id: string
+            venueId: string
+            venueName: string | null
+            role: string
+            startsAt: string
+            endsAt: string
+        } | null
+        /**
+         * The people on the venue's next shifts, earliest first (the first is the suggestion).
+         */
+        nextPeople: {
+            staffId: string
+            name: string | null
+            shiftStartsAt: string
+        }[]
+
+        suggestedToStaffId: string | null
+        /**
+         * The longest note the server takes, in characters.
+         */
+        noteMax: number
+    }
+
+    /**
+     * A shift handover as its author, its recipient (for one to the next shift: the people who take
+     * over at its venue) and `workforce.view` holders read it. Names come
+     * from the academy's own member list at read time (null when not found); the venue's name from
+     * the schedule. The note is the author's words (never a child's health).
+     */
+    export interface HandoverWire {
+        id: string
+        shiftId: string | null
+        venueId: string | null
+        venueName: string | null
+        /**
+         * The handed-over shift's end (ISO), null once the shift is gone.
+         */
+        shiftEndsAt: string | null
+
+        fromStaffId: string | null
+        fromName: string | null
+        /**
+         * null: for whoever runs the venue's next shift, that is everyone with a live shift at the venue
+         * starting from an hour before the handed-over shift ends until 12 hours after. Also null once a
+         * named recipient's account is erased; that handover never goes to the next shift (it stays with
+         * its author and `workforce.view` holders).
+         */
+        toStaffId: string | null
+
+        toName: string | null
+        checks: HandoverChecksWire
+        note: string | null
+        createdAt: string
+        expiresAt: string
+        readAt: string | null
+        readBy: string | null
+        /**
+         * Nobody has read it yet and the caller is its recipient, or (for one to the next shift) takes
+         * over at its venue; the first of them to read it marks it read.
+         */
+        canMarkRead: boolean
     }
 
     export interface HoursLine {
@@ -857,6 +952,26 @@ export namespace workforce {
         limit?: number
     }
 
+    export interface ListHandoversRequest {
+        /**
+         * inbox (to me, default) | sent (by me) | all (workforce.view / .manage)
+         */
+        box?: string
+
+        /**
+         * Handovers written at or after this instant (ISO).
+         */
+        from?: string
+
+        /**
+         * Handovers written before this instant (ISO).
+         */
+        to?: string
+
+        cursor?: string
+        limit?: number
+    }
+
     export interface ListLeaveRequest {
         /**
          * Another person's requests (`usr_…`): only with `workforce.view` / `workforce.manage`.
@@ -1084,6 +1199,27 @@ export namespace workforce {
         to?: string
         cursor?: string
         limit?: number
+    }
+
+    /**
+     * The staff member's own view: what they set, their automatic choice and what is shown for them.
+     */
+    export interface MyStatusWire {
+        /**
+         * The word they set, while it is live; null when none was set or it cleared itself.
+         */
+        manual: {
+            word: src.StaffStatusWord
+            setAt: string
+            clearsAt: string
+        } | null
+
+        /**
+         * They chose to have a status worked out from the schedule and the clock-in.
+         */
+        autoFromSchedule: boolean
+
+        shown: ShownStatusWire | null
     }
 
     export interface OpenShiftsRequest {
@@ -1359,6 +1495,24 @@ export namespace workforce {
         to: string
     }
 
+    /**
+     * All a family, the front desk or another staff member sees: who, and the word.
+     */
+    export interface ReachableStaffWire {
+        staffId: string
+        word: src.StaffStatusWord
+    }
+
+    export interface ReachableWire {
+        staff: ReachableStaffWire[]
+        asOf: string
+        truncated: boolean
+    }
+
+    export interface ReadHandoverRequest {
+        idempotencyKey: string
+    }
+
     export interface ReadTimesheetRequest {
         /**
          * First local date (YYYY-MM-DD), inclusive.
@@ -1423,6 +1577,30 @@ export namespace workforce {
         windows: AvailabilityWindowInput[]
     }
 
+    export interface SendHandoverRequest {
+        idempotencyKey: string
+        /**
+         * The caller's shift (`wsh_…`) being handed over.
+         */
+        shiftId: string
+
+        /**
+         * The next person (`usr_…`); omit or null for whoever runs the venue's next shift.
+         */
+        toStaffId?: string | null
+
+        checks: {
+            keysReturned: boolean
+            pickupsDone: boolean
+            issueReported: boolean
+            equipmentBack: boolean
+        }
+        /**
+         * At most 1,000 characters; never a child's health (an incident report is for that).
+         */
+        note?: string | null
+    }
+
     export interface SetBalanceRequest {
         idempotencyKey: string
         year: number
@@ -1432,6 +1610,20 @@ export namespace workforce {
         kind: LeaveKind
 
         entitledDays: number
+    }
+
+    export interface SetStatusRequest {
+        idempotencyKey: string
+        /**
+         * on_the_pitch | in_a_session | off_today | at_a_tournament
+         */
+        word: string
+
+        /**
+         * When it ends (ISO). A session word follows the session running now (or starting within the hour)
+         * when this is left out; a tournament ends with the day; "off today" takes none.
+         */
+        until?: string
     }
 
     export type ShiftStatus = "open" | "assigned" | "cancelled"
@@ -1496,6 +1688,18 @@ export namespace workforce {
         templateSeat: number | null
     }
 
+    /**
+     * What is shown for one staff member now: their live word, else the one worked out for them.
+     */
+    export interface ShownStatusWire {
+        word: src.StaffStatusWord
+        source: src.StaffStatusSource
+        /**
+         * When it clears itself (ISO).
+         */
+        clearsAt: string
+    }
+
     export interface SlotInput {
         weekday: number
         startMinute: number
@@ -1505,6 +1709,32 @@ export namespace workforce {
         requiredCredential?: string | null
         offSite?: boolean | null
         remoteAllowed?: boolean | null
+    }
+
+    /**
+     * A manager's row: one staff member (`usr_…`) with the status shown for them.
+     */
+    export interface StaffStatusWire {
+        staffId: string
+        word: src.StaffStatusWord
+        source: src.StaffStatusSource
+        /**
+         * When it clears itself (ISO).
+         */
+        clearsAt: string
+    }
+
+    export interface StatusListWire {
+        staff: StaffStatusWire[]
+        /**
+         * The instant it was worked out at (ISO).
+         */
+        asOf: string
+
+        /**
+         * True when more people held a status than one read returns.
+         */
+        truncated: boolean
     }
 
     export type SwapKind = "swap" | "cover"
@@ -1749,6 +1979,7 @@ export namespace workforce {
             this.cancelShift = this.cancelShift.bind(this)
             this.cancelSwap = this.cancelSwap.bind(this)
             this.cancelTask = this.cancelTask.bind(this)
+            this.clearMyStatus = this.clearMyStatus.bind(this)
             this.clock = this.clock.bind(this)
             this.clockManual = this.clockManual.bind(this)
             this.completeTask = this.completeTask.bind(this)
@@ -1760,24 +1991,30 @@ export namespace workforce {
             this.declineLeave = this.declineLeave.bind(this)
             this.declineSwap = this.declineSwap.bind(this)
             this.getAvailability = this.getAvailability.bind(this)
+            this.handoverDraft = this.handoverDraft.bind(this)
             this.hoursToPay = this.hoursToPay.bind(this)
             this.insightPeriod = this.insightPeriod.bind(this)
             this.insightToday = this.insightToday.bind(this)
             this.listChecklists = this.listChecklists.bind(this)
             this.listClock = this.listClock.bind(this)
             this.listDevices = this.listDevices.bind(this)
+            this.listHandovers = this.listHandovers.bind(this)
             this.listLeave = this.listLeave.bind(this)
             this.listLeaveBalances = this.listLeaveBalances.bind(this)
             this.listOpenShifts = this.listOpenShifts.bind(this)
             this.listShifts = this.listShifts.bind(this)
+            this.listStatus = this.listStatus.bind(this)
             this.listSwaps = this.listSwaps.bind(this)
             this.listTaskTemplates = this.listTaskTemplates.bind(this)
             this.listTasks = this.listTasks.bind(this)
             this.listTemplates = this.listTemplates.bind(this)
             this.myShifts = this.myShifts.bind(this)
+            this.myStatus = this.myStatus.bind(this)
             this.planCheck = this.planCheck.bind(this)
             this.provePresence = this.provePresence.bind(this)
             this.publishRota = this.publishRota.bind(this)
+            this.reachable = this.reachable.bind(this)
+            this.readHandover = this.readHandover.bind(this)
             this.readTimesheet = this.readTimesheet.bind(this)
             this.recordManualPresence = this.recordManualPresence.bind(this)
             this.rejectDevice = this.rejectDevice.bind(this)
@@ -1787,7 +2024,10 @@ export namespace workforce {
             this.requestPresenceChallenge = this.requestPresenceChallenge.bind(this)
             this.revokeDevice = this.revokeDevice.bind(this)
             this.saveAvailability = this.saveAvailability.bind(this)
+            this.sendHandover = this.sendHandover.bind(this)
             this.setLeaveBalance = this.setLeaveBalance.bind(this)
+            this.setMyAutoStatus = this.setMyAutoStatus.bind(this)
+            this.setMyStatus = this.setMyStatus.bind(this)
             this.updateTask = this.updateTask.bind(this)
             this.updateTaskTemplate = this.updateTaskTemplate.bind(this)
             this.updateTemplate = this.updateTemplate.bind(this)
@@ -2027,6 +2267,17 @@ export namespace workforce {
             return await resp.json() as contracts.WorkforceTaskWire
         }
 
+        public async clearMyStatus(params: ClearStatusRequest): Promise<MyStatusWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/status/mine/clear`, undefined, {headers})
+            return await resp.json() as MyStatusWire
+        }
+
         public async clock(params: ClockRequest): Promise<ClockEventWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -2215,6 +2466,17 @@ export namespace workforce {
             return await resp.json() as AvailabilityList
         }
 
+        public async handoverDraft(params: DraftRequest): Promise<HandoverDraftWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                shiftId: params.shiftId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/handover-draft`, undefined, {query})
+            return await resp.json() as HandoverDraftWire
+        }
+
         public async hoursToPay(params: RangeRequest): Promise<HoursToPayResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -2306,6 +2568,27 @@ export namespace workforce {
 }
         }
 
+        public async listHandovers(params: ListHandoversRequest): Promise<{
+    items: HandoverWire[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                box:    params.box,
+                cursor: params.cursor,
+                from:   params.from,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+                to:     params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/handovers`, undefined, {query})
+            return await resp.json() as {
+    items: HandoverWire[]
+    nextCursor: string | null
+}
+        }
+
         public async listLeave(params: ListLeaveRequest): Promise<{
     items: LeaveWire[]
     nextCursor: string | null
@@ -2387,6 +2670,16 @@ export namespace workforce {
     items: ShiftWithAssignmentsWire[]
     nextCursor: string | null
 }
+        }
+
+        /**
+         * Every staff member's shown status with its source and clearing time, for `workforce.view` holders.
+         * Staff-level: a branch manager's venue reach does not narrow it (a status holds no venue).
+         */
+        public async listStatus(): Promise<StatusListWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/status`)
+            return await resp.json() as StatusListWire
         }
 
         public async listSwaps(params: ListSwapsRequest): Promise<{
@@ -2492,6 +2785,12 @@ export namespace workforce {
 }
         }
 
+        public async myStatus(): Promise<MyStatusWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/status/mine`)
+            return await resp.json() as MyStatusWire
+        }
+
         public async planCheck(params: PlanCheckRequest): Promise<PlanCheckWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -2540,6 +2839,29 @@ export namespace workforce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/workforce/shifts/publish`, JSON.stringify(body), {headers})
             return await resp.json() as PublishWire
+        }
+
+        /**
+         * Who is reachable: the status WORD of each staff member who has one, nothing else. Staff and the
+         * front desk see every staff member; a family member sees only the coaches of the teams their own
+         * children (or they themselves) are on, resolved by scheduling from the caller's own person links.
+         * The person and the word: no source, no time, no place.
+         */
+        public async reachable(): Promise<ReachableWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/status/reachable`)
+            return await resp.json() as ReachableWire
+        }
+
+        public async readHandover(id: string, params: ReadHandoverRequest): Promise<HandoverWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/handovers/${encodeURIComponent(id)}/read`, undefined, {headers})
+            return await resp.json() as HandoverWire
         }
 
         public async readTimesheet(params: ReadTimesheetRequest): Promise<ReadTimesheetResponse> {
@@ -2687,6 +3009,25 @@ export namespace workforce {
             return await resp.json() as AvailabilityList
         }
 
+        public async sendHandover(params: SendHandoverRequest): Promise<HandoverWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                checks:    params.checks,
+                note:      params.note,
+                shiftId:   params.shiftId,
+                toStaffId: params.toStaffId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/handovers`, JSON.stringify(body), {headers})
+            return await resp.json() as HandoverWire
+        }
+
         public async setLeaveBalance(staffId: string, params: SetBalanceRequest): Promise<LeaveBalanceWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -2703,6 +3044,39 @@ export namespace workforce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/workforce/leave-balances/${encodeURIComponent(staffId)}`, JSON.stringify(body), {headers})
             return await resp.json() as LeaveBalanceWire
+        }
+
+        public async setMyAutoStatus(params: AutoStatusRequest): Promise<MyStatusWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                autoFromSchedule: params.autoFromSchedule,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/workforce/status/mine/auto`, JSON.stringify(body), {headers})
+            return await resp.json() as MyStatusWire
+        }
+
+        public async setMyStatus(params: SetStatusRequest): Promise<MyStatusWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                until: params.until,
+                word:  params.word,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/workforce/status/mine`, JSON.stringify(body), {headers})
+            return await resp.json() as MyStatusWire
         }
 
         public async updateTask(id: string, params: UpdateTaskRequest): Promise<contracts.WorkforceTaskWire> {

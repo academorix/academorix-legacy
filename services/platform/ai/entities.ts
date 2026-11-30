@@ -64,6 +64,11 @@ export const AiUsageRow = defineEntity({
      * image, migration 13); null before migration 12.
      */
     tier: p.text().nullable(),
+    /**
+     * The Assistant's quality mode the call ran in: fast | balanced | smart (migration 15,
+     * ACA-1515); a mode word, never a model. Null when no mode applied or before migration 15.
+     */
+    qualityMode: p.text().nullable(),
     /** On a fallback's row: the model the first attempt ran on (migration 12); else null. */
     fallbackFrom: p.text().nullable(),
     /** Why it moved: timeout | overload | server_error | throttle (migration 12); else null. */

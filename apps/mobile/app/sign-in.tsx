@@ -1,6 +1,6 @@
 import { avatarRoleForAny } from "@academorix/domain";
 import { useDemoAccounts } from "@academorix/api/react";
-import type { LookupResult } from "@academorix/identity";
+import { isPasskeyCeremonyFailure, type LookupResult } from "@academorix/identity";
 import { LOGO_TILE, logoForMode, ownLogos } from "@academorix/theming";
 import * as Haptics from "@/lib/haptics";
 import { Image } from "expo-image";
@@ -39,6 +39,7 @@ import { identity } from "@/lib/identity";
 import { LTR_INPUT, useT } from "@/lib/i18n";
 import { APP_CALLBACK, MAGIC_LINK_CALLBACK } from "@/lib/magic-link";
 import { passkeysSupported } from "@/lib/passkey";
+import { reportPasskeyFailure } from "@/lib/passkey-report";
 import { PERSONAS } from "@/lib/persona";
 import { useSession } from "@/lib/session";
 import type { SocialToken } from "@/lib/social-sign-in";
@@ -100,6 +101,8 @@ export default function SignIn() {
   }, [notice]);
 
   const fail = (e: unknown, method: AuthMethodTried) => {
+    // Every passkey failure is reported value-free (ACA-2765), a closed sheet too.
+    if (method === "passkey" && isPasskeyCeremonyFailure(e)) reportPasskeyFailure(e, "sign_in");
     // A closed passkey sheet is not an error (ui.md 5g.8): back to the email field, the address
     // kept, with one neutral line under it, from the email step and the methods step alike (the
     // console's `passkeyCancelled()`).

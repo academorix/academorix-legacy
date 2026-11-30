@@ -36,6 +36,8 @@ import {
   type AiPolicyCeiling,
   type AiPolicyChannel,
   type AiPolicyRole,
+  type AssistantQualityMode,
+  type AssistantQualityModesView,
   type GuidePlan,
   type Id,
   type Iso,
@@ -310,6 +312,16 @@ export interface AiProviderHealth {
   providers: readonly AiProviderHealthLine[];
 }
 
+/**
+ * `PUT /ai/quality-modes` (ACA-1515, owners / admins): the academy's default Assistant mode and /
+ * or its lock. Omit a field to keep what is stored; at least one is needed.
+ */
+export interface UpdateAiQualityModesInput {
+  idempotencyKey: string;
+  academyDefault?: AssistantQualityMode;
+  locked?: boolean;
+}
+
 export interface UpdateAiSettingsInput {
   idempotencyKey: string;
   enabled: boolean;
@@ -493,6 +505,12 @@ export interface AssistantFeatures {
    * every file again on every question.
    */
   attachments: boolean;
+  /**
+   * Assistant quality as named modes (ACA-1515): show the composer's Fast / Balanced / Smart
+   * picker (read the academy's default and lock with `aiQualityModes`). The server decides the
+   * mode of every question again and refuses one the academy locked out.
+   */
+  qualityModes: boolean;
 }
 
 export interface AssistantApi extends AiCreditsApi {
@@ -504,6 +522,17 @@ export interface AssistantApi extends AiCreditsApi {
   aiSettings(): Promise<AiSettings>;
   /** Turn AI on / off, pick the provider, set the monthly cap (owner / admin). */
   updateAiSettings(input: UpdateAiSettingsInput): Promise<AiSettings>;
+  /**
+   * `GET /ai/quality-modes` (ACA-1515): the Assistant's named modes, the academy's default, its
+   * lock, and whether the caller may pick (`canChoose`) or change them (`canManage`). Mode words
+   * only, never a model. `failed_precondition` (`ai_quality_modes_off`) while modes are off.
+   */
+  aiQualityModes(): Promise<AssistantQualityModesView>;
+  /**
+   * `PUT /ai/quality-modes` (ACA-1515): owners / admins (`settings.tenant.edit`) set the default
+   * mode and / or lock it for every member. Audited as mode words; refused while modes are off.
+   */
+  updateAiQualityModes(input: UpdateAiQualityModesInput): Promise<AssistantQualityModesView>;
   /**
    * Owners / admins: check the academy's provider in effect now (one call with a fixed word, no
    * academy data, no credit). Refused while the platform switch is off; once a minute per academy.
@@ -1662,6 +1691,12 @@ export type AssistantChatRequest =
        * question; a `regenerate` re-sends the stored question's own ids on the server.
        */
       attachments?: readonly string[];
+      /**
+       * `features.qualityModes` true (ACA-1515): the person's mode for this question, a mode word
+       * (never a model). Absent = the academy's default; a mode the academy locked out is refused
+       * (`failed_precondition`) before the question runs.
+       */
+      qualityMode?: AssistantQualityMode;
     }
   | {
       t: "answer";

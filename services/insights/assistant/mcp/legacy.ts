@@ -42,6 +42,7 @@ import {
   isBillingTool,
   MCP_TOOL_PERMISSION,
   MCP_TOOLS,
+  toolErrorOf,
   type CallContext,
   type McpStream,
   type McpTransport,
@@ -382,7 +383,8 @@ async function answerMcp(
           result = await callBillingTool(caller, name, args, ctx);
         } catch (e) {
           if (e instanceof RpcError) throw e;
-          result = toolError(e instanceof Error ? e.message : "The request failed");
+          // ACA-2893: the confirmation store's refusal answers retryable, never "not confirmed".
+          result = toolErrorOf(e);
         }
         break;
       }

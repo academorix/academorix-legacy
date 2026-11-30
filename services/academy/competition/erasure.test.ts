@@ -1,4 +1,6 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { createHash } from "node:crypto";
+
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -38,6 +40,29 @@ const seed = (tenantId: string) =>
     ),
   );
 
+/** A global scoreboard token row (hash + ids) for the academy. */
+const seedToken = (tenantId: string) =>
+  withGlobal(orm, (em) =>
+    em.execute(
+      `INSERT INTO scoreboard_tokens (token_hash, link_id, tenant_id, expires_at)
+       VALUES (?, ?::uuid, ?::uuid, now() + interval '1 hour')`,
+      [
+        createHash("sha256").update(`erasure-test:${tenantId}`).digest("hex"),
+        fromPublicId("scoreboardLink", newPublicId("scoreboardLink")),
+        fromPublicId("tenant", tenantId),
+      ],
+    ),
+  );
+
+const tokens = async (tenantId: string) =>
+  withGlobal(orm, async (em) => {
+    const [r] = await em.execute<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM scoreboard_tokens WHERE tenant_id = ?::uuid`,
+      [fromPublicId("tenant", tenantId)],
+    );
+    return r?.n ?? 0;
+  });
+
 const count = async (tenantId: string) =>
   withTenant(orm, { tenantID: tenantId }, async (em) => {
     const [r] = await em.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM comp_teams`);
@@ -48,6 +73,8 @@ beforeAll(async () => {
   orm = await getOrm();
   await seed(A);
   await seed(B);
+  await seedToken(A);
+  await seedToken(B);
 });
 
 describe("competition tenant erasure", () => {
@@ -63,5 +90,10 @@ describe("competition tenant erasure", () => {
     await onTenantErasure(msg(A, "due"));
     expect(await count(A)).toBe(0);
     expect(await count(B)).toBe(1);
+  });
+
+  it("due also deletes the academy's global scoreboard tokens, and only its own", async () => {
+    expect(await tokens(A)).toBe(0);
+    expect(await tokens(B)).toBe(1);
   });
 });

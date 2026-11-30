@@ -16,6 +16,7 @@
  */
 import type { AcademyPlanId, CatalogueCurrency, DataRegionId, Iso } from "@academorix/domain";
 
+import type { OperatorFactorReset } from "./operator-recovery";
 import type {
   OperatorSafeguardingLeadConfirmations,
   SafeguardingLeadConfirmation,
@@ -117,14 +118,15 @@ export interface SupportSession {
   /**
    * The operator session policy for this session (null when not an operator; absent from an
    * older server): `idle` = locked until a second factor is proved again, `expired` = past the
-   * operator maximum age (sign in again). The server refuses every operator route in both
-   * states; the Ops app only shows the matching screen and runs its own lock timer.
+   * operator maximum age (sign in again), `enrol` = one second factor or no unused backup codes
+   * (ACA-2764: Ops opens with two factors plus codes). The server refuses every operator route in
+   * these states; the Ops app only shows the matching screen and runs its own lock timer.
    */
   operatorSession?: OperatorSessionState | null;
 }
 
 export interface OperatorSessionState {
-  state: "active" | "idle" | "expired";
+  state: "active" | "idle" | "expired" | "enrol";
   /** When the session passes the operator maximum age. */
   expiresAt: Iso;
   /** The idle timeout in minutes. */
@@ -143,6 +145,11 @@ export const OPERATOR_STEP_UP_CODE = "operator_step_up_required";
 export const OPERATOR_SESSION_LOCKED_CODE = "operator_session_locked";
 /** The operator session passed its maximum age: sign in again. */
 export const OPERATOR_SESSION_EXPIRED_CODE = "operator_session_expired";
+/**
+ * ACA-2764: the operator has one second factor or no unused backup codes. Ops opens with two
+ * factors (a passkey and the app, or two passkeys) plus backup codes; the gate asks for the rest.
+ */
+export const OPERATOR_ENROLMENT_INCOMPLETE_CODE = "operator_enrolment_incomplete";
 
 export interface OperatorTenant {
   id: string;
@@ -1930,15 +1937,16 @@ export interface SupportApi {
     reason: string;
   }): Promise<{ removed: boolean }>;
   /**
-   * Roster `roster`: clears another roster member's two-step and passkeys (never your own, never
-   * a non-operator: `not_found`), ends their sessions and emails them. A reason (10–500) lands in
-   * the operator trail.
+   * Roster `roster`: ASKS to clear another roster member's second step (never your own, never a
+   * non-operator: `not_found`). Nothing is cleared until ANOTHER operator holding `roster` or
+   * `platform_config` approves it (`decideOperatorFactorReset`); asking again returns the pending
+   * request. A reason (10–500) lands in the operator trail.
    */
   resetOperatorFactor(input: {
     idempotencyKey: string;
     userId: string;
     reason: string;
-  }): Promise<{ totpRemoved: boolean; passkeysRemoved: number; sessionsEnded: number }>;
+  }): Promise<OperatorFactorReset>;
   /** Roster `roster` only: operator actions (academy + platform) and roster changes, newest first. */
   operatorTrail(): Promise<readonly OperatorTrailEntry[]>;
   /**

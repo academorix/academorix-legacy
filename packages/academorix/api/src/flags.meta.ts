@@ -345,10 +345,109 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "operator kill switch for passwordless Ops sign-in, on from day 1 (owner rule 20 Nov: all features on)",
   },
+  "identity.desktopBrowserSignIn": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "desktop sign-in through the browser: on in development and staging, off in production until the desktop app is signed (ACA-761) and the cutover; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Desktop sign-in)",
+  },
+  "identity.academyRemoval": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "remove from academy and leave an academy: on in development and staging, off in production until the console's removal confirm and leave screens exist (design-first, ACA-2786) and identity.tokenRevocationCheck (ACA-2919) is on in production (CTO FIG-88, 30 Nov); then a kept kill switch",
+    removal: "services/platform/identity/README.md (Removing someone ends their access)",
+  },
+  "identity.staffFactorReset": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "owner or admin resets a staff member's second step: on in development and staging, off in production until the console drawer has its board (ACA-2786 item 2) and the staging run; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Staff second-step reset)",
+  },
+  "identity.memberRecovery": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "member self-serve recovery: on in development only; off in staging and production until the cancel page its links open and the waiting page exist (ACA-2786 item 2), then staging (its Playwright run) and production; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Member self-serve recovery)",
+  },
+  "identity.accountChanges": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "change email and password, and a proposed staff email: on in development and staging, off in production until the change-email boards exist (ACA-2786 item 2) and the staging run; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Change email, password and sign-in history)",
+  },
+  "identity.trustedDevices": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "trusted devices by realm policy: on in development and staging, off in production until the box and the list have passed their staging run; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Trusted devices)",
+  },
+  "identity.athleteOwnLogin": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "an athlete's own login (13+ by the academy's rule, a guardian's yes for a minor) and the 18th-birthday handover: on in development and staging, off in production until the handover notices and screens have their board (ACA-2786) and the staging run; then a kept kill switch",
+    removal: "services/academy/people/README.md (Own login and the 18th-birthday handover)",
+  },
+  "identity.guardianLoginHelp": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "a guardian helps a minor back into their own login (sessions ended, passkeys removed, a new sign-in invite to the account's own address or verified number): on in development and staging, off in production until the family app's flow has its board (ACA-2786 item 3) and the staging run; then a kept kill switch",
+    removal: "services/academy/people/README.md (A guardian helps a minor back into their login)",
+  },
+  "identity.accountMerge": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "merge duplicate accounts with proof of both (or two operators and a 72-hour wait), every service's rows moved: on in development and staging, off in production until the account and Ops screens have their board (ACA-2786) and the staging run; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Duplicate accounts, link and merge)",
+  },
+  "identity.ownershipTransfer": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "ownership transfer of an academy or organization: on in development and staging, off in production until the console's offer and accept screens have their board (ACA-2786 item 2) and the staging run; then a kept kill switch",
+    removal: "services/platform/iam/README.md (Ownership transfer)",
+  },
+  "identity.refreshRotation": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "rotating refresh tokens for the bearer apps: on in development and staging, off in production until the phone app that uses them ships and passes its staging run; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Session tokens hardened)",
+  },
+  "identity.sessionRotation": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "session token rotation on step-up, academy switch and role change: on in development and staging, off in production until its staging run (with the console and app builds that keep the new token); then a kept kill switch",
+    removal: "services/platform/identity/README.md (Step-up everywhere)",
+  },
+  "identity.sessionIdleExpiry": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "members' sessions end when idle (24 h web / desktop, 14 days phone): on in development and staging, off in production until its staging run; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Session tokens hardened)",
+  },
   "identity.emailStepUpForEnrolled": {
     owner: "platform",
     expires: "2027-01-31",
+    reason:
+      "ACA-2901 f3/f4 step-up by emailed code for enrolled members: on in development and staging; OFF in production, and turned on there only after identity.tokenRevocationCheck (ACA-2919) is on in production (CTO FIG-88, 30 Nov)",
     removal: "ACA-2901",
+  },
+  "identity.tokenRevocationCheck": {
+    owner: "platform",
+    permanent: true,
+    reason:
+      "ACA-2919 revoked-before check, a kept kill switch: on in development and staging; OFF in production until the test track's adversarial verify of ACA-2919 passes, then ON. Once on it goes off only through the Ops incident pause (60 minutes, then on again by itself). identity.emailStepUpForEnrolled (ACA-2901 f3/f4) and identity.academyRemoval (ACA-2773) go on in production only after this one is on (CTO FIG-88, 30 Nov)",
   },
   "care.safeguardingTypeMinimum": {
     owner: "safety",
@@ -374,6 +473,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason: "waits for an image-to-3D provider (only the fake exists)",
     removal: "backlog row 12.25",
+  },
+  "frontDesk.receptionScreen": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "L-C1: reception screen read, off until its board ships and an operator turns it on",
+    removal: "Linear ACA-1452",
   },
   "frontDesk.mobilePayments": {
     owner: "billing",
@@ -411,6 +516,34 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "wave 6: off until the owner launches Hire, Sponsors and Rent (money and a hirer's contact details)",
     removal: "docs/plans/venue-income-backend-2026-11-17.md",
+  },
+  "facilities.cameraPlan": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "LV13: off until the Venue app's camera screens ship (apps/venue after ACA-2653; boards VenueCameraPlace, VenueCameraPitch)",
+    removal: "Linear ACA-1499",
+  },
+  "facilities.venueTour": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "LV9: off until the website's tour block ships (design first: no tour board yet; the open-day link waits for ACA-2673)",
+    removal: "Linear ACA-1496",
+  },
+  "facilities.spaceMoney": {
+    owner: "billing",
+    expires: "2027-03-31",
+    reason:
+      "ACA-1495: off until the owner launches use and money by space and the off-peak price suggestions (money)",
+    removal: "docs/security/threat-model-space-money-aca-1495.md",
+  },
+  "facilities.eventPackages": {
+    owner: "billing",
+    expires: "2027-03-31",
+    reason:
+      "ACA-1498: off until the owner launches events and parties packages (money, a hirer's contact details, a guest pay link)",
+    removal: "docs/security/threat-model-event-packages-aca-1498.md",
   },
   "facilities.hireDeposits": {
     owner: "billing",
@@ -811,6 +944,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
   },
+  "match.scoreboardLink": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "L-C1: public live scoreboard link, off until an operator turns it on per academy",
+    removal: "Linear ACA-1452",
+  },
   "match.realtimeProfiles": {
     owner: "coaching",
     permanent: true,
@@ -967,6 +1106,34 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason: "waits for a real video runner (only the local fake exists)",
     removal: "docs/policies/dpia-video-analysis.md",
   },
+  "video.seasonReel": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason:
+      "L-C1: season in review reel for families, off until an operator turns it on per academy",
+    removal: "Linear ACA-1452",
+  },
+  "workforce.handover": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "F2: shift handover at clock-out, off until an operator turns it on per academy (needs the workforce module)",
+    removal: "Linear ACA-1507",
+  },
+  "safety.trainingHours": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "F2: training hours against credentials, server only; off until its screens ship (design first)",
+    removal: "Linear ACA-1507",
+  },
+  "finance.mileageClaims": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "F2: mileage claims (money), server only; off until its screens ship (design first) and the owner launches it",
+    removal: "Linear ACA-1507",
+  },
   "video.trialDay": {
     owner: "coaching",
     expires: "2027-03-31",
@@ -977,6 +1144,19 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "coaching",
     expires: "2027-03-31",
     reason: "waits for a real video runner (only the local fake exists)",
+    removal: "docs/policies/dpia-video-analysis.md",
+  },
+  "video.passMap": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason: "ACA-1430: off until its screens exist (they wait for a board) and a real video runner",
+    removal: "docs/policies/dpia-video-analysis.md",
+  },
+  "video.matchNote": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason:
+      "ACA-1430: off until its screens exist (they wait for a board); a coach's voice may name a child",
     removal: "docs/policies/dpia-video-analysis.md",
   },
   "branding.import.contextDev": {
@@ -1057,11 +1237,48 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "the platform kill switch for venue cameras and recorders (ACA-2830, ACA-2832): stops every camera at once",
   },
+  "workforce.staffStatus": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "server only (ACA-1837): off everywhere until the screens exist and a Platform Operator turns it on for an academy",
+    removal: "services/academy/workforce/README.md",
+  },
   "console.shell.v2": {
     owner: "build-lane",
     expires: "2026-12-04",
     reason:
       "the new console shell, on everywhere; the console lead removes the flag with the old shell",
+  },
+  "console.layoutOverview": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "the layout overview page (G5), off until an operator turns it on per academy",
+    removal: "ACA-1249",
+  },
+  "ai.assistant.qualityModes": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "Assistant quality modes (AI-L7), off until an operator turns them on per academy",
+    removal: "ACA-1515",
+  },
+  "comms.quickReactions": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "academy quick reactions (L3), off until an operator turns them on per academy",
+    removal: "ACA-1839",
+  },
+  "comms.crestReaction": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "academy crest as a reaction (L4), off until an operator turns it on per academy",
+    removal: "ACA-1840",
+  },
+  "tenancy.namingRules": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "naming rules for teams, groups and channels (L5), off until an operator turns them on",
+    removal: "ACA-1841",
   },
   "palette.actions": {
     owner: "build-lane",

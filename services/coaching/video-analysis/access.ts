@@ -85,6 +85,23 @@ export async function dataPlatformOn(a: Caller): Promise<boolean> {
   return (await config.capabilityFlag({ key: "video.analysis.dataPlatform" }, { authData: a })).on;
 }
 
+/**
+ * `video.passMap` (tenant, off everywhere): off → the pass map endpoint answers not_found (the
+ * feature does not exist for this academy). It reads events already stored; nothing is asked of
+ * the worker.
+ */
+export async function passMapOn(a: Caller): Promise<boolean> {
+  return (await config.capabilityFlag({ key: "video.passMap" }, { authData: a })).on;
+}
+
+/**
+ * `video.matchNote` (tenant, off everywhere): off → every spoken-note endpoint answers not_found
+ * and nothing is stored.
+ */
+export async function matchNoteOn(a: Caller): Promise<boolean> {
+  return (await config.capabilityFlag({ key: "video.matchNote" }, { authData: a })).on;
+}
+
 /** One kind's runner flag value for the caller ("fake" everywhere; runner-choice.ts). */
 async function runnerFlagValue(a: Caller, kind: VideoRunnerKind): Promise<string> {
   const as = { authData: a };

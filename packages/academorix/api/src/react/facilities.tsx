@@ -12,6 +12,7 @@ import {
   useVenueVersionsFor,
 } from "../generated/hooks/facilities";
 import { useApi } from "./api-context";
+import { useIdempotentWrite } from "./idempotent-write";
 
 /*
  * Facilities & bookings (M11). Every key sits under "facilities"; a booking write also
@@ -103,6 +104,7 @@ export const facilityKeys = {
   venueModel: (venueId: string, draft: boolean) =>
     endpointKeys.facilities.venueModelFor({ venueId, draft }),
   venueVersions: (venueId: string) => endpointKeys.facilities.venueVersionsFor({ venueId }),
+  venueTour: (venueId: string) => ["facilities", "venues", venueId, "tour"] as const,
   venueLive: (venueId: string, at: string) =>
     ["facilities", "venues", venueId, "live", at] as const,
   imagery: ["facilities", "map", "imagery"] as const,
@@ -172,3 +174,48 @@ export const useVenueLive = (
  * itself. A generated write over a resource with no read, so no query is refetched; metered once per key.
  */
 export { useDraftVenueFromTextMutation as useDraftVenueFromText } from "../generated/hooks/venueDraft";
+/**
+ * The virtual tour of a venue on the academy's website (LV9; flag `facilities.venueTour`, off: the call answers
+ * not_found). Managers only.
+ */
+export const useVenueTour = (venueId: Id<"resource">, opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: facilityKeys.venueTour(venueId),
+    queryFn: () => api.venueTour({ venueId }),
+    enabled: opts.enabled !== false,
+  });
+};
+/**
+ * What a hand-written facilities write refreshes: the venue tour and camera plan writes have no
+ * registry rows yet (they came after ACA-183's facilities move), so they keep the roots the old
+ * `useFacilityWrite` refreshed.
+ */
+const FACILITY_WRITE_ROOTS = ["facilities", "schedule", "admin", "commerce", "orders", "audit"];
+export const useSetVenueTour = () =>
+  useIdempotentWrite("setVenueTour", { roots: FACILITY_WRITE_ROOTS });
+/** The query key of a venue's camera plan (LV13). */
+export const cameraPlanKey = (venueId: string): readonly string[] => [
+  "facilities",
+  "venues",
+  venueId,
+  "camera-plan",
+];
+/**
+ * The camera plan of a venue (LV13; flag `facilities.cameraPlan`, off: the call answers not_found): the published
+ * plan's spaces, the planned cameras and how much of each space they would see. Staff who can see facilities.
+ */
+export const useVenueCameraPlan = (venueId: Id<"resource">, opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: cameraPlanKey(venueId),
+    queryFn: () => api.venueCameraPlan({ venueId }),
+    enabled: opts.enabled !== false,
+  });
+};
+export const useAddPlannedCamera = () =>
+  useIdempotentWrite("addPlannedCamera", { roots: FACILITY_WRITE_ROOTS });
+export const useUpdatePlannedCamera = () =>
+  useIdempotentWrite("updatePlannedCamera", { roots: FACILITY_WRITE_ROOTS });
+export const useRemovePlannedCamera = () =>
+  useIdempotentWrite("removePlannedCamera", { roots: FACILITY_WRITE_ROOTS });

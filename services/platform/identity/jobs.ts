@@ -2,7 +2,9 @@ import { CronJob } from "encore.dev/cron";
 
 import { breachRecheck } from "./breach-check";
 import { purgeExpiredExportsNow } from "./data-export";
+import { sweepAccountMerges } from "./account-merge-ops";
 import { eraseDeletedAccountsCron } from "./cron-heartbeats";
+import { runMemberRecovery } from "./member-recovery";
 import { pendingReconcile } from "./pending-reconcile";
 import { purgeSignInResidue } from "./sign-in-residue";
 import { checkVerifyCodeLength } from "./verify-code-length";
@@ -52,4 +54,24 @@ export const _verifyCodeLengthHourly = new CronJob("identity-verify-code-length"
   title: "Check the SMS Verify code length is six",
   schedule: "11 * * * *",
   endpoint: checkVerifyCodeLength,
+});
+
+/**
+ * ACA-2768: member recovery requests whose wait is over are completed (factors cleared, a 24-hour
+ * set-up window), set-up windows that passed are closed, and spent codes are deleted.
+ */
+export const _memberRecoveryEveryTenMinutes = new CronJob("identity-member-recovery", {
+  title: "Complete member recovery requests whose wait is over",
+  schedule: "*/10 * * * *",
+  endpoint: runMemberRecovery,
+});
+
+/**
+ * ACA-2777: unfinished merges past their time lapse; an approved Ops-assisted merge past its 72 hours
+ * runs (its refusals checked again); an address kept as a merged account's alias goes after 90 days.
+ */
+export const _accountMergeSweep = new CronJob("identity-account-merge-sweep", {
+  title: "Run approved account merges after their 72 hours, lapse old requests, drop old aliases",
+  every: "15m",
+  endpoint: sweepAccountMerges,
 });

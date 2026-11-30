@@ -25,8 +25,10 @@ import {
   type Turn,
   type TurnAttachment,
 } from "@academorix/api";
+import { composerQualityMode, type AssistantQualityMode } from "@academorix/domain";
 import {
   assistantKeys,
+  useAiQualityModes,
   useAiSettings,
   useApi,
   useAssistantAttachments,
@@ -124,6 +126,7 @@ import { OPEN_SIDEKICK_SETTINGS_EVENT } from "@/components/platform/ui-tools/reg
 import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "./prompts";
 import { StepProgress } from "./step-progress";
 import { ConversationsMenu, ThreadTitle } from "./thread-menu";
+import { QualityModePicker } from "./quality-mode-picker";
 import { WebToggle } from "./web-toggle";
 import { ATTACH_ACCEPT, consoleAttachmentFormat, outsideAccept } from "./attachments-model";
 import { MentionMenu, useMention } from "./composer-mentions";
@@ -290,6 +293,15 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
   /** ACA-1513: images and PDFs on a question, only while the server says `features.attachments`. */
   const attachOn = availability.data?.features?.attachments === true;
   const attach = useAssistantAttachments({ web: webOn && web });
+  /**
+   * ACA-1515: the Assistant's mode (Fast · Balanced · Smart), only while the server says
+   * `features.qualityModes`. The person's pick lives in memory for this panel; a locked academy's
+   * mode always wins, and the server decides again on every question.
+   */
+  const modesOn = availability.data?.features?.qualityModes === true;
+  const modes = useAiQualityModes(isOpen && modesOn);
+  const [pickedMode, setPickedMode] = useState<AssistantQualityMode | null>(null);
+  const qualityMode = modesOn && modes.data ? composerQualityMode(modes.data, pickedMode) : null;
   const fileFormat = consoleAttachmentFormat(formatNumber);
   const lineText = (l: AttachmentLine) => ("text" in l ? l.text : t(l.key, l.vars));
   /** Each sent question's file ids, in memory only, so Try again sends the same files. */
@@ -441,6 +453,8 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
         ...(onWeb ? { web: true } : {}),
         // A regenerate re-sends the stored question's own files on the server.
         ...(withFiles ? { attachments: withFiles.ids } : {}),
+        // ACA-1515: a web question always runs one way, so it carries no mode.
+        ...(qualityMode && !onWeb ? { qualityMode } : {}),
       },
       {
         thread: (f) => {
@@ -1005,7 +1019,7 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
         />
       </PromptInput.Content>
       <PromptInput.Toolbar>
-        {webOn || attachOn ? (
+        {webOn || attachOn || (modesOn && modes.data) ? (
           <PromptInput.ToolbarStart>
             {attachOn ? (
               <ChatAttachmentInput.Trigger
@@ -1022,6 +1036,14 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
               />
             ) : null}
             {webOn ? <WebToggle isDisabled={busy} selected={web} onChange={setWeb} /> : null}
+            {modesOn && modes.data && qualityMode && !(webOn && web) ? (
+              <QualityModePicker
+                isDisabled={busy}
+                value={qualityMode}
+                view={modes.data}
+                onChange={setPickedMode}
+              />
+            ) : null}
           </PromptInput.ToolbarStart>
         ) : null}
         <PromptInput.ToolbarEnd>

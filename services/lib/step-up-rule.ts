@@ -1,0 +1,70 @@
+import type { AuthData } from "./auth-data";
+import { DEFAULT_STEP_UP_MINUTES, MAX_STEP_UP_MINUTES } from "./step-up-window";
+
+/*
+ * The fresh-second-factor rule, pure (ACA-2769): no Encore import, so it is unit-tested directly.
+ * lib/step-up.ts holds the contract around it (`requireFresh`, the refusals) and re-exports it.
+ */
+
+// One confirmation window (step-up-window.ts): the same default the SSO step-up and the apps use.
+export const STEP_UP_MAX_AGE_MS = DEFAULT_STEP_UP_MINUTES * 60_000;
+
+/** No act's window, nor a realm's, is ever longer than this. */
+export const STEP_UP_MAX_WINDOW_MINUTES = MAX_STEP_UP_MINUTES;
+
+/** The factors that are not the mailbox: what a `strong` act accepts. */
+export const STRONG_SECOND_FACTORS = ["totp", "backup_code", "passkey"] as const;
+
+/** The two kinds of act (see the header). */
+export type FreshKind = "standard" | "strong";
+
+/** What the contract reads from AuthData. */
+export type FreshCaller = Pick<AuthData, "secondFactorAt" | "actingFor"> &
+  Pick<
+    Partial<AuthData>,
+    "secondFactor" | "stepUpMinutes" | "operator" | "principal" | "realmFactorDue"
+  >;
+
+/** Whether the code emailed to the caller's own address may count for an act of this kind. Pure. */
+export function emailedCodeCounts(a: FreshCaller, kind: FreshKind): boolean {
+  return (
+    kind === "standard" &&
+    a.operator !== true &&
+    a.principal !== "authority" &&
+    a.realmFactorDue !== true
+  );
+}
+
+/** The window in ms for this caller and act: the shortest of the default, the realm's and the act's. */
+export function freshWindowMs(
+  a: Pick<FreshCaller, "stepUpMinutes">,
+  windowMinutes?: number,
+): number {
+  const limits = [STEP_UP_MAX_AGE_MS / 60_000];
+  // A realm's own window may be longer than the default (up to an hour) or shorter.
+  if (typeof a.stepUpMinutes === "number" && a.stepUpMinutes > 0) limits[0] = a.stepUpMinutes;
+  if (typeof windowMinutes === "number" && windowMinutes > 0) limits.push(windowMinutes);
+  return Math.min(...limits, STEP_UP_MAX_WINDOW_MINUTES) * 60_000;
+}
+
+const STRONG: readonly string[] = STRONG_SECOND_FACTORS;
+const isStrong = (f: unknown): boolean => typeof f === "string" && STRONG.includes(f);
+
+/** Whether the caller proved a factor that counts for `kind` inside the window. Pure. */
+export function hasFresh(
+  a: FreshCaller,
+  kind: FreshKind,
+  opts: { windowMinutes?: number; now?: number } = {},
+): boolean {
+  if (a.actingFor || !a.secondFactorAt) return false;
+  const now = opts.now ?? Date.now();
+  const at = Date.parse(a.secondFactorAt);
+  // A minute of clock skew either way; anything further in the future is not trusted.
+  if (!Number.isFinite(at) || at > now + 60_000 || now - at > freshWindowMs(a, opts.windowMinutes))
+    return false;
+  const label = a.secondFactor ?? null;
+  if (kind === "strong" || !emailedCodeCounts(a, kind)) return isStrong(label);
+  // A member's standard act: any known factor, the emailed code included. A proof with no label
+  // (a row stamped before labels existed) keeps counting as it always did.
+  return label === null || label === "email_code" || isStrong(label);
+}

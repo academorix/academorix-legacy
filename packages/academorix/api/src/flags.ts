@@ -767,6 +767,238 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Desktop sign-in through the system browser (`services/platform/identity/desktop-sign-in.ts`, ACA-2854): the
+   * desktop app opens the console's `/desktop/authorize` page with a PKCE (S256) challenge, the browser mints a
+   * one-time code for this environment's callback (`academorix-staging://` on staging, `academorix://` in
+   * production), and the app exchanges it for a session of its own. A kill switch read per request by the identity
+   * service: off, or a store that cannot be read, and the mint and the exchange answer not_found as if they did not
+   * exist (signing out of the app always works). On in development and staging; OFF in production until the desktop
+   * app is signed (ACA-761) and the cutover, when a Platform Operator turns it on. Global only: no academy or user can
+   * switch it.
+   */
+  "identity.desktopBrowserSignIn": {
+    label: "Desktop sign-in through the browser",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * "Remove from academy" and "Leave this academy" (`services/platform/identity/academy-removal.ts`, ACA-2773): an
+   * owner or admin removes a person, or a member leaves, and the membership, every grant, every session in that
+   * academy, the person's API keys and pending invites end at once. A kill switch read per request by the identity
+   * service: off, or a store that cannot be read, and the two endpoints answer not_found. The directory path (SCIM
+   * `active:false`, SCIM DELETE, the last single sign-on group removed) is the security fix itself and never waits
+   * for it. On in development and staging; OFF in production until the console's removal confirm and leave screens
+   * exist (their boards are design-first, ACA-2786) and a Platform Operator turns it on. Global only: no academy or
+   * user can switch it.
+   */
+  "identity.academyRemoval": {
+    label: "Remove from academy and leave an academy",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * An academy owner or admin resets a staff member's second step (ACA-2767,
+   * `services/platform/identity/staff-factor-reset.ts`): Staff detail, Security, "Reset second step". A kill switch
+   * read per request by the identity service: off, or a store that cannot be read, and the endpoint answers not_found
+   * as if it did not exist. On in development and staging; OFF in production until the console drawer has its board
+   * (ACA-2786 item 2) and the reset has passed its staging run, when a Platform Operator turns it on. Global only: no
+   * academy or user can switch it.
+   */
+  "identity.staffFactorReset": {
+    label: "Owners and admins reset a staff member's second step",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * A member who lost every second factor recovers by themself after a wait (ACA-2768,
+   * `services/platform/identity/member-recovery.ts`): "Can't use any of these?" on the second step
+   * emails a code that works in the asking browser, the request waits 72 hours (longer where an
+   * academy says so), every address and device is told with a "This wasn't me" link, then the factors
+   * are cleared and set-up is due for 24 hours. A kill switch read per request by the identity
+   * service: off, or a store that cannot be read, and the start and code routes answer not_found as if
+   * they did not exist and no request completes or is shortened (cancelling and stopping still work).
+   * On in development only. OFF in staging AND production until the cancel page those links open
+   * (`/recover/cancel#t=…`, design-first: ACA-2786 item 2) and the waiting page exist: without it
+   * every "This wasn't me" link would be dead, and staging holds real pilot accounts. Then staging
+   * first (its Playwright run), and production when a Platform Operator turns it on. Global only: no
+   * academy or user can switch it.
+   */
+  "identity.memberRecovery": {
+    label: "Members recover a lost second step after a wait",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Change email, change password and an owner's or admin's proposed address (ACA-2771,
+   * `services/platform/identity/email-change.ts`, `email-change-proposal.ts`, `password-change.ts`): a code to the new
+   * address and a 7-day undo for the old one; the current password (or a step-up) for a new password. A kill switch read
+   * per request by the identity service: off, or a store that cannot be read, and those endpoints answer not_found as if
+   * they did not exist; the undo link always works (a change already made is never stranded). On in development and
+   * staging; OFF in production until the change-email boards exist (ACA-2786 item 2) and the flows have passed their
+   * staging run, when a Platform Operator turns it on. Never in an all-on list. Global only: no academy or user can
+   * switch it.
+   */
+  "identity.accountChanges": {
+    label: "Change email and password; owners and admins propose a staff member's email",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * "Don't ask again on this device" (ACA-2770, `services/platform/identity/trusted-devices.ts`,
+   * `trusted-device-plugin.ts`): a device the member trusted right after a sign-in with the authenticator app skips the
+   * second step of their next password sign-in there, never a step-up, for up to the realm policy's days
+   * (`security.trustedDevice.days`: off, 7, 14 or 30; an academy may only shorten it); never for operators, officials or
+   * a role an academy marks "always ask". A kill switch read per request by the identity service: off, or a store that
+   * cannot be read, and no device is trusted or used (the box is not offered; the trust and sign-in routes answer
+   * not_found); the list and "Forget" keep working. On in development and staging; OFF in production until the staging
+   * run of the box and the list; then a Platform Operator turns it on. Never in an all-on list. Global only: no academy
+   * or user can switch it.
+   */
+  "identity.trustedDevices": {
+    label: "Don't ask again on this device: trusted devices by realm policy",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * An athlete's own login and the 18th-birthday handover (ACA-2775, `services/academy/people/own-login-invites.ts`,
+   * `services/academy/people/handover.ts`): staff or a guardian invites an athlete to their own login from the academy's
+   * minimum age (13 to 18; adults always), a minor's invite waits for a guardian's yes, and the accept asks the date of
+   * birth on the record; the daily handover job tells the athlete and guardians 30 days before the 18th birthday and on
+   * the day makes the athlete the owner of their consents (safety) and their guardians former guardians (no default
+   * access), ending the guardian copy on their threads (messaging); the athlete may give a former guardian payments or
+   * everything back. A kill switch read per request and per job run by people and safety: off, or a store that cannot
+   * be read, and the endpoints answer not_found, the job does nothing and consents keep their guardian decider. On in
+   * development and staging; OFF in production until the handover notices and screens have their board (ACA-2786) and the
+   * staging run; then a Platform Operator turns it on. Never in an all-on list. Global only.
+   */
+  "identity.athleteOwnLogin": {
+    label: "Athlete's own login and the 18th-birthday handover",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * A guardian helps a minor back into their own login (ACA-2776, `services/academy/people/own-login-help.ts`,
+   * `services/platform/identity/athlete-login-help.ts`): an active guardian with parental authority, after a fresh
+   * step-up, ends the athlete's sessions, may remove their passkeys and sends a new sign-in invite to the address or
+   * verified number the athlete's own account already holds (typed to confirm, never a new one). Refused from 18 and
+   * after the handover; every co-guardian is told, the athlete is told on next sign-in, audited and in the family's
+   * access log. A kill switch read per request by people and identity: off, or a store that cannot be read, and the
+   * endpoint answers not_found. On in development and staging; OFF in production until the family app's flow has its
+   * board (ACA-2786 item 3) and the staging run; then a Platform Operator turns it on. Never in an all-on list.
+   * Global only.
+   */
+  "identity.guardianLoginHelp": {
+    label: "A guardian helps a minor back into their own login",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Duplicate accounts, link and merge (ACA-2777, `services/platform/identity/account-merge*.ts`,
+   * `services/platform/support/account-merge.ts`): a person signed in to account A proves account B (a sign-in to B in
+   * the same flow, with B's second step) and merges B into A, choosing the primary address; or, for someone who can't
+   * prove one, two operators holding `support` ask and approve, both accounts are told and it runs 72 hours later
+   * unless stopped. Memberships, grants, guardian links, passkeys, linked identities and every service's rows move
+   * (`account-merged`); B is closed and its address is A's alias for 90 days. Refused for operators and officials, SSO,
+   * mid-recovery or deletion, two different national identities. A kill switch read per request by identity: off, or
+   * a store that cannot be read, and every route answers not_found (a merge can still be stopped). On in development
+   * and staging; OFF in production until the account and Ops screens have their board (ACA-2786) and the staging run;
+   * then a Platform Operator turns it on. Never in an all-on list. Global only.
+   */
+  "identity.accountMerge": {
+    label: "Merge duplicate accounts",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Ownership transfer (ACA-2774, `services/platform/iam/ownership-transfer.ts`,
+   * `services/platform/tenancy/org-ownership-transfer.ts`): an owner offers an academy or an organization to an admin
+   * with a verified address, who accepts from their own session; both confirm with a strong step-up; the offer lapses
+   * after 7 days. A kill switch read per request by iam and tenancy: off, or a store that cannot be read, and every
+   * ownership endpoint answers not_found (the owner role stays guarded on every grant path whatever the flag says). On in
+   * development and staging; OFF in production until the console's offer and accept screens have their board
+   * (ACA-2786 item 2) and the staging run; then a Platform Operator turns it on. Never in an all-on list. Global only.
+   */
+  "identity.ownershipTransfer": {
+    label: "Ownership transfer: an owner hands an academy or organization to an admin",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Session tokens hardened (ACA-2783, `services/platform/identity/refresh-tokens.ts`): the phone and desktop apps trade
+   * their session token for a ten-minute access JWT and a single-use rotating refresh token (`/identity/tokens/start`).
+   * A kill switch read by the identity service (30 s cache): off, or a store that cannot be read, and the start is
+   * refused, so the app keeps its session token exactly as an older app does. A family already started keeps working
+   * when it is switched off (nobody is signed out). On in development and staging; OFF in production until the phone
+   * app that uses it has shipped and passed its staging run. Global only.
+   */
+  "identity.refreshRotation": {
+    label: "Rotating refresh tokens for the phone and desktop apps",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Session token rotation (ACA-2769, `services/platform/identity/session-rotation.ts`): a step-up and
+   * an academy switch replace the session's token in the same answer, and a role given or taken marks
+   * the member's sessions so the old token can only be swapped. Off, or a store that cannot be read,
+   * and no token is replaced (the step-up and the switch work as before). On in development and
+   * staging; OFF in production until its staging run. Global only.
+   */
+  "identity.sessionRotation": {
+    label: "Session tokens are replaced on step-up, academy switch and role change",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Idle expiry for members' own sessions (ACA-2783, `services/platform/identity/session-idle.ts`): 24 hours without a
+   * request on the web and in the desktop app, 14 days on the phone, or sooner when an academy's session lifetime is
+   * shorter. Off, or a store that cannot be read, and no session is ended for idleness (activity is still recorded). On
+   * in development and staging; OFF in production until its staging run. Global only.
+   */
+  "identity.sessionIdleExpiry": {
+    label: "Members' sessions end when idle",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * The emailed step-up code for a member who HAS a passkey or an authenticator app (ACA-2901, CTO
    * 30 Nov: the owner was locked out of staging by an idle lock that offered nothing but a
    * passkey). On: `POST /identity/me/step-up/code` sends, and `POST /identity/me/step-up` accepts,
@@ -774,11 +1006,34 @@ export const CAPABILITY_FLAGS = {
    * and every "Confirm it's you" always have a way out. The proof is still stamped `email_code`,
    * which no strong-factor action, realm or operator surface accepts; an operator and an
    * authority principal stay refused whatever it says. Off (production until the CTO decides):
-   * the 16 Nov rule, an enrolled member confirms with the enrolled factor or a backup code.
-   * Global only.
+   * the 16 Nov rule, an enrolled member confirms with the enrolled factor or a backup code. The
+   * lock screen's escape is NOT behind this flag (CTO ruling 30 Nov): a member whose only factor is
+   * a passkey may always unlock their own locked session with the emailed code (audited,
+   * rate-limited, always told; "This wasn't me" in the notice only while this flag is on). Global
+   * only.
    */
   "identity.emailStepUpForEnrolled": {
     label: "Code by email for members with a passkey or app",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The revoked-before check (ACA-2919, `services/platform/identity/token-revocation.ts`): the authHandler refuses
+   * every credential issued before the member's stamp (This wasn't me, Sign out everywhere, a reset, a removal ...)
+   * and every JWT whose session ended, within 5 s. Read by the identity service every 5 s; a store that can't be read
+   * keeps the last good reading, or runs the check (fails closed). On in development and staging. OFF in production
+   * (HIGH) until the test track's adversarial verify of ACA-2919 passes, when a Platform Operator turns it ON.
+   * Once on, it never goes off through the flag store (a plain "off" is refused): turning it off is the Ops incident
+   * pause (operator with platform_config, a fresh second factor and a reason; audited; academy owners and Ops told),
+   * which turns it back on by itself after 60 minutes. The stamps are written whatever it says. ACA-2901 f3/f4
+   * (`identity.emailStepUpForEnrolled`) and ACA-2773 (`identity.academyRemoval`) go on in production only after this
+   * one is on. Global only: no academy or user can switch it.
+   */
+  "identity.tokenRevocationCheck": {
+    label: "Ended sessions stop working at once (revoked-before check)",
     kind: "capability",
     type: "boolean",
     default: { development: true, staging: true, production: false },
@@ -879,6 +1134,13 @@ export const CAPABILITY_FLAGS = {
    * academy. The server still
    * decides every payment (`payments.record_desk`, the cashier's open till).
    */
+  /**
+   * L-C1 (ACA-1452): the reception screen's read for the front desk (today's sessions, today's
+   * scores, the academy's pinned notices), with no child's name and no counts for a team under 9.
+   * The screen itself waits for its board (design first). Off everywhere: the read answers
+   * `not_found` until an operator turns it on for one academy.
+   */
+  "frontDesk.receptionScreen": offEverywhere("Front desk: reception screen", true),
   "frontDesk.mobilePayments": {
     label: "Front desk: take payment in the app",
     kind: "capability",
@@ -915,6 +1177,21 @@ export const CAPABILITY_FLAGS = {
    */
   "facilities.hireIncome": offEverywhere("Venue income: hire endings, extras and quotes", true),
   /**
+   * The virtual tour of a venue on the academy's website (LV9, ACA-1496): a manager chooses which spaces of the
+   * venue's published plan the website shows, and whether the map pin is shown. Places only, never a person. Off
+   * everywhere until the tour block of the website (and its board) ships: every tour endpoint answers `not_found`
+   * and the website gets no tour. A Platform Operator turns it on for one academy with a tenant override.
+   */
+  "facilities.venueTour": offEverywhere("Venue: virtual tour on the academy's website", true),
+  /**
+   * Camera planning on the venue plan (LV13, ACA-1499): staff place planned cameras on a venue's published plan (the
+   * spot, the height, the direction, the lens and the space each is meant for) and see how much of each space they
+   * would see. Planning only: nothing records, nothing connects. Off everywhere until the Venue app's camera screens
+   * ship (ACA-2653): every camera-plan endpoint answers `not_found` and nothing is stored. A Platform Operator turns
+   * it on for one academy with a tenant override.
+   */
+  "facilities.cameraPlan": offEverywhere("Venue: camera planning on the plan", true),
+  /**
    * Refundable deposits on facility hires (row 2.34): a priced space may carry a deposit that is
    * charged with the hire's order and later refunded to the hirer's wallet or kept. Money moves,
    * so it was held until the owner signed the flow off; on in every environment from launch (owner
@@ -929,6 +1206,23 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: false,
   },
+  /**
+   * Use and money by space with off-peak price suggestions (ACA-1495, LV8): use and hire income per space over time,
+   * and off-peak price suggestions a manager proposes and ANOTHER manager approves (a suggestion never applies
+   * itself). Money is involved, so it is off everywhere until the owner launches it, and it also needs the `payments`
+   * money module (ACA-2235). Off: every endpoint answers `not_found` and nothing is stored.
+   */
+  "facilities.spaceMoney": offEverywhere(
+    "Venue: use and money by space, off-peak price suggestions",
+    true,
+  ),
+  /**
+   * Events and parties packages (ACA-1498, LV12): a packaged event or party (spaces, a set length, extras included)
+   * sold through the one quote flow, its refundable deposit and a guest pay link. Money is involved, so it is off
+   * everywhere until the owner launches it; it also needs `facilities.hireIncome` and the `payments` money module
+   * (ACA-2235). Off: every endpoint answers `not_found` and nothing is stored.
+   */
+  "facilities.eventPackages": offEverywhere("Venue: events and parties packages", true),
   /**
    * Walkthrough stories (spec 053): the first-visit tour dialog, the page-title info button and
    * Preferences → Tours. Off in production until the en / ar / ru copy is reviewed (O8).
@@ -1563,6 +1857,14 @@ export const CAPABILITY_FLAGS = {
   "match.live": onFromLaunch("Match Day: live scoreboard", true),
   /** Match Day M1: opt-in goal push (no child's name to other families). */
   "match.goalPush": onFromLaunch("Match Day: goal push", true),
+  /**
+   * L-C1 (ACA-1452): a public live scoreboard link for one match. A coach or scorer makes an
+   * unguessable, expiring, revocable link; the page shows the counts and the team names, never a
+   * person (no name, id, card, substitution, injury or note), and no counts for a team under 9.
+   * Needs `match.eventLog` and `match.live`. Off everywhere until an operator turns it on for one
+   * academy: every link endpoint answers `not_found` and every link reads as unavailable.
+   */
+  "match.scoreboardLink": offEverywhere("Match Day: public live scoreboard link", true),
   /** Match Day M1: profiles and season stats update as events arrive. */
   "match.realtimeProfiles": onFromLaunch("Match Day: real-time profiles", true),
   /** Match Day M2: fair minutes per player with reminders (rules first). */
@@ -1830,6 +2132,37 @@ export const CAPABILITY_FLAGS = {
    */
   "video.highlights": onInStagingOnly("Video: player highlight reels", true),
   /**
+   * L-C1 (ACA-1452): the season in review reel for a family. Made from the child's records
+   * (sessions attended, awards, best moments) and only approved highlight reels, after a
+   * guardian agrees for that child; video only while everyone in it keeps their video consents
+   * (re-checked on every read); no model is used. Off everywhere until an operator turns it on
+   * for one academy: every season reel endpoint answers `not_found` and nothing is made.
+   */
+  "video.seasonReel": offEverywhere("Video: season in review reel for families", true),
+  /**
+   * F2 (ACA-1507): the shift handover note a staff member leaves at clock-out for the next person
+   * (four checks and a short note, no child's health), read in the staff app and on the console's
+   * Handover notes widget, kept 90 days. Needs the `workforce` module. Off everywhere until an
+   * operator turns it on for one academy: every handover endpoint answers
+   * `workforce_handover_off` and nothing is stored.
+   */
+  "workforce.handover": offEverywhere("Workforce: shift handover note at clock-out", true),
+  /**
+   * F2 (ACA-1507): training hours logged against a staff credential (counting toward the hours its
+   * renewal needs), by the staff member for their own credential or by `safety.manage`. Off
+   * everywhere until an operator turns it on for one academy: every training hours endpoint answers
+   * `safety_training_hours_off` and nothing is stored. Screens wait for their board.
+   */
+  "safety.trainingHours": offEverywhere("Safety: training hours against staff credentials", true),
+  /**
+   * F2 (ACA-1507): mileage claims from the staff app: venue to venue (or a named place) and back,
+   * at the academy's rate a km, worked out by the server in integer minor units; a claim is an
+   * ordinary reimbursement after that (approval, payment, ledger). Needs the `expenses` module
+   * (money gate) and a rate set in Finance. Off everywhere, in no all-on list: every mileage
+   * endpoint answers `finance_mileage_off` and nothing is stored. Screens wait for their board.
+   */
+  "finance.mileageClaims": offEverywhere("Finance: mileage claims from the staff app", true),
+  /**
    * Trial-day assessment from video (AI scope wave 2): an academy films a trial session; trialists
    * whose guardian (or who, as adults) recorded a video consent on the trial get clips and stats
    * next to the coach's outcome, for registrations.review staff only; everyone else is blurred.
@@ -1843,6 +2176,20 @@ export const CAPABILITY_FLAGS = {
    * the team leaderboard. Off: every skills endpoint answers not_found and nothing is scored.
    */
   "video.skillsChallenges": onInStagingOnly("Video: skills challenges from a phone clip", true),
+  /**
+   * Pass map, pass patterns and quadrant chart of an analysed match (ACA-1430): made from the
+   * match's pass events for the team's coach, who sees a number or a name only for a track they
+   * confirmed and whose athlete still has a video consent. Needs `video.analysis`. Off everywhere
+   * until its screens exist (they wait for a board): the endpoint answers `not_found`.
+   */
+  "video.passMap": offEverywhere("Video: pass map, patterns and quadrant chart", true),
+  /**
+   * The coach's spoken note on a match (ACA-1430): a short voice recording kept with the match,
+   * for the team's coaches and the staff who may open the match, never for families. It is never
+   * transcribed or analysed. Needs `video.analysis`. Off everywhere until its screens exist (they
+   * wait for a board): every note endpoint answers `not_found`, and nothing is stored.
+   */
+  "video.matchNote": offEverywhere("Video: the coach's spoken note on a match", true),
   /**
    * Brand import from the academy's public website (docs/plans/ai-assistant-phases-2026-11-11.md
    * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the
@@ -2069,6 +2416,16 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Staff status (ACA-1837, services/academy/workforce): a coach or staff member shows a status word
+   * (on the pitch, in a session, off today, at a tournament) that clears itself, optionally worked out
+   * from the schedule and the clock-in; families and the front desk read the WORD only, never a place.
+   * Server only so far (the screens wait for their board). OFF in every environment until a Platform
+   * Operator turns it on for one academy (the tenant override in the operator console's flag list);
+   * it is not in the owner's all-on list. The endpoints also need the `workforce` module and refuse
+   * with `workforce_status_off` while this flag is off, whatever a client shows.
+   */
+  "workforce.staffStatus": offEverywhere("Workforce: staff status word", true),
+  /**
    * The console's new shell (console revamp R1-04 to R1-15, docs/plans/console-revamp-2026-11-13.md
    * section 4): the new frame, rail, top bar, panel slot, account menu, Settings window and Activity.
    * On everywhere from day 1 (owner rule, 20 Nov: every feature ships enabled); an academy or a
@@ -2082,6 +2439,59 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: true,
   },
+  /**
+   * The layout overview (G5, ACA-1249): Academy settings › General › Layout, counting what the
+   * academy changed from the standard console (shared views, dashboards, rail items, widgets, per
+   * role) with a link to customise each. Off in every environment until a Platform Operator turns
+   * it on for one academy or for all (ideas workflow, owner 28 Nov: built behind its own flag,
+   * off). The server enforces it too: `settings.layoutOverview` and `reports.savedReportSummary`
+   * refuse while it is off, and the console hides the page. Never in an all-on list.
+   */
+  "console.layoutOverview": offEverywhere("Console: layout overview settings page", true),
+  /**
+   * Assistant quality as named modes (AI-L7, ACA-1515): Fast, Balanced and Smart instead of model
+   * names, the academy's default mode and its lock (Settings › AI), and the mode picker in the
+   * console and mobile composers. Off in every environment until a Platform Operator turns it on
+   * for one academy or for all (ideas workflow, owner 28 Nov: built behind its own flag, off).
+   * In effect only while `ai.routing.smallModel` is on too. The server enforces it:
+   * `ai.aiQualityModes` / `ai.updateAiQualityModes` refuse while it is off and the engine ignores
+   * any mode sent. Never in an all-on list.
+   */
+  "ai.assistant.qualityModes": offEverywhere("Academorix AI: Assistant quality modes", true),
+  /**
+   * Academy quick reactions (L3, ACA-1839): the academy picks the three reactions its members tap
+   * first in the Community and under messages (Settings keys `community.quickReactions` and
+   * `messaging.quickReactions`). Off in every environment until a Platform Operator turns it on for
+   * one academy or for all (ideas workflow, owner 28 Nov: built behind its own flag, off). The server
+   * enforces it: `community.communityQuickReactions` / `updateCommunityQuickReactions` and
+   * `messaging.messagingQuickReactions` / `updateMessagingQuickReactions` refuse while it is off, and
+   * `communityHome.quickReactions` keeps the standard six. Never in an all-on list.
+   */
+  "comms.quickReactions": offEverywhere("Comms: academy quick reactions", true),
+  /**
+   * The academy's crest as a reaction (L4, ACA-1840): next to the emoji, members react with their
+   * academy's crest (the logo in its brand settings) in the Community and under messages. Off in
+   * every environment until a Platform Operator turns it on for one academy or for all (ideas
+   * workflow, owner 28 Nov: built behind its own flag, off). The server enforces it:
+   * `community.communityCrestReaction` / `messaging.messagingCrestReaction` refuse while it is off,
+   * and `setReaction` / `reactToMessage` refuse adding `:crest:`. Turn it on only once the reaction
+   * bars that draw the crest have shipped (design first, with ACA-1839). Never in an all-on list.
+   */
+  "comms.crestReaction": offEverywhere("Comms: academy crest as a reaction", true),
+  /**
+   * Naming rules for teams, chat groups and channels (L5, ACA-1841): the academy keeps prefixes per
+   * kind ("U12-", "GK-", "Parents-"; Settings keys `tenancy.naming.*`), offered as a hint when a
+   * team, a chat group or a channel is created and kept only when staff send one. Off in every
+   * environment until a Platform Operator turns it on for one academy or for all (ideas workflow,
+   * owner 28 Nov: built behind its own flag, off). The server enforces it:
+   * `tenancy.namingRules` / `tenancy.updateNamingRules` refuse while it is off, and
+   * `tenancy.upsertTeam`, `messaging.startGroup` and `messaging.sendBroadcast` refuse a
+   * `namePrefix`. A name sent without one is kept as typed either way. Never in an all-on list.
+   */
+  "tenancy.namingRules": offEverywhere(
+    "Academy: naming rules for teams, groups and channels",
+    true,
+  ),
   /**
    * K1 (ACA-703): ⌘K starts a form with what was typed filled in ("New athlete: Sara Ali", "New
    * team", "Send an announcement"). The form opens empty of everything else and nothing is saved

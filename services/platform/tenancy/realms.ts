@@ -50,6 +50,7 @@ import {
 import { AccountMemberRow, TenantRow } from "./entities";
 import { realmHostRemoved } from "./events";
 import { assertSsoKeepsOwners } from "./org-lockout";
+import { refuseApiKeyOnOrganization, refuseUntilOrgSignIn } from "./org-sign-in-gate";
 import { getOrm } from "./orm";
 import { hubSlugHeld, lockSlugNamespace, slugHeld } from "./workspace-slug";
 
@@ -680,8 +681,18 @@ export function toWire(c: SignInContextAnswer): SignInContextWire {
 
 /* ----------------------------------------------------------------- organization address */
 
-/** The caller's role in an organization, or `not_found` (no existence leak). */
+/**
+ * The caller's role in an organization, or `not_found` (no existence leak). A member whose session
+ * the organization's single sign-on rule refuses gets `tenancy_org_sign_in_required` (ACA-2778):
+ * the organization's sign-in policy, hosts and address are its own endpoints too, so a session made
+ * before the rule can't loosen the rule that refuses it. An academy API key is refused outright
+ * (`api_key_not_allowed`, D5): it acts as its creator but is never judged by that rule.
+ */
 async function orgRole(a: AuthData, accountId: string): Promise<{ uuid: string; role: OrgRole }> {
+  // ACA-2778 D5: an academy API key acts as its creator but is the academy's credential, never
+  // judged by the organization's single sign-on rule; refused before the lookup, the same answer
+  // for every organization id (nothing to learn).
+  refuseApiKeyOnOrganization(a);
   const uuid = tryFromPublicId("account", accountId);
   const row = uuid
     ? await withGlobal(await getOrm(), (em) =>
@@ -689,6 +700,9 @@ async function orgRole(a: AuthData, accountId: string): Promise<{ uuid: string; 
       )
     : null;
   if (!uuid || !row) throw coded.notFound("tenancy_not_found", "organization not found");
+  // After the membership check: a stranger still gets not_found. The canonical id of the
+  // organization the uuid names, never the path's spelling (acc_ in another letter case).
+  refuseUntilOrgSignIn(a, toPublicId("account", uuid));
   return { uuid, role: row.role as OrgRole };
 }
 

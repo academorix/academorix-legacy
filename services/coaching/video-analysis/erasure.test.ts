@@ -8,7 +8,7 @@ import { getOrm } from "./orm";
 
 /*
  * video-analysis' tenant-erasure handler (video DPIA section 8): `due` hard-deletes the academy's
- * matches, track identities, metrics, skills challenges and attempts, and its `known_tenants` row
+ * matches, track identities, metrics, spoken notes, skills challenges and attempts, and its `known_tenants` row
  * (and only that academy's); `requested` / `cancelled` change nothing; a redelivery is a no-op.
  */
 const A = newPublicId("tenant");
@@ -56,6 +56,13 @@ async function seed(tenantId: string) {
        VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, 't1', 'distance_m', 1200, 0.9)`,
       [u("videoMetric"), t, match, u("videoJob")],
     );
+    // A coach's spoken note (ACA-1430): its row goes with the academy (the file is files' part).
+    await em.execute(
+      `INSERT INTO video_match_notes (id, tenant_id, match_id, file_id, duration_s, recorded_by,
+         recorded_at)
+       VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, 30, ?::uuid, now())`,
+      [u("videoMatchNote"), t, match, u("file"), u("user")],
+    );
     await em.execute(
       `INSERT INTO skill_challenges (id, tenant_id, team_id, sport_key, kind, status, created_by,
          created_at)
@@ -75,6 +82,7 @@ const TABLES = [
   "video_matches",
   "video_track_identities",
   "video_player_metrics",
+  "video_match_notes",
   "skill_challenges",
   "skill_attempts",
 ] as const;

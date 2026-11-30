@@ -25,6 +25,15 @@ export interface Recording {
  * the same method and path (so a scenario replays in its recorded order). An unknown request
  * is a 404 with the path in the message — the scenario drifted from its recording.
  */
+/**
+ * ACA-2769: the endpoints whose answers always carry a `Set-Cookie` (the session's new cookie, or a
+ * harmless expired one): a recording keeps bodies only, so the replay adds the header the server
+ * always sends (the generated client of a non-browser caller refuses an answer without it).
+ */
+const ALWAYS_SETS_COOKIE =
+  /^\/identity\/(switch-tenant|me\/step-up(\/passkey\/verify)?|me\/session\/rotate)$/;
+const NO_ROTATION_COOKIE = "academorix-rotation-none=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax";
+
 export function replayFetch(rec: Recording): typeof fetch {
   const used = new Set<number>();
   return (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -42,7 +51,10 @@ export function replayFetch(rec: Recording): typeof fetch {
     const x = rec.exchanges[i]!;
     return new Response(x.body === null ? "null" : JSON.stringify(x.body), {
       status: x.status,
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        ...(ALWAYS_SETS_COOKIE.test(url.pathname) ? { "set-cookie": NO_ROTATION_COOKIE } : {}),
+      },
     });
   }) as typeof fetch;
 }

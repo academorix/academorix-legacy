@@ -11,3 +11,4 @@ export * from "./recorder";
 export * from "./live-view";
 export * from "./camera-streams";
 export * from "./session-video";
+export * from "./hire-packages";

@@ -15,6 +15,8 @@ export function createNativeIdentityClient(opts: {
   nativePasskey?: NativePasskeyCeremony;
   /** The platform passkey assertion (the app passes react-native-passkey's `Passkey.get`). */
   nativePasskeyGet?: NativePasskeyCeremony;
+  /** ACA-2770: this device's trusted-device token in secure storage (`secureTokenStore`). */
+  trustedDevice?: TokenStore;
 }): IdentityClient {
   return createBetterAuthIdentityClient({
     baseURL: opts.baseURL,
@@ -23,5 +25,6 @@ export function createNativeIdentityClient(opts: {
     bearer: opts.storage,
     ...(opts.nativePasskey ? { nativePasskey: opts.nativePasskey } : {}),
     ...(opts.nativePasskeyGet ? { nativePasskeyGet: opts.nativePasskeyGet } : {}),
+    ...(opts.trustedDevice ? { trustedDevice: opts.trustedDevice } : {}),
   });
 }

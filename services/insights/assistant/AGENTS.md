@@ -244,6 +244,16 @@
   identifier a single-use id); a pick (`interactiveData`, identifier shaped like a control id only; the reply's text
   is never read) is peeked, held for a step-up when it is Approve, redeemed once as the linked person, then resumes
   the question with the server's token. Typed text never approves. Never log an opaque id, text, MSP id or signature.
+- Channel send costs (ACA-2751, `channels/send-rule.ts` pure, `channels/metering.ts` `recordChannelSend`): once the
+  brain has read the sender's live link, the reply it hands back carries `recordSend`, which `channels/ports.ts`
+  `linkedCaller` binds to the linked person's AuthData from the link record (`resolveLinkedSender`). The Telegram,
+  Apple and email webhooks call it through `meterReply` after their own send, with the messages that actually went
+  out and an id they already saw once (`tg:<update_id>`, `apple:<message id>`, `assistant-email:<SES message id>`),
+  so `ai.recordChannelCost` prices it from `CHANNEL_PRICES` (email = SES; Telegram and Apple 0) once per inbound
+  message. Never bill from the message: no field, header or text in it may name who pays, and an adapter never calls
+  `recordChannelSend` itself (`metering-wiring.test.ts`). A reply to a sender with no live link (the linking reply,
+  STOP, a message refused before the link is read) records nothing. Best effort: a failure is logged as a code and
+  never stops the reply.
 - AI permissions (`permissions.ts`, `ai.permissions`, on from launch): `aiPermissionsFor` is the one check —
   the academy's ceiling (`ai.academy.features`) ∩ the caller's grants (their server profile) ∩ their
   own choice (`ai.permissions`). The chat agent's tools (`agent/profile.ts` `permittedTools`), card

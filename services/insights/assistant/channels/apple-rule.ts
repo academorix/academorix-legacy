@@ -16,6 +16,7 @@ import { replayVerdict, verifyHmacSha256 } from "../security/channel-rules";
 import { type ChannelAdapter, type InboundMessage, type ReplyPart } from "./adapter";
 import type { ChannelReply, TurnOutcomeWord } from "./brain";
 import { heldReasons } from "./fallback";
+import { meterReply } from "./send-rule";
 
 /*
  * ACA-2739 — the Academorix Assistant on Apple Messages for Business, through a messaging service
@@ -363,6 +364,8 @@ export async function handleAppleWebhook(
       break;
     }
   }
+  // ACA-2751: what went out, recorded as the linked person (priced 0 until an MSP is contracted).
+  await meterReply(reply, sent, `apple:${event.id}`);
   return done(200, reply.outcome, sent);
 }
 

@@ -21,6 +21,7 @@ import {
 } from "./adapter";
 import type { ChannelReply, TurnOutcomeWord } from "./brain";
 import { heldReasons } from "./fallback";
+import { meterReply } from "./send-rule";
 
 /*
  * ACA-2737 — the Academorix Assistant on Telegram, through the Bot API. Pure: no Encore import (the
@@ -421,6 +422,8 @@ export async function handleTelegramWebhook(
       break;
     }
   }
+  // ACA-2751: what went out, recorded as the linked person (priced 0: the Bot API is free).
+  await meterReply(reply, sent, `tg:${update.update_id}`);
   return done(200, reply.outcome, sent);
 }
 

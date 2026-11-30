@@ -19,6 +19,7 @@ import {
 import type { ChannelReply, LinkedCaller, TurnOutcomeWord, TurnRecord } from "./brain";
 import { heldReasons } from "./fallback";
 import type { ReplyLocale } from "./link-rule";
+import { meterReply } from "./send-rule";
 
 /*
  * ACA-2738 — the Academorix Assistant by email. Pure: no Encore import (the internal endpoint the
@@ -821,9 +822,11 @@ export async function handleEmailInbound(
     attachmentsIgnored: email.attachments > 0,
   });
   if (!props) return done(reply.outcome);
-  const sent = await deps
-    .send(email.from, props, `assistant-email:${email.messageId}`)
-    .catch(() => false);
+  const key = `assistant-email:${email.messageId}`;
+  const sent = await deps.send(email.from, props, key).catch(() => false);
+  // ACA-2751: the reply email (SES's per-message price), recorded as the linked person, once per
+  // received email (the send's idempotency key is the record's id).
+  if (sent) await meterReply(reply, 1, key);
   return done(reply.outcome, sent ? 1 : 0);
 }
 

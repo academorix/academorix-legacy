@@ -8,6 +8,9 @@ import {
   type AiMessageChannel,
 } from "../../../platform/ai/channel-metering-rule";
 import type { AuthData } from "../../../lib/auth-data";
+import { sendMessages, type ChannelSend } from "./send-rule";
+
+export type { ChannelSend } from "./send-rule";
 
 /*
  * Metering on the assistant's side of a channel (ACA-2751). The engine meters every model call
@@ -20,20 +23,13 @@ import type { AuthData } from "../../../lib/auth-data";
  *
  * Both are best effort and never stop the person: the send already happened and the call is the
  * person's own plan's, so a failure here is logged (a code, never the text) and the work goes on.
- * The channel adapters (WhatsApp ACA-2735, Telegram ACA-2737, email ACA-2738, Apple ACA-2739) call
- * `recordChannelSend` with what `sendAssistantReply` (or their own sender) answered, and run their
- * model calls with `channel` set (ai.generate / remoteModel), which the wiring test checks.
+ * The channel adapters (WhatsApp ACA-2735, Telegram ACA-2737, email ACA-2738, Apple ACA-2739) run
+ * their model calls with `channel` set (ai.generate / remoteModel), which the wiring test checks.
+ * Their replies are recorded through the send port (channels/send-rule.ts): the brain's reply
+ * carries `recordSend`, which channels/ports.ts `linkedCaller` binds here to the linked person's
+ * AuthData from the server-side link record (never from the inbound message), and the Telegram,
+ * Apple and email webhooks call it after their own send (`meterReply`).
  */
-
-/** How one send went out, as the sender reported it. */
-export interface ChannelSend {
-  /** `session` inside the window, `template` outside it (WhatsApp), `none` when nothing was sent. */
-  mode: "session" | "template" | "none";
-  /** The provider's message id, or our own run id when the provider gives none. */
-  refId: string | null;
-  /** Whole messages in this send (an answer in parts, a list): default 1. */
-  messages?: number;
-}
 
 const codeOf = (e: unknown): string => (e instanceof APIError ? e.code : "error");
 
@@ -48,7 +44,7 @@ export async function recordChannelSend(
   if (!kind || !refId) return false;
   try {
     const r = await ai.recordChannelCost(
-      { channel, kind, refId, messages: sent.messages ?? 1 },
+      { channel, kind, refId, messages: sendMessages(sent.messages) },
       { authData: a },
     );
     return r.recorded;

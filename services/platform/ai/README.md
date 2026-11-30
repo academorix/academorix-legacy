@@ -97,7 +97,13 @@ before the credit. `source` parts come back
   micro-US$, shown as integer US cents (`microsToMinor`, half up). WhatsApp session messages are
   free and a UTILITY template outside the 24-hour window is Meta's per-message price; email is
   the SES price; Telegram and Apple are 0. A new price is a new version; old rows never change.
-  The morning brief records its email once per run (`brief:<runId>`).
+  The morning brief records its email once per run (`brief:<runId>`). A chat-channel reply is
+  recorded through the send port (`insights/assistant/channels/send-rule.ts`): the brain's reply
+  carries the linked person's recorder, bound to the AuthData the server-side link record gave
+  (never to anything in the inbound message), and the Telegram (`tg:<update_id>`), Apple
+  (`apple:<message id>`) and email (`assistant-email:<SES message id>`, the reply's own
+  idempotency key) webhooks call it after their send with the messages that went out. A reply to
+  a sender with no live link (the linking reply, STOP) has no academy and records nothing.
 - **Views.** The person: their channels and outside apps (no money). Owners / admins (the same
   check as `GET /ai/credits/academy`): the academy's channels with member counts, the outside apps
   with member counts and the sending costs. Ids, channel words, app names and counts only.

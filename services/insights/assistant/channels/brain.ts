@@ -20,6 +20,7 @@ import {
   type ReplyPart,
 } from "./adapter";
 import { STEP_UP_REQUIRED_CODE, type ReplyLocale } from "./link-rule";
+import type { SendRecorder } from "./send-rule";
 
 /*
  * ACA-2717 — the brain's routing, pure (the Encore side is channels/ports.ts and chat-agent.ts).
@@ -42,7 +43,9 @@ import { STEP_UP_REQUIRED_CODE, type ReplyLocale } from "./link-rule";
  *      approval cards are bound to the channel and wait for a press recorded from its button; a
  *      yes also needs a step-up in the last ten minutes, and only then is the write session (the
  *      member's AuthData without the read-only mark) built for the resumed question;
- *   7. every reply part rendered by the adapter; the approval requests listed beside them.
+ *   7. every reply part rendered by the adapter; the approval requests listed beside them, and
+ *      (ACA-2751) the linked person's send recorder (`recordSend`), so the webhook records what its
+ *      send cost against the link's person and academy (channels/send-rule.ts `meterReply`).
  *
  * ACA-2737, the ACA-2724 approval controls in a chat app with reply buttons (Telegram first; the
  * WhatsApp and Apple adapters reuse it): when the adapter draws controls (`renderControls`) and the
@@ -184,6 +187,11 @@ export interface LinkedCaller {
   forWrite?(confirmationToken: string): Promise<LinkedCaller | null>;
   /** ACA-2737: the ACA-2724 approval controls for this person on this channel. */
   controls?: ControlPorts;
+  /**
+   * ACA-2751: record one reply's send cost, billed to this person in the link's academy (bound to
+   * the AuthData the server-side link record gave, channels/ports.ts `linkedCaller`).
+   */
+  recordSend?: SendRecorder;
 }
 
 /** What an unlinked sender is answered (channels/link.ts `linkReply`). */
@@ -225,6 +233,11 @@ export interface ChannelReply<Out> {
   out: Out[];
   /** The approvals the person is asked for (each rendered by the adapter as a button). */
   approvals: ApprovalRequest[];
+  /**
+   * ACA-2751: records what sending this reply cost, as the sender's linked person (from the live
+   * link, never the message); null when no linked person was read (nothing is recorded then).
+   */
+  recordSend?: SendRecorder | null;
 }
 
 export const AGENT_UNAVAILABLE_CODE = "assistant_ai_unavailable";
@@ -256,6 +269,8 @@ export async function runChannelMessage<In, Out>(
   const parts: ReplyPart[] = [];
   /** ACA-2737: set once the sender is a linked person whose side issues approval controls. */
   let drawControls: ((req: ApprovalRequest) => Promise<IssueResult>) | null = null;
+  /** ACA-2751: set once the sender's live link gave a person (their recorder, never the message's). */
+  let payer: SendRecorder | null = null;
   const renderPart = async (p: ReplyPart): Promise<Out[]> => {
     const req = approvalRequestOf(p);
     if (req && drawControls && adapter.renderControls)
@@ -270,6 +285,7 @@ export async function runChannelMessage<In, Out>(
       outcome,
       out,
       approvals: parts.map(approvalRequestOf).filter((a): a is ApprovalRequest => a !== null),
+      recordSend: payer,
     };
   };
   const say = (code: string, message: string) => {
@@ -311,6 +327,8 @@ export async function runChannelMessage<In, Out>(
     parts.push({ t: "delta", text: r.text });
     return reply(r.outcome);
   }
+  // ACA-2751: every reply from here on goes to the linked person, and is billed to them.
+  payer = caller.recordSend ?? null;
 
   // 4. Twelve idle hours: nothing until the person steps up. Then the link's limits.
   const idle = caller.stepUp ? await caller.stepUp("read", locale) : null;

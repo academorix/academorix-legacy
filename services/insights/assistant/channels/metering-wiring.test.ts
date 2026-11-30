@@ -105,3 +105,47 @@ describe("every outside-assistant tool call is counted, never charged", () => {
     expect(src).not.toMatch(MODEL_CALL);
   });
 });
+
+describe("chat replies are recorded as the linked person, never as the message says (ACA-2751)", () => {
+  const read = (...p: string[]) => readFileSync(join(assistant, ...p), "utf8");
+
+  it("the linked caller's recorder is bound to the AuthData the link record gave", () => {
+    const src = read("channels", "ports.ts");
+    const body = src.slice(src.indexOf("export function linkedCaller("));
+    expect(body).toContain("recordSend: (sent) => recordChannelSend(a, channel, sent)");
+  });
+
+  it("the brain hands back the resolved caller's recorder only", () => {
+    const src = read("channels", "brain.ts");
+    expect(src).toContain("payer = caller.recordSend ?? null;");
+    expect(src.indexOf("payer = caller.recordSend")).toBeGreaterThan(
+      src.indexOf("const caller = await ports.resolve(channel, senderId);"),
+    );
+  });
+
+  const webhooks: [string, string, string][] = [
+    [
+      "telegram-rule.ts",
+      "await bot.sendMessage(",
+      "meterReply(reply, sent, `tg:${update.update_id}`)",
+    ],
+    ["apple-rule.ts", "await provider.reply(", "meterReply(reply, sent, `apple:${event.id}`)"],
+    ["email-rule.ts", "await deps.send(email.from, props, key)", "meterReply(reply, 1, key)"],
+  ];
+  for (const [file, send, meter] of webhooks)
+    it(`${file} records its reply after sending, through the reply's recorder`, () => {
+      const src = read("channels", file);
+      expect(src).toContain(meter);
+      expect(src.indexOf(meter)).toBeGreaterThan(src.indexOf(send));
+      expect(src).not.toMatch(/recordChannelSend\s*\(/);
+    });
+
+  it("only the linked caller and the brief's runner call recordChannelSend", () => {
+    const callers = [...sources(join(assistant, "brief")), ...sources(join(assistant, "channels"))]
+      .filter((f) => !f.endsWith(join("channels", "metering.ts")))
+      .filter((f) => /\brecordChannelSend\s*\(/.test(readFileSync(f, "utf8")))
+      .map((f) => f.slice(assistant.length + 1))
+      .sort();
+    expect(callers).toEqual([join("brief", "runner.ts"), join("channels", "ports.ts")].sort());
+  });
+});

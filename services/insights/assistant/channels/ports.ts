@@ -10,6 +10,7 @@ import { pressConfirmation } from "../confirmations";
 import { applyChannelControl, channelDelivery } from "../consent-channels";
 import type { AssistantChannel } from "../security/channel-rules";
 import type { ChannelPorts, ControlPorts, LinkedCaller } from "./brain";
+import { recordChannelSend } from "./metering";
 import { logTurn } from "./turn-log";
 
 /*
@@ -25,6 +26,9 @@ import { logTurn } from "./turn-log";
  *                   the real ports on these (channels/link.ts `channelLinkPorts`: the live link, the
  *                   linking reply, the step-ups, the link's limits and the write session); the real
  *                   channel adapters (ACA-2735, ACA-2737 to ACA-2739) wire their webhook to those;
+ * - `recordSend`    ACA-2751: a reply's send cost recorded as the linked person (`a`, the AuthData
+ *                   the link record gave), so it is billed to the link's academy and never to anyone
+ *                   an inbound message names;
  * - `linkedControls` ACA-2737: the ACA-2724 approval controls as the linked person (approvals/
  *                   store.ts): issued only for the person's own paused question and its pending
  *                   confirmation (the request's token must be the one the question waits on; the
@@ -54,6 +58,7 @@ export function linkedCaller(channel: AssistantChannel, a: Caller): LinkedCaller
     },
     press: (token, source) => pressConfirmation(a, token, source),
     controls: linkedControls(channel, a),
+    recordSend: (sent) => recordChannelSend(a, channel, sent),
   };
 }
 

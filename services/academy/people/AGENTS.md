@@ -40,10 +40,12 @@
 | `trial_candidates.video_consent` (granted, guardian / trialist, who recorded it, when, text version) | PII (a decision)              | `leads.manage` staff and the team's coaches see the state; `leads.manage` / `registrations.review` record it (video.trialDay) after showing consent text B10 (`docs/policies/ai-consent-texts.md`), and a grant must name its current version (`trial-video-v1`, else failed_precondition); a refusal publishes `trial-video-consent-changed` and video-analysis deletes the trialist's clips and stats |
 | The website lead (parent name, email, phone; the child's first name only when typed; the session asked for) | `leads` (source `website`, `crm/website-lead.ts`) | PII | made only after the family confirmed the code, by the internal call marketing makes with the tenant it resolved from the host (never client input); never an account, guardian, athlete or child record, no marketing consent; staff with `leads.manage` / `registrations.review`; unconverted website leads are purged after 12 months (the daily cron `people-website-leads-purge`, with their activity and the child's name on trial bookings; one audit line before the commit); what the family answered on the academy's own questions sits in `leads.website_answers` (never in the activity text) and is copied into `registrations.form_answers` when a request comes from that lead; it is stored only when the email was proved with the code (a registration finds its lead by email), with an unverified email nothing is stored and the lead's first line says so; one request is one lead: the lead's id is derived from tenant + request id and the transaction takes an advisory lock on it first (`websiteLeadId`) |
 | Queued background-job input (ACA-2467): an import's CSV rows (athletes, guardians: names, contacts, dates of birth) and import options, the starter's AuthData; table `job_inputs` (migration 21, RLS ENABLE + FORCE, tenant from `app.tenant_id`) | PII (may be a child's) | the owning job's worker only, as the member who started it, in that job's academy; never returned, logged or audited (ids and counts only); deleted when the job completes; after a failure kept (resumable) up to 24 h for \"Try again\", then deleted on a successful retry, the member's Discard or the 24 h purge (hourly `people-job-inputs-sweep`, which also takes orphans; `lib/job-inputs.ts`) |
+| Registration kit put-back outbox (ACA-1912): the registration id, a derived Idempotency-Key, the deciding member's public user id, attempt counts and the last error code; table `registration_kit_outbox` (migration 25, RLS ENABLE + FORCE, tenant from `app.tenant_id`) | ids only (no name, contact or kit detail) | the relay only (`crm/registration-kit-outbox.ts`), in the row's academy; never returned by an endpoint; logs and the dead-letter alert (`people.kit_reversal_dead_letter`) carry ids, counts and codes only; a done row is deleted 30 days after it finished (the every-minute `people-registration-kit-relay`); a dead letter stays until the kit is put back |
 
 ## Retention (what is true today)
 
-One time-based retention runs in people, the website-lead purge below; otherwise nothing here
+Two time-based retentions run in people, the website-lead purge and the kit put-back outbox's
+purge below (plus the 24 h job-input purge in the PII table); otherwise nothing here
 deletes a row because it is old, and there is no academy retention setting yet. The rules that do run:
 
 - **Website-lead purge** (`crm/website-lead.ts` `purgeWebsiteLeadsOf`, daily cron
@@ -52,6 +54,12 @@ deletes a row because it is old, and there is no academy retention setting yet. 
   12, never more) after the lead's last change of stage (a lead with a registration, or won, is
   never deleted; the rows are locked first, and the audit line `website_lead.purged` is sent inside
   the transaction, before the commit, so a failed send rolls the delete back).
+
+- **Kit put-back outbox** (`crm/registration-kit-outbox.ts`, cron `people-registration-kit-relay`,
+  every minute): a declined or withdrawn registration's kit goes back through this outbox, never a
+  call from the decision. A row that finished is deleted 30 days later; a dead-lettered row (ten
+  failed attempts, or one refusal no retry can change) is kept and alerted once
+  (`people.kit_reversal_dead_letter`, ids only) until someone puts the kit back.
 
 - **Archive** (`athletes.ts` `changeStatus`) is a status, not a deletion: it ends the athlete's
   active enrollments and keeps the athlete, guardians, links, consents, documents and the

@@ -80,6 +80,15 @@ rebase that died after commit), so a photo-consent withdrawal is never lost. It 
 from the partial index (`athletes_owing_facts_tenants()`, no marker table) and a row that keeps
 failing is skipped for the rest of the run.
 
+`people-registration-kit-relay` (every 1m → `relayRegistrationKitReversals`, ACA-1912): puts back
+the kit of a declined or withdrawn registration. The decision only commits a row in
+`registration_kit_outbox` (migration 25), so it is never refused because commerce is down; the
+relay asks commerce's idempotent `reverseRegistrationKit` under the row's key, retries with
+backoff (30 s doubling, capped at an hour) and after the tenth failure (or one refusal no retry can
+change) dead-letters the row and raises the `people.kit_reversal_dead_letter` alert (ids only).
+Academies are found through `registration_kit_outbox_due_tenants()` (tenant ids only); done rows go
+after 30 days.
+
 ## Read models (interim)
 
 `team_refs` (structure owns teams, seasons, age rules, windows; commerce owns plans) and

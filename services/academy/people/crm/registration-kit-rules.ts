@@ -1,8 +1,10 @@
 /**
  * Kit handed out from stock at registration (ACA-1912, ID-5): the pure rules of the registration
  * side, kept apart from the endpoints so they are tested without the Encore runtime. Which
- * registrations may still be handed kit, which decisions put it back on the shelf, and the key a
- * reversal runs under.
+ * registrations may still be handed kit, which decisions put it back on the shelf, the key a
+ * reversal runs under, and how the put-back outbox (`registration-kit-outbox.ts`) retries a
+ * reversal commerce could not take: backoff, the attempts before a dead letter, and which
+ * refusals no retry can change.
  */
 import { createHash } from "node:crypto";
 
@@ -52,15 +54,20 @@ export function cancelsWithKit(
 }
 
 /**
- * When a reversal runs: before the decision commits, after it commits (catches a hand-out that
- * raced the decision), or from a hand-out that found its registration closed underneath it.
+ * Why a reversal was put in the outbox: the decline or withdrawal itself (staged in the decision's
+ * transaction), or a hand-out that found its registration closed underneath it once its kit was
+ * taken (the decision's reversal may have run before that kit existed).
  */
-export type KitReversalPhase = "before_decision" | "after_decision" | "hand_out_raced";
+export type KitReversalPhase = "decision" | "hand_out_raced";
+
+/** The phases the outbox table accepts (its CHECK constraint lists the same two). */
+export const KIT_REVERSAL_PHASES: readonly KitReversalPhase[] = ["decision", "hand_out_raced"];
 
 /**
  * The Idempotency-Key a reversal runs under in commerce: derived from the registration, the phase
- * and the client's own key, so a retried decision replays its own reversal while each phase (and
- * a later decision) gets a key of its own. 8–160 of [A-Za-z0-9_.:-], as commerce requires.
+ * and the client's own key, so a retried decision (or every retry of its outbox row) replays its
+ * own reversal while each phase (and a later decision) gets a key of its own. 8–160 of
+ * [A-Za-z0-9_.:-], as commerce requires.
  */
 export function reverseKitKey(
   registrationId: string,
@@ -71,4 +78,63 @@ export function reverseKitKey(
     .update(`${registrationId}\u0000${phase}\u0000${clientKey}`)
     .digest("hex");
   return `kitrev.${digest.slice(0, 48)}`;
+}
+
+/**
+ * Attempts the outbox makes before it gives a reversal up as a dead letter and raises the alert.
+ * With the backoff below that is about three hours of retrying (30 s, 1, 2, 4, 8, 16, 32 minutes,
+ * then hourly), long enough to ride out a commerce outage or a deploy.
+ */
+export const KIT_REVERSAL_MAX_ATTEMPTS = 10;
+
+/** First wait after a failed attempt. */
+export const KIT_REVERSAL_BASE_BACKOFF_MS = 30_000;
+
+/** The longest wait between two attempts. */
+export const KIT_REVERSAL_MAX_BACKOFF_MS = 60 * 60_000;
+
+/**
+ * How long the outbox waits after its `attempts`-th failed attempt before the next one: doubling
+ * from 30 seconds, capped at an hour. `attempts` counts failures so far, from 1.
+ */
+export function kitReversalBackoffMs(attempts: number): number {
+  const n = Math.max(1, Math.trunc(attempts));
+  return Math.min(KIT_REVERSAL_MAX_BACKOFF_MS, KIT_REVERSAL_BASE_BACKOFF_MS * 2 ** (n - 1));
+}
+
+/**
+ * Error codes no retry can change: the request itself is wrong (a malformed key or id, a key used
+ * for something else, a caller commerce does not accept). Retrying them would only delay the
+ * alert, so the first one dead-letters the row. Everything else (unavailable, internal, deadline,
+ * aborted, a network error with no code) is commerce being down or busy, and is retried.
+ */
+export const KIT_REVERSAL_PERMANENT_CODES: readonly string[] = [
+  "invalid_argument",
+  "failed_precondition",
+  "permission_denied",
+  "unauthenticated",
+  "not_found",
+];
+
+/** What the outbox does with a row after one attempt. */
+export type KitReversalOutcome =
+  | { kind: "done"; attempts: number }
+  | { kind: "retry"; attempts: number; delayMs: number }
+  | { kind: "dead_letter"; attempts: number };
+
+/**
+ * The outcome of one attempt on a row that had failed `attemptsBefore` times: `errorCode` is null
+ * when commerce took the reversal (or answered that nothing was left to put back), else the
+ * error's code (`"unknown"` when it had none). The `KIT_REVERSAL_MAX_ATTEMPTS`-th failure, or any
+ * permanent refusal, dead-letters the row.
+ */
+export function kitReversalOutcome(
+  attemptsBefore: number,
+  errorCode: string | null,
+): KitReversalOutcome {
+  const attempts = Math.max(0, Math.trunc(attemptsBefore)) + 1;
+  if (errorCode === null) return { kind: "done", attempts };
+  if (KIT_REVERSAL_PERMANENT_CODES.includes(errorCode) || attempts >= KIT_REVERSAL_MAX_ATTEMPTS)
+    return { kind: "dead_letter", attempts };
+  return { kind: "retry", attempts, delayMs: kitReversalBackoffMs(attempts) };
 }

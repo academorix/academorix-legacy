@@ -15,8 +15,10 @@
  *   answer, so a retried hand-out never takes stock twice. A shelf that cannot cover a line
  *   refuses the whole hand-out (nothing moves; stock never goes below zero).
  * - Undo: declining or withdrawing the request puts the kit back (`registrations.ts`, compensating
- *   movements, never a delete). A hand-out that finds its request closed while it ran puts its
- *   own kit straight back and says so.
+ *   movements, never a delete) through people's put-back outbox (`registration-kit-outbox.ts`), so
+ *   the decision never waits on commerce. A hand-out that finds its request closed once its kit
+ *   was taken stages its own put-back in the same outbox and says so; commerce's lock per
+ *   registration keeps the hand-out and any reversal from interleaving.
  *
  * No personal data leaves people: commerce gets ids, sizes and counts only.
  */
@@ -33,8 +35,8 @@ import type { RegistrationEntity } from "../entities";
 import { gate } from "../gate";
 import { getOrm } from "../orm";
 import type { RegistrationKitItemWire, RegistrationKitLineWire } from "../wire";
+import { stageKitReversal } from "./registration-kit-outbox";
 import { kitHandOutAllowed } from "./registration-kit-rules";
-import { putRegistrationKitBack } from "./registration-kit-reverse";
 import { registrationOr404 } from "./registrations";
 
 /** The request, read in the caller's academy; not_found for another academy's or an unknown id. */
@@ -100,13 +102,16 @@ export const handOutRegistrationKit = api(
             note: req.note ?? null,
           });
           // A decline or withdrawal may have committed while the kit was being handed out: then
-          // this hand-out puts its own kit straight back (the decision's reversal may have run
-          // before it).
+          // this hand-out stages its own put-back in the outbox (the decision's reversal may have
+          // run before this kit existed). The relay puts it back; a retried hand-out stages
+          // nothing twice (same key).
           const now = await reviewable(a, req.id);
           if (!kitHandOutAllowed(now.status)) {
-            await putRegistrationKitBack(reg.id, req.idempotencyKey, "hand_out_raced");
+            await withTenant(await getOrm(), a, (em) =>
+              stageKitReversal(em, a, reg.id, req.idempotencyKey, "hand_out_raced"),
+            );
             throw closed(
-              "This request was closed while the kit was being handed out, so the kit went back on the shelf",
+              "This request was closed while the kit was being handed out, so the kit goes back on the shelf",
             );
           }
           return { kit };

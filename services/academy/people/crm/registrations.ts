@@ -2,7 +2,9 @@
  * Registration requests (people, member-standard lane): the family app, the academy's public link
  * and the front desk submit; staff review, accept into a team, waitlist or decline; the family
  * withdraws. Declining or withdrawing a request that was handed kit puts that kit back on the
- * shelf through the inventory ledger (ACA-1912, `registration-kit.ts`).
+ * shelf through the inventory ledger (ACA-1912, `registration-kit.ts`): the decision commits a row
+ * in people's put-back outbox (`registration-kit-outbox.ts`) and never calls commerce, so it is
+ * never refused because commerce is down.
  */
 import {
   checkJoinWaitlist,
@@ -21,7 +23,6 @@ import {
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { warn } from "encore.dev/log";
 import { forms, identity, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../../lib/authz";
@@ -78,8 +79,8 @@ import {
   sweepOffers,
 } from "./shared";
 import { gate } from "../gate";
+import { stageKitReversal } from "./registration-kit-outbox";
 import { cancelsWithKit } from "./registration-kit-rules";
-import { putRegistrationKitBack } from "./registration-kit-reverse";
 
 /*
  * Registration requests: the family app (signed in), the academy's public link (no sign-in),
@@ -755,7 +756,7 @@ export const decideRegistration = api(
               : null;
           const fx = new Effects(a.tenantID, a);
           const by = actorOf(a);
-          const { r, before, view, putsKitBack } = await withTenant(orm, a, async (em) => {
+          const { r, before, view } = await withTenant(orm, a, async (em) => {
             const reg = await registrationOr404(em, req.id);
             const statusBefore = reg.status;
             if (req.teamId)
@@ -786,12 +787,12 @@ export const decideRegistration = api(
                 `${team.name} isn't in the requested programme`,
               );
             // ACA-1912: a decline or withdrawal the rules allow puts the request's kit back on the
-            // shelf (compensating movements in the inventory ledger, never a delete) before this
-            // write commits, and once more after it commits, so kit handed out while this decision
-            // ran goes back too.
-            const kitBack = cancelsWithKit(reg.status, decision, req.reason ?? null);
-            if (kitBack)
-              await putRegistrationKitBack(reg.id, req.idempotencyKey, "before_decision");
+            // shelf (compensating movements in the inventory ledger, never a delete). It commits
+            // with this decision as a row in the put-back outbox, never as a call to commerce:
+            // the relay runs it after the commit (so it also takes kit handed out while this
+            // decision ran), retries while commerce is down and alerts on a dead letter.
+            if (cancelsWithKit(reg.status, decision, req.reason ?? null))
+              await stageKitReversal(em, a, reg.id, req.idempotencyKey, "decision");
             const now = new Date();
             if (decision === "accept" && team && guardian) {
               const placed = await placeFor(
@@ -980,22 +981,9 @@ export const decideRegistration = api(
               r: reg,
               before: statusBefore,
               view: (await registrationViews(em, [reg], a))[0]!,
-              putsKitBack: kitBack,
             };
           });
           await fx.run();
-          if (putsKitBack) {
-            // The request is already closed here; a failure must not undo the decision. A hand-out
-            // that raced it also checks the status after taking stock and puts its own kit back.
-            try {
-              await putRegistrationKitBack(r.id, req.idempotencyKey, "after_decision");
-            } catch (err) {
-              warn("registration kit: the second put-back after the decision failed", {
-                registrationId: r.id,
-                code: err instanceof APIError ? err.code : "unknown",
-              });
-            }
-          }
           const decided = (
             { accept: "accepted", waitlist: "waitlisted", decline: "declined" } as Record<
               string,

@@ -1,3 +1,8 @@
+/**
+ * people's schema checks (Encore suite, run on ci-box): every tenant-owned table, the put-back
+ * outbox of ACA-1912 included, has RLS ENABLE + FORCE with a tenant policy; the only tables
+ * without RLS are the global-by-design ones; history tables stay append-only.
+ */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { withGlobal } from "@academorix/db";
@@ -31,6 +36,8 @@ const TENANT_TABLES = [
   "guest_visits",
   // queued jobs' input (ACA-2467, migration 21)
   "job_inputs",
+  // the registration kit put-back outbox (ACA-1912, migration 25)
+  "registration_kit_outbox",
 ];
 
 /**

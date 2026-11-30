@@ -1,6 +1,8 @@
 /**
  * Kit handed out at registration (ACA-1912): which registrations may be handed kit, which
- * decisions put it back, and the key a put-back runs under. Plain unit test, no Encore runtime.
+ * decisions put it back, the key a put-back runs under, and how the put-back outbox retries,
+ * backs off and dead-letters a reversal commerce could not take. Plain unit test, no Encore
+ * runtime.
  */
 import type { RegistrationDecision } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
@@ -9,7 +11,14 @@ import {
   cancelsWithKit,
   decisionReversesKit,
   isRegistrationStatus,
+  KIT_REVERSAL_BASE_BACKOFF_MS,
+  KIT_REVERSAL_MAX_ATTEMPTS,
+  KIT_REVERSAL_MAX_BACKOFF_MS,
+  KIT_REVERSAL_PERMANENT_CODES,
+  KIT_REVERSAL_PHASES,
   kitHandOutAllowed,
+  kitReversalBackoffMs,
+  kitReversalOutcome,
   reverseKitKey,
 } from "./registration-kit-rules";
 
@@ -52,15 +61,86 @@ describe("decisions that put kit back", () => {
 
 describe("reverseKitKey", () => {
   it("is stable for a retry and differs per phase, registration and client key", () => {
-    const k = reverseKitKey("rgn_1", "before_decision", "key-12345678");
-    expect(k).toBe(reverseKitKey("rgn_1", "before_decision", "key-12345678"));
-    expect(k).not.toBe(reverseKitKey("rgn_1", "after_decision", "key-12345678"));
-    expect(k).not.toBe(reverseKitKey("rgn_2", "before_decision", "key-12345678"));
-    expect(k).not.toBe(reverseKitKey("rgn_1", "before_decision", "key-87654321"));
+    const k = reverseKitKey("rgn_1", "decision", "key-12345678");
+    expect(k).toBe(reverseKitKey("rgn_1", "decision", "key-12345678"));
+    expect(k).not.toBe(reverseKitKey("rgn_1", "hand_out_raced", "key-12345678"));
+    expect(k).not.toBe(reverseKitKey("rgn_2", "decision", "key-12345678"));
+    expect(k).not.toBe(reverseKitKey("rgn_1", "decision", "key-87654321"));
   });
 
   it("fits commerce's Idempotency-Key shape", () => {
-    const k = reverseKitKey("rgn_1", "hand_out_raced", "x".repeat(128));
-    expect(k).toMatch(/^[A-Za-z0-9_.:-]{8,160}$/);
+    for (const phase of KIT_REVERSAL_PHASES)
+      expect(reverseKitKey("rgn_1", phase, "x".repeat(128))).toMatch(/^[A-Za-z0-9_.:-]{8,160}$/);
+  });
+
+  it("knows exactly the two phases the outbox table accepts", () => {
+    expect([...KIT_REVERSAL_PHASES].sort()).toEqual(["decision", "hand_out_raced"]);
+  });
+});
+
+describe("put-back outbox backoff", () => {
+  it("waits 30 seconds after the first failure and doubles after each one", () => {
+    expect(kitReversalBackoffMs(1)).toBe(KIT_REVERSAL_BASE_BACKOFF_MS);
+    expect(KIT_REVERSAL_BASE_BACKOFF_MS).toBe(30_000);
+    expect(kitReversalBackoffMs(2)).toBe(60_000);
+    expect(kitReversalBackoffMs(3)).toBe(120_000);
+    expect(kitReversalBackoffMs(7)).toBe(30_000 * 64);
+  });
+
+  it("never waits more than an hour, and treats a count below one as the first failure", () => {
+    expect(KIT_REVERSAL_MAX_BACKOFF_MS).toBe(3_600_000);
+    expect(kitReversalBackoffMs(8)).toBe(KIT_REVERSAL_MAX_BACKOFF_MS);
+    expect(kitReversalBackoffMs(40)).toBe(KIT_REVERSAL_MAX_BACKOFF_MS);
+    expect(kitReversalBackoffMs(0)).toBe(KIT_REVERSAL_BASE_BACKOFF_MS);
+    expect(kitReversalBackoffMs(-3)).toBe(KIT_REVERSAL_BASE_BACKOFF_MS);
+  });
+
+  it("keeps a row retrying for at least an hour before it can dead-letter", () => {
+    let waited = 0;
+    for (let n = 1; n < KIT_REVERSAL_MAX_ATTEMPTS; n++) waited += kitReversalBackoffMs(n);
+    expect(waited).toBeGreaterThanOrEqual(60 * 60_000);
+  });
+});
+
+describe("put-back outbox outcome", () => {
+  it("a reversal commerce took is done, counting the attempt", () => {
+    expect(kitReversalOutcome(0, null)).toEqual({ kind: "done", attempts: 1 });
+    expect(kitReversalOutcome(4, null)).toEqual({ kind: "done", attempts: 5 });
+  });
+
+  it("commerce down or busy retries with the backoff for that attempt", () => {
+    for (const code of ["unavailable", "internal", "deadline_exceeded", "aborted", "unknown"])
+      expect(kitReversalOutcome(0, code)).toEqual({
+        kind: "retry",
+        attempts: 1,
+        delayMs: KIT_REVERSAL_BASE_BACKOFF_MS,
+      });
+    expect(kitReversalOutcome(2, "unavailable")).toEqual({
+      kind: "retry",
+      attempts: 3,
+      delayMs: kitReversalBackoffMs(3),
+    });
+  });
+
+  it("the tenth failure dead-letters the row, the ninth still retries", () => {
+    expect(KIT_REVERSAL_MAX_ATTEMPTS).toBe(10);
+    expect(kitReversalOutcome(KIT_REVERSAL_MAX_ATTEMPTS - 2, "unavailable").kind).toBe("retry");
+    expect(kitReversalOutcome(KIT_REVERSAL_MAX_ATTEMPTS - 1, "unavailable")).toEqual({
+      kind: "dead_letter",
+      attempts: KIT_REVERSAL_MAX_ATTEMPTS,
+    });
+    expect(kitReversalOutcome(KIT_REVERSAL_MAX_ATTEMPTS + 3, "internal").kind).toBe("dead_letter");
+  });
+
+  it("a refusal no retry can change dead-letters at once", () => {
+    for (const code of KIT_REVERSAL_PERMANENT_CODES)
+      expect(kitReversalOutcome(0, code)).toEqual({ kind: "dead_letter", attempts: 1 });
+    expect([...KIT_REVERSAL_PERMANENT_CODES].sort()).toEqual([
+      "failed_precondition",
+      "invalid_argument",
+      "not_found",
+      "permission_denied",
+      "unauthenticated",
+    ]);
   });
 });

@@ -3,14 +3,17 @@
  * suite, run on ci-box): staff hand kit out for a request through people, which writes it to the
  * one stock ledger in commerce through its service client; a retried hand-out takes stock once; a
  * shelf that cannot cover a line moves nothing; declining or withdrawing the request puts the kit
- * back with compensating movements (never a delete); a closed request gets nothing; another
- * academy, a family and an out-of-scope reviewer get nothing either.
+ * back with compensating movements (never a delete) once the put-back outbox's relay runs (the
+ * decision itself never calls commerce; `registration-kit-outbox.test.ts` covers commerce being
+ * down, retries, replays and the dead letter); a closed request gets nothing; another academy, a
+ * family and an out-of-scope reviewer get nothing either.
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, people } from "~encore/clients";
 
 import { authAs, grant } from "../../../lib/testing";
 import { buildTestWorld, draft, idem, letters, type TestWorld } from "../testing";
+import { relayTenantKitReversals } from "./registration-kit-outbox";
 
 let W: TestWorld;
 let other: TestWorld;
@@ -178,6 +181,13 @@ describe("kit handed out at registration", () => {
       { authData: W.frontDesk },
     );
     expect(declined.status).toBe("declined");
+    // The decision only staged the put-back: the kit is still out until the relay runs.
+    expect(await shelf(shirt, "M")).toBe(shirts - 1);
+    expect(await relayTenantKitReversals(W.tenantId)).toEqual({
+      done: 1,
+      retrying: 0,
+      deadLettered: 0,
+    });
     expect(await shelf(shirt, "M")).toBe(shirts);
     const kit = (await people.getRegistrationKit({ id: reg.id }, { authData: W.owner })).kit;
     expect(kit).toHaveLength(2);
@@ -205,6 +215,8 @@ describe("kit handed out at registration", () => {
       { authData: family },
     );
     expect(withdrawn.status).toBe("withdrawn");
+    expect(await shelf(socks, null)).toBe(socksBefore - 1);
+    expect((await relayTenantKitReversals(W.tenantId)).done).toBe(1);
     expect(await shelf(socks, null)).toBe(socksBefore);
   });
 
@@ -224,6 +236,8 @@ describe("kit handed out at registration", () => {
         ),
       ),
     ).toBe("failed_precondition");
+    // The refused decision staged nothing, so the relay has nothing to put back.
+    expect((await relayTenantKitReversals(W.tenantId)).done).toBe(0);
     expect(await shelf(shirt, "M")).toBe(shirts);
     const kit = (await people.getRegistrationKit({ id: reg.id }, { authData: W.owner })).kit;
     expect(kit.every((l) => l.reversalMovementId === null)).toBe(true);

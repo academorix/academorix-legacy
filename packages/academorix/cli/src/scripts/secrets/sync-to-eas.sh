@@ -13,8 +13,8 @@
 #   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-eas HEROUI_AUTH_TOKEN
 #
 # Options (environment variables):
-#   EAS_PROJECT_DIR   a checkout's apps/mobile with node_modules installed (eas reads app.config.ts);
-#                     default: this repo's apps/mobile
+#   EAS_PROJECT_DIR   a checkout's apps/academorix/mobile with node_modules installed (eas reads app.config.ts);
+#                     default: this repo's apps/academorix/mobile
 #   INFISICAL_PATH    default /ci
 #   EAS_ENV_MAP       "eas-env:infisical-env ..." default "production:prod preview:staging development:dev"
 #   OPTIONAL_NAMES    names whose empty value is left as it is (sync.sh sets it); any other empty value fails
@@ -31,7 +31,7 @@ command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1;
 # shellcheck source=packages/academorix/cli/src/scripts/secrets/lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 infisical_project_id
-project_dir="${EAS_PROJECT_DIR:-$(git rev-parse --show-toplevel)/apps/mobile}"
+project_dir="${EAS_PROJECT_DIR:-$(git rev-parse --show-toplevel)/apps/academorix/mobile}"
 cd "$project_dir"
 # A project folder outside git (a release tar extract) needs eas-cli's no-VCS mode and its root.
 if ! git rev-parse --git-dir >/dev/null 2>&1; then

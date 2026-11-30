@@ -127,11 +127,11 @@ test.describe("backend control: records and settings", () => {
     expect(stray, "text on the page that is not from the backend").toEqual({});
   });
 
-  test("A2 static sweep: no visible English or Arabic sentence in apps/sites, the console Website folder and Ops outside the allowed list", async () => {
+  test("A2 static sweep: no visible English or Arabic sentence in apps/sites/sites, the console Website folder and Ops outside the allowed list", async () => {
     const out = execFileSync(
       process.execPath,
       [join(HERE, "../support/sites-revamp/hardcoded-sweep.mjs"), "--json"],
-      { cwd: join(HERE, "../../sites"), encoding: "utf8", maxBuffer: 32 * 1024 * 1024 },
+      { cwd: join(HERE, "../../sites/sites"), encoding: "utf8", maxBuffer: 32 * 1024 * 1024 },
     );
     const found = JSON.parse(out) as { file: string; line: number; kind: string; text: string }[];
     // Not words: the product's own name, punctuation-only hints (a placeholder shape, an example

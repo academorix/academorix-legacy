@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Every app host on the zone answers with its own app, not the console (ACA-2032).
 //
-// Why: the console Worker claims two catch-all zone routes on purpose (apps/console/wrangler.jsonc):
+// Why: the console Worker claims two catch-all zone routes on purpose (apps/academorix/console/wrangler.jsonc):
 // `*.academorix.com/*` for academy hosts (<slug>.academorix.com) and `*/*` for academies' own
 // domains (Cloudflare for SaaS). In practice those routes win over another Worker's Custom Domain,
 // so each app host also needs a zone route `<host>/*` with NO Worker, which lets its Custom Domain

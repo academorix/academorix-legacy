@@ -4,10 +4,10 @@
 // block names, and write their ids into that block of `<app>/wrangler.jsonc` in THIS checkout.
 // packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh runs it before a dev or preview deploy of the landing and
 // restores the file afterwards, so nothing is committed (the same approach as
-// apps/sites/scripts/cache-bindings.mjs, for any `env.<name>` block).
+// apps/sites/sites/scripts/cache-bindings.mjs, for any `env.<name>` block).
 //
-//   node packages/academorix/cli/bin/academorix.mjs deploy cf-cache-bindings apps/landing dev
-//   node packages/academorix/cli/bin/academorix.mjs deploy cf-cache-bindings apps/landing preview
+//   node packages/academorix/cli/bin/academorix.mjs deploy cf-cache-bindings apps/academorix/landing dev
+//   node packages/academorix/cli/bin/academorix.mjs deploy cf-cache-bindings apps/academorix/landing preview
 //
 // Needs CLOUDFLARE_API_TOKEN (Workers KV Storage + D1 edit; the deploy already has it), read only
 // here and never printed. Ids are not secrets. A binding that already carries an id is left alone.

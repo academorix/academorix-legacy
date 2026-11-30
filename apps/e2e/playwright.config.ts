@@ -7,10 +7,10 @@ import { CONSOLE_URL as LIVE_CONSOLE_URL } from "./support/live/env";
 /*
  * Academorix end-to-end journeys.
  *
- *   console         apps/console — a fresh `vite build` served by `vite preview` on :4200
+ *   console         apps/academorix/console — a fresh `vite build` served by `vite preview` on :4200
  *                   (or `vite dev` on :4201 with E2E_CONSOLE_DEV=1, for a fast local loop)
  *   console-mobile  the same build at 375px — the smoke pass over key pages
- *   landing         apps/landing — `next build` + `next start` on :4100, built into its own
+ *   landing         apps/academorix/landing — `next build` + `next start` on :4100, built into its own
  *                   dist dir (.next-e2e) so it never collides with a running `next dev`
  *
  * The console talks to the REAL local API (development default: http://localhost:4000), so
@@ -73,11 +73,11 @@ const timedBuild = (label: string, build: string, serve: string) =>
 
 const consoleServer = {
   command: CONSOLE_DEV
-    ? `pnpm --dir ../console exec vite --port ${CONSOLE_PORT} --strictPort`
+    ? `pnpm --dir ../academorix/console exec vite --port ${CONSOLE_PORT} --strictPort`
     : timedBuild(
         "console",
-        `pnpm --dir ../console exec vite build --outDir ${consoleDist} --emptyOutDir --logLevel warn`,
-        `pnpm --dir ../console exec vite preview --outDir ${consoleDist} --port ${CONSOLE_PORT} --strictPort`,
+        `pnpm --dir ../academorix/console exec vite build --outDir ${consoleDist} --emptyOutDir --logLevel warn`,
+        `pnpm --dir ../academorix/console exec vite preview --outDir ${consoleDist} --port ${CONSOLE_PORT} --strictPort`,
       ),
   url: CONSOLE_URL,
   reuseExistingServer: !CI,
@@ -89,8 +89,8 @@ const consoleServer = {
 const landingServer = {
   command: timedBuild(
     "landing",
-    `NEXT_DIST_DIR=${CI ? ".next" : ".next-e2e"} pnpm --dir ../landing exec next build`,
-    `NEXT_DIST_DIR=${CI ? ".next" : ".next-e2e"} pnpm --dir ../landing exec next start -p ${LANDING_PORT}`,
+    `NEXT_DIST_DIR=${CI ? ".next" : ".next-e2e"} pnpm --dir ../academorix/landing exec next build`,
+    `NEXT_DIST_DIR=${CI ? ".next" : ".next-e2e"} pnpm --dir ../academorix/landing exec next start -p ${LANDING_PORT}`,
   ),
   url: LANDING_URL,
   reuseExistingServer: !CI,

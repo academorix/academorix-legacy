@@ -7,7 +7,7 @@
 #            preview-seed.ts), so nothing here seeds it.
 #   console  a version of the Worker `academorix-console-preview` with the alias `pr-<N>`:
 #            https://pr-<N>-academorix-console-preview.academorix.workers.dev. Never deployed to a
-#            route; it serves the PR's API on its own origin (apps/console/worker/same-origin-api.ts).
+#            route; it serves the PR's API on its own origin (apps/academorix/console/worker/same-origin-api.ts).
 #   website  the same for `academorix-web-preview`, only when the PR changes the landing.
 #   mobile   an EAS Update on the branch `pr-<N>` (JS only) pointed at the PR's API, opened in an
 #            installed development build. A change to native config or dependencies gets "needs a
@@ -65,10 +65,10 @@ jobs:
           {
             # The console preview is the review link for any change but docs and notes.
             if grep -qvE '^(docs/|\.claude/)|\.md$' <<<"$files"; then echo "console=true"; else echo "console=false"; fi
-            echo "web=$(has '^(apps/landing/|packages/|pnpm-lock\.yaml$)')"
-            echo "mobile=$(has '^apps/mobile/')"
+            echo "web=$(has '^(apps/academorix/landing/|packages/|pnpm-lock\.yaml$)')"
+            echo "mobile=$(has '^apps/academorix/mobile/')"
             # Native: config, plugins, native modules or dependencies. An update can't carry these.
-            echo "mobile_native=$(has '^apps/mobile/(app\.json|app\.config\.ts|eas\.json|package\.json|modules/|plugins/|ios/|android/)')"
+            echo "mobile_native=$(has '^apps/academorix/mobile/(app\.json|app\.config\.ts|eas\.json|package\.json|modules/|plugins/|ios/|android/)')"
           } >> "$GITHUB_OUTPUT"
 
   frontends:
@@ -146,7 +146,7 @@ jobs:
       # app needs to start are set; the optional keys (Sentry, Google client ids) stay off.
       - if: steps.guard.outputs.ok == 'true'
         id: update
-        working-directory: apps/mobile
+        working-directory: apps/academorix/mobile
         env:
           EXPO_PUBLIC_APP_ENV: staging
           EXPO_PUBLIC_API_URL: https://pr${{ github.event.pull_request.number }}-academorix-xt52.encr.app

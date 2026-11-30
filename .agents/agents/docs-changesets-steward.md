@@ -15,9 +15,9 @@ correct without anyone editing it. I do not change source code, and I do not cut
 
 ## Read first
 
-- `apps/docs/src/adr/0003-versioning-across-three-languages.md`. npm members are versioned by
+- `apps/academorix/docs/src/adr/0003-versioning-across-three-languages.md`. npm members are versioned by
   Changesets. Go and Python members are versioned by `<member-path>/vX.Y.Z` tags.
-- `apps/docs/src/adr/0008-per-member-changelog-and-licence.md`. An npm `CHANGELOG.md` is generated
+- `apps/academorix/docs/src/adr/0008-per-member-changelog-and-licence.md`. An npm `CHANGELOG.md` is generated
   and never hand-edited. A Go or Python `CHANGELOG.md` is written by a human at release.
 - `.changeset/config.json`. It sets `@changesets/changelog-git`, `baseBranch: main`,
   `privatePackages.version: true` (private members are versioned too), and an `ignore` list.

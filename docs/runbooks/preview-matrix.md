@@ -1,12 +1,12 @@
 # Preview test matrix (backlog 11.8)
 
-Run before every release that touches `apps/landing`, the console shell or a share route (inventory:
+Run before every release that touches `apps/academorix/landing`, the console shell or a share route (inventory:
 `docs/standards/SHARE-SURFACES.md`).
 
 ## 1. Automated OG fetch (staging, then prod)
 
 ```bash
-node apps/landing/scripts/check-previews.mjs https://<host> [/path ...]
+node apps/academorix/landing/scripts/check-previews.mjs https://<host> [/path ...]
 ```
 
 Fetches each URL with the WhatsApp, Facebook (also iMessage), Twitter/X, Slack, Telegram and LinkedIn

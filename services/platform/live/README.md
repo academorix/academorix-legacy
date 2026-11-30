@@ -58,7 +58,7 @@ channel, not even as an id. Published only while `match.live` is on.
 
 `LIVE_RESOURCE_KEYS` in `packages/academorix/api/src/react/live.tsx` is the only map from a resource
 key to the TanStack Query key prefixes it refreshes; console and mobile both mount
-`useLiveInvalidation(tenantId)` (`apps/console/src/components/tenancy/tenancy.tsx`, `apps/mobile/src/components/tenancy/tenancy.tsx`).
+`useLiveInvalidation(tenantId)` (`apps/academorix/console/src/components/tenancy/tenancy.tsx`, `apps/academorix/mobile/src/components/tenancy/tenancy.tsx`).
 An unmapped resource is ignored. Every resource a service publishes today (46) is mapped; add the
 publisher and the map line together.
 

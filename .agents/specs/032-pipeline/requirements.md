@@ -35,7 +35,7 @@ container-resolved providers identified by a typed Token. There is no NestJS and
 string-token pipe resolution.
 
 **Numbering:** 032 is the next number after 031. It is outside the 014–029 range that
-`apps/docs/src/plans/os-package-roadmap.mdx` reserves. Spec 031's `tasks.md` task 1 already
+`apps/academorix/docs/src/plans/os-package-roadmap.mdx` reserves. Spec 031's `tasks.md` task 1 already
 refers to this spec as 032.
 
 ## Discovery
@@ -130,17 +130,17 @@ source:
 
 **Constraints:**
 
-- `apps/docs/src/adr/0007-os-package-family.md`, with Amendment 1: `pipeline` is not a listed
+- `apps/academorix/docs/src/adr/0007-os-package-family.md`, with Amendment 1: `pipeline` is not a listed
   member. Adding one amends the list, the wave heading and the total in the same edit.
-- `apps/docs/src/adr/0037-define-family-and-di-boundary.md`:
+- `apps/academorix/docs/src/adr/0037-define-family-and-di-boundary.md`:
   - Decision 1: a new verb names its family and owning member.
   - Decision 2: a pure function is imported, not registered.
   - Decision 3: the container is reached through a module, never directly.
-- `apps/docs/src/adr/0039-one-application-verb-and-its-options.md` Decision 5: no fluent
+- `apps/academorix/docs/src/adr/0039-one-application-verb-and-its-options.md` Decision 5: no fluent
   extension chain for application configuration, because "options is data; a chain is code".
-- `apps/docs/src/adr/0038-keyed-bindings-replace-the-manager-base-class.md`: string-keyed
+- `apps/academorix/docs/src/adr/0038-keyed-bindings-replace-the-manager-base-class.md`: string-keyed
   lookup is replaced by typed keyed bindings (spec 013).
-- `apps/docs/src/adr/0036-package-shape-follows-archetype.md` (platform archetype),
+- `apps/academorix/docs/src/adr/0036-package-shape-follows-archetype.md` (platform archetype),
   `0021-tier-dependency-direction.md` and `0034-test-file-placement.md`.
 - `.agents/rules/versions.md`, `task-vocabulary.md`, `workspace-layout.md`.
 
@@ -159,10 +159,10 @@ source:
 | reference `src/services/pipeline-hub.service.ts` lines 45–162                                | Hub: string-named registry, default fallback, `unknown`-typed `pipe()`                                                                       |
 | reference `src/pipeline.module.ts`, `src/constants/pipeline.constant.ts`, `package.json`     | Nest-shaped `forRoot()`; `PIPELINE_FACTORY` symbol; peer deps on `@nestjs/*` and `@stackra/ts-container`                                     |
 | reference `__tests__/unit/example.test.ts`, `__tests__/feature/example.test.ts`              | No behavioural tests                                                                                                                         |
-| `apps/docs/src/adr/0007-os-package-family.md` lines 43–120, 170–205                          | `pipeline` absent; the amendment rule for adding a member                                                                                    |
-| `apps/docs/src/adr/0037-define-family-and-di-boundary.md` lines 84–158                       | Verb families; provider-versus-import test; container reached through modules                                                                |
-| `apps/docs/src/adr/0039-one-application-verb-and-its-options.md` Decision 5                  | The anti-builder rule and the reason for it                                                                                                  |
-| `apps/docs/src/plans/os-package-roadmap.mdx` lines 192–195                                   | `logger` adds `enrichers → formatters → reporters`; `http` adds `parsers → interceptors → middleware`                                        |
+| `apps/academorix/docs/src/adr/0007-os-package-family.md` lines 43–120, 170–205                          | `pipeline` absent; the amendment rule for adding a member                                                                                    |
+| `apps/academorix/docs/src/adr/0037-define-family-and-di-boundary.md` lines 84–158                       | Verb families; provider-versus-import test; container reached through modules                                                                |
+| `apps/academorix/docs/src/adr/0039-one-application-verb-and-its-options.md` Decision 5                  | The anti-builder rule and the reason for it                                                                                                  |
+| `apps/academorix/docs/src/plans/os-package-roadmap.mdx` lines 192–195                                   | `logger` adds `enrichers → formatters → reporters`; `http` adds `parsers → interceptors → middleware`                                        |
 | `.agents/specs/004-application-split/requirements.md` Glossary                               | Definitions of Host, Export Set, Workspace Quality Gate                                                                                      |
 | `pnpm-workspace.yaml`, `mise.toml`                                                           | `vitest` and `fast-check` catalogued; Node 24                                                                                                |
 
@@ -438,7 +438,7 @@ rather than a new place for errors to be rewrapped or state to leak between requ
 
 #### Acceptance Criteria
 
-1. THE Pipeline Package SHALL publish its declaration surface only after an accepted ADR in `apps/docs/src/adr/` does four things. It adds `pipeline` to ADR-0007's member list, amending that wave's heading and the total in the same edit. It names each exported `define*` verb's ADR-0037 family and owning member. It records why declaring a Pipeline from an ordered list is consistent with ADR-0039 Decision 5. It records the boundary between the Pipeline Package and the Container Package's interception: a Pipeline carries a Passable through Stages on every call, while interception wraps a resolved provider once at construction, so that per-call chains are built only as Pipelines and cross-cutting service wrappers only as interceptors.
+1. THE Pipeline Package SHALL publish its declaration surface only after an accepted ADR in `apps/academorix/docs/src/adr/` does four things. It adds `pipeline` to ADR-0007's member list, amending that wave's heading and the total in the same edit. It names each exported `define*` verb's ADR-0037 family and owning member. It records why declaring a Pipeline from an ordered list is consistent with ADR-0039 Decision 5. It records the boundary between the Pipeline Package and the Container Package's interception: a Pipeline carries a Passable through Stages on every call, while interception wraps a resolved provider once at construction, so that per-call chains are built only as Pipelines and cross-cutting service wrappers only as interceptors.
 2. THE Pipeline Package SHALL define scripts named `build`, `typecheck`, `lint`, `test`, `format`, `format:check` and `clean`.
 3. THE Pipeline Package SHALL declare runtime dependencies on workspace members only.
 4. THE Pipeline Package SHALL reference each external development dependency through a catalog entry declared in `pnpm-workspace.yaml`.

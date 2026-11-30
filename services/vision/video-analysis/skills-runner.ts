@@ -11,7 +11,7 @@ import { cloudRunRefusal, isCloudRunRunner } from "./runner-choice";
 
 /*
  * The skills scoring runner seam (the match runner's twin, runner.ts): a short clip goes to the
- * worker (`workers/video-analysis/worker/skills/run.py`) and a `SkillResultV1` comes back,
+ * worker (`workers/vision/video-analysis/worker/skills/run.py`) and a `SkillResultV1` comes back,
  * validated against the shared schema in `skills-pipeline.ts`.
  *
  * - `LocalFakeSkillRunner` is the only runner that runs: it answers at once with the domain's

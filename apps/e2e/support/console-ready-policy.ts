@@ -2,7 +2,7 @@
  * When a setup may call the console "ready" after a load, and what it may retry (ACA-2236).
  *
  * The console decides whether to open the member's onboarding journey from
- * `GET /onboarding/summary` (apps/console/src/components/onboarding/journey-gate.tsx), so a setup
+ * `GET /onboarding/summary` (apps/academorix/console/src/components/onboarding/journey-gate.tsx), so a setup
  * that puts the journey off must see that answer before it looks at the URL. Under CI load the
  * backend can take well over a test's own 60 s to answer it, so the setups wait on it with their
  * own budget, here, instead of the per-test timeout.

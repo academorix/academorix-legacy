@@ -14,7 +14,7 @@ How to read it:
 - "Not done in Academorix yet" marks a step Academorix has not completed. Treat it as unproven.
 - File paths are relative to the Academorix repo root. They exist on `origin/main` as of 2026-10-18.
 - Source of truth for Academorix details: `docs/runbooks/mobile-release.md` (the one runbook and record),
-  `docs/history/REMAINING-TASKS.md` sections 4, 18, 19, `apps/mobile/store/`.
+  `docs/history/REMAINING-TASKS.md` sections 4, 18, 19, `apps/academorix/mobile/store/`.
 - This file also holds the generic EAS how-to that used to live in `docs/runbooks/EAS-REACT-NATIVE-PLAYBOOK.md`
   (concepts in 3.0, upload hygiene in 3.5, the local device build in 8.1, rollback in 8.2, the extra
   troubleshooting rows in section 9).
@@ -102,7 +102,7 @@ What the repo does show:
 
 ## 2. Project configuration
 
-Source files: `apps/mobile/app.json` (source of truth), `apps/mobile/app.config.ts` (thin wrapper).
+Source files: `apps/academorix/mobile/app.json` (source of truth), `apps/academorix/mobile/app.config.ts` (thin wrapper).
 
 ### 2.1 Identifiers
 
@@ -121,7 +121,7 @@ Source files: `apps/mobile/app.json` (source of truth), `apps/mobile/app.config.
 
 | Field | Where | Academorix value | Rule |
 | --- | --- | --- | --- |
-| Marketing version | `expo.version` in `app.json` and `apple.version` in `store.config.json` | `1.0.0` | Keep identical. `apps/mobile/scripts/check-store-version.mjs` (part of `pnpm --filter @academorix/mobile lint`) fails if they drift |
+| Marketing version | `expo.version` in `app.json` and `apple.version` in `store.config.json` | `1.0.0` | Keep identical. `apps/academorix/mobile/scripts/check-store-version.mjs` (part of `pnpm --filter @academorix/mobile lint`) fails if they drift |
 | iOS build number / Android `versionCode` | Not in the repo | remote counter | `cli.appVersionSource: "remote"` in `eas.json` plus `autoIncrement: true` on `staging` and `production` |
 
 A new binary of the same version only needs the counter. A new store version needs both version fields
@@ -150,7 +150,7 @@ bumped together. It is not recorded whether the remote counter advances for `--l
 - Android `adaptiveIcon`: foreground, monochrome (themed icon) and `backgroundColor`. Keep the monochrome
   image; Android 13 themed icons use it.
 - Play needs a separate 512x512 opaque icon and a 1024x500 feature graphic. Academorix generates both with
-  `node apps/mobile/store/graphics/generate.mjs` (needs `rsvg-convert` and ImageMagick; checks size and no
+  `node apps/academorix/mobile/store/graphics/generate.mjs` (needs `rsvg-convert` and ImageMagick; checks size and no
   alpha). A Russian feature graphic reuses the English one because the brand font has no Cyrillic.
 - Alternate app icons: ADR `docs/adr/0002-alternate-app-icons.md` (optional).
 
@@ -158,8 +158,8 @@ bumped together. It is not recorded whether the remote counter advances for `--l
 
 | Platform | Config | Served file |
 | --- | --- | --- |
-| iOS | `ios.associatedDomains`: `applinks:<DOMAIN>` and `webcredentials:<DOMAIN>` (the second is for passkeys) | `/.well-known/apple-app-site-association`, route `apps/landing/app/.well-known/apple-app-site-association/route.ts`, appID `<APPLE_TEAM_ID>.<BUNDLE_ID>` |
-| Android | `android.intentFilters` with `autoVerify: true`, one `data` entry per host and path prefix | `/.well-known/assetlinks.json`, route `apps/landing/app/.well-known/assetlinks.json/route.ts`, built from env `ANDROID_CERT_SHA256` |
+| iOS | `ios.associatedDomains`: `applinks:<DOMAIN>` and `webcredentials:<DOMAIN>` (the second is for passkeys) | `/.well-known/apple-app-site-association`, route `apps/academorix/landing/app/.well-known/apple-app-site-association/route.ts`, appID `<APPLE_TEAM_ID>.<BUNDLE_ID>` |
+| Android | `android.intentFilters` with `autoVerify: true`, one `data` entry per host and path prefix | `/.well-known/assetlinks.json`, route `apps/academorix/landing/app/.well-known/assetlinks.json/route.ts`, built from env `ANDROID_CERT_SHA256` |
 
 Rules learned:
 
@@ -187,7 +187,7 @@ Rules learned:
   `GOOGLE_SERVICES_JSON`; `app.config.ts` reads those, falling back to gitignored local copies.
 - **Server-side sending** uses Expo push with a token named `ExpoAccessToken` (Encore secret).
 - Test a real push on a physical device with the app closed (device checklist M5). The Maestro push test
-  (`xcrun simctl push`, `apps/mobile/.maestro/push/schedule-changed.apns`) only proves tap routing.
+  (`xcrun simctl push`, `apps/academorix/mobile/.maestro/push/schedule-changed.apns`) only proves tap routing.
 - Notification payloads must not name a child or carry sensitive detail.
 
 ### 2.7 Plugins and wrapper logic worth copying
@@ -240,7 +240,7 @@ last one, so it works, but delete the duplicate in a new project.
 
 ## 3. EAS
 
-Everything below runs **from the app folder** (`apps/mobile`), not the repo root. `eas credentials` run
+Everything below runs **from the app folder** (`apps/academorix/mobile`), not the repo root. `eas credentials` run
 from the root silently targets no project or the wrong one. Cloud builds run on Expo's servers, so the
 terminal can be closed once it says "Build queued"; follow the build through the printed link or
 `eas build:list`.
@@ -262,7 +262,7 @@ change is an OTA update.
 
 ### 3.1 `eas.json` profiles
 
-Academorix `apps/mobile/eas.json` (generic shape):
+Academorix `apps/academorix/mobile/eas.json` (generic shape):
 
 | Profile | Extends | Distribution | Channel | EAS environment | Purpose |
 | --- | --- | --- | --- | --- | --- |
@@ -318,7 +318,7 @@ Submit config:
   account.apple.com, Sign-In and Security, App-Specific Passwords; paste it only at the terminal
   prompt). That route is interactive only, so the `testflight` workflow job and CI submits need the key.
 
-### 3.3 EAS workflows (`apps/mobile/.eas/workflows/`)
+### 3.3 EAS workflows (`apps/academorix/mobile/.eas/workflows/`)
 
 | File | Trigger | What it does |
 | --- | --- | --- |
@@ -327,7 +327,7 @@ Submit config:
 | `production.yml` | manual, input `changelog` | `require_e2e` gate (latest Mobile E2E run on this commit must be SUCCESS), then build iOS and Android, `testflight` job to `<TESTFLIGHT_GROUP>`, `submit` job to Play internal track |
 | `e2e.yml` | PR and push to main touching the app, or manual | builds the `e2e` simulator profile, runs Maestro on iPhone and iPad (PR: tag `smoke`; main: all journeys, `en` then `ar`) |
 
-Run: `cd apps/mobile && eas workflow:run .eas/workflows/production.yml`. Validate first with
+Run: `cd apps/academorix/mobile && eas workflow:run .eas/workflows/production.yml`. Validate first with
 `npx -y eas-cli@latest workflow:validate <file>`. The `e2e.yml` and the `require_e2e` job are marked
 "unvalidated" in their own headers: Academorix has not done a first run (row 4.31). A GitHub Actions
 fallback exists at `.github/workflows/mobile-e2e.yml`, and a manual release path in `.github/workflows/release.yml`
@@ -335,7 +335,7 @@ fallback exists at `.github/workflows/mobile-e2e.yml`, and a manual release path
 has run because GitHub Actions billing was blocked (row 18.2).
 
 To link GitHub: expo.dev, project settings, GitHub, install the Expo GitHub app, connect the repo with
-base directory `apps/mobile`. An automatic TestFlight submit from a workflow needs the ASC API key (3.2).
+base directory `apps/academorix/mobile`. An automatic TestFlight submit from a workflow needs the ASC API key (3.2).
 
 Preview and staging were switched from automatic to manual on 2026-10-04 because per-PR builds burned all
 EAS credits. Keep expensive workflows manual unless the plan has headroom.
@@ -439,17 +439,17 @@ chat or file, treat it as exposed and rotate it.
 
 ### 5.2 Listing from config (EAS Metadata)
 
-`apps/mobile/store.config.json` is the single source for the listing. Per locale: title (30), subtitle (30),
+`apps/academorix/mobile/store.config.json` is the single source for the listing. Per locale: title (30), subtitle (30),
 promo text (170), description (4000), keywords (100 total), release notes, marketing, support and privacy
 URLs. Plus copyright, categories, `release.automaticRelease: false` and the `advisory` age-rating block.
 
 ```bash
-cd apps/mobile
+cd apps/academorix/mobile
 npx eas-cli@latest metadata:lint   # must print "Store configuration is valid."
 npx eas-cli@latest metadata:push   # prompts for Apple ID + 2FA; needs Admin or App Manager
 ```
 
-- `apps/mobile/store/__tests__/listing.test.ts` checks field limits in CI.
+- `apps/academorix/mobile/store/__tests__/listing.test.ts` checks field limits in CI.
 - `metadata:pull` writes unformatted JSON: run the formatter and **delete any `demoPassword`** it writes.
 - `review.phone` is left blank on purpose so `lint` and `push` fail until a real number is entered.
 - `metadata:push` has never been recorded as run for Academorix. Not done in Academorix yet.
@@ -458,7 +458,7 @@ npx eas-cli@latest metadata:push   # prompts for Apple ID + 2FA; needs Admin or 
 ### 5.3 Privacy nutrition labels (from the PII table)
 
 Done by hand in App Store Connect, App Privacy, then **Publish**. Academorix keeps the answers in
-`apps/mobile/store/APP-PRIVACY.md`, derived from the PII table in `AGENTS.md` and from which product
+`apps/academorix/mobile/store/APP-PRIVACY.md`, derived from the PII table in `AGENTS.md` and from which product
 modules are on in production (`packages/academorix/api/src/flags.ts`, `pilot: true`).
 
 Method to copy:
@@ -495,7 +495,7 @@ Open drift in Academorix: `APP-PRIVACY.md` still says "no Sentry / crash SDK" al
 ### 5.6 Account deletion (guideline 5.1.1(v))
 
 Any app that creates accounts must let the user delete the account **inside the app**. Academorix:
-`apps/mobile/app/account-deletion.tsx`, reached from Settings (Me, Settings, Delete account), Maestro
+`apps/academorix/mobile/app/account-deletion.tsx`, reached from Settings (Me, Settings, Delete account), Maestro
 journey `account-delete.yaml`; policy (owner decision 8.20): deactivate now, hard-delete after 30 days
 (cancellable), legally required records kept de-identified. The web page
 `https://<DOMAIN>/legal/delete-account` (PR #5) is also required by Play. Also add the path to the review
@@ -584,8 +584,8 @@ shipped: NFC Tag Reading entitlement `com.apple.developer.nfc.readersession.form
    Delete stray drafts with wrong package names (Academorix has two: `com.academorix.app`,
    `com.academorix.coach`, row 4.17).
 2. Store settings: contact email, website, phone optional. Store listing text reuses the Apple info; Play has
-   a short description (<= 80 characters) with no Apple field (kept in `apps/mobile/store/PLAY-CONSOLE.md`,
-   section 11). Graphics from `apps/mobile/store/graphics/`. Phone screenshots (>= 2, 9:16), 7" and 10" tablet
+   a short description (<= 80 characters) with no Apple field (kept in `apps/academorix/mobile/store/PLAY-CONSOLE.md`,
+   section 11). Graphics from `apps/academorix/mobile/store/graphics/`. Phone screenshots (>= 2, 9:16), 7" and 10" tablet
    screenshots if you target tablets.
 3. **First upload is manual** (Google requirement for a new app). Build the bundle
    (`production.yml`, or locally
@@ -596,7 +596,7 @@ shipped: NFC Tag Reading entitlement `com.apple.developer.nfc.readersession.form
 
 ### 6.2 App content forms
 
-Academorix answers: `apps/mobile/store/PLAY-CONSOLE.md`.
+Academorix answers: `apps/academorix/mobile/store/PLAY-CONSOLE.md`.
 
 | Form | Answer pattern | Academorix |
 | --- | --- | --- |
@@ -631,7 +631,7 @@ submissions). A **second, separate** service account (Firebase) serves FCM V1. N
 
 Required when the audience includes under-13s. Academorix:
 
-- `apps/mobile/scripts/check-families-sdks.mjs` (deny-list in `families-sdks.mjs`, runs in `lint`) fails
+- `apps/academorix/mobile/scripts/check-families-sdks.mjs` (deny-list in `families-sdks.mjs`, runs in `lint`) fails
   the build if someone adds an ads, attribution or device-identifier SDK or removes a child-safe option.
 - A per-SDK table (PostHog, Sentry, Stripe, FCM, Google Sign-In) is in `PLAY-CONSOLE.md` section 5a:
   consent state, identifiers, child handling, verdict.
@@ -644,7 +644,7 @@ Required when the audience includes under-13s. Academorix:
 
 ### 7.1 Maestro journeys
 
-Location `apps/mobile/.maestro/` (`config.yaml`, `journeys/`, `subflows/`, `scripts/`, `push/`).
+Location `apps/academorix/mobile/.maestro/` (`config.yaml`, `journeys/`, `subflows/`, `scripts/`, `push/`).
 About 22 journeys: first run per persona, auth (password, magic link), payment with a Stripe **test** card,
 offline attendance, pickup code, Arabic RTL, session isolation between personas, push tap, account delete,
 sign out. Selectors use `testID` (convention `<route>.<element>[.<id>]`). Persona accounts and the demo
@@ -683,7 +683,7 @@ Academorix; the QA slice that landed (#281, #311, #495) leaves the rest open (ro
 ### 7.4 Store screenshots script
 
 ```bash
-cd apps/mobile
+cd apps/academorix/mobile
 export EMAIL_SARA=... EMAIL_LINA=... EMAIL_ZAIN=... DEMO_PASSWORD=...   # from your shell, never a file
 ./scripts/store-screenshots.sh --platform ios --device <udid> --size iphone-6.9 --locale en
 ./scripts/store-screenshots.sh --platform ios --device <udid> --size iphone-6.9 --locale ar
@@ -692,7 +692,7 @@ export EMAIL_SARA=... EMAIL_LINA=... EMAIL_ZAIN=... DEMO_PASSWORD=...   # from y
 
 The script refuses the shared dev simulator, runs `.maestro/store-screenshots.yaml`, signs in each
 persona, shoots six screens, and verifies pixel sizes with `sips`. Use a Release build on a dedicated
-device. Layout and sizes: `apps/mobile/store/screenshots/README.md`. Status in Academorix: only
+device. Layout and sizes: `apps/academorix/mobile/store/screenshots/README.md`. Status in Academorix: only
 `store/screenshots/en` exists, the AI screenshots must be deleted, there is no Arabic or iPad set, and the
 `compose.mjs` / `captions.json` composer named in row 19.6 does not exist yet. Not done in Academorix yet.
 
@@ -714,7 +714,7 @@ Based on `docs/history/REMAINING-TASKS.md` section 19 and `docs/runbooks/mobile-
    modules now enabled. Review notes and demo account verified (including the delete-account path).
 5. **E2E gate.** Mobile E2E run is green on this exact commit (`production.yml` enforces it) and the signed
    device checklist exists.
-6. **Build.** `cd apps/mobile && eas workflow:run .eas/workflows/production.yml` (cloud), or local:
+6. **Build.** `cd apps/academorix/mobile && eas workflow:run .eas/workflows/production.yml` (cloud), or local:
    `export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 && eas build -p ios --profile production --local --output ./dist/<SLUG>.ipa`
    (Xcode, CocoaPods, fastlane required) and the Android command in 6.1.
 7. **Submit.** iOS: `eas submit -p ios --profile production --path ./dist/<SLUG>.ipa` (or Transporter).
@@ -730,7 +730,7 @@ Local builds are for debugging and for the out-of-credits route above. To try a 
 chosen API on a physical device (needs the generated `ios/` folder; not for the store):
 
 ```bash
-cd apps/mobile/ios && EXPO_PUBLIC_API_URL=<API_URL> xcodebuild -workspace App.xcworkspace -scheme App \
+cd apps/academorix/mobile/ios && EXPO_PUBLIC_API_URL=<API_URL> xcodebuild -workspace App.xcworkspace -scheme App \
   -configuration Release -destination 'id=<device-udid>' -allowProvisioningUpdates DEVELOPMENT_TEAM=<APPLE_TEAM_ID> build
 xcrun devicectl device install app --device <device-udid> <path>/App.app
 ```
@@ -748,7 +748,7 @@ A development-signed build may show "Untrusted Developer" on first open (section
 
 Stores do not support true binary rollback; plan fixes as "forward".
 
-OTA commands beyond the table (run from `apps/mobile`):
+OTA commands beyond the table (run from `apps/academorix/mobile`):
 
 - `eas update:list` shows the update groups. `eas update:rollback` rolls a channel back to the previous
   update (or the embedded build); `eas update:republish --group <id> --destination-channel production`
@@ -811,7 +811,7 @@ Problems and fixes:
 | Duplicate `ios.infoPlist` key in `app.json` | Merge artefact | Delete one; do not rely on last-wins |
 | `Generate updates resources for expo-updates` fails, or `Error loading assets JSON from Metro` | The JS bundle failed to build; the Metro error is above the Gradle or Xcode one | Read the Metro error, fix or shim the module (see the `isomorphic-webcrypto` row); reproduce with `npx expo export --platform ios` before building |
 | `Can't resolve '<pkg>/css'` on a licensed package in CI | The package's install script downloads the real build only when its token is set, and a pnpm store cached by a token-less run replays the stub | Token as a secret variable in EAS and CI; in CI install with `pnpm install --frozen-lockfile --config.side-effects-cache=false` (Academorix: `.github/actions/setup/action.yml`) |
-| `Cannot find module 'babel-preset-expo'` in a Release build | pnpm does not hoist it | Declare `babel-preset-expo` as a devDependency of the app (Academorix does: `apps/mobile/package.json`) |
+| `Cannot find module 'babel-preset-expo'` in a Release build | pnpm does not hoist it | Declare `babel-preset-expo` as a devDependency of the app (Academorix does: `apps/academorix/mobile/package.json`) |
 | App signed but will not open on the device ("Untrusted Developer") | Development-signed build | Settings, General, VPN & Device Management, trust the team; TestFlight builds do not need it |
 | `git pull` refuses ("local changes would be overwritten") after a fix landed upstream | The same fix exists locally as an uncommitted or untracked copy | `git diff origin/main -- <file>`; if identical, `git checkout -- <file>` (and delete identical untracked copies), then pull |
 | `eas build` stuck at "Compressing project files" | A large folder is not ignored (worktrees, DerivedData, tool output) | See 3.5 and the 76 GB row above |
@@ -825,7 +825,7 @@ Problems and fixes:
    create the Expo org, Firebase project, Sentry project. Add a second admin to each.
 2. Pick `<BUNDLE_ID>` (same for iOS and Android), register the App ID with Push, Associated Domains and
    Sign in with Apple, and create the App Store Connect app (note `<ASC_APP_ID>`) and the Play app.
-3. Create the app in `apps/mobile`: `app.json` with identifiers, `version`, icons, splash, permission strings,
+3. Create the app in `apps/academorix/mobile`: `app.json` with identifiers, `version`, icons, splash, permission strings,
    locales (en plus Arabic), `usesNonExemptEncryption: false`, `blockedPermissions` for AD_ID.
 4. Run `eas init` from the app folder; set `owner`, `extra.eas.projectId`, `updates.url`, and
    `runtimeVersion.policy` (choose `appVersion` or `fingerprint` once, and add the CI check).
@@ -834,7 +834,7 @@ Problems and fixes:
    `ascAppId`.
 6. Create EAS environments (`development`, `preview`, `production`); set licence tokens, `EXPO_PUBLIC_*`
    values and the Firebase file variables. Remember: `EXPO_PUBLIC_*` is public.
-7. From `apps/mobile`: `eas credentials -p ios` (distribution cert, profile, push key, ASC API key as App
+7. From `apps/academorix/mobile`: `eas credentials -p ios` (distribution cert, profile, push key, ASC API key as App
    Manager) and `-p android` (upload keystore). Upload the FCM V1 key. Accept Play App Signing.
 8. Serve `apple-app-site-association` and `assetlinks.json` from `<DOMAIN>` (no redirect); set
    `ANDROID_CERT_SHA256` after Play shows the signing fingerprint.

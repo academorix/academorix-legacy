@@ -1,7 +1,7 @@
 /* site/field-invalid.css: the invalid state of a field of the public site: the danger edge on the frame or the native control marked aria-invalid; the message sits under the field (field-error.css). HAND-WRITTEN.
-   A part of the academy sites' kit (apps/sites: root class .ax, the st- prefix) kept in the library.
-   apps/sites/src/styles/v3/45-states.css imports it with `@import "@academorix/theming/site/field-invalid.css";` at the
-   place it holds in the cascade; apps/sites/scripts/build-css.mjs puts the rules there, so the
+   A part of the academy sites' kit (apps/sites/sites: root class .ax, the st- prefix) kept in the library.
+   apps/sites/sites/src/styles/v3/45-states.css imports it with `@import "@academorix/theming/site/field-invalid.css";` at the
+   place it holds in the cascade; apps/sites/sites/scripts/build-css.mjs puts the rules there, so the
    site's sheet is the same as before the move. Tokens only (the theme's and the site's --st-*).
    Gated by test/site-css.test.ts. */
 .ax .input[aria-invalid="true"],

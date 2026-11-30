@@ -7,7 +7,9 @@
      * (a second react-native would break the app). Types come from the mobile app's install.
      */
     "paths": {
-      "react-native": ["../../../apps/mobile/node_modules/react-native/types_generated/index.d.ts"]
+      "react-native": [
+        "../../../apps/academorix/mobile/node_modules/react-native/types_generated/index.d.ts"
+      ]
     }
   },
   "include": ["src", "native-env.d.ts"]

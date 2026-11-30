@@ -12,7 +12,7 @@ import {
 
 /*
  * The shared fixture (`fixtures/result-v1.json`) is the worker's fake pipeline output; pytest
- * (`workers/video-analysis/tests/test_schema_fixture.py`) checks the same file against the
+ * (`workers/vision/video-analysis/tests/test_schema_fixture.py`) checks the same file against the
  * pydantic mirror. Here: zod accepts it, its TS mirror is equal, and nothing outside the schema
  * (a face crop, an embedding, an athlete id) gets through.
  */

@@ -1,6 +1,6 @@
 # @academorix/e2e
 
-Playwright end-to-end journeys for the console (`apps/console`), the landing (`apps/landing`), the academy sites,
+Playwright end-to-end journeys for the console (`apps/academorix/console`), the landing (`apps/academorix/landing`), the academy sites,
 the phone app's API contract and the API itself. The header of [`playwright.config.ts`](playwright.config.ts) says
 what each project needs (which servers start, which must already be up, the seeded backend and the demo password).
 

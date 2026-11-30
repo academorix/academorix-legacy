@@ -3553,7 +3553,7 @@ export namespace src {
     /**
      * A feature item's pictogram: a name of the brand pictogram set (`PICTOGRAMS` in
      * `@academorix/brand/pictograms`, without `symbol`, the Academorix mark), never an uploaded icon.
-     * Spelled out for Encore's schema parser; apps/sites' tests pin it to the brand set.
+     * Spelled out for Encore's schema parser; apps/sites/sites' tests pin it to the brand set.
      */
     export type SitePictogram = "programme-aquatic" | "programme-academic" | "programme-elite" | "programme-team" | "programme-individual" | "programme-combat" | "programme-youth" | "programme-community" | "session" | "attendance" | "athlete" | "coach" | "guardian" | "invoice" | "schedule" | "venue" | "report" | "message" | "payment" | "next" | "sport-football" | "sport-swimming" | "sport-basketball" | "sport-martial-arts" | "sport-tennis" | "sport-gymnastics" | "sport-athletics" | "sport-volleyball" | "sport-handball" | "sport-padel" | "sport-other" | "class" | "exam"
 

@@ -10,7 +10,7 @@ const spec = {
   default: [
     {
       shell:
-        "maestro --device ${MAESTRO_DEVICE:-BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1} test apps/mobile/.maestro",
+        "maestro --device ${MAESTRO_DEVICE:-BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1} test apps/academorix/mobile/.maestro",
     },
   ],
 };

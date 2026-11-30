@@ -1,7 +1,7 @@
 /* site/field.css: the public site's compound text field: the label over the field, the input frame and its sizes (sm, md, area), the focus ring on the frame (L14: one edge, one 2 px ring while anything inside has focus) and the placeholder; the error line is field-error.css, the invalid edge field-invalid.css. HAND-WRITTEN.
-   A part of the academy sites' kit (apps/sites: root class .ax, the st- prefix) kept in the library.
-   apps/sites/src/styles/v3/10-brand.css imports it with `@import "@academorix/theming/site/field.css";` at the
-   place it holds in the cascade; apps/sites/scripts/build-css.mjs puts the rules there, so the
+   A part of the academy sites' kit (apps/sites/sites: root class .ax, the st- prefix) kept in the library.
+   apps/sites/sites/src/styles/v3/10-brand.css imports it with `@import "@academorix/theming/site/field.css";` at the
+   place it holds in the cascade; apps/sites/sites/scripts/build-css.mjs puts the rules there, so the
    site's sheet is the same as before the move. Tokens only (the theme's and the site's --st-*).
    Gated by test/site-css.test.ts. */
 .ax .field {

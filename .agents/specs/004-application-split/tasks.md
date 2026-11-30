@@ -367,6 +367,6 @@ ADR-0039 clarification that `enableShutdownHooks` is a signal list rather than a
 `ApplicationEvent` into a container-wide diagnostics channel (Open Question 3, and not a
 criterion here); the repository-wide `TEST_PLACEMENT` diagnostic for ADR-0034 (Open Question 6,
 `release-operations` — task 10.10* is this member's stand-in); and the propagation of
-criterion 11.1's both-names rule across `apps/docs/src/**` and every ADR, which is documentation
+criterion 11.1's both-names rule across `apps/academorix/docs/src/**` and every ADR, which is documentation
 work rather than a coding task — task 10.10* covers only the member's own `README.md` and
 `AGENTS.md`.

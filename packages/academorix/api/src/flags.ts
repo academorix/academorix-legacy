@@ -1707,7 +1707,7 @@ export const CAPABILITY_FLAGS = {
    * build the code an academy pastes on a site it already runs from its published website's own
    * choices. Needs a published website from the Website editor (`sites.builder`); who may set
    * widgets up is `site.content.edit`. The widget frames themselves are switched on the sites
-   * Worker (`SITES_WIDGETS=on` in `apps/sites/wrangler.jsonc`). On everywhere from day 1 (owner,
+   * Worker (`SITES_WIDGETS=on` in `apps/sites/sites/wrangler.jsonc`). On everywhere from day 1 (owner,
    * 15 Nov): development, staging and production. A Platform Operator can turn it off for one
    * academy (tenant override) or globally; the frames themselves go off only by setting
    * `SITES_WIDGETS` to anything but "on" on the Worker.

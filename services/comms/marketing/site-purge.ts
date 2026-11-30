@@ -6,7 +6,7 @@ import { envConfig } from "../../lib/env-config";
 import { readAppSecret } from "../../lib/secrets";
 
 /*
- * Publish → purge (ADR-0021, row 15.22). `apps/sites` caches each host's `GET /sites/resolve`
+ * Publish → purge (ADR-0021, row 15.22). `apps/sites/sites` caches each host's `GET /sites/resolve`
  * answer for 60 s under the tag `site:<host>`. When an academy publishes its website this posts
  * every host of that academy (slug host + verified website custom domains, from tenancy) to the
  * Worker's `POST /api/revalidate`, so visitors see the new site on their next visit.
@@ -23,7 +23,7 @@ import { readAppSecret } from "../../lib/secrets";
 const revalidateToken = secret("SitesRevalidateToken");
 
 const PURGE_TIMEOUT_MS = 5_000;
-/** The Worker refuses more hosts than this per call (apps/sites/src/functions/revalidate.ts MAX_HOSTS). */
+/** The Worker refuses more hosts than this per call (apps/sites/sites/src/functions/revalidate.ts MAX_HOSTS). */
 const HOSTS_PER_CALL = 50;
 
 export interface PurgeRequest {
@@ -51,7 +51,7 @@ export function purgeRequests(
 
 /**
  * The Worker call that expires every host's cached answer (pure): the platform's word catalogue
- * was published, so every site's words changed (`{ "words": true }`, apps/sites/src/functions/revalidate.ts).
+ * was published, so every site's words changed (`{ "words": true }`, apps/sites/sites/src/functions/revalidate.ts).
  * None without an origin or a token.
  */
 export function wordsPurgeRequest(origin: string, token: string | undefined): PurgeRequest | null {

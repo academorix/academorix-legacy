@@ -6,7 +6,7 @@
  * family sees it.
  *
  * Pure rules shared by the service (`services/vision/video-analysis/highlights*.ts`), the apps
- * and, field for field, the Python clip step (`workers/video-analysis/worker/clips.py`):
+ * and, field for field, the Python clip step (`workers/vision/video-analysis/worker/clips.py`):
  *
  * - which events make a clip and how long each clip runs (`planHighlightClips`);
  * - who stays visible: only tracks a coach confirmed to an athlete with a current video consent;

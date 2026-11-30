@@ -10,7 +10,7 @@
 #   seed-uniwind-cache.sh        environment: GH_TOKEN, GITHUB_REPOSITORY, HOME; GH (gh), UNIWIND_VERSION (else read from the app)
 set -uo pipefail
 gh=${GH:-gh}
-version="${UNIWIND_VERSION:-$(node -p "require('./apps/mobile/node_modules/uniwind/package.json').version" 2>/dev/null \
+version="${UNIWIND_VERSION:-$(node -p "require('./apps/academorix/mobile/node_modules/uniwind/package.json').version" 2>/dev/null \
   || grep -o 'uniwind-pro@[0-9.]*' pnpm-workspace.yaml | head -1 | cut -d@ -f2)}"
 dir="$HOME/.uniwind/cache/pro/$version"
 if [ -z "$version" ] || [ -f "$dir/uniwind-pro-$version.tgz" ]; then

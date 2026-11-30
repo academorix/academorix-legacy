@@ -19,7 +19,7 @@ import { logOperatorActionQuietly } from "../services/trail.service";
 
 /*
  * The Ops review queue for self-service requirements (ACA-2165), the operator's side of
- * tenancy's requirements (`/internal/ops/tenancy/requirements/*`; apps/ops/AGENTS.md rule 3).
+ * tenancy's requirements (`/internal/ops/tenancy/requirements/*`; apps/academorix/ops/AGENTS.md rule 3).
  * Gated exactly like the identity review (17.5): the Operator Flag, a second factor on this sign-in
  * and the roster capability `verification_review` (`support` does not imply it); anyone else gets
  * `not_found`, as if the routes did not exist. A decision also needs a fresh second factor

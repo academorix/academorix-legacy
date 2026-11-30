@@ -47,7 +47,7 @@ describe("check-console-deep-imports (ACA-168)", () => {
 
   it("scans a console tree and never counts tests", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "deep-imports-"));
-    const dash = path.join(root, "apps/console/src/components/dashboard");
+    const dash = path.join(root, "apps/academorix/console/src/components/dashboard");
     fs.mkdirSync(path.join(dash, "crud"), { recursive: true });
     fs.mkdirSync(path.join(dash, "teams"), { recursive: true });
     fs.writeFileSync(path.join(dash, "crud/index.ts"), 'export * from "./types";\n');
@@ -63,7 +63,7 @@ describe("check-console-deep-imports (ACA-168)", () => {
     );
     assert.deepEqual(scan(root), [
       {
-        file: "apps/console/src/components/dashboard/teams/deep.tsx",
+        file: "apps/academorix/console/src/components/dashboard/teams/deep.tsx",
         line: 2,
         spec: "../crud/types",
         folder: "crud",

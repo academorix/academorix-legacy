@@ -207,7 +207,8 @@ test("declaredRange: a pinned dependency is private, a peer is shared", () => {
 
 test("workspacePackages: reads the package globs of pnpm-workspace.yaml", () => {
   const dirs = workspacePackages(repo);
-  for (const dir of ["apps/console", "apps/mobile", "services"]) assert.ok(dirs.includes(dir), dir);
+  for (const dir of ["apps/academorix/console", "apps/academorix/mobile", "services"])
+    assert.ok(dirs.includes(dir), dir);
 });
 
 test("extensionRanges: reads the tailwind-variants peers packageExtensions adds", () => {
@@ -259,6 +260,10 @@ test("fails on tailwind-variants 4.0.2 under heroui-native (the iOS 1.1.0 launch
 test("passes on the repository: every HeroUI and Stackra user resolves a tailwind-variants it accepts", async () => {
   const { problems, rows } = await checkWorkspace(repo);
   assert.deepEqual(problems, []);
-  assert.ok(rows.some((r) => r.dir === "apps/mobile" && r.via.startsWith("heroui-native@")));
-  assert.ok(rows.some((r) => r.dir === "apps/console" && r.via.startsWith("@heroui-pro/react@")));
+  assert.ok(
+    rows.some((r) => r.dir === "apps/academorix/mobile" && r.via.startsWith("heroui-native@")),
+  );
+  assert.ok(
+    rows.some((r) => r.dir === "apps/academorix/console" && r.via.startsWith("@heroui-pro/react@")),
+  );
 });

@@ -40,7 +40,7 @@ that branch's HEAD SHA, so first confirm that SHA already passed `pnpm academori
    every target and flag; `all` does not include `sites`; the frontend script's behaviour and the manual console
    commands: `docs/runbooks/staging.md` → "Manual deploy (Actions down)"). Production asks you to type the commit and needs
    the owner's approval.
-4. **Mobile** is unaffected: EAS runs from `apps/mobile` (`docs/runbooks/mobile-release.md`).
+4. **Mobile** is unaffected: EAS runs from `apps/academorix/mobile` (`docs/runbooks/mobile-release.md`).
 
 Production follows the same steps with the `production` Encore environment, `build:prod`, and the owner's
 approval. Never use `--no-verify` or skip the gate to save time.

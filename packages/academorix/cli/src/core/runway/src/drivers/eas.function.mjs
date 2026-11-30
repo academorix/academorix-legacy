@@ -3,7 +3,7 @@
 //
 //   production  release.yml, job mobile-build: expo-doctor, `eas build` (the unit's legacy.build.command), `eas submit`
 //   preview     previews.yml, job mobile: the JS-only `eas update` on the branch pr-<N> (needs --pr)
-//   staging     no GitHub workflow: the manual EAS workflow apps/mobile/.eas/workflows/staging.yml (run with `eas workflow:run`,
+//   staging     no GitHub workflow: the manual EAS workflow apps/academorix/mobile/.eas/workflows/staging.yml (run with `eas workflow:run`,
 //               as docs/history/MOBILE-RELEASE.md says)
 // Each command is asserted to be written in the workflow (or, for staging, the runbook) it cites.
 //
@@ -24,7 +24,7 @@ import {
 const RELEASE = ".github/workflows/release.yml";
 const PREVIEWS = ".github/workflows/previews.yml";
 const RUNBOOK = "docs/history/MOBILE-RELEASE.md";
-const EAS_STAGING = "apps/mobile/.eas/workflows/staging.yml";
+const EAS_STAGING = "apps/academorix/mobile/.eas/workflows/staging.yml";
 
 /** The public values previews.yml sets for the update, as [name, the workflow's text for the value]. */
 const PREVIEW_ENV = [
@@ -48,12 +48,12 @@ export function plan({ unit, doc, env, root, options = {} }) {
   const checks = [];
   const steps = [];
   const equivalentTo = [];
-  const own = (doc.paths?.own ?? ["apps/mobile"])[0].replace(/\/+$/, "");
+  const own = (doc.paths?.own ?? ["apps/academorix/mobile"])[0].replace(/\/+$/, "");
 
   if (env === "production") {
     const build = doc.legacy?.build?.command;
     const buildCommand =
-      "cd apps/mobile && eas build --profile production --platform all --non-interactive --wait";
+      "cd apps/academorix/mobile && eas build --profile production --platform all --non-interactive --wait";
     if (build && squish(build) !== buildCommand)
       problems.push(`legacy.build.command differs from release.yml's EAS build: ${build}`);
     steps.push(
@@ -63,17 +63,17 @@ export function plan({ unit, doc, env, root, options = {} }) {
       literal(buildCommand, [
         proof(
           RELEASE,
-          "working-directory: apps/mobile run: eas build --profile production --platform all --non-interactive --wait",
+          "working-directory: apps/academorix/mobile run: eas build --profile production --platform all --non-interactive --wait",
           "the EAS Build step",
         ),
       ]),
       literal(
-        "cd apps/mobile && eas submit --profile production --platform all --latest --non-interactive",
+        "cd apps/academorix/mobile && eas submit --profile production --platform all --latest --non-interactive",
         [
           proof(
             RELEASE,
-            "working-directory: apps/mobile",
-            "the EAS Submit step runs in apps/mobile",
+            "working-directory: apps/academorix/mobile",
+            "the EAS Submit step runs in apps/academorix/mobile",
           ),
           proof(
             RELEASE,
@@ -98,7 +98,7 @@ export function plan({ unit, doc, env, root, options = {} }) {
     );
     notes.push(
       "release.yml (workflow_dispatch on main, mobile ticked) waits for approve-production, then runs these three in the GitHub Environment mobile-production with EXPO_TOKEN (name only)",
-      "the same build can be started from the manual EAS workflow: cd apps/mobile && eas workflow:run .eas/workflows/production.yml (it also requires a green e2e run on the commit), or with packages/academorix/cli/src/scripts/mobile/mobile-release.sh",
+      "the same build can be started from the manual EAS workflow: cd apps/academorix/mobile && eas workflow:run .eas/workflows/production.yml (it also requires a green e2e run on the commit), or with packages/academorix/cli/src/scripts/mobile/mobile-release.sh",
     );
     checks.push(
       proof(
@@ -134,14 +134,18 @@ export function plan({ unit, doc, env, root, options = {} }) {
       file: PREVIEWS,
       what: "the EAS Update step",
       also: [
-        proof(PREVIEWS, "working-directory: apps/mobile", "the update runs in apps/mobile"),
+        proof(
+          PREVIEWS,
+          "working-directory: apps/academorix/mobile",
+          "the update runs in apps/academorix/mobile",
+        ),
         ...PREVIEW_ENV.map(([name, value]) =>
           proof(PREVIEWS, `${name}: ${value}`, `the ${name} value of the update`),
         ),
       ],
     });
     steps.push({
-      command: `cd apps/mobile && ${envText} ${update.command}`,
+      command: `cd apps/academorix/mobile && ${envText} ${update.command}`,
       evidence: update.evidence,
     });
     notes.push(
@@ -151,14 +155,14 @@ export function plan({ unit, doc, env, root, options = {} }) {
     checks.push(
       proof(
         PREVIEWS,
-        "mobile_native=$(has '^apps/mobile/(app\\.json|app\\.config\\.ts|eas\\.json|package\\.json|modules/|plugins/|ios/|android/)')",
+        "mobile_native=$(has '^apps/academorix/mobile/(app\\.json|app\\.config\\.ts|eas\\.json|package\\.json|modules/|plugins/|ios/|android/)')",
         "the native-change guard",
       ),
     );
     equivalentTo.push({ file: PREVIEWS, what: "job mobile: the EAS Update step" });
   } else if (env === "staging") {
     steps.push(
-      literal("cd apps/mobile && eas workflow:run .eas/workflows/staging.yml", [
+      literal("cd apps/academorix/mobile && eas workflow:run .eas/workflows/staging.yml", [
         proof(
           RUNBOOK,
           "eas workflow:run .eas/workflows/staging.yml",

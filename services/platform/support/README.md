@@ -5,7 +5,7 @@ academy, an Academy Owner — grants Academorix support access for 1, 4, 24 or 7
 (24 hours by default, 7 days at most: owner decision P-11) with a reason; an operator on the roster enters an **Impersonation Session** that sees what the member
 sees; every request is recorded and audited with both identities; the grant expires on its own
 and the grantor can revoke it at any moment. Plus in-app help (route topics published from the Studio's `helpTopic` documents — read from
-Sanity's public CDN, cached 5 minutes, filtered to the caller's personas (from their grant roles; untagged topics are for everyone), falling back to `help-articles.ts`, and to the getting-started ("/") topics when a route has none, so the panel is never empty; seeded by `apps/cms` `pnpm seed:help` — the Help Centre,
+Sanity's public CDN, cached 5 minutes, filtered to the caller's personas (from their grant roles; untagged topics are for everyone), falling back to `help-articles.ts`, and to the getting-started ("/") topics when a route has none, so the panel is never empty; seeded by `apps/academorix/cms` `pnpm seed:help` — the Help Centre,
 contact-support tickets) and the support chat identity (Chatwoot HMAC or Intercom JWT, by
 `support.chat.provider`; default none).
 

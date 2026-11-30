@@ -7,7 +7,7 @@
  *                  `@academorix/i18n` (`createFormatters`, `useI18n().format`) so a locale, a zone
  *                  and the currency's own digits are decided once. Exempt: `packages/figentra/i18n`
  *                  and `packages/academorix/domain` (they are the shared helpers), and
- *                  `apps/sites/src/functions/intl.ts`, the academy sites' one formatter (the sites are
+ *                  `apps/sites/sites/src/functions/intl.ts`, the academy sites' one formatter (the sites are
  *                  library-free and write dates and money by lead decisions A1 and A2: en-GB
  *                  English, Latin digits, "AED 450.00"; CTO 27 Nov 2026). Everywhere else in the
  *                  sites formats through it.
@@ -26,7 +26,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 
-// SHARED_LOGIC_ROOT stands in for the repository root in the tests (a temp tree with apps/sites/…).
+// SHARED_LOGIC_ROOT stands in for the repository root in the tests (a temp tree with apps/sites/sites/…).
 const repo = resolve(
   process.env.SHARED_LOGIC_ROOT ?? new URL("../../../../../..", import.meta.url).pathname,
 );
@@ -60,7 +60,7 @@ const EXT = /\.(tsx|ts|jsx|mjs|js)$/;
 const EXEMPT_FILE = /(\.(test|spec)\.[cm]?[jt]sx?$)|(\.d\.[cm]?ts$)|(\.config\.[cm]?[jt]s$)/;
 const SHARED_HELPER_DIRS = ["packages/figentra/i18n/", "packages/academorix/domain/"];
 /** A shared helper that is one file: the academy sites' formatter. */
-export const SHARED_HELPER_FILES = ["apps/sites/src/functions/intl.ts"];
+export const SHARED_HELPER_FILES = ["apps/sites/sites/src/functions/intl.ts"];
 
 const INTL =
   /\bIntl\.(?:DateTimeFormat|NumberFormat|RelativeTimeFormat|ListFormat|PluralRules|Collator|DisplayNames|Segmenter)\b|\.toLocale(?:Date|Time)?String\s*\(/g;

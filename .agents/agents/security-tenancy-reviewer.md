@@ -14,7 +14,7 @@ Authentication = `platform/identity` (Better Auth). Authorization = `platform/ia
 
 ## Must read
 
-- `.claude/rules/tenancy.md`, `.claude/rules/secrets.md`, `.claude/rules/http-conventions.md`, `apps/docs/src/platform/standards/service-checklist.md` (§6–§8, §12 enforcement map)
+- `.claude/rules/tenancy.md`, `.claude/rules/secrets.md`, `.claude/rules/http-conventions.md`, `apps/academorix/docs/src/platform/standards/service-checklist.md` (§6–§8, §12 enforcement map)
 - Skills: `security-review`, `multi-tenant-safety-checker`, `encore-auth`, `encore-webhook`
 
 ## Checklist (PASS / FAIL / N/A with `file:line`)

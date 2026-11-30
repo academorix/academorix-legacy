@@ -9,7 +9,7 @@
 //   node packages/academorix/cli/bin/academorix.mjs check units                    the table, report-only
 //   node packages/academorix/cli/bin/academorix.mjs check units --format json      the same facts as one JSON document
 //   node packages/academorix/cli/bin/academorix.mjs check units --kind service     one kind (service, app, worker)
-//   node packages/academorix/cli/bin/academorix.mjs check units --unit apps/landing    one unit, every rule listed
+//   node packages/academorix/cli/bin/academorix.mjs check units --unit apps/academorix/landing    one unit, every rule listed
 //   node packages/academorix/cli/bin/academorix.mjs check units --strict           exit 1 if any scored rule fails
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -47,11 +47,11 @@ const SKIP = new Set([
 ]);
 
 /** Units another lane owns: listed, never scored. */
-export const OWNED = { "apps/console": "console-revamp" };
+export const OWNED = { "apps/academorix/console": "console-revamp" };
 
 /** Units with no modules by decision: a static content app has no feature code to organise. */
 export const NOT_MODULAR = {
-  "apps/pitch":
+  "apps/academorix/pitch":
     "static content app: the deck is built outside this repo; its one build script is wired into the package scripts, build-decks.sh and the generated pages",
 };
 

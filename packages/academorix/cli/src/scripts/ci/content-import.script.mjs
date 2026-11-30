@@ -15,7 +15,7 @@
  *                                                            dataset and fails unless it matches the file
  *
  * Environment (verify): SANITY_AUTH_TOKEN (the job's secret, never printed), SANITY_PROJECT_ID,
- * SANITY_DATASET. The file must be a change set the seed wrote (apps/cms/seed/change-*.ndjson).
+ * SANITY_DATASET. The file must be a change set the seed wrote (apps/academorix/cms/seed/change-*.ndjson).
  */
 import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";

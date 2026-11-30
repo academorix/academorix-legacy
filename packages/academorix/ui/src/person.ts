@@ -1,7 +1,7 @@
 /*
  * The model of a person's picture (owner J, 19 Nov; CTO, 27 Nov; ui.md "Avatars" and "J
  * PersonAvatar"). No React, no DOM, no library, so the web part (`@academorix/ui/web`
- * `PersonAvatar`) and the phone's (`apps/mobile/src/components/ui/person-avatar.tsx`) read the same
+ * `PersonAvatar`) and the phone's (`apps/academorix/mobile/src/components/ui/person-avatar.tsx`) read the same
  * rules through `@academorix/ui/person`.
  *
  * A PERSON NEVER GETS INITIALS. What is drawn, first that applies:
@@ -27,8 +27,8 @@ const CAST_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const isCastId = (id: string): boolean => CAST_ID.test(id);
 
 /**
- * The cast heads every app ships (webp; `apps/landing/public/cast`, `apps/console/public/cast`,
- * `apps/mobile/assets/cast`, kept byte-equal by the apps' tests). The default character of a person
+ * The cast heads every app ships (webp; `apps/academorix/landing/public/cast`, `apps/academorix/console/public/cast`,
+ * `apps/academorix/mobile/assets/cast`, kept byte-equal by the apps' tests). The default character of a person
  * is one of these. Append-only: never rename, reorder or remove one, or every default moves.
  */
 export const CAST_IDS = [

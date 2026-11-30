@@ -85,38 +85,38 @@ least meaningful. `release-operations` owns anything that reaches CI. The choice
 managed provider is a commercial decision owned by a human, not by any agent.
 
 **Constraints:** Already decided and not open here —
-[ADR-0004](../../../apps/docs/src/adr/0004-package-internal-structure.md) (layered package
+[ADR-0004](../../../apps/academorix/docs/src/adr/0004-package-internal-structure.md) (layered package
 shape; `presentation/` holds the delivery surfaces),
-[ADR-0007](../../../apps/docs/src/adr/0007-os-package-family.md) (the platform family, and
+[ADR-0007](../../../apps/academorix/docs/src/adr/0007-os-package-family.md) (the platform family, and
 which primitives are `@stackra/*` rather than `@figentra/*`),
-[ADR-0009](../../../apps/docs/src/adr/0009-container-definition-api.md) (the `define*`
+[ADR-0009](../../../apps/academorix/docs/src/adr/0009-container-definition-api.md) (the `define*`
 precedent: one adapter behind a port, the vendor named in exactly one file, structural half
 of a definition serializable),
-[ADR-0011](../../../apps/docs/src/adr/0011-documentation-and-source-comment-standard.md)
+[ADR-0011](../../../apps/academorix/docs/src/adr/0011-documentation-and-source-comment-standard.md)
 (contract blocks and TSDoc),
-[ADR-0016](../../../apps/docs/src/adr/0016-ports-and-adapters.md) and
-[ADR-0025](../../../apps/docs/src/adr/0025-architecture-principles.md) P5 (the layer that
+[ADR-0016](../../../apps/academorix/docs/src/adr/0016-ports-and-adapters.md) and
+[ADR-0025](../../../apps/academorix/docs/src/adr/0025-architecture-principles.md) P5 (the layer that
 needs a port owns the port),
-[ADR-0023](../../../apps/docs/src/adr/0023-generated-artifacts.md) and ADR-0025 P8 (a
+[ADR-0023](../../../apps/academorix/docs/src/adr/0023-generated-artifacts.md) and ADR-0025 P8 (a
 generated artefact is never the source of truth),
-[ADR-0024](../../../apps/docs/src/adr/0024-monorepo-package-taxonomy.md) (root and scope),
-[ADR-0026](../../../apps/docs/src/adr/0026-ai-is-not-a-fifth-layer.md) (an agent reaches the
+[ADR-0024](../../../apps/academorix/docs/src/adr/0024-monorepo-package-taxonomy.md) (root and scope),
+[ADR-0026](../../../apps/academorix/docs/src/adr/0026-ai-is-not-a-fifth-layer.md) (an agent reaches the
 system through capabilities and tools, not through a store),
-[ADR-0027](../../../apps/docs/src/adr/0027-commands-queries-events.md) (a command may be
+[ADR-0027](../../../apps/academorix/docs/src/adr/0027-commands-queries-events.md) (a command may be
 rejected, an event may not),
-[ADR-0029](../../../apps/docs/src/adr/0029-presentation-delivery-surfaces.md) (api · react ·
+[ADR-0029](../../../apps/academorix/docs/src/adr/0029-presentation-delivery-surfaces.md) (api · react ·
 web · native are surfaces of one presentation layer),
-[ADR-0031](../../../apps/docs/src/adr/0031-service-package-pairing.md) (the package holds the
+[ADR-0031](../../../apps/academorix/docs/src/adr/0031-service-package-pairing.md) (the package holds the
 capability, the service holds wiring),
-[ADR-0032](../../../apps/docs/src/adr/0032-import-specifier-style.md),
-[ADR-0033](../../../apps/docs/src/adr/0033-one-encore-application-per-product.md) (one
+[ADR-0032](../../../apps/academorix/docs/src/adr/0032-import-specifier-style.md),
+[ADR-0033](../../../apps/academorix/docs/src/adr/0033-one-encore-application-per-product.md) (one
 Encore application per product; its gateway is the API gateway),
-[ADR-0034](../../../apps/docs/src/adr/0034-test-file-placement.md) (`__tests__/` for a test
+[ADR-0034](../../../apps/academorix/docs/src/adr/0034-test-file-placement.md) (`__tests__/` for a test
 with one subject; `tests/contract/` for a contract test),
-[ADR-0035](../../../apps/docs/src/adr/0035-contract-packages.md) (the contracts archetype,
+[ADR-0035](../../../apps/academorix/docs/src/adr/0035-contract-packages.md) (the contracts archetype,
 **and its explicit deferral of a registry, an intermediate representation and a generator
 pipeline**, with a named revival trigger),
-[ADR-0036](../../../apps/docs/src/adr/0036-package-shape-follows-archetype.md) (a package's
+[ADR-0036](../../../apps/academorix/docs/src/adr/0036-package-shape-follows-archetype.md) (a package's
 shape follows its archetype; the **provider** archetype is a reference shape whose trigger is
 a _second_ interchangeable implementation needing its own package),
 [`.agents/rules/secrets.md`](../../rules/secrets.md),
@@ -133,17 +133,17 @@ Requirements 4 and 9.
 | `grep -rn --include=package.json --include=pnpm-workspace.yaml -i "sanity\|contentful\|payload" .` (excluding `node_modules`) | No manifest and no catalog references any content management vendor — zero matches                                                                                                                          |
 | `find . -maxdepth 4 -type d \( -name "*cms*" -o -name "content" -o -name "*content-*" \)`                                     | No content directory exists anywhere in the tree — zero matches                                                                                                                                             |
 | `ls packages/os/`                                                                                                             | Only `contracts`, `metadata`, `testing` exist                                                                                                                                                               |
-| `apps/docs/src/adr/0007-os-package-family.md` (member table)                                                                  | `config`, `http`, `cache`, `storage`, `events`, `webhooks`, `capabilities`, `tools`, `policy`, `iam`, `schema`, `ir`, `registry`, `compiler` are all `packages/os/*`, scope `@stackra/*`, and none is built |
+| `apps/academorix/docs/src/adr/0007-os-package-family.md` (member table)                                                                  | `config`, `http`, `cache`, `storage`, `events`, `webhooks`, `capabilities`, `tools`, `policy`, `iam`, `schema`, `ir`, `registry`, `compiler` are all `packages/os/*`, scope `@stackra/*`, and none is built |
 | `ls services/figentra/` and `ls services/academorix/academy`                                                                  | `services/figentra/` is empty; the only service member is `academorix/academy`                                                                                                                              |
 | `tools/scripts/mcp.sh` header (lines 20–26) and `ls .env.example`                                                             | Developer tokens come from the Infisical `/agents` path; there is no `.env` fallback; `.env.example` is deleted in the working tree                                                                         |
 | `.infisical.json`                                                                                                             | Identifiers only; declares `/services/<name>` for per-service runtime secrets, with no consumer today                                                                                                       |
 | `.agents/specs/007-gateway-foundation/requirements.md` R4, R9, Out of scope                                                   | Inbound webhook signature verification, replay rejection, rate limiting and "credentials read from the runtime environment" are owned there                                                                 |
 | `node tools/spec/spec-status.mjs --json`                                                                                      | Specs root is `.agents/specs`; highest existing number is 007; 008 is unused                                                                                                                                |
-| `apps/docs/src/adr/0035-contract-packages.md` (deferral table)                                                                | A contract registry, contract IR and generator pipeline are deferred until ADR-0007's `ir`, `registry` and `compiler` exist and have a consumer                                                             |
-| `apps/docs/src/adr/0036-package-shape-follows-archetype.md` (trigger table)                                                   | The provider archetype becomes binding on a _second_ interchangeable implementation needing its own package                                                                                                 |
-| `apps/docs/src/adr/0009-container-definition-api.md` D1–D4                                                                    | The `define*` precedent: vendor in exactly one file, no public type mentions it, structural half of a definition serializable                                                                               |
-| `apps/docs/src/adr/0026-ai-is-not-a-fifth-layer.md`                                                                           | An agent reaches the system through capabilities and tools; there is no `src/ai/`                                                                                                                           |
-| `apps/docs/src/adr/0027-commands-queries-events.md`                                                                           | An event is a fact and cannot be rejected; a command can                                                                                                                                                    |
+| `apps/academorix/docs/src/adr/0035-contract-packages.md` (deferral table)                                                                | A contract registry, contract IR and generator pipeline are deferred until ADR-0007's `ir`, `registry` and `compiler` exist and have a consumer                                                             |
+| `apps/academorix/docs/src/adr/0036-package-shape-follows-archetype.md` (trigger table)                                                   | The provider archetype becomes binding on a _second_ interchangeable implementation needing its own package                                                                                                 |
+| `apps/academorix/docs/src/adr/0009-container-definition-api.md` D1–D4                                                                    | The `define*` precedent: vendor in exactly one file, no public type mentions it, structural half of a definition serializable                                                                               |
+| `apps/academorix/docs/src/adr/0026-ai-is-not-a-fifth-layer.md`                                                                           | An agent reaches the system through capabilities and tools; there is no `src/ai/`                                                                                                                           |
+| `apps/academorix/docs/src/adr/0027-commands-queries-events.md`                                                                           | An event is a fact and cannot be rejected; a command can                                                                                                                                                    |
 | `/Users/akouta/Downloads/2026/text/FIGENTRA-CONTENT-CMS-MASTER-PLAN.md`                                                       | The source proposal: sections 1–60, including the deferrals it sets for itself in §8, §23, §33, §34 and §56                                                                                                 |
 
 ## Introduction

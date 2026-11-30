@@ -9,7 +9,7 @@ import { expect, openConsole, test } from "../support/console-test";
  * Dynamic branding (feature-audit row 3.15, docs/runbooks/console-branding.md). An academy's theme is
  * saved with PATCH /tenancy/theme (services/platform/tenancy/theme.ts `checkedTheme`, which refuses an
  * accent that fails the contrast gate, packages/figentra/theming/src/core/accent-gate.ts) and painted
- * by apps/console/src/components/theme/theme.tsx (CSS variables + data-academy-* attributes on the root). The
+ * by apps/academorix/console/src/components/theme/theme.tsx (CSS variables + data-academy-* attributes on the root). The
  * academy is shared by every worker, so the tests run serially and always reset the theme to the
  * Academorix baseline (`theme: null`).
  *

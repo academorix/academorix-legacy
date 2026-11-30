@@ -10,11 +10,11 @@ brand version 1.0.0. To update: regenerate there, then copy the same files over 
 
 | File                                      | Used by                                                                                                                                                                                              |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tokens.css`                              | `apps/landing` — HeroUI React roles (`--accent`, `--surface`, …) + brand scales (`--volt-*`, `--amber-*`, `--programme-*`), type, spacing, radius, motion, elevation; light (`:root`) and dark (`.dark`) |
-| `native.css`                              | `apps/mobile` — the same roles as Uniwind `@variant light/dark` colour tokens                                                                                                                        |
+| `tokens.css`                              | `apps/academorix/landing` — HeroUI React roles (`--accent`, `--surface`, …) + brand scales (`--volt-*`, `--amber-*`, `--programme-*`), type, spacing, radius, motion, elevation; light (`:root`) and dark (`.dark`) |
+| `native.css`                              | `apps/academorix/mobile` — the same roles as Uniwind `@variant light/dark` colour tokens                                                                                                                        |
 | `assets/wordmark.light.svg` / `.dark.svg` | logo lockups (paper ground / night ground)                                                                                                                                                           |
 | `assets/crest.placeholder.svg`            | tenant-overridable crest slot — a design placeholder, never shipped as a favicon or crest                                                                                                            |
-| `patterns.css`                            | `apps/landing`, `apps/console` — `.brand-pattern-{lanes,programme-field,slash-field,tick-rows}` backgrounds (paper / night / volt ink tiles, nested `.dark` aware) + fade and side masks                 |
+| `patterns.css`                            | `apps/academorix/landing`, `apps/academorix/console` — `.brand-pattern-{lanes,programme-field,slash-field,tick-rows}` backgrounds (paper / night / volt ink tiles, nested `.dark` aware) + fade and side masks                 |
 | `assets/patterns/*.svg`                   | the brand kit's 4 tileable patterns × night / paper / volt, full tiles and ink-only tiles                                                                                                            |
 | `illustrations.ts`, `illustrations.css`  | the illustration set (63 drawings) as shape data, its tokens per theme and `illustrationSvg()`; the `--illustration-*` CSS variables for web surfaces (generated). See "Illustrations" |
 | `assets/illustrations/*.svg`              | every illustration on its panel, light + dark, colours resolved. Generated; the apps draw the same shapes inline, these files are for design, docs and email |
@@ -81,7 +81,7 @@ mobile app draws them with react-native-svg and the resolved colours. They stay 
 an academy.
 
 `illustrations.css`, `assets/illustrations/*.svg` and `docs/generated/illustrations.html` are
-**generated** by `apps/mobile/src/functions/__tests__/illustration-set.test.ts`, which fails when they drift. To redraw:
+**generated** by `apps/academorix/mobile/src/functions/__tests__/illustration-set.test.ts`, which fails when they drift. To redraw:
 
 ```bash
 UPDATE_ILLUSTRATION_SET=1 pnpm --filter @academorix/mobile exec vitest run lib/illustration-set
@@ -143,7 +143,7 @@ are tested to be the same on both sides.
 `avatars.css`, `assets/avatars/*.svg` (every role and every kit in both styles) and
 `docs/generated/avatars.html` (the contact sheet: every role, a spread of faces and hair, every
 kit, theme and badge, both styles, 32 / 64 / 128 px, light and dark page) are **generated** by
-`apps/mobile/src/functions/__tests__/default-avatar-set.test.ts`, which fails when they drift. To redraw:
+`apps/academorix/mobile/src/functions/__tests__/default-avatar-set.test.ts`, which fails when they drift. To redraw:
 
 ```bash
 UPDATE_AVATAR_SET=1 pnpm --filter @academorix/mobile exec vitest run lib/default-avatar-set
@@ -211,7 +211,7 @@ Motion variables: `--ai-edge-width` (1.5px), `--ai-sweep-angle` (102deg: square 
 bars group in `.ai-thinking` to streak it, and wrap an AI control in `.ai-edge`; the wrapper sets
 `data-sweep` on first appearance and on hover or focus and removes it on `animationend`.
 
-`ai.css` and `assets/ai/*.svg` are **generated** by `apps/mobile/src/functions/__tests__/ai-mark-set.test.ts`, which
+`ai.css` and `assets/ai/*.svg` are **generated** by `apps/academorix/mobile/src/functions/__tests__/ai-mark-set.test.ts`, which
 fails when they drift. The contrast pairs are gated in
 `packages/figentra/theming/test/status-contrast.test.ts`. To redraw:
 

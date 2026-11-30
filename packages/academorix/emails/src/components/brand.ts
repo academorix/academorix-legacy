@@ -182,7 +182,7 @@ export function brandOf(palette: EmailPalette | null | undefined): EmailBrand {
   };
 }
 
-// React's server build (Next route handlers, e.g. apps/landing form mail) has no context API, and a
+// React's server build (Next route handlers, e.g. apps/academorix/landing form mail) has no context API, and a
 // named import of it fails that build: there the emails keep the Academorix brand.
 const ctx =
   typeof React.createContext === "function"

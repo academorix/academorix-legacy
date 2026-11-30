@@ -33,7 +33,7 @@ opening the address: the person presses Allow.
 ## Addresses
 
 `<api>` is the API origin of the environment the academy's site lives in, read from the site's own host
-(`apps/sites/wrangler.jsonc` has one API per environment, and a key only exists in its own environment):
+(`apps/sites/sites/wrangler.jsonc` has one API per environment, and a key only exists in its own environment):
 
 | Site host | `<api>` |
 | --- | --- |
@@ -187,7 +187,7 @@ same connection.
 
 - Where the plugin zip and the Shopify app are installed from: the builders say in their READMEs; the console's
   Install steps say "search Academorix widgets" and carry no address of ours.
-- The loader (`data-key`, the elements, `/embed/v1/loader.js`) is unchanged: `apps/sites/public/embed/`.
+- The loader (`data-key`, the elements, `/embed/v1/loader.js`) is unchanged: `apps/sites/sites/public/embed/`.
 
 ## Shopify
 

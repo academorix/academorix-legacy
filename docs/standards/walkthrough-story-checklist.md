@@ -6,7 +6,7 @@ each item or write why it doesn't apply. Console PRs also include
 
 **Content (per story)**
 
-- [ ] The story is defined in the app's catalogue (`apps/console/src/walkthroughs/stories.ts` or `apps/mobile/walkthroughs/stories.ts`). No copy, role or module literal is in `packages/*`.
+- [ ] The story is defined in the app's catalogue (`apps/academorix/console/src/walkthroughs/stories.ts` or `apps/academorix/mobile/walkthroughs/stories.ts`). No copy, role or module literal is in `packages/*`.
 - [ ] The id is stable and dot-separated. The `surface`, `module` (or `null`) and `audience` match `docs/specs/053-walkthrough-stories/stories.md`.
 - [ ] It has 3–4 slides. Titles are ≤ 40 characters and bodies ≤ 140, in the second person, with sport words only through `terminology()` placeholders.
 - [ ] The last slide names one real first action. The CTA is a known route or a registered action with `available(viewer)`.

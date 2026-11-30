@@ -34,8 +34,8 @@ const FILES = {
   "services/lib/h.d.ts": "x as never",
   "services/lib/i.js": "x as never",
   "services/encore.app": "x as never",
-  "apps/console/src/j.tsx": "const a = b as never;\n",
-  "apps/console/dist/k.ts": "x as never",
+  "apps/academorix/console/src/j.tsx": "const a = b as never;\n",
+  "apps/academorix/console/dist/k.ts": "x as never",
   "packages/academorix/domain/src/l.ts": "const a = b as never;\n",
   "packages/academorix/domain/src/l.spec.ts": "const a = b as never;\n",
   "packages/figentra/db/m.ts": "const a = b as unknown as never;\n",
@@ -48,7 +48,7 @@ test("workspace names: services group, apps folder, package folder", () => {
   assert.equal(workspaceOf("services/care/safety/a.ts"), "services/care");
   assert.equal(workspaceOf("services/lib/c.ts"), "services/lib");
   assert.equal(workspaceOf("services/encore.app"), null);
-  assert.equal(workspaceOf("apps/console/src/j.tsx"), "apps/console");
+  assert.equal(workspaceOf("apps/academorix/console/src/j.tsx"), "apps/academorix/console");
   assert.equal(workspaceOf("packages/academorix/domain/src/l.ts"), "packages/academorix/domain");
   assert.equal(workspaceOf("packages/academorix/x.ts"), null);
   assert.equal(workspaceOf("tools/scripts/n.ts"), null);
@@ -56,16 +56,16 @@ test("workspace names: services group, apps folder, package folder", () => {
 
 test("which files are read", () => {
   assert.ok(isCounted("services/lib/c.ts"));
-  assert.ok(isCounted("apps/console/src/j.tsx"));
+  assert.ok(isCounted("apps/academorix/console/src/j.tsx"));
   for (const p of [
     "services/lib/node_modules/e.ts",
     "services/lib/generated/f.ts",
     "services/lib/g.generated.ts",
     "services/lib/h.d.ts",
     "services/lib/i.js",
-    "apps/console/dist/k.ts",
-    "apps/mobile/.expo/x.ts",
-    "apps/landing/.next/x.ts",
+    "apps/academorix/console/dist/k.ts",
+    "apps/academorix/mobile/.expo/x.ts",
+    "apps/academorix/landing/.next/x.ts",
     "services/lib/.turbo/x.ts",
     "services/lib/encore.gen/x.ts",
   ])
@@ -96,7 +96,7 @@ test("each cast is counted once, and `as unknown as never` is one of each", () =
 test("counts per workspace, tests apart, skipped files left out", () => {
   const got = countWorkspaces(files, read);
   assert.deepEqual(Object.keys(got), [
-    "apps/console",
+    "apps/academorix/console",
     "packages/academorix/domain",
     "packages/figentra/db",
     "services/care",
@@ -114,7 +114,7 @@ test("counts per workspace, tests apart, skipped files left out", () => {
     any: 1,
     tests: { never: 0, unknownAs: 0, any: 0 },
   });
-  assert.equal(got["apps/console"].never, 1);
+  assert.equal(got["apps/academorix/console"].never, 1);
   assert.equal(got["packages/academorix/domain"].tests.never, 1);
   assert.equal(got["packages/figentra/db"].unknownAs, 1);
   assert.deepEqual(totals(got).source, { never: 6, unknownAs: 3, any: 1 });
@@ -136,7 +136,7 @@ test("a rise warns, a fall is info and fixable, a new workspace is info", () => 
 
   baseline.workspaces["services/care"].never = 1;
   baseline.workspaces["services/lib"].any = 5;
-  delete baseline.workspaces["apps/console"];
+  delete baseline.workspaces["apps/academorix/console"];
   const list = compareCasts({ baseline, current });
   const rose = list.find((f) => f.rule === "cast-count-rose");
   assert.equal(rose.severity, "warn");

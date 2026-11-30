@@ -7,7 +7,7 @@ import { evidence, operator } from "../support/sites-revamp/backend";
 import { canDevSignIn } from "../support/sites-revamp/console";
 
 /*
- * Backend-control matrix, part 3 (Part C): the Ops app (apps/ops, port 3300) screens that
+ * Backend-control matrix, part 3 (Part C): the Ops app (apps/academorix/ops, port 3300) screens that
  * control the websites. The local operator signs in with the password-less POST /dev/sign-in
  * (secondFactor); the page's own `/api/*` calls carry that bearer through a route handler, so no
  * token is ever printed, stored or written. Per screen: opened in a browser, a screenshot, no raw

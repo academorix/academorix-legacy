@@ -72,7 +72,7 @@ const footerField = (
  */
 
 /**
- * The coded settings pages of the console (`apps/console/.../settings/specs.tsx`, plus General),
+ * The coded settings pages of the console (`apps/academorix/console/.../settings/specs.tsx`, plus General),
  * saved as one JSON document per page (spec 049, row 2.8d: the former `scope_settings` store).
  * `GET|PATCH /settings/:key` (`<scopeId|tenant>:<page>`) read and write these keys at the
  * academy or the node. Add a page here when a new coded settings page ships.

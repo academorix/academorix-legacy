@@ -54,7 +54,7 @@ it is never printed or written to a file.
 | `lighthouse` *(heavy)* | web build + `lhci autorun` (`next start` :4100); the report stays in `.cache/ci-local/lhci` (CI uploads to temporary public storage) | port 4100 free |
 | `e2e-console` *(heavy)* | `encore run` on **:4000** + `POST /dev/seed`, then `pnpm academorix e2e console` and the axe scan `--project=console console/a11y.spec.ts` (verify › E2E Console, Accessibility Audit; Console Accessibility Audit) | Encore CLI, Docker, ports 4000 + 4200 free |
 | `api-e2e` *(heavy)* | `api-inventory.mjs --check`, then `packages/academorix/cli/src/scripts/api/api-e2e.sh` (starts `encore run` on :4000, seeds, runs the generated API sweeps) (api-e2e.yml) | Encore CLI, Docker, port 4000 free |
-| `a11y-lint` | `<img>` without `alt` in `apps/console/src` (warns, like the workflow) | — |
+| `a11y-lint` | `<img>` without `alt` in `apps/academorix/console/src` (warns, like the workflow) | — |
 
 ```bash
 pnpm academorix ci local                         # everything
@@ -72,7 +72,7 @@ control). A step whose fixed port is taken fails with the port named
 the machine's database cluster: run it alone, and rerun a failing file on its own
 (`cd services && encore test <dir>/<file>.test.ts`) before calling a failure real.
 
-**Google Fonts offline.** `apps/landing/src/components/site/fonts.ts` loads nine `next/font/google`
+**Google Fonts offline.** `apps/academorix/landing/src/components/site/fonts.ts` loads nine `next/font/google`
 families at build time, and this machine's route to `fonts.googleapis.com` is flaky (one family
 timing out fails the build). Every web build in `ci:local` therefore runs under
 `pnpm academorix ci google-fonts-mock --run -- <command>`: it derives the exact stylesheet URLs from
@@ -140,8 +140,8 @@ touch Cloudflare, Encore Cloud, Sanity and EAS for real, so locally they are dry
    `staging`) before relying on PR preview versions (`previews.yml`), which upload to those Workers.
 6. Landing Worker secrets (`SANITY_API_READ_TOKEN`, `SANITY_REVALIDATE_SECRET`) per Worker, including
    `academorix-web-staging`: `pnpm academorix secrets sync-to-worker staging staging`.
-7. **Expo** (once per Expo project; `apps/mobile/app.json` already holds `extra.eas.projectId` and `updates.url`, so
-   this app is done): `eas init` in `apps/mobile` (adds `extra.eas.projectId`), `eas update:configure` (adds
+7. **Expo** (once per Expo project; `apps/academorix/mobile/app.json` already holds `extra.eas.projectId` and `updates.url`, so
+   this app is done): `eas init` in `apps/academorix/mobile` (adds `extra.eas.projectId`), `eas update:configure` (adds
    `updates.url` and `runtimeVersion`), `eas credentials`; `EXPO_TOKEN` goes into the vault with the other CI names
    (`previews.yml` and `release.yml` use it). Store credentials for EAS Submit (App Store Connect API key, Play
    service account) are uploaded to EAS by a human and not kept in CI (`docs/runbooks/mobile-release.md`).
@@ -152,7 +152,7 @@ touch Cloudflare, Encore Cloud, Sanity and EAS for real, so locally they are dry
 
 The backend, console, landing, ops console, mobile builds, CMS and Stripe per environment are in
 `docs/runbooks/review-loop.md` section 1 (the table and "Also per environment"). Config sources:
-`services/encore.app`, `services/lib/env-config.ts`, each app's `wrangler.jsonc`, `apps/mobile/eas.json`,
+`services/encore.app`, `services/lib/env-config.ts`, each app's `wrangler.jsonc`, `apps/academorix/mobile/eas.json`,
 `.github/workflows/`.
 
 ## Secrets
@@ -362,10 +362,10 @@ Not built yet; the demo-world generator is shaped for it:
 1. **Backend.** Link the app to Encore Cloud once (`cd services && encore app link`), pick AWS
    `me-central-1`, sync the secrets, then push to the branch Encore Cloud builds for staging. Check
    build and rollout in the Encore Cloud dashboard; verify with the health endpoint and a sign-up.
-2. **CMS.** Create the `staging` dataset and import content (`apps/cms` import scripts).
+2. **CMS.** Create the `staging` dataset and import content (`apps/academorix/cms` import scripts).
 3. **Console.** Build with the strict staging env, then deploy the staging Worker:
    `pnpm --filter @academorix/console build:staging` then `wrangler deploy --env staging`
-   (run from `apps/console`). The build refuses to run without `VITE_API_URL`. CI does this on every push to `main`.
+   (run from `apps/academorix/console`). The build refuses to run without `VITE_API_URL`. CI does this on every push to `main`.
 4. **Landing.** `pnpm --filter @academorix/landing build:cf` with the staging env, then `wrangler deploy --env staging` (CI does this on push to `main`).
 5. **Mobile.** `eas build --platform android --profile preview` (iOS needs the Apple Developer account).
 
@@ -394,7 +394,7 @@ checkout with local edits).**
 
 ```bash
 VITE_API_URL=https://staging.api.academorix.com pnpm --filter @academorix/console build:staging
-cd apps/console && infisical run --silent --env=staging --path=/ci -- pnpm exec wrangler deploy --env staging
+cd apps/academorix/console && infisical run --silent --env=staging --path=/ci -- pnpm exec wrangler deploy --env staging
 ```
 
 - The build refuses to run without `VITE_API_URL`. Production: `build:prod` with the production API
@@ -404,7 +404,7 @@ cd apps/console && infisical run --silent --env=staging --path=/ci -- pnpm exec 
   PostHog off (`VITE_GOOGLE_CLIENT_ID` / `VITE_POSTHOG_*` are set by CI); the Google buttons work.
 - Worker `academorix-console-staging`; uploading ~420 assets takes ~3 minutes.
 
-**Landing (`apps/landing`).** `next/font` fetches Google Fonts at build time. If `fonts.googleapis.com`
+**Landing (`apps/academorix/landing`).** `next/font` fetches Google Fonts at build time. If `fonts.googleapis.com`
 is unreachable the script stops: a webpack build with mocked fonts (#120, reverted) deployed a Worker
 that answered 500. On 2026-10-14 the cause was the ISP's DNS handing out unreachable Google addresses;
 DNS 1.1.1.1 / 8.8.8.8 fixed it.

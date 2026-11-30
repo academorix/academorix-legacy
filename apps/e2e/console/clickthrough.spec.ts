@@ -9,7 +9,7 @@ import { expect, test } from "../support/console-test";
 /*
  * Row 3.10: full click-through at desktop (1440x900) and phone (375x812) widths.
  *
- * Every top-level console route in the rail definition (NAV, apps/console nav.ts) is opened as
+ * Every top-level console route in the rail definition (NAV, apps/academorix/console nav.ts) is opened as
  * the owner persona (storage state from auth.setup.ts). Each route must show no error boundary
  * and a visible h1; at 375 the page must not scroll sideways. Failures are collected per route
  * (test.step) and the test fails once at the end with the whole list.
@@ -17,7 +17,7 @@ import { expect, test } from "../support/console-test";
 // nav.ts is read as text (importing it would pull the app's `import.meta.env` into this tsconfig).
 // Item hrefs sit on their own line; the `create:` hrefs share a line with `{` and are skipped.
 const navSource = readFileSync(
-  join(import.meta.dirname, "../../console/src/components/dashboard/nav.ts"),
+  join(import.meta.dirname, "../../academorix/console/src/components/dashboard/nav.ts"),
   "utf8",
 );
 const routes = [

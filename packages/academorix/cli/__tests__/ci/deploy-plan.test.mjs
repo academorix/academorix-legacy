@@ -57,8 +57,12 @@ const unit = (key, over = {}) => ({
 });
 
 const manual = unit("pitch", {
-  paths: { own: ["apps/pitch"], triggers: ["apps/pitch/**"] },
-  deploy: { by: "manual", manual: "cd apps/pitch && pnpm deploy", workflows: ["ci.yml"] },
+  paths: { own: ["apps/academorix/pitch"], triggers: ["apps/academorix/pitch/**"] },
+  deploy: {
+    by: "manual",
+    manual: "cd apps/academorix/pitch && pnpm deploy",
+    workflows: ["ci.yml"],
+  },
   environments: { demo: env("pitch-demo") },
 });
 
@@ -72,11 +76,15 @@ const units = [unit("console"), unit("web"), unit("docs"), manual, backend];
 const keys = (plan) => plan.units.map((u) => u.unit);
 
 test("a change is matched to the units whose triggers reach it", () => {
-  const plan = planDeploys({ units, changed: ["apps/console/src/a.ts", "README.md"], ref: "main" });
+  const plan = planDeploys({
+    units,
+    changed: ["apps/academorix/console/src/a.ts", "README.md"],
+    ref: "main",
+  });
   assert.deepEqual(keys(plan), ["console"]);
   assert.deepEqual(plan.unchanged, ["backend", "docs", "pitch", "web"]);
   assert.equal(plan.units[0].matched.count, 1);
-  assert.deepEqual(plan.units[0].matched.files, ["apps/console/src/a.ts"]);
+  assert.deepEqual(plan.units[0].matched.files, ["apps/academorix/console/src/a.ts"]);
   assert.equal(plan.units[0].build, "pnpm --filter @x/console build");
   assert.deepEqual(plan.units[0].checks, ["pnpm --filter @x/console typecheck"]);
   assert.equal(plan.units[0].owner, "console-lane");
@@ -85,10 +93,14 @@ test("a change is matched to the units whose triggers reach it", () => {
 test("loadUnits entries and bare documents are both accepted; an unreadable file is a note", () => {
   const plan = planDeploys({
     units: [
-      { file: "apps/console/runway.yaml", dir: "apps/console", doc: unit("console") },
+      {
+        file: "apps/academorix/console/runway.yaml",
+        dir: "apps/academorix/console",
+        doc: unit("console"),
+      },
       { file: "apps/x/runway.yaml", error: "bad yaml" },
     ],
-    changed: ["apps/console/a.ts"],
+    changed: ["apps/academorix/console/a.ts"],
     ref: "main",
   });
   assert.deepEqual(keys(plan), ["console"]);
@@ -96,7 +108,7 @@ test("loadUnits entries and bare documents are both accepted; an unreadable file
 });
 
 test("matched shows at most five files and counts the rest", () => {
-  const changed = Array.from({ length: 8 }, (_, i) => `apps/console/f${i}.ts`);
+  const changed = Array.from({ length: 8 }, (_, i) => `apps/academorix/console/f${i}.ts`);
   const [u] = planDeploys({ units, changed, ref: "main" }).units;
   assert.equal(u.matched.files.length, 5);
   assert.equal(u.matched.count, 8);
@@ -157,15 +169,15 @@ test("another ref deploys nothing and still lists the checks", () => {
 test("a manual unit is 'manual: <command>', never a workflow", () => {
   const [u] = planDeploys({
     units: [manual],
-    changed: ["apps/pitch/a.ts"],
+    changed: ["apps/academorix/pitch/a.ts"],
     env: "demo",
     event: "workflow_dispatch",
   }).units;
-  assert.equal(u.deploy.via, "manual: cd apps/pitch && pnpm deploy");
+  assert.equal(u.deploy.via, "manual: cd apps/academorix/pitch && pnpm deploy");
   assert.deepEqual(u.deploy.today, []);
   const [onMain] = planDeploys({
     units: [manual],
-    changed: ["apps/pitch/a.ts"],
+    changed: ["apps/academorix/pitch/a.ts"],
     ref: "main",
   }).units;
   assert.equal(onMain.deploy.environment, null);
@@ -235,7 +247,7 @@ test("production is planned only for an explicit --env production, with its gate
 test("a unit without the requested environment says so", () => {
   const plan = planDeploys({
     units: [manual],
-    changed: ["apps/pitch/a.ts"],
+    changed: ["apps/academorix/pitch/a.ts"],
     env: "production",
     event: "workflow_dispatch",
   });
@@ -243,7 +255,7 @@ test("a unit without the requested environment says so", () => {
 });
 
 test("fan-out: one matching app means every unit sharing the script deploys today", () => {
-  const plan = planDeploys({ units, changed: ["apps/console/a.ts"], ref: "main" });
+  const plan = planDeploys({ units, changed: ["apps/academorix/console/a.ts"], ref: "main" });
   assert.deepEqual(plan.fanOut, { today: ["console", "docs", "web"], plan: ["console"] });
   assert.ok(
     plan.notes.includes(
@@ -294,7 +306,12 @@ test("no unit changed", () => {
 });
 
 test("json shape is stable", () => {
-  const plan = planDeploys({ units, changed: ["apps/console/a.ts"], ref: "main", event: "push" });
+  const plan = planDeploys({
+    units,
+    changed: ["apps/academorix/console/a.ts"],
+    ref: "main",
+    event: "push",
+  });
   assert.deepEqual(Object.keys(plan).sort(), ["context", "fanOut", "notes", "unchanged", "units"]);
   assert.deepEqual(Object.keys(plan.context).sort(), ["all", "env", "event", "reason", "ref"]);
   assert.deepEqual(Object.keys(plan.units[0]).sort(), [
@@ -564,7 +581,7 @@ test("version 2: legacy.deploy gives today, via and the fan-out (mixed with vers
     legacy: { deploy: { by: "manual", manual: "pnpm deploy", workflows: ["ci.yml"] } },
     environments: { staging: env2("pitch-staging") },
   });
-  const [m] = plan2([byHand], { changed: ["apps/pitch/a.ts"] }).units;
+  const [m] = plan2([byHand], { changed: ["apps/academorix/pitch/a.ts"] }).units;
   assert.equal(m.deploy.via, "manual: pnpm deploy");
   assert.deepEqual(m.deploy.today, []);
 });
@@ -718,7 +735,13 @@ test("version 2: the -aws variants are named in a note, the planned environment 
 });
 
 test("version 1 units keep exactly their old keys, whatever the root file says", () => {
-  const plan = planDeploys({ units, project, derive, changed: ["apps/console/a.ts"], ref: "main" });
+  const plan = planDeploys({
+    units,
+    project,
+    derive,
+    changed: ["apps/academorix/console/a.ts"],
+    ref: "main",
+  });
   assert.ok(!("driver" in plan.units[0]));
   assert.ok(!("stages" in plan.units[0]));
   assert.ok(!("account" in plan.units[0].deploy));

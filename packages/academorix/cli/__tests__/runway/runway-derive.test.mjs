@@ -145,9 +145,9 @@ test("a unit with no package.json has only its folders and extras", () => {
   const root = workspace();
   const r = deriveTriggers(root, {
     version: 2,
-    paths: { own: ["workers/video-analysis"], extra: ["pnpm-lock.yaml"] },
+    paths: { own: ["workers/vision/video-analysis"], extra: ["pnpm-lock.yaml"] },
   });
-  assert.deepEqual(r.globs, ["workers/video-analysis/**", "pnpm-lock.yaml"]);
+  assert.deepEqual(r.globs, ["workers/vision/video-analysis/**", "pnpm-lock.yaml"]);
   assert.deepEqual(r.packages, []);
   assert.deepEqual(r.own, []);
 });
@@ -192,14 +192,17 @@ test("a packages map passed in is used as given", () => {
 
 test("the real tree: the landing's closure holds its brand and theming packages", () => {
   const packages = workspacePackages(repo);
-  assert.equal(packages.get("@academorix/landing")?.dir, "apps/landing");
+  assert.equal(packages.get("@academorix/landing")?.dir, "apps/academorix/landing");
   const r = deriveTriggers(
     repo,
-    { version: 2, paths: { own: ["apps/landing"], extra: [] } },
+    { version: 2, paths: { own: ["apps/academorix/landing"], extra: [] } },
     packages,
   );
-  assert.equal(r.globs[0], "apps/landing/**");
+  assert.equal(r.globs[0], "apps/academorix/landing/**");
   assert.ok(r.globs.includes("packages/academorix/brand/**"));
   assert.ok(r.globs.includes("packages/figentra/theming/**"));
-  assert.ok(!r.globs.includes("apps/console/**"), "an app is not a dependency of another app");
+  assert.ok(
+    !r.globs.includes("apps/academorix/console/**"),
+    "an app is not a dependency of another app",
+  );
 });

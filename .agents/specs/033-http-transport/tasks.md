@@ -78,7 +78,7 @@ The first end-to-end `send` is possible after 5.4 in wave 5.
   - [ ]* 6.6 Add `src/fetch/__tests__/fetch-driver.examples.test.ts` with the cases `fetch-driver-web-standards-only`, `fetch-unavailable-at-creation` and `opaque-redirect-stub` (through `createHttpTransport`) _Requirements: 5.2, 5.3, 6.12_
 
 - [ ] 7. Root entry point and Exchange Engine verification
-  - [ ] 7.1 Fill `src/core/index.ts` with the public core surface: types, port, tokens, errors, `createHttpTransport`, `DEFAULT_TRANSPORT_LIMITS`, `HttpTransportOptions` and `ConfiguredHttpTransport`. Re-export it from `src/index.ts` as named exports only. Before writing the exports, confirm that `apps/docs/src/adr/0053-connector-joins-the-os-family.md` still reads `Status: Accepted` _Requirements: 1.1, 13.1_
+  - [ ] 7.1 Fill `src/core/index.ts` with the public core surface: types, port, tokens, errors, `createHttpTransport`, `DEFAULT_TRANSPORT_LIMITS`, `HttpTransportOptions` and `ConfiguredHttpTransport`. Re-export it from `src/index.ts` as named exports only. Before writing the exports, confirm that `apps/academorix/docs/src/adr/0053-connector-joins-the-os-family.md` still reads `Status: Accepted` _Requirements: 1.1, 13.1_
   - [ ]* 7.2 Add `src/core/exchange/__tests__/exchange.property.test.ts` for Properties 1, 2, 3, 4, 5 (through the Fetch Driver with a stub `fetch`), 16 and 20 _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 6.1, 6.5, 6.12_
   - [ ]* 7.3 Add `src/core/exchange/__tests__/timeout-cancel.property.test.ts` for Properties 10, 11 and 12, under `vi.useFakeTimers` _Requirements: 4.2, 4.3, 4.4, 4.5, 4.6, 4.7_
   - [ ]* 7.4 Add `src/core/exchange/__tests__/middleware.property.test.ts` for Properties 22, 23, 24 and 25 _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7_
@@ -204,7 +204,7 @@ or a similarly concrete verification. Checkpoints have no sub-tasks, no
 - **Criterion 10.4, and 10.6 for the Fetch Driver, are ungated.** Task 9.1 registers the
   transport with a plain `defineFactory` in `./container`. That is everything spec 031 needs,
   and it holds in both phases.
-- **13.1's precondition is already met.** `apps/docs/src/adr/0053-connector-joins-the-os-family.md`
+- **13.1's precondition is already met.** `apps/academorix/docs/src/adr/0053-connector-joins-the-os-family.md`
   is `Accepted` and authorises the member and the http/connector split. `http` is already a
   member in ADR-0007. Task 7.1 re-checks the status before writing the root exports. Writing or
   amending an ADR is not a coding task and is not in this plan.

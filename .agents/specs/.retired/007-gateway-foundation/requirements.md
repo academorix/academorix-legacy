@@ -73,8 +73,8 @@ and package pairing), `.agents/rules/module-boundary.md`, `.agents/rules/version
 | `turbo.jsonc` `boundaries.tags`                                    | `tier:app` denies `tier:service`; `tier:lib` denies `tier:service` and `tier:app`                                                    |
 | `find services -maxdepth 3 -name package.json`                     | The only service members are `figentra/hello-go`, `figentra/hello-py`, `academorix/academy`                                          |
 | `packages/os/*/package.json`                                       | `contracts`, `metadata`, `testing` exist; `testing` exports `.`, `./preset`, `./react`, `./native`, `./orm`                          |
-| `apps/docs/src/adr/0007-os-package-family.md`                      | The 37-member list, the wave grouping, and the rule that a wave is scaffolded when it has a consumer                                 |
-| `apps/docs/src/adr/0031-service-package-pairing.md`                | Every service pairs with a package; a service with no package is a finding; the service holds wiring                                 |
+| `apps/academorix/docs/src/adr/0007-os-package-family.md`                      | The 37-member list, the wave grouping, and the rule that a wave is scaffolded when it has a consumer                                 |
+| `apps/academorix/docs/src/adr/0031-service-package-pairing.md`                | Every service pairs with a package; a service with no package is a finding; the service holds wiring                                 |
 | `tools/scripts/doc-standard.mjs` header                            | ADR-0011 enforcement is scoped to `packages/os/**` and widening it is one constant                                                   |
 | `node tools/scripts/validate-repository.mjs` on a generated member | 16 violations for a fresh `ts-lib` in `packages/os`, 56 for `ts-domain`, 0 at a product root                                         |
 | `find tools/scaffold/templates -name .DS_Store`                    | 21 template directories carry `.DS_Store`; it is copied into every generated member                                                  |

@@ -19,7 +19,7 @@
 #
 # Files (environment overrides, for tests): COST_GATE_BUDGETS (/work/finance/budgets.yaml), COST_GATE_LEDGER
 # (/work/finance/ledger.csv), COST_GATE_APPROVALS (/work/finance/approvals), COST_GATE_EAS_JSON (eas.json; default ./eas.json,
-# else apps/mobile/eas.json in the repo), COST_GATE_EXPO_USAGE (auto | off), COST_GATE_NOW (ISO time, tests only).
+# else apps/academorix/mobile/eas.json in the repo), COST_GATE_EXPO_USAGE (auto | off), COST_GATE_NOW (ISO time, tests only).
 # Exit: the wrapped command's code when it ran; 3 when the owner's yes is needed; 2 for a usage or configuration error.
 set -uo pipefail
 
@@ -88,7 +88,7 @@ service=""; cost=""; detail=""
 eas_json() {
   if [ -n "${COST_GATE_EAS_JSON:-}" ]; then echo "$COST_GATE_EAS_JSON"
   elif [ -f eas.json ]; then echo "$PWD/eas.json"
-  else echo "$repo/apps/mobile/eas.json"; fi
+  else echo "$repo/apps/academorix/mobile/eas.json"; fi
 }
 # resource class of a profile for a platform, following `extends`; EAS's default is medium
 resource_class() {

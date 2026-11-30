@@ -51,7 +51,7 @@ Defect 1 is the one worth naming twice. Everything else in this table is a bug; 
 - `packages/os/container/` — publishes the definition verbs this member composes with.
 - `packages/os/cache/` — the worked instance of this archetype; its `requirements.md` is spec 014.
 - `.agents/specs/013-keyed-provider-resolution/` — owns `defineKeyed`, the Key Table and the vocabulary this document borrows.
-- `apps/docs/src/plans/os-package-roadmap.mdx:226` — pairs `queue` and `scheduler`; the boundary is set in Out of scope below.
+- `apps/academorix/docs/src/plans/os-package-roadmap.mdx:226` — pairs `queue` and `scheduler`; the boundary is set in Out of scope below.
 
 ### Dependencies
 
@@ -97,9 +97,9 @@ Defect 1 is the one worth naming twice. Everything else in this table is a bug; 
 | Reference `src/core/utils/job-helpers.util.ts`                               | `computeUniqueId` is a 32-bit hash of `JSON.stringify`                                                             |
 | Reference `src/core/commands/*.command.ts`                                   | Four commands, Nest-imported, placeholder bodies                                                                   |
 | Reference `package.json`                                                     | Entry points `.`, `./react`, `./nestjs`; `@nestjs/*` peer dependencies                                             |
-| `apps/docs/src/adr/0038-…md:225-253` (Amendment 1)                           | The Port Type is named for the capability; `driver` names one side's role only                                     |
+| `apps/academorix/docs/src/adr/0038-…md:225-253` (Amendment 1)                           | The Port Type is named for the capability; `driver` names one side's role only                                     |
 | `.agents/specs/013-keyed-provider-resolution/requirements.md` §Requirement 7 | `drivers` is the required word; criteria 7.6–7.7 forbid a Port Type named for the implementation set               |
-| `apps/docs/src/plans/os-package-roadmap.mdx:226`                             | `queue` and `scheduler` are "one execution model, two triggers"; `queue` is keyed                                  |
+| `apps/academorix/docs/src/plans/os-package-roadmap.mdx:226`                             | `queue` and `scheduler` are "one execution model, two triggers"; `queue` is keyed                                  |
 | `.agents/specs/014-cache-capability/requirements.md`                         | The archetype's worked criteria — Requirement 6 (keyed shape), 10 (workspace terms), 11 (verification)             |
 
 ## Introduction

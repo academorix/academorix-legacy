@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Give the academy sites Worker the token it sends with every form request: Worker secret
 # SITES_FORMS_TOKEN = the API's secret SitesFormsToken (Infisical /services/backend). See
-# services/comms/marketing/site-forms.ts and apps/sites/src/components/site/booking-forms/api.ts.
+# services/comms/marketing/site-forms.ts and apps/sites/sites/src/components/site/booking-forms/api.ts.
 #
 # A HUMAN runs this. The value flows Infisical -> stdin of the Worker secret command; it is never
 # printed, written to a file, or put on a command line.
@@ -34,9 +34,9 @@ if [[ ${#value} -lt 32 ]]; then
   exit 1
 fi
 
-cd "$root/apps/sites"
+cd "$root/apps/sites/sites"
 env_args=(--env "") # "" = the top-level (production) Worker, named so wrangler does not warn
 [[ -n "$wrangler_env" ]] && env_args=(--env "$wrangler_env")
 printf '%s' "$value" | pnpm exec wrangler secret put SITES_FORMS_TOKEN ${env_args[@]+"${env_args[@]}"} >/dev/null
 unset value
-echo "set  SITES_FORMS_TOKEN  ->  apps/sites ${wrangler_env:-(production)}"
+echo "set  SITES_FORMS_TOKEN  ->  apps/sites/sites ${wrangler_env:-(production)}"

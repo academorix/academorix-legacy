@@ -408,7 +408,7 @@ test("R10: ordinary runway content is not flagged", () => {
     "  - https://staging.api.academorix.com/health",
     "build: { command: pnpm --filter @academorix/console build }",
     "  - packages/oversight/api/src/privacy/something/long-name-here/index.ts",
-    "paths: [apps/console/src-tauri/**, packages/api/src/AnotherVeryLongFolderNameThatKeepsGoing2/x]",
+    "paths: [apps/academorix/console/src-tauri/**, packages/api/src/AnotherVeryLongFolderNameThatKeepsGoing2/x]",
     "target: academorix-console-staging-aws",
     "note: sha is not here, only names like AppleWalletWwdrCertificate and StripeTestConnectWebhookSecret",
     "trigger: push to integrate/launch (after ci.yml verify on the same commit)",

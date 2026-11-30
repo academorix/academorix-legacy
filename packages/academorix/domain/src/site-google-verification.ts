@@ -12,7 +12,7 @@
  *
  * The code is public by nature (it sits in every page's source): not a secret, no person's data.
  * Pure: the editor (what to store, what to say), the validator in `site-v2.ts` and the tests share
- * it. The renderer in `apps/sites/src/functions/seo.ts` keeps the same pattern by hand (it only imports types).
+ * it. The renderer in `apps/sites/sites/src/functions/seo.ts` keeps the same pattern by hand (it only imports types).
  */
 
 /** What a code looks like: 20 to 100 letters, digits, underscores and dashes. */

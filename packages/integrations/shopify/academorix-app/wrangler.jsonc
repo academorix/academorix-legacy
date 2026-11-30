@@ -1,0 +1,47 @@
+// Academorix for Shopify: the embedded app as one small Cloudflare Worker (no database, no
+// storage, no cookies). Source in src/, the screen's script, style and fonts in public/assets.
+// Build and deploy are the owner's / CI's step; nothing here runs them.
+//
+// Two Worker secrets, set by the owner and never written in this file or anywhere in the repo:
+//   SHOPIFY_API_KEY      the app's client id   (Partner dashboard, the app, Settings)
+//   SHOPIFY_API_SECRET   the app's client secret (same page)
+// Both live in Infisical (/packages/integrations/shopify, env staging or prod) and reach the Worker with
+// `node packages/academorix/cli/bin/academorix.mjs secrets sync-shopify-app <staging|prod>`. The Worker answers 503 and
+// names whichever one is missing (GET /health shows the names, never a value).
+//
+// One public variable: ACADEMORIX_API_URL, the API of the environment this Worker belongs to
+// (docs/integrations/CONNECT-CONTRACT.md, "Addresses"). A shop is connected to ONE environment's
+// academies: the production app talks to production, the UAE staging app to the UAE staging API.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "academorix-shopify-app",
+  "account_id": "8c6048c0174bc3ae148c88792e7db5a9", // Cloudflare account "Academorix" (an id, not a secret)
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-28",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  // The Worker runs first for every path (it adds the security headers to the static files too).
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": true },
+  // The application URL the owner gives Shopify (shopify.app.toml). Needs a proxied DNS record
+  // for `shopify` in the academorix.com zone (owner). ZONE routes only, never `custom_domain`.
+  "routes": [{ "pattern": "shopify.academorix.com/*", "zone_name": "academorix.com" }],
+  "vars": {
+    "ACADEMORIX_API_URL": "https://api.academorix.com",
+  },
+  "observability": { "enabled": true },
+  "env": {
+    // The UAE staging (academorix.online), for the second, test app in the Partner dashboard.
+    "staging-aws": {
+      "name": "academorix-shopify-app-staging-aws",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "compatibility_date": "2026-09-28",
+      "compatibility_flags": ["global_fetch_strictly_public"],
+      "main": "src/index.ts",
+      "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": true },
+      "routes": [{ "pattern": "shopify.academorix.online/*", "zone_name": "academorix.online" }],
+      "vars": {
+        "ACADEMORIX_API_URL": "https://api.academorix.online",
+      },
+      "observability": { "enabled": true },
+    },
+  },
+}

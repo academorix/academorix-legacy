@@ -69,7 +69,7 @@ export const rootFontSize = (scale: number): string => (scale === 1 ? "" : `${sc
 
 /**
  * The Pre-paint Theme record's version. Readers (`createThemeStorage().read`, the Pre-paint
- * Script inlined in apps/console/index.html) ignore any other version, so the page then paints
+ * Script inlined in apps/academorix/console/index.html) ignore any other version, so the page then paints
  * with the stylesheet's default tokens and the real theme applies on load. Bump it whenever the
  * variables a record carries change meaning.
  *

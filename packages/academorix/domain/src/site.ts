@@ -4,7 +4,7 @@ import { readGoogleVerification } from "./site-google-verification";
 //
 // The public academy website is a schema-driven page model: menus, pages made of allow-listed
 // sections, and SEO. No raw HTML, no scripts, no free-form CSS — the site renders these with the
-// academy's theme. Shared by the marketing service (validation on save) and `apps/sites` (render).
+// academy's theme. Shared by the marketing service (validation on save) and `apps/sites/sites` (render).
 
 /**
  * The fifteen languages of a schema 2 site (owner, 16 Nov 2026; metadata in `site-locales.ts`).
@@ -81,7 +81,7 @@ export interface SiteTextSection {
 /**
  * A feature item's pictogram: a name of the brand pictogram set (`PICTOGRAMS` in
  * `@academorix/brand/pictograms`, without `symbol`, the Academorix mark), never an uploaded icon.
- * Spelled out for Encore's schema parser; apps/sites' tests pin it to the brand set.
+ * Spelled out for Encore's schema parser; apps/sites/sites' tests pin it to the brand set.
  */
 export type SitePictogram =
   | "programme-aquatic"

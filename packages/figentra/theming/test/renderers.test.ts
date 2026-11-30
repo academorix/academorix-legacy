@@ -200,7 +200,7 @@ describe("Property 7: pre-paint equals computed (5.1–5.3, 5.7)", () => {
 
   it("the console's index.html inlines exactly this script", () => {
     const html = readFileSync(
-      fileURLToPath(new URL("../../../../apps/console/index.html", import.meta.url)),
+      fileURLToPath(new URL("../../../../apps/academorix/console/index.html", import.meta.url)),
       "utf8",
     );
     const expected = prePaintScript({

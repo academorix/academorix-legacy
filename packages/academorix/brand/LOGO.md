@@ -22,5 +22,5 @@ in _logo.rules.json_.
 
 The Arabic wordmark reads **أكاديموريكس** (confirmed by the owner, 2026-09-29). It is the brand kit's
 outlined artwork (`brand-kits/academorix/assets/logos/wordmark-ar-{light,dark}.svg`), rendered on
-`/ar` by `apps/landing/src/components/marketing/wordmark.tsx`. Arabic running text keeps the Latin name
+`/ar` by `apps/academorix/landing/src/components/marketing/wordmark.tsx`. Arabic running text keeps the Latin name
 "Academorix"; when the name must be written in Arabic, use this spelling and no other.

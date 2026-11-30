@@ -18,14 +18,14 @@
 #                               (approve-production.yml)
 #   pull requests             → previews.yml (one version alias per PR)
 #
-# Academy websites (apps/sites, ADR-0021) are their own target: `all` includes them on staging
+# Academy websites (apps/sites/sites, ADR-0021) are their own target: `all` includes them on staging
 # only; production is `target: sites` on purpose. They live on `<slug>.academorix.online` (staging)
 # and `<slug>.academorix.site` (production); after a sites deploy the script checks that zone's
 # wildcard route and a slug host (cf-host-routes.mjs --sites, ACA-2095).
 # Dev has none (workers.dev can't carry `<slug>.` hosts).
 #
-# The edge Worker (apps/edge, ACA-2088, docs/runbooks/edge.md) is the job `edge`: one Worker owns the zone
-# routes listed in apps/edge/src/functions/owned.ts and hands each host to its app Worker by service binding. Staging
+# The edge Worker (workers/platform/edge, ACA-2088, docs/runbooks/edge.md) is the job `edge`: one Worker owns the zone
+# routes listed in workers/platform/edge/src/functions/owned.ts and hands each host to its app Worker by service binding. Staging
 # on every push to main (every staging host through the edge); production only by workflow_dispatch with
 # env prod and target edge, behind approve-production, one host move per change. After the deploy it
 # points the owned routes at the edge (or hands removed ones back), checks latency and errors per moved
@@ -46,16 +46,16 @@ on:
   push:
     branches: [main, integrate/launch]
     paths:
-      - apps/console/**
-      - apps/landing/**
-      - apps/docs/**
-      - apps/ops/**
-      - apps/sites/**
+      - apps/academorix/console/**
+      - apps/academorix/landing/**
+      - apps/academorix/docs/**
+      - apps/academorix/ops/**
+      - apps/sites/sites/**
       - packages/**
       - pnpm-lock.yaml
       - packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
       - packages/academorix/cli/src/scripts/deploy/cf-cache-bindings.script.mjs
-      - apps/edge/**
+      - workers/platform/edge/**
       - packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs
       - packages/academorix/cli/src/scripts/deploy/edge-host-check.script.mjs
       - packages/academorix/cli/src/scripts/deploy/cf-host-routes.script.mjs
@@ -71,7 +71,7 @@ on:
       target:
         description: What to deploy
         type: choice
-        # edge: the edge Worker only (apps/edge); the only target that deploys it to production.
+        # edge: the edge Worker only (workers/platform/edge); the only target that deploys it to production.
         options: [all, console, web, docs, operator, sites, edge]
         default: all
 
@@ -280,7 +280,7 @@ jobs:
         run: pnpm --filter @academorix/edge test
       - if: steps.guard.outputs.ok == 'true'
         name: Deploy the edge Worker
-        working-directory: apps/edge
+        working-directory: workers/platform/edge
         run: |
           if [ "$EDGE_ENV" = production ]; then pnpm exec wrangler deploy --env ""; else pnpm exec wrangler deploy --env staging; fi
       # src/functions/owned.ts → zone routes: owned patterns point at the edge, removed ones go back to their fallback.
@@ -298,5 +298,5 @@ jobs:
         run: |
           {
             echo "### Edge ($EDGE_ENV, ${GITHUB_SHA::9})"
-            echo "Hosts on the edge: apps/edge/src/functions/owned.ts. Watch the status-page monitors for 24 h after a move (docs/runbooks/edge.md)."
+            echo "Hosts on the edge: workers/platform/edge/src/functions/owned.ts. Watch the status-page monitors for 24 h after a move (docs/runbooks/edge.md)."
           } >> "$GITHUB_STEP_SUMMARY"

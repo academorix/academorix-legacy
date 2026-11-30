@@ -26,12 +26,12 @@ const LOCAL_ORIGINS = [
   "http://localhost:4200", // e2e: console `vite preview` (apps/e2e)
   "http://localhost:4201", // e2e: console `vite dev` (E2E_CONSOLE_DEV=1)
   "http://localhost:3000",
-  "http://localhost:3300", // ops console dev server (apps/ops, ADR-0015)
+  "http://localhost:3300", // ops console dev server (apps/academorix/ops, ADR-0015)
   "http://localhost:8081",
 ];
 
 /**
- * The mobile app's URL scheme (apps/mobile app.json `scheme`). Trusted only as a magic-link
+ * The mobile app's URL scheme (apps/academorix/mobile app.json `scheme`). Trusted only as a magic-link
  * `callbackURL`: Better Auth checks the callback against these origins. The native app sends no
  * `Origin` header, so this never widens the cookie-session CSRF check for a browser.
  */

@@ -1,7 +1,7 @@
 /**
  * Which brand illustration stands for a sport and for the place it is played. The names are
  * drawings in `@academorix/brand/illustrations` (`ILLUSTRATION_ART`); this package does not depend
- * on the brand, so `apps/mobile/src/functions/__tests__/sport-illustrations.test.ts` checks every name exists there.
+ * on the brand, so `apps/academorix/mobile/src/functions/__tests__/sport-illustrations.test.ts` checks every name exists there.
  * A screen reads them through `sport(key).illustration`, never by comparing a sport key.
  */
 import type { SportKey } from "./sports";

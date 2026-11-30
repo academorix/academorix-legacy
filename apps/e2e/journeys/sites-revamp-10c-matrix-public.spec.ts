@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { robotsFile, sitemapEntries } from "../../sites/src/functions/seo.ts";
+import { robotsFile, sitemapEntries } from "../../sites/sites/src/functions/seo.ts";
 import {
   ACE_API_HOST,
   ACE_ORIGIN,
@@ -153,7 +153,7 @@ test.describe("backend control: offline, sitemap, preview, widgets and forms", (
       liveRobotsClosed: true,
       pagesTimesLanguages: urls.length,
       noIndexEmptiesSitemap: true,
-      note: "robots opens only when ACADEMORIX_APP_ENV is production; the same functions (apps/sites/src/functions/seo.ts) are run here over the real published document",
+      note: "robots opens only when ACADEMORIX_APP_ENV is production; the same functions (apps/sites/sites/src/functions/seo.ts) are run here over the real published document",
     });
     await site.restore();
   });

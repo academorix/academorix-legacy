@@ -8,7 +8,7 @@
 #   console          apps/e2e/console incl. studio-*.spec.ts (built console preview on :4200)
 #   a11y, a11y-rtl   axe over the public console routes, English and Arabic
 #   console-mocked   the console against a mocked API and chat socket: the Assistant streams (a11y row)
-#   landing          apps/landing built and served on :4100
+#   landing          apps/academorix/landing built and served on :4100
 #   mobile-contract  the mobile app's API contract (request context, no browser)
 # Left out: api (api-e2e.yml, manual, ~45 min), preview (needs a PR's Encore preview environment),
 # smoke* (deployed staging / prod), console-firefox / -webkit / landing-firefox / -webkit (extra

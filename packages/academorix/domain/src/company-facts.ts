@@ -1,7 +1,7 @@
 /**
  * The company behind Academorix: one source for every surface that names it (ACA-2113).
  *
- * The website and Studio read it through `apps/landing/src/functions/marketing/site.ts` (`LEGAL_ENTITY`, the
+ * The website and Studio read it through `apps/academorix/landing/src/functions/marketing/site.ts` (`LEGAL_ENTITY`, the
  * fallback of `siteSettings.legalEntity`); the backend, emails and PDFs import it from
  * `@academorix/domain`. `docs/policies/legal/company-facts.md` describes it for people.
  *
@@ -98,10 +98,10 @@ export function companyLine(facts: CompanyFacts = COMPANY_FACTS): string {
  * It says what legal text v2.2 says (owner-approved 27 Nov 2026): academy data is stored in Qatar
  * (Doha); some AI and video processing runs in the EU or the US, with consent. Qatar is the only
  * live data region; every other region is planned (`DATA_REGION_REGISTRY`, the rollout dates of
- * `apps/landing/src/constants/marketing/regions/rollout.ts`). Marketing never says anything about where data lives
+ * `apps/academorix/landing/src/constants/marketing/regions/rollout.ts`). Marketing never says anything about where data lives
  * that the legal texts do not, so a page builds its sentence from these words instead of typing a
  * place, and served copy names no region in place of it
- * (`apps/landing/scripts/__tests__/data-location-copy.test.mjs`).
+ * (`apps/academorix/landing/scripts/__tests__/data-location-copy.test.mjs`).
  *
  * The Arabic and Russian forms are the words the `ar` / `ru` dictionaries build their translations
  * from; the twelve on-demand languages show English until a native reader translates them.

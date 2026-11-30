@@ -9,7 +9,7 @@ import { ELITE_SITE } from "../support/sites-revamp/env";
  * Needs the sites running with SITES_WIDGETS=on (every embed path is a 404 otherwise). The frames
  * only OPEN when the app runs behind the Worker entry with SITES_EMBED_FRAMING=dev:
  *
- *   cd apps/sites && ACADEMORIX_API_URL=http://127.0.0.1:3161 ACADEMORIX_APP_ENV=development \
+ *   cd apps/sites/sites && ACADEMORIX_API_URL=http://127.0.0.1:3161 ACADEMORIX_APP_ENV=development \
  *     SITES_WIDGETS=on SITES_EMBED_FRAMING=dev pnpm run preview:cf     (opennextjs-cloudflare preview)
  *
  * Under `next dev` the Worker entry never runs, so every path keeps `frame-ancestors 'none'`: the
@@ -50,7 +50,7 @@ test.describe("embed a widget on a host page", () => {
       !probe.framableByHost,
       "the sites run under `next dev`, which never runs the Worker entry, so the frame keeps " +
         "`frame-ancestors 'none'`. Start them with SITES_WIDGETS=on SITES_EMBED_FRAMING=dev behind " +
-        "the Worker: `cd apps/sites && ACADEMORIX_API_URL=http://127.0.0.1:3161 " +
+        "the Worker: `cd apps/sites/sites && ACADEMORIX_API_URL=http://127.0.0.1:3161 " +
         "ACADEMORIX_APP_ENV=development SITES_WIDGETS=on SITES_EMBED_FRAMING=dev pnpm run preview:cf`",
     );
     await page.goto(host.origin);

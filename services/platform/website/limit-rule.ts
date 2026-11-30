@@ -41,7 +41,7 @@ export const COUNTS_RETENTION_DAYS = 90;
 /**
  * The landing's edge proof (`x-academorix-edge-proof` = the value of `EdgeWorkerSharedSecret`, the
  * same check marketing's website-leads makes) is what lets the beacons be accepted only from our own
- * landing (apps/landing sends it on `fallback-report` from the Worker's `EDGE_WORKER_SHARED_SECRET`
+ * landing (apps/academorix/landing sends it on `fallback-report` from the Worker's `EDGE_WORKER_SHARED_SECRET`
  * binding). `beaconRefusal` answers `not_found` (website_not_found) for a beacon without it, and an
  * unset or placeholder secret never proves anything, so the counters stay empty where it is unset.
  */

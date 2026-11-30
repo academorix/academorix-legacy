@@ -8,11 +8,11 @@ import { describe, expect, it } from "vitest";
  * IAM permission catalog coverage.
  *
  * Test 1: every used permission key in services/ is in the catalog.
- * Test 1b: every useCan("key") a client reads (apps/console/src, apps/mobile, packages/) is in the
+ * Test 1b: every useCan("key") a client reads (apps/academorix/console/src, apps/academorix/mobile, packages/) is in the
  *          catalog (row 15.29; the flag half lives in services/platform/config/catalog-coverage.test.ts).
  * Test 2: every catalog entry has a label and group (no i18n keys; labels are English strings).
  * Test 3: every catalog key is used in services/, packages/ (excluding the catalog itself and roles.ts),
- *          apps/console/src or apps/mobile, or listed in RESERVED.
+ *          apps/academorix/console/src or apps/academorix/mobile, or listed in RESERVED.
  * Test 4: the unknownKeys guard works (detects unknown keys, ignores known ones).
  *
  * Reserved keys: unused at 2026-10-13 — review.
@@ -142,7 +142,7 @@ describe("IAM permission catalog coverage", () => {
     const catalogue: ReadonlySet<string> = known;
     const missing: string[] = [];
     let reads = 0;
-    for (const dir of ["apps/console/src", "apps/mobile", "packages"]) {
+    for (const dir of ["apps/academorix/console/src", "apps/academorix/mobile", "packages"]) {
       for (const file of clientFiles(join(ROOT, dir))) {
         const src = readFileSync(file, "utf8");
         for (const m of src.matchAll(/\buseCan\(\s*"([a-z_]+(?:\.[a-z_]+)+)"/g)) {
@@ -200,22 +200,22 @@ describe("IAM permission catalog coverage", () => {
     ];
     const packagesFiles = sources(PACKAGES, skipIamCatalog);
 
-    // Scan apps/console/src
-    const CONSOLE = join(__dirname, "../../../apps/console/src");
+    // Scan apps/academorix/console/src
+    const CONSOLE = join(__dirname, "../../../apps/academorix/console/src");
     let consoleFiles: string[] = [];
     try {
       consoleFiles = sources(CONSOLE);
     } catch {
-      // apps/console may not exist in this worktree
+      // apps/academorix/console may not exist in this worktree
     }
 
-    // Scan apps/mobile
-    const MOBILE = join(__dirname, "../../../apps/mobile");
+    // Scan apps/academorix/mobile
+    const MOBILE = join(__dirname, "../../../apps/academorix/mobile");
     let mobileFiles: string[] = [];
     try {
       mobileFiles = sources(MOBILE);
     } catch {
-      // apps/mobile may not exist in this worktree
+      // apps/academorix/mobile may not exist in this worktree
     }
 
     // Read all sources into a single string for searching

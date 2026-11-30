@@ -192,7 +192,10 @@ const SHARED_CSS = ["roles.css", "controls.css", "controls-rows.css"]
   .map((f) => readFileSync(new URL(`../css/${f}`, import.meta.url), "utf8"))
   .join("\n");
 const consoleSource = (path: string) =>
-  readFileSync(new URL(`../../../../apps/console/src/components/${path}`, import.meta.url), "utf8");
+  readFileSync(
+    new URL(`../../../../apps/academorix/console/src/components/${path}`, import.meta.url),
+    "utf8",
+  );
 
 interface Rule {
   selector: string;

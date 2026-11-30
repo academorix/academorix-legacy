@@ -1,0 +1,111 @@
+# runway.yaml (version 2): the deploy description of the academy websites, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# Purpose: one Cloudflare Worker (Next.js on OpenNext) that serves every academy's own website by host (ADR 0021).
+# Scope: apps/sites/sites.
+# Owner: sites-builder (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value
+# yaml-language-server: $schema=../../../packages/academorix/cli/src/config/runway/runway.v2.schema.json
+version: 2
+unit: sites
+kind: cloudflare-worker
+runtime: opennext
+owner:
+  lane: sites-builder
+
+paths:
+  own: [apps/sites/sites]
+  extra:
+    - packages/academorix/cli/**
+    - pnpm-lock.yaml
+    - packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs
+    - packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
+    - .github/workflows/frontends.yml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
+    - packages/academorix/cli/src/scripts/check/check-illustrations.script.mjs
+    - packages/academorix/cli/src/scripts/check/check-rtl.script.mjs
+    - packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs
+
+ci:
+  stages: [typecheck, lint, test, format, build]
+
+environments:
+  staging:
+    trigger: push to main with target all, or workflow_dispatch env=staging (frontends.yml, its own step after the other apps), while STAGING_ENCORE_ENV is not staging-aws
+    target: academorix-sites-staging
+    hosts: [academorix-sites-staging.academorix.workers.dev]
+    region: edge
+    data: none
+    state: legacy
+    endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=prod-aws are both set, so the AWS variants carry every deploy
+    approval: none
+  staging-aws:
+    trigger: the same staging run when the variable STAGING_ENCORE_ENV is staging-aws (zone route on academorix.online)
+    target: academorix-sites-staging-aws
+    hosts: ["*.sites.academorix.online"]
+    region: edge
+    data: none
+    approval: none
+  production:
+    trigger: workflow_dispatch env=prod with target=sites only (target all on production does not include sites), after approve-production
+    target: academorix-sites
+    hosts: ["*.sites.academorix.com"]
+    region: edge
+    data: none
+    approval: approve-production
+
+secrets:
+  ci:
+    - CLOUDFLARE_API_TOKEN
+    - CLOUDFLARE_ACCOUNT_ID
+    - HEROUI_AUTH_TOKEN
+    - UNIWIND_AUTH_TOKEN
+  # Worker secrets the owner sets per Worker; SITES_REVALIDATE_TOKEN has the same value as the API's SitesRevalidateToken.
+  runtime:
+    - SITES_REVALIDATE_TOKEN
+    - EDGE_WORKER_SHARED_SECRET
+
+variables:
+  - STAGING_ENCORE_ENV
+  - CI_RUNNER
+  - PRODUCTION_APPROVERS
+  - APPROVAL_RUNNER
+
+health:
+  today: smoke:cf runs the built Worker under local workerd with a stand-in API (renders a site, fills a 404) before the deploy; no health route exists and no URL is checked after a deploy.
+
+legacy:
+  build:
+    command: pnpm --filter @academorix/sites build:cf
+    note: deploy-frontends.sh builds the workspace packages the app imports, runs build:cf, smoke:cf under local workerd with a stand-in API, then opennextjs-cloudflare deploy. The KV and D1 page cache binding runs only when SITES_PAGE_CACHE=kv is set in the shell (no workflow sets it).
+
+  checks:
+    - pnpm --filter @academorix/sites typecheck
+    - pnpm --filter @academorix/sites lint
+    - pnpm --filter @academorix/sites test
+    - pnpm --filter @academorix/sites format:check
+
+  deploy:
+    by: workflow
+    workflows: [frontends.yml]
+    script: packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
+    target: sites
+    fanOut: true
+    order: 5
+  triggers:
+    - apps/sites/sites/**
+    - packages/academorix/api/**
+    - packages/academorix/domain/**
+    - packages/venue/venue/**
+    - packages/figentra/audit/**
+    - packages/figentra/collaboration/**
+    - packages/figentra/iam/**
+    - pnpm-lock.yaml
+    - packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
+    - .github/workflows/frontends.yml
+
+notes:
+  - frontends.yml has no per-app split. Any push under the five frontend apps or packages/** deploys target all, which includes sites on staging only; a push to integrate/launch deploys the dev env of the other apps and nothing for sites (deploy-frontends.sh refuses a sites dev deploy).
+  - Production is target=sites by hand on purpose until the sites apex exists (backlog row 3.14); the production route is the interim *.sites.academorix.com on zone academorix.com.
+  - packages/academorix/cli/src/scripts/deploy/rollback-frontends.sh does not support sites.
+  - "Shadow mode (17 Nov): on a change in another frontend app or in a package this app does not depend on, frontends.yml still starts this unit, because it has no per-app split and deploys target all (fan-out). The shadow report calls that expected; this unit's derived triggers stay narrower on purpose."
+  - "Shadow mode (17 Nov): paths.extra gained packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs, which next.config.mjs imports (a build input; frontends.yml's path filter does not list it, so the plan is wider than the workflow there, on purpose). packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs and the lint checkers (packages/academorix/cli/src/scripts/check/check-rtl.script.mjs, check-illustrations.mjs) are not build inputs and are not listed."

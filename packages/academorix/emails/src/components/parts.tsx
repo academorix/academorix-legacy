@@ -172,7 +172,7 @@ export function LinkFallback({ href, locale }: { href: string; locale?: EmailLoc
 }
 
 /**
- * Where the email-safe cast heads are served: PNG copies of the cast (`apps/landing/public/cast/email`,
+ * Where the email-safe cast heads are served: PNG copies of the cast (`apps/academorix/landing/public/cast/email`,
  * made from the shipped webp heads), since some mail clients draw no WebP.
  */
 export const EMAIL_CAST_BASE = "https://academorix.com/cast/email";

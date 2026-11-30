@@ -3822,7 +3822,9 @@ for (const adapter of ADAPTERS) {
         expect(answers.length).toBeGreaterThan(150);
 
         const files = readdirSync(
-          fileURLToPath(new URL("../../../../apps/oversight/public/people/", import.meta.url)),
+          fileURLToPath(
+            new URL("../../../../apps/oversight/oversight/public/people/", import.meta.url),
+          ),
         );
         const nodes = answers.flatMap((a) => walk(a));
         type Picture =

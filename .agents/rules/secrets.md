@@ -10,9 +10,9 @@ Two kinds, two mechanisms. Never a third.
 - **Adding an application secret** (an agent's job): declare `secret("NAME")` in the service, name the key and its purpose in your report. **Setting, rotating or deleting a value is a human's job.** Never write a value into a file, a test, a fixture, a log, a comment, or a chat message.
 - **Adding a developer token**: add the `KEY=` line with a one-line comment to `.env.example`, reference it in `.mcp.json` as bare `$KEY` (not `${KEY}` — Claude Code expands that form itself and disables the server when unset), and say so in your report.
 - **Worker secrets** (a Cloudflare Worker's own secrets, never an Encore secret): the Shopify embedded app
-  (`apps/shopify-app/academorix-app`) reads two, named `SHOPIFY_API_KEY` (the app's client id) and
+  (`packages/integrations/shopify/academorix-app`) reads two, named `SHOPIFY_API_KEY` (the app's client id) and
   `SHOPIFY_API_SECRET` (its client secret; it signs session tokens and webhooks). A human sets both in Infisical
-  (`/apps/shopify-app`, env `staging` or `prod`) and copies them to the Worker with
+  (`/packages/integrations/shopify`, env `staging` or `prod`) and copies them to the Worker with
   `pnpm academorix secrets sync-shopify-app <staging|prod>`; never `wrangler secret put` by hand with a typed
   value, never a value in `wrangler.jsonc`, a test or a fixture (the app's tests make their own secret per run).
 - **Reading a value is not your job either.** `cat .env`, `printenv`, `encore secret get` are denied by `guard-bash.mjs`. `pnpm academorix secrets doctor` prints key names only.

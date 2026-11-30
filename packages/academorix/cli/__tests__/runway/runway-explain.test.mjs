@@ -84,7 +84,7 @@ const consoleUnit = stringify({
   unit: "console",
   kind: "cloudflare-worker",
   runtime: "vite",
-  paths: { own: ["apps/console"] },
+  paths: { own: ["apps/academorix/console"] },
   environments: {
     preview: { target: "academorix-console-preview" },
     staging: { target: "academorix-console-staging" },
@@ -105,8 +105,8 @@ const consoleUnit = stringify({
 const frontendTree = (edit = {}) => {
   const files = {
     "runway.yaml": rootFile,
-    "apps/console/runway.yaml": consoleUnit,
-    "apps/console/wrangler.jsonc": read("apps/console/wrangler.jsonc"),
+    "apps/academorix/console/runway.yaml": consoleUnit,
+    "apps/academorix/console/wrangler.jsonc": read("apps/academorix/console/wrangler.jsonc"),
     ".github/workflows/frontends.yml": read(".github/workflows/frontends.yml"),
     ".github/workflows/previews.yml": read(".github/workflows/previews.yml"),
     "packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh": read(
@@ -246,11 +246,11 @@ test("an AWS environment whose account breaks the root file's rule is refused (e
 test("a manual Worker prints its recorded command; another environment's command only when its own trigger writes it", async () => {
   const root = write(mkdtempSync(join(tmpdir(), "runway-explain-")), {
     "runway.yaml": rootFile,
-    "apps/pitch/runway.yaml": stringify({
+    "apps/academorix/pitch/runway.yaml": stringify({
       version: 2,
       unit: "pitch",
       kind: "cloudflare-worker",
-      paths: { own: ["apps/pitch"] },
+      paths: { own: ["apps/academorix/pitch"] },
       environments: {
         demo: { target: "academorix-pitch-demo", trigger: "manual" },
         dev: {
@@ -260,18 +260,25 @@ test("a manual Worker prints its recorded command; another environment's command
         preview: { target: "academorix-pitch-preview", trigger: "manual" },
       },
       legacy: {
-        deploy: { by: "manual", manual: "cd apps/pitch && pnpm exec wrangler deploy --env demo" },
+        deploy: {
+          by: "manual",
+          manual: "cd apps/academorix/pitch && pnpm exec wrangler deploy --env demo",
+        },
       },
     }),
-    "apps/pitch/wrangler.jsonc":
+    "apps/academorix/pitch/wrangler.jsonc":
       '{ "env": { "demo": { "name": "academorix-pitch-demo" }, "dev": { "name": "academorix-pitch-dev" } } }',
   });
   const demo = await runExplain({ root, unit: "pitch", env: "demo" });
   assert.equal(demo.code, 0, JSON.stringify(demo));
-  assert.deepEqual(demo.result.commands, ["cd apps/pitch && pnpm exec wrangler deploy --env demo"]);
+  assert.deepEqual(demo.result.commands, [
+    "cd apps/academorix/pitch && pnpm exec wrangler deploy --env demo",
+  ]);
   const dev = await runExplain({ root, unit: "pitch", env: "dev" });
   assert.equal(dev.code, 0, JSON.stringify(dev));
-  assert.deepEqual(dev.result.commands, ["cd apps/pitch && pnpm exec wrangler deploy --env dev"]);
+  assert.deepEqual(dev.result.commands, [
+    "cd apps/academorix/pitch && pnpm exec wrangler deploy --env dev",
+  ]);
   const preview = await runExplain({ root, unit: "pitch", env: "preview", options: { pr: "1" } });
   assert.equal(preview.code, 1);
   assert.equal(preview.result.equivalence.ok, false);
@@ -287,13 +294,13 @@ test("the external driver prints no command, names the workflow and fails when t
     unit: "desktop",
     kind: "external",
     runtime: "tauri",
-    paths: { own: ["apps/console/src-tauri"] },
+    paths: { own: ["apps/academorix/console/src-tauri"] },
     environments: { staging: { target: "R2 bucket", trigger: "workflow_dispatch" } },
     legacy: { deploy: { by: "workflow", workflows: ["desktop-release.yml"] } },
   });
   const present = write(mkdtempSync(join(tmpdir(), "runway-explain-")), {
     "runway.yaml": rootFile,
-    "apps/console/src-tauri/runway.yaml": unit,
+    "apps/academorix/console/src-tauri/runway.yaml": unit,
     ".github/workflows/desktop-release.yml": "name: desktop-release\n",
   });
   const a = await runExplain({ root: present, unit: "desktop", env: "staging" });
@@ -303,7 +310,7 @@ test("the external driver prints no command, names the workflow and fails when t
   assert.ok(a.result.notes.some((n) => n.includes("desktop-release.yml")));
   const missing = write(mkdtempSync(join(tmpdir(), "runway-explain-")), {
     "runway.yaml": rootFile,
-    "apps/console/src-tauri/runway.yaml": unit,
+    "apps/academorix/console/src-tauri/runway.yaml": unit,
   });
   const b = await runExplain({ root: missing, unit: "desktop", env: "staging" });
   assert.equal(b.code, 1);
@@ -438,7 +445,7 @@ test("real tree: mobile production is the EAS build and submit release.yml runs"
   const x = eas.explain({ unit: "mobile", doc, env: "production", root: repo, options: {} });
   assert.ok(
     x.commands.includes(
-      "cd apps/mobile && eas build --profile production --platform all --non-interactive --wait",
+      "cd apps/academorix/mobile && eas build --profile production --platform all --non-interactive --wait",
     ),
   );
   for (const env of ["preview", "staging"])
@@ -486,5 +493,5 @@ test("real tree: the CLI explains console in every environment and exits 0", () 
     assert.match(r.out, /equivalence: ok/);
   }
   // The unit file is data the tests read: keep it parseable.
-  assert.equal(parse(read("apps/console/runway.yaml")).unit, "console");
+  assert.equal(parse(read("apps/academorix/console/runway.yaml")).unit, "console");
 });

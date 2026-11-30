@@ -45,7 +45,7 @@ never silently loads nowhere.
 - `**/package.json` matches a `package.json` at **any** depth — plain `package.json` would
   only match one sitting at the repo root.
 - A pattern with no leading `**/` is anchored to the repo root. `brand/**` would **not**
-  match a nested `apps/landing/brand/` — you'd need `**/brand/**` for that.
+  match a nested `apps/academorix/landing/brand/` — you'd need `**/brand/**` for that.
 - Write `applies_to` as a YAML/JSON-style array (`["a", "b"]` or a `-` list), never a
   `|`-separated string — a `|`-joined string is one literal pattern, not alternation, and
   will never match anything.

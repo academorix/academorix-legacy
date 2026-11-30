@@ -24,9 +24,9 @@ even when it is obvious — the dispatcher or the human decides what runs next.
 - `AGENTS.md`, `CLAUDE.md` and `.agents/rules/` (`workspace-layout.md`, `versions.md`,
   `task-vocabulary.md`, `concurrent-sessions.md`, `secrets.md`), plus the target member's own
   `AGENTS.md` and `README.md`.
-- `apps/docs/src/adr/0034-test-file-placement.md` (tests in `__tests__/` beside their subject),
-  `apps/docs/src/adr/0010-file-naming-and-export-discipline.md`,
-  `apps/docs/src/adr/0004-package-internal-structure.md`.
+- `apps/academorix/docs/src/adr/0034-test-file-placement.md` (tests in `__tests__/` beside their subject),
+  `apps/academorix/docs/src/adr/0010-file-naming-and-export-discipline.md`,
+  `apps/academorix/docs/src/adr/0004-package-internal-structure.md`.
 
 ## Owns
 

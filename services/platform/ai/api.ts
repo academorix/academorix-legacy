@@ -83,7 +83,7 @@ import { can, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { hit } from "../../lib/rate-limit";
+import { hit, rateLimitNow } from "../../lib/rate-limit";
 import { ACADEMY_KEY_SOURCE, academyKeysOf, callKeyOf, holdCallKey } from "./academy-keys";
 import { recordAudit } from "./audit-publish";
 import { callCounter, idempotencyStore, modelStatusStore } from "./cache";
@@ -2192,7 +2192,8 @@ export const checkAiProvider = api(
           key: req.idempotencyKey,
         },
         async () => {
-          await hit(callCounter, PROVIDER_CHECK_RULE, a.tenantID);
+          // Counted at the rate-limit clock: the wall clock, which encore test pins (ACA-2912).
+          await hit(callCounter, PROVIDER_CHECK_RULE, a.tenantID, rateLimitNow());
           const legacy = await withTenant(await getOrm(), a, async (em) =>
             legacyOf(await em.findOne(AiSettingsRow, {})),
           );

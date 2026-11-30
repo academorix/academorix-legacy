@@ -50,6 +50,12 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "revokeAcademyInvite", file: "./academy-invites" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): gate()
       { export: "releaseFoundingOfferPlace", file: "./academy-invites" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "askOperatorAccountMerge", file: "./account-merge" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "operatorAccountMerges", file: "./account-merge" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "decideOperatorAccountMerge", file: "./account-merge" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): requireSupportOperator()
       { export: "operatorTicketAiTriage", file: "./ai-assist" },
       // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)

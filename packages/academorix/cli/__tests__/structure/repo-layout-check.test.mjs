@@ -123,7 +123,6 @@ test("root folders and loose root files outside the standard are reported, with 
     ".oxlintrc.jsonc",
     ".gitleaks.toml",
     "REMAINING-TASKS.md",
-    "tsconfig.base.json",
     "ci/scripts/a.mjs",
     "tests/e2e/x.spec.ts",
     "docs/adr/0001.md",
@@ -139,7 +138,7 @@ test("root folders and loose root files outside the standard are reported, with 
 });
 
 test("the root keep-list holds the tool-required entries and moves everything else", () => {
-  const keep = [".mergify.yml", ".easignore", ".actrc", "tsconfig.base.json"];
+  const keep = [".mergify.yml", ".easignore", ".actrc"];
   const f = analyse([
     ...keep,
     ".generated/x.json",

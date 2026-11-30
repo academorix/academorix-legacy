@@ -142,7 +142,7 @@ put("packages/acme/lib/AGENTS.md", PII);
 put("packages/acme/lib/CHANGELOG.md", "# lib\n");
 put(
   "packages/acme/lib/tsconfig.json",
-  JSON.stringify({ extends: "../../../../../tsconfig.base.json" }),
+  JSON.stringify({ extends: "../../../../typescript-config/base.json" }),
 );
 put("packages/acme/lib/src/index.ts", `${HEADER}/** One. */\nexport const one = 1;\n`);
 const pkgRows = Object.fromEntries(checkUnits({ root }).map((r) => [r.unit, r]));

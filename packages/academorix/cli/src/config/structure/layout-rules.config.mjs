@@ -245,6 +245,11 @@ export const OWNER_MOVES = [
     note: "root keep-list: mise.toml pins the Node version",
   },
   {
+    from: "tsconfig.base.json",
+    to: "packages/academorix/typescript-config/base.json",
+    note: "root keep-list: the shared compiler preset sits with the role presets",
+  },
+  {
     from: "docs",
     to: "apps/docs/src/internal",
     note: "owner rule (a): no root docs/; the internal documents live in the docs app",

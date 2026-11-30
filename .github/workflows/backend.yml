@@ -81,7 +81,7 @@ on:
       - docs/**
       - tests/**
       - packages/academorix/cli/src/config/ci/machine-faults.json
-      - tsconfig.base.json
+      - packages/academorix/typescript-config/base.json
       - turbo.jsonc
       - package.json
       - pnpm-lock.yaml

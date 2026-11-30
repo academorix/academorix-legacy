@@ -526,7 +526,7 @@ export function foundationReason(path, backendPackages) {
     path === "package.json" ||
     path === "pnpm-workspace.yaml" ||
     path === ".npmrc" ||
-    path === "tsconfig.base.json"
+    path === "packages/academorix/typescript-config/base.json"
   )
     return `${path} (dependencies or workspace config)`;
   if (path === ".github/workflows/backend.yml" || path.startsWith(".github/actions/"))

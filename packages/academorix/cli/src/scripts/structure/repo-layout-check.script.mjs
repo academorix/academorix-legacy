@@ -201,7 +201,6 @@ export const ROOT_FILES = [
   ".mergify.yml", // Mergify
   ".easignore", // EAS Build
   ".actrc", // act (local CI)
-  "tsconfig.base.json", // the one shared compiler preset (a declared difference, section 10)
 ];
 /** `.gitleaks*` (section 1). */
 const ROOT_FILE_PATTERNS = [/^\.gitleaks/];

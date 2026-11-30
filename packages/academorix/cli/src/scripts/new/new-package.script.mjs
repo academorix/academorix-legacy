@@ -68,7 +68,7 @@ const files = {
   "tsconfig.json":
     JSON.stringify(
       {
-        extends: `${up}/tsconfig.base.json`,
+        extends: `${up}/packages/academorix/typescript-config/base.json`,
         // Workspace imports resolve to source, so the Encore backend bundles them (services/README.md):
         // add a "paths" entry here for every @academorix/* package this one imports.
         compilerOptions: { paths: {} },

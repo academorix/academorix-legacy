@@ -84,7 +84,7 @@ export const DECLARED = [
   ["heroui-pro", "HeroUI Pro stays in console and mobile (owner's licence)."],
   [
     "packages",
-    "Packages (packages/<product>/<name>) are scored for information; this lane edits none of them (platform-foundations owns them) and their role presets wait for that lane: the tsconfig rule is pending while a package extends tsconfig.base.json.",
+    "Packages (packages/<product>/<name>) are scored for information; this lane edits none of them (platform-foundations owns them) and their role presets wait for that lane: the tsconfig rule is pending while a package extends typescript-config/base.json.",
   ],
   [
     "script-extras",
@@ -356,10 +356,10 @@ export const RULES = [
         return fail("tsconfig.json missing");
       }
       if (roleOf(u)) return pass();
-      // Packages extend tsconfig.base.json until platform-foundations gives them role presets: a decision pending, not a fault.
+      // Packages extend typescript-config/base.json until platform-foundations gives them role presets: a decision pending, not a fault.
       if (
         u.kind === "package" &&
-        /tsconfig\.base/.test(readJsonc(join(u.dir, "tsconfig.json"))?.extends ?? "")
+        /typescript-config\/base\.json/.test(readJsonc(join(u.dir, "tsconfig.json"))?.extends ?? "")
       )
         return pending("role presets for packages: platform-foundations");
       return fail("tsconfig.json does not extend exactly one role preset");
@@ -511,7 +511,7 @@ function keptAtRoot(unit) {
 function roleOf(unit) {
   const cfg = readJsonc(join(unit.dir, "tsconfig.json"));
   const ext = cfg?.extends;
-  return typeof ext === "string" && /typescript-config\//.test(ext) ? ext : undefined;
+  return typeof ext === "string" && /typescript-config\/(?!base\.json)/.test(ext) ? ext : undefined;
 }
 
 function tierTag(unit) {

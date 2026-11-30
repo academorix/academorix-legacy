@@ -17,11 +17,10 @@ and `academorix structure check --strict` is the gate: it reads zero on the tree
 Keep at the root (tools look only there): `README.md`, `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `AGENTS.md`,
 `CLAUDE.md`, `llms.txt`, `package.json`, `pnpm-workspace.yaml`, `turbo.jsonc`, `lefthook.yml`,
 `mise.toml`, the lint and format configs, `.gitleaks*`, `osv-scanner.toml`, `runway.yaml` (when deploy units land), and
-the files a tool reads only at the root: `.mergify.yml` (Mergify), `.easignore` (EAS Build), `.actrc` (act, local CI) and
-`tsconfig.base.json` (the one shared compiler preset, a declared difference, section 10).
+the files a tool reads only at the root: `.mergify.yml` (Mergify), `.easignore` (EAS Build) and `.actrc` (act, local CI).
 
 Moves: `REMAINING-TASKS.md` to `docs/history/` (Linear is the work list); `policy.yaml` and `policy/licenses.yaml` merge into `runway.yaml`; `policy/cast-baseline.json` moves to `.generated/`;
-`renovate.json5` to `.github/renovate.json5` (Renovate reads it there); `.node-version` is deleted (`mise.toml` pins the Node version).
+the root compiler preset lives with the role presets, as `packages/academorix/typescript-config/base.json`; `renovate.json5` to `.github/renovate.json5` (Renovate reads it there); `.node-version` is deleted (`mise.toml` pins the Node version).
 
 **Root folders:** `apps/`, `services/`, `packages/`, `workers/`, `tools/`, `infra/`, `assets/`, `.agents/`,
 `.claude/`, `.github/`, and the three folders a tool reads only at the root: `.changeset/` (changesets), `patches/`

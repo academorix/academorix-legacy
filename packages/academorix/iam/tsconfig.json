@@ -1,5 +1,5 @@
 {
-  "extends": "../../../tsconfig.base.json",
+  "extends": "../../../packages/academorix/typescript-config/base.json",
   "compilerOptions": {
     // Workspace imports resolve to source, so the Encore backend bundles them (see services/README.md).
     "paths": {

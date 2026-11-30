@@ -11,6 +11,7 @@ Cloudflare and what stays in Doha" (30 Nov 2026):
 | --- | --- | --- | --- |
 | f1 | `turnstile.tf` | one Turnstile widget per environment for sign-in, sign-up and the public AI | Account > Turnstile > Edit |
 | f2 | `edge-guard/` (`edge-guard.json`, `edge-guard.mjs`) | rate limits and bot rules on the auth and public AI paths | Zone > Zone WAF > Edit + Zone > Zone > Read |
+| f3 | `browser-run/` (`browser-run.json`, `browser-run.mjs`) + `.github/workflows/browser-run.yml` | screenshots, live shots and smoke checks of our public pages from CI | Account > Browser Rendering > Edit |
 
 The later waves (Page Shield, Access) add their own files and rows here.
 
@@ -70,6 +71,7 @@ terraform import -var-file=envs/staging.tfvars \
 | --- | --- | --- | --- |
 | f1 | Account > Turnstile > Edit | the Academorix account only | revoke after the apply |
 | f2 | Zone > Zone WAF > Edit and Zone > Zone > Read | the zones `academorix.com` and `academorix.online` only | revoke after the apply |
+| f3 | Account > Browser Rendering > Edit | the Academorix account only | kept: a GitHub repository secret for the daily run; rotate yearly |
 
 The f1 token has no DNS, Workers, WAF, Access, R2 or Zone permission and no other account. The f2 token
 has no DNS, Workers, Turnstile, Access or account permission: Zone WAF writes the two rule phases, Zone
@@ -188,6 +190,61 @@ there. Then the same for `staging-aws` and `prod`. With every mode `off`, the ap
 4. Production: the same steps through the production approval (the pinned test changes with it), and only
    after the API host is proxied for the API groups.
 
+## Wave f3: Browser Run (screenshots, live shots and smoke checks from CI)
+
+Box agents stop running browsers. A page check runs in CI through Cloudflare Browser Run (formerly Browser
+Rendering): its REST quick action `/snapshot` opens the page in a headless Chromium on Cloudflare's network and
+returns the rendered HTML and a screenshot in one answer. `browser-run/browser-run.mjs` checks the HTML and
+writes the screenshots; `.github/workflows/browser-run.yml` runs it.
+
+| File | What |
+| --- | --- |
+| `browser-run/browser-run.json` | the pages per environment, their markers, the viewports (desktop 1440 x 900, phone 390 x 844), the error texts no page may show |
+| `browser-run/browser-run.mjs` | the plan (no network), the snapshots and the checks (`--run`), one live shot (`--url`) |
+| `.github/workflows/browser-run.yml` | staging every day at 05:17 UTC; any time by hand (staging or prod, some pages, or one live shot); callable from another workflow |
+
+**What is checked, per page and viewport:** the page answered below 400, its title matches, it carries every
+marker (`<html lang="en"`, `dir="rtl"` on Arabic, a `<form` on the console's sign-in and sign-up), it shows none
+of the error texts (Next's client error, 500, 404, a Worker's 1101 / 1102), and the screenshot is a PNG. A
+failed page fails the job; the summary names the page and the problem; the screenshots are the run's artifact.
+
+**Nothing personal.** Only public pages of our own hosts: the landing (`/en`, `/ar`, `/en/pricing`), the Help
+Centre and the console's sign-in and sign-up pages. No sign-in, no cookies, no extra headers, no injected script,
+no academy page, no query string (the script refuses each, and the test pins it). Every visit is a GET of a public
+page, as any visitor makes, so production is probed read-only. The screenshots live 7 days as a GitHub
+artifact and are never stored on Cloudflare. Analytics load only after consent, so these visits are not counted.
+
+### Run it
+
+```bash
+node infra/cloudflare/browser-run/browser-run.mjs staging               # the plan, no network
+# In CI (or the CTO, once): the token and the account id from the environment
+node infra/cloudflare/browser-run/browser-run.mjs staging --run --out browser-run-out
+node infra/cloudflare/browser-run/browser-run.mjs prod --run --only landing-en,console-sign-in
+node infra/cloudflare/browser-run/browser-run.mjs prod --run --url https://academorix.com/en/pricing   # a live shot
+```
+
+On GitHub: Actions > browser-run > Run workflow (env, `only`, `url`). After a deploy, a workflow can call it:
+`uses: ./.github/workflows/browser-run.yml` with `env` and `secrets: inherit`.
+
+### Token and switch-on (the CTO)
+
+| Name | Where | Value |
+| --- | --- | --- |
+| `CLOUDFLARE_BROWSER_RUN_TOKEN` | GitHub repository secret | a token with Account > Browser Rendering > Edit on the Academorix account only |
+| `CLOUDFLARE_BROWSER_RUN_ACCOUNT_ID` | GitHub repository variable | the Academorix account id (not the Figentra account) |
+
+1. Cloudflare dashboard > My Profile > API Tokens > Create Custom Token: one permission, Account > Browser
+   Rendering > Edit; account resources: the Academorix account only; no zone. Put it in Infisical first,
+   then in the repository secret. Never in a file.
+2. Set the repository variable to the Academorix account id.
+3. Actions > browser-run > Run workflow, env staging: every page passes, the artifact holds 12 screenshots.
+4. Then prod by hand once (GET only), and the daily staging run takes over.
+
+Until the token is placed, the job prints a notice and stops green: the workflow is inert. Removing the secret
+is the switch-off. Browser Run is billed by browser time on the Workers Paid plan (the daily run is 12
+snapshots).
+
 ## Checks
 
 `node --test ci/scripts/infra-cloudflare.test.mjs` reads these files: one token per job, no secret output,
@@ -197,3 +254,6 @@ the host lists match the apps' routes and the server's own host list, the state 
 every rule carries its environment's ref, the hosts are the apps' routes, the paths are real routes and
 cover the server's per-address limits, a config Cloudflare would refuse is refused, and the merge keeps
 every other rule.
+`node --test ci/scripts/infra-cloudflare-browser-run.test.mjs` checks the f3 pages offline: our own public hosts
+only, no sign-in, cookie, header, script or query string can reach a request, a broken page fails, a 429 is
+retried, the token is never written, and the workflow is inert without its token and has no pull_request trigger.

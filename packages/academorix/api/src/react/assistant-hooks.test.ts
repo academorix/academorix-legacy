@@ -31,6 +31,7 @@ describe("generated assistant hooks", () => {
   });
 
   it("the keys the cache writes use are the generated read keys", () => {
+    expect(assistantKeys.availability).toEqual(endpointKey(E.assistantAvailability, {}));
     expect(assistantKeys.sidekick).toEqual(endpointKey(E.sidekickSettings, {}));
     expect(assistantKeys.hints).toEqual(endpointKey(E.aiHints, {}));
     expect(assistantKeys.permissions).toEqual(endpointKey(E.aiPermissions, {}));

@@ -83,6 +83,8 @@ export {
 
 export const assistantKeys = {
   aiSettings: endpointKeys.assistant.aiSettings(),
+  /** The generated availability read's key (`useAssistantAvailability`): seed or refresh it here. */
+  availability: endpointKeys.assistant.assistantAvailability(),
   /** Every saved-conversation read (list and detail), for a refresh after a chat turn. */
   threads: ["assistantThreads"] as const,
   sidekick: endpointKeys.assistant.sidekickSettings(),

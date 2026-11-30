@@ -49,6 +49,8 @@
     "**/CHANGELOG.md",
     "apps/academorix/cms/schema.json",
     "apps/academorix/docs/src/internal/product/design/**",
+    // Claude Design boards keep the canvas tool's own format wherever they sit (CTO ruling, 30 Nov)
+    "**/*.dc.html",
     "apps/academorix/landing/src/functions/marketing/og/assets.embedded.function.ts",
     "**/*.md",
     "**/*.yaml",

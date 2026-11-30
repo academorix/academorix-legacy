@@ -238,5 +238,7 @@
     "**/android/**",
     "**/generated/**",
     "**/*.d.ts",
+    // installed agent skills are third-party text the skills CLI manages, never edited in place (oxfmt skips all of .agents too)
+    ".agents/skills/**",
   ],
 }

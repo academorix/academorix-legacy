@@ -51,6 +51,15 @@
   `dsl_grant.confirm_refused`). A restricted grant (`dsl`, `owner`, `admin`, `medical`) never gets more
   time: `iam_grant_more_time_refused`, "Revoke this access and grant it again with the new end date"
   (catalogue text in 15 languages; revoke-and-regrant is the only path).
+- Restricted grant conditions and who is the lead (ACA-2910): changing the conditions of a grant that
+  confers a restricted permission once its conditions are set aside (`dsl`, `owner`, `admin`,
+  `medical`) needs the right to give it: the caller holds those permissions at the grant's node
+  (`conditionChangeRefusal`), so a non-holder can't swap `own-records` for `own-teams`. No one, holder
+  or not, removes or swaps a condition (that widens it; revoke and give a new grant); a holder may add
+  one. Refused `iam_you_cannot_give`, nothing written. Only a `dsl` grant on the academy root, in
+  force and unconditioned, is the lead or deputy (`isDslHolderGrant`: `holdsDslRole`, `dslHolders`,
+  candidates, "already a lead", whether an acceptance gives the grant). HIGH, no flag: it closes an
+  escalation in shipped code, and a flag off in production would keep it open.
 - Organization grants (BL 2.12, ADR 0030): `origin_account_id` tags a grant materialised from a
   tenancy organization role (`syncOrganizationGrant`, internal, AuthData bound per academy).
   Only that endpoint writes or revokes tagged grants by origin; it never touches a grant with

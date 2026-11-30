@@ -14,6 +14,8 @@ import { useEndpointMutation } from "./endpoint-hooks";
  *   useConfirmSecondFactor      prove a second factor again before a destructive action
  *   useRequestSecondFactorCode  email a 6-digit code to the member's own address (the other way to
  *                               confirm: passkey, authenticator, or this code)
+ *   useMe                       the signed-in member (`GET /identity/me`): the session read the apps
+ *                               write into the cache at sign-in (`queryKeys.me` is its key)
  *   useSaveMyProfile            the preferred name (null clears it); `me` is refetched
  *   useDataExportStatus         the last data-export request and when the member may ask again
  *   useRequestDataExport        queue a copy of the member's data (emailed as an expiring link)
@@ -22,6 +24,7 @@ import { useEndpointMutation } from "./endpoint-hooks";
 export {
   useConfirmSecondFactorMutation as useConfirmSecondFactor,
   useDataExportStatus,
+  useMe,
   useRequestAccountDeletionMutation as useRequestAccountDeletion,
   useRequestDataExportMutation as useRequestDataExport,
   useSaveMyProfileMutation as useSaveMyProfile,

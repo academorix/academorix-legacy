@@ -2,7 +2,7 @@
 // Sources: services/endpoints.json + packages/academorix/api/src/generated/encore-client.ts.
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
-import type { ai, assistant } from "../encore-client";
+import type { ai, assistant, support } from "../encore-client";
 
 /*
  * assistant: one typed fake response per registry endpoint, as the server sends it. Each value is
@@ -11,6 +11,42 @@ import type { ai, assistant } from "../encore-client";
  */
 
 type Res<C, M extends keyof C> = C[M] extends (...args: never[]) => Promise<infer R> ? R : never;
+
+/** `GET /ai/credits/academy` (ai.academyAiCredits) */
+export const academyAiCreditsFixture: Res<ai.ServiceClient, "academyAiCredits"> = {
+  tokenPriced: false,
+  month: "month",
+  resetsAt: "resetsAt",
+  used: 1,
+  allowance: null,
+  academyCap: null,
+  topUpsLeft: 1,
+  remaining: null,
+  memberCap: null,
+  byCapability: [
+    {
+      capability: "capability",
+      credits: 1,
+    },
+  ],
+  byMember: [
+    {
+      userId: "userId",
+      name: "name",
+      credits: 1,
+      cap: null,
+      override: false,
+    },
+  ],
+};
+
+/** `GET /ai/allowances` (ai.aiAllowances) */
+export const aiAllowancesFixture: Res<ai.ServiceClient, "aiAllowances"> = {
+  month: "month",
+  resetsAt: "resetsAt",
+  sidekick: null,
+  video: null,
+};
 
 /** `GET /ai/settings` (ai.aiSettings) */
 export const aiSettingsFixture: Res<ai.ServiceClient, "aiSettings"> = {
@@ -101,6 +137,41 @@ export const checkAiProviderFixture: Res<ai.ServiceClient, "checkAiProvider"> = 
   },
 };
 
+/** `GET /ai/credits/me` (ai.myAiCredits) */
+export const myAiCreditsFixture: Res<ai.ServiceClient, "myAiCredits"> = {
+  tokenPriced: false,
+  used: 1,
+  remaining: null,
+  cap: null,
+  allowance: null,
+  nearCap: false,
+  resetsAt: "resetsAt",
+};
+
+/** `GET /ai/operator/providers` (ai.providerHealthLines) */
+export const providerHealthLinesFixture: Res<ai.ServiceClient, "providerHealthLines"> = {
+  engineOn: false,
+  providers: [
+    {
+      provider: "provider",
+      model: "model",
+      region: null,
+      configured: false,
+      allowed: false,
+      health: "engine_off",
+      status: "callable",
+      httpStatus: null,
+      checkedAt: null,
+    },
+  ],
+};
+
+/** `PUT /ai/credits/member-caps/:userId` (ai.setMemberAiCap) */
+export const setMemberAiCapFixture: Res<ai.ServiceClient, "setMemberAiCap"> = {
+  userId: "userId",
+  cap: null,
+};
+
 /** `PUT /ai/settings` (ai.updateAiSettings) */
 export const updateAiSettingsFixture: Res<ai.ServiceClient, "updateAiSettings"> = {
   enabled: false,
@@ -142,6 +213,84 @@ export const updateAiSettingsFixture: Res<ai.ServiceClient, "updateAiSettings"> 
   usage: null,
 };
 
+/** `GET /assistant/academy-features` (assistant.academyAiFeatures) */
+export const academyAiFeaturesFixture: Res<assistant.ServiceClient, "academyAiFeatures"> = {
+  features: {
+    chat: false,
+    familyBilling: false,
+    studio: false,
+    scheduledBriefs: false,
+    webSearch: false,
+    uiTools: false,
+    guides: false,
+  },
+};
+
+/** `GET /assistant/hints` (assistant.aiHints) */
+export const aiHintsFixture: Res<assistant.ServiceClient, "aiHints"> = {
+  suggest: false,
+  state: {
+    v: 1,
+    kinds: {},
+    day: "day",
+    today: 1,
+  },
+  day: "day",
+};
+
+/** `GET /assistant/permissions` (assistant.aiPermissions) */
+export const aiPermissionsFixture: Res<assistant.ServiceClient, "aiPermissions"> = {
+  preset: "read_only",
+  groups: [
+    {
+      id: "answers",
+      allowed: 1,
+      total: 1,
+      permissions: [
+        {
+          id: "answers.ask",
+          kind: "read",
+          chosen: false,
+          allowed: false,
+          locked: null,
+        },
+      ],
+    },
+  ],
+  allowed: 1,
+  total: 1,
+  lockedByAcademy: 1,
+  never: ["pay"],
+};
+
+/** `GET /assistant/availability` (assistant.assistantAvailability) */
+export const assistantAvailabilityFixture: Res<assistant.ServiceClient, "assistantAvailability"> = {
+  available: false,
+  reason: null,
+  features: {
+    agent: false,
+    threads: false,
+    webSearch: false,
+    studio: false,
+    credits: false,
+    settings: false,
+    preferences: false,
+    hints: false,
+    dictation: false,
+    permissions: false,
+    connectors: false,
+    uiTools: false,
+    guides: false,
+    liveBoard: false,
+    studioV2: false,
+    matchDay: false,
+    stories: false,
+    video: false,
+    videoAsk: false,
+    attachments: false,
+  },
+};
+
 /** `POST /assistant/run` (assistant.assistantRun) */
 export const assistantRunFixture: Res<assistant.ServiceClient, "assistantRun"> = {
   id: "id",
@@ -177,6 +326,44 @@ export const assistantRunFixture: Res<assistant.ServiceClient, "assistantRun"> =
   nearCap: false,
 };
 
+/** `GET /assistant/connectors/consent` (assistant.connectorConsent) */
+export const connectorConsentFixture: Res<assistant.ServiceClient, "connectorConsent"> = {
+  clientId: "clientId",
+  clientName: "clientName",
+  scopes: ["billing.read"],
+  expiresInDays: 1,
+  connected: false,
+};
+
+/** `GET /assistant/connectors/grants` (assistant.connectorGrants) */
+export const connectorGrantsFixture: Res<assistant.ServiceClient, "connectorGrants"> = {
+  grants: [
+    {
+      id: "id",
+      clientId: "clientId",
+      clientName: "clientName",
+      scopes: ["billing.read"],
+      createdAt: "createdAt",
+      expiresAt: "expiresAt",
+      lastUsedAt: null,
+    },
+  ],
+};
+
+/** `POST /assistant/connectors/grants` (assistant.createConnectorGrant) */
+export const createConnectorGrantFixture: Res<assistant.ServiceClient, "createConnectorGrant"> = {
+  grant: {
+    id: "id",
+    clientId: "clientId",
+    clientName: "clientName",
+    scopes: ["billing.read"],
+    createdAt: "createdAt",
+    expiresAt: "expiresAt",
+    lastUsedAt: null,
+  },
+  token: "token",
+};
+
 /** `GET /assistant/jobs` (assistant.myAssistantJobs) */
 export const myAssistantJobsFixture: Res<assistant.ServiceClient, "myAssistantJobs"> = {
   jobs: [
@@ -190,11 +377,358 @@ export const myAssistantJobsFixture: Res<assistant.ServiceClient, "myAssistantJo
   ],
 };
 
+/** `GET /assistant/operator/guides` (assistant.operatorPlatformGuides) */
+export const operatorPlatformGuidesFixture: Res<assistant.ServiceClient, "operatorPlatformGuides"> = {
+  tours: [
+    {
+      stored: false,
+      updatedAt: null,
+      id: "id",
+      kind: "story",
+      app: "console",
+      surface: "surface",
+      version: 1,
+      module: null,
+      audience: ["audience"],
+      order: 1,
+      enabled: false,
+      href: null,
+      release: null,
+      slides: [
+        {
+          key: "key",
+          picture: null,
+          scene: null,
+          spotlight: null,
+          text: {
+            en: {
+              title: "title",
+              body: "body",
+            },
+            ar: {
+              title: "title",
+              body: "body",
+            },
+          },
+          keys: null,
+          cta: null,
+        },
+      ],
+    },
+  ],
+  canEdit: false,
+};
+
+/** `GET /assistant/guides/platform` (assistant.platformGuides) */
+export const platformGuidesFixture: Res<assistant.ServiceClient, "platformGuides"> = {
+  tours: [
+    {
+      id: "id",
+      kind: "story",
+      app: "console",
+      surface: "surface",
+      version: 1,
+      module: null,
+      audience: ["audience"],
+      order: 1,
+      enabled: false,
+      href: null,
+      release: null,
+      slides: [
+        {
+          key: "key",
+          picture: null,
+          scene: null,
+          spotlight: null,
+          text: {
+            en: {
+              title: "title",
+              body: "body",
+            },
+            ar: {
+              title: "title",
+              body: "body",
+            },
+          },
+          keys: null,
+          cta: null,
+        },
+      ],
+    },
+  ],
+};
+
+/** `POST /assistant/hints/reset` (assistant.resetAiHints) */
+export const resetAiHintsFixture: Res<assistant.ServiceClient, "resetAiHints"> = {
+  suggest: false,
+  state: {
+    v: 1,
+    kinds: {},
+    day: "day",
+    today: 1,
+  },
+  day: "day",
+};
+
+/** `POST /assistant/operator/guides/:id/reset` (assistant.resetPlatformGuide) */
+export const resetPlatformGuideFixture: Res<assistant.ServiceClient, "resetPlatformGuide"> = {
+  tour: null,
+};
+
+/** `POST /assistant/guides` (assistant.saveGuide) */
+export const saveGuideFixture: Res<assistant.ServiceClient, "saveGuide"> = {
+  guide: {
+    id: "id",
+    app: "console",
+    title: "title",
+    guide: {
+      title: "title",
+      steps: [
+        {
+          kind: "kind",
+          route: null,
+          anchor: "anchor",
+          labelKey: "labelKey",
+          drawer: "drawer",
+          tab: "tab",
+          text: "text",
+        },
+      ],
+    },
+    stale: false,
+    createdAt: "createdAt",
+  },
+};
+
+/** `PUT /assistant/operator/guides/:id` (assistant.savePlatformGuide) */
+export const savePlatformGuideFixture: Res<assistant.ServiceClient, "savePlatformGuide"> = {
+  stored: false,
+  updatedAt: null,
+  id: "id",
+  kind: "story",
+  app: "console",
+  surface: "surface",
+  version: 1,
+  module: null,
+  audience: ["audience"],
+  order: 1,
+  enabled: false,
+  href: null,
+  release: null,
+  slides: [
+    {
+      key: "key",
+      picture: null,
+      scene: null,
+      spotlight: null,
+      text: {
+        en: {
+          title: "title",
+          body: "body",
+        },
+        ar: {
+          title: "title",
+          body: "body",
+        },
+      },
+      keys: null,
+      cta: null,
+    },
+  ],
+};
+
+/** `GET /assistant/guides` (assistant.savedGuides) */
+export const savedGuidesFixture: Res<assistant.ServiceClient, "savedGuides"> = {
+  guides: [
+    {
+      id: "id",
+      app: "console",
+      title: "title",
+      guide: {
+        title: "title",
+        steps: [
+          {
+            kind: "kind",
+            route: null,
+            anchor: "anchor",
+            labelKey: "labelKey",
+            drawer: "drawer",
+            tab: "tab",
+            text: "text",
+          },
+        ],
+      },
+      stale: false,
+      createdAt: "createdAt",
+    },
+  ],
+};
+
+/** `POST /assistant/operator/guide-seed` (assistant.seedPlatformGuides) */
+export const seedPlatformGuidesFixture: Res<assistant.ServiceClient, "seedPlatformGuides"> = {
+  added: 1,
+  total: 1,
+};
+
+/** `PUT /assistant/academy-features` (assistant.setAcademyAiFeatures) */
+export const setAcademyAiFeaturesFixture: Res<assistant.ServiceClient, "setAcademyAiFeatures"> = {
+  features: {
+    chat: false,
+    familyBilling: false,
+    studio: false,
+    scheduledBriefs: false,
+    webSearch: false,
+    uiTools: false,
+    guides: false,
+  },
+};
+
+/** `PUT /assistant/permissions` (assistant.setAiPermissions) */
+export const setAiPermissionsFixture: Res<assistant.ServiceClient, "setAiPermissions"> = {
+  preset: "read_only",
+  groups: [
+    {
+      id: "answers",
+      allowed: 1,
+      total: 1,
+      permissions: [
+        {
+          id: "answers.ask",
+          kind: "read",
+          chosen: false,
+          allowed: false,
+          locked: null,
+        },
+      ],
+    },
+  ],
+  allowed: 1,
+  total: 1,
+  lockedByAcademy: 1,
+  never: ["pay"],
+};
+
+/** `PUT /assistant/preferences` (assistant.setAiPreferences) */
+export const setAiPreferencesFixture: Res<assistant.ServiceClient, "setAiPreferences"> = {
+  tabs: ["me"],
+  preferences: null,
+  dictation: null,
+  suggestHints: null,
+  guardian: false,
+};
+
+/** `GET /assistant/sidekick` (assistant.sidekickSettings) */
+export const sidekickSettingsFixture: Res<assistant.ServiceClient, "sidekickSettings"> = {
+  tabs: ["me"],
+  preferences: null,
+  dictation: null,
+  suggestHints: null,
+  guardian: false,
+};
+
+/** `GET /support/operator/ai/feedback` (support.operatorAiFeedback) */
+export const operatorAiFeedbackFixture: Res<support.ServiceClient, "operatorAiFeedback"> = {
+  days: 1,
+  view: "operator",
+  groups: [
+    {
+      capability: "capability",
+      model: "model",
+      priceVersion: null,
+      drafts: 1,
+      held: 1,
+      up: 1,
+      down: 1,
+      reasons: {
+        wrong: 1,
+        notNeeded: 1,
+        tone: 1,
+      },
+    },
+  ],
+  samples: [
+    {
+      draftId: "draftId",
+      capability: "capability",
+      model: "model",
+      verdict: "verdict",
+      note: "note",
+      text: "text",
+      createdAt: "createdAt",
+    },
+  ],
+};
+
+/** `GET /support/operator/ai/spend` (support.operatorAiSpend) */
+export const operatorAiSpendFixture: Res<support.ServiceClient, "operatorAiSpend"> = {
+  months: ["months"],
+  rows: [
+    {
+      tenantId: "tenantId",
+      name: "name",
+      month: "month",
+      credits: 1,
+      costMicros: 1,
+      calls: 1,
+    },
+  ],
+  totals: [
+    {
+      month: "month",
+      calls: 1,
+      credits: 1,
+      costMicros: 1,
+      costPerCreditMicros: null,
+      platformCostMicros: 1,
+    },
+  ],
+  breakdown: [
+    {
+      month: "month",
+      bucket: "bucket",
+      provider: "provider",
+      model: null,
+      capability: "capability",
+      calls: 1,
+      credits: 1,
+      costMicros: 1,
+      inputTokens: 1,
+      outputTokens: 1,
+    },
+  ],
+};
+
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const assistantFixtures = {
+  "ai.academyAiCredits": { method: "GET", path: "/ai/credits/academy", response: academyAiCreditsFixture },
+  "ai.aiAllowances": { method: "GET", path: "/ai/allowances", response: aiAllowancesFixture },
   "ai.aiSettings": { method: "GET", path: "/ai/settings", response: aiSettingsFixture },
   "ai.checkAiProvider": { method: "POST", path: "/ai/settings/check", response: checkAiProviderFixture },
+  "ai.myAiCredits": { method: "GET", path: "/ai/credits/me", response: myAiCreditsFixture },
+  "ai.providerHealthLines": { method: "GET", path: "/ai/operator/providers", response: providerHealthLinesFixture },
+  "ai.setMemberAiCap": { method: "PUT", path: "/ai/credits/member-caps/:userId", response: setMemberAiCapFixture },
   "ai.updateAiSettings": { method: "PUT", path: "/ai/settings", response: updateAiSettingsFixture },
+  "assistant.academyAiFeatures": { method: "GET", path: "/assistant/academy-features", response: academyAiFeaturesFixture },
+  "assistant.aiHints": { method: "GET", path: "/assistant/hints", response: aiHintsFixture },
+  "assistant.aiPermissions": { method: "GET", path: "/assistant/permissions", response: aiPermissionsFixture },
+  "assistant.assistantAvailability": { method: "GET", path: "/assistant/availability", response: assistantAvailabilityFixture },
   "assistant.assistantRun": { method: "POST", path: "/assistant/run", response: assistantRunFixture },
+  "assistant.connectorConsent": { method: "GET", path: "/assistant/connectors/consent", response: connectorConsentFixture },
+  "assistant.connectorGrants": { method: "GET", path: "/assistant/connectors/grants", response: connectorGrantsFixture },
+  "assistant.createConnectorGrant": { method: "POST", path: "/assistant/connectors/grants", response: createConnectorGrantFixture },
   "assistant.myAssistantJobs": { method: "GET", path: "/assistant/jobs", response: myAssistantJobsFixture },
+  "assistant.operatorPlatformGuides": { method: "GET", path: "/assistant/operator/guides", response: operatorPlatformGuidesFixture },
+  "assistant.platformGuides": { method: "GET", path: "/assistant/guides/platform", response: platformGuidesFixture },
+  "assistant.resetAiHints": { method: "POST", path: "/assistant/hints/reset", response: resetAiHintsFixture },
+  "assistant.resetPlatformGuide": { method: "POST", path: "/assistant/operator/guides/:id/reset", response: resetPlatformGuideFixture },
+  "assistant.saveGuide": { method: "POST", path: "/assistant/guides", response: saveGuideFixture },
+  "assistant.savePlatformGuide": { method: "PUT", path: "/assistant/operator/guides/:id", response: savePlatformGuideFixture },
+  "assistant.savedGuides": { method: "GET", path: "/assistant/guides", response: savedGuidesFixture },
+  "assistant.seedPlatformGuides": { method: "POST", path: "/assistant/operator/guide-seed", response: seedPlatformGuidesFixture },
+  "assistant.setAcademyAiFeatures": { method: "PUT", path: "/assistant/academy-features", response: setAcademyAiFeaturesFixture },
+  "assistant.setAiPermissions": { method: "PUT", path: "/assistant/permissions", response: setAiPermissionsFixture },
+  "assistant.setAiPreferences": { method: "PUT", path: "/assistant/preferences", response: setAiPreferencesFixture },
+  "assistant.sidekickSettings": { method: "GET", path: "/assistant/sidekick", response: sidekickSettingsFixture },
+  "support.operatorAiFeedback": { method: "GET", path: "/support/operator/ai/feedback", response: operatorAiFeedbackFixture },
+  "support.operatorAiSpend": { method: "GET", path: "/support/operator/ai/spend", response: operatorAiSpendFixture },
 } as const;

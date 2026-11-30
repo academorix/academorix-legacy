@@ -215,7 +215,7 @@ export const listRequirementsFixture: Res<verification.ServiceClient, "listRequi
 };
 
 /** `GET /verification/mine` (verification.myCases) */
-export const myCasesFixture: Res<verification.ServiceClient, "myCases"> = {
+export const verificationMyCasesFixture: Res<verification.ServiceClient, "myCases"> = {
   items: [
     {
       id: "id",
@@ -448,7 +448,7 @@ export const verificationFixtures = {
   "verification.decidedRequirements": { method: "GET", path: "/verification/review/requirement-decisions", response: decidedRequirementsFixture },
   "verification.getBusinessCase": { method: "GET", path: "/verification/business", response: getBusinessCaseFixture },
   "verification.listRequirements": { method: "GET", path: "/verification/requirements", response: listRequirementsFixture },
-  "verification.myCases": { method: "GET", path: "/verification/mine", response: myCasesFixture },
+  "verification.myCases": { method: "GET", path: "/verification/mine", response: verificationMyCasesFixture },
   "verification.openBusinessCase": { method: "POST", path: "/verification/business", response: openBusinessCaseFixture },
   "verification.openRequirementDocument": { method: "POST", path: "/verification/review/requirements/:id/open", response: openRequirementDocumentFixture },
   "verification.recordConsent": { method: "POST", path: "/verification/cases/:id/consent", response: recordConsentFixture },

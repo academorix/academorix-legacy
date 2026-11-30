@@ -1,5 +1,6 @@
 /**
- * No "No VAT" claim in the product (ACA-2812). The VAT ruling (owner 29 Nov 2026, CTO 30 Nov 2026):
+ * No "No VAT" claim in the product (ACA-2812), in all 15 languages. The VAT ruling (owner 29 Nov
+ * 2026, CTO 30 Nov 2026):
  *
  *   - Academorix's own prices to academies: "Prices exclude VAT; VAT is added where the law requires
  *     it." Short forms: "Prices exclude VAT", "..., excluding VAT".
@@ -8,11 +9,14 @@
  *     VAT". One that does: "Prices include VAT".
  *   - Deposits: "Refundable deposit", with no VAT wording.
  *
- * A sentence saying that no VAT is charged (the English, Arabic and Russian forms in `NO_VAT_CLAIM`)
- * is a claim the ruling removes. This walk fails when one comes back in a catalogue, the academy
- * sites' word seed, code, content or docs. Facts that are not a price claim stay and trip nothing:
- * an unregistered academy's invoices "go out without VAT", an expense with no VAT, the "No VAT" tax
- * regime label, "Без НДС" (Russian for "excluding VAT").
+ * A sentence saying that no VAT is charged (each language's forms in `NO_VAT_CLAIM_BY_LANGUAGE`) is
+ * a claim the ruling removes. This walk fails when one comes back in a catalogue, the academy sites'
+ * word seed, code, content or docs. A line stating an academy's own tax status names who does not
+ * charge VAT ("Does not charge VAT", "... so it does not charge VAT on this order") and stays. Facts
+ * that are not a price claim stay and trip nothing: an unregistered academy's invoices "go out
+ * without VAT", an expense with no VAT, the "No VAT" tax regime label, "Без НДС" (Russian for
+ * "excluding VAT"). Where a language says such a fact with the claim's own verb, the key is in
+ * `OPERATIONAL_LABELS`, with its reason.
  *
  * Two lists are not walked, each entry with its reason: `HISTORICAL` (records kept as written) and
  * `LANDING` (the marketing site and what is made from it: their VAT words are rewritten on the
@@ -31,34 +35,95 @@ const ROOT = fileURLToPath(new URL("../../../../../", import.meta.url));
 /** This file: it plants claims to prove the patterns, so the walk leaves it out. */
 const SELF = "packages/figentra/i18n/src/check/no-vat-claims.test.ts";
 
-/** Arabic diacritics (harakat, shadda, sukun, dagger alif) vary between writers; match without them. */
-const bare = (s: string): string => s.replace(/[ً-ْٰ]/g, "");
+/**
+ * Text as the patterns read it: Unicode NFC first (a Bengali or Devanagari letter typed composed or
+ * decomposed reads the same), then without Arabic diacritics (harakat, shadda, sukun, dagger alif),
+ * which vary between writers.
+ */
+const bare = (s: string): string => s.normalize("NFC").replace(/[ً-ْٰ]/g, "");
+
+/** A pattern in a script with composed letters, normalised the way `bare` normalises the text. */
+const nfc = (source: string): RegExp => new RegExp(source.normalize("NFC"), "iu");
 
 /**
- * A sentence that says no VAT is charged, in English, Arabic or Russian. Matched on `bare` text. The
- * settled academy wording ("This academy does not charge VAT", "هذه الأكاديمية لا تتقاضى ضريبة القيمة
- * المضافة", "Эта академия не взимает НДС") trips none of them.
+ * A sentence that says no VAT is charged, per language (the catalogue file names in
+ * check.config.json). Matched on `bare` text, every pattern against every text. Each language's
+ * settled lines (`WHERE_NO_VAT`, `QUOTE_NO_ISSUER`, `WEBSITE_VAT_NONE`, `SITE_VAT_NONE`) name who
+ * does not charge VAT and trip none of them.
  */
-const NO_VAT_CLAIM: readonly RegExp[] = [
-  /\bno VAT (?:is )?charged\b/i,
-  /\bVAT (?:is )?not (?:currently )?(?:charged|added)\b/i,
-  /\b(?:prices?|fees?|plans?|add-ons?|subscriptions?)\b[^.\n]{0,40}\bcarr(?:y|ies) no VAT\b/i,
-  /\bno VAT on (?:Academorix|our|any|its)\b/i,
-  /\bVAT[- ]free\b/i,
-  /\bfree of VAT\b/i,
-  /\bVAT:\s*none\b/i,
-  /НДС не (?:взимается|начисляется)/i,
-  /Без НДС на цены/i,
-  /بلا ضريبة/,
-  /لا ضريبة قيمة مضافة/,
-  /(?:لا|لن) تحتسب ضريبة/,
-  /لا تفرض ضريبة/,
-];
+const NO_VAT_CLAIM_BY_LANGUAGE: Readonly<Record<string, readonly RegExp[]>> = {
+  en: [
+    /\bno VAT (?:is )?charged\b/i,
+    /\bVAT (?:is )?not (?:currently )?(?:charged|added)\b/i,
+    /\b(?:prices?|fees?|plans?|add-ons?|subscriptions?)\b[^.\n]{0,40}\bcarr(?:y|ies) no VAT\b/i,
+    /\bno VAT on (?:Academorix|our|any|its)\b/i,
+    /\bVAT[- ]free\b/i,
+    /\bfree of VAT\b/i,
+    /\bVAT:\s*none\b/i,
+  ],
+  ar: [/بلا ضريبة/, /لا ضريبة قيمة مضافة/, /(?:لا|لن) تحتسب ضريبة/, /لا تفرض ضريبة/],
+  ru: [/НДС не (?:взимается|начисляется)/i, /Без НДС на цены/i],
+  es: [
+    /\bno se cobra(?:rá)? (?:el )?IVA\b/i,
+    /\bno cobramos (?:el )?IVA\b/i,
+    /\bIVA no cobrad[oa]/i,
+    /\bsin cobro de IVA\b/i,
+    /\blibre de IVA\b/i,
+  ],
+  fr: [
+    /\baucune TVA n['’](?:est|sera) (?:factur|appliqu|per[cç]u)/i,
+    /\bpas de TVA (?:factur|appliqu|per[cç]u)/i,
+    /\bTVA non (?:factur|per[cç]u)/i,
+    /\bla TVA n['’]est pas (?:factur|per[cç]u)/i,
+  ],
+  "pt-BR": [
+    /\bsem cobran[cç]a de IVA\b/i,
+    /\bnenhum IVA (?:é|será) cobrado/i,
+    /\bIVA não (?:é |será )?cobrado/i,
+    /\bnão (?:é|será) cobrado (?:o )?IVA\b/i,
+    /\blivre de IVA\b/i,
+  ],
+  de: [
+    /\bkeine (?:MwSt|Mehrwertsteuer|Umsatzsteuer|USt)\.? (?:wird )?(?:berechnet|erhoben)/i,
+    /\b(?:MwSt|Mehrwertsteuer|Umsatzsteuer|USt)\.? wird nicht (?:berechnet|erhoben)/i,
+    /\b(?:MwSt|Mehrwertsteuer|Umsatzsteuer)\.?-?frei\b/i,
+  ],
+  tr: [/\bKDV (?:uygulanmaz|alınmaz|alınmıyor|tahsil edilmez|tahsil edilmiyor)/i],
+  fa: [nfc("مالیات بر ارزش افزوده (?:دریافت|اعمال|اخذ|محاسبه) نمی[‌ ]?(?:شود|گردد)")],
+  fil: [
+    /\bwalang (?:sinisingil|sisingilin|sisingiling|siningil)(?: na)? VAT\b/i,
+    /\bhindi (?:sinisingil|sisingilin|siningil) ang VAT\b/i,
+  ],
+  hi: [nfc("(?:VAT|वैट) नहीं (?:लगता|लगेगा|लिया जाता|लिया जाएगा|वसूला जाता|वसूला जाएगा)")],
+  ur: [nfc("(?:VAT|ویٹ) نہیں لگتا"), nfc("(?:VAT|ویٹ) وصول نہیں کیا جا(?:تا|ئے گا)")],
+  bn: [nfc("(?:ভ্যাট|VAT) (?:নেওয়া|নেয়া|ধরা|আদায় করা|চার্জ করা) (?:হয়|হবে) না")],
+  ml: [nfc("(?:^|[.,:;—–]\\s*)(?:വാറ്റ്|VAT) (?:ഈടാക്കുന്നില്ല|ഈടാക്കില്ല)"), nfc("(?:വാറ്റ്|VAT)[- ]?രഹിത")],
+  "zh-Hans": [
+    nfc("(?:^|[，。：；、,.:;—\\s])(?:不|无需|无须)(?:收取?|征收|加收)增值税"),
+    nfc("增值税[：:]\\s*无"),
+  ],
+};
+
+const NO_VAT_CLAIM: readonly RegExp[] = Object.values(NO_VAT_CLAIM_BY_LANGUAGE).flat();
 
 const claims = (text: string): boolean => {
   const t = bare(text);
   return NO_VAT_CLAIM.some((re) => re.test(t));
 };
+
+/**
+ * Catalogue keys that state a fact, not a price claim, in words some language shares with the old
+ * claim (key -> reason). Their values are not reported, in the catalogues or in the walk.
+ */
+const OPERATIONAL_LABELS: Readonly<Record<string, string>> = {
+  "console.onb.fees.taxNone":
+    "onboarding: a country with no VAT at all ('No VAT applies in {country}'); Turkish 'KDV uygulanmaz' and Persian 'اعمال نمی‌شود' are the old claim's verbs",
+  "console.vat.noVatCountry":
+    "VAT settings: the same country fact, then that invoices go out without VAT; Turkish and Persian use the old claim's verbs as above",
+};
+
+const I18N_DIR = "packages/figentra/i18n";
+const LOCALES_DIR = `${I18N_DIR}/locales`;
 
 /**
  * Records kept as written, not walked (path prefix -> reason). A wording change in one of them is a
@@ -169,10 +234,21 @@ function textFiles(): string[] {
   return out;
 }
 
+/** In a catalogue file, the line of an `OPERATIONAL_LABELS` key. */
+const operationalLine = (rel: string, line: string): boolean =>
+  rel.startsWith(`${LOCALES_DIR}/`) &&
+  Object.keys(OPERATIONAL_LABELS).some((key) =>
+    line.trimStart().startsWith(`${JSON.stringify(key)}:`),
+  );
+
 /** The lines of `text` that carry a claim, as "path:line". */
 function claimLines(rel: string, text: string): string[] {
   if (!claims(text)) return [];
-  return text.split("\n").flatMap((line, i) => (claims(line) ? [`${rel}:${String(i + 1)}`] : []));
+  return text
+    .split("\n")
+    .flatMap((line, i) =>
+      claims(line) && !operationalLine(rel, line) ? [`${rel}:${String(i + 1)}`] : [],
+    );
 }
 
 /** A JSON file's string values by key (other values dropped). */
@@ -185,9 +261,29 @@ function stringValues(path: string): Record<string, string> {
   return out;
 }
 
-const LOCALES_DIR = "packages/figentra/i18n/locales";
 const catalogueFiles = (): string[] =>
   readdirSync(join(ROOT, LOCALES_DIR)).filter((f) => f.endsWith(".json"));
+
+/** A list from the i18n check's config (check.config.json), as catalogue file names. */
+function checkConfigList(field: "source" | "targets" | "partialTargets"): string[] {
+  const parsed: unknown = JSON.parse(
+    readFileSync(join(ROOT, I18N_DIR, "check.config.json"), "utf8"),
+  );
+  if (!parsed || typeof parsed !== "object") return [];
+  const value: unknown = Object.entries(parsed).find(([k]) => k === field)?.[1];
+  const list: unknown[] = Array.isArray(value) ? value : [value];
+  return list.flatMap((v) => (typeof v === "string" ? [v.replace(/^locales\//, "")] : []));
+}
+
+/** The 15 language catalogues: the source, the full targets and the partial targets. */
+const languageFiles = (): string[] => [
+  ...checkConfigList("source"),
+  ...checkConfigList("targets"),
+  ...checkConfigList("partialTargets"),
+];
+
+/** A language's catalogue file name ("pt-BR" -> "pt-BR.json"). */
+const fileOf = (language: string): string => `${language}.json`;
 
 /** The academy sites' word seed: one entry per phrase, a text per language code. */
 const SEED = "services/comms/marketing/seed/site-words.json";
@@ -208,6 +304,7 @@ function seedEntries(): SeedEntry[] {
 }
 
 /** The settled academy-setting wording, in every catalogue that carries the key. */
+const WEBSITE_VAT_NONE_KEY = "console.website.policies.vat.none";
 const WEBSITE_VAT_NONE: Readonly<Record<string, string>> = {
   "en.json": "This academy does not charge VAT",
   "ar.json": "هذه الأكاديمية لا تتقاضى ضريبة القيمة المضافة",
@@ -236,54 +333,253 @@ const WHERE_NO_VAT: Readonly<Record<string, string>> = {
   "en.json": "Does not charge VAT",
   "ar.json": "لا تتقاضى ضريبة القيمة المضافة",
   "ru.json": "Не взимает НДС",
+  "bn.json": "ভ্যাট নেয় না",
+  "de.json": "Berechnet keine MwSt.",
+  "es.json": "No cobra IVA",
+  "fa.json": "مالیات بر ارزش افزوده دریافت نمی‌کند",
+  "fil.json": "Hindi naniningil ng VAT",
+  "fr.json": "Ne facture pas la TVA",
+  "hi.json": "VAT नहीं लेते",
+  "pt-BR.json": "Não cobra IVA",
+  "tr.json": "KDV tahsil etmez",
+  "ur.json": "VAT وصول نہیں کرتے",
 };
 
-/** Level words a scope-neutral line never carries (en, ar, ru). */
-const LEVEL_WORD =
-  /\b(?:branch|organi[sz]ation|region|academy)\b|فرع|منظمة|منطقة|أكاديمية|филиал|организац|регион|академи/i;
+/**
+ * The new-order quote's line for a branch with no invoicing entity
+ * (`console.commerce.orderCreate.quote.noIssuer`): the branch's own tax status on this order, an
+ * operational fact the ruling keeps, worded as en, ar and ru read.
+ */
+const QUOTE_NO_ISSUER_KEY = "console.commerce.orderCreate.quote.noIssuer";
+const QUOTE_NO_ISSUER: Readonly<Record<string, string>> = {
+  "en.json": "No invoicing entity for this branch, so it does not charge VAT on this order.",
+  "ar.json": "لا توجد جهة فوترة لهذا الفرع، لذلك لا يتقاضى ضريبة القيمة المضافة على هذا الطلب.",
+  "ru.json":
+    "У этого филиала нет организации для выставления счетов, поэтому он не взимает НДС по этому заказу.",
+  "bn.json": "এই শাখার জন্য কোনো ইনভয়েসিং এনটিটি নেই, তাই এই অর্ডারে এটি ভ্যাট নেয় না।",
+  "de.json":
+    "Kein Rechnungsträger für diesen Standort, daher berechnet er für diese Bestellung keine MwSt.",
+  "es.json": "No hay entidad de facturación para esta sede, así que no cobra IVA en este pedido.",
+  "fa.json":
+    "برای این شعبه نهاد صادرکنندهٔ صورتحساب وجود ندارد، بنابراین برای این سفارش مالیات بر ارزش افزوده دریافت نمی‌کند.",
+  "fil.json":
+    "Walang invoicing entity para sa sangay na ito, kaya hindi ito naniningil ng VAT sa order na ito.",
+  "fr.json":
+    "Aucune entité de facturation pour ce site, il ne facture donc pas la TVA sur cette commande.",
+  "hi.json": "इस शाखा के लिए कोई इनवॉइस जारी करने वाली संस्था नहीं है, इसलिए यह इस ऑर्डर पर वैट नहीं लेती।",
+  "pt-BR.json":
+    "Nenhuma entidade de faturamento para esta unidade, então ela não cobra IVA neste pedido.",
+  "tr.json": "Bu şube için faturalayan kuruluş yok, bu yüzden bu siparişte KDV tahsil etmez.",
+  "ur.json":
+    "اس برانچ کے لیے کوئی انوائس جاری کرنے والا ادارہ نہیں، اس لیے یہ اس آرڈر پر ویٹ وصول نہیں کرتی۔",
+};
 
-describe("the no-VAT claim patterns (ACA-2812)", () => {
-  it("catch every claim form the product and the landing used", () => {
-    for (const planted of [
-      "No VAT charged",
-      "No VAT is charged.",
-      "No VAT is charged on Academorix prices.",
-      "Academorix's own fees carry no VAT; an academy's invoices follow its own VAT status.",
-      "VAT is not currently charged: the company is not registered for VAT.",
-      "Monthly, in AED. VAT not currently charged.",
-      "No VAT on Academorix prices.",
-      "VAT-free plans",
-      "VAT: none",
-      "НДС не взимается",
-      "У филиала нет организации для выставления счетов — НДС не начисляется.",
-      "لا تُحتسب ضريبة قيمة مضافة",
-      "لا توجد جهة فوترة لهذا الفرع — لن تُحتسب ضريبة القيمة المضافة.",
-      "لا ضريبة قيمة مضافة على أسعار أكاديموريكس",
-      "بلا ضريبة",
-    ])
-      expect(claims(planted), planted).toBe(true);
+/**
+ * Each settled line with the screen it sits on (key prefix). A partial catalogue may leave that
+ * whole screen to English, which then shows the settled English line.
+ */
+const SETTLED: ReadonlyArray<{
+  key: string;
+  screen: string;
+  want: Readonly<Record<string, string>>;
+}> = [
+  { key: WEBSITE_VAT_NONE_KEY, screen: "console.website.policies.", want: WEBSITE_VAT_NONE },
+  { key: WHERE_NO_VAT_KEY, screen: "console.commerce.settings.invoicing.", want: WHERE_NO_VAT },
+  { key: QUOTE_NO_ISSUER_KEY, screen: "console.commerce.orderCreate.", want: QUOTE_NO_ISSUER },
+];
+
+/** Level words a scope-neutral line never carries, in the 15 languages. */
+const LEVEL_WORD =
+  /\b(?:branch|organi[sz]ation|region|academy|Standort|Filiale|Akademie|sede|organizaci|regi[oó]n|academia|site|r[ée]gion|acad[ée]mie|unidade|organiza[cç]|regi[aã]o|organizasyon|akademi|sangay|organisasyon|rehiyon|akademya)|şube|bölge|فرع|منظمة|منطقة|أكاديمية|филиал|организац|регион|академи|شعبه|سازمان|منطقه|آکادمی|शाखा|संगठन|क्षेत्र|अकादमी|برانچ|تنظیم|ریجن|اکیڈمی|শাখা|প্রতিষ্ঠান|অঞ্চল|একাডেমি|ബ്രാഞ്ച്|ശാഖ|അക്കാദമി|分部|分校|机构|学院/i;
+
+/** Claims each language has used (catalogues, landing translations), caught by its own patterns. */
+const PLANTED_CLAIMS: Readonly<Record<string, readonly string[]>> = {
+  en: [
+    "No VAT charged",
+    "No VAT is charged.",
+    "No VAT is charged on Academorix prices.",
+    "Academorix's own fees carry no VAT; an academy's invoices follow its own VAT status.",
+    "VAT is not currently charged: the company is not registered for VAT.",
+    "Monthly, in AED. VAT not currently charged.",
+    "No VAT on Academorix prices.",
+    "VAT-free plans",
+    "VAT: none",
+  ],
+  ar: [
+    "لا تُحتسب ضريبة قيمة مضافة",
+    "لا توجد جهة فوترة لهذا الفرع — لن تُحتسب ضريبة القيمة المضافة.",
+    "لا ضريبة قيمة مضافة على أسعار أكاديموريكس",
+    "بلا ضريبة",
+  ],
+  ru: [
+    "НДС не взимается",
+    "У филиала нет организации для выставления счетов — НДС не начисляется.",
+  ],
+  es: [
+    "No se cobra IVA",
+    "No hay entidad de facturación para esta sede: no se cobra IVA.",
+    "para el plan {plan}, sin cobro de IVA.",
+    "No se cobra IVA sobre los precios de Academorix.",
+  ],
+  fr: [
+    "Aucune TVA n'est facturée",
+    "Aucune entité de facturation pour ce site — aucune TVA n'est appliquée.",
+    "Pas de TVA facturée",
+  ],
+  "pt-BR": [
+    "Sem cobrança de IVA",
+    "Nenhuma entidade de faturamento para esta unidade — nenhum IVA é cobrado.",
+  ],
+  de: [
+    "Es wird keine MwSt. berechnet",
+    "Kein Rechnungsträger für diesen Standort – es wird keine MwSt. berechnet.",
+    "Auf Academorix-Preise wird keine MwSt. erhoben",
+    "Vier Tarife nach Kapazität, keine Mehrwertsteuer berechnet",
+  ],
+  tr: ["KDV uygulanmaz", "Bu şube için faturalayan kuruluş yok — KDV uygulanmaz."],
+  fa: [
+    "مالیات بر ارزش افزوده اعمال نمی‌شود",
+    "برای این شعبه نهاد صادرکنندهٔ صورتحساب وجود ندارد — مالیات بر ارزش افزوده دریافت نمی‌شود.",
+  ],
+  fil: [
+    "Walang sinisingil na VAT",
+    "Walang invoicing entity para sa sangay na ito — walang sisingiling VAT.",
+  ],
+  hi: [
+    "VAT नहीं लगता",
+    "इस शाखा के लिए कोई इनवॉइस जारी करने वाली संस्था नहीं है — कोई वैट नहीं लगेगा।",
+    "कोई VAT नहीं लिया जाता",
+  ],
+  ur: [
+    "کوئی VAT نہیں لگتا",
+    "اس برانچ کے لیے کوئی انوائس جاری کرنے والا ادارہ نہیں — کوئی ویٹ نہیں لگتا۔",
+    "VAT وصول نہیں کیا جاتا",
+  ],
+  bn: ["কোনো ভ্যাট নেওয়া হয় না", "এই শাখার জন্য কোনো ইনভয়েসিং এনটিটি নেই — কোনো ভ্যাট ধরা হবে না।"],
+  ml: ["വാറ്റ് ഈടാക്കുന്നില്ല.", "പ്രതിമാസം, വാറ്റ് ഈടാക്കുന്നില്ല", "വാറ്റ് രഹിത പ്ലാനുകൾ"],
+  "zh-Hans": ["不收取增值税", "每月，不收增值税", "增值税：无"],
+};
+
+/**
+ * Per language: the ruling's sentences, the settled lines and the facts that are not a price claim
+ * (invoices without VAT, a country with no VAT, an expense with no VAT), none of them a claim.
+ */
+const FINE: Readonly<Record<string, readonly string[]>> = {
+  en: [
+    "Prices exclude VAT; VAT is added where the law requires it.",
+    "AED 449.00 a month, excluding VAT",
+    "What families pay is set by your academy and includes any VAT it charges.",
+    "Prices include VAT",
+    "Refundable deposit",
+    "Invoices go out without VAT until you add a number.",
+    "No VAT applies in {country}.",
+    "Per line the invoice carries no VAT.",
+    "No VAT reclaim",
+  ],
+  ar: ["تصدر الفواتير بدون ضريبة حتى تضيف رقماً."],
+  ru: ["Цена (без НДС)", "В стране «{country}» НДС не применяется."],
+  es: [
+    "Las facturas se emiten sin IVA hasta que añadas un número.",
+    "Tus facturas no muestran IVA (operación exenta).",
+    "Sin recuperación de IVA",
+    "Sin IVA",
+  ],
+  fr: [
+    "Les factures sont émises sans TVA tant que vous n’ajoutez pas de numéro.",
+    "Aucune TVA ne s’applique en {country}.",
+    "TVA non applicable, art. 293 B du CGI",
+    "Pas de récupération de TVA",
+  ],
+  "pt-BR": [
+    "As faturas saem sem IVA até você adicionar um número.",
+    "Não há IVA em {country}.",
+    "Suas faturas não mostram IVA (operação isenta).",
+    "Sem IVA",
+  ],
+  de: [
+    "Rechnungen gehen ohne MwSt. hinaus, bis Sie eine Nummer eintragen.",
+    "In {country} fällt keine MwSt. an.",
+    "MwSt.-befreit. Rechnungen weisen keine MwSt. aus.",
+    "Keine MwSt.-Rückforderung",
+  ],
+  tr: [
+    "Siz bir numara ekleyene kadar faturalar KDV'siz gönderilir.",
+    "KDV'den muaf. Faturalarda KDV gösterilmez.",
+    "KDV geri alınamaz",
+  ],
+  fa: [
+    "تا وقتی شماره‌ای اضافه نکنید، صورتحساب‌ها بدون مالیات بر ارزش افزوده صادر می‌شوند.",
+    "بدون استرداد مالیات بر ارزش افزوده",
+  ],
+  fil: [
+    "Walang VAT sa {country}.",
+    "Lalabas ang mga invoice nang walang VAT hangga't wala kang idinadagdag na numero.",
+    "Walang VAT reclaim",
+  ],
+  hi: [
+    "{country} में कोई VAT लागू नहीं होता।",
+    "जारी हो चुके इनवॉइस में वैट नहीं जुड़ेगा",
+    "कोई VAT नहीं",
+    "वैट वापसी नहीं",
+  ],
+  ur: [
+    "{country} میں VAT لاگو نہیں ہوتا۔",
+    "جاری شدہ انوائس پر VAT نہیں لگے گا",
+    "کوئی VAT نہیں",
+    "VAT واپس نہیں",
+  ],
+  bn: [
+    "{country}-এ ভ্যাট প্রযোজ্য নয়।",
+    "আপনার ইনভয়েসে কোনো ভ্যাট দেখানো হয় না (ছাড়প্রাপ্ত সরবরাহ)।",
+    "নম্বর যোগ না করা পর্যন্ত ইনভয়েস ভ্যাট ছাড়াই যাবে।",
+  ],
+  ml: ["ഈ അക്കാദമി വാറ്റ് ഈടാക്കുന്നില്ല", "{price} വാറ്റ് ഒഴികെ", "വില: {amount} (VAT ഒഴികെ)"],
+  "zh-Hans": ["本学院不收取增值税", "{price}（不含增值税）", "价格：{amount}（不含增值税）"],
+};
+
+/** The settled lines in a language's catalogue file, as they are pinned above. */
+const settledLines = (language: string): string[] =>
+  [WEBSITE_VAT_NONE, WHERE_NO_VAT, QUOTE_NO_ISSUER].flatMap((table) => {
+    const line = table[fileOf(language)];
+    return line === undefined ? [] : [line];
   });
 
-  it("pass the ruling's sentences and the invoicing facts that are not a price claim", () => {
-    for (const fine of [
-      "Prices exclude VAT; VAT is added where the law requires it.",
-      "AED 449.00 a month, excluding VAT",
-      "What families pay is set by your academy and includes any VAT it charges.",
-      "Prices include VAT",
-      "Refundable deposit",
-      ...Object.values(WEBSITE_VAT_NONE),
-      ...Object.values(SITE_VAT_NONE),
-      ...Object.values(WHERE_NO_VAT),
-      "No invoicing entity for this branch, so it does not charge VAT on this order.",
-      "Invoices go out without VAT until you add a number.",
-      "No VAT applies in {country}.",
-      "Per line the invoice carries no VAT.",
-      "No VAT reclaim",
-      "Цена (без НДС)",
-      "В стране «{country}» НДС не применяется.",
-      "تصدر الفواتير بدون ضريبة حتى تضيف رقماً.",
-    ])
-      expect(claims(fine), fine).toBe(false);
+/** A VAT word in any of the 15 languages. */
+const VAT_WORD =
+  /\bVAT\b|ضريبة|НДС|\bIVA\b|\bTVA\b|MwSt|Mehrwertsteuer|Umsatzsteuer|\bKDV\b|ارزش افزوده|ভ্যাট|वैट|ویٹ|വാറ്റ്|增值税/i;
+
+describe("the no-VAT claim patterns (ACA-2812)", () => {
+  it("cover all 15 languages: patterns, planted claims and fine sentences for each", () => {
+    const languages = languageFiles().map((f) => f.replace(/\.json$/, ""));
+    expect(languages).toHaveLength(15);
+    expect(new Set(languages).size).toBe(15);
+    for (const table of [NO_VAT_CLAIM_BY_LANGUAGE, PLANTED_CLAIMS, FINE])
+      expect(Object.keys(table).sort()).toEqual([...languages].sort());
+    for (const language of languages) {
+      expect(NO_VAT_CLAIM_BY_LANGUAGE[language]?.length, language).toBeGreaterThan(0);
+      expect(existsSync(join(ROOT, LOCALES_DIR, fileOf(language))), language).toBe(true);
+    }
+  });
+
+  it("catch every claim form the product and the landing used, each by its own language", () => {
+    for (const [language, planted] of Object.entries(PLANTED_CLAIMS)) {
+      const own = NO_VAT_CLAIM_BY_LANGUAGE[language] ?? [];
+      for (const claim of planted) {
+        expect(claims(claim), `${language}: ${claim}`).toBe(true);
+        expect(
+          own.some((re) => re.test(bare(claim))),
+          `${language} own pattern: ${claim}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("pass the ruling's sentences, the settled lines and the facts that are not a price claim", () => {
+    for (const [language, fine] of Object.entries(FINE))
+      for (const sentence of [...fine, ...settledLines(language)])
+        expect(claims(sentence), `${language}: ${sentence}`).toBe(false);
+    for (const sentence of Object.values(SITE_VAT_NONE))
+      expect(claims(sentence), sentence).toBe(false);
   });
 });
 
@@ -293,33 +589,69 @@ describe("no catalogue or site word says no VAT is charged (ACA-2812)", () => {
     expect(files.length).toBeGreaterThanOrEqual(15);
     const offenders = files.flatMap((file) =>
       Object.entries(stringValues(`${LOCALES_DIR}/${file}`))
-        .filter(([, value]) => claims(value))
+        .filter(([key, value]) => !(key in OPERATIONAL_LABELS) && claims(value))
         .map(([key]) => `${file} ${key}`),
     );
     expect(offenders).toEqual([]);
   });
 
-  it("the website VAT setting reads 'This academy does not charge VAT' in every catalogue", () => {
-    const key = "console.website.policies.vat.none";
-    for (const file of catalogueFiles()) {
-      const value = stringValues(`${LOCALES_DIR}/${file}`)[key];
-      if (value === undefined) continue;
-      expect(value, `${file} ${key}`).toBe(WEBSITE_VAT_NONE[file]);
+  it("each operational label exists, is no claim in English and is still needed", () => {
+    const en = stringValues(`${LOCALES_DIR}/en.json`);
+    for (const [key, reason] of Object.entries(OPERATIONAL_LABELS)) {
+      expect(reason.length, key).toBeGreaterThan(10);
+      const english = en[key];
+      expect(english, key).toBeDefined();
+      expect(english && claims(english), key).toBe(false);
+      const trips = languageFiles().filter((file) => {
+        const value = stringValues(`${LOCALES_DIR}/${file}`)[key];
+        return value !== undefined && claims(value);
+      });
+      expect(trips.length, `${key} no longer trips a pattern: drop it`).toBeGreaterThan(0);
     }
-    for (const file of ["en.json", "ar.json", "ru.json"])
-      expect(stringValues(`${LOCALES_DIR}/${file}`)[key], file).toBe(WEBSITE_VAT_NONE[file]);
   });
 
-  it("the invoicing table's no-entity line names no level, in en, ar and ru", () => {
-    for (const [file, want] of Object.entries(WHERE_NO_VAT)) {
+  it("all 15 catalogues carry each settled line, or leave its whole screen to English", () => {
+    const partial = checkConfigList("partialTargets");
+    const english = stringValues(`${LOCALES_DIR}/en.json`);
+    for (const { key, want } of SETTLED) expect(english[key], key).toBe(want["en.json"]);
+    const problems = SETTLED.flatMap(({ key, screen, want }) =>
+      languageFiles().flatMap((file): string[] => {
+        const values = stringValues(`${LOCALES_DIR}/${file}`);
+        const value = values[key];
+        if (value !== undefined) return value === want[file] ? [] : [`${file} ${key}: ${value}`];
+        if (!partial.includes(file)) return [`${file} lacks ${key} but is not a partial catalogue`];
+        const translated = Object.keys(values).filter((k) => k.startsWith(screen)).length;
+        return translated === 0
+          ? []
+          : [`${file} translates ${String(translated)} keys of ${screen} but not ${key}`];
+      }),
+    );
+    expect(problems).toEqual([]);
+  });
+
+  it("the invoicing table's no-entity line names no level, in every catalogue that carries it", () => {
+    const levelled = languageFiles().flatMap((file) => {
       const value = stringValues(`${LOCALES_DIR}/${file}`)[WHERE_NO_VAT_KEY];
-      expect(value, `${file} ${WHERE_NO_VAT_KEY}`).toBe(want);
-      expect(LEVEL_WORD.test(want), `${file} ${want}`).toBe(false);
-    }
+      return value !== undefined && LEVEL_WORD.test(value) ? [`${file} ${value}`] : [];
+    });
+    expect(levelled).toEqual([]);
+    for (const want of Object.values(WHERE_NO_VAT)) expect(LEVEL_WORD.test(want), want).toBe(false);
     for (const planted of [
       "This branch does not charge VAT",
       "هذا الفرع لا يتقاضى ضريبة القيمة المضافة",
       "Этот филиал не взимает НДС",
+      "Dieser Standort berechnet keine MwSt.",
+      "Esta sede no cobra IVA",
+      "Ce site ne facture pas la TVA",
+      "Esta unidade não cobra IVA",
+      "Bu şube KDV tahsil etmez",
+      "این شعبه مالیات بر ارزش افزوده دریافت نمی‌کند",
+      "Hindi naniningil ng VAT ang sangay na ito",
+      "यह शाखा VAT नहीं लेती",
+      "یہ برانچ VAT وصول نہیں کرتی",
+      "এই শাখা ভ্যাট নেয় না",
+      "ഈ ബ്രാഞ്ച് വാറ്റ് ഈടാക്കുന്നില്ല",
+      "本分部不收取增值税",
     ])
       expect(LEVEL_WORD.test(planted), planted).toBe(true);
   });
@@ -340,27 +672,23 @@ describe("no catalogue or site word says no VAT is charged (ACA-2812)", () => {
     expect(entry?.text).toMatchObject(SITE_VAT_NONE);
   });
 
-  it("a deposit carries no VAT wording (catalogues and site words, en / ar / ru)", () => {
-    const VAT_WORD = /\bVAT\b|ضريبة|НДС/i;
+  it("a deposit carries no VAT wording (all 15 catalogues, and the site words)", () => {
     const en = stringValues(`${LOCALES_DIR}/en.json`);
-    const ar = stringValues(`${LOCALES_DIR}/ar.json`);
-    const ru = stringValues(`${LOCALES_DIR}/ru.json`);
     const depositKeys = Object.keys(en).filter((k) => /\bdeposits?\b/i.test(en[k] ?? ""));
     expect(depositKeys.length).toBeGreaterThan(0);
-    const offenders = depositKeys.flatMap((k) =>
-      [
-        ["en", en[k]],
-        ["ar", ar[k]],
-        ["ru", ru[k]],
-      ].flatMap(([lang, value]) => (value && VAT_WORD.test(value) ? [`${lang} ${k}`] : [])),
-    );
+    const offenders = languageFiles().flatMap((file) => {
+      const values = stringValues(`${LOCALES_DIR}/${file}`);
+      return depositKeys.flatMap((k) => {
+        const value = values[k];
+        return value && VAT_WORD.test(value) ? [`${file} ${k}`] : [];
+      });
+    });
     const seedOffenders = seedEntries()
       .filter((e) => /\bdeposits?\b/i.test(e.text.en ?? ""))
       .flatMap((e) =>
-        ["en", "ar", "ru"].flatMap((lang) => {
-          const value = e.text[lang];
-          return value && VAT_WORD.test(value) ? [`seed ${lang} ${e.key}`] : [];
-        }),
+        Object.entries(e.text).flatMap(([lang, value]) =>
+          VAT_WORD.test(value) ? [`seed ${lang} ${e.key}`] : [],
+        ),
       );
     expect([...offenders, ...seedOffenders]).toEqual([]);
   });
@@ -371,6 +699,7 @@ describe("no no-VAT claim in code, content or docs (ACA-2812)", () => {
     const files = textFiles().filter((rel) => !notWalked(rel));
     expect(files.length).toBeGreaterThan(1000);
     expect(files).toContain(`${LOCALES_DIR}/en.json`);
+    expect(files).toContain(`${LOCALES_DIR}/tr.json`);
     expect(files).toContain(SEED);
     const offenders = files.flatMap((rel) => {
       const path = join(ROOT, rel);
@@ -413,6 +742,20 @@ describe("no no-VAT claim in code, content or docs (ACA-2812)", () => {
     const planted = "intro\nPrices in AED, no VAT charged.\nend";
     expect(claimLines("docs/sales/pricing-sheet.md", planted)).toEqual([
       "docs/sales/pricing-sheet.md:2",
+    ]);
+  });
+
+  it("in a catalogue file, only an operational label's own line is passed over", () => {
+    const catalogue = [
+      "{",
+      '  "console.onb.fees.taxNone": "{country} ülkesinde KDV uygulanmaz.",',
+      '  "console.commerce.settings.invoicing.where.noVat": "KDV uygulanmaz",',
+      "}",
+    ].join("\n");
+    expect(claimLines(`${LOCALES_DIR}/tr.json`, catalogue)).toEqual([`${LOCALES_DIR}/tr.json:3`]);
+    expect(claimLines("docs/sales/pricing-sheet.md", catalogue)).toEqual([
+      "docs/sales/pricing-sheet.md:2",
+      "docs/sales/pricing-sheet.md:3",
     ]);
   });
 });

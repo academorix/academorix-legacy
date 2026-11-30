@@ -4,12 +4,12 @@
  * session made on the platform host must not switch into, or be hinted into, an academy that signs
  * in through single sign-on only. Then: a single sign-on session can; an owner's break-glass passkey
  * can and is recorded; the strict academy never reaches the person's other academies; an
- * organization's "single sign-on only" (r5) holds per request; an authority's host stays the only
- * way to be an official.
+ * organization's "single sign-on only" (r5) holds per request; an academy's own older lifetime
+ * holds on its own host before it opts in; an authority's host stays the only way to be an official.
  */
 import { randomBytes } from "node:crypto";
 
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { iam, identity, settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
@@ -285,6 +285,37 @@ describe("an academy's single sign-on holds on every host (ACA-2778)", () => {
     await expect(
       resolveAuth({ authorization: `Bearer ${m.token}`, tenantHint: open.tenantId }),
     ).rejects.toBeTruthy();
+  });
+
+  it("holds an academy's own older lifetime on its own host before it opts in to its policy", async () => {
+    // Not opted in (realmVerdictOf judges nothing on its host), with a 12-hour lifetime of its own.
+    const x = await provision("rl");
+    await settings.putValue(
+      { idempotencyKey: idem(), scope: "tenant", key: "security.session.maxAgeHours", value: 12 },
+      { authData: x.owner },
+    );
+    const m = await passwordMember("rl", [x.tenantId]);
+    // A session bound to the academy's own custom host (custom-host-sign-in.ts), signed in now.
+    const signedIn = new Date();
+    await db.exec`
+      UPDATE "session" SET "realmKind" = 'academy', "realmId" = ${x.tenantId},
+        "activeTenantId" = ${x.tenantId}, "createdAt" = ${signedIn}
+      WHERE token = ${m.token}`;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(signedIn.getTime() + 12 * 3_600_000 - 60_000);
+      const inTime = await resolveAuth({ authorization: `Bearer ${m.token}` });
+      vi.setSystemTime(signedIn.getTime() + 12 * 3_600_000 + 60_000);
+      const lapsed = await resolveAuth({ authorization: `Bearer ${m.token}` });
+      // Fresh: admitted on its host. Past the academy's lifetime: no academy access, sent to its
+      // sign-in (the platform's longer lifetime alone would have let it in).
+      expect(inTime.tenantID).toBe(x.tenantId);
+      expect(lapsed.tenantID).toBeNull();
+      expect(lapsed.grants).toEqual([]);
+      expect(lapsed.realmSignInRequired).toEqual({ kind: "academy", id: x.tenantId });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("never lets a platform session act as an official; an authority's host judges its own", async () => {

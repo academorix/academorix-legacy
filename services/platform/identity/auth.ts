@@ -477,12 +477,16 @@ export async function authDataFor(
         ...grantsForKey(userID, resolved.grants, resolved.grantedPaths, id.apiKeyScope),
       }
     : resolved;
-  // ACA-2778: the active academy's own sign-in policy, on every host (a session bound to this
-  // academy's own host was judged by realmVerdictOf already). Refused: no academy access, and the
-  // person is sent to the academy's sign-in, never moved in silently.
+  // ACA-2778: the active academy's own sign-in policy, on every host. A session bound to this
+  // academy's own host skips it only when realmVerdictOf judged it (the academy opted in to its
+  // policy); before opting in, realmVerdictOf judges nothing there and the academy's older
+  // lifetime (security.session.maxAgeHours) still applies here. Refused: no academy access, and
+  // the person is sent to the academy's sign-in, never moved in silently.
   const ownerGrant = r.grants.find((g) => g.role === "owner") ?? null;
+  const judgedOnItsHost =
+    realmVerdict !== null && id.realmKind === "academy" && id.realmId === activeTenant;
   const judged =
-    facts && !(id.realmKind === "academy" && id.realmId === activeTenant)
+    facts && !judgedOnItsHost
       ? await academyEntryFor(activeTenant, facts, ownerGrant !== null)
       : null;
   if (judged && !judged.verdict.ok) {

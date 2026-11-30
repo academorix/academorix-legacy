@@ -185,10 +185,10 @@ const nextConfig = {
       { key: "X-Robots-Tag", value: "noindex, nofollow" },
       { key: "Referrer-Policy", value: "no-referrer" },
     ];
-    const noReferrer = [{ key: "Referrer-Policy", value: "no-referrer" }];
     // The token pages (a family invite, a sign link, a sign-in link): never cached, never indexed. A
     // share page (`/s/:token`) is a public snapshot cached a minute by the page itself: noindex and no
-    // Referer only. The pay link keeps its own caching: no Referer only.
+    // Referer only. The pay link keeps its own caching: noindex and no Referer (its metadata says
+    // noindex too; the header holds when a client or a crawler never reads the page, ACA-2874).
     const tokenHeaders = private_.filter((h) => h.key !== "Cache-Control");
     return LOCALE_ROOTS.flatMap((l) => [
       ...[
@@ -200,7 +200,7 @@ const nextConfig = {
         "/auth/magic",
       ].map((path) => ({ source: `${l}${path}`, headers: private_ })),
       { source: `${l}/s/:token`, headers: tokenHeaders },
-      { source: `${l}/pay/:token`, headers: noReferrer },
+      { source: `${l}/pay/:token`, headers: tokenHeaders },
     ]);
   },
   // Rewrite unprefixed paths to /en/... so English stays unprefixed without middleware.

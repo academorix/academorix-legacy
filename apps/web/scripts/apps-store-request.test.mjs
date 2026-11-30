@@ -33,6 +33,8 @@ const {
   publicCall,
   sessionContextOf,
   sessionCookies,
+  storeRequestOpening,
+  storeRequestOpeningOf,
 } = await import("../lib/apps-store/request.ts");
 const { DOCS } = await import("../lib/marketing/content/docs/land/apps-store.ts");
 const storeHome = DOCS[0].sections.find((s) => s._type === "appsStoreHome");
@@ -241,6 +243,60 @@ describe("the session the dialog shows: a name, never an id the request carries"
   it("anything else reads as signed out", () => {
     for (const v of [null, "x", {}, { memberships: [] }])
       assert.deepEqual(sessionContextOf(v), { signedIn: false });
+  });
+});
+
+describe("where a request says it came from (ACA-2605, r4)", () => {
+  it("the empty search's typed name is a search; a bare opening is the store", () => {
+    assert.deepEqual(storeRequestOpening("Zoom"), { tool: "Zoom", source: "search" });
+    assert.deepEqual(storeRequestOpening(), { tool: "", source: "store" });
+    assert.deepEqual(storeRequestOpening(""), { tool: "", source: "store" });
+  });
+
+  it("an Ask for a paid app fills the app's name and says the store, never a search", () => {
+    assert.deepEqual(storeRequestOpening("Own domain", "store"), {
+      tool: "Own domain",
+      source: "store",
+    });
+    // What the route then accepts and the support service files: the store, not an empty search.
+    const r = parseStoreRequest({
+      ...valid,
+      ...storeRequestOpening("Own domain", "store"),
+      idempotencyKey: "store-request-abcdef12",
+    });
+    assert.equal(r.kind, "request");
+    assert.equal(r.request.source, "store");
+    assert.equal(r.request.tool, "Own domain");
+  });
+
+  it("an event's detail is read back without trusting its shape", () => {
+    assert.deepEqual(storeRequestOpeningOf({ tool: "Own domain", source: "store" }), {
+      tool: "Own domain",
+      source: "store",
+    });
+    assert.deepEqual(storeRequestOpeningOf({ tool: "Zoom" }), { tool: "Zoom", source: "search" });
+    assert.deepEqual(storeRequestOpeningOf({ tool: "Zoom", source: "admin" }), {
+      tool: "Zoom",
+      source: "search",
+    });
+    assert.deepEqual(storeRequestOpeningOf({ tool: 7, source: "store" }), {
+      tool: "",
+      source: "store",
+    });
+    for (const v of [null, undefined, "Zoom", 3, {}])
+      assert.deepEqual(storeRequestOpeningOf(v), { tool: "", source: "store" });
+  });
+
+  it("the dialog takes its source from the opening; Ask passes the store; links open bare", () => {
+    const dialog = read("components/land/sections/apps-store/request-dialog.tsx");
+    const ask = /export function StoreAskButton[\s\S]*?\n}\n/.exec(dialog)?.[0] ?? "";
+    assert.match(ask, /onPress=\{\(\) => openStoreRequest\(tool, "store"\)\}/);
+    assert.match(dialog, /detail: StoreRequestOpening = storeRequestOpening\(tool, source\)/);
+    assert.match(dialog, /useCallback\(\(\{ tool, source: from \}: StoreRequestOpening\) => \{/);
+    assert.match(dialog, /setSource\(from\);/);
+    assert.doesNotMatch(dialog, /setSource\(tool \?/, "the source is never guessed from the tool");
+    assert.match(dialog, /open\(openingOf\(e\)\)/);
+    assert.equal(dialog.match(/open\(storeRequestOpening\(\)\);/g)?.length, 2);
   });
 });
 

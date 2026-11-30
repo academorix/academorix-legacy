@@ -5,8 +5,9 @@
  * docs/standards/ui.md "Request an app"). One dialog per store page, drawn by the request slab.
  *
  * Ways in: the empty search's "Request an app" (`openStoreRequest(name)`: the tool is filled with what
- * was typed), an app page's "Ask for it" while paid apps can't be charged (`StoreAskButton`: the tool
- * is filled with the app's name), every link to `#request` (the header's, the footer's, the slab's; a click opens the
+ * was typed, and the request says it came from a search), an app page's "Ask for it" while paid apps
+ * can't be charged (`StoreAskButton`: the tool is filled with the app's name, and the request says it
+ * came from the store, never from a search), every link to `#request` (the header's, the footer's, the slab's; a click opens the
  * dialog without moving the page) and an address that arrives with `#request` (the landing's Apps page
  * and the integrations hub). A library `Modal` (React Aria): the scrim, the page behind inert, Escape
  * and Cancel close it, focus returns to what opened it; centred 560 wide, a bottom sheet on phones.
@@ -50,7 +51,10 @@ import {
   STORE_REQUEST_EVENT,
   STORE_REQUEST_HREF,
   STORE_REQUEST_ROUTE,
+  storeRequestOpening,
+  storeRequestOpeningOf,
   type SessionContext,
+  type StoreRequestOpening,
 } from "@/lib/apps-store/request";
 import { localeOfPath } from "@/lib/i18n/locale";
 import type { AppsStoreRequestDialogWords } from "@/lib/marketing/content";
@@ -58,16 +62,21 @@ import { fillNodes } from "@/lib/marketing/copy";
 
 import { FieldNote, RetryIcon, StateTile } from "../../kit/form-states";
 
-/** Opens the page's request dialog; `tool` fills "Which tool?" (the empty search's typed name). */
-export function openStoreRequest(tool?: string): void {
-  window.dispatchEvent(new CustomEvent(STORE_REQUEST_EVENT, { detail: { tool: tool ?? "" } }));
+/**
+ * Opens the page's request dialog; `tool` fills "Which tool?". With a tool and no `source` it is the
+ * empty search's typed name (`search`); "Ask for it" passes `store` (`storeRequestOpening`).
+ */
+export function openStoreRequest(tool?: string, source?: AppRequestSource): void {
+  const detail: StoreRequestOpening = storeRequestOpening(tool, source);
+  window.dispatchEvent(new CustomEvent(STORE_REQUEST_EVENT, { detail }));
 }
 
 /**
  * An app page's "Ask for it" (docs/standards/ui.md "App page parts" item 3): while paid apps can't be
  * charged the price card offers this in the Add button's place. A lime block button, named "Ask for
  * <app>" for a screen reader, that opens the page's request dialog with the app's name in "Which
- * tool?". It never hands off to the console and carries no price or plan.
+ * tool?" and the store as its source (an Ask is not a search that found nothing). It never hands off
+ * to the console and carries no price or plan.
  */
 export function StoreAskButton({
   tool,
@@ -89,23 +98,16 @@ export function StoreAskButton({
       data-cta="cta.store.app.ask"
       data-volt=""
       variant="primary"
-      onPress={() => openStoreRequest(tool)}
+      onPress={() => openStoreRequest(tool, "store")}
     >
       {label}
     </Button>
   );
 }
 
-/** The tool a request event carries, or "" (read without trusting the event's shape). */
-function toolOf(e: Event): string {
-  if (!(e instanceof CustomEvent)) return "";
-  const detail: unknown = e.detail;
-  return typeof detail === "object" &&
-    detail !== null &&
-    "tool" in detail &&
-    typeof detail.tool === "string"
-    ? detail.tool
-    : "";
+/** What a request event asks for (read without trusting the event's shape). */
+function openingOf(e: Event): StoreRequestOpening {
+  return storeRequestOpeningOf(e instanceof CustomEvent ? e.detail : null);
 }
 
 /** The page's language as a request carries it (the store's three; any other reads as English). */
@@ -140,9 +142,9 @@ export function StoreRequestDialog({ words }: { words: AppsStoreRequestDialogWor
   const key = useRef(newKey());
   const asked = useRef(false);
 
-  const open = useCallback((tool: string) => {
+  const open = useCallback(({ tool, source: from }: StoreRequestOpening) => {
     key.current = newKey();
-    setSource(tool ? "search" : "store");
+    setSource(from);
     setValues((v) => ({ ...v, tool: tool || v.tool }));
     setTouched({ tool: false, purpose: false, email: false });
     setRefusal(null);
@@ -153,7 +155,7 @@ export function StoreRequestDialog({ words }: { words: AppsStoreRequestDialogWor
 
   // The empty search's button, and any other part of the page, ask with the event.
   useEffect(() => {
-    const onEvent = (e: Event) => open(toolOf(e));
+    const onEvent = (e: Event) => open(openingOf(e));
     window.addEventListener(STORE_REQUEST_EVENT, onEvent);
     return () => window.removeEventListener(STORE_REQUEST_EVENT, onEvent);
   }, [open]);
@@ -166,12 +168,12 @@ export function StoreRequestDialog({ words }: { words: AppsStoreRequestDialogWor
       const link = e.target instanceof Element ? e.target.closest("a[href]") : null;
       if (!link || link.getAttribute("href") !== STORE_REQUEST_HREF) return;
       e.preventDefault();
-      open("");
+      open(storeRequestOpening());
     };
     const fromAddress = () => {
       if (window.location.hash !== STORE_REQUEST_HREF) return;
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
-      open("");
+      open(storeRequestOpening());
     };
     // Capture: before a page link's own handler, which then sees the click handled and stays put.
     document.addEventListener("click", followRequestLink, { capture: true });

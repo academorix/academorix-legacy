@@ -497,7 +497,7 @@ describe("T7: the store never offers what the console refuses (ADD_ON_BILLING_RE
       "utf8",
     );
     const ask = /export function StoreAskButton[\s\S]*?\n}\n/.exec(dialog)?.[0] ?? "";
-    assert.match(ask, /onPress=\{\(\) => openStoreRequest\(tool\)\}/);
+    assert.match(ask, /onPress=\{\(\) => openStoreRequest\(tool, "store"\)\}/);
     assert.match(ask, /aria-label=\{named\}/);
     assert.match(ask, /variant="primary"/);
     assert.doesNotMatch(ask, /href|console|price|plan=/);

@@ -1757,7 +1757,8 @@ support service, never to a mail link.
   the header's and the footer's "Request an app" and from the lime **request slab** that closes every store page,
   and from any address ending in `#request` (the landing's Apps page and the integrations hub link there). The
   empty search fills the tool with what was typed, and an app page's **Ask for it** (while paid apps can't be
-  charged, "App page parts" item 3) fills it with the app's name; the other ways open it empty.
+  charged, "App page parts" item 3) fills it with the app's name; the other ways open it empty. Only the empty
+  search files the request as from a search; an Ask, like every other way in, is from the store.
 - **The dialog.** A centred dialog, 560 wide, over the scrim (the landing's `Modal`, as the add-on "Tell me when it is
   ready" dialog: a public form of three fields on the website; signed-in apps keep "never a form in a modal", 5g.5).
   On phones (below 640 px) it is a bottom sheet with a 20 px top corner, full width. Head: "Request an app" in the

@@ -15,7 +15,13 @@
  * (`sessionContextOf`): a name to show, never an id the request carries. Nothing here is stored, and
  * nothing a visitor typed reaches analytics or a log.
  */
-import { checkAppRequest, type AppRequest, type AppRequestProblem } from "@academorix/domain";
+import {
+  APP_REQUEST_SOURCES,
+  checkAppRequest,
+  type AppRequest,
+  type AppRequestProblem,
+  type AppRequestSource,
+} from "@academorix/domain";
 
 /** The route the dialog posts to (and reads the session's academy from). */
 export const STORE_REQUEST_ROUTE = "/api/apps-store/request";
@@ -23,8 +29,45 @@ export const STORE_REQUEST_ROUTE = "/api/apps-store/request";
 /** The address every "Request an app" link carries: the dialog opens on it. */
 export const STORE_REQUEST_HREF = "#request";
 
-/** The event any part of a store page sends to open the dialog (the empty search, with the tool). */
+/**
+ * The event any part of a store page sends to open the dialog, its detail a `StoreRequestOpening`
+ * (the empty search with the typed name, an app page's "Ask for it" with the app's name).
+ */
 export const STORE_REQUEST_EVENT = "as:request";
+
+/**
+ * How the dialog opens: the tool to fill in "Which tool?" and where the request says it came from.
+ * Only the empty search is `search` (the support team's mail reads "an empty search in the Apps
+ * store"); an app page's "Ask for it" fills the tool with the app's name but is the store's own way
+ * in, `store`, so an Ask for a paid app is never filed as a search that found nothing (ACA-2605, r4).
+ */
+export interface StoreRequestOpening {
+  tool: string;
+  source: AppRequestSource;
+}
+
+const isRequestSource = (v: unknown): v is AppRequestSource =>
+  APP_REQUEST_SOURCES.some((s) => s === v);
+
+/**
+ * The opening an event carries: `source` when given, else the empty search's `search` when a tool is
+ * typed and `store` when nothing is (a `#request` link, the header, the footer, the slab).
+ */
+export function storeRequestOpening(tool?: string, source?: AppRequestSource): StoreRequestOpening {
+  const typed = tool ?? "";
+  return { tool: typed, source: source ?? (typed ? "search" : "store") };
+}
+
+/**
+ * A request event's detail read back (any shape, never trusted): a tool that is not a string is "",
+ * a source that is not one of the request's sources falls back as `storeRequestOpening` decides.
+ */
+export function storeRequestOpeningOf(detail: unknown): StoreRequestOpening {
+  if (typeof detail !== "object" || detail === null) return storeRequestOpening();
+  const tool = "tool" in detail && typeof detail.tool === "string" ? detail.tool : "";
+  const source = "source" in detail && isRequestSource(detail.source) ? detail.source : undefined;
+  return storeRequestOpening(tool, source);
+}
 
 /** The support service's two doors. */
 export const MEMBER_PATH = "/support/app-requests";

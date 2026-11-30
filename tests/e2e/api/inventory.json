@@ -350872,100 +350872,24 @@
    "tags": [],
    "pathParams": [],
    "idempotencyKey": false,
-   "fields": [
-    {
-     "name": "locale",
-     "wireName": "locale",
-     "in": "query",
-     "required": false,
-     "schema": {
-      "type": "string"
-     }
-    }
-   ],
+   "fields": [],
    "response": {
     "type": "object",
     "properties": {
      "provider": {
       "type": "string",
       "enum": [
-       "chatwoot",
        "intercom",
        "none"
       ]
-     },
-     "enabled": {
-      "type": "boolean"
-     },
-     "reason": {
-      "type": "string",
-      "nullable": true
-     },
-     "chatwoot": {
-      "type": "object",
-      "properties": {
-       "baseUrl": {
-        "type": "string"
-       },
-       "websiteToken": {
-        "type": "string"
-       },
-       "identifier": {
-        "type": "string"
-       },
-       "identifierHash": {
-        "type": "string"
-       },
-       "attributes": {
-        "type": "object",
-        "properties": {
-         "role": {
-          "type": "string"
-         },
-         "academy_id": {
-          "type": "string"
-         },
-         "academy_name": {
-          "type": "string"
-         },
-         "plan": {
-          "type": "string",
-          "nullable": true
-         },
-         "locale": {
-          "type": "string"
-         }
-        },
-        "required": [
-         "role",
-         "academy_id",
-         "academy_name",
-         "plan",
-         "locale"
-        ],
-        "name": "ChatwootAttributes"
-       }
-      },
-      "required": [
-       "baseUrl",
-       "websiteToken",
-       "identifier",
-       "identifierHash",
-       "attributes"
-      ],
-      "name": "ChatwootIdentityWire",
-      "nullable": true
      }
     },
     "required": [
-     "provider",
-     "enabled",
-     "reason",
-     "chatwoot"
+     "provider"
     ],
     "name": "SupportChatIdentityWire"
    },
-   "source": "services/platform/support/chatwoot.ts:76"
+   "source": "services/platform/support/chat.ts:22"
   },
   {
    "service": "support",

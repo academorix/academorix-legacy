@@ -83,6 +83,22 @@ describe("the processor catalogue", () => {
     expect(NOT_PROCESSORS.some((p) => /intercom/i.test(p.name))).toBe(false);
   });
 
+  it("the retired self-hosted support chat is out: no row, and no Tunnel line names it (ACA-2838)", () => {
+    const text = (p: (typeof PROCESSOR_CATALOGUE)[number]) =>
+      [p.key, p.name, p.purpose, p.note, p.evidence, ...(p.personalData ?? [])].join(" ");
+    expect(PROCESSOR_CATALOGUE.filter((p) => /chatwoot/i.test(text(p))).map((p) => p.key)).toEqual(
+      [],
+    );
+    expect(processorEntry("cloudflare")?.personalData).toEqual([
+      "web traffic and form submissions",
+      "Twenty traffic through the Tunnel",
+    ]);
+    // Support runs on Zoho Desk; its row waits until the in-app Desk path is live (ACA-2840).
+    expect(PROCESSOR_CATALOGUE.filter((p) => p.category === "support").map((p) => p.key)).toEqual([
+      "twentyCrm",
+    ]);
+  });
+
   it("self-hosted rows are in the cell (the status page is the one outside it, with no data)", () => {
     for (const p of PROCESSOR_CATALOGUE.filter((x) => x.selfHosted))
       expect(p.where === "cell" || p.key === "gatus", p.key).toBe(true);

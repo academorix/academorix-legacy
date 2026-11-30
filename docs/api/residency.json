@@ -49,7 +49,7 @@
    "placeConfirmed": true,
    "personalData": [
     "web traffic and form submissions",
-    "Chatwoot and Twenty traffic through the Tunnel"
+    "Twenty traffic through the Tunnel"
    ],
    "group": "in_use",
    "status": "live",
@@ -631,7 +631,6 @@
   "Amazon SES",
   "Amazon Web Services (databases, files)",
   "Apple Wallet",
-  "Chatwoot (self-hosted support chat)",
   "GlitchTip (self-hosted)",
   "GuardDuty malware protection",
   "Turborepo remote cache (self-hosted)",

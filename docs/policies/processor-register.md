@@ -63,7 +63,7 @@ region was not traced; nothing is invented.
 | GuardDuty malware protection | Scans every uploaded file for malware. | Our UAE cell (me-central-1) | uploaded file bytes | In use |
 | Amazon Web Services (databases, files) | Where the academy's data lives. | Our UAE cell (me-central-1) | all of an academy's data | In use |
 | Encore Cloud | Runs and deploys the backend. | Not yet confirmed | service logs and traces (no payloads on sensitive routes) | In use |
-| Cloudflare (CDN, firewall, Workers, custom hostnames, Tunnel, Access) | Serves the websites and apps, filters attacks, and fronts our self-hosted tools. | Global | web traffic and form submissions; Chatwoot and Twenty traffic through the Tunnel | In use |
+| Cloudflare (CDN, firewall, Workers, custom hostnames, Tunnel, Access) | Serves the websites and apps, filters attacks, and fronts our self-hosted tools. | Global | web traffic and form submissions; Twenty traffic through the Tunnel | In use |
 | Cloudflare Stream | Clips and live streams in the academy community. | Global | children's video; live streams; replays | Off by default |
 | Sentry | Crash and error reports. | EU | None | In use |
 | GlitchTip (self-hosted) | Crash and error reports on our own servers. | Our UAE cell (me-central-1) | None | Off until configured |
@@ -78,7 +78,6 @@ region was not traced; nothing is invented.
 | CARTO basemaps | The map tiles behind the console venue map. | Not yet confirmed | the viewer's IP address (tile requests) | In use |
 | Google Fonts (in emails) | Loads a font in some emails. | Not yet confirmed | the reader's IP address when the font loads | In use |
 | Sanity (website content) | Edits the public website's text. | EU | None | In use |
-| Chatwoot (self-hosted support chat) | The support chat on our own servers. | Our UAE cell (me-central-1) | conversations (may name a child); user id, role, academy, plan and locale | Off by default |
 | Twenty CRM (self-hosted) | Academorix's own sales pipeline. | Our UAE cell (me-central-1) | demo and DPA requests: name, email, phone, organisation (never the message) | Off by default |
 | Zapier and outgoing webhooks | Sends an academy's chosen events to its own tools. | The academy's own endpoint | the event payloads the academy subscribes to | In use |
 | Footbar (wearables) | Match and training data from a player's wearable. | EU | Footbar user id; session data (raw streams are never stored) | Behind consent |

@@ -123,9 +123,7 @@ describe("no catalogue value claims academy data is hosted in the UAE (ACA-2125)
     } as const;
     for (const key of HOSTING_KEYS.filter(
       (k) =>
-        !k.startsWith("dataRegion.") &&
-        !MEMBER_HOSTING_LABEL_KEYS.includes(k) &&
-        !/signup|chatProvider/.test(k),
+        !k.startsWith("dataRegion.") && !MEMBER_HOSTING_LABEL_KEYS.includes(k) && !/signup/.test(k),
     ))
       for (const lang of ["en", "ar", "ru"] as const)
         expect(CATALOGS[lang][key], `${lang} ${key}`).toContain(PHRASE[lang]);
@@ -247,7 +245,6 @@ const HOSTING_KEYS = [
   "console.trialVideo.uploadHelp",
   "console.skills.howNote",
   "mobile.skills.howNote",
-  "setting.option.chatProvider.chatwoot",
   "dataRegion.storedIn",
   "dataRegion.chipLabel",
   "dataRegion.helpLink",

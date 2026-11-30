@@ -29,7 +29,6 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "BetterStackHeartbeatNotifications",
   "BetterStackHeartbeatScheduler",
   "CalendarTokenEncryptionKey",
-  "ChatwootIdentityValidationToken",
   "CloudflareApiToken",
   "CloudflareStream",
   "CloudflareWorkersReadToken",

@@ -30,7 +30,6 @@ import { hasPageHelp, usePageHelp } from "@/components/platform/page-info";
 import { useStories } from "@/components/platform/story-host";
 import { useOpenPageHelp } from "@/components/dashboard/help/page-help";
 import { useI18n } from "@/lib/i18n";
-import type { SupportChatNotice } from "@/lib/support-chat";
 
 import { ContactSupportForm } from "./contact-form";
 import { MyRequests, RequestThread } from "./my-requests";
@@ -48,8 +47,8 @@ type View = "home" | "contact" | "requests" | "ticket" | "apps";
 
 const EXTERNAL = "noopener noreferrer";
 
-/** The top-bar trigger + its panel. `chat` is the support chat notice (privacy line when on). */
-export function HelpButton({ wide, chat }: { wide: boolean; chat: SupportChatNotice | null }) {
+/** The top-bar trigger + its panel. */
+export function HelpButton({ wide }: { wide: boolean }) {
   const { t } = useI18n();
   const { pathname } = useLocation();
   const track = useTrack();
@@ -101,7 +100,6 @@ export function HelpButton({ wide, chat }: { wide: boolean; chat: SupportChatNot
       </Button>
       <HelpPanel
         key={opening}
-        chat={chat}
         contact={contact}
         first={first}
         isOpen={open}
@@ -114,13 +112,11 @@ export function HelpButton({ wide, chat }: { wide: boolean; chat: SupportChatNot
 function HelpPanel({
   isOpen,
   onOpenChange,
-  chat,
   contact,
   first,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  chat: SupportChatNotice | null;
   contact: SupportTicketCategory | null;
   first: View;
 }) {
@@ -139,7 +135,6 @@ function HelpPanel({
   return (
     <OverlaySheet ariaLabel={title} isOpen={isOpen} size="md" onOpenChange={onOpenChange}>
       <HelpPanelContent
-        chat={chat}
         contact={contact}
         enabled={isOpen}
         ticketId={ticketId}
@@ -161,7 +156,6 @@ function HelpPanelContent({
   onView,
   title,
   enabled,
-  chat,
   contact,
   ticketId,
   onOpenTicket,
@@ -170,7 +164,6 @@ function HelpPanelContent({
   onView: (v: View) => void;
   title: string;
   enabled: boolean;
-  chat: SupportChatNotice | null;
   contact: SupportTicketCategory | null;
   ticketId: string | null;
   onOpenTicket: (id: string) => void;
@@ -227,7 +220,7 @@ function HelpPanelContent({
             <AppLinks area="help" />
           </div>
         ) : (
-          <HelpHome chat={chat} enabled={enabled} onClose={done} onView={onView} />
+          <HelpHome enabled={enabled} onClose={done} onView={onView} />
         )}
       </Sheet.Body>
     </>
@@ -380,12 +373,10 @@ function ThisPage({ onClose }: { onClose: () => void }) {
 
 function HelpHome({
   enabled,
-  chat,
   onView,
   onClose,
 }: {
   enabled: boolean;
-  chat: SupportChatNotice | null;
   onView: (v: View) => void;
   onClose: () => void;
 }) {
@@ -505,11 +496,14 @@ function HelpHome({
         />
       </section>
 
-      {chat?.enabled ? (
-        <p className="type-caption border-t border-separator pt-3 text-muted">
-          {t("support.chat.privacy.zohoDesk")}
-        </p>
-      ) : null}
+      {/* Where support runs (ACA-2838): Zoho Desk is the support desk behind Contact support and
+          My requests, so its privacy line follows the support section, not a chat switch. */}
+      <p
+        className="type-caption border-t border-separator pt-3 text-muted"
+        data-testid="help-support-privacy"
+      >
+        {t("support.chat.privacy.zohoDesk")}
+      </p>
     </div>
   );
 }

@@ -35,7 +35,6 @@ import { pendingInvite } from "./invite-flow";
 import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
 import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flows/flow-draft";
 
-import { resetChatwoot } from "./chatwoot";
 import { identity } from "./identity";
 import { isNetworkFailure } from "./network-error";
 import { browserPeers, startupSessionState } from "./session-check";
@@ -267,8 +266,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
    */
   const clear = useCallback(
     (serverSignOut = true) => {
-      // The support chat forgets this person on this browser too.
-      resetChatwoot();
+      // A support session on this tab ends with it.
       dropSupportToken();
       if (serverSignOut) {
         void endSession().catch(() => undefined);

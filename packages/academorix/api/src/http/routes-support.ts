@@ -743,7 +743,6 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
   supportChatIdentity: {
     service: "support",
     endpoint: "GET /support/chat/identity",
-    impl: (c) => (q) =>
-      wire(c.enc.support.supportChatIdentity(q?.locale !== undefined ? { locale: q.locale } : {})),
+    impl: (c) => () => wire(c.enc.support.supportChatIdentity()),
   },
 };

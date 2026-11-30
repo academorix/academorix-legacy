@@ -4,9 +4,9 @@
  "totals": {
   "services": 50,
   "sourceFiles": 2352,
-  "sourceLines": 490433,
+  "sourceLines": 490474,
   "testFiles": 1425,
-  "testLines": 324142,
+  "testLines": 324229,
   "endpoints": 2685
  },
  "casts": {
@@ -211,7 +211,7 @@
  "ceremony": {
   "apiError": 412,
   "can": 456,
-  "coded": 4570,
+  "coded": 4571,
   "defineEndpoint": 0,
   "fromPublicId": 1801,
   "guard": 2309,
@@ -577,8 +577,8 @@
    }
   },
   "competition": {
-   "sourceLines": 7962,
-   "testLines": 3438,
+   "sourceLines": 8003,
+   "testLines": 3525,
    "casts": {
     "asAny": 0,
     "asNever": 125,
@@ -587,7 +587,7 @@
    "ceremony": {
     "apiError": 0,
     "can": 2,
-    "coded": 133,
+    "coded": 134,
     "defineEndpoint": 0,
     "fromPublicId": 14,
     "guard": 46,
@@ -601,7 +601,7 @@
    "handlers": {
     "endpoints": 47,
     "median": 30,
-    "p90": 110,
+    "p90": 116,
     "max": 257
    }
   },

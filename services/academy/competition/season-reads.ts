@@ -22,6 +22,7 @@ import {
 import { toLogEvent } from "./match-view";
 import type { Em } from "./model";
 import { getOrm } from "./orm";
+import { scoreSwitches } from "./site-results";
 
 /*
  * Two internal reads for L-C1 (ACA-1452). expose: false, no auth: the calling service names the
@@ -33,7 +34,9 @@ import { getOrm } from "./orm";
  *        is the child's guardian (or the adult athlete) and that a guardian agreed to the reel.
  *   POST /internal/competition/reception-scores         front-desk's reception screen: today's
  *        matches with team names and counts only (`publicScoreboard` for a match with a log, the
- *        result otherwise); never a person; a team under 9 never shows a count.
+ *        result otherwise); never a person; counts follow the website's rule (`scoreboardAllowed`
+ *        with the team's `comp_team_site` switches): none under 9, none with the scores switched
+ *        off, none for an unreadable age group unless the academy showed scores by hand.
  */
 
 const DAY_MS = 86_400_000;
@@ -125,7 +128,7 @@ export interface ReceptionScoreWire {
   startsAt: string;
   /** scheduled | live | break | full_time | completed | cancelled | postponed */
   status: string;
-  /** Null for a team under 9, and before a count exists. */
+  /** Null when the public score rule hides the team's scores, and before a count exists. */
   ours: number | null;
   theirs: number | null;
   scoresHidden: boolean;
@@ -164,13 +167,15 @@ export const receptionScores = api(
             )
           ).map((t) => [String(t.id), t]),
         );
+        const switches = await scoreSwitches(em, req.tenantId, [...teams.keys()]);
         const scores: ReceptionScoreWire[] = [];
         for (const f of fixtures) {
           const team = teams.get(String(f.teamId));
           const c = comps.find((x) => x.id === f.competitionId);
           if (!team || !c || c.format === "gala") continue;
           const s = sidesOf(entries, f);
-          const hidden = !scoreboardAllowed(team.ageGroup);
+          const rule = { ageGroup: team.ageGroup, ...switches(String(team.id)) };
+          const hidden = !scoreboardAllowed(rule);
           const log = await em.find(
             MatchEventRow,
             { fixtureId: f.id },
@@ -185,7 +190,7 @@ export const receptionScores = api(
               opponentName: s.opponent,
               showOpponent: true,
               sportKey: c.sportKey,
-              ageGroup: team.ageGroup,
+              ...rule,
               startsAt: f.startsAt,
               events: log.map(toLogEvent),
             });

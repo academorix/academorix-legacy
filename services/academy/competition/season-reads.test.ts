@@ -11,7 +11,8 @@ import { code, draftFor, world, type World } from "./test-world";
 /*
  * L-C1 (ACA-1452): the two internal reads. The season reel's: one child's completed matches with
  * their own goals and the score from our side. The reception screen's: today's matches with team
- * names and counts only, no person, and no count for a team under 9. Another academy reads nothing.
+ * names and counts only, no person, and no count where the website's rule hides scores (under 9,
+ * an unreadable age group not shown by hand, the hide-scores switch). Another academy reads nothing.
  */
 
 const DAY = 86_400_000;
@@ -41,6 +42,13 @@ const u10Team = (ageGroup: string) => ({
   status: "active",
   seasonId: "sea_x",
 });
+
+/** The team's website switches, saved by the owner (a stored row: a choice made by hand). */
+const siteSwitches = (hideScores: boolean) =>
+  competition.saveTeamSite(
+    { idempotencyKey: idem(), teamId: w.u10.id, showResults: true, hideScores },
+    { authData: w.owner },
+  );
 
 beforeAll(async () => {
   w = await world("seasonreads");
@@ -170,6 +178,40 @@ describe("receptionScores", () => {
       });
     } finally {
       await competition.syncTeam({ tenantId: w.tenantId, team: u10Team("U12") });
+    }
+  });
+
+  it("an unreadable age group shows no count unless the academy showed scores by hand", async () => {
+    const row = async () =>
+      (await competition.receptionScores({ tenantId: w.tenantId, ...todayWindow() })).scores.find(
+        (s) => s.fixtureId === today,
+      );
+    try {
+      for (const g of ["2019", "Squad B"]) {
+        await competition.syncTeam({ tenantId: w.tenantId, team: u10Team(g) });
+        expect({ g, r: await row() }).toMatchObject({
+          g,
+          r: { ours: null, theirs: null, scoresHidden: true },
+        });
+      }
+      await siteSwitches(false);
+      expect(await row()).toMatchObject({ ours: 1, theirs: 0, scoresHidden: false });
+    } finally {
+      await competition.syncTeam({ tenantId: w.tenantId, team: u10Team("U12") });
+    }
+  });
+
+  it("the academy's hide-scores switch hides the count for any age group", async () => {
+    await siteSwitches(true);
+    try {
+      const r = await competition.receptionScores({ tenantId: w.tenantId, ...todayWindow() });
+      expect(r.scores.find((s) => s.fixtureId === today)).toMatchObject({
+        ours: null,
+        theirs: null,
+        scoresHidden: true,
+      });
+    } finally {
+      await siteSwitches(false);
     }
   });
 

@@ -1,4 +1,4 @@
-import { underScoreAge } from "../site-results";
+import { siteScoresHidden } from "../site-results";
 import type { MatchLogEvent } from "./events";
 import { matchState, type MatchPhase } from "./score";
 
@@ -11,8 +11,11 @@ import { matchState, type MatchPhase } from "./score";
  *    the score, the phase. No athlete id, name, shirt number, card, substitution, injury flag or
  *    note can reach it (none is read).
  * 2. The other side's club name only when the coach chose to show it on this link.
- * 3. A team under 9 never shows a score in public (the website rule, `underScoreAge`): no link is
- *    made for one, and a link read after the team's age group changed shows no counts.
+ * 3. One public score rule, the website's (`siteScoresHidden`): a team under 9, a team whose
+ *    academy switched its scores off (`hideScores`), and a team whose age group can't be read
+ *    ("2019", "Year 3", "Lions") unless the academy showed its scores by hand, never show a count
+ *    in public. No link is made for such a team, and a link read after the age group or the
+ *    switches changed shows no counts. Unreadable fails closed.
  * 4. A link lives from its making until a few hours after the match ends, at most two days.
  */
 
@@ -54,9 +57,23 @@ export function scoreboardLinkExpiry(
   return { ok: true, expiresAt: new Date(at) };
 }
 
-/** Whether a team's age group may ever show a score in public (never under 9). */
-export const scoreboardAllowed = (ageGroup: string | null | undefined): boolean =>
-  !underScoreAge(ageGroup);
+/**
+ * What decides whether a team's scores may show in public: its age group and its two website
+ * switches (`comp_team_site`). Both switches are required, so no caller can leave them out.
+ */
+export interface ScoreboardScoreRule {
+  ageGroup: string | null | undefined;
+  /** The academy switched this team's scores off in public. */
+  hideScores: boolean;
+  /** The academy chose "show scores" for this team by hand (a stored choice, not the default). */
+  shownByHand: boolean;
+}
+
+/**
+ * Whether a team's scores may show in public, by the website's rule (`siteScoresHidden`): never
+ * under 9, never with `hideScores`, and never for an unreadable age group unless shown by hand.
+ */
+export const scoreboardAllowed = (t: ScoreboardScoreRule): boolean => !siteScoresHidden(t);
 
 export interface PublicScoreboardGoal {
   side: "ours" | "theirs";
@@ -72,7 +89,7 @@ export interface PublicScoreboard {
   opponent: string | null;
   sportKey: string;
   startsAt: string;
-  /** Null when the team's age group hides scores in public. */
+  /** Null when the public score rule hides this team's scores (`scoreboardAllowed`). */
   ours: number | null;
   theirs: number | null;
   phase: MatchPhase;
@@ -83,12 +100,11 @@ export interface PublicScoreboard {
   scoresHidden: boolean;
 }
 
-export interface PublicScoreboardInput {
+export interface PublicScoreboardInput extends ScoreboardScoreRule {
   teamName: string;
   opponentName: string | null;
   showOpponent: boolean;
   sportKey: string;
-  ageGroup: string | null;
   startsAt: Date;
   events: readonly Pick<
     MatchLogEvent,
@@ -100,7 +116,7 @@ export interface PublicScoreboardInput {
 export function publicScoreboard(i: PublicScoreboardInput): PublicScoreboard {
   const live = i.events.filter((e) => !e.voidedAt);
   const s = matchState(live);
-  const hidden = !scoreboardAllowed(i.ageGroup);
+  const hidden = !scoreboardAllowed(i);
   const goals: PublicScoreboardGoal[] = [];
   if (!hidden)
     for (const e of live)

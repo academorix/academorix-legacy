@@ -80755,7 +80755,7 @@
      "canShare"
     ]
    },
-   "source": "services/academy/competition/scoreboard-links.ts:267"
+   "source": "services/academy/competition/scoreboard-links.ts:286"
   },
   {
    "service": "competition",
@@ -80870,7 +80870,7 @@
     ],
     "name": "ScoreboardLinkCreatedWire"
    },
-   "source": "services/academy/competition/scoreboard-links.ts:155"
+   "source": "services/academy/competition/scoreboard-links.ts:168"
   },
   {
    "service": "competition",
@@ -85858,7 +85858,7 @@
      "revoked"
     ]
    },
-   "source": "services/academy/competition/scoreboard-links.ts:292"
+   "source": "services/academy/competition/scoreboard-links.ts:311"
   },
   {
    "service": "competition",
@@ -85962,7 +85962,7 @@
      "teams"
     ]
    },
-   "source": "services/academy/competition/site-results.ts:369"
+   "source": "services/academy/competition/site-results.ts:386"
   },
   {
    "service": "competition",
@@ -86067,7 +86067,7 @@
     ],
     "name": "TeamSiteWire"
    },
-   "source": "services/academy/competition/site-results.ts:397"
+   "source": "services/academy/competition/site-results.ts:414"
   },
   {
    "service": "competition",
@@ -86199,7 +86199,7 @@
     ],
     "name": "TeamSiteWire"
    },
-   "source": "services/academy/competition/site-results.ts:427"
+   "source": "services/academy/competition/site-results.ts:444"
   },
   {
    "service": "competition",
@@ -86297,7 +86297,7 @@
      "matches"
     ]
    },
-   "source": "services/academy/competition/season-reads.ts:66"
+   "source": "services/academy/competition/season-reads.ts:69"
   },
   {
    "service": "competition",
@@ -87031,7 +87031,7 @@
      "scores"
     ]
    },
-   "source": "services/academy/competition/season-reads.ts:136"
+   "source": "services/academy/competition/season-reads.ts:139"
   },
   {
    "service": "competition",
@@ -87285,7 +87285,7 @@
      "fixtures"
     ]
    },
-   "source": "services/academy/competition/site-results.ts:516"
+   "source": "services/academy/competition/site-results.ts:533"
   },
   {
    "service": "competition",
@@ -87492,7 +87492,7 @@
      "scoreboard"
     ]
    },
-   "source": "services/academy/competition/scoreboard-links.ts:424"
+   "source": "services/academy/competition/scoreboard-links.ts:443"
   },
   {
    "service": "config",

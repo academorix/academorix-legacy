@@ -18,12 +18,15 @@
   maker or a coach or scorer. The public read (`GET /public/scoreboard/:token`, auth: false, misses
   rate-limited per address) is built by the domain's `publicScoreboard` from side, minute and period
   only: never a name, id, shirt number, card, substitution, injury or note; the other club only when
-  chosen; no counts for a team under 9 (no link is made for one). Every read re-checks the flags,
+  chosen. Counts follow the website's rule (`scoreboardAllowed` = `siteScoresHidden` with the
+  team's `comp_team_site` switches, read by `scoreSwitches`): none for a team under 9, a team with
+  its scores switched off, or an unreadable age group ("2019", "Year 3") not shown by hand; no
+  link is made for such a team. Every read re-checks the switches, the flags,
   the module, expiry and revocation, and answers null for all of them alike. Tenant erasure deletes
   the academy's global token rows (`erasure.ts`, written by hand for that).
 - Internal reads for L-C1 (`season-reads.ts`): `athleteSeasonMatches` (video-analysis' season reel:
   one child's completed results, their own goals) and `receptionScores` (front-desk's reception
-  screen: today's counts and club names, none under 9). No session: the caller names the academy
+  screen: today's counts and club names, by the same website rule). No session: the caller names the academy
   after its own checks.
 
 ## PII

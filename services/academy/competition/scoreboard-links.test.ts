@@ -16,7 +16,7 @@ import type { PublicScoreboardWire } from "./wire";
 /*
  * L-C1 (ACA-1452): the public live scoreboard link. HIGH risk (children's names on a public
  * page), so every refusal path is pinned: the flags and the module off, who may share, the
- * under-9 rule, expiry and revocation, another academy, the token never stored, the miss limit,
+ * public score rule (under 9, an unreadable age group, the hide-scores switch), expiry and revocation, another academy, the token never stored, the miss limit,
  * and above all that the public answer carries no personal data at all: no athlete id, name,
  * shirt number, card, substitution, injury flag or note, whatever the log holds.
  */
@@ -82,6 +82,13 @@ const u10Team = (ageGroup: string) => ({
   status: "active",
   seasonId: "sea_x",
 });
+
+/** The team's website switches, saved by the owner (a stored row: a choice made by hand). */
+const siteSwitches = (hideScores: boolean) =>
+  competition.saveTeamSite(
+    { idempotencyKey: idem(), teamId: w.u10.id, showResults: true, hideScores },
+    { authData: w.owner },
+  );
 
 beforeAll(async () => {
   w = await world("sblink");
@@ -306,6 +313,44 @@ describe("with the flags on", () => {
     } finally {
       await competition.syncTeam({ tenantId: w.tenantId, team: u10Team("U12") });
     }
+  });
+
+  it("an unreadable age group (a birth year, a school year, a name): no link and no counts until shown by hand", async () => {
+    try {
+      for (const g of ["2019", "Year 3", "Lions"]) {
+        await competition.syncTeam({ tenantId: w.tenantId, team: u10Team(g) });
+        expect({ g, c: await code(create(w.coach, futureFixture)) }).toEqual({
+          g,
+          c: "failed_precondition",
+        });
+        expect({ g, v: await resolveScoreboard(token) }).toMatchObject({
+          g,
+          v: { ours: null, theirs: null, scoresHidden: true, goals: [] },
+        });
+      }
+      // The academy chooses "show scores" for the team by hand: the website rule lets them show.
+      await siteSwitches(false);
+      expect(await resolveScoreboard(token)).toMatchObject({ scoresHidden: false });
+      expect((await resolveScoreboard(token))?.ours).not.toBeNull();
+    } finally {
+      await competition.syncTeam({ tenantId: w.tenantId, team: u10Team("U12") });
+    }
+  });
+
+  it("the academy's hide-scores switch: no new link, and an existing link shows no counts", async () => {
+    await siteSwitches(true);
+    try {
+      expect(await code(create(w.coach, futureFixture))).toBe("failed_precondition");
+      expect(await resolveScoreboard(token)).toMatchObject({
+        ours: null,
+        theirs: null,
+        scoresHidden: true,
+        goals: [],
+      });
+    } finally {
+      await siteSwitches(false);
+    }
+    expect(await resolveScoreboard(token)).toMatchObject({ scoresHidden: false });
   });
 
   it("any flag switched off: the link reads as unavailable, and back on it reads again", async () => {

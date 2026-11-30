@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { siteScoresHidden } from "../site-results";
 import type { MatchLogEvent } from "./events";
 import {
   publicScoreboard,
@@ -55,8 +56,20 @@ const input = (over: Partial<PublicScoreboardInput> = {}): PublicScoreboardInput
   showOpponent: false,
   sportKey: "football",
   ageGroup: "U12",
+  hideScores: false,
+  shownByHand: false,
   startsAt: NOW,
   events: LOG,
+  ...over,
+});
+
+const rule = (
+  ageGroup: string | null,
+  over: { hideScores?: boolean; shownByHand?: boolean } = {},
+) => ({
+  ageGroup,
+  hideScores: false,
+  shownByHand: false,
   ...over,
 });
 
@@ -90,8 +103,66 @@ describe("publicScoreboard", () => {
   it("an under-9 team shows no counts and no goals, whatever happened", () => {
     const v = publicScoreboard(input({ ageGroup: "U8" }));
     expect(v).toMatchObject({ ours: null, theirs: null, scoresHidden: true, goals: [] });
-    expect(scoreboardAllowed("U8")).toBe(false);
-    expect(scoreboardAllowed("U12")).toBe(true);
+    expect(scoreboardAllowed(rule("U8"))).toBe(false);
+    expect(scoreboardAllowed(rule("U12"))).toBe(true);
+    // A "show scores" choice by hand never undoes the under-9 rule.
+    expect(scoreboardAllowed(rule("U8", { shownByHand: true }))).toBe(false);
+    expect(publicScoreboard(input({ ageGroup: "Minis", shownByHand: true })).scoresHidden).toBe(
+      true,
+    );
+  });
+
+  it("an unreadable age group fails closed: no counts unless the academy showed them by hand", () => {
+    for (const g of [
+      "2019",
+      "2018s",
+      "Year 3",
+      "Lions",
+      "Squad B",
+      "Development squad",
+      "",
+      null,
+    ]) {
+      expect({ g, allowed: scoreboardAllowed(rule(g)) }).toEqual({ g, allowed: false });
+      expect({ g, v: publicScoreboard(input({ ageGroup: g })) }).toMatchObject({
+        g,
+        v: { ours: null, theirs: null, scoresHidden: true, goals: [] },
+      });
+      expect({ g, allowed: scoreboardAllowed(rule(g, { shownByHand: true })) }).toEqual({
+        g,
+        allowed: true,
+      });
+      expect(publicScoreboard(input({ ageGroup: g, shownByHand: true }))).toMatchObject({
+        ours: 2,
+        theirs: 1,
+        scoresHidden: false,
+      });
+    }
+  });
+
+  it("the academy's hide-scores switch hides the counts for any age group, even shown by hand", () => {
+    for (const g of ["U12", "Open", "2019"]) {
+      expect({ g, allowed: scoreboardAllowed(rule(g, { hideScores: true })) }).toEqual({
+        g,
+        allowed: false,
+      });
+      expect(scoreboardAllowed(rule(g, { hideScores: true, shownByHand: true }))).toBe(false);
+      expect(publicScoreboard(input({ ageGroup: g, hideScores: true }))).toMatchObject({
+        ours: null,
+        theirs: null,
+        scoresHidden: true,
+        goals: [],
+      });
+    }
+  });
+
+  it("the same answer as the website rule for every age group and switch", () => {
+    for (const g of ["U8", "U12", "Open", "2019", "Year 3", null])
+      for (const hideScores of [false, true])
+        for (const shownByHand of [false, true])
+          expect(scoreboardAllowed({ ageGroup: g, hideScores, shownByHand })).toBe(
+            !siteScoresHidden({ ageGroup: g, hideScores, shownByHand }),
+          );
   });
 
   it("before kickoff: nil-nil and not started", () => {

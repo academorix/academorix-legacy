@@ -3,11 +3,13 @@ import { createHash, randomBytes } from "node:crypto";
 import {
   publicScoreboard,
   SCOREBOARD_MAX_LIVE_LINKS,
+  type ScoreboardScoreRule,
   SCOREBOARD_TOKEN_RE,
   scoreboardAllowed,
   scoreboardLinkExpiry,
   scoreboardLinkLive,
   scoreboardUrl,
+  underScoreAge,
   type ScoreboardLocale,
 } from "@academorix/domain";
 import { newPublicId, tryFromPublicId, withGlobal, withTenant } from "@academorix/db";
@@ -45,6 +47,7 @@ import { toLogEvent } from "./match-view";
 import { bundleOf, seesAll, type Caller, type Em } from "./model";
 import { getOrm } from "./orm";
 import { scoreboardMisses } from "./scoreboard-cache";
+import { scoreSwitches } from "./site-results";
 import type { PublicScoreboardWire, ScoreboardLinkCreatedWire, ScoreboardLinkWire } from "./wire";
 
 /*
@@ -59,8 +62,10 @@ import type { PublicScoreboardWire, ScoreboardLinkCreatedWire, ScoreboardLinkWir
  * The token is 32 random bytes, returned once; only its SHA-256 is stored (here and in the global
  * `scoreboard_tokens`, which resolves a token to its academy before any tenant is set). The public
  * view is built by `publicScoreboard` from the log's side, minute and period only: no name, id,
- * shirt number, card, substitution, injury or note can reach it. A team under 9 gets no link and
- * a link never shows its counts. Every read re-checks the flags, the module, the expiry and the
+ * shirt number, card, substitution, injury or note can reach it. Counts follow the website's rule
+ * (`scoreRuleOf`: the age group plus the team's `comp_team_site` switches): a team under 9, a team
+ * with its scores switched off, or one with an unreadable age group not shown by hand gets no link,
+ * and a link never shows its counts. Every read re-checks the flags, the module, the expiry and the
  * revocation; any of them failing answers null (the same answer as an unknown token).
  * Tenant and scope come from the session for the three member endpoints.
  */
@@ -101,6 +106,12 @@ async function matchOf(em: Em, fixtureId: string): Promise<MatchOf | null> {
   const away = b.entries.find((e) => e.id === f.awayEntryId);
   const opponent = home?.teamId === f.teamId ? (away?.name ?? null) : (home?.name ?? null);
   return { f, team, opponent, sportKey: b.c.sportKey };
+}
+
+/** The public score rule's inputs for our team: its age group and its website switches. */
+async function scoreRuleOf(em: Em, tenantId: string, team: CompTeam): Promise<ScoreboardScoreRule> {
+  const sw = await scoreSwitches(em, tenantId, [String(team.id)]);
+  return { ageGroup: team.ageGroup, ...sw(String(team.id)) };
 }
 
 const teamObject = (t: CompTeam) => ({
@@ -150,7 +161,9 @@ interface CreateScoreboardLinkRequest {
 
 /**
  * A coach or scorer of the match's team (`competitions.match.score`) makes a link. Refused for a
- * cancelled match, a team under 9, a match over for more than three hours, or a sixth live link.
+ * cancelled match, a team under 9, a team whose scores the website rule hides (switched off, or an
+ * unreadable age group not shown by hand), a match over for more than three hours, or a sixth
+ * live link.
  */
 export const createScoreboardLink = api(
   {
@@ -192,10 +205,16 @@ export const createScoreboardLink = api(
                 "competition_scoreboard_link_cancelled",
                 "A cancelled match has no live scoreboard",
               );
-            if (!scoreboardAllowed(m.team.ageGroup))
+            const scores = await scoreRuleOf(em, a.tenantID, m.team);
+            if (underScoreAge(scores.ageGroup))
               throw coded.failedPrecondition(
                 "competition_scoreboard_link_under_nine",
                 "Scores for under 9 teams never show in public",
+              );
+            if (!scoreboardAllowed(scores))
+              throw coded.failedPrecondition(
+                "competition_scoreboard_link_scores_hidden",
+                "This team's scores are hidden in public: show them in the team's website settings first",
               );
             const exp = scoreboardLinkExpiry(now, { endsAt: m.f.endsAt }, req.ttlHours);
             if (!exp.ok)
@@ -382,7 +401,7 @@ export async function resolveScoreboard(
       opponentName: m.opponent,
       showOpponent: l.showOpponent,
       sportKey: m.sportKey,
-      ageGroup: m.team.ageGroup,
+      ...(await scoreRuleOf(em, tenantId, m.team)),
       startsAt: m.f.startsAt,
       events: rows.map(toLogEvent),
     });

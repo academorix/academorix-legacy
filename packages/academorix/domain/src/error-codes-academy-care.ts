@@ -96,6 +96,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "competition_scoreboard_link_match_over",
   "competition_scoreboard_link_not_found",
   "competition_scoreboard_link_only_scorer",
+  "competition_scoreboard_link_scores_hidden",
   "competition_scoreboard_link_too_many",
   "competition_scoreboard_link_ttl_invalid",
   "competition_scoreboard_link_under_nine",

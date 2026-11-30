@@ -47,6 +47,8 @@ export type AuditTargetType =
   | "team"
   | "staff_invite"
   | "grant"
+  // ACA-2774: an offer to hand an academy or an organization to a new owner (iam, tenancy)
+  | "ownership_transfer"
   | "custom_role"
   | "sport"
   | "custom_attribute"
@@ -265,6 +267,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   team: "Team",
   staff_invite: "Staff invite",
   grant: "Access grant",
+  ownership_transfer: "Ownership transfer",
   sport: "Sport",
   custom_attribute: "Custom field",
   settings: "Settings",
@@ -1104,6 +1107,30 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "grant.given": a("Access given", "access", "grant", "create", "security"),
   "grant.changed": a("Access changed", "access", "grant", "update", "security"),
   "grant.revoked": a("Access revoked", "access", "grant", "transition", "security"),
+  // ACA-2774: an ownership transfer of the academy (iam) or of its organization (tenancy, one line in
+  // each of its academies; the label says which): ids and words only, never a name or address
+  "ownership.offered": a("Ownership offered", "access", "ownership_transfer", "create", "security"),
+  "ownership.accepted": a(
+    "Ownership handed over",
+    "access",
+    "ownership_transfer",
+    "transition",
+    "security",
+  ),
+  "ownership.declined": a(
+    "Ownership offer declined",
+    "access",
+    "ownership_transfer",
+    "transition",
+    "security",
+  ),
+  "ownership.cancelled": a(
+    "Ownership offer withdrawn",
+    "access",
+    "ownership_transfer",
+    "transition",
+    "security",
+  ),
   // the emailed step-up code (identity step-up.ts): ids and the way only. step_up.succeeded / failed
   // are identity security events (security-events-store.ts), not audit lines.
   "step_up.code_sent": a("Confirmation code emailed", "access", "user", "create", "security"),

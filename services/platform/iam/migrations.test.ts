@@ -7,7 +7,15 @@ describe("iam migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {
     const s = await rlsState(await getOrm());
     // job_inputs: queued jobs' input (ACA-2467, migration 8)
-    for (const t of ["grants", "grant_versions", "staff_invites", "team_coach_sync", "job_inputs"])
+    // ownership_transfers: an academy's ownership offers (ACA-2774, migration 12)
+    for (const t of [
+      "grants",
+      "grant_versions",
+      "staff_invites",
+      "team_coach_sync",
+      "job_inputs",
+      "ownership_transfers",
+    ])
       expect(s.get(t)).toMatchObject({
         enabled: true,
         forced: true,

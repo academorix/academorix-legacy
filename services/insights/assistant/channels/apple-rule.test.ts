@@ -26,6 +26,7 @@ import {
 import {
   appleAdapter,
   appleMessages,
+  appleMissingFrom,
   APPLE_MAX_BODY,
   fakeAppleProvider,
   handleAppleWebhook,
@@ -704,5 +705,44 @@ describe("handleAppleWebhook", () => {
     );
     expect(r.outcome).toBe("unlinked");
     expect(h.world.log.started).toHaveLength(0);
+  });
+});
+
+// --- ACA-2736: the reserved "unset" secret --------------------------------------------------------
+
+describe('the reserved "unset" secret (ACA-2736)', () => {
+  it('a webhook secret reading "unset" refuses every request, even one signed with "unset"', async () => {
+    const h = webhook({ secret: () => "unset" });
+    const e = wire(text("hi"));
+    const body = JSON.stringify(e);
+    expect(await h.post(e, sign(body, "unset"))).toMatchObject({
+      status: 401,
+      outcome: "unauthorized",
+    });
+    expect(await h.post(e, null)).toMatchObject({ status: 401 });
+    expect(h.runs()).toBe(0);
+    expect(h.provider.sent).toHaveLength(0);
+  });
+
+  it('only the exact value is the sentinel: "Unset" is an ordinary secret', async () => {
+    const h = webhook({ secret: () => "Unset" });
+    const e = wire(text("hi"));
+    expect(await h.post(e, sign(JSON.stringify(e), "Unset"))).toMatchObject({ status: 200 });
+  });
+
+  it('readiness lists a secret reading "unset" as missing; the channel flag is not an input', () => {
+    // Whatever ai.channels.apple says for an academy, this is what an operator must set.
+    expect(appleMissingFrom({ webhookSecret: "unset", provider: true })).toEqual([
+      "AppleMessagesWebhookSecret",
+    ]);
+    expect(appleMissingFrom({ webhookSecret: "unset", provider: false })).toEqual([
+      "AppleMessagesWebhookSecret",
+      "messaging service provider (ACA-2757)",
+    ]);
+    expect(appleMissingFrom({ webhookSecret: "", provider: true })).toEqual([
+      "AppleMessagesWebhookSecret",
+    ]);
+    expect(appleMissingFrom({ webhookSecret: SECRET, provider: true })).toEqual([]);
+    expect(appleMissingFrom({ webhookSecret: "UNSET", provider: true })).toEqual([]);
   });
 });

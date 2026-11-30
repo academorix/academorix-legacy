@@ -4,7 +4,7 @@
  "totals": {
   "topics": 135,
   "subscriptions": 306,
-  "cronJobs": 146,
+  "cronJobs": 147,
   "services": 50
  },
  "topics": [
@@ -4150,6 +4150,13 @@
    "schedule": "0 4 * * *",
    "every": null,
    "source": "services/care/safety/internal.ts"
+  },
+  {
+   "name": "safety-dsl-rota-delivery-check",
+   "service": "safety",
+   "schedule": null,
+   "every": "1m",
+   "source": "services/care/safety/dsl-rota-delivery.ts"
   },
   {
    "name": "safety-emergency-betterstack-heartbeat",

@@ -25,6 +25,12 @@ Rules worth knowing:
 - **Credentials cron** `safety-credential-expiry` (04:00 daily): reminders at 30 / 14 / 7 / 0
   days (once each) and `assignment_blocked` + `safety-alert` when a required credential lapses;
   a blocked coach can't record session stages; `staffClearance` answers scheduling.
+- **DSL rota delivery monitor** (ACA-2933, `dsl-rota-delivery.ts`): the `safety-dsl-rota`
+  subscription records failed attempts, late arrivals and dead letters (message ids, times and a
+  count, in the cache); the `safety-dsl-rota-delivery-check` cron (every minute) logs
+  `safety.dsl_rota_routing_delayed` once per episode when a grant change waits over 10 minutes or
+  dead-letters, which the Better Stack log alert turns into an incident (`docs/runbooks/incident.md`
+  §5b). Fixed words and counts only: no academy, person, grant or case.
 - **Ratio rules** are saved here and pushed to scheduling (`syncRatioRules`); `ratioCheck` is
   the internal check. A session below ratio can't start.
 - Notifications go through `notifications.emitIntents` (best effort).

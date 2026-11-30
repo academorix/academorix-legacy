@@ -13,7 +13,7 @@ Backlog 1.2. Names only; no values. Owner steps are marked **You**.
 | On-call | The owner (interim) until the senior engineer hire (FIG-83). No separate alert mailbox | CTO decision, 26 Nov |
 | AWS alarms | The infra alerts topic `academorix-infra-alerts` (me-central-1: CloudTrail, GuardDuty, Config, ops data and upload-scan alarms) sends to Better Stack's **Amazon CloudWatch** integration over HTTPS, so no personal inbox subscription has to be confirmed. The owner puts the integration's endpoint in `BETTERSTACK_CLOUDWATCH_URL` (`docs/runbooks/infra-platform.md` §4); the next infra deploy swaps the alert-email subscription for it | Code done; endpoint: owner |
 | Post-deploy smoke | `node infra/platform/scripts/post-deploy-smoke.mjs <prod\|staging> [--surface api,web,…]` probes the same checks once, the way the monitors do, with retries. `backend.yml` runs it (surface `api`) and `frontends.yml` runs it (the apps deployed) after every production deploy and every classic-staging deploy; a red check fails the run | Automatic |
-| Log alerts | `logAlerts` in `infra/platform/config/betterstack.json`: an incident opens when the backend logs a named line (two, so far, both at error level, 1 in 5 minutes, section 5: `identity.account_erased_dead_letter` and `identity.account_erase_failed`), paging the on-call named in `alertPolicy.onCall` (the owner) as the alert policy says for its environment. The sync prints each one (`log alert …`) for a person to set in Better Stack **Telemetry → Alerts** on the backend's logs source; it never creates them. They fire only once the backend's logs reach a Better Stack logs source: on 29 Nov none does (the account holds only the onboarding sample sources), so connecting the Encore logs is the open step | Engineering keeps the file; **You** connect the logs and set the alert from the sync's line |
+| Log alerts | `logAlerts` in `infra/platform/config/betterstack.json`: an incident opens when the backend logs a named line (three, so far, all at error level, 1 in 5 minutes: `identity.account_erased_dead_letter` and `identity.account_erase_failed`, section 5, and `safety.dsl_rota_routing_delayed`, section 5b), paging the on-call named in `alertPolicy.onCall` (the owner) as the alert policy says for its environment. The sync prints each one (`log alert …`) for a person to set in Better Stack **Telemetry → Alerts** on the backend's logs source; it never creates them. They fire only once the backend's logs reach a Better Stack logs source: on 29 Nov none does (the account holds only the onboarding sample sources), so connecting the Encore logs is the open step | Engineering keeps the file; **You** connect the logs and set the alert from the sync's line |
 | Backend signals | Encore Cloud tracing, metrics, logs (Encore MCP `trace_list`, `metrics_query`) | Claude (read-only) |
 | Business-type gate fails open | When an academy's business type can't be read (no academy row, or tenancy unreachable), the type gate (`makeTypeGate`: medical, medical records, front desk) and config's `moduleFlag` let the module in: the type decides what an academy shows, not who may see it, and every endpoint's permission checks still apply (FIG-88, 28 Nov). Each such decision writes one warn line with code `module_type_unknown` (fields `module`, `reason` = `no_row` or `tenancy_error`, `tenantId`; never a name): watch it in the Encore Cloud logs (Encore MCP `telemetry_logs_aggregate`, grouped by `module` and `reason`); a run of `tenancy_error` means tenancy is down or slow | Automatic; the on-call watches |
 | Core module gate fails open | When config can't answer a module flag (it serves the catalogue default, or is unreachable), the server gate keeps a gated module off, except a `core` module (`flags.gates.ts`: the athlete record, registers, pickup, safeguarding, emergency alerts and the rest no academy can switch off), which takes its default (on) so a config outage never closes it for every academy at once (CTO ruling D2 (a), ACA-2630). Every endpoint's permission checks still apply, and an operator's global override off is honoured whenever config answers. Each such decision writes one warn line with code `module_flag_unreadable` (fields `module`, `reason` = `defaults` or `config_error`, `tenantId`, and on an error only its class name; never a name): watch it in the Encore Cloud logs (Encore MCP `telemetry_logs_aggregate`, grouped by `module` and `reason`); a run of `config_error` means config is down or slow | Automatic; the on-call watches |
@@ -122,6 +122,28 @@ that fails (carries `userId` and `error` only). Find the cause in identity (Enco
 for `erase-deleted-accounts`; typical: identity's database, or publishing `account-erased` failed),
 fix and deploy, then check that a later run set `erased_at` for that user and no new alert came. Step
 6 above applies: past day 30, tell the privacy lead.
+
+## 5b. Safeguarding routing delayed (`safety.dsl_rota_routing_delayed`)
+
+safety keeps the Designated Safeguarding Lead rota from iam's `grant-changed` events (subscription
+`safety-dsl-rota`). While it is late, a new concern can be routed to a lead who was removed, or to no
+lead. The check cron `safety-dsl-rota-delivery-check` (every minute,
+`services/care/safety/dsl-rota-delivery.ts`) logs this line once when a grant change has waited over
+10 minutes (it failed and Pub/Sub is retrying it, or it arrived that late), and once for each new dead
+letter (its 101st attempt failed; Encore's default policy). The thresholds are in
+`dsl-rota-delivery-model.ts` (config, not secrets). The line says "safeguarding routing delayed" with
+`reasons` (`oldest_undelivered`, `dead_letter`), `oldestUndeliveredMinutes` and `deadLetters`: no
+academy, person, grant or case, ever.
+
+1. **Acknowledge** the alert.
+2. **Find the cause**: Encore MCP `trace_list` for the `safety-dsl-rota` subscription (errors in
+   `onGrantChanged`: iam's `resolve` or safety's database not answering).
+3. **Fix and deploy** the usual way. The handler is safe to run again.
+4. **Dead letter**: redeliver it from the subscription's dead letter (as in section 5, step 4, for
+   `grant-changed` → `safety-dsl-rota`).
+5. **Check** that no new alert came. Until the rota is right, the academy's safeguarding concerns may be
+   unread: if a case may have reached no reader, follow the privacy and safeguarding track (section 3) in
+   `docs/runbooks/incident-standard.md`.
 
 ## 5. Maintenance mode (ACA-2928)
 

@@ -7,8 +7,9 @@
  * needs one, who may confirm, which confirmation a grant may spend), candidates from active
  * membership, and notices to academy-wide owners and admins only. ACA-2886: one open request per
  * position (lead and deputy side by side, never two for one person), who holds each position now,
- * which grant a Change takes back, and the training filter. Runs without Encore (no database, no
- * clients).
+ * which grant a Change takes back, and the training filter. ACA-2885 B2: what counts as giving a
+ * grant more time (an ended grant brought back, a later or open end; never an earlier one). Runs
+ * without Encore (no database, no clients).
  *
  * Purpose: pin each rule of dsl-nominations-rules.ts on its own, including mutation-style cases
  * that flip a single fact and expect the opposite answer.
@@ -29,6 +30,7 @@ import {
   dslGrantCheck,
   effectiveStatus,
   eligibleCandidates,
+  extendsInTime,
   excludedConfirmers,
   expiresAtFrom,
   holdsDslRole,
@@ -615,6 +617,36 @@ describe("the 90-day check on one dsl grant", () => {
       kind: "confirm_required",
       waitingId: w.id,
     });
+  });
+});
+
+describe("ACA-2885 B2: more time on a grant", () => {
+  const ENDED = new Date("2026-01-01T00:00:00.000Z");
+
+  it("an ended grant brought back gets more time: an open end, or any later end", () => {
+    expect(extendsInTime(ENDED, null)).toBe(true);
+    expect(extendsInTime(ENDED, LATER)).toBe(true);
+    // Still in the past, but later than it was: more time all the same.
+    expect(extendsInTime(ENDED, new Date(ENDED.getTime() + 1))).toBe(true);
+  });
+
+  it("a time-boxed grant moved later, or made open, gets more time", () => {
+    expect(extendsInTime(NOW, LATER)).toBe(true);
+    expect(extendsInTime(NOW, null)).toBe(true);
+  });
+
+  it("ending sooner, keeping the end, or a grant with no end is never more time", () => {
+    expect(extendsInTime(LATER, NOW)).toBe(false);
+    expect(extendsInTime(LATER, EARLIER)).toBe(false);
+    expect(extendsInTime(NOW, new Date(NOW.getTime()))).toBe(false);
+    expect(extendsInTime(null, null)).toBe(false);
+    expect(extendsInTime(null, LATER)).toBe(false);
+    expect(extendsInTime(null, ENDED)).toBe(false);
+  });
+
+  it("mutation: one millisecond either side flips the answer", () => {
+    expect(extendsInTime(NOW, new Date(NOW.getTime() + 1))).toBe(true);
+    expect(extendsInTime(NOW, new Date(NOW.getTime() - 1))).toBe(false);
   });
 });
 

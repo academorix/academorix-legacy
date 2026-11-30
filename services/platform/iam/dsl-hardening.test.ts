@@ -12,7 +12,11 @@
  *   grant is still in force · notices reach academy-wide owners and admins, never a branch admin ·
  *   tenant isolation (read, confirm across academies; RLS fail-closed on the new table) · B1: a
  *   condition never gets dsl past who may give it, the round trip or the 90-day rule, PATCH never
- *   drops a condition to widen a dsl or owner grant, and a conditioned owner can't confirm.
+ *   drops a condition to widen a dsl or owner grant, and a conditioned owner can't confirm · B2:
+ *   PATCH never gives a dsl grant more time (an ended one brought back, a time-boxed one moved
+ *   later or made open), whether a non-lead admin (on someone else's grant or their own) or an
+ *   owner asks; nothing is written, ending it sooner still works, and an ordinary grant can still
+ *   be given more time.
  *
  * Purpose: prove dsl-confirmations.ts, dsl-nomination-sweep.ts and the ACA-2885 changes in
  * dsl-nominations.ts and api.ts keep every rule end to end.
@@ -107,13 +111,15 @@ async function holdsDsl(tenantId: string, userId: string): Promise<boolean> {
 
 /**
  * A grant written straight to the table, as one given before ACA-2885 B1 was closed (a conditioned
- * restricted role got past createGrant then). Returns its public id.
+ * restricted role got past createGrant then), or one with an end already set or already passed
+ * (B2). Returns its public id.
  */
 async function seedGrant(
   A: Academy,
   userId: string,
   role: string,
   conditions: readonly string[],
+  expiresAt: Date | null = null,
 ): Promise<string> {
   const id = newPublicId("grant");
   await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
@@ -121,8 +127,8 @@ async function seedGrant(
       `INSERT INTO grants (id, tenant_id, scope_id, scope_path, subject_user_id, role, permission,
                            conditions, starts_at, expires_at, note, created_by, created_at,
                            updated_at, revoked_at, revoked_by)
-       VALUES (?::uuid, ?::uuid, ?::uuid, ?::ltree, ?::uuid, ?, NULL, ?::text[], NULL, NULL,
-               'test: conditioned grant', NULL, now(), now(), NULL, NULL)`,
+       VALUES (?::uuid, ?::uuid, ?::uuid, ?::ltree, ?::uuid, ?, NULL, ?::text[], NULL,
+               ?::timestamptz, 'test: seeded grant', NULL, now(), now(), NULL, NULL)`,
       [
         fromPublicId("grant", id),
         fromPublicId("tenant", A.tenantId),
@@ -131,6 +137,7 @@ async function seedGrant(
         fromPublicId("user", userId),
         role,
         `{${conditions.join(",")}}`,
+        expiresAt ? expiresAt.toISOString() : null,
       ],
     ),
   );
@@ -687,6 +694,100 @@ describe("safeguarding lead hardening (ACA-2885)", () => {
       expect(refusalCode(e)).toBe("iam_dsl_confirmer_not_allowed");
       expect(await holdsDsl(A.tenantId, subject.userId)).toBe(false);
       await clearOpen(owner1.auth);
+    });
+  });
+
+  describe("ACA-2885 B2: PATCH never gives a dsl grant more time", () => {
+    const DAY = 86_400_000;
+    const ended = () => new Date(Date.now() - 30 * DAY);
+    const inTen = () => new Date(Date.now() + 10 * DAY);
+
+    /** PATCH a grant's end as `by`: the refusal's code, or null when it went through. */
+    const moveEnd = (by: AuthData, id: string, expiresAt: string | null) =>
+      iam
+        .updateGrant({ idempotencyKey: idem(), id, expiresAt }, { authData: by })
+        .then(() => null)
+        .catch((x: unknown) => refusalCode(x));
+
+    /** The grant's end as stored now (ms since epoch, or null for no end). */
+    const endOf = async (id: string): Promise<number | null> => {
+      const g = await iam.getGrant({ id }, { authData: A.owner });
+      return g.expiresAt ? new Date(g.expiresAt).getTime() : null;
+    };
+
+    it("an ended dsl grant can't be brought back, by a non-lead admin or by an owner", async () => {
+      const admin = await staff(A, "admin");
+      const coach = await staff(A, "coach");
+      const end = ended();
+      const id = await seedGrant(A, coach.userId, "dsl", [], end);
+      expect(await moveEnd(admin.auth, id, null)).toBe("iam_you_cannot_give");
+      expect(await moveEnd(A.owner, id, null)).toBe("iam_you_cannot_give");
+      expect(await moveEnd(owner1.auth, id, inTen().toISOString())).toBe("iam_you_cannot_give");
+      // Later, though still in the past, is more time too.
+      expect(await moveEnd(A.owner, id, new Date(end.getTime() + DAY).toISOString())).toBe(
+        "iam_you_cannot_give",
+      );
+      // Nothing was written: the grant still ended when it did.
+      expect(await endOf(id)).toBe(end.getTime());
+      expect((await iam.getGrant({ id }, { authData: A.owner })).status).toBe("expired");
+    });
+
+    it("an admin can't bring back their own ended dsl grant", async () => {
+      const admin = await staff(A, "admin");
+      const end = ended();
+      const id = await seedGrant(A, admin.userId, "dsl", [], end);
+      expect(await moveEnd(admin.auth, id, null)).toBe("iam_you_cannot_give");
+      expect(await moveEnd(admin.auth, id, inTen().toISOString())).toBe("iam_you_cannot_give");
+      expect(await endOf(id)).toBe(end.getTime());
+    });
+
+    it("a time-boxed dsl grant can't be moved later or made open; ending it sooner works", async () => {
+      const admin = await staff(A, "admin");
+      const coach = await staff(A, "coach");
+      const end = inTen();
+      const id = await seedGrant(A, coach.userId, "dsl", [], end);
+      const later = new Date(end.getTime() + 50 * DAY).toISOString();
+      expect(await moveEnd(admin.auth, id, later)).toBe("iam_you_cannot_give");
+      expect(await moveEnd(admin.auth, id, null)).toBe("iam_you_cannot_give");
+      expect(await moveEnd(A.owner, id, later)).toBe("iam_you_cannot_give");
+      expect(await moveEnd(A.owner, id, null)).toBe("iam_you_cannot_give");
+      expect(await endOf(id)).toBe(end.getTime());
+      // Ending it sooner is allowed, and so is a note change that keeps the end.
+      const sooner = new Date(end.getTime() - 5 * DAY);
+      expect(await moveEnd(A.owner, id, sooner.toISOString())).toBeNull();
+      expect(await endOf(id)).toBe(sooner.getTime());
+      const noted = await iam.updateGrant(
+        { idempotencyKey: idem(), id, note: "cover while the lead is away" },
+        { authData: A.owner },
+      );
+      expect(noted.note).toBe("cover while the lead is away");
+      expect(await endOf(id)).toBe(sooner.getTime());
+      // Leave no extra lead behind for the tests after this one.
+      await iam.revokeGrant({ id }, { authData: A.owner });
+    });
+
+    it("a conditioned dsl grant can't be given more time either", async () => {
+      const coach = await staff(A, "coach");
+      const end = ended();
+      const id = await seedGrant(A, coach.userId, "dsl", ["own-records"], end);
+      expect(await moveEnd(A.owner, id, null)).toBe("iam_you_cannot_give");
+      expect(await endOf(id)).toBe(end.getTime());
+    });
+
+    it("an ordinary grant can still be given more time", async () => {
+      const coach = await staff(A, "coach");
+      const g = await iam.createGrant(
+        {
+          idempotencyKey: idem(),
+          subjectUserId: coach.userId,
+          role: "coach",
+          scopeId: A.rootScopeId,
+          expiresAt: inTen().toISOString(),
+        },
+        { authData: A.owner },
+      );
+      expect(await moveEnd(A.owner, g.id, null)).toBeNull();
+      expect(await endOf(g.id)).toBeNull();
     });
   });
 

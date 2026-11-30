@@ -1,7 +1,7 @@
 /**
  * @file api.ts
  * @description Purpose: iam's grant endpoints: list, read, give, change and revoke access on scope nodes, the permission check, and the resolve path behind the authHandler.
- * Boundary: grants and decisions only; restricted roles (dsl) are never given by someone who doesn't hold them (whatever conditions the grant carries; a change never drops a condition to widen a grant to one, ACA-2885 B1), never back up the chain of who handed the role to whom (ACA-2881, ACA-2885), and never to someone who asked or cancelled a safeguarding-lead request in the last 90 days unless another academy-wide owner confirmed it (ACA-2885, dsl-confirmations.ts).
+ * Boundary: grants and decisions only; restricted roles (dsl) are never given by someone who doesn't hold them (whatever conditions the grant carries; a change never drops a condition to widen a grant to one, ACA-2885 B1, nor gives a restricted grant more time or brings an ended one back, ACA-2885 B2), never back up the chain of who handed the role to whom (ACA-2881, ACA-2885), and never to someone who asked or cancelled a safeguarding-lead request in the last 90 days unless another academy-wide owner confirmed it (ACA-2885, dsl-confirmations.ts).
  * Runtime: Encore service (iam).
  * Governing contract: services/platform/iam/AGENTS.md; @academorix/iam catalog.
  */
@@ -42,6 +42,7 @@ import {
   grantWire,
   resolveGrants,
   restrictedConferred,
+  restrictedExtension,
   restrictedWidening,
   validateGrant,
   type GrantWire,
@@ -334,7 +335,10 @@ interface UpdateGrantRequest {
   conditions?: string[];
 }
 
-/** Change a grant's expiry, note or conditions. `iam.grants.manage` on its node. */
+/**
+ * Change a grant's expiry, note or conditions. `iam.grants.manage` on its node. A restricted grant
+ * is never widened by dropping a condition (B1) nor given more time (B2): revoke it and give a new one.
+ */
 export const updateGrant = api(
   { expose: true, auth: true, method: "PATCH", path: "/iam/grants/:id" },
   async (req: UpdateGrantRequest): Promise<GrantWire> =>
@@ -377,6 +381,15 @@ export const updateGrant = api(
               throw coded.permissionDenied(
                 "iam_you_cannot_give",
                 `Removing this condition would give ${widened[0]}. Revoke the grant and give a new one instead.`,
+              );
+            // ACA-2885 B2: a restricted grant never gets more time here (a later or open end, or an
+            // ended grant brought back): that would give the role again without who may give it
+            // and the round-trip and 90-day rules. Ending it sooner stays allowed; nothing is written.
+            const extended = restrictedExtension(beforeInner, afterInner);
+            if (extended.length)
+              throw coded.permissionDenied(
+                "iam_you_cannot_give",
+                `Giving this grant more time would give ${extended[0]} again. Revoke the grant and give a new one instead.`,
               );
             gInner2.updatedAt = new Date();
             await em.flush();

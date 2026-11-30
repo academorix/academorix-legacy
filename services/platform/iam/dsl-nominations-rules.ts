@@ -44,8 +44,8 @@
  * path here lets anyone name themself.
  *
  * Purpose: the pure rules (self, round trip, one open offer per position, expiry, active staff,
- * already a lead, the 90-day confirmation, candidates, notice recipients, the deputy, the training
- * filter and replacing a holder).
+ * already a lead, the 90-day confirmation, more time on a grant (B2), candidates, notice
+ * recipients, the deputy, the training filter and replacing a holder).
  * Boundary: no database, client or Encore import, so every rule is tested on its own.
  * Runtime: any (iam service and vitest).
  * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov, option c); ACA-2885 (hardening);
@@ -442,6 +442,20 @@ export function dslGrantCheck(input: {
   const ok = usableConfirmation({ ...input, excluded });
   if (ok) return { kind: "confirmed", confirmationId: ok.id };
   return { kind: "confirm_required", waitingId: waitingRequest(input)?.id ?? null };
+}
+
+/**
+ * Whether a change of a grant's end gives it more time (ACA-2885 B2): an open end where it had one,
+ * or a later end. `null` is no end. Bringing back an expired grant always gives it more time, since
+ * the new end is open or later than the old one. Ending it sooner, keeping the end, or a grant that
+ * never had an end is not more time. A restricted grant (`dsl`, `owner`, `admin`, `medical`) given
+ * more time would skip who may give it and the round-trip and 90-day rules, so iam refuses it
+ * (`restrictedExtension`, grants.ts) and a new grant is given instead.
+ */
+export function extendsInTime(before: Date | null, after: Date | null): boolean {
+  if (before === null) return false;
+  if (after === null) return true;
+  return after.getTime() > before.getTime();
 }
 
 // --- ACA-2885: candidates and notice recipients ------------------------------------------------

@@ -5,6 +5,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import type { GrantData } from "../../lib/auth-data";
 import { grantsCache } from "./cache";
 import { customRoleIdOf, isCustomRole, resolvable } from "./custom-roles-core";
+import { extendsInTime } from "./dsl-nominations-rules";
 import { CustomRoleRow, GrantRow, GrantVersion, type Grant } from "./entities";
 import { getOrm } from "./orm";
 
@@ -140,6 +141,21 @@ export function restrictedConferred(g: GrantWire): string[] {
 export function restrictedWidening(before: GrantWire, after: GrantWire): string[] {
   const had = new Set(restrictedIn(before));
   return restrictedIn(after).filter((p) => !had.has(p));
+}
+
+/**
+ * Restricted permissions a change to a grant's end would give more time (ACA-2885 B2): moving the
+ * end of a `dsl`, `owner`, `admin` or `medical` grant later, or removing it, including on a grant
+ * that has already ended (an ended grant is never revoked, so it is still there to change), would
+ * give the restricted role again without the checks a new grant runs (who may give it, the
+ * round-trip and 90-day rules). Such a change is refused and a new grant is given instead; ending
+ * it sooner is allowed. Read with the grant's conditions set aside, as `restrictedConferred`.
+ */
+export function restrictedExtension(before: GrantWire, after: GrantWire): string[] {
+  const end = (iso: string | null): Date | null => (iso ? new Date(iso) : null);
+  return extendsInTime(end(before.expiresAt), end(after.expiresAt))
+    ? restrictedConferred(before)
+    : [];
 }
 
 /** Bump (user, tenant)'s grants version; the cached entry stops matching. */

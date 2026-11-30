@@ -19,7 +19,7 @@ import {
 } from "../../../gadgets";
 import { idempotencyStore } from "../../../infra/cache";
 import type { GadgetWire, ListGadgetsRequest, RenameGadgetRequest } from "../../../wire";
-import { recordAudit } from "../functions/audit-publish";
+import { recordAudit } from "../functions/audit-publish.function";
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 

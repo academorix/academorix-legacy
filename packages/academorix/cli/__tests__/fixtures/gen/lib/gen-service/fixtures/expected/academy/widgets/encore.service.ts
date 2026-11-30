@@ -7,7 +7,7 @@ import { impersonationGuard } from "#lib/impersonation";
 import { principalGuard } from "#lib/principal-guard";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
 
-import { supportRecorder } from "./src/modules/widgets/functions/support-recorder";
+import { supportRecorder } from "./src/modules/widgets/functions/support-recorder.function";
 
 /**
  * widgets — the fixture service of the generator's tests.

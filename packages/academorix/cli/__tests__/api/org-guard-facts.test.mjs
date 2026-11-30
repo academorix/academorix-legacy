@@ -67,7 +67,7 @@ const CASES = {
 const API = `import { api } from "encore.dev/api";
 import { guard } from "#lib/errors";
 import { caller } from "#lib/authz";
-import { requireOrgPermission } from "../../org/services/org-guard";
+import { requireOrgPermission } from "../../org/services/org-guard.service";
 import { requireOrgPermission as other } from "../services/not-the-guard";
 const shape = (x: unknown) => String(x);
 ${Object.entries(CASES)
@@ -93,8 +93,8 @@ export const academyKey = api(
 `;
 
 const files = {
-  "/repo/services/lib/errors.ts": ERRORS,
-  "/repo/services/lib/authz.ts": `export function caller() { return { tenantID: "t" }; }`,
+  "/repo/services/platform/service-kit/errors.ts": ERRORS,
+  "/repo/services/platform/service-kit/authz.ts": `export function caller() { return { tenantID: "t" }; }`,
   [`/repo/${ORG_GUARDS.requireOrgPermission.files[0]}`]: GUARD,
   "/repo/services/platform/tenancy/src/modules/tenancy/services/not-the-guard.ts": ELSEWHERE,
   "/repo/services/platform/tenancy/src/modules/tenancy/actions/api.ts": API,
@@ -184,8 +184,8 @@ test("the reader stands alone over a handler node", () => {
 test("the organization hub writes of this checkout open with the organization guard", () => {
   const disk = createFactsReader(ts);
   const want = {
-    "services/platform/tenancy/src/modules/org/actions/org-site-hub.ts": ["saveOrgSiteHub"],
-    "services/platform/tenancy/src/modules/org/actions/org-site-hub-domains.ts": [
+    "services/platform/tenancy/src/modules/org/actions/org-site-hub.action.ts": ["saveOrgSiteHub"],
+    "services/platform/tenancy/src/modules/org/actions/org-site-hub-domains.action.ts": [
       "addOrgHubDomain",
       "verifyOrgHubDomain",
       "setOrgHubDomainMain",
@@ -209,19 +209,19 @@ test("the organization hub writes of this checkout open with the organization gu
 
 test("an organization's single sign-on opens with identity's organization guard (manage_sso)", () => {
   assert.deepEqual(ORG_GUARDS.requireOrgPermission.files, [
-    "services/platform/tenancy/src/modules/org/services/org-guard.ts",
-    "services/platform/identity/src/modules/org/functions/org-guard.ts",
+    "services/platform/tenancy/src/modules/org/services/org-guard.service.ts",
+    "services/id/identity/src/modules/org/functions/org-guard.function.ts",
   ]);
   const disk = createFactsReader(ts);
   const want = {
-    "services/platform/identity/src/modules/sso/actions/sso.ts": [
+    "services/id/identity/src/modules/sso/actions/sso.action.ts": [
       "getOrganizationSso",
       "saveOrganizationSso",
       "organizationSsoDomain",
       "testOrganizationSso",
     ],
-    "services/platform/identity/src/modules/identity/actions/scim.ts": ["organizationScim"],
-    "services/platform/identity/src/modules/security/events/security-events.ts": [
+    "services/id/identity/src/modules/identity/actions/scim.action.ts": ["organizationScim"],
+    "services/id/identity/src/modules/security/events/security-events.event.ts": [
       "organizationSecurityEvents",
     ],
   };

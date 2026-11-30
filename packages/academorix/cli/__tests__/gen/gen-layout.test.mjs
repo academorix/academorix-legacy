@@ -64,27 +64,27 @@ describe("the table of places", () => {
   });
 
   test("a service's own module is its folder name in snake_case", () => {
-    assert.equal(coreModule("academy/attendance"), "attendance");
-    assert.equal(coreModule("platform/person-registry"), "person_registry");
+    assert.equal(coreModule("academorix/attendance"), "attendance");
+    assert.equal(coreModule("id/person-registry"), "person_registry");
     assert.equal(coreModule("venue/facilities"), "facilities");
   });
 
   test("every generated file has one place: the entry file at the root, the rest in src/", () => {
-    const p = places("platform/person-registry");
+    const p = places("id/person-registry");
     assert.deepEqual(p, {
       service: "encore.service.ts",
       db: "src/database/database.ts",
       infraDb: "src/infra/database.ts",
       orm: "src/database/orm.ts",
       cache: "src/infra/cache.ts",
-      audit: "src/modules/person_registry/functions/audit-publish.ts",
-      supportRecorder: "src/modules/person_registry/functions/support-recorder.ts",
-      erasure: "src/modules/person_registry/listeners/erasure.ts",
-      api: "src/modules/person_registry/actions/api.ts",
+      audit: "src/modules/person_registry/functions/audit-publish.function.ts",
+      supportRecorder: "src/modules/person_registry/functions/support-recorder.function.ts",
+      erasure: "src/modules/person_registry/listeners/erasure.listener.ts",
+      api: "src/modules/person_registry/actions/api.action.ts",
       topics: "src/infra/topics.ts",
-      subscriptions: "src/modules/person_registry/listeners/subscriptions.ts",
+      subscriptions: "src/modules/person_registry/listeners/subscriptions.listener.ts",
       cron: "src/infra/cron.ts",
-      workflows: "src/modules/person_registry/listeners/workflow-triggers.ts",
+      workflows: "src/modules/person_registry/listeners/workflow-triggers.listener.ts",
     });
     // nothing is written at the root but the entry file; no two files share a place
     assert.deepEqual(
@@ -95,9 +95,9 @@ describe("the table of places", () => {
   });
 
   test("the hand-written files a generated file imports by a fixed name", () => {
-    assert.deepEqual(fixedHandFiles("academy/attendance"), {
-      gate: "./src/modules/attendance/functions/gate",
-      noStore: "./src/modules/attendance/functions/no-store",
+    assert.deepEqual(fixedHandFiles("academorix/attendance"), {
+      gate: "./src/modules/attendance/functions/gate.function",
+      noStore: "./src/modules/attendance/functions/no-store.function",
       workflows: "./src/modules/attendance/functions/workflows.function",
       secrets: "./src/infra/secrets",
     });
@@ -106,7 +106,7 @@ describe("the table of places", () => {
 });
 
 describe("the specifier a generated file writes", () => {
-  test("services/lib is the #lib alias, from any depth", () => {
+  test("services/platform/service-kit is the #lib alias, from any depth", () => {
     for (const from of ["encore.service.ts", "src/infra/cache.ts", "src/modules/x/actions/api.ts"])
       assert.equal(specifierFor("academy/x", from, "../../lib/errors"), "#lib/errors", from);
     assert.equal(
@@ -238,7 +238,7 @@ describe("generate writes the layout", () => {
           if (fixed.has(file)) continue; // the module gate, no-store, the engine, secrets: hand-written when used
           assert.ok(existsSync(join(dir, file)), `${id}: ${f.path} imports ${m[1]} -> ${file}`);
         }
-        // services/lib is the alias, never a climb to it
+        // services/platform/service-kit is the alias, never a climb to it
         assert.ok(!/from "(?:\.\.\/)+lib\//.test(f.text), `${id}: ${f.path}`);
       }
     }

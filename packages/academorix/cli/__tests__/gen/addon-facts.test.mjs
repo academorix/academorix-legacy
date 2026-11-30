@@ -163,7 +163,7 @@ const EVENTS = {
 test("buildFacts joins actions, events and source per service, shared flag kept", () => {
   const doc = buildFacts({
     manifests: parseManifests(MANIFESTS),
-    dirs: { finance: "services/money/finance", wearables: "services/coaching/wearables" },
+    dirs: { finance: "services/pay/finance", wearables: "services/academorix/wearables" },
     actions: ACTIONS,
     events: EVENTS,
     sourceOf: (dir) => [{ path: `${dir}/c.ts`, text: `keyPattern: "${dir}/k"` }],
@@ -183,7 +183,7 @@ test("buildFacts joins actions, events and source per service, shared flag kept"
   assert.deepEqual(w.topicsIn, [
     { topic: "enrollment-changed", subscription: "wearables-placements" },
   ]);
-  assert.deepEqual(w.cacheKeyspaces, ["services/coaching/wearables/k"]);
+  assert.deepEqual(w.cacheKeyspaces, ["services/academorix/wearables/k"]);
   const missing = wear.services.find((s) => s.name === "extra");
   assert.equal(missing.dir, null);
   assert.deepEqual(missing.tables, []);
@@ -192,7 +192,7 @@ test("buildFacts joins actions, events and source per service, shared flag kept"
 test("the output is deterministic and carries no date or absolute path", () => {
   const args = {
     manifests: parseManifests(MANIFESTS).reverse(),
-    dirs: { finance: "services/money/finance" },
+    dirs: { finance: "services/pay/finance" },
     actions: ACTIONS,
     events: EVENTS,
     sourceOf: () => [],

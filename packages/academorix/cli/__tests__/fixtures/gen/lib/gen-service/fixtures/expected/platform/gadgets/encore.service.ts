@@ -7,7 +7,7 @@ import { principalGuard } from "#lib/principal-guard";
 import { retryAfterHeader } from "#lib/rate-limit";
 import { humanOnly } from "#lib/read-only";
 
-import { noStore } from "./src/modules/gadgets/functions/no-store";
+import { noStore } from "./src/modules/gadgets/functions/no-store.function";
 
 /**
  * gadgets — the second fixture: another middleware list, the short audit variant, hand erasure.

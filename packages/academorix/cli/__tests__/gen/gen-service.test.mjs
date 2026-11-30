@@ -414,7 +414,7 @@ describe("refusals", () => {
       "G3",
       (t) => swap(t, `"impersonationGuard(supportRecorder)"`, `"humanOnly"`),
       { extra: { "support-recorder.ts": "export const supportRecorder = {};\n" } },
-      "support-recorder.ts exists",
+      "support-recorder.function.ts exists",
     );
   });
 
@@ -1183,7 +1183,7 @@ describe("extensions of the second wave: audit null, finish, gate, global access
     },`,
       ),
     );
-    assert.match(api, /import \{ recordAudit \} from "\.\.\/functions\/audit-publish";/);
+    assert.match(api, /import \{ recordAudit \} from "\.\.\/functions\/audit-publish\.function";/);
     assert.match(slice(api, "renameThing"), /action: "thing\.renamed"/);
     assert.ok(!slice(api, "createThing").includes("recordAudit"));
   });
@@ -2530,7 +2530,7 @@ describe("meta: app gate, input check and live notices written into the wrapper 
       "idempotent(",
       "recordAudit(",
     ]);
-    assert.match(api, /import \{ gate \} from "\.\.\/functions\/gate";/);
+    assert.match(api, /import \{ gate \} from "\.\.\/functions\/gate\.function";/);
     assert.ok(!create.includes("assertApp") && !create.includes("validateInput"));
     // the other endpoint of the service is untouched, and the declaration hash moves
     assert.ok(!slice(api, "listThings").includes("requireModule"));
@@ -2567,7 +2567,7 @@ describe("meta: app gate, input check and live notices written into the wrapper 
       "idempotent(",
       "recordAudit(",
     ]);
-    assert.match(api, /import \{ gate \} from "\.\.\/functions\/gate";/);
+    assert.match(api, /import \{ gate \} from "\.\.\/functions\/gate\.function";/);
     assert.match(api, /import \{[^}]*\bthingGate\b[^}]*\} from "\.\.\/\.\.\/\.\.\/things";/);
   });
 
@@ -3110,9 +3110,11 @@ describe("command line", () => {
     x = cli(fresh, "platform/gadgets", "--out", out);
     assert.equal(x.status, 0, x.stderr);
     assert.ok(existsSync(join(out, "src/gadgets.ts")), "the folder was copied first");
-    assert.ok(existsSync(join(out, "src/modules/gadgets/actions/api.ts")));
+    assert.ok(existsSync(join(out, "src/modules/gadgets/actions/api.action.ts")));
     assert.ok(
-      !existsSync(join(fresh, "services/platform/gadgets/src/modules/gadgets/actions/api.ts")),
+      !existsSync(
+        join(fresh, "services/platform/gadgets/src/modules/gadgets/actions/api.action.ts"),
+      ),
       "the source folder is untouched",
     );
   });
@@ -3124,7 +3126,9 @@ describe("command line", () => {
     const x = cli(r, "academy/widgets");
     assert.equal(x.status, 1);
     assert.match(x.stdout, /G3/);
-    assert.ok(!existsSync(join(r, "services/academy/widgets/src/modules/widgets/actions/api.ts")));
+    assert.ok(
+      !existsSync(join(r, "services/academy/widgets/src/modules/widgets/actions/api.action.ts")),
+    );
   });
 
   test("--surface prints the JSON and its sha256", () => {
@@ -3869,18 +3873,21 @@ describe("split format: names, keys and references", () => {
     assert.equal(proposeKey("sendTest", "action"), "send_test.run");
     assert.equal(proposeKey("catalog", "query"), "catalog.get");
     const q = (name) => ({ name, kind: "query" });
-    assert.equal(keyFor("academy/structure", q("listCustomAttributes")), "custom_attribute.list");
+    assert.equal(
+      keyFor("academorix/structure", q("listCustomAttributes")),
+      "custom_attribute.list",
+    );
     assert.equal(keyFor("platform/forms", q("listForms")), "form.list");
-    assert.equal(keyFor("platform/wallet", q("listPasses")), "pass.list");
+    assert.equal(keyFor("pay/wallet", q("listPasses")), "pass.list");
     assert.equal(keyFor("platform/verification", q("myCases")), "case.list_mine");
     assert.equal(
-      keyFor("platform/onboarding", { name: "finishOnboardingLater", kind: "action" }),
+      keyFor("academorix/onboarding", { name: "finishOnboardingLater", kind: "action" }),
       "onboarding_run.finish_later",
     );
     assert.equal(keyFor("platform/forms", q("getDraft")), "draft.get");
     assert.equal(keyFor("platform/webhooks", q("listEndpoints")), "endpoint.list");
     assert.equal(keyFor("care/documents", q("signatureRequests")), "signature_request.list");
-    assert.equal(keyFor("academy/front-desk", q("approvals")), "approval.list");
+    assert.equal(keyFor("desk/front-desk", q("approvals")), "approval.list");
     assert.equal(Object.keys(KEY_FIXES).length, 17);
   });
 
@@ -4782,24 +4789,27 @@ describe("the command line refuses what could write outside a service or over ha
 
   test("a hand-written api.ts with an endpoint the declaration does not generate is refused, even with --adopt", () => {
     const r = goodRoot();
-    const api = join(r, "services/academy/widgets/src/modules/widgets/actions/api.ts");
+    const api = join(r, "services/academy/widgets/src/modules/widgets/actions/api.action.ts");
     const handWrittenApi = `import { api } from "encore.dev/api";\nexport const stray = api({ expose: false, method: "GET", path: "/stray" }, async () => ({}));\n`;
-    put(r, "services/academy/widgets/src/modules/widgets/actions/api.ts", handWrittenApi);
+    put(r, "services/academy/widgets/src/modules/widgets/actions/api.action.ts", handWrittenApi);
     for (const args of [[], ["--adopt"]]) {
       const x = cli(r, "academy/widgets", ...args);
       assert.equal(x.status, 1, args.join(" ") + x.stdout + x.stderr);
-      assert.match(x.stdout + x.stderr, /api\.ts:\d+: api\(\) export stray is hand-written/);
+      assert.match(
+        x.stdout + x.stderr,
+        /api\.action\.ts:\d+: api\(\) export stray is hand-written/,
+      );
       assert.equal(read(api), handWrittenApi, "the file is unchanged");
     }
     // an api.ts whose endpoints are all declared is the pre-conversion state: --adopt writes it, a bare write refuses
     put(
       r,
-      "services/academy/widgets/src/modules/widgets/actions/api.ts",
+      "services/academy/widgets/src/modules/widgets/actions/api.action.ts",
       "// hand-written, no endpoints left\nexport {};\n",
     );
     let x = cli(r, "academy/widgets");
     assert.equal(x.status, 2, x.stdout + x.stderr);
-    assert.match(x.stderr, /api\.ts is hand-written/);
+    assert.match(x.stderr, /api\.action\.ts is hand-written/);
     x = cli(r, "academy/widgets", "--adopt");
     assert.equal(x.status, 0, x.stdout + x.stderr);
   });
@@ -5524,7 +5534,7 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
   });
 
   test("(c) the generator's tag words are the words the middlewares read", () => {
-    const lib = (f) => read(join(root, "services/lib", f));
+    const lib = (f) => read(join(root, "services/platform/service-kit", f));
     const words = (text) =>
       new Map(
         [...text.matchAll(/export const ([A-Z_]+) = "([a-z-]+)";/g)].map((m) => [m[1], m[2]]),
@@ -5541,7 +5551,7 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
       "WRITES_AS_CALLER",
       "OPERATOR_SYSTEM_TAG",
     ])
-      assert.ok(exported.has(name), `${name} is exported by services/lib`);
+      assert.ok(exported.has(name), `${name} is exported by services/platform/service-kit`);
     const tags = [
       ...new Set(
         [
@@ -6569,7 +6579,7 @@ describe("row 14.22: presets, workflows: true and event versions", () => {
     refusedWith(
       gen([WF()], {
         ...ENGINE,
-        [`services/${WIDGETS}/src/modules/widgets/listeners/workflow-triggers.ts`]:
+        [`services/${WIDGETS}/src/modules/widgets/listeners/workflow-triggers.listener.ts`]:
           "export const x = 1;\n",
       }),
       "G23",
@@ -6589,7 +6599,7 @@ describe("row 14.22: presets, workflows: true and event versions", () => {
     assert.deepEqual(without.findings, []);
     const found = checkFolder({ root: r, id: WIDGETS, generated: without });
     assert.ok(
-      found.some((x) => x.rule === "orphan" && x.path.endsWith("/workflow-triggers.ts")),
+      found.some((x) => x.rule === "orphan" && x.path.endsWith("/workflow-triggers.listener.ts")),
       JSON.stringify(found),
     );
   });

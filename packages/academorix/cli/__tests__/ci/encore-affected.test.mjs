@@ -79,8 +79,8 @@ const FIXTURE = {
     dependencies: { "@x/web-ui": "workspace:^" },
   }),
 
-  "services/lib/errors.ts": "export class AppError extends Error {}\n",
-  "services/lib/errors.test.ts": 'import { AppError } from "./errors";\n',
+  "services/platform/service-kit/errors.ts": "export class AppError extends Error {}\n",
+  "services/platform/service-kit/errors.test.ts": 'import { AppError } from "./errors";\n',
 
   "services/academy/people/encore.service.ts": service("people"),
   "services/academy/people/src/modules/athletes/services/core.ts":
@@ -166,9 +166,9 @@ test("the fixture's graph: tests, services, endpoints, callers, subscribers", ()
 });
 
 test("a changed shared lib file runs the full suite", () => {
-  const s = select(["services/lib/errors.ts"]);
+  const s = select(["services/platform/service-kit/errors.ts"]);
   assert.equal(s.mode, "full");
-  assert.match(s.reason, /services\/lib\/errors\.ts \(shared backend code\)/);
+  assert.match(s.reason, /services\/platform\/service-kit\/errors\.ts \(shared backend code\)/);
   assert.deepEqual(s.files, []);
   assert.deepEqual(shardPlan(s, {}), { shards: FULL_SHARDS, minutes: 0 });
 });
@@ -441,6 +441,11 @@ test("ACA-2356: an affected selection runs one job per service, read from the se
   // The nearest encore.service.ts names the service; a file outside every service groups by its top folder.
   assert.equal(serviceGroupOf("money/commerce/cart.test.ts", serviceOf), "money/commerce");
   assert.equal(serviceGroupOf("lib/errors.test.ts", serviceOf), "lib");
+  // the shared code of the services has no encore.service.ts: its tests group as one unit, not under "platform"
+  assert.equal(
+    serviceGroupOf("platform/service-kit/__tests__/errors.test.ts", serviceOf),
+    "platform/service-kit",
+  );
   // A service added to the tree is picked up with no list to edit.
   const tree = mkdtempSync(join(tmpdir(), "encore-services-"));
   mkdirSync(join(tree, "services/platform/fresh"), { recursive: true });
@@ -676,7 +681,7 @@ test("a migration runs the files reaching its database by name from another serv
 });
 
 test("the auth handler is a foundation: a change to it runs the full suite (M2)", () => {
-  assert.equal(AUTH_HANDLER, "services/platform/identity/src/modules/identity/services/auth.ts");
+  assert.equal(AUTH_HANDLER, "services/id/identity/src/modules/identity/services/auth.service.ts");
   // The real file: a rename must move the constant with it.
   assert.ok(
     /\bnew\s+Gateway\s*\(/.test(readFileSync(join(here, "../../../../..", AUTH_HANDLER), "utf8")),
@@ -686,7 +691,7 @@ test("the auth handler is a foundation: a change to it runs the full suite (M2)"
   assert.equal(s.mode, "full");
   assert.match(
     s.reason,
-    /platform\/identity\/src\/modules\/identity\/services\/auth\.ts \(the auth handler/,
+    /id\/identity\/src\/modules\/identity\/services\/auth\.service\.ts \(the auth handler/,
   );
   assert.deepEqual(shardPlan(s, {}), { shards: FULL_SHARDS, minutes: 0 });
   // Only that file: its test and its neighbours stay a normal selection.
@@ -697,8 +702,8 @@ test("the auth handler is a foundation: a change to it runs the full suite (M2)"
 
 test("a change under the marketing pages runs the public help corpus test", () => {
   const d = fixtureRepo();
-  const t = "insights/assistant/src/__tests__/public-help-corpus.test.ts";
-  mkdirSync(join(d, "services/insights/assistant/src/__tests__"), { recursive: true });
+  const t = "academorix/assistant/src/__tests__/public-help-corpus.test.ts";
+  mkdirSync(join(d, "services/academorix/assistant/src/__tests__"), { recursive: true });
   writeFileSync(
     join(d, "services", t),
     'import { AI_PAGES } from "../../../../../apps/landing/lib/marketing/content/docs/ai";\n',
@@ -719,7 +724,7 @@ test("a change under the marketing pages runs the public help corpus test", () =
 test("the three repository readers of the launch branch are listed where their data is", () => {
   for (const t of [
     "care/safety/src/__tests__/video-consent-text.test.ts",
-    "lib/env-config.test.ts",
+    "platform/service-kit/__tests__/env-config.test.ts",
     "platform/tenancy/src/modules/erasure/__tests__/erasure-services.test.ts",
   ])
     assert.ok(ALWAYS.includes(t), t);
@@ -729,8 +734,8 @@ test("the three repository readers of the launch branch are listed where their d
 });
 
 test("the tool cap test reruns when the engine step call it reads changes (ACA-2131)", () => {
-  assert.deepEqual(READS["insights/assistant/src/modules/agent/__tests__/tool-cap.test.ts"], [
-    "services/platform/ai/src/modules/ai/functions/step-call.ts",
+  assert.deepEqual(READS["academorix/assistant/src/modules/agent/__tests__/tool-cap.test.ts"], [
+    "services/platform/ai/src/modules/ai/functions/step-call.function.ts",
   ]);
 });
 

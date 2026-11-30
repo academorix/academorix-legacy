@@ -178,9 +178,10 @@ test("file lists: paths normalise to services/-relative, repeats are reported, b
 });
 
 test("Vitest's substring filters: a path inside another path is listed as an overlap", () => {
-  assert.deepEqual(filterOverlaps(["people/a.test.ts", "academy/people/a.test.ts", "b.test.ts"]), [
-    { filter: "people/a.test.ts", also: "academy/people/a.test.ts" },
-  ]);
+  assert.deepEqual(
+    filterOverlaps(["people/a.test.ts", "academorix/people/a.test.ts", "b.test.ts"]),
+    [{ filter: "people/a.test.ts", also: "academorix/people/a.test.ts" }],
+  );
 });
 
 // ---------------------------------------------------------------------------------------------

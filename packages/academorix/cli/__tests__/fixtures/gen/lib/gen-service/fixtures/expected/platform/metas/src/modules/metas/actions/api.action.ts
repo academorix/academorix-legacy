@@ -30,7 +30,7 @@ import {
   summariseMetasHandler,
 } from "../../../metas";
 import type { ListMetasRequest, MetaDraft, MetaWire } from "../../../wire";
-import { recordAudit } from "../functions/audit-publish";
+import { recordAudit } from "../functions/audit-publish.function";
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 

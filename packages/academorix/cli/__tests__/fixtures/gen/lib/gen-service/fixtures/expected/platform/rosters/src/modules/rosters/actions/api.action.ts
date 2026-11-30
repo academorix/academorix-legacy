@@ -21,7 +21,7 @@ import {
   touchRosterHandler,
 } from "../../../rosters";
 import type { RegisterRosterRequest, RosterWire } from "../../../wire";
-import { recordAudit } from "../functions/audit-publish";
+import { recordAudit } from "../functions/audit-publish.function";
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 

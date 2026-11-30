@@ -5,7 +5,7 @@
    endpoint fails this test until someone says what it does (and puts any consuming step behind a POST).
 
    Better Auth's own GET routes, behind `/auth/*path`, have their own inventory against the running library
-   (services/platform/identity/src/modules/identity/__tests__/one-time-links-better-auth.test.ts); the guard is one-time-links.ts. */
+   (services/id/identity/src/modules/identity/__tests__/one-time-links-better-auth.test.ts); the guard is one-time-links.ts. */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -24,7 +24,7 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..
  * DEV        not found outside local development and tests (devSignInAllowed, or openDevSeedAllowed for the
  *            open /dev/seed* endpoints: the same rule, Encore's local cloud running development or test only).
  * TEST_ENV   not found in production; local, dev, previews and staging only, behind a verified Cloudflare
- *            Access token outside local (testEnvOnly, services/lib/test-env-only.ts). Never starts a session.
+ *            Access token outside local (testEnvOnly, services/platform/service-kit/test-env-only.ts). Never starts a session.
  */
 const PUBLIC_GET = {
   "* /auth/*path": [

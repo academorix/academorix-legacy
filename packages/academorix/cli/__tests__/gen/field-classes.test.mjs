@@ -200,7 +200,7 @@ test("findings: a special or secret field on an AI allow-list is an error", () =
   const { doc } = buildDocument(ts, [svc("a/one", CLASSES_TEXT)]);
   const lists = [
     {
-      path: "services/insights/assistant/x.ts",
+      path: "services/academorix/assistant/x.ts",
       line: 3,
       name: "OUT_FIELDS",
       fields: ["status", "body", "NoteRow.body", "BookingRow.body", "customerName"],
@@ -248,7 +248,7 @@ const EMPTY_FIELDS = [];
 test("textWithLocalImports adds a relative import of the export file", () => {
   const t = textWithLocalImports(
     root,
-    "services/care/medical/src/modules/medical/actions/account-export.ts",
+    "services/care/medical/src/modules/medical/actions/account-export.action.ts",
   );
   assert.match(t, /allergies/);
 });
@@ -270,7 +270,12 @@ test("the committed document is fresh and complete for the services that have a 
   assert.deepEqual(problems, []);
   assert.equal(doc.summary.missing, 0);
   assert.equal(doc.summary.unknown, 0);
-  for (const s of ["venue/facilities", "academy/attendance", "care/medical", "comms/messaging"])
+  for (const s of [
+    "venue/facilities",
+    "academorix/attendance",
+    "care/medical",
+    "academorix/messaging",
+  ])
     assert.ok(doc.services[s].file, `${s} has a side file`);
   assert.ok(CLASSES.every((c) => c in doc.summary.byClass));
   assert.equal(findings.filter((f) => f.severity === "error").length, 0);
@@ -281,9 +286,9 @@ test("medical content and messages are special, credentials are secret", async (
   const m = doc.services["care/medical"].entities;
   assert.equal(m.CardRow.fields.allergies, "special");
   assert.equal(m.ClinicalRow.fields.notes, "special");
-  assert.equal(doc.services["comms/messaging"].entities.MessageRow.fields.body, "special");
+  assert.equal(doc.services["academorix/messaging"].entities.MessageRow.fields.body, "special");
   assert.equal(
-    doc.services["academy/attendance"].entities.AccessCredentialRow.fields.uidHash,
+    doc.services["academorix/attendance"].entities.AccessCredentialRow.fields.uidHash,
     "secret",
   );
 });
@@ -304,7 +309,7 @@ test("incomplete names every unclassed field, misnamed class and unknown entity 
         },
         unknownEntities: ["OldRow"],
       },
-      "comms/messaging": { file: null },
+      "academorix/messaging": { file: null },
     },
   };
   assert.deepEqual(incomplete(doc), [

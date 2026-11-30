@@ -9,6 +9,8 @@ export const pricesStrings = defineStrings(
   {
     // Page
     title: "Prices",
+    about:
+      "One catalogue of plans, add-ons, packs, trial and founding offer. The website and the console read it.",
     description:
       "One catalogue of plans, add-ons, packs, trial and founding offer. The website and the console read it.",
     what: "Prices",
@@ -295,6 +297,8 @@ export const pricesStrings = defineStrings(
   },
   {
     title: "الأسعار",
+    about:
+      "كتالوج واحد للباقات والإضافات والحزم والتجربة وعرض المؤسسين. يقرؤه الموقع ولوحة التحكم.",
     description:
       "كتالوج واحد للباقات والإضافات والحزم والتجربة وعرض المؤسسين. يقرؤه الموقع ولوحة التحكم.",
     what: "الأسعار",

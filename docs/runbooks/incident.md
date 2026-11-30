@@ -34,11 +34,15 @@ Setup (**You**, in the Better Stack status-page settings): switch on the automat
 
 ## 2. Incident steps
 
+The full process (severity levels, roles, the privacy and safeguarding track, planned maintenance and the
+postmortem) is in `docs/runbooks/incident-response.md`. Status posts use
+`docs/runbooks/status-page-templates.md`. Where this page and those differ, they win.
+
 1. **Acknowledge** the alert. Open an incident on the status page ("Investigating") within 10 minutes.
 2. **Triage.** Which surface: landing, console, API, mobile? Did a deploy go out in the last hour (Encore MCP `rollout_list`, Actions run list, `wrangler deployments list`)?
 3. **Mitigate first, diagnose after.** If a recent deploy is the likely cause, roll back (section 3). A rollback needs no root cause.
 4. **Communicate.** Update the status page at least every 30 minutes. For a suspected exposure of personal data, also start the breach procedure (`docs/runbooks/breach-procedure.md`) at once: tell the owner and Qossai, open the incident record, and note the time we became aware. The notice to each affected academy is due within 48 hours of that time.
-5. **Resolve.** Mark resolved on the status page, then write a short post-mortem in the issue (timeline, cause, fix, prevention).
+5. **Resolve.** Mark resolved on the status page, then write the postmortem in the issue within 48 hours (`docs/runbooks/postmortem-template.md`).
 
 ## 3. Rollback (one command or click per surface)
 

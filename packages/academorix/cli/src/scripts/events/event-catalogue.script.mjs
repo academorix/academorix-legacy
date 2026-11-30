@@ -22,7 +22,7 @@
 //
 // Public webhook event types (`webhookEvents`): the webhooks service maps owners' topics to its
 // public events in two places. Each subscription in its dispatch file calls a `fromXxx` mapper,
-// and each mapper in domain.ts names the event types it can return (directly, or through a
+// and each mapper in domain.ts (domain.function.ts) names the event types it can return (directly, or through a
 // const table such as INVOICE_KINDS). Both are read, so `invoice-changed` lists the three
 // invoice events. `webhook.test` is sent by an endpoint, not from a topic, so it is on none.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -314,12 +314,13 @@ export function buildCatalogue({ files }) {
   }
 
   // Webhook event types: subscription handlers of the webhooks service call a `fromXxx` mapper.
-  // The mappers live in a `domain.ts` that names WEBHOOK_EVENTS: next to the subscription file in
-  // the flat form, or in the service's module `functions/` folder in the layout
+  // The mappers live in a `domain.ts` (or `domain.function.ts`, the kind suffix) that names WEBHOOK_EVENTS: next to the
+  // subscription file in the flat form, or in the service's module `functions/` folder in the layout
   // (docs/standards/repo-layout.md). The nearest such file to the subscription wins.
+  const DOMAIN_FILES = ["domain.ts", "domain.function.ts"];
   const domainFileFor = (file) => {
-    const flat = `${posix.dirname(file)}/domain.ts`;
-    if (textOf.has(flat)) return flat;
+    const flat = DOMAIN_FILES.map((n) => `${posix.dirname(file)}/${n}`).find((p) => textOf.has(p));
+    if (flat) return flat;
     const svcDir = serviceDirOf(file);
     if (svcDir === null) return null;
     const near = (path) => {
@@ -333,7 +334,7 @@ export function buildCatalogue({ files }) {
       .filter(
         (f) =>
           f.path.startsWith(`${svcDir}/`) &&
-          posix.basename(f.path) === "domain.ts" &&
+          DOMAIN_FILES.includes(posix.basename(f.path)) &&
           f.text.includes("WEBHOOK_EVENTS"),
       )
       .map((f) => f.path)

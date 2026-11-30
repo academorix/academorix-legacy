@@ -38,7 +38,7 @@ import type { ModuleKey } from "./flags";
 //                  server answers (CTO ruling D2 (b), 28 Nov 2026). There is no third state: the
 //                  check refuses an on-everywhere (or none) module whose flag takes an override,
 //                  and one that ships off anywhere, so a new module cannot ship with a
-//                  client-only gate. services/platform/config/on-everywhere.test.ts names each
+//                  client-only gate. services/platform/config/src/modules/flags/__tests__/on-everywhere.test.ts names each
 //                  one with its reason and proves config refuses both overrides.
 
 /** Endpoints of a `server` row's paths that stay open on purpose: name -> the one-line reason. */

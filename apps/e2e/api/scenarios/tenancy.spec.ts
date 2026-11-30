@@ -1212,7 +1212,7 @@ test.describe("branches and teams (Elite, archived after)", () => {
       ["the same sport twice", body({ sports: [base.sports[0], base.sports[0]] }), 400],
       ["capacity 0", body({ capacity: 0 }), 400],
       ["capacity -5", body({ capacity: -5 }), 400],
-      // A blank facility is trimmed away, not refused (services/platform/tenancy/console-rules.test.ts).
+      // A blank facility is trimmed away, not refused (services/platform/tenancy/src/__tests__/console-rules.test.ts).
       ["unknown region", body({ regionId: "reg_nope" }), 400],
       ["unknown organization", body({ organizationScopeId: missingId(base.org) }), 400],
       ["edit of an unknown branch", body({ scopeId: missingId(id) }), 404],

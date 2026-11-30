@@ -243,7 +243,9 @@
    "delivery": "at-least-once",
    "internalJob": false,
    "supersedes": null,
-   "webhookEvents": [],
+   "webhookEvents": [
+    "athlete.registered"
+   ],
    "source": "services/academorix/people/src/infra/topics.ts",
    "subscriptions": [
     {
@@ -436,7 +438,9 @@
    "delivery": "at-least-once",
    "internalJob": false,
    "supersedes": null,
-   "webhookEvents": [],
+   "webhookEvents": [
+    "attendance.submitted"
+   ],
    "source": "services/academorix/attendance/src/infra/topics.ts",
    "subscriptions": [
     {
@@ -1541,7 +1545,11 @@
    "delivery": "at-least-once",
    "internalJob": false,
    "supersedes": null,
-   "webhookEvents": [],
+   "webhookEvents": [
+    "invoice.issued",
+    "invoice.paid",
+    "invoice.voided"
+   ],
    "source": "services/pay/commerce/src/infra/topics.ts",
    "subscriptions": [
     {

@@ -30,7 +30,7 @@ export const PATH_REGISTRIES = [
 ];
 /**
  * Folders whose text is not read for references: the structure toolbox names old paths on purpose (move engines, their plans, fixtures
- * and tests), the installed agent skills are third-party text the skills CLI manages (never edited in place), and retired specs are history.
+ * and tests), the product map's record of old folders, the conversion patches, the installed agent skills are third-party text the skills CLI manages (never edited in place), and retired specs are history.
  */
 const NOT_READ = [
   ".agents/skills/",
@@ -42,6 +42,12 @@ const NOT_READ = [
   `${CLI}/__tests__/structure/`,
   `${CLI}/__tests__/core/structure/`,
   ".generated/structure/",
+  // the product map records the folders before and after the products pass (`folders`), on purpose
+  ".generated/product-map.json",
+  // the conversion patches replay what the services looked like before the layout: history
+  `${CLI}/src/config/codemod/`,
+  // synthetic service trees whose folders carry the names the services had (a fixture, never a reference)
+  `${CLI}/__tests__/ci/encore-affected.test.mjs`,
 ];
 /** Files whose text is never read for references. */
 const BINARY =

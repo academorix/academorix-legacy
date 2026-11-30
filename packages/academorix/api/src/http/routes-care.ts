@@ -8,8 +8,8 @@ import type { HttpRoutes } from "./routes";
  * same table. The wire cast is made honest by `routes-care.fit.ts` (typecheck) and the contract
  * scenarios (`contract-scenarios-care.ts`).
  *
- * The rules live server-side and are tested there (services/care/medical/medical.test.ts,
- * services/care/safety/safety.test.ts): every medical read is audited as `record.viewed` and reaches
+ * The rules live server-side and are tested there (services/care/medical/src/__tests__/medical.test.ts,
+ * services/care/safety/src/__tests__/safety.test.ts): every medical read is audited as `record.viewed` and reaches
  * the family's access log; a coach sees the card + emergency plan only inside the on-duty window
  * (pass the session's `eventId`); owner / admin never read safeguarding cases or clinical notes;
  * the raiser of a concern gets a receipt only. Clients keep medical reads out of the cache

@@ -222,7 +222,7 @@ const LAYOUT_FILES = [
   },
   { path: "services/people/events.ts", text: PEOPLE_EVENTS },
   {
-    path: "services/platform/webhooks/src/modules/webhooks/listeners/dispatch.ts",
+    path: "services/platform/webhooks/src/modules/webhooks/listeners/dispatch.listener.ts",
     text: `
 import { athleteRegistered } from "../../../../../../people/events";
 import { invoiceChanged } from "../../../../../../people/billing";
@@ -235,7 +235,7 @@ export const _i = new Subscription(invoiceChanged, "webhooks-invoice-changed", {
 `,
   },
   {
-    path: "services/platform/webhooks/src/modules/webhooks/functions/domain.ts",
+    path: "services/platform/webhooks/src/modules/webhooks/functions/domain.function.ts",
     text: WEBHOOK_DOMAIN,
   },
   // a domain.ts in another module that does not name WEBHOOK_EVENTS is never picked
@@ -261,7 +261,7 @@ test("webhook event types are found when the mappers sit in the module functions
   const sub = layout.topics.find((t) => t.topic === "athlete-registered").subscriptions[0];
   assert.deepEqual(
     [sub.service, sub.source],
-    ["webhooks", "services/platform/webhooks/src/modules/webhooks/listeners/dispatch.ts"],
+    ["webhooks", "services/platform/webhooks/src/modules/webhooks/listeners/dispatch.listener.ts"],
   );
 });
 

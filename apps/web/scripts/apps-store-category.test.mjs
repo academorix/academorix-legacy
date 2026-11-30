@@ -4,8 +4,9 @@
  * filter and the sort read for the chosen plan, prices from the price book only, status from the one
  * status source for the environment the page is served in (an app its pilot switch holds back is
  * Coming there, listed but never priced), the banner's facts, "Also useful", the header's search,
- * and the page document's words for every one of the seven shared categories. No ranking: A to Z or
- * free first only.
+ * the page document's words for every one of the seven shared categories, and its Russian and
+ * Arabic words where the store says a shared word differently ("Paid", the breadcrumb's name). No
+ * ranking: A to Z or free first only.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -50,6 +51,11 @@ const { ACADEMY_PLAN_IDS } =
   await import("../../../packages/academorix/domain/src/academy-plans.ts");
 const { APP_STORE_CATEGORIES, APP_STORE_CATEGORY_IDS, appStoreCategoryBySlug } =
   await import("../../../packages/academorix/domain/src/app-store.ts");
+
+const { translate } = await import("../lib/marketing/content/translate.ts");
+const { toDictionary } = await import("../lib/marketing/content/dictionaries.ts");
+const ruDict = await import("../lib/marketing/content/ru/index.ts");
+const arDict = await import("../lib/marketing/content/ar/index.ts");
 
 const home = DOCS[0].sections.find((s) => s._type === "appsStoreHome");
 const ctx = { currency: "AED", table: codePriceTable(new Date("2026-12-01T00:00:00Z")) };
@@ -484,5 +490,60 @@ describe("the page draws the board from the store's one kit and frame", () => {
     );
     assert.match(kit, /for \(const app of listed\) \{/);
     assert.match(kit, /if \(onShelf\.has\(app\.id\) \|\| status === null\) continue;/);
+  });
+});
+
+describe("the page's Russian and Arabic words where the store says a shared word differently", () => {
+  /** The category page's words in a dictionary, as the store page is drafted with it. */
+  const wordsIn = (dict) => {
+    const { value, missing } = translate(DOCS[0], dict);
+    const section = value.sections.find((s) => s._type === "appsStoreHome");
+    return {
+      page: section.categoryPage,
+      missing: missing.filter((m) => /categoryPage/.test(m.path)),
+    };
+  };
+  /** The dictionary the site serves: the asset file, read the way the loader reads it. */
+  const served = (code) =>
+    toDictionary(JSON.parse(readFileSync(join(WEB, "public/i18n", `${code}.json`), "utf8")));
+
+  it("Russian: paid apps are «Платные» and the breadcrumb is «Навигационная цепочка»", () => {
+    for (const dict of [ruDict.RU, served("ru")]) {
+      const { page, missing } = wordsIn(dict);
+      assert.equal(page.facts.paid, "Платные");
+      assert.equal(page.filter.paid, "Платные");
+      assert.equal(page.facts.mixed, "Бесплатные и платные");
+      assert.equal(page.crumbs, "Навигационная цепочка");
+      assert.deepEqual(missing, []);
+    }
+  });
+
+  it("Arabic: paid apps are «مدفوع», beside «مجاني»", () => {
+    for (const dict of [arDict.AR, served("ar")]) {
+      const { page, missing } = wordsIn(dict);
+      assert.equal(page.facts.paid, "مدفوع");
+      assert.equal(page.filter.paid, "مدفوع");
+      assert.equal(page.filter.free, "مجاني");
+      assert.equal(page.crumbs, "مسار التنقل");
+      assert.deepEqual(missing, []);
+    }
+  });
+
+  it("the rest of the site keeps the shared words", () => {
+    const elsewhere = { _type: "invoiceTable", status: "Paid", crumbs: "Breadcrumb" };
+    assert.deepEqual(translate(elsewhere, ruDict.RU).value, {
+      _type: "invoiceTable",
+      status: "Оплатили",
+      crumbs: "Хлебные крошки",
+    });
+    assert.equal(translate(elsewhere, arDict.AR).value.status, "المدفوع");
+  });
+
+  it("the store's own words agree across the dictionary parts", () => {
+    for (const mod of [ruDict, arDict])
+      assert.deepEqual(
+        mod.conflictingEntries().filter((e) => e.startsWith("appsStoreHome: ")),
+        [],
+      );
   });
 });

@@ -1,8 +1,8 @@
 /**
  * Arabic for the Apps store at apps.academorix.com (ACA-2603). See `../index.ts` for the voice and
  * the rules. Only strings no other part of the dictionary has: the same English text never gets
- * two translations. `{plan}`, `{price}`, `{setup}`, `{unit}`, `{count}`, `{query}` and the price tokens stay
- * exactly as written.
+ * two translations, except in `SCOPED`, the shared words the store says differently. `{plan}`,
+ * `{price}`, `{setup}`, `{unit}`, `{count}`, `{query}` and the price tokens stay exactly as written.
  */
 export const STRINGS: Record<string, string> = {
   "Apps store": "متجر التطبيقات",
@@ -331,4 +331,17 @@ export const STRINGS: Record<string, string> = {
 
 export const MARKS: Record<string, string> = {
   "Add what your academy needs": "أكاديميتك",
+};
+
+/**
+ * The store's own words for English the rest of the site translates for another meaning (ACA-2604):
+ * read inside the store's page section (`appsStoreHome`: home, category and app pages) before the
+ * shared dictionary, which keeps its words everywhere else.
+ */
+export const SCOPED: Record<string, Record<string, string>> = {
+  appsStoreHome: {
+    // The price filter and the price-mix chip: apps that cost money, beside «مجاني» (Free). The
+    // shared "Paid" is an invoice status, «المدفوع».
+    Paid: "مدفوع",
+  },
 };

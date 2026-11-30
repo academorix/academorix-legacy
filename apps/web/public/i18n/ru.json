@@ -12437,5 +12437,11 @@
     "Meta, on Facebook and Instagram": "в Facebook и Instagram",
     "How academies are verified": "проверяют",
     "Add what your academy needs": "академии"
+  },
+  "scoped": {
+    "appsStoreHome": {
+      "Paid": "Платные",
+      "Breadcrumb": "Навигационная цепочка"
+    }
   }
 }

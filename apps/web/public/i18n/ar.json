@@ -13239,5 +13239,10 @@
     "Meta, on Facebook and Instagram": "على فيسبوك وإنستغرام",
     "How academies are verified": "تُوثَّق",
     "Add what your academy needs": "أكاديميتك"
+  },
+  "scoped": {
+    "appsStoreHome": {
+      "Paid": "مدفوع"
+    }
   }
 }

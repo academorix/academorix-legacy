@@ -5,7 +5,8 @@
  * language's file is read the first time a page in that language renders and kept in memory for
  * the life of the isolate / server process. They are never imported, so they are not part of
  * the Worker bundle. Arabic and Russian are written in TypeScript (`./ar`, `./ru`) and served the
- * same way: `scripts/gen-dictionary-assets.mjs` writes `public/i18n/{ar,ru}.json` (ACA-2031).
+ * same way: `scripts/gen-dictionary-assets.mjs` writes `public/i18n/{ar,ru}.json` (ACA-2031), with
+ * a section's own words in `scoped` when the dictionary has any (`Dictionary.scoped`).
  *
  *   - on Cloudflare (OpenNext) the file is fetched from the `ASSETS` binding of the Worker;
  *   - under `next dev`, `next start` and tests it is read from `public/i18n/` on disk.
@@ -61,14 +62,37 @@ async function readJson(locale: Locale): Promise<unknown> {
   );
 }
 
+/** A word list: an object whose every value is a string. */
+function isWords(value: unknown): value is Record<string, string> {
+  return (
+    !!value &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    Object.values(value).every((w) => typeof w === "string")
+  );
+}
+
+/**
+ * The file's section words (`Dictionary.scoped`, `{ <section type>: { <English>: <word> } }`): a
+ * section whose list is malformed is left out, so its strings read the shared words.
+ */
+function scopedOf(raw: unknown): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [type, words] of Object.entries(raw)) if (isWords(words)) out[type] = words;
+  return out;
+}
+
 /** Accepts the file only when it has the dictionary shape. */
 export function toDictionary(raw: unknown): Dictionary | null {
   if (!raw || typeof raw !== "object") return null;
   const { strings, marks } = raw as { strings?: unknown; marks?: unknown };
   if (!strings || typeof strings !== "object") return null;
+  const scoped = "scoped" in raw ? scopedOf(raw.scoped) : {};
   return {
     strings: strings as Record<string, string>,
     marks: marks && typeof marks === "object" ? (marks as Record<string, string>) : {},
+    ...(Object.keys(scoped).length ? { scoped } : {}),
   };
 }
 

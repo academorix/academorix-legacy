@@ -34,6 +34,7 @@ const cam = (over: Partial<VenueCameraView> = {}): VenueCameraView => ({
   now: null,
   next: null,
   lastRecording: null,
+  pitchShare: null,
   version: 1,
   ...over,
 });

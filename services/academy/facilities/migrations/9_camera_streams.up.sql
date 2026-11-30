@@ -110,6 +110,20 @@ CREATE TABLE camera_stream_retired (
 );
 CREATE INDEX camera_stream_retired_age_idx ON camera_stream_retired (tenant_id, retired_at);
 
+-- The write-ahead marker of an arm in flight (DPIA addendum section 8, S2): committed in its own transaction before
+-- the provider is asked to record, deleted in the transaction that writes the arm into camera_stream_inputs. Only the
+-- gate step holding the input's row lock writes or deletes one (no foreign key: the insert must not wait on that
+-- lock), so a step that holds the lock and still finds one knows an arm never reached the rows and stops it first.
+CREATE TABLE camera_stream_arm_intents (
+  id           uuid PRIMARY KEY,                     -- vsi_… (the input's own id: one arm in flight per input)
+  tenant_id    uuid NOT NULL,
+  camera_id    uuid NOT NULL,
+  input_ref    text NOT NULL,                        -- the provider's reference for the input; never a key
+  event_id     uuid NOT NULL,                        -- the session the arm was for
+  written_at   timestamptz NOT NULL,
+  CONSTRAINT camera_stream_arm_intents_words_check CHECK (char_length(input_ref) BETWEEN 1 AND 200)
+);
+
 -- camera_stream_retired: RLS (tenantTableSql)
 CREATE INDEX IF NOT EXISTS camera_stream_retired_tenant_idx ON camera_stream_retired (tenant_id);
 ALTER TABLE camera_stream_retired ENABLE ROW LEVEL SECURITY;
@@ -153,5 +167,16 @@ CREATE POLICY camera_stream_windows_tenant_isolation ON camera_stream_windows
   USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
   WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 CREATE POLICY camera_stream_windows_migration_bypass ON camera_stream_windows
+  USING (current_setting('app.bypass_rls', true) = 'on')
+  WITH CHECK (current_setting('app.bypass_rls', true) = 'on');
+
+-- camera_stream_arm_intents: RLS (tenantTableSql)
+CREATE INDEX IF NOT EXISTS camera_stream_arm_intents_tenant_idx ON camera_stream_arm_intents (tenant_id);
+ALTER TABLE camera_stream_arm_intents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE camera_stream_arm_intents FORCE ROW LEVEL SECURITY;
+CREATE POLICY camera_stream_arm_intents_tenant_isolation ON camera_stream_arm_intents
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY camera_stream_arm_intents_migration_bypass ON camera_stream_arm_intents
   USING (current_setting('app.bypass_rls', true) = 'on')
   WITH CHECK (current_setting('app.bypass_rls', true) = 'on');

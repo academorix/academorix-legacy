@@ -547,6 +547,28 @@ export const StreamRetiredRow = defineEntity({
   },
 });
 
+/**
+ * The write-ahead marker of an arm in flight (DPIA addendum section 8, S2): written and committed in its own
+ * transaction before the provider is asked to record, and deleted in the transaction that writes the arm into the
+ * input's row. Only a step holding the input's row lock writes or deletes one, so a step that holds the lock and still
+ * finds one knows the arm behind it never reached the rows: the provider may be recording, and a stop is owed first.
+ * Ids and times only.
+ */
+export const StreamArmIntentRow = defineEntity({
+  name: "StreamArmIntentRow",
+  tableName: "camera_stream_arm_intents",
+  filters: tenantFilters(),
+  properties: {
+    /** The input's own id: one arm in flight per input. */
+    id: publicIdPk("cameraStreamInput"),
+    ...tenantColumns(),
+    cameraId: publicIdRef("venueCamera"),
+    inputRef: p.text(),
+    eventId: publicIdRef("event"),
+    writtenAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   ProfileRow,
   BlockRow,
@@ -570,6 +592,7 @@ export const ENTITIES = [
   StreamInputRow,
   StreamWindowRow,
   StreamRetiredRow,
+  StreamArmIntentRow,
 ];
 export type Profile = InferEntity<typeof ProfileRow>;
 export type Block = InferEntity<typeof BlockRow>;
@@ -591,3 +614,4 @@ export type PhoneCodeRecord = InferEntity<typeof PhoneCodeRow>;
 export type StreamInputRecord = InferEntity<typeof StreamInputRow>;
 export type StreamWindowRecord = InferEntity<typeof StreamWindowRow>;
 export type StreamRetiredRecord = InferEntity<typeof StreamRetiredRow>;
+export type StreamArmIntentRecord = InferEntity<typeof StreamArmIntentRow>;

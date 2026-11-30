@@ -11,14 +11,14 @@
  "summary": {
   "services": 43,
   "servicesWithClasses": 7,
-  "entities": 387,
-  "fields": 4552,
-  "classed": 767,
+  "entities": 388,
+  "fields": 4558,
+  "classed": 773,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 693,
+   "internal": 699,
    "personal": 38,
    "special": 28,
    "secret": 2
@@ -506,6 +506,19 @@
       "setAt": "internal",
       "setBy": "internal",
       "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "StreamArmIntentRow": {
+     "table": "camera_stream_arm_intents",
+     "fields": {
+      "cameraId": "internal",
+      "eventId": "internal",
+      "id": "internal",
+      "inputRef": "internal",
+      "tenantId": "internal",
+      "writtenAt": "internal"
      },
      "missing": [],
      "unknown": []

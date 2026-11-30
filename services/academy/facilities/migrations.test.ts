@@ -31,6 +31,7 @@ describe("facilities migrations", () => {
       "camera_stream_inputs",
       "camera_stream_windows",
       "camera_stream_retired",
+      "camera_stream_arm_intents",
     ])
       expect(s.get(t), t).toMatchObject({
         enabled: true,

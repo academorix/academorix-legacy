@@ -41,6 +41,11 @@ export class FakeCameraStreams implements CameraStreamProvider {
    * or a dropped connection after the provider applied the change).
    */
   failingAfter = new Set<FakeStreamCall["op"]>();
+  /**
+   * Tests: run once an arm took effect at the provider, before it answers (what the database and the rows look like at
+   * that moment; throwing here is a failure after the provider took the arm, such as the rows' write).
+   */
+  afterArm: ((inputRef: string) => Promise<void>) | null = null;
   /** Tests: the shape the next ingest answers with ("whip" is what a refused answer looks like). */
   ingestShape: "good" | "plain_rtmp" | "whip" = "good";
 
@@ -75,6 +80,7 @@ export class FakeCameraStreams implements CameraStreamProvider {
     this.inputs.clear();
     this.failing.clear();
     this.failingAfter.clear();
+    this.afterArm = null;
     this.ingestShape = "good";
   }
 
@@ -129,6 +135,7 @@ export class FakeCameraStreams implements CameraStreamProvider {
     const i = this.get(inputRef);
     i.enabled = true;
     i.recording = true;
+    if (this.afterArm) await this.afterArm(inputRef);
     this.answer("arm");
   }
 

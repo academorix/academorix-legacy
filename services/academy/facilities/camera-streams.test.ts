@@ -24,7 +24,13 @@ import { authAs, grant, idem } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
 import { giveFamilyConsent } from "../../care/safety/test-world";
 import { opsWorld, soonSession, type OpsWorld } from "../scheduling/test-world";
-import { StreamInputRow, StreamRetiredRow, StreamWindowRow, VenueCameraRow } from "./entities";
+import {
+  StreamArmIntentRow,
+  StreamInputRow,
+  StreamRetiredRow,
+  StreamWindowRow,
+  VenueCameraRow,
+} from "./entities";
 import { onTenantErasure } from "./erasure";
 import { getOrm } from "./orm";
 import { onConsentForCameras } from "./stream-events";
@@ -869,6 +875,97 @@ describe("cameras that stream themselves: switched on", () => {
       // Once nothing is owed, a step on fresh reads arms as usual.
       expect((await step(arm)).done).toBe("arm");
       expect(fakeStreams.inputs.get(ref)?.recording).toBe(true);
+      await step(hold);
+    });
+
+    it("an arm is written ahead: when the rows, the undo's own write and its stop all fail, the next step still stops it", async () => {
+      const net = await addedStreamCamera("Pool net", w.resources.pool);
+      const cam = await cameraRow(net.id);
+      const arm: RecordingGateDecision = { arm: true, sessionId: poolSession, checkedIn: 1 };
+      const step = async (decision: RecordingGateDecision) =>
+        applyGateStep(w.tenantId, fakeStreams, cam, {
+          input: await inputOf(w.tenantId, net.id),
+          decision,
+          sessionId: poolSession,
+          now: Date.now(),
+          urgent: false,
+        });
+      const intents = async () =>
+        withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+          em.find(StreamArmIntentRow, { cameraId: net.id }),
+        );
+      await step(hold);
+      const input = await inputOf(w.tenantId, net.id);
+
+      // A clean arm: the marker is committed before the provider hears of it, and gone with the arm in the rows.
+      const seen: number[] = [];
+      fakeStreams.afterArm = async () => {
+        seen.push((await intents()).length);
+      };
+      try {
+        expect((await step(arm)).done).toBe("arm");
+      } finally {
+        fakeStreams.afterArm = null;
+      }
+      expect(seen).toEqual([1]);
+      expect(await intents()).toHaveLength(0);
+      expect((await inputOf(w.tenantId, net.id)).armedEventId).toBe(poolSession);
+      await step(hold);
+      expect(fakeStreams.inputs.get(input.inputRef)?.recording).toBe(false);
+
+      // The triple fault: the provider takes the arm, then the rows' write fails (the database answer is lost) ...
+      fakeStreams.afterArm = async () => {
+        throw new Error("database answer lost");
+      };
+      // ... and the undo's stop fails too.
+      fakeStreams.failing.add("stop");
+      try {
+        await expect(step(arm)).rejects.toThrow("database answer lost");
+      } finally {
+        fakeStreams.afterArm = null;
+        fakeStreams.failing.delete("stop");
+      }
+      const behind = await inputOf(w.tenantId, net.id);
+      expect(behind.armedEventId).toBeNull();
+      expect(fakeStreams.inputs.get(input.inputRef)?.recording).toBe(true);
+      // The undo's own debt write went down with the database: only the marker written ahead is left ...
+      await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+        em.nativeUpdate(StreamInputRow, { id: input.id }, { stopOwedAt: null }),
+      );
+      expect((await intents()).map((i) => [i.inputRef, i.eventId])).toEqual([
+        [input.inputRef, poolSession],
+      ]);
+      // ... and it is enough: the next step (a hold, which alone would keep) sends the stop first and pays the marker.
+      const paid = await step(hold);
+      expect(paid).toMatchObject({ done: "stop", eventId: "", reason: "stop_owed" });
+      expect(fakeStreams.inputs.get(input.inputRef)).toMatchObject({
+        enabled: false,
+        recording: false,
+      });
+      expect(await intents()).toHaveLength(0);
+      const open = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+        em.find(StreamWindowRow, { cameraId: net.id, stoppedAt: null }),
+      );
+      expect(open).toHaveLength(0);
+
+      // A marker a crashed step left behind (its process died after the provider took the arm) is owed the same way.
+      const calls = fakeStreams.calls.length;
+      await withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => {
+        em.create(StreamArmIntentRow, {
+          id: input.id,
+          tenantId: w.tenantId,
+          cameraId: net.id,
+          inputRef: input.inputRef,
+          eventId: poolSession,
+          writtenAt: new Date(),
+        });
+        await em.flush();
+      });
+      // The step stops instead of arming, and sends no arm; then a fresh step arms as usual.
+      expect((await step(arm)).done).toBe("stop");
+      expect(fakeStreams.calls.slice(calls).some((c) => c.op === "arm")).toBe(false);
+      expect((await step(arm)).done).toBe("arm");
+      expect(await intents()).toHaveLength(0);
       await step(hold);
     });
 

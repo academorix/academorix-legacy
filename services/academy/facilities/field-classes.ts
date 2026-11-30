@@ -378,4 +378,12 @@ export const FIELD_CLASSES = defineFieldClasses({
     retiredAt: "internal",
     reason: "internal",
   },
+  StreamArmIntentRow: {
+    id: "internal",
+    tenantId: "internal",
+    cameraId: "internal",
+    inputRef: "internal",
+    eventId: "internal",
+    writtenAt: "internal",
+  },
 });

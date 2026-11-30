@@ -9,19 +9,19 @@
   "secret"
  ],
  "summary": {
-  "services": 45,
-  "servicesWithClasses": 9,
-  "entities": 399,
-  "fields": 4672,
-  "classed": 815,
+  "services": 43,
+  "servicesWithClasses": 7,
+  "entities": 374,
+  "fields": 4377,
+  "classed": 589,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 730,
-   "personal": 44,
-   "special": 29,
-   "secret": 6
+   "internal": 515,
+   "personal": 38,
+   "special": 28,
+   "secret": 2
   }
  },
  "services": {
@@ -90,25 +90,6 @@
       "op": "internal",
       "response": "personal",
       "tenantId": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "ImportBatchRow": {
-     "table": "import_batches",
-     "fields": {
-      "createdAt": "internal",
-      "createdBy": "internal",
-      "createdIds": "internal",
-      "createdRegisters": "internal",
-      "id": "internal",
-      "kind": "internal",
-      "publishedAt": "internal",
-      "removedIds": "internal",
-      "status": "internal",
-      "tenantId": "internal",
-      "undoneAt": "internal",
-      "undoneBy": "internal"
      },
      "missing": [],
      "unknown": []
@@ -398,8 +379,8 @@
   },
   "academy/people": {
    "file": null,
-   "entities": 24,
-   "fields": 340
+   "entities": 21,
+   "fields": 314
   },
   "academy/planner": {
    "file": null,
@@ -408,8 +389,8 @@
   },
   "academy/scheduling": {
    "file": null,
-   "entities": 17,
-   "fields": 216
+   "entities": 16,
+   "fields": 205
   },
   "academy/structure": {
    "file": null,
@@ -475,27 +456,6 @@
      "missing": [],
      "unknown": []
     },
-    "DeviceRow": {
-     "table": "workforce_devices",
-     "fields": {
-      "createdAt": "internal",
-      "decidedAt": "internal",
-      "decidedBy": "internal",
-      "decisionNote": "personal",
-      "fingerprint": "internal",
-      "id": "internal",
-      "label": "personal",
-      "platform": "internal",
-      "publicKey": "internal",
-      "requestedAt": "internal",
-      "staffId": "internal",
-      "status": "internal",
-      "tenantId": "internal",
-      "updatedAt": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
     "LeaveBalanceRow": {
      "table": "workforce_leave_balances",
      "fields": {
@@ -533,45 +493,6 @@
      "missing": [],
      "unknown": []
     },
-    "PresenceChallengeRow": {
-     "table": "workforce_presence_challenges",
-     "fields": {
-      "createdAt": "internal",
-      "deviceId": "internal",
-      "expiresAt": "internal",
-      "id": "internal",
-      "nonce": "internal",
-      "purpose": "internal",
-      "staffId": "internal",
-      "subject": "internal",
-      "tenantId": "internal",
-      "usedAt": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "PresenceProofRow": {
-     "table": "workforce_presence_proofs",
-     "fields": {
-      "at": "internal",
-      "challengeId": "internal",
-      "createdAt": "internal",
-      "deviceId": "internal",
-      "id": "internal",
-      "method": "internal",
-      "purpose": "internal",
-      "reason": "personal",
-      "recordedBy": "internal",
-      "spentAt": "internal",
-      "spentRef": "internal",
-      "staffId": "internal",
-      "subject": "internal",
-      "tenantId": "internal",
-      "verified": "personal"
-     },
-     "missing": [],
-     "unknown": []
-    },
     "ShiftRow": {
      "table": "workforce_shifts",
      "fields": {
@@ -581,14 +502,10 @@
       "id": "internal",
       "note": "internal",
       "offSite": "internal",
-      "publishedAt": "internal",
-      "publishedBy": "internal",
       "remoteAllowed": "internal",
       "role": "internal",
       "startsAt": "internal",
       "status": "internal",
-      "templateSeat": "internal",
-      "templateSlotId": "internal",
       "tenantId": "internal",
       "updatedAt": "internal",
       "venueId": "internal",
@@ -616,82 +533,6 @@
       "tenantId": "internal",
       "toStaffId": "internal",
       "updatedAt": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "TaskRow": {
-     "table": "workforce_tasks",
-     "fields": {
-      "checklist": "internal",
-      "createdAt": "internal",
-      "createdBy": "internal",
-      "doneAt": "internal",
-      "doneBy": "internal",
-      "dueOn": "internal",
-      "id": "internal",
-      "position": "internal",
-      "shiftId": "internal",
-      "staffId": "internal",
-      "state": "internal",
-      "templateId": "internal",
-      "tenantId": "internal",
-      "title": "internal",
-      "updatedAt": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "TaskTemplateRow": {
-     "table": "workforce_task_templates",
-     "fields": {
-      "archivedAt": "internal",
-      "createdAt": "internal",
-      "createdBy": "internal",
-      "id": "internal",
-      "items": "internal",
-      "kind": "internal",
-      "name": "internal",
-      "tenantId": "internal",
-      "updatedAt": "internal",
-      "venueId": "internal",
-      "version": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "TemplateRow": {
-     "table": "workforce_shift_templates",
-     "fields": {
-      "archivedAt": "internal",
-      "createdAt": "internal",
-      "createdBy": "internal",
-      "id": "internal",
-      "name": "internal",
-      "note": "internal",
-      "tenantId": "internal",
-      "updatedAt": "internal",
-      "venueId": "internal",
-      "version": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "TemplateSlotRow": {
-     "table": "workforce_shift_template_slots",
-     "fields": {
-      "createdAt": "internal",
-      "endMinute": "internal",
-      "id": "internal",
-      "offSite": "internal",
-      "remoteAllowed": "internal",
-      "requiredCredential": "internal",
-      "requiredStaff": "internal",
-      "role": "internal",
-      "startMinute": "internal",
-      "templateId": "internal",
-      "tenantId": "internal",
-      "weekday": "internal"
      },
      "missing": [],
      "unknown": []
@@ -836,13 +677,13 @@
   },
   "care/safety": {
    "file": null,
-   "entities": 20,
-   "fields": 227
+   "entities": 19,
+   "fields": 210
   },
   "coaching/development": {
    "file": null,
    "entities": 36,
-   "fields": 376
+   "fields": 373
   },
   "coaching/mediaday": {
    "file": "services/coaching/mediaday/field-classes.ts",
@@ -1077,7 +918,7 @@
   "comms/community": {
    "file": null,
    "entities": 14,
-   "fields": 182
+   "fields": 176
   },
   "comms/marketing": {
    "file": null,
@@ -1087,24 +928,6 @@
   "comms/messaging": {
    "file": "services/comms/messaging/field-classes.ts",
    "entities": {
-    "DeadLetterRow": {
-     "table": "inbound_dead_letters",
-     "fields": {
-      "body": "special",
-      "channel": "internal",
-      "heldAt": "internal",
-      "id": "internal",
-      "providerMessageId": "internal",
-      "receivedAt": "internal",
-      "replayedAt": "internal",
-      "retainUntil": "internal",
-      "senderUserId": "internal",
-      "tenantId": "internal",
-      "threadId": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
     "EditRow": {
      "table": "message_edits",
      "fields": {
@@ -1266,200 +1089,6 @@
    "entities": 11,
    "fields": 144
   },
-  "oversight/handshake": {
-   "file": "services/oversight/handshake/field-classes.ts",
-   "entities": {
-    "ContactCodeRow": {
-     "table": "handshake_contact_codes",
-     "fields": {
-      "codeHash": "secret",
-      "createdAt": "internal",
-      "expiresAt": "internal",
-      "handshakeId": "internal",
-      "id": "internal",
-      "usedAt": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "HandshakeRow": {
-     "table": "inspection_handshakes",
-     "fields": {
-      "academyRef": "internal",
-      "academyTenantId": "internal",
-      "authorityId": "internal",
-      "confirmedAt": "internal",
-      "confirmedBy": "internal",
-      "confirmedVia": "internal",
-      "createdAt": "internal",
-      "expiresAt": "internal",
-      "failedAttempts": "internal",
-      "id": "internal",
-      "inspectionId": "internal",
-      "inspectorId": "internal",
-      "nonce": "secret",
-      "phase": "internal",
-      "presenceAt": "internal",
-      "presenceDeviceId": "internal",
-      "presenceMethod": "internal",
-      "presenceProofId": "internal",
-      "presenceVerified": "internal",
-      "representativeName": "personal",
-      "representativeRole": "internal",
-      "state": "internal",
-      "tokenHash": "secret",
-      "tokenUsedAt": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "LicenceContactRow": {
-     "table": "licence_contacts",
-     "fields": {
-      "academyRef": "internal",
-      "authorityId": "internal",
-      "email": "personal",
-      "language": "internal",
-      "updatedAt": "internal",
-      "updatedBy": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    }
-   },
-   "unknownEntities": []
-  },
-  "oversight/oversight": {
-   "file": "services/oversight/oversight/field-classes.ts",
-   "entities": {
-    "AnswerMediaSettingsRow": {
-     "table": "authority_answer_media_settings",
-     "fields": {
-      "authorityId": "internal",
-      "retentionMonths": "internal",
-      "updatedAt": "internal",
-      "updatedBy": "internal",
-      "videoAnswers": "internal",
-      "voiceAnswers": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "AnswerRecordingRow": {
-     "table": "visit_answer_recordings",
-     "fields": {
-      "academyRef": "internal",
-      "authorityId": "internal",
-      "itemKey": "internal",
-      "maxBytes": "internal",
-      "maxDurationMs": "internal",
-      "noticeShownAt": "internal",
-      "noticeVersion": "internal",
-      "permitExpiresAt": "internal",
-      "permittedAt": "internal",
-      "purpose": "internal",
-      "recordedBy": "internal",
-      "recorderRole": "internal",
-      "recordingId": "internal",
-      "retainUntil": "internal",
-      "toldPresent": "internal",
-      "visitRef": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "AuthorityAuditLineRow": {
-     "table": "authority_audit_lines",
-     "fields": {
-      "academyKind": "internal",
-      "academyRef": "internal",
-      "actorKind": "internal",
-      "actorRole": "internal",
-      "actorUserId": "internal",
-      "at": "internal",
-      "authorityId": "internal",
-      "detailKey": "internal",
-      "detailParams": "internal",
-      "hash": "internal",
-      "kind": "internal",
-      "prevHash": "internal",
-      "reference": "internal",
-      "seq": "internal",
-      "whatKey": "internal",
-      "whatParams": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "FigureCellRow": {
-     "table": "authority_figure_cells",
-     "fields": {
-      "academies": "internal",
-      "applicants": "internal",
-      "areaPaths": "internal",
-      "authorityId": "internal",
-      "cell": "internal",
-      "expiringIn30Days": "internal",
-      "lapsed": "internal",
-      "lateLastNight": "internal",
-      "licensed": "internal",
-      "officeIds": "internal",
-      "pausedOrSuspended": "internal",
-      "reportingThroughAcademorix": "internal",
-      "revoked": "internal",
-      "sports": "internal",
-      "workedOutAt": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "FigureRunRow": {
-     "table": "authority_figure_runs",
-     "fields": {
-      "authorityId": "internal",
-      "cells": "internal",
-      "registerRows": "internal",
-      "workedOutAt": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "InspectorDeviceKeyRow": {
-     "table": "inspector_device_keys",
-     "fields": {
-      "authorityId": "internal",
-      "issuedAt": "internal",
-      "keyBlob": "secret",
-      "keyId": "internal",
-      "officialId": "internal",
-      "retiredAt": "internal",
-      "rotateAt": "internal",
-      "sealKeyId": "internal",
-      "slot": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "RegisterAcademyRow": {
-     "table": "academy_register",
-     "fields": {
-      "academyRef": "internal",
-      "areaPaths": "internal",
-      "authorityId": "internal",
-      "lastReportedOn": "internal",
-      "licenceExpiresOn": "internal",
-      "licenceStatus": "internal",
-      "officeIds": "internal",
-      "reportsThrough": "internal",
-      "sports": "internal",
-      "updatedAt": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    }
-   },
-   "unknownEntities": []
-  },
   "platform/activity": {
    "file": null,
    "entities": 4,
@@ -1477,8 +1106,8 @@
   },
   "platform/config": {
    "file": null,
-   "entities": 8,
-   "fields": 52
+   "entities": 7,
+   "fields": 45
   },
   "platform/files": {
    "file": null,
@@ -1498,7 +1127,7 @@
   "platform/identity": {
    "file": null,
    "entities": 2,
-   "fields": 12
+   "fields": 15
   },
   "platform/notifications": {
    "file": null,
@@ -1523,12 +1152,12 @@
   "platform/support": {
    "file": null,
    "entities": 9,
-   "fields": 105
+   "fields": 104
   },
   "platform/tenancy": {
    "file": null,
    "entities": 9,
-   "fields": 112
+   "fields": 111
   },
   "platform/verification": {
    "file": null,

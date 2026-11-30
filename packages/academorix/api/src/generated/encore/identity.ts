@@ -17,6 +17,28 @@ import type { src } from "./src";
  * link, JWT/JWKS, bearer), persons and academy memberships, and the app's single authHandler.
  */
 export namespace identity {
+    /**
+     * What a removal did: counts only, never a name, an address or a key.
+     */
+    export interface AcademyAccessEnded {
+        /**
+         * The person whose access ended (`usr_…`).
+         */
+        userId: string
+
+        /**
+         * The membership's status now.
+         */
+        status: "removed" | "left"
+
+        cause: EndCause
+        sessionsEnded: number
+        sessionsMoved: number
+        grantsRevoked: number
+        invitesRevoked: number
+        apiKeysRevoked: number
+    }
+
     export interface AcademySignIn {
         /**
          * The academy turned `security.signIn.*` on; until then its older settings apply.
@@ -338,6 +360,11 @@ export namespace identity {
         startUrl: string | null
     }
 
+    /**
+     * Why a membership ended; also the `memberships.end_cause` column (migration 49).
+     */
+    export type EndCause = "removed" | "left" | "deprovisioned"
+
     export interface ExchangeRequest {
         host: string
         code: string
@@ -413,6 +440,10 @@ export namespace identity {
         role: string | null
         emailDomain: string | null
         expiresAt: string | null
+    }
+
+    export interface LeaveAcademyRequest {
+        idempotencyKey: string
     }
 
     export interface LockSessionRequest {
@@ -590,17 +621,9 @@ export namespace identity {
 
         /**
          * Unused backup codes (ACA-2707: identity's own hashed codes, made with any second factor); null
-         * when the account has no second factor at all (or they could not be counted).
+         * when the account has no second factor at all.
          */
         backupCodesRemaining: number | null
-
-        /**
-         * ACA-2764: the account has a second factor but no unused backup codes left: make new ones. When
-         * the academy requires a second step for the caller's role, this is part of the requirement
-         * (`enrolmentDue` covers it once the grace period is over). False when the codes could not be
-         * counted.
-         */
-        backupCodesNeeded: boolean
 
         /**
          * required: the active academy's policy covers a role the caller holds there.
@@ -712,19 +735,6 @@ export namespace identity {
         response: NativePasskeyRegistrationWire
     }
 
-    /**
-     * The passkey the platform created, plus (ACA-2764) the backup codes issued with it: ten new
-     * codes when the account had none left or enrolled through recovery, else none. Shown once by the
-     * app; a replayed request (same idempotency key) answers without them, so they are never kept.
-     */
-    export interface NativePasskeyVerifyResponse {
-        backupCodes: string[]
-        id: string
-        name: string | null
-        createdAt: string
-        deviceType: string | null
-    }
-
     export interface OperatorRecoveryWire {
         id: string
         status: RecoveryStatus
@@ -739,25 +749,6 @@ export namespace identity {
          * An approval can be used until this time (ISO).
          */
         usableUntil: string | null
-    }
-
-    export interface PasskeyClientFailureRequest {
-        /**
-         * Read only to name which of our hosts the report came from; never trusted for anything.
-         */
-        origin?: string
-
-        ceremony: src.PasskeyCeremony
-        /**
-         * The browser's error name (`DOMException.name`, or the app's mapped name).
-         */
-        name: string
-
-        app: src.PasskeyApp
-        /**
-         * Signed out only: the WebAuthn challenge of the sign-in ceremony that failed.
-         */
-        challenge?: string
     }
 
     /**
@@ -822,6 +813,13 @@ export namespace identity {
         response: NativePasskeyAssertionWire
     }
 
+    export interface PasskeySummaryWire {
+        id: string
+        name: string | null
+        createdAt: string
+        deviceType: string | null
+    }
+
     export interface PasswordPolicyRequest {
         /**
          * A reset link's token: answers that account's rule. Omit for sign-up (the platform rule).
@@ -876,6 +874,10 @@ export namespace identity {
          * response without it. The browser stores it; the client never reads it.
          */
         setCookie: string
+    }
+
+    export interface RemoveFromAcademyRequest {
+        idempotencyKey: string
     }
 
     export interface ResendRequest {
@@ -1209,6 +1211,7 @@ export namespace identity {
             this.getAuthoritySso = this.getAuthoritySso.bind(this)
             this.getOrganizationSso = this.getOrganizationSso.bind(this)
             this.inviteAuthorityMember = this.inviteAuthorityMember.bind(this)
+            this.leaveAcademy = this.leaveAcademy.bind(this)
             this.listApiKeys = this.listApiKeys.bind(this)
             this.lockMySession = this.lockMySession.bind(this)
             this.lockOperatorAuthority = this.lockOperatorAuthority.bind(this)
@@ -1232,7 +1235,8 @@ export namespace identity {
             this.passwordPolicy = this.passwordPolicy.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
             this.removeAuthorityMember = this.removeAuthorityMember.bind(this)
-            this.reportPasskeyClientFailure = this.reportPasskeyClientFailure.bind(this)
+            this.removeFromAcademy = this.removeFromAcademy.bind(this)
+            this.reportPasskeyFailure = this.reportPasskeyFailure.bind(this)
             this.requestDataExport = this.requestDataExport.bind(this)
             this.requestDeletion = this.requestDeletion.bind(this)
             this.requestOperatorRecovery = this.requestOperatorRecovery.bind(this)
@@ -1655,6 +1659,23 @@ export namespace identity {
         }
 
         /**
+         * "Leave this academy". The member leaves the academy their session is in (never one named in the
+         * request), after a second factor proved in the last few minutes. The academy's only owner can't
+         * leave it: they make someone else an owner first. The same effects as a removal, the caller's own
+         * sessions included.
+         */
+        public async leaveAcademy(params: LeaveAcademyRequest): Promise<AcademyAccessEnded> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/academy/leave`, undefined, {headers})
+            return await resp.json() as AcademyAccessEnded
+        }
+
+        /**
          * `GET /identity/api-keys` — the academy's keys, newest first (revoked ones included).
          */
         public async listApiKeys(): Promise<ApiKeyList> {
@@ -1837,7 +1858,7 @@ export namespace identity {
         /**
          * `POST /identity/me/passkeys/native/verify` — store the passkey the platform created.
          */
-        public async nativePasskeyVerify(params: NativePasskeyVerifyRequest): Promise<NativePasskeyVerifyResponse> {
+        public async nativePasskeyVerify(params: NativePasskeyVerifyRequest): Promise<PasskeySummaryWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 authorization:     params.authorization,
@@ -1853,7 +1874,7 @@ export namespace identity {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/passkeys/native/verify`, JSON.stringify(body), {headers})
-            return await resp.json() as NativePasskeyVerifyResponse
+            return await resp.json() as PasskeySummaryWire
         }
 
         /**
@@ -1964,29 +1985,51 @@ export namespace identity {
         }
 
         /**
-         * `POST /identity/passkey/client-failed` — a passkey ceremony failed in the browser or the app
-         * (ACA-2765): the ceremony, the error name and the app, value-free, recorded as a
-         * `passkey.client_failed` security event. Needs a session or the single-use challenge of a sign-in
-         * ceremony this server issued; rate-limited; a report it does not admit answers `recorded: false`.
+         * "Remove from academy". An owner or admin (`iam.grants.manage` on the academy root) with a second
+         * factor proved in the last few minutes ends another person's access to the session's academy.
+         * Only an owner removes an owner; the caller removes themself only by leaving. A person who is not
+         * (and never was) a member of this academy answers not_found, whatever academy they belong to.
          */
-        public async reportPasskeyClientFailure(params: PasskeyClientFailureRequest): Promise<{
+        public async removeFromAcademy(userId: string, params: RemoveFromAcademyRequest): Promise<AcademyAccessEnded> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/academy/members/${encodeURIComponent(userId)}/remove`, undefined, {headers})
+            return await resp.json() as AcademyAccessEnded
+        }
+
+        /**
+         * `POST /identity/me/step-up/passkey/failed` — the page says a passkey ceremony failed in the
+         * browser and with which error name (ACA-2707: a ceremony that never reaches `verify` was invisible
+         * in the traces). Recorded as a `passkey.ceremony_failed` security event and an info log line with
+         * the name and the relying party id only. Changes nothing for the session and is not a failed
+         * step-up (it never counts against the step-up or code limits). Its own limit keeps the trail
+         * small; a report over it is dropped quietly.
+         */
+        public async reportPasskeyFailure(params: {
+    idempotencyKey?: string
+    /**
+     * The browser's error name (`DOMException.name`).
+     */
+    code: string
+}): Promise<{
     recorded: boolean
 }> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
-                origin: params.origin,
+                "idempotency-key": params.idempotencyKey,
             })
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                app:       params.app,
-                ceremony:  params.ceremony,
-                challenge: params.challenge,
-                name:      params.name,
+                code: params.code,
             }
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/identity/passkey/client-failed`, JSON.stringify(body), {headers})
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/step-up/passkey/failed`, JSON.stringify(body), {headers})
             return await resp.json() as {
     recorded: boolean
 }

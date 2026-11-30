@@ -106,15 +106,13 @@ import {
 /** The list key the queue publishes its order under, for the open request's pager. */
 const QUEUE_LIST = "registrations-queue";
 
-/** "3 days", "1 hour" in the person's language. */
+/**
+ * "3 days", "1 hour" in the person's language, through the shared formatter
+ * (`useI18n().format`, @academorix/i18n): the UI language with the academy's region and digits.
+ */
 function useAgeWords(): (age: RequestAge) => string {
-  const { locale } = useI18n();
-  return (age) =>
-    new Intl.NumberFormat(locale, {
-      style: "unit",
-      unit: age.unit,
-      unitDisplay: "long",
-    }).format(age.value);
+  const { format } = useI18n();
+  return (age) => format.number(age.value, { style: "unit", unit: age.unit, unitDisplay: "long" });
 }
 
 export function RegistrationsView() {

@@ -58,6 +58,7 @@ import { isOperatorCached } from "./impersonation";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { assertNoTrustedOriginsEnv } from "./trusted-origins-env";
+import { authCookieOptions } from "./auth-cookies";
 import { signInMethodFor } from "./sign-in-method";
 import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
 import { signInLockoutPlugin } from "./sign-in-lockout";
@@ -519,12 +520,9 @@ function create(
       ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
       // ADR 0014 §4: production's session cookie is `Domain=academorix.com` (Secure, HttpOnly,
       // Lax, `__Secure-`), shared by `auth.`, `app.` and `<slug>.`; elsewhere it stays host-only.
-      ...(envConfig().sessionCookieDomain
-        ? {
-            useSecureCookies: true,
-            crossSubDomainCookies: { enabled: true, domain: envConfig().sessionCookieDomain },
-          }
-        : {}),
+      // ACA-2766: every environment served over HTTPS (staging included) sets `Secure` and the
+      // `__Secure-` prefix explicitly; only a local run and `encore test` don't (auth-cookies.ts).
+      ...authCookieOptions(envConfig()),
     },
     plugins: [
       // ACA-2854: a desktop app's window that posts here itself is told to sign in with the

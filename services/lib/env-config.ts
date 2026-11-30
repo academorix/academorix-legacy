@@ -64,11 +64,21 @@ export interface EnvConfig {
   /** The ops console's origin (ADR-0015): the other place a reset link may open. "" = none. */
   readonly opsUrl: string;
   /**
-   * Web origins Better Auth trusts in THIS environment only, on top of the static list in
-   * `@academorix/identity` (`ACADEMORIX_AUTH_SERVER.trustedOrigins`). Never a wildcard on a
-   * shared suffix (workers.dev, encr.app): exact origins there.
+   * Every web origin Better Auth trusts in THIS environment, and nothing of another one (ACA-2766):
+   * there is no shared static list, so production never trusts a staging host and staging never
+   * trusts a production host. Never a wildcard on a shared suffix (workers.dev, encr.app): exact
+   * origins there. The local dev servers and the app scheme are added by identity on top
+   * (`sign-in-hosts.ts`).
    */
   readonly trustedOrigins: readonly string[];
+  /**
+   * Better Auth's `useSecureCookies` (ACA-2766): every cookie is `Secure` and named with the
+   * `__Secure-` prefix, so a browser only ever sends it over HTTPS and a plain-HTTP page or a
+   * sibling host can't plant one under that name. On in every environment served over HTTPS
+   * (staging included, host-only or not); off only for a local run and `encore test` (plain
+   * `http://localhost`).
+   */
+  readonly secureCookies: boolean;
   /**
    * Hosts (and every host under them) refused as an origin or a sign-in return address even when a
    * wildcard in `trustedOrigins` would match them: the internal sites behind Access that share the
@@ -726,7 +736,42 @@ interface Origins {
   rpId: string;
   trustedOrigins: readonly string[];
   untrustedHosts: readonly string[];
+  secureCookies: boolean;
 }
+
+/*
+ * ACA-2766: each environment's trusted origins, complete. Before, one static list in
+ * `@academorix/identity` trusted production's AND staging's hosts in every environment (and the
+ * dev and preview Workers added theirs on top of it), so a staging page was a trusted origin of
+ * production. Now an environment names only its own hosts.
+ */
+
+/**
+ * Production (ADR 0014): the academy hosts (`https://*.<apex>` names one workspace-slug label
+ * only: sign-in-hosts.ts, lead F45), the product hosts named exactly, the workspace console hosts
+ * `<slug>.console.` and the former `*.academorix.app` while old links still point there. Never a
+ * staging host: `staging.console.` and `staging.ops.` are two labels deep, so the academy rule
+ * refuses them, and `staging.` itself is a reserved slug.
+ */
+export const PRODUCTION_TRUSTED_ORIGINS: readonly string[] = [
+  "https://*.academorix.com",
+  "https://app.academorix.com",
+  "https://auth.academorix.com",
+  "https://console.academorix.com",
+  "https://*.console.academorix.com",
+  "https://*.academorix.app",
+  // The ops console (ADR-0015): its Worker forwards the browser's Origin on sign-in.
+  "https://ops.academorix.com",
+];
+
+/**
+ * The Encore Cloud `staging` environment: its console and its ops console, exactly. Staging has
+ * no academy hosts (apps/edge/src/table.ts: no slug hosts, no custom domains), so no wildcard.
+ */
+export const STAGING_TRUSTED_ORIGINS: readonly string[] = [
+  "https://staging.console.academorix.com",
+  "https://staging.ops.academorix.com",
+];
 
 const DEV_CONSOLE = workerOrigin("academorix-console-dev");
 const DEV_OPS = workerOrigin("academorix-operator-dev");
@@ -744,9 +789,14 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         rpId: "localhost",
         trustedOrigins: [],
         untrustedHosts: [],
+        // Plain http://localhost: a `Secure` cookie would not be kept there.
+        secureCookies: false,
       };
     // ADR 0014 §3: staging keeps today's hosts (host-only cookie: it shares the registrable
-    // domain with production, so its cookie must never widen).
+    // domain with production, so its cookie must never widen). ACA-2766: it trusts only its own
+    // two hosts, and its cookies are `Secure` and `__Secure-` named like production's. Its passkey
+    // rp id is still production's (`academorix.com`, the only suffix staging.console. and
+    // staging.ops. share) until the owner picks staging's own suffix (ACA-2790 step 3).
     case "staging":
       return {
         consoleUrl: "https://staging.console.academorix.com",
@@ -755,8 +805,9 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         siteUrl: "https://staging.academorix.com",
         sessionCookieDomain: "",
         rpId: "academorix.com",
-        trustedOrigins: [],
+        trustedOrigins: STAGING_TRUSTED_ORIGINS,
         untrustedHosts: [],
+        secureCookies: true,
       };
     // The production host map on its own registrable domain (owner direction 2026-11-13): the
     // session cookie is `Domain=academorix.online`, shared by `auth.`, `app.` and `<slug>.`, and
@@ -772,6 +823,7 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         rpId: STAGING_AWS_APEX,
         trustedOrigins: [`https://*.${STAGING_AWS_APEX}`, ...STAGING_AWS_DEMO_ORIGINS],
         untrustedHosts: STAGING_AWS_DENIED_HOSTS,
+        secureCookies: true,
       };
     // ADR 0014 §1, owner 25 Nov: `console.` is the console; the retired `app.` only 301s to it
     // (apps/console/worker/hosts.ts). Every sign-in screen lives on `auth.`.
@@ -783,8 +835,9 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         siteUrl: "https://academorix.com",
         sessionCookieDomain: "academorix.com",
         rpId: "academorix.com",
-        trustedOrigins: [],
+        trustedOrigins: PRODUCTION_TRUSTED_ORIGINS,
         untrustedHosts: [],
+        secureCookies: true,
       };
     // workers.dev is a public suffix: host-only cookies, the console's own host as the passkey
     // RP id, and exact origins only.
@@ -798,6 +851,7 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         rpId: new URL(DEV_CONSOLE).hostname,
         trustedOrigins: [DEV_CONSOLE, DEV_OPS],
         untrustedHosts: [],
+        secureCookies: true,
       };
     case "preview": {
       const n = previewNumber(encoreEnvName, apiBaseUrl);
@@ -815,6 +869,7 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         rpId: new URL(app).hostname,
         trustedOrigins: n === null ? [] : [app],
         untrustedHosts: [],
+        secureCookies: true,
       };
     }
   }
@@ -880,6 +935,7 @@ export function configFor(
     opsUrl: origins.opsUrl,
     trustedOrigins: origins.trustedOrigins,
     untrustedHosts: origins.untrustedHosts,
+    secureCookies: origins.secureCookies,
     sessionCookieDomain: origins.sessionCookieDomain,
     siteUrl: origins.siteUrl,
     passkeyRpId: origins.rpId,

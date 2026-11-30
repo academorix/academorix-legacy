@@ -317,6 +317,7 @@ describe("host sets (owner direction 2026-11-13, docs/runbooks/review-loop.md)",
       passkeyRpId: c.passkeyRpId,
       passkeyNativeOrigins: c.passkeyNativeOrigins,
       trustedOrigins: c.trustedOrigins,
+      secureCookies: c.secureCookies,
       customDomainTarget: c.customDomainTarget,
       cloudflareZoneId: c.cloudflareZoneId,
       sites: c.sites,
@@ -332,7 +333,12 @@ describe("host sets (owner direction 2026-11-13, docs/runbooks/review-loop.md)",
       sessionCookieDomain: "",
       passkeyRpId: "academorix.com",
       passkeyNativeOrigins: ["https://academorix.com"],
-      trustedOrigins: [],
+      // ACA-2766: its own two hosts only, never production's.
+      trustedOrigins: [
+        "https://staging.console.academorix.com",
+        "https://staging.ops.academorix.com",
+      ],
+      secureCookies: true,
       customDomainTarget: "tenants.staging.academorix.com",
       cloudflareZoneId: "",
       sites: {
@@ -378,10 +384,51 @@ describe("host sets (owner direction 2026-11-13, docs/runbooks/review-loop.md)",
     expect(previewNumber("x", "https://pr34-academorix-xt52.encr.app.evil.example")).toBe(null);
   });
 
-  it("production trusts no extra origin and keeps its hosts", () => {
+  it("production trusts its own hosts only (ACA-2766: no staging host) and keeps its hosts", () => {
     const c = configFor("production", API, "prod-aws");
-    expect(c.trustedOrigins).toEqual([]);
+    expect(c.trustedOrigins).toEqual([
+      "https://*.academorix.com",
+      "https://app.academorix.com",
+      "https://auth.academorix.com",
+      "https://console.academorix.com",
+      "https://*.console.academorix.com",
+      "https://*.academorix.app",
+      "https://ops.academorix.com",
+    ]);
+    expect(c.trustedOrigins.some((o) => o.includes("staging"))).toBe(false);
+    expect(c.secureCookies).toBe(true);
     expect(c.opsUrl).toBe("https://ops.academorix.com");
+  });
+
+  it("every environment's origins contain only its own hosts (ACA-2766)", () => {
+    const own = {
+      production: (h: string) =>
+        !h.includes("staging") && /(^|\.)academorix\.(com|app)$/.test(h.replace(/^\*\./, "")),
+      staging: (h: string) =>
+        h === "staging.console.academorix.com" || h === "staging.ops.academorix.com",
+      stagingAws: (h: string) => /(^|\.)academorix\.online$/.test(h.replace(/^\*\./, "")),
+      dev: (h: string) => h.endsWith("-dev.academorix.workers.dev"),
+      preview: (h: string) => h === "pr-12-academorix-console-preview.academorix.workers.dev",
+    };
+    const configs = {
+      production: configFor("production", API, "prod-aws"),
+      staging: configFor("staging", API, "staging"),
+      stagingAws: configFor("staging", API, "staging-aws"),
+      dev: configFor("staging", API, "dev"),
+      preview: configFor("staging", "https://pr12-academorix-xt52.encr.app", "pr12", true),
+    };
+    for (const [name, c] of Object.entries(configs)) {
+      const isOwn = own[name as keyof typeof own];
+      expect(c.trustedOrigins.length, name).toBeGreaterThan(0);
+      for (const o of c.trustedOrigins)
+        expect(isOwn(o.replace(/^https:\/\//, "")), `${name} trusts ${o}`).toBe(true);
+    }
+    // The passkey rp id is a suffix of every host that uses it (console, sign-in host, Ops).
+    for (const c of [configs.production, configs.staging, configs.stagingAws])
+      for (const url of [c.consoleUrl, c.authUrl, c.opsUrl]) {
+        const host = new URL(url).hostname;
+        expect(host === c.passkeyRpId || host.endsWith(`.${c.passkeyRpId}`), url).toBe(true);
+      }
   });
 });
 

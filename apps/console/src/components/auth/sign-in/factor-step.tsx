@@ -14,6 +14,8 @@ import { StepCard } from "./parts";
  * shared "Use another way" (`OtherWays`, ACA-2707), the same one as the lock screen and every
  * "Confirm it's you". The server asks this step only of an account with an authenticator app, and
  * backup codes are issued with every authenticator enrolment, so these are the two ways it has.
+ * "Can't use any of these?" (`onCantUse`, while member recovery is switched on) opens the
+ * self-serve recovery request (ACA-2768).
  */
 export function FactorStep({
   factor,
@@ -27,6 +29,7 @@ export function FactorStep({
   onVerify,
   onSwitch,
   onBack,
+  onCantUse,
 }: {
   factor: "totp" | "backup_code";
   code: string;
@@ -39,6 +42,8 @@ export function FactorStep({
   onVerify: (value: string) => void;
   onSwitch: () => void;
   onBack: () => void;
+  /** "Can't use any of these?": the member recovery request (absent while it is switched off). */
+  onCantUse?: () => void;
 }) {
   const t = useT();
   const totp = factor === "totp";
@@ -93,7 +98,12 @@ export function FactorStep({
           {t("auth.twoFactor.verify")}
         </Button>
       </form>
-      <OtherWays isDisabled={busy} ways={[totp ? "backup" : "totp"]} onPick={onSwitch} />
+      <OtherWays
+        isDisabled={busy}
+        ways={[totp ? "backup" : "totp"]}
+        onCantUse={onCantUse}
+        onPick={onSwitch}
+      />
     </StepCard>
   );
 }

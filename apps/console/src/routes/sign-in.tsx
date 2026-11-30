@@ -1,4 +1,4 @@
-import { isApiError } from "@academorix/api";
+import { isApiError, stableErrorCode } from "@academorix/api";
 import { useTrack } from "@academorix/analytics/react";
 import {
   themingKeys,
@@ -6,6 +6,8 @@ import {
   useDiscoverSignIn,
   useFlag,
   useSignupAvailability,
+  useStartMemberRecovery,
+  useVerifyMemberRecovery,
 } from "@academorix/api/react";
 import {
   isIdentityError,
@@ -48,6 +50,7 @@ import {
   type Step,
 } from "@/components/auth/sign-in/model";
 import { PasskeyOffer, passkeyOfferDue } from "@/components/auth/sign-in/passkey-offer";
+import { RecoveryCodeStep, RecoveryStartStep } from "@/components/auth/sign-in/recovery-steps";
 import {
   AuthorityStep,
   HelpStep,
@@ -69,6 +72,7 @@ import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { turnstileMode, turnstileRefusalCode } from "@/lib/turnstile";
 import { isNetworkFailure } from "@/lib/network-error";
+import { newRecoveryVerifier, recoveryChallengeOf, recoveryFailure } from "@/lib/member-recovery";
 import { pendingInvite } from "@/lib/invite-flow";
 import { markUaePassSession } from "@/lib/uae-pass-session";
 import {
@@ -193,6 +197,13 @@ function WebSignInPage() {
   // The quick methods above the email field (Google, Apple, passkey first) change how people sign
   // in, so they ship behind `earlyAccess` (off in every environment); off = the layout as before.
   const quick = useFlag("earlyAccess");
+  // ACA-2768: a member who lost every second factor asks for recovery from "Can't use any of
+  // these?" or "Can't sign in?", while the platform switch is on (the server checks it again).
+  const recoveryOn = useFlag("identity.memberRecovery") === true;
+  const startRecovery = useStartMemberRecovery();
+  const verifyRecovery = useVerifyMemberRecovery();
+  /** The recovery code works only with this tab's verifier: kept in memory, never stored. */
+  const recoveryVerifier = useRef<string | null>(null);
 
   const hint = currentWorkspaceHint();
   // Board AuthRealmStates E: the platform's own sign-in lands on "Choose where to go", which goes
@@ -305,6 +316,88 @@ function WebSignInPage() {
     setCodeStatus("idle");
     setStep(to);
   };
+
+  /** One line for a refused recovery step: a lost connection, a rate limit, a refused account. */
+  const recoveryError = (e: unknown): string => {
+    const errorCode = stableErrorCode(e) ?? null;
+    const kind = recoveryFailure({
+      network: isNetworkFailure(e),
+      rateLimited: errorCode === "rate_limited" || isApiError(e, "resource_exhausted"),
+      code: errorCode,
+    });
+    if (errorCode === "identity_enter_valid_email_address") return t("auth.recovery.emailInvalid");
+    return t(
+      kind === "network"
+        ? "auth.error.network"
+        : kind === "rate_limited"
+          ? "console.signIn.codeRateLimited"
+          : kind === "not_available"
+            ? "auth.recovery.notAvailable"
+            : "console.signIn.codeWrong",
+    );
+  };
+
+  /**
+   * ACA-2768: email a recovery code. The server answers the same for every address, so the next
+   * step follows whatever the address is; the code works only with this tab's verifier.
+   */
+  async function sendRecoveryCode(address: string, from: "help" | "two-factor") {
+    const target = address.trim();
+    if (!target) return setError(t("auth.recovery.emailInvalid"));
+    if (busy === "recover") return;
+    setBusy("recover");
+    setError(null);
+    const verifier = newRecoveryVerifier();
+    try {
+      await startRecovery.mutateAsync({
+        email: target,
+        challenge: await recoveryChallengeOf(verifier),
+        locale,
+      });
+      recoveryVerifier.current = verifier;
+      setCode("");
+      setCodeStatus("idle");
+      setStep({ kind: "recover-code", email: target, sentAt: Date.now(), from });
+    } catch (e) {
+      setError(recoveryError(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /**
+   * ACA-2768: the emailed code opens the waiting request. Nothing is removed yet: the sign-in's
+   * first step says when it can be, and that every address and device on the account was told.
+   */
+  async function confirmRecoveryCode(
+    target: { email: string; from: "help" | "two-factor" },
+    value: string,
+  ) {
+    const verifier = recoveryVerifier.current;
+    if (!codeComplete(value) || busy === "recover-code") return;
+    if (!verifier) return backTo({ kind: "recover", from: target.from });
+    setBusy("recover-code");
+    setError(null);
+    setCodeStatus("verifying");
+    try {
+      const r = await verifyRecovery.mutateAsync({ email: target.email, code: value, verifier });
+      recoveryVerifier.current = null;
+      setCodeStatus("valid");
+      backTo({ kind: "identify" });
+      setNotice(
+        t("auth.recovery.requested", {
+          time: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(
+            new Date(r.waitUntil),
+          ),
+        }),
+      );
+    } catch (e) {
+      setCodeStatus(isNetworkFailure(e) ? "idle" : "invalid");
+      setError(recoveryError(e));
+    } finally {
+      setBusy(null);
+    }
+  }
 
   /**
    * The server refused the sign-in: the account's organization signs in only through its single
@@ -922,6 +1015,44 @@ function WebSignInPage() {
         ways={ways}
         onBack={() => backTo({ kind: "identify" })}
         onFind={() => setStep({ kind: "find" })}
+        onRecover={
+          recoveryOn && ways.console ? () => backTo({ kind: "recover", from: "help" }) : undefined
+        }
+      />,
+    );
+
+  if (step.kind === "recover")
+    return frame(
+      <RecoveryStartStep
+        busy={busy === "recover"}
+        email={email}
+        error={error}
+        onBack={() => backTo(step.from === "help" ? { kind: "help" } : { kind: "identify" })}
+        onEmail={(v) => {
+          setEmail(v);
+          setError(null);
+        }}
+        onSend={() => void sendRecoveryCode(email, step.from)}
+      />,
+    );
+
+  if (step.kind === "recover-code")
+    return frame(
+      <RecoveryCodeStep
+        busy={busy === "recover-code" || busy === "recover"}
+        code={code}
+        email={step.email}
+        error={error}
+        sentAt={step.sentAt}
+        status={codeStatus}
+        onBack={() => backTo({ kind: "recover", from: step.from })}
+        onCode={(v) => {
+          setCode(v);
+          setError(null);
+          setCodeStatus("idle");
+        }}
+        onResend={() => void sendRecoveryCode(step.email, step.from)}
+        onVerify={(v) => void confirmRecoveryCode(step, v)}
       />,
     );
 
@@ -1004,6 +1135,14 @@ function WebSignInPage() {
         }}
         onTrust={setTrust}
         onVerify={(v) => void verifyFactor(chosen, step.factor, v)}
+        onCantUse={
+          recoveryOn && ways.console
+            ? () => {
+                setEmail(step.email);
+                backTo({ kind: "recover", from: "two-factor" });
+              }
+            : undefined
+        }
       />,
     );
   }

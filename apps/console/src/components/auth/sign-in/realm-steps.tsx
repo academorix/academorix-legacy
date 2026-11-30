@@ -278,11 +278,14 @@ export function HelpStep({
   ways,
   onBack,
   onFind,
+  onRecover,
 }: {
   realm: RealmView;
   ways: RealmWays;
   onBack: () => void;
   onFind: () => void;
+  /** "I lost my phone or passkey": the member recovery request (ACA-2768); absent while off. */
+  onRecover?: () => void;
 }) {
   const t = useT();
   const found = realm.status === "found" ? realm : null;
@@ -320,6 +323,7 @@ export function HelpStep({
         key: "factor",
         title: t("auth.realm.help.lostPasskeyTitle"),
         body: t("auth.realm.help.lostFactorBody"),
+        ...(onRecover ? { action: { label: t("auth.recovery.start"), onPress: onRecover } } : {}),
       },
       {
         key: "changed",

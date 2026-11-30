@@ -332,6 +332,11 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // already shows English there whatever the dataset holds (`withLegalEnglish` in the loader); this
   // brings the dataset in line. Diff each live document first: `--replace` discards Studio edits.
   "change-2026-11-29-legal-english.ndjson": LEGAL_ENGLISH_IDS,
+  // ACA-2941 (owner, 30 Nov 2026): the contact page no longer carries the "Ask Academorix AI" band
+  // (`helpChatBand`, gone from the Studio schema and the landing); the site-wide launcher stays.
+  // Until this is imported the landing serves the snapshot contact page (a dataset page with a
+  // section it cannot draw is not served). Diff page-contact first: `--replace` discards Studio edits.
+  "change-2026-11-30-contact-no-ask-band.ndjson": ["page-contact"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

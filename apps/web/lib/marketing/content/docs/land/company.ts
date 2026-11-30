@@ -835,25 +835,6 @@ const CONTACT: PageDoc = {
         },
       ],
     },
-    {
-      _type: "helpChatBand",
-      _key: "ask",
-      anchor: "ask",
-      tone: "muted",
-      eyebrow: "Quick questions",
-      title: "Ask Academorix AI",
-      lede: "Questions about the product, plans or how something works, answered from our public pages, with links to where each answer comes from. It never sees your academy's data.",
-      button: "Ask a question",
-      href: HELP,
-      note: "Health or safeguarding questions get a fixed answer that points you to the right person.",
-      shot: {
-        frame: "stage",
-        src: "/shots/company/help-chat.webp",
-        width: 1422,
-        height: 987,
-        alt: 'The help chat, "Questions about Academorix", answering "Do families pay for the app?": no, academies subscribe and guardians and athletes use the app free of charge, in English, Arabic or Russian. The answer is marked as written by Academorix AI from our public pages.',
-      },
-    },
   ],
 };
 

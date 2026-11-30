@@ -133,7 +133,6 @@ export const RENDERABLE_SECTION_TYPE_LIST = [
   "growSplit",
   "growSteps",
   "growWorks",
-  "helpChatBand",
   "hero",
   "homeAiSidekick",
   "homeApps",

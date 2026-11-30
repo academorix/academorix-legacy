@@ -57,7 +57,9 @@ export function pendingMoves(repoRoot, name, moves, rel = `apps/${name}`) {
 export function pendingFixups(repoRoot, fixups = []) {
   return fixups.filter((f) => {
     const p = join(repoRoot, f.file);
-    return existsSync(p) && readFileSync(p, "utf8").includes(f.from);
+    if (!existsSync(p)) return false;
+    const text = readFileSync(p, "utf8");
+    return text.includes(f.from) && !(f.unless && text.includes(f.unless));
   });
 }
 
@@ -434,6 +436,7 @@ export function replacePathTokens(
   appName,
   viaRelative = true,
   rel = `apps/${appName}`,
+  fileDir = null,
 ) {
   let out = text;
   let count = 0;
@@ -443,7 +446,10 @@ export function replacePathTokens(
     out = out.replace(re, (match, offset, whole) => {
       if (appName !== undefined && whole[offset - 1] === "/") {
         const before = whole.slice(Math.max(0, offset - 200), offset);
-        const afterRelative = viaRelative && /(?:^|[^\w.-])(?:\.\.?\/)+$/.test(before);
+        const chain = viaRelative ? /(?:^|[^\w.-])((?:\.\.?\/)+)$/.exec(before) : null;
+        // a relative path that already reaches an existing file was written by the relative pass (the file's own folder is the base): it stays
+        const resolved = chain && fileDir && existsSync(resolve(fileDir, chain[1], match));
+        const afterRelative = Boolean(chain) && !resolved;
         // root-absolute, as Vite names a module of the app: `"/src/lib/x.ts"`
         const rootAbsolute = /["'`(]\/$/.test(before);
         if (!afterRelative && !rootAbsolute && !before.endsWith(`${rel}/`)) return match;
@@ -576,6 +582,47 @@ function candidates(repoRoot, patterns) {
     .filter((f) => !skipFile(f) && !f.startsWith(".generated/structure/") && TEXT_EXT.test(f));
 }
 
+const STRING_LITERAL = /(?:"[^"\n]*"|'[^'\n]*')/;
+const LITERAL_RUN = new RegExp(
+  `${STRING_LITERAL.source}(?:\\s*,\\s*${STRING_LITERAL.source})+`,
+  "g",
+);
+const LITERAL_ITEM = /"([^"\n]*)"|'([^'\n]*)'/g;
+
+/**
+ * Paths written as a run of string arguments (`join(root, "src", "functions", "x.ts")`, `read("src", "x.ts")`, `["app", "[locale]", "layout.tsx"]`):
+ * the longest tail of a run that spells the path of a moved file is written again with its new path. `same` maps the old path of a file of
+ * the unit to its new path (read in a file of the unit only), `cross` maps `<unit>/<old path>` to `<unit>/<new path>` (read in any file: a
+ * test of another app that names this app's file). A run is a list of two or more string literals; a template string or a variable ends it.
+ * @returns {{ text: string, count: number }}
+ */
+export function rewriteSegmentRuns(text, same, cross) {
+  let count = 0;
+  const out = text.replace(LITERAL_RUN, (run) => {
+    const items = [...run.matchAll(LITERAL_ITEM)].map((m) => ({
+      value: m[1] ?? m[2],
+      quote: m[0][0],
+      start: m.index,
+    }));
+    for (let i = 0; i < items.length - 1; i++) {
+      const key = items
+        .slice(i)
+        .map((x) => x.value)
+        .join("/");
+      const hit = same?.get(key) ?? cross.get(key);
+      if (!hit || hit === key) continue;
+      count += 1;
+      const quote = items[i].quote;
+      return `${run.slice(0, items[i].start)}${hit
+        .split("/")
+        .map((seg) => `${quote}${seg}${quote}`)
+        .join(", ")}`;
+    }
+    return run;
+  });
+  return { text: out, count };
+}
+
 /**
  * Applies configured fixups (`{ file, from, to }`: exact text, applied once, idempotent) and records the outcome in `report`
  * (`fixups` counts the files changed, `unmatchedFixups` lists a fixup whose text is gone and whose result is not there either);
@@ -583,14 +630,18 @@ function candidates(repoRoot, patterns) {
  */
 export function runFixups(repoRoot, fixups = [], report, touched) {
   for (const fx of fixups) {
-    if (fx.to.includes(fx.from))
-      throw new Error(`fixup in ${fx.file}: "to" contains "from", so it would apply twice`);
+    // an insertion keeps its anchor in `to`: `unless` is the text that tells it was made (a second run skips it)
+    if (fx.to.includes(fx.from) && !fx.unless)
+      throw new Error(
+        `fixup in ${fx.file}: "to" contains "from", so it would apply twice (give an "unless")`,
+      );
     const p = join(repoRoot, fx.file);
     if (!existsSync(p)) {
       report.unmatchedFixups.push(`${fx.file}: file missing`);
       continue;
     }
     const text = readFileSync(p, "utf8");
+    if (fx.unless && text.includes(fx.unless)) continue;
     if (text.includes(fx.from)) {
       writeFileSync(p, text.split(fx.from).join(fx.to));
       touched.add(p);
@@ -603,9 +654,18 @@ export function runFixups(repoRoot, fixups = [], report, touched) {
  * Applies the pending moves of one app and every rewrite they need; returns a report.
  * `rel` is the unit's folder when it is not `apps/<name>`: the refine stage (src/ folders, kind suffixes, kebab-case names) runs after
  * the products pass, in the folder the unit was placed in (`apps/academorix/landing`, `workers/platform/edge`, `packages/integrations/shopify`).
- * @param {{ repoRoot: string, name: string, config: object, moves: {from: string, to: string}[], format?: boolean, rel?: string }} opts
+ * `runs` also rewrites the paths written as a run of string arguments (the refine stage: it renames files by their name, which an import does not name).
+ * @param {{ repoRoot: string, name: string, config: object, moves: {from: string, to: string}[], format?: boolean, rel?: string, runs?: boolean }} opts
  */
-export function applyApp({ repoRoot, name, config, moves, format = true, rel = `apps/${name}` }) {
+export function applyApp({
+  repoRoot,
+  name,
+  config,
+  moves,
+  format = true,
+  rel = `apps/${name}`,
+  runs = false,
+}) {
   const appRel = rel;
   const unitName = appRel.split("/").at(-1); // a sibling unit names this one as `../<unitName>/…`
   const appDir = join(repoRoot, appRel);
@@ -756,6 +816,7 @@ export function applyApp({ repoRoot, name, config, moves, format = true, rel = `
         name,
         !oldOfAbs.has(p),
         appRel,
+        dirname(p),
       );
       if (!r.count) continue;
       writeFileSync(p, r.text);
@@ -773,6 +834,32 @@ export function applyApp({ repoRoot, name, config, moves, format = true, rel = `
       writeFileSync(file, r2.text);
       touched.add(file);
       report.strings += r1.count + r2.count;
+    }
+    // paths written as a run of string arguments: `join(root, "src", "functions", "x.ts")` (this app's files), `"mobile", "app", "x.tsx"` (another app's)
+    const sameTable = new Map();
+    const crossTable = new Map();
+    for (const m of pending) {
+      if (m.from.split("/").length < 2 || m.from === m.to) continue;
+      sameTable.set(m.from, m.to);
+      crossTable.set(`${name}/${m.from}`, `${name}/${m.to}`);
+    }
+    for (const f of runs
+      ? git(repoRoot, "ls-files", "-z", "--", "apps", "workers", "packages/integrations")
+          .split("\0")
+          .filter(Boolean)
+      : []) {
+      if (!/\.(?:[cm]?[jt]sx?)$/.test(f)) continue;
+      const p = join(repoRoot, f);
+      if (!existsSync(p)) continue;
+      const r = rewriteSegmentRuns(
+        readFileSync(p, "utf8"),
+        f.startsWith(`${appRel}/`) ? sameTable : null,
+        crossTable,
+      );
+      if (!r.count) continue;
+      writeFileSync(p, r.text);
+      touched.add(p);
+      report.strings += r.count;
     }
     // another app naming this one's files relatively: `../landing/lib/x.ts`
     const crossPairs = pending.map((m) => [`${unitName}/${m.from}`, `${unitName}/${m.to}`]);
@@ -806,9 +893,16 @@ export function applyApp({ repoRoot, name, config, moves, format = true, rel = `
     }
   }
   // a folder renamed as a whole (an `assets` rule, `tests/` to `__tests__/`): its repo path is rewritten everywhere
-  const renames = (config.rules ?? [])
-    .filter((r) => r.kind === "assets" && !existsSync(join(appDir, r.from)))
-    .map((r) => [`${appRel}/${r.from.replace(/\/$/, "")}`, `${appRel}/${r.to.replace(/\/$/, "")}`]);
+  const folder = (p) => p.replace(/\/$/, "");
+  const renames = [
+    ...(config.rules ?? [])
+      .filter((r) => r.kind === "assets" && !existsSync(join(appDir, r.from)))
+      .map((r) => [`${appRel}/${folder(r.from)}`, `${appRel}/${folder(r.to)}`]),
+    // a folder the refine stage moves as a whole (`app/` to `src/app/`, `.maestro/` to `__tests__/maestro/`) is renamed wherever the repo names it
+    ...(config.refine?.move ?? [])
+      .filter((m) => m.from.endsWith("/") && !existsSync(join(appDir, m.from)))
+      .map((m) => [`${appRel}/${folder(m.from)}`, `${appRel}/${folder(m.to)}`]),
+  ];
   for (const [from, to] of renames)
     if (to.startsWith(`${from}/`)) throw new Error(`rename ${from} -> ${to} would apply twice`);
   for (const f of candidates(

@@ -124,6 +124,19 @@ export function pendingProductFixups(repoRoot, fixups = []) {
   });
 }
 
+/**
+ * The product map is made from the tree and the placement table, so its own tool makes it again after anything that moves a file or
+ * corrects the table (the products pass, the refine stage); a second run changes nothing.
+ */
+export function regenerateProductMap(repoRoot) {
+  const tool = join(
+    repoRoot,
+    "packages/academorix/cli/src/scripts/structure/product-map.script.mjs",
+  );
+  if (existsSync(tool) && existsSync(join(repoRoot, ".generated/product-map.json")))
+    execFileSync(process.execPath, [tool], { cwd: repoRoot, stdio: "ignore", maxBuffer: 1 << 28 });
+}
+
 /** Moves plus fixups still to apply. */
 export function pendingProducts(repoRoot, config = readProducts()) {
   return (
@@ -165,17 +178,7 @@ export function applyProducts(repoRoot, config = readProducts()) {
   for (const p of config.placements) if (grows(p)) pruneEmptyDirs(join(repoRoot, p.from), keep);
   const report = { fixups: 0, unmatchedFixups: [] };
   runFixups(repoRoot, config.fixups, report, new Set());
-  // the product map is made from the tree and the placement table, so it is made again after the fixups that correct that table
-  const mapTool = join(
-    repoRoot,
-    "packages/academorix/cli/src/scripts/structure/product-map.script.mjs",
-  );
-  if (existsSync(mapTool) && existsSync(join(repoRoot, ".generated/product-map.json")))
-    execFileSync(process.execPath, [mapTool], {
-      cwd: repoRoot,
-      stdio: "ignore",
-      maxBuffer: 1 << 28,
-    });
+  regenerateProductMap(repoRoot);
   // the lockfile: its importers follow their units (the packages and snapshots are never edited)
   const lock = join(repoRoot, "pnpm-lock.yaml");
   if (existsSync(lock))

@@ -154,6 +154,13 @@ test("the internal documents under the docs app are records like the docs/ they 
   assert.equal(skipFile("apps/docs/src/internal/runbooks/edge.md"), false);
 });
 
+test("the internal documents stay records after the products pass places the docs app", () => {
+  assert.equal(skipFile("apps/academorix/docs/src/internal/adr/0001-x.md"), true);
+  assert.equal(skipFile("apps/academorix/docs/src/internal/policies/legal/terms-2026-11.md"), true);
+  assert.equal(skipFile("apps/academorix/docs/src/internal/history/launch-2026-10/x.md"), true);
+  assert.equal(skipFile("apps/academorix/docs/src/internal/standards/ui.md"), false);
+});
+
 test("the files the rule leaves alone", () => {
   for (const f of [
     "pnpm-lock.yaml",

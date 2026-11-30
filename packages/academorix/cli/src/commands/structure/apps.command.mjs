@@ -18,6 +18,7 @@ import {
   applyProducts,
   pendingProducts,
   placeOf,
+  regenerateProductMap,
   readProducts,
 } from "../../core/structure/functions/apps-products.function.mjs";
 import { planFile, runStructure, structureOptions } from "../../core/structure-plan.function.mjs";
@@ -39,6 +40,23 @@ const committedPlan = (repoRoot) => {
 export const placedRel = (name, products = readProducts()) =>
   placeOf(`apps/${name}`, products.placements);
 
+/**
+ * The folder the refine stage works in: the unit's own folder while it has not been placed (the refine runs before the products
+ * pass, where the units still have the tools of the base layout and an installed `node_modules`), its placed folder after.
+ */
+export const unitRel = (repoRoot, name, products = readProducts()) =>
+  existsSync(join(repoRoot, "apps", name, "package.json"))
+    ? `apps/${name}`
+    : placedRel(name, products);
+
+/** The fixups of the refine stage with their files where the unit is now (a fixup names a file by the unit's old folder). */
+export function refineFixups(layoutApp, rel, name, products = readProducts()) {
+  const placed = rel !== `apps/${name}`;
+  return (layoutApp?.refineFixups ?? []).map((f) =>
+    placed ? { ...f, file: placeOf(f.file, products.placements) } : f,
+  );
+}
+
 /** Moves plus fixups still to apply, for one app or all. */
 export function pendingCount(repoRoot, plan, layout, only) {
   let n = 0;
@@ -49,18 +67,18 @@ export function pendingCount(repoRoot, plan, layout, only) {
     n += pendingFixups(repoRoot, layout.apps[name]?.fixups).length;
     n += pendingRegenerations(repoRoot, layout.apps[name]?.regenerate).length;
   }
-  // the products pass (apps-products.json): the units go to their product folders after the layout above
-  if (!only) n += pendingProducts(repoRoot);
-  // the refine stage: src/ folders, kind suffixes and kebab-case names, in the placed folder of each unit
+  // the refine stage: src/ folders, kind suffixes and kebab-case names, in the unit's folder (before it is placed, or after)
   const products = readProducts();
   for (const [name, entry] of Object.entries(plan.apps)) {
     if (only && name !== only) continue;
-    const rel = placedRel(name, products);
+    const rel = unitRel(repoRoot, name, products);
     if (!existsSync(join(repoRoot, rel))) continue;
     n += pendingMoves(repoRoot, name, entry.refine ?? [], rel).length;
-    n += pendingFixups(repoRoot, layout.apps[name]?.refineFixups).length;
+    n += pendingFixups(repoRoot, refineFixups(layout.apps[name], rel, name, products)).length;
     n += pendingRegenerations(repoRoot, layout.apps[name]?.refineRegenerate).length;
   }
+  // the products pass (apps-products.json): the units go to their product folders after the layout and the refine above
+  if (!only) n += pendingProducts(repoRoot);
   return n;
 }
 
@@ -110,35 +128,27 @@ export default defineCommand({
         buildAppsPlan(ctx.repoRoot, layout, committedPlan(ctx.repoRoot), {
           from,
           only,
-          place: (dir) => placedRel(dir.slice("apps/".length)),
+          place: (dir) => unitRel(ctx.repoRoot, dir.slice("apps/".length)),
         }),
       pending: (plan) => pendingCount(ctx.repoRoot, plan, layout, only),
       apply: (plan) => {
-        for (const [name, entry] of Object.entries(plan.apps)) {
-          if (only && name !== only) continue;
-          if (!existsSync(join(ctx.repoRoot, "apps", name))) continue; // placed in its product folder by the products pass
-          const r = applyApp({
-            repoRoot: ctx.repoRoot,
-            name,
-            config: layout.apps[name],
-            moves: entry.moves,
-          });
-          ctx.io.out(
-            `apps/${name}: ${r.moved} moved, ${r.specifiers} imports, ${r.urls} URLs, ${r.css} CSS paths, ${r.strings} string paths, ${r.fixups} fixups, ${r.regenerated} regenerated`,
-          );
-          reportLists(ctx, r);
-        }
-        // the products pass (apps-products.json): every unit moves to its product folder after the layout above
-        if (!only) {
-          const p = applyProducts(ctx.repoRoot);
-          ctx.io.out(`products pass: ${p.moved} unit(s) placed, ${p.fixups} fixup(s)`);
-          for (const i of p.unmatchedFixups) ctx.io.err(`  fixup that no longer fits: ${i}`);
-        }
-        // the refine stage, in the placed folder of each unit: src/ folders (owner rule b), kind suffixes, kebab-case names
         const products = readProducts();
         for (const [name, entry] of Object.entries(plan.apps)) {
           if (only && name !== only) continue;
-          const rel = placedRel(name, products);
+          if (existsSync(join(ctx.repoRoot, "apps", name))) {
+            const r = applyApp({
+              repoRoot: ctx.repoRoot,
+              name,
+              config: layout.apps[name],
+              moves: entry.moves,
+            });
+            ctx.io.out(
+              `apps/${name}: ${r.moved} moved, ${r.specifiers} imports, ${r.urls} URLs, ${r.css} CSS paths, ${r.strings} string paths, ${r.fixups} fixups, ${r.regenerated} regenerated`,
+            );
+            reportLists(ctx, r);
+          }
+          // the refine stage, right after the layout of the unit: src/ folders (owner rule b), kind suffixes, kebab-case names
+          const rel = unitRel(ctx.repoRoot, name, products);
           if (!existsSync(join(ctx.repoRoot, rel))) continue;
           const r = applyApp({
             repoRoot: ctx.repoRoot,
@@ -146,16 +156,25 @@ export default defineCommand({
             rel,
             config: {
               ...layout.apps[name],
-              fixups: layout.apps[name].refineFixups ?? [],
+              fixups: refineFixups(layout.apps[name], rel, name, products),
               regenerate: layout.apps[name].refineRegenerate ?? [],
             },
             moves: entry.refine ?? [],
+            runs: true,
           });
           ctx.io.out(
             `${rel} (refine): ${r.moved} moved, ${r.specifiers} imports, ${r.urls} URLs, ${r.css} CSS paths, ${r.strings} string paths, ${r.fixups} fixups`,
           );
           reportLists(ctx, r);
         }
+        // the products pass (apps-products.json): every unit moves to its product folder after the layout and the refine above
+        if (!only) {
+          const p = applyProducts(ctx.repoRoot);
+          ctx.io.out(`products pass: ${p.moved} unit(s) placed, ${p.fixups} fixup(s)`);
+          for (const i of p.unmatchedFixups) ctx.io.err(`  fixup that no longer fits: ${i}`);
+        }
+        // the refine stage moved files: the product map counts them
+        regenerateProductMap(ctx.repoRoot);
       },
       summarize: (plan) =>
         Object.entries(plan.apps).map(

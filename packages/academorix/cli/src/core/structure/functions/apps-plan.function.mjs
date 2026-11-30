@@ -288,11 +288,12 @@ export function filesAt(repoRoot, ref, appDir) {
 export function refinePlan(repoRoot, rel, config = {}, committed = []) {
   const files = trackedFiles(repoRoot, rel);
   if (!files.length) return { moves: committed, notes: [] };
+  // a recorded move whose source is gone was applied: it stays as the record; one whose source is still there is planned again
+  const applied = committed.filter((m) => !existsSync(posix.join(repoRoot, rel, m.from)));
   const fresh = planRefine(rel, files, config);
-  const seen = new Set(committed.map((m) => m.from));
-  const placed = new Set(committed.map((m) => m.to));
-  const moves = [...committed];
-  for (const m of fresh.moves) if (!seen.has(m.from) && !placed.has(m.from)) moves.push(m);
+  const placed = new Set(applied.map((m) => m.to));
+  const moves = [...applied];
+  for (const m of fresh.moves) if (!placed.has(m.from)) moves.push(m);
   moves.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
   return { moves, notes: fresh.notes };
 }
@@ -331,12 +332,12 @@ export function buildAppsPlan(
     };
     const fresh = planApp(config, files, read);
     // the refine stage runs in the folder the unit was placed in (`place` maps `apps/<name>` to it)
-    const refined = refinePlan(
-      repoRoot,
-      place(appDir),
-      config.refine,
-      committed?.apps?.[name]?.refine,
-    );
+    // (while the layout of the unit is still to apply its files have the base's names: the committed refine moves stand)
+    const refineBefore = committed?.apps?.[name]?.refine ?? [];
+    const refined =
+      !atBase && fresh.moves.length > 0
+        ? { moves: refineBefore, notes: [] }
+        : refinePlan(repoRoot, place(appDir), config.refine, refineBefore);
     const notes = [...new Set([...(committed?.apps?.[name]?.notes ?? []), ...fresh.notes])].sort();
     const refineNotes = refined.notes;
     if (atBase) {

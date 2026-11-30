@@ -7,7 +7,7 @@
           "kind": "loose"
         }
       ],
-      "entries": ["src/index.ts"],
+      "entries": ["src/index.ts", "src/main.ts"],
       "fixups": [
         {
           "file": "apps/edge/package.json",
@@ -43,7 +43,39 @@
             "to": "src/main.ts"
           }
         ]
-      }
+      },
+      "refineFixups": [
+        {
+          "file": "workers/video-analysis/requirements-cpu.txt",
+          "from": "tools/ci/check-ai-deps.mjs",
+          "to": "packages/academorix/cli/src/scripts/check/check-ai-deps.script.mjs"
+        },
+        {
+          "file": "workers/video-analysis/requirements-gpu.txt",
+          "from": "tools/ci/check-ai-deps.mjs",
+          "to": "packages/academorix/cli/src/scripts/check/check-ai-deps.script.mjs"
+        },
+        {
+          "file": "workers/video-analysis/requirements-ml.txt",
+          "from": "tools/ci/check-ai-deps.mjs",
+          "to": "packages/academorix/cli/src/scripts/check/check-ai-deps.script.mjs"
+        },
+        {
+          "file": "workers/video-analysis/worker/detectors/base.py",
+          "from": "tools/ci/check-ai-deps.mjs",
+          "to": "packages/academorix/cli/src/scripts/check/check-ai-deps.script.mjs"
+        },
+        {
+          "file": "workers/video-analysis/worker/detectors/rfdetr.py",
+          "from": "tools/ci/check-ai-deps.mjs",
+          "to": "packages/academorix/cli/src/scripts/check/check-ai-deps.script.mjs"
+        },
+        {
+          "file": "apps/edge/src/__tests__/edge.test.ts",
+          "from": "sources.includes(\"index.ts\") && sources.includes",
+          "to": "sources.includes(\"main.ts\") && sources.includes"
+        }
+      ]
     },
     "pitch": {
       "rules": [],
@@ -55,7 +87,19 @@
             "to": "src/content/deck/"
           }
         ]
-      }
+      },
+      "refineFixups": [
+        {
+          "file": "apps/pitch/scripts/build-decks.sh",
+          "from": "$here/deck/",
+          "to": "$here/src/content/deck/"
+        },
+        {
+          "file": "apps/pitch/scripts/build-decks.sh",
+          "from": "(deck/content) and media (deck/media)",
+          "to": "(src/content/deck/content) and media (src/content/deck/media)"
+        }
+      ]
     },
     "wordpress-plugin": {
       "rules": [
@@ -77,7 +121,35 @@
           "to": "checked by apps/wordpress-plugin/__tests__."
         }
       ],
-      "authored": ["AGENTS.md", "turbo.jsonc"]
+      "authored": ["AGENTS.md", "turbo.jsonc", "CHANGELOG.md", "LICENSE"],
+      "refine": {
+        "move": [
+          {
+            "from": "academorix-widgets/",
+            "to": "src/core/academorix-widgets/"
+          },
+          {
+            "from": "build.sh",
+            "to": "scripts/build.sh"
+          },
+          {
+            "from": "tools/",
+            "to": "scripts/tools/"
+          }
+        ]
+      },
+      "refineFixups": [
+        {
+          "file": "apps/wordpress-plugin/scripts/build.sh",
+          "from": "src=\"$here/academorix-widgets\"",
+          "to": "root=\"$(cd \"$here/..\" && pwd)\"\nsrc=\"$root/src/core/academorix-widgets\""
+        },
+        {
+          "file": "apps/wordpress-plugin/scripts/build.sh",
+          "from": "$here/dist",
+          "to": "$root/dist"
+        }
+      ]
     },
     "shopify-app": {
       "rules": [
@@ -150,7 +222,74 @@
           "to": "node --test __tests__/           # schemas"
         }
       ],
-      "authored": ["AGENTS.md", "README.md", "turbo.jsonc"]
+      "authored": [
+        "AGENTS.md",
+        "README.md",
+        "turbo.jsonc",
+        "CHANGELOG.md",
+        "LICENSE",
+        "academorix-app/AGENTS.md",
+        "academorix-app/CHANGELOG.md",
+        "academorix-app/LICENSE",
+        "academorix-app/turbo.jsonc",
+        "academorix-widgets/AGENTS.md",
+        "academorix-widgets/CHANGELOG.md",
+        "academorix-widgets/LICENSE",
+        "academorix-widgets/turbo.jsonc"
+      ],
+      "refine": {
+        "move": [
+          {
+            "from": "academorix-app/src/functions/",
+            "to": "academorix-app/src/core/"
+          },
+          {
+            "from": "academorix-app/public/",
+            "to": "academorix-app/assets/"
+          },
+          {
+            "from": "academorix-widgets/extensions/",
+            "to": "academorix-widgets/assets/extensions/"
+          }
+        ]
+      },
+      "refineFixups": [
+        {
+          "file": "apps/shopify-app/academorix-app/wrangler.jsonc",
+          "from": "\"directory\": \"public\"",
+          "to": "\"directory\": \"assets\""
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/shopify.app.toml",
+          "from": "../academorix-widgets/extensions",
+          "to": "../academorix-widgets/assets/extensions"
+        },
+        {
+          "file": "apps/shopify-app/academorix-widgets/package.json",
+          "from": "--path extensions/academorix-widgets",
+          "to": "--path assets/extensions/academorix-widgets"
+        },
+        {
+          "file": "apps/shopify-app/academorix-widgets/scripts/generate-blocks.mjs",
+          "from": "  \"..\",\n  \"extensions\",\n",
+          "to": "  \"..\",\n  \"assets\",\n  \"extensions\",\n"
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/__tests__/screen.test.mjs",
+          "from": "public/assets/",
+          "to": "assets/assets/"
+        },
+        {
+          "file": "apps/shopify-app/academorix-widgets/__tests__/extension.test.mjs",
+          "from": "join(project, \"extensions\", \"academorix-widgets\")",
+          "to": "join(project, \"assets\", \"extensions\", \"academorix-widgets\")"
+        },
+        {
+          "file": "apps/shopify-app/academorix-widgets/__tests__/extension.test.mjs",
+          "from": "\\.\\.\\/academorix-widgets\\/extensions\\/",
+          "to": "\\.\\.\\/academorix-widgets\\/assets\\/extensions\\/"
+        }
+      ]
     },
     "cms": {
       "rules": [
@@ -326,7 +465,44 @@
             "to": "src/uniwind-types.d.ts"
           }
         ]
-      }
+      },
+      "refineFixups": [
+        {
+          "file": "apps/oversight-mobile/package.json",
+          "from": "--root app --root src/components",
+          "to": "--root src/components"
+        },
+        {
+          "file": "apps/oversight-mobile/package.json",
+          "from": " rtl app src",
+          "to": " rtl src"
+        },
+        {
+          "file": "apps/oversight-mobile/package.json",
+          "from": " pressables app src/components",
+          "to": " pressables src/components"
+        },
+        {
+          "file": "apps/oversight-mobile/package.json",
+          "from": " illustrations app src",
+          "to": " illustrations src"
+        },
+        {
+          "file": "apps/oversight-mobile/scripts/check-no-fixtures.mjs",
+          "from": "for (const dir of [\"app\", \"src\"]) walk(join(root, dir));",
+          "to": "for (const dir of [\"src\"]) walk(join(root, dir));"
+        },
+        {
+          "file": "apps/oversight-mobile/tsconfig.json",
+          "from": "\".expo/types/**/*.ts\", \"uniwind-types.d.ts\"]",
+          "to": "\".expo/types/**/*.ts\"]"
+        },
+        {
+          "file": "apps/oversight-mobile/src/functions/__tests__/catalogue-keys.test.ts",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        }
+      ]
     },
     "docs": {
       "rules": [
@@ -406,8 +582,96 @@
             "from": "custom-worker.mjs",
             "to": "src/worker/custom-worker.mjs"
           }
-        ]
-      }
+        ],
+        "keep": ["src/internal/"]
+      },
+      "refineFixups": [
+        {
+          "file": "apps/docs/package.json",
+          "from": "--root app --root src/components",
+          "to": "--root src/components"
+        },
+        {
+          "file": "apps/docs/package.json",
+          "from": " rtl app src",
+          "to": " rtl src"
+        },
+        {
+          "file": "apps/docs/package.json",
+          "from": " pressables app src/components",
+          "to": " pressables src/components"
+        },
+        {
+          "file": "apps/docs/package.json",
+          "from": " illustrations app src",
+          "to": " illustrations src"
+        },
+        {
+          "file": "apps/docs/wrangler.jsonc",
+          "from": "\"main\": \"custom-worker.mjs\"",
+          "to": "\"main\": \"src/worker/custom-worker.mjs\""
+        },
+        {
+          "file": "apps/docs/scripts/check-worker-entry.mjs",
+          "from": "export const ENTRY = \"custom-worker.mjs\";",
+          "to": "export const ENTRY = \"src/worker/custom-worker.mjs\";"
+        },
+        {
+          "file": "apps/docs/tsconfig.json",
+          "from": "\"custom-worker.mjs\"]",
+          "to": "\"src/worker/custom-worker.mjs\"]"
+        },
+        {
+          "file": "apps/docs/source.config.ts",
+          "from": "dir: \"content/docs\"",
+          "to": "dir: \"src/content/docs\""
+        },
+        {
+          "file": "apps/docs/scripts/public-build.mjs",
+          "from": "[\"content\", \"app\", \"components\", \"lib\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/docs/src/worker/custom-worker.mjs",
+          "from": "\"./.open-next/worker.js\"",
+          "to": "\"../../.open-next/worker.js\""
+        },
+        {
+          "file": "apps/docs/scripts/check-worker-entry.mjs",
+          "from": "from \"\\.\\/src\\/functions\\/edge\\.function\\.mjs\"",
+          "to": "from \"\\.\\.\\/functions\\/edge\\.function\\.mjs\""
+        },
+        {
+          "file": "apps/docs/scripts/check-worker-entry.mjs",
+          "from": "./src/functions/edge.function.mjs",
+          "to": "../functions/edge.function.mjs"
+        },
+        {
+          "file": "apps/docs/src/components/guide-frame/guide-frame.tsx",
+          "from": "(ACA-2351, docs/standards/ui.md \"Help centre visuals\")",
+          "to": "(ACA-2351, the UI standard, \"Help centre visuals\")"
+        },
+        {
+          "file": "apps/docs/src/components/parts/parts.tsx",
+          "from": "(docs/standards/ui.md; SURFACE-LADDER.md)",
+          "to": "(the UI standard and its surface ladder)"
+        },
+        {
+          "file": "apps/docs/src/components/brand-illustration/brand-illustration.tsx",
+          "from": " * docs/standards/ui.md, \"Illustrations\")",
+          "to": " * the UI standard, \"Illustrations\")"
+        },
+        {
+          "file": "apps/docs/src/functions/guides.function.ts",
+          "from": "the brand illustration (docs/standards/ui.md,",
+          "to": "the brand illustration (the UI standard,"
+        },
+        {
+          "file": "apps/docs/src/functions/shots.function.ts",
+          "from": "(an address from docs/standards/DEMO-ACCOUNTS.md)",
+          "to": "(an address from the demo accounts list)"
+        }
+      ]
     },
     "ops": {
       "rules": [
@@ -472,7 +736,19 @@
             "to": "src/worker/"
           }
         ]
-      }
+      },
+      "refineFixups": [
+        {
+          "file": "apps/ops/package.json",
+          "from": "--test \\\"worker/__tests__/*.test.ts\\\" \\\"src/**",
+          "to": "--test \\\"src/**"
+        },
+        {
+          "file": "apps/ops/tsconfig.json",
+          "from": "\"exclude\": [\"node_modules\", \"dist\"]",
+          "to": "\"exclude\": [\"node_modules\", \"dist\", \"src/worker\"]"
+        }
+      ]
     },
     "oversight": {
       "rules": [
@@ -544,9 +820,25 @@
           {
             "from": "worker/",
             "to": "src/worker/"
+          },
+          {
+            "from": "src/boot/",
+            "to": "src/functions/boot/"
           }
         ]
-      }
+      },
+      "refineFixups": [
+        {
+          "file": "apps/oversight/package.json",
+          "from": " \\\"worker/__tests__/*.test.ts\\\"",
+          "to": ""
+        },
+        {
+          "file": "apps/oversight/tsconfig.json",
+          "from": "\"src/**/*.tsx\", \"worker/**/*.ts\", ",
+          "to": "\"src/**/*.tsx\", "
+        }
+      ]
     },
     "sites": {
       "rules": [
@@ -864,7 +1156,179 @@
             "to": "src/functions/security-headers.mjs"
           }
         ]
-      }
+      },
+      "refineFixups": [
+        {
+          "file": "apps/sites/package.json",
+          "from": "--root app --root src/components",
+          "to": "--root src/components"
+        },
+        {
+          "file": "apps/sites/package.json",
+          "from": " rtl app src",
+          "to": " rtl src"
+        },
+        {
+          "file": "apps/sites/package.json",
+          "from": " pressables app src/components",
+          "to": " pressables src/components"
+        },
+        {
+          "file": "apps/sites/package.json",
+          "from": " illustrations app src",
+          "to": " illustrations src"
+        },
+        {
+          "file": "apps/sites/scripts/check-no-copy.mjs",
+          "from": "const FOLDERS = [\"app\", \"src/components\"];",
+          "to": "const FOLDERS = [\"src/app\", \"src/components\"];"
+        },
+        {
+          "file": "apps/sites/scripts/check-owner-ui.mjs",
+          "from": "const FOLDERS = [\"app\", \"src/components\"];",
+          "to": "const FOLDERS = [\"src/app\", \"src/components\"];"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/people-avatars.test.mjs",
+          "from": "[...sources(\"app\"), ...sources(\"src\")]",
+          "to": "[...sources(\"src\")]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-words.test.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-marks.test.mjs",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-spa.test.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-preview.test.mjs",
+          "from": "[\"app\", \"[locale]\", \"layout.tsx\"]",
+          "to": "[\"src\", \"app\", \"[locale]\", \"layout.tsx\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-preview.test.mjs",
+          "from": "[\"app\", \"[locale]\", \"[[...path]]\", \"page.tsx\"]",
+          "to": "[\"src\", \"app\", \"[locale]\", \"[[...path]]\", \"page.tsx\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-v2.test.mjs",
+          "from": "[\"app\", \"[locale]\", \"layout.tsx\"]",
+          "to": "[\"src\", \"app\", \"[locale]\", \"layout.tsx\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-v2.test.mjs",
+          "from": "[\"app\", \"embed\", \"[locale]\", \"[widget]\", \"layout.tsx\"]",
+          "to": "[\"src\", \"app\", \"embed\", \"[locale]\", \"[widget]\", \"layout.tsx\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-v2.test.mjs",
+          "from": "[\"app\", \"site-preview\", \"[locale]\", \"[token]\", \"layout.tsx\"]",
+          "to": "[\"src\", \"app\", \"site-preview\", \"[locale]\", \"[token]\", \"layout.tsx\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-render.test.mjs",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-w3i.test.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-w3i.test.mjs",
+          "from": "[\"src/components\", \"app\"]",
+          "to": "[\"src/components\", \"src/app\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/people-avatars.test.mjs",
+          "from": "(\"app\")",
+          "to": "(\"src/app\")"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-seo.test.mjs",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-seo.test.mjs",
+          "from": "(\"app\", \"share-image.png\")",
+          "to": "(\"src\", \"app\", \"share-image.png\")"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-edge.test.mjs",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-edge.test.mjs",
+          "from": "(\"app\", \"api\", \"revalidate\", \"route.ts\")",
+          "to": "(\"src\", \"app\", \"api\", \"revalidate\", \"route.ts\")"
+        },
+        {
+          "file": "apps/sites/src/worker/custom-worker.mjs",
+          "from": "\"./.open-next/worker.js\"",
+          "to": "\"../../.open-next/worker.js\""
+        },
+        {
+          "file": "apps/sites/scripts/check-worker-entry.mjs",
+          "from": "from \"\\.\\/src\\/functions\\/edge-request\\.function\\.ts\"",
+          "to": "from \"\\.\\.\\/functions\\/edge-request\\.function\\.ts\""
+        },
+        {
+          "file": "apps/sites/scripts/check-worker-entry.mjs",
+          "from": "./src/functions/edge-request.function.ts",
+          "to": "../functions/edge-request.function.ts"
+        },
+        {
+          "file": "apps/sites/wrangler.jsonc",
+          "from": "\"main\": \"custom-worker.mjs\"",
+          "to": "\"main\": \"src/worker/custom-worker.mjs\""
+        },
+        {
+          "file": "apps/sites/scripts/check-worker-entry.mjs",
+          "from": "export const ENTRY = \"custom-worker.mjs\";",
+          "to": "export const ENTRY = \"src/worker/custom-worker.mjs\";"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-no-site.test.mjs",
+          "from": "from \"\\.\\/src\\/functions\\/",
+          "to": "from \"\\.\\.\\/functions\\/"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-preview.test.mjs",
+          "from": "from \"\\.\\/src\\/functions\\/",
+          "to": "from \"\\.\\.\\/functions\\/"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-state-pages.test.mjs",
+          "from": "from \"\\.\\/src\\/functions\\/",
+          "to": "from \"\\.\\.\\/functions\\/"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-embed.test.mjs",
+          "from": "from \"\\.\\/src\\/functions\\/",
+          "to": "from \"\\.\\.\\/functions\\/"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-visibility.test.mjs",
+          "from": "from \"\\.\\/src\\/functions\\/",
+          "to": "from \"\\.\\.\\/functions\\/"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-edge.test.mjs",
+          "from": "'\"custom-worker.mjs\"'",
+          "to": "'\"src/worker/custom-worker.mjs\"'"
+        }
+      ]
     },
     "landing": {
       "rules": [
@@ -1348,7 +1812,124 @@
             "to": "src/fonts.d.ts"
           }
         ]
-      }
+      },
+      "refineFixups": [
+        {
+          "file": "apps/landing/package.json",
+          "from": "--root app --root src/components",
+          "to": "--root src/components"
+        },
+        {
+          "file": "apps/landing/package.json",
+          "from": " rtl app src",
+          "to": " rtl src"
+        },
+        {
+          "file": "apps/landing/package.json",
+          "from": " pressables app src/components",
+          "to": " pressables src/components"
+        },
+        {
+          "file": "apps/landing/package.json",
+          "from": " illustrations app src",
+          "to": " illustrations src"
+        },
+        {
+          "file": "apps/landing/scripts/check-pickers.mjs",
+          "from": "args.length ? args : [\"src\", \"app\"]",
+          "to": "args.length ? args : [\"src\"]"
+        },
+        {
+          "file": "apps/landing/scripts/check-words.mjs",
+          "from": "[\"src/components/land\", \"app\"]",
+          "to": "[\"src/components/land\", \"src/app\"]"
+        },
+        {
+          "file": "apps/landing/src/constants/marketing/content/ar/legal-v1.generated.ts",
+          "from": "tools/scripts/legal-v1.mjs",
+          "to": "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs"
+        },
+        {
+          "file": "apps/landing/src/constants/marketing/content/docs/legal-v1.generated.ts",
+          "from": "tools/scripts/legal-v1.mjs",
+          "to": "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs"
+        },
+        {
+          "file": "apps/landing/src/constants/marketing/content/docs/legal-v22.generated.ts",
+          "from": "tools/scripts/legal-v22.mjs",
+          "to": "packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs"
+        },
+        {
+          "file": "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs",
+          "from": "tools/scripts/legal-v1.mjs",
+          "to": "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs"
+        },
+        {
+          "file": "packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs",
+          "from": "tools/scripts/legal-v22.mjs",
+          "to": "packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs"
+        },
+        {
+          "file": "apps/landing/scripts/company-name-rule.mjs",
+          "from": "  \"AGENTS.md\",\n  \"REMAINING-TASKS.md\",\n];",
+          "to": "  \"AGENTS.md\",\n];"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/company-name.test.mjs",
+          "from": "    \"LICENSE\",\n    \"REMAINING-TASKS.md\",\n    undefined,",
+          "to": "    \"LICENSE\",\n    undefined,"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/company-name.test.mjs",
+          "from": "README.md, AGENTS.md and\n *      REMAINING-TASKS.md;",
+          "to": "README.md and AGENTS.md;"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/self-hosted-fonts.test.mjs",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/people-avatars.test.mjs",
+          "from": "(\"app\")",
+          "to": "(\"src/app\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/locale-table.test.mjs",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "(\"app\", \"src/components\")",
+          "to": "(\"src/app\", \"src/components\")"
+        },
+        {
+          "file": "apps/landing/scripts/gen-og-assets.mjs",
+          "from": "const FONT_FILES = [\n  \"BarlowCondensed-ExtraBoldItalic.ttf\",\n  \"Barlow-Medium.ttf\",\n  \"Barlow-Bold.ttf\",\n  \"Changa-ExtraBold.ttf\",\n  \"Tajawal-Medium.ttf\",\n  \"Tajawal-Bold.ttf\",\n  \"RobotoCondensed-ExtraBoldItalic.ttf\",\n  \"Roboto-Medium.ttf\",\n  \"Roboto-Bold.ttf\",\n];",
+          "to": "/** The name each font is embedded under (the names the share-card code asks for) and the file that holds it. */\nconst FONT_FILES = {\n  \"BarlowCondensed-ExtraBoldItalic.ttf\": \"barlow-condensed-extra-bold-italic.ttf\",\n  \"Barlow-Medium.ttf\": \"barlow-medium.ttf\",\n  \"Barlow-Bold.ttf\": \"barlow-bold.ttf\",\n  \"Changa-ExtraBold.ttf\": \"changa-extra-bold.ttf\",\n  \"Tajawal-Medium.ttf\": \"tajawal-medium.ttf\",\n  \"Tajawal-Bold.ttf\": \"tajawal-bold.ttf\",\n  \"RobotoCondensed-ExtraBoldItalic.ttf\": \"roboto-condensed-extra-bold-italic.ttf\",\n  \"Roboto-Medium.ttf\": \"roboto-medium.ttf\",\n  \"Roboto-Bold.ttf\": \"roboto-bold.ttf\",\n};"
+        },
+        {
+          "file": "apps/landing/scripts/gen-og-assets.mjs",
+          "from": "  const fonts = FONT_FILES.map(\n    (f) =>\n      `  ${JSON.stringify(f)}: ${JSON.stringify(readFileSync(join(FONTS, f)).toString(\"base64\"))},`,\n  );",
+          "to": "  const fonts = Object.entries(FONT_FILES).map(\n    ([key, file]) =>\n      `  ${JSON.stringify(key)}: ${JSON.stringify(readFileSync(join(FONTS, file)).toString(\"base64\"))},`,\n  );"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "\"mobile\", \"app\", \"share-academy.tsx\"",
+          "to": "\"mobile\", \"src\", \"app\", \"share-academy.tsx\""
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/content-boundary.test.mjs",
+          "from": "library(?:\\/[\\w-]+)?)(?:\\.[jt]sx?)?$/;",
+          "to": "library(?:\\/[\\w-]+)?)(?:\\.constant)?(?:\\.[jt]sx?)?$/;"
+        }
+      ]
     },
     "mobile": {
       "rules": [
@@ -1712,7 +2293,160 @@
             "to": "src/uniwind-types.d.ts"
           }
         ]
-      }
+      },
+      "refineFixups": [
+        {
+          "file": "apps/mobile/tsconfig.json",
+          "from": "\"expo-env.d.ts\", \"uniwind-types.d.ts\"]",
+          "to": "\"expo-env.d.ts\"]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/ai-mark-set.test.ts",
+          "from": "packages/figentra/theming/test/status-contrast.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/status-contrast.test.ts"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/people-avatars.test.ts",
+          "from": "[...walk(\"app\"), ...walk(\"src\")]",
+          "to": "[...walk(\"src\")]"
+        },
+        {
+          "file": "apps/mobile/scripts/check-rtl-icons.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/mobile/scripts/check-toast-haptics.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/mobile/scripts/check-i18n-literals.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/mobile/scripts/check-hex.mjs",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/mobile/scripts/check-query-pending.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/mobile/scripts/check-a11y-pressables.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/mobile/scripts/check-query-title.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/mobile/scripts/check-pressed-state.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/mobile/src/components/notifications/__tests__/push-primer.test.ts",
+          "from": "[\"app\", \"src\", \"walkthroughs\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/mobile/src/components/ui/__tests__/count-up.test.ts",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/mobile/src/components/shop/__tests__/family-orders.test.ts",
+          "from": "(\"app\", \"staff\")",
+          "to": "(\"src\", \"app\", \"staff\")"
+        },
+        {
+          "file": "apps/mobile/src/components/shop/__tests__/family-orders.test.ts",
+          "from": "(\"app\", \"shop\", \"checkout.tsx\")",
+          "to": "(\"src\", \"app\", \"shop\", \"checkout.tsx\")"
+        },
+        {
+          "file": "apps/mobile/src/components/shop/__tests__/family-orders.test.ts",
+          "from": "(\"app\", \"shop\")",
+          "to": "(\"src\", \"app\", \"shop\")"
+        },
+        {
+          "file": "apps/mobile/src/components/shop/__tests__/family-orders.test.ts",
+          "from": "(\"app\", \"orders\")",
+          "to": "(\"src\", \"app\", \"orders\")"
+        },
+        {
+          "file": "apps/mobile/src/components/onboarding/__tests__/permission-primer.test.ts",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/haptics.test.ts",
+          "from": "[\"app\", \"src\", \"walkthroughs\", \"store\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/people-avatars.test.ts",
+          "from": "(\"app\")",
+          "to": "(\"src/app\")"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/typography.test.ts",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/catalogs.test.ts",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/app-icon.test.ts",
+          "from": "[\"app\", \"src\", \"walkthroughs\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/global-css.test.ts",
+          "from": "import.meta.url)), \"global.css\")",
+          "to": "import.meta.url)), \"src\", \"styles\", \"global.css\")"
+        },
+        {
+          "file": "apps/mobile/src/components/pilot-states/__tests__/attendance.states.test.ts",
+          "from": "`app/front-desk/${f}`",
+          "to": "`src/app/front-desk/${f}`"
+        },
+        {
+          "file": "apps/mobile/src/components/pilot-states/__tests__/studio-help.states.test.ts",
+          "from": "[\"app/ai\", \"src/components/ai\"]",
+          "to": "[\"src/app/ai\", \"src/components/ai\"]"
+        },
+        {
+          "file": "apps/mobile/src/components/ui/__tests__/calm-screens.test.ts",
+          "from": "  \"app/",
+          "to": "  \"src/app/"
+        },
+        {
+          "file": "apps/mobile/vitest.config.ts",
+          "from": "      \"walkthroughs/**/*.test.ts\",\n",
+          "to": ""
+        },
+        {
+          "file": "apps/mobile/vitest.config.ts",
+          "from": "      \"store/**/*.test.ts\",\n",
+          "to": ""
+        },
+        {
+          "file": "apps/mobile/package.json",
+          "from": "\"main\": \"expo-router/entry\",",
+          "to": "\"main\": \"expo-router/entry\",\n  \"expo\": {\n    \"autolinking\": {\n      \"nativeModulesDir\": \"./src/build/modules\"\n    }\n  },",
+          "unless": "\"nativeModulesDir\""
+        }
+      ]
     },
     "e2e": {
       "rules": [
@@ -1793,7 +2527,89 @@
             "to": "scripts/ci/"
           }
         ]
-      }
+      },
+      "refineFixups": [
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./a11y\"",
+          "to": "testDir: \"./src/__tests__/a11y\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./api\"",
+          "to": "testDir: \"./src/__tests__/api\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./console\"",
+          "to": "testDir: \"./src/__tests__/console\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./console-mocked\"",
+          "to": "testDir: \"./src/__tests__/console-mocked\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./journeys\"",
+          "to": "testDir: \"./src/__tests__/journeys\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./landing\"",
+          "to": "testDir: \"./src/__tests__/landing\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./mobile-contract\"",
+          "to": "testDir: \"./src/__tests__/mobile-contract\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./pilot\"",
+          "to": "testDir: \"./src/__tests__/pilot\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./preview\"",
+          "to": "testDir: \"./src/__tests__/preview\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./screens\"",
+          "to": "testDir: \"./src/__tests__/screens\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./sites\"",
+          "to": "testDir: \"./src/__tests__/sites\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./smoke\"",
+          "to": "testDir: \"./src/__tests__/smoke\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \".\",",
+          "to": "testDir: \"./src/__tests__\","
+        },
+        {
+          "file": "apps/e2e/src/__tests__/api/scenarios/commerce.spec.ts",
+          "from": "services/money/commerce/commerce.test.ts",
+          "to": "services/money/commerce/__tests__/commerce.test.ts"
+        },
+        {
+          "file": "apps/e2e/src/__tests__/api/scenarios/tenancy.spec.ts",
+          "from": "services/platform/tenancy/console-rules.test.ts",
+          "to": "services/platform/tenancy/__tests__/console-rules.test.ts"
+        },
+        {
+          "file": "apps/e2e/src/__tests__/journeys/08-marketing-automations.spec.ts",
+          "from": "services/comms/marketing/marketing.test.ts",
+          "to": "services/comms/marketing/__tests__/marketing.test.ts"
+        }
+      ]
     },
     "console": {
       "rules": [
@@ -1937,9 +2753,35 @@
           {
             "from": "src/walkthroughs/",
             "to": "src/components/walkthroughs/"
+          },
+          {
+            "from": "src/boot/",
+            "to": "src/functions/boot/"
           }
         ]
-      }
+      },
+      "refineFixups": [
+        {
+          "file": "apps/console/src/components/platform/status.tsx",
+          "from": "packages/figentra/theming/test/status-contrast.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/status-contrast.test.ts"
+        },
+        {
+          "file": "apps/console/src/components/website/__tests__/preview-end-toast.test.ts",
+          "from": "packages/academorix/api/src/react/website.test.ts",
+          "to": "packages/academorix/api/src/react/__tests__/website.test.ts"
+        },
+        {
+          "file": "apps/console/src/styles/stackra-bridge.css",
+          "from": "tools/codemods/stackra-ui/theme-bridge.test.mjs",
+          "to": "packages/academorix/cli/__tests__/codemod/stackra-ui/theme-bridge.test.mjs"
+        },
+        {
+          "file": "apps/console/tsconfig.json",
+          "from": "\"exclude\": [\"node_modules\", \"dist\"]",
+          "to": "\"exclude\": [\"node_modules\", \"dist\", \"src/worker\"]"
+        }
+      ]
     }
   }
 }

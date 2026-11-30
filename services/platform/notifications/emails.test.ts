@@ -536,3 +536,125 @@ describe("recipient digits (spec 057 V.16)", () => {
     expect((await due("arab")).html).toMatch(/٤٥٠/);
   });
 });
+
+/*
+ * Gmail highlights (ACA-2874): the payment emails carry a schema.org Invoice in the HTML head, built
+ * from the notification's integer minor units and ISO currency (never the formatted string), and
+ * nothing about the payer or the child.
+ */
+describe("emailFor: Invoice markup for Gmail", () => {
+  const invoiceOf = (html: string): Record<string, unknown> | null => {
+    for (const m of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)) {
+      const parsed: unknown = JSON.parse(m[1] ?? "null");
+      if (typeof parsed === "object" && parsed !== null && "@type" in parsed) {
+        if (parsed["@type"] === "Invoice") return { ...parsed };
+      }
+    }
+    return null;
+  };
+  const priceOf = (invoice: Record<string, unknown> | null): unknown => {
+    const total = invoice?.totalPaymentDue;
+    return typeof total === "object" && total !== null && "price" in total ? total.price : null;
+  };
+
+  it("a payment reminder is a PaymentDue Invoice with the invoice's own due date, in every language", async () => {
+    const data = {
+      invoiceId: "inv_7",
+      number: "INV-7",
+      amountMinor: 45_000,
+      currency: "AED",
+      dueOn: "2026-12-01",
+      payBy: "2026-12-08",
+      phase: "overdue",
+      athleteName: "Adam Al Mansoori",
+    };
+    const inEn = await emailFor(note("payments.payment_due", data), academy, en);
+    const inAr = await emailFor(note("payments.payment_due", data), academy, ar);
+    const invoice = invoiceOf(inEn.html);
+    expect(invoice?.paymentStatus).toBe("PaymentDue");
+    expect(invoice?.confirmationNumber).toBe("INV-7");
+    expect(priceOf(invoice)).toBe("450.00");
+    // The due date, not the "Pay by" day the visible text shows once overdue.
+    expect(invoice?.paymentDueDate).toBe("2026-12-01");
+    expect(invoiceOf(inAr.html)).toEqual(invoice);
+    // Nothing of the child or the payer, and the plain text carries no markup.
+    expect(inEn.html.match(/application\/ld\+json[^<]*/g)?.join("")).not.toMatch(
+      /Adam|Sara|Haddad/,
+    );
+    expect(inEn.text).not.toMatch(/schema\.org|ld\+json|PriceSpecification/);
+  });
+
+  it("a failed charge is a PaymentDue Invoice for the amount due", async () => {
+    const mail = await emailFor(
+      note("payments.payment_failed", {
+        invoiceId: "inv_7",
+        number: "INV-7",
+        amountMinor: 45_000,
+        currency: "AED",
+        dueOn: "2026-12-01",
+      }),
+      academy,
+      en,
+    );
+    const invoice = invoiceOf(mail.html);
+    expect(invoice?.paymentStatus).toBe("PaymentDue");
+    expect(priceOf(invoice)).toBe("450.00");
+    expect(invoice?.paymentDueDate).toBe("2026-12-01");
+  });
+
+  it("a receipt is PaymentComplete in full and PaymentDue for the balance after a part payment", async () => {
+    const full = await emailFor(
+      note("payments.payment_received", {
+        number: "INV-7",
+        amountMinor: 45_000,
+        currency: "AED",
+        dueOn: "2026-12-01",
+      }),
+      academy,
+      en,
+    );
+    expect(invoiceOf(full.html)?.paymentStatus).toBe("PaymentComplete");
+    expect(priceOf(invoiceOf(full.html))).toBe("450.00");
+    const part = await emailFor(
+      note("payments.payment_received", {
+        number: "INV-7",
+        amountMinor: 25_000,
+        currency: "AED",
+        balanceMinor: 20_000,
+        dueOn: "2026-12-01",
+      }),
+      academy,
+      en,
+    );
+    expect(invoiceOf(part.html)?.paymentStatus).toBe("PaymentDue");
+    expect(priceOf(invoiceOf(part.html))).toBe("200.00");
+  });
+
+  it("writes a three-decimal currency by its own exponent", async () => {
+    const mail = await emailFor(
+      note("payments.payment_failed", {
+        number: "INV-9",
+        amountMinor: 12_345,
+        currency: "KWD",
+      }),
+      academy,
+      en,
+    );
+    expect(priceOf(invoiceOf(mail.html))).toBe("12.345");
+  });
+
+  it("sends no Invoice markup when the amount or currency is not on the notification, and none on a refund", async () => {
+    const noCurrency = await emailFor(
+      note("payments.payment_failed", { number: "INV-9", amountMinor: 45_000 }),
+      academy,
+      en,
+    );
+    expect(invoiceOf(noCurrency.html)).toBeNull();
+    const refund = await emailFor(
+      note("payments.refund_decided", { approved: true, amountMinor: 1_000, currency: "AED" }),
+      academy,
+      en,
+    );
+    expect(invoiceOf(refund.html)).toBeNull();
+  });
+});

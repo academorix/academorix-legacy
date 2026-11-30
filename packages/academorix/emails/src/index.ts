@@ -187,6 +187,24 @@ export {
 } from "./emails/staff-notice";
 export type { EmailBlock } from "./components/blocks";
 export type { Academy, AcademyContact } from "./components/layout";
+export {
+  eventReservationMarkup,
+  invoiceMarkup,
+  invoiceMarkupFor,
+  orderMarkup,
+  parcelDeliveryMarkup,
+  type EventReservationInput,
+  type InvoiceFacts,
+  type InvoiceMarkupInput,
+  type InvoicePaymentStatus,
+  type MarkupOrganization,
+  type OrderItemInput,
+  type OrderMarkupInput,
+  type OrderStatus,
+  type ParcelDeliveryInput,
+  type PostalAddressInput,
+  type ReservationStatus,
+} from "./components/markup";
 export { brandOf, type EmailBrand } from "./components/brand";
 export { personName } from "./names";
 export type {

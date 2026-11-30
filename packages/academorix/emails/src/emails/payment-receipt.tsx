@@ -1,5 +1,6 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Facts, Paragraph, Title } from "../components/parts";
+import { invoiceMarkupFor, markupList, type InvoiceFacts } from "../components/markup";
 import { bilingual, type EmailLocale } from "../i18n";
 
 /**
@@ -11,6 +12,12 @@ export interface PaymentReceiptEmailProps {
   payerFirstName: string;
   kind: "payment" | "refund_approved" | "refund_declined" | "wallet_credit";
   amount: string;
+  /**
+   * A payment's money as integer minor units plus the ISO currency (`balanceMinor`: what is still
+   * owed after a part payment) and the invoice's ISO due date, for the Gmail Invoice markup
+   * (ACA-2874). Used for `kind: "payment"` with a `reference` only; omitted: no markup.
+   */
+  invoice?: InvoiceFacts | null;
   /** A part payment: what is still owed on the invoice after it (pre-formatted); null = paid in full. */
   balance?: string | null;
   /** Invoice number (payment), refund / credit reference. */
@@ -631,6 +638,11 @@ export default function PaymentReceiptEmail(p: PaymentReceiptEmailProps) {
         label: t.eyebrow[p.kind],
         tone: p.kind === "refund_declined" ? "warning" : "success",
       }}
+      markup={markupList(
+        p.kind === "payment" && p.reference
+          ? invoiceMarkupFor(p.academy, p.reference, p.invoice, "receipt", p.url)
+          : null,
+      )}
     >
       <Title>{t.title[p.kind]}</Title>
       <Paragraph>{t.body[p.kind](p.payerFirstName)}</Paragraph>
@@ -645,6 +657,7 @@ PaymentReceiptEmail.PreviewProps = {
   payerFirstName: "Sara",
   kind: "payment",
   amount: "AED 450.00",
+  invoice: { amountMinor: 45_000, currency: "AED", dueOn: "2026-10-01" },
   reference: "INV-2026-0142",
   athleteName: "Adam Al Mansoori",
   on: "1 Oct 2026",

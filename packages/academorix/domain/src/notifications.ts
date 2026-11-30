@@ -370,7 +370,14 @@ export interface NotificationPayloads {
       /** The autopay heads-up: the day the saved card is charged. */
       autopayOn?: string;
     };
-    payment_failed: { invoiceId: string; amountMinor: number; currency: string; reason?: string };
+    payment_failed: {
+      invoiceId: string;
+      amountMinor: number;
+      currency: string;
+      reason?: string;
+      /** The invoice's ISO due date, for the email's Gmail Invoice markup (ACA-2874). */
+      dueOn?: string;
+    };
     payment_received: {
       invoiceId: string;
       paymentId: string;
@@ -380,6 +387,8 @@ export interface NotificationPayloads {
       currency: string;
       /** Invoice number for the receipt email. */
       number?: string;
+      /** The invoice's ISO due date, for the email's Gmail Invoice markup (ACA-2874). */
+      dueOn?: string;
     };
     refund_issued: { invoiceId: string; amountMinor: number; currency: string };
     // commerce (agent-commerce) — additive

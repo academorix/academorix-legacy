@@ -173,6 +173,8 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
         amountMinor: m.total.amountMinor,
         currency: m.total.currency,
         number: m.number,
+        // The invoice's due date, for the receipt's Gmail Invoice markup (ACA-2874).
+        dueOn: m.dueOn,
       },
       // Spec 057 V.25: the payer turned receipt emails off (`payments.receipts.email`).
       ...((await receiptsByEmail(m.tenantId, m.payerUserId))
@@ -194,6 +196,7 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
         currency: m.paid.currency,
         number: m.number,
         balanceMinor: m.amountDue.amountMinor,
+        dueOn: m.dueOn,
       },
       ...((await receiptsByEmail(m.tenantId, m.payerUserId))
         ? {}
@@ -209,6 +212,7 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
         invoiceId: m.invoiceId,
         amountMinor: m.amountDue.amountMinor,
         currency: m.amountDue.currency,
+        dueOn: m.dueOn,
         ...more({ number: m.number }),
       },
     });

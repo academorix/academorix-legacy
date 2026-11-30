@@ -382,15 +382,21 @@ export const THREATS: readonly Threat[] = [
       { module: "consent-channels-rule", export: "childrenForChannel" },
       { module: "consent-channels-rule", export: "channelTranscriptCutoff" },
     ],
-    tests: ["consent-channels-rule.test.ts", "consent-channels.test.ts"],
-    wiredIn: ["consent-channels", "thread-retention"],
+    tests: [
+      "consent-channels-rule.test.ts",
+      "consent-channels.test.ts",
+      "brief/rules.test.ts",
+      "brief/brief.test.ts",
+    ],
+    // ACA-2736: brief/api records the brief's switch as its consent after `mayGrant`; brief/runner
+    // reads that consent and sends email only through consent-channels' channelDelivery.
+    wiredIn: ["consent-channels", "thread-retention", "brief/api"],
     nextIn: [
       "ACA-2717",
       "ACA-2718",
       "ACA-2731",
       "ACA-2733",
       "ACA-2735",
-      "ACA-2736",
       "ACA-2737",
       "ACA-2738",
       "ACA-2739",

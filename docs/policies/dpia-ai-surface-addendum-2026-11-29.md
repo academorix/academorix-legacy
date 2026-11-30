@@ -405,16 +405,19 @@ An opt-in, proactive daily brief per person, at a time they choose, by role (ACA
   (`services/insights/assistant/brief/`): opt-in per person at a quarter hour they choose in their own time zone;
   by role from their own grants, each fact read as the person; counts and first names only (`briefFacts`,
   `briefChildren`); the text held with a contact detail (`briefTextProblems`) or special-category words
-  (`checkDraft`); in-app always, email only with `ai.channels.email` on; the WhatsApp plan sends only the approved
+  (`checkDraft`); in-app always; email only through the channel gate (`channelDelivery` with `brief: true`: the
+  academy's switches, the person's live, verified email link, their yes for email and for the brief, the children
+  rule, residency) and only when no child is withheld; the switch is the person's `morning_brief` consent record
+  (ACA-2755), and nothing runs without a current yes; the WhatsApp plan sends only the approved
   Utility template outside the window, the date as its one variable, and the reply opens the follow-up
   (`briefWhatsAppPlan`); an opt-out link on every brief (signed-in, the member's own token); one engine call
   metered in credits (`workflow.morning-brief`). It runs on the scheduled workflow runner pattern
   (`identity.memberAuthData`, purpose `ai.brief.morning`, read-only), so the open security review of member
   AuthData for scheduled jobs (the earlier addendum, risk 7 and section 10 item 5) applies to it, and the brief
   stays off until that review is done.
-- **Control in code, built by the issue named:** ACA-2718 (the channel link a WhatsApp or Telegram brief is
-  addressed through: until it exists, choosing either is refused) and ACA-2755 (the per-channel consent record,
-  STOP); ACA-2735 and ACA-2737 send the brief's WhatsApp and Telegram forms through the person's link.
+- **Control in code, built by the issue named:** ACA-2718 (the channel link a WhatsApp, Telegram or email brief is
+  addressed through: until a member has one, choosing that channel is refused); ACA-2735 and ACA-2737 send the
+  brief's WhatsApp and Telegram forms through the person's link (until then both stay closed, linked or not).
 - **Flag:** `ai.morningBrief`: OFF in production.
 - **Residual risk:** Medium. A message sent with no one asking is the highest-friction case for consent, and it
   puts names in front of a channel provider.

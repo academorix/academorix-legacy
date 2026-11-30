@@ -185,6 +185,24 @@
   and `recordIdsIn` finds nothing; never put a value in it the result doesn't hold, never a record id or a
   handle, and never give the approval preview a control or a tool the card could call (`visibility: ["model"]`).
   The bundle's policy stays hash-only with `connect-src 'none'`; a card never fetches or links out.
+- Morning brief (`brief/`, ACA-2736, `ai.morningBrief`, off in production): opt-in per member at a quarter hour
+  they choose in their own time zone (`assistant_brief_schedules`); the runner (`brief/runner.ts`, every 15
+  minutes) claims one `assistant_brief_runs` row per member and local date and reads as the member
+  (`identity.memberAuthData`, purpose `ai.brief.morning`; never write with it). Facts by role, each read as the
+  member and left out when they can't read it; `briefFacts` rebuilds them from an allow-list and `briefChildren`
+  names only children with a current AI yes. Never add a fact that is not a count, a local time or a consented
+  first name. The push never names anyone; every brief ends with its own opt-out link (`/ai/brief/stop`, the
+  token's SHA-256 on the member's run row). WhatsApp goes only as the approved Utility template outside the
+  window, its one variable the date (`briefWhatsAppPlan`); WhatsApp and Telegram need the channel link (ACA-2718)
+  and their adapters (ACA-2735, ACA-2737). Never send it on Apple Messages. The switch is the member's
+  `morning_brief` consent (ACA-2755, `recordOwnBriefConsent`): on records a yes after `mayGrant`, off and the
+  opt-out link a no; the runner sends nothing without a current yes. Email goes only through `channelDelivery`
+  with `brief: true` and the children the text names (live, verified email link; no child withheld). Never send
+  a brief on any channel around that gate.
+- Outside assistants (`connectors.ts`, `ai.connectors.consent`, on from launch): with the flag on the billing
+  MCP server needs the connector token of a live, unexpired, unrevoked grant
+  (`assistant_connector_grants`) whose scopes cover the tool. Paying is never a scope. The token is
+  shown once and stored only as its SHA-256; never log, audit or return it again.
 - Connector grants v2 (ACA-2716, `connectors.ts`, `connectors/`, `@academorix/domain`
   `ai-connector-scopes.ts`): the area scopes are the only scopes a new grant or an OAuth grant may hold;
   the two v1 billing scopes stay valid on guardians' earlier grants (they count as `family.read` /

@@ -577,10 +577,15 @@ threads (90 days)").
   and `DELETE /assistant/ai/channel-consents/:channel/link` (`consent-channels.ts`), the daily transcript purge
   (`thread-retention.ts`), the link purge (`jobs.ts`), member, leaver and academy erasure. No channel carries a message
   yet: every channel flag is off and residency refuses every channel until its provider is confirmed.
+  The morning brief (ACA-2736, `brief/api.ts`, `brief/runner.ts`): its switch is the person's `morning_brief` consent
+  (`recordOwnBriefConsent`: a yes only after `mayGrant`, a no from the switch or the brief's signed-in opt-out page,
+  each a record from `settings`); the runner skips a member with no current yes (`consent_missing`) before identity
+  or any model is asked; an email brief goes only through `channelDelivery(…, { brief: true })` with the children
+  the text names, and only when no child is withheld; every extra channel needs a live, verified link, email too.
 - **Must apply:** ACA-2717 (the adapter calls `applyChannelControl` on every inbound message first, then
   `channelDelivery`, and stores transcripts as threads with their `channel`), ACA-2718 (links are rows of
   `assistant_channel_links`: hashed sender, hint, verified, 90 days), ACA-2731, ACA-2733, ACA-2735, ACA-2737, ACA-2738,
-  ACA-2739 (every outbound message), ACA-2736 (the morning brief with `{ brief: true }` and its children), ACA-2744
+  ACA-2739 (every outbound message; ACA-2735 and ACA-2737 also carry the brief, with `{ brief: true }`), ACA-2744
   (the admin's channel policies tighten the same ceiling, never loosen it).
   `security/red-team.test.ts`, `agent/tools.test.ts`.
 - **Applied today:** the catalogue denylist test runs on every CI run. No generated tool is on (`ai.tools.generated`

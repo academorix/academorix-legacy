@@ -137,9 +137,20 @@ page: 15 languages, right to left where needed, "Try again" and a link to `statu
 **Who turns it on, and how.** The on-call operator (roster `support`), in **Ops > Platform >
 Maintenance** (`ops.academorix.com/maintenance`): an end time at most 8 hours away, a reason (10 to 500
 characters), "Confirm it's you". It ends by itself at the end time; "Turn off maintenance" ends it
-sooner. It is in the operator trail (Ops > Change history, `maintenance.*`). If the API is down at that
-moment, the switch is still written for the person Cloudflare Access let in, and its trail row is
-added when the API answers again (the page says so).
+sooner. It is in the operator trail (Ops > Change history, `maintenance.*`).
+
+**Break-glass (the API is down).** Without the API there is no roster, step-up or trail, so the Ops
+Worker accepts only **turning it ON**, with the end time still required (at most 8 hours away), and
+only for a person Cloudflare Access let in who is in the Access group of operators named by
+`BREAK_GLASS_ACCESS_GROUP` in `apps/operator/wrangler.jsonc` `vars` (the group id or name as the
+identity provider sends it; configuration, not a secret). It is read from the Access token's `groups`
+claim, or from the Access identity endpoint; when it cannot be read the answer is no. **Empty = break-glass
+is off** (the shipped default): set the group in each environment's `vars` and redeploy the operator
+Worker through CI to turn it on. The switch is written unaudited and journalled; the trail row
+(`maintenance.break_glass_on`, with the person and the group) is added when the API answers again.
+**Turning it OFF always needs the API** (the normal path, refused while the API is down): once the API
+answers again, turn it off in Ops as usual, or it ends by itself at its end time. An automatic switch-on
+is separate and still ends by itself at the first healthy check.
 
 **Automatic.** The edge Worker's cron checks `API_ORIGIN/health` every minute (5 s timeout). After 3
 failed checks in a row it turns maintenance on; the first healthy check turns it off. A manual "on"

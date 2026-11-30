@@ -1,4 +1,4 @@
-import { withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION, DEFAULT_AI_POLICY } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ai, assistant, config, identity, tenancy } from "~encore/clients";
@@ -7,10 +7,16 @@ import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem, refusalCode, testSlug } from "../../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
 import { briefAvailableFor } from "../brief/api";
-import { AssistantAiPolicyCeilingRow, AssistantAiPolicyRow } from "../entities";
+import {
+  AssistantAiPolicyCeilingRow,
+  AssistantAiPolicyRow,
+  AssistantMessageRow,
+  AssistantThreadRow,
+} from "../entities";
 import { outsideApprovalMode } from "../approvals/outside-store";
 import { handleMcp, MCP_POLICY_OFF } from "../mcp/legacy";
 import { getOrm } from "../orm";
+import { purgeOldThreads } from "../thread-retention";
 import { POLICY_FLAG, POLICY_TOOLS } from "./rules";
 import {
   aiPolicyFor,
@@ -34,7 +40,8 @@ import {
  *   - read on every call: MCP off or a role that may not connect refuses the next MCP message and a
  *     new connection; app_only refuses a chat-app button and an MCP form, never a press in the app;
  *     the brief off makes it unavailable; generated tools are only the ones picked for the role;
- *     transcript days are the policy's;
+ *     transcript days are the policy's, and the purge removes a thread and its messages at the
+ *     policy's 7 days while another academy's of the same age stay;
  *   - the organization's ceiling: only its owner (or an admin reaching every academy), with a
  *     fresh factor; it narrows every academy at once, and an academy save above it is refused; a
  *     non-member learns nothing (not_found);
@@ -69,6 +76,51 @@ const stored = async (tenantID: string) =>
   withTenant(await getOrm(), { tenantID }, (em) => em.find(AssistantAiPolicyRow, {}));
 const versionOf = async (who: AuthData) => (await assistant.aiPolicy({ authData: who })).version;
 const caller = (a: AuthData) => ({ ...a, tenantID: a.tenantID ?? "" });
+
+const DAY = 86_400_000;
+
+/** An in-app thread with one question, both `ageDays` old, in `tenantID` (seen by the purge). */
+async function seedThread(tenantID: string, who: AuthData, ageDays: number) {
+  const at = new Date(Date.now() - ageDays * DAY);
+  return withTenant(await getOrm(), { tenantID }, async (em) => {
+    await em.execute(
+      "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
+      [fromPublicId("tenant", tenantID)],
+    );
+    const thread = em.create(AssistantThreadRow, {
+      id: newPublicId("aiThread"),
+      tenantId: tenantID,
+      userId: who.userID,
+      title: "Who is missing today?",
+      titleSource: "user",
+      sample: false,
+      channel: null,
+      createdAt: at,
+      updatedAt: at,
+      lastMessageAt: at,
+    });
+    const message = em.create(AssistantMessageRow, {
+      id: newPublicId("aiMessage"),
+      tenantId: tenantID,
+      threadId: thread.id,
+      userId: who.userID,
+      role: "user",
+      kind: "message",
+      text: "Who is missing today?",
+      status: "done",
+      createdAt: at,
+    });
+    await em.flush();
+    return { threadId: thread.id, messageId: message.id };
+  });
+}
+const threadExists = async (tenantID: string, id: string) =>
+  (await withTenant(await getOrm(), { tenantID }, (em) => em.count(AssistantThreadRow, { id }))) ===
+  1;
+const messageExists = async (tenantID: string, id: string) =>
+  (await withTenant(await getOrm(), { tenantID }, (em) =>
+    em.count(AssistantMessageRow, { id }),
+  )) === 1;
 
 beforeAll(async () => {
   w = await opsWorld("aipolicy");
@@ -282,6 +334,23 @@ describe("read on every call", () => {
     expect(await policyGeneratedToolsFor(caller(w.headCoach))).toEqual([tool]);
     expect(await policyGeneratedToolsFor(caller(w.frontDesk))).toEqual([]);
     expect(await policyGeneratedToolsFor(caller(w.guardian))).toEqual([]);
+  });
+
+  it("transcripts are purged at the policy's days, not the platform window; another academy keeps its own", async () => {
+    const owner = stepped(w.owner);
+    await save(owner, await versionOf(owner), { transcriptDays: 7 });
+    expect(await policyTranscriptDaysFor(w.tenantId)).toBe(7);
+    const ours = await seedThread(w.tenantId, w.guardian, 10);
+    const fresh = await seedThread(w.tenantId, w.guardian, 3);
+    const theirs = await seedThread(other.tenantId, other.guardian, 10);
+    await purgeOldThreads({});
+    // Ten days is inside the platform's 90-day window: only the policy's 7 days removes it.
+    expect(await threadExists(w.tenantId, ours.threadId)).toBe(false);
+    expect(await messageExists(w.tenantId, ours.messageId)).toBe(false);
+    expect(await threadExists(w.tenantId, fresh.threadId)).toBe(true);
+    expect(await messageExists(w.tenantId, fresh.messageId)).toBe(true);
+    expect(await threadExists(other.tenantId, theirs.threadId)).toBe(true);
+    expect(await messageExists(other.tenantId, theirs.messageId)).toBe(true);
   });
 });
 

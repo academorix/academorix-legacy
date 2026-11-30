@@ -671,7 +671,7 @@ export const moduleFlag = api(
  * tenancy unreachable) narrows nothing, as the Member Config does: the type tailors the product
  * to the academy, while the flag above and each endpoint's own permission checks still decide.
  * Each such decision is reported like the type gate's (FIG-88, 28 Nov): one `module_type_unknown`
- * warn line with the module key, the reason and the academy id (services/lib/type-gate.ts).
+ * warn line with the module key, the reason and the academy id (services/platform/service-kit/type-gate.ts).
  */
 async function typeLetsIn(tenantId: string, key: string): Promise<boolean> {
   if (!isTypeModule(key)) return true;

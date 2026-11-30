@@ -5,7 +5,7 @@
  *
  * Tokens never reach a client: connect returns the authorize URL (PKCE + state held by the
  * backend), and every read is a view without tokens. The wire cast is made honest by
- * `services/lib/contracts-wearables.test.ts`.
+ * `services/platform/service-kit/contracts-wearables.test.ts`.
  */
 import type { AcademorixClient } from "../client";
 import type {

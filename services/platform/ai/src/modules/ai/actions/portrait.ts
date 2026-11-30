@@ -47,7 +47,7 @@ import { aiConfig, aiRuns } from "./settings-read";
  * top-ups and the 80% / 100% alerts all apply to it exactly as to a question. A failed attempt is
  * never charged (the service writes no row for it and gives its hold back).
  *
- * The three endpoints are internal and called by `services/coaching/mediaday` as the person who
+ * The three endpoints are internal and called by `services/showcase/mediaday` as the person who
  * asked for the portrait (the worker builds that AuthData from the job's `requestedBy`):
  *
  *   ai.admitPortrait    BEFORE the provider is called (and, with `checkOnly`, when a portrait is

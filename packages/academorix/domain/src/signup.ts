@@ -52,7 +52,7 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   // Internal sites behind Access on the staging apex (360.academorix.online, pitch.academorix.online,
   // and the internal Worker's design., brand. and hub. hosts). academorix.online is also the staging
   // academy-website apex (25 Nov): its internal hosts are never an academy slug, so never a host
-  // that may sign in (lead F45, services/platform/identity/src/modules/sign_in/functions/sign-in-hosts.ts). The Oversight demo
+  // that may sign in (lead F45, services/id/identity/src/modules/sign_in/functions/sign-in-hosts.ts). The Oversight demo
   // host is reserved with Oversight below.
   "360",
   "pitch",

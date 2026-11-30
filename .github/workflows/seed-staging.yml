@@ -6,7 +6,7 @@
 # staging Environment's variable STAGING_ENCORE_ENV (`staging-gcp` or `staging-aws`; plain `staging`, the old environment awaiting deletion, is refused; the same
 # variable backend.yml deploys to), never from an input: there is no way to point it elsewhere. The guard
 # step below refuses every other name, production included, and the server refuses again
-# (services/lib/seed/policy.ts: the exact names staging-gcp and staging-aws, never production),
+# (services/platform/service-kit/seed/policy.ts: the exact names staging-gcp and staging-aws, never production),
 # so a wrong variable or a copy of this file on a branch still cannot seed or wipe production.
 #
 #   reset    off by default. On: a FULL wipe first (every row of every app table in every service, real

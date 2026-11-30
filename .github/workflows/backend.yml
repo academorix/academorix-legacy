@@ -7,7 +7,7 @@
 #                          (early answer; the `changes` job picks them with packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs
 #                          and runs one parallel job per service they belong to (ACA-2356), or, past 9
 #                          such jobs, spreads them over as few shards as they need, one per ~5 minutes;
-#                          shared foundations — services/lib, a backend package, the lockfile, the
+#                          shared foundations — services/platform/service-kit, a backend package, the lockfile, the
 #                          app's config, the test runner, this file — run the full suite)
 #   pull_request into main → the FULL suite, 9 shards → "encore tests"  (the gate for merging; listed
 #                          as required in main's ruleset, which GitHub Free does NOT enforce on this
@@ -312,7 +312,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.shards != '0' && needs.changes.outputs.shards != ''
     # Full-mode shards are named "encore test (n/24)": the push-to-main proof above counts them.
-    # Per-service rows add their service after the shard count ("encore test affected (2/4) money/commerce"); full-mode
+    # Per-service rows add their service after the shard count ("encore test affected (2/4) pay/commerce"); full-mode
     # rows carry no label, so their names stay "encore test (n/9)".
     name: encore test ${{ needs.changes.outputs.mode == 'affected' && 'affected ' || '' }}(${{ matrix.shard }}/${{ strategy.job-total }})${{ matrix.label && format(' {0}', matrix.label) || '' }}
     # Written by encore-affected.mjs: vars.CI_TEST_RUNNER's label for the first 7 shards, `ubuntu-latest` for the rest.

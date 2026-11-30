@@ -4,13 +4,13 @@ import type { AcademorixClient } from "../client";
 import type { HttpRoutes } from "./routes";
 
 /*
- * Development beyond goals (services/coaching/development): performance tests + norms + PB
+ * Development beyond goals (services/academorix/development): performance tests + norms + PB
  * suggestions, pathways + promotions, scouting (restricted: the backend's `viewerOf()` refuses
  * athletes and guardians whatever their grants), awards, and the player card's extras (academy
  * card settings, special cards, the consent-gated photo). Spread into `HTTP_ROUTES`.
  *
  * The wire types are checked against the contract in
- * `services/lib/contracts-development.test.ts`; the casts below lean on that check.
+ * `services/platform/service-kit/contracts-development.test.ts`; the casts below lean on that check.
  */
 
 type Writable<T> = T extends string | number | boolean | null | undefined

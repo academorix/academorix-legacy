@@ -1,12 +1,12 @@
 import type { HttpRoutes } from "./routes";
 
 /*
- * Finance's slice of the method map (services/money/finance): expenses (setup, list, submit,
+ * Finance's slice of the method map (services/pay/finance): expenses (setup, list, submit,
  * categories, recurring templates) and payroll (pay profiles, preview, runs, adjustments,
  * approval, bank / WPS export, paid). Spread into `HTTP_ROUTES` (routes.ts) — its own file so
  * parallel lanes don't edit one table. `saveVendor`, `decideExpenses` and `payExpenses` were
  * mapped earlier and stay in routes.ts. Same rules as routes.ts: the wire types are pinned to the
- * contract by services/lib/contracts-finance.test.ts; the `owner-finance` contract scenario
+ * contract by services/platform/service-kit/contracts-finance.test.ts; the `owner-finance` contract scenario
  * checks the shapes against the recorded backend.
  *
  * Bank details: every read returns them masked (`AE07 •••• 3456`, MOL id `•••• 0050`); the full

@@ -70,7 +70,7 @@ export const ref = (path) => `./${path.replace(/\.ts$/, "")}`;
 
 /**
  * The specifier a file at `from` (path inside the service folder) writes for `target`, a reference relative to the service folder:
- * `./x` for a file of the service, `../../…` for something that leaves it. What lives in `services/lib` is written `#lib/<rest>`
+ * `./x` for a file of the service, `../../…` for something that leaves it. What lives in `services/platform/service-kit` is written `#lib/<rest>`
  * (the alias every moved service uses); a package or an alias is returned as it is.
  */
 export function specifierFor(id, from, target) {

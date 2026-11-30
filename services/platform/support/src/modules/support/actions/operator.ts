@@ -300,7 +300,7 @@ export const operatorGrants = api(
  * `support` capability, outside an Impersonation Session, with a reason: tenancy flips the
  * status (only active ⇄ suspended) and the change is audited in the academy's own log. While
  * suspended every call into the academy answers `failed_precondition` `academy_suspended`
- * (lib/read-only.ts); members see "Suspended — contact support".
+ * (platform/service-kit/read-only.ts); members see "Suspended — contact support".
  */
 interface TenantStatusRequest {
   id: string;

@@ -14,14 +14,14 @@
 // Providers (owner decision 2026-11-12): the Claude API (claude-sonnet-5-5, inference_geo "us")
 // through @ai-sdk/anthropic, and Z.ai GLM-5 (zai.glm-5) on Amazon Bedrock in eu-north-1 through
 // @ai-sdk/amazon-bedrock (the Converse API, the key as the bearer token). Logic and gate:
-// insights/assistant/src/modules/assistant/evals/live.ts (tested with fakes in live.test.ts).
+// academorix/assistant/src/modules/assistant/evals/live.ts (tested with fakes in live.test.ts).
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { liveGate, runLive } from "../insights/assistant/src/modules/assistant/evals/live.ts";
-import type { EvalCase } from "../insights/assistant/src/modules/assistant/evals/harness.ts";
-import type { AgentModel } from "../insights/assistant/src/modules/chat/functions/types.ts";
+import { liveGate, runLive } from "../academorix/assistant/src/modules/assistant/evals/live.ts";
+import type { EvalCase } from "../academorix/assistant/src/modules/assistant/evals/harness.ts";
+import type { AgentModel } from "../academorix/assistant/src/modules/chat/functions/types.ts";
 
 const gate = liveGate(process.argv.slice(2), process.env);
 if (!gate.ok) {
@@ -51,7 +51,7 @@ async function modelFor(provider: "anthropic" | "bedrock", key: string): Promise
 const here = dirname(fileURLToPath(import.meta.url));
 const cases = (
   JSON.parse(
-    readFileSync(resolve(here, "../insights/assistant/evals/cases/safeguarding.json"), "utf8"),
+    readFileSync(resolve(here, "../academorix/assistant/evals/cases/safeguarding.json"), "utf8"),
   ) as { cases: EvalCase[] }
 ).cases;
 

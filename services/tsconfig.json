@@ -16,8 +16,8 @@
     "jsx": "react-jsx",
     "paths": {
       "~encore/*": ["./encore.gen/*"],
-      // The shared service library (services/lib): a service file keeps this import when it moves deeper.
-      "#lib/*": ["./lib/*"],
+      // The shared service library (services/platform/service-kit): a service file keeps this import when it moves deeper.
+      "#lib/*": ["./platform/service-kit/*"],
       // Wave D: every workspace package now has hybrid exports and tsc / Vitest resolve them through
       // `academorix-source`. The @academorix entries below stay for Encore only: its parser ignores custom
       // conditions but follows paths, and an Encore Cloud build has no dist/. An unmapped import stays

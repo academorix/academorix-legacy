@@ -223,7 +223,7 @@ interface StartJobRequest {
    * The caller's idempotency key (a hash, see `jobIdempotencyKey`): the same key in an academy
    * and kind answers the job it opened the first time, running or finished, and opens nothing.
    * The key is matched WITHOUT the member: the sender must already have bound it to the caller
-   * (`jobIdempotencyKey` in lib/queued-jobs.ts hashes the user in); a raw key from two members of
+   * (`jobIdempotencyKey` in platform/service-kit/queued-jobs.ts hashes the user in); a raw key from two members of
    * one academy would be one job.
    */
   idempotencyKey?: string | null;
@@ -708,7 +708,7 @@ export const sweepBackgroundJobs = api(
  *   GET  /notifications/workflow-runs/:id          one run and its step timeline
  *   POST /notifications/workflow-runs/:id/cancel   cancel an open run (workflows.manage)
  *
- * Scope from AuthData only (lib/workflow-runs.ts): the active academy with `workflows.view`, or
+ * Scope from AuthData only (platform/service-kit/workflow-runs.ts): the active academy with `workflows.view`, or
  * `system=true` for a platform operator with a second factor.
  */
 

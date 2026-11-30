@@ -3,7 +3,7 @@ import type Client from "../generated/encore-client";
 
 /*
  * Type-level drift check for `HTTP_ROUTES` (runs in `pnpm typecheck`, like the backend's
- * `services/lib/contracts.test.ts`): every http-backed method's contract result must fit the
+ * `services/platform/service-kit/contracts.test.ts`): every http-backed method's contract result must fit the
  * wire type its endpoint returns, field for field (the wire only widens branded ids and
  * literal unions to strings). When a backend change breaks one, either fix the wire or move
  * the method back to the fixture in `routes.ts`. Regenerate the client first:
@@ -255,7 +255,7 @@ export const ROUTE_FITS = {
   verifyDocument: fits<Fits<Out<"verifyDocument">, Wire<"people", "verifyDocument">>>(true),
   wallet: fits<Fits<Out<"wallet">, Wire<"commerce", "wallet">>>(true),
   withdrawOffer: fits<Fits<Out<"withdrawOffer">, Wire<"people", "withdrawOffer">>>(true),
-  // goals (services/coaching/development)
+  // goals (services/academorix/development)
   athleteGoals: fits<Fits<Out<"athleteGoals">, Wire<"development", "athleteGoals">>>(true),
   goal: fits<Fits<Out<"goal">, Wire<"development", "goal">>>(true),
   goalOptions: fits<Fits<Out<"goalOptions">, Wire<"development", "goalOptions">>>(true),
@@ -499,7 +499,7 @@ export const ROUTE_SERVES = {
     fits<Serves<Wire<"identity", "dataExportStatus">, Out<"dataExportStatus">>>(true),
   requestDataExport:
     fits<Serves<Wire<"identity", "requestDataExport">, Out<"requestDataExport">>>(true),
-  // goals (services/coaching/development)
+  // goals (services/academorix/development)
   athleteGoals: fits<Serves<Wire<"development", "athleteGoals">, Out<"athleteGoals">>>(true),
   goal: fits<Serves<Wire<"development", "goal">, Out<"goal">>>(true),
   goalOptions: fits<Serves<Wire<"development", "goalOptions">, Out<"goalOptions">>>(true),

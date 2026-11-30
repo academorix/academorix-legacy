@@ -7,7 +7,7 @@ import { authAs } from "#lib/synthetic-auth";
 import {
   opsWorld,
   type OpsWorld,
-} from "../../../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
 import { careFiles, variantKey } from "../services/bucket";
 import { FileRow } from "../../../database/entities/entities";

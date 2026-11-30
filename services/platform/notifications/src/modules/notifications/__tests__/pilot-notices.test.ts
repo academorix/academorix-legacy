@@ -3,8 +3,8 @@ import { notificationIntent } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
-import { makeWorld, type World } from "../../../../../../money/commerce/src/__tests__/test-world";
-import type { MembershipSuspendedV1 } from "../../../../../../money/commerce/src/infra/topics";
+import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
+import type { MembershipSuspendedV1 } from "../../../../../../pay/commerce/src/infra/topics";
 import { authAs, grant, idem } from "#lib/testing";
 import { deliverIntent } from "../services/core";
 import { onMembershipSuspended } from "../listeners/subscriptions";

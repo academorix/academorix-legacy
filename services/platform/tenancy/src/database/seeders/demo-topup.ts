@@ -18,7 +18,7 @@ import { seedCommunityTopUp } from "./demo-topup-community";
 import { seedVideoTopUp } from "./demo-topup-video";
 
 /*
- * The demo TOP-UP run (`mode: "top-up"`; lib/seed/top-up.ts says what it is for and the rules it
+ * The demo TOP-UP run (`mode: "top-up"`; platform/service-kit/seed/top-up.ts says what it is for and the rules it
  * keeps). It is a mode of the demo-world run (tenancy/demo-run.ts), so it shares the trigger
  * (`POST /ops/seed-demo` with `{ "mode": "top-up" }`, SeedKey, rate limit, one run at a time), the
  * chain of short steps and the run record. Steps, in order:
@@ -26,7 +26,7 @@ import { seedVideoTopUp } from "./demo-topup-video";
  *   topup.tenants        finds the demo academies that already exist and their people (read only:
  *                        tenancy's registry, identity's member match); creates nothing, and fails the run
  *                        when there is no demo academy (run `seed` first)
- *   topup.website        Academorix's own site: promotions (platform/website, global tables)
+ *   topup.website        Academorix's own site: promotions (sites/website, global tables)
  *   topup.site-sync      nothing to seed (no database; see the step's detail)
  *   topup.community.<s>  the academy's community, one step per academy
  *   topup.video.<s>      one analysed match, one step per academy

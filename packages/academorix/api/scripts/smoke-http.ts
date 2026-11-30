@@ -13,7 +13,7 @@
 // backend only) the script signs in through Better Auth's email + password. Without it the
 // seed makes the demo accounts passwordless and the script uses `POST /dev/sign-in`, which
 // exists only on Encore's local cloud (development / test) — `not_found` anywhere else
-// (services/platform/identity/src/modules/identity/actions/dev-sign-in.ts, guard tested in dev-sign-in.test.ts).
+// (services/id/identity/src/modules/identity/actions/dev-sign-in.ts, guard tested in dev-sign-in.test.ts).
 //
 // Needs the Encore CLI + Docker. The backend runs in its own Encore infrastructure namespace
 // (`smoke-http`, created on first use; SMOKE_NAMESPACE overrides) so the seed always has a world

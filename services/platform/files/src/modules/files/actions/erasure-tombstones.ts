@@ -17,10 +17,10 @@ import { withStorageRetry } from "../services/storage-retry";
  * academy's own prefix — so an academy's erasure never removes it, and a database restored from a
  * backup taken before the erasure does not roll it back. Tenancy writes it when it publishes `due`
  * and reads them back daily: an academy a restore brought back is erased again. Ids and dates only,
- * no name or person. Internal only (tenancy). The rules are lib/erasure-tombstones.ts.
+ * no name or person. Internal only (tenancy). The rules are platform/service-kit/erasure-tombstones.ts.
  */
 
-/** The wire form of a tombstone (lib/erasure-tombstones.ts `ErasureTombstone`). */
+/** The wire form of a tombstone (platform/service-kit/erasure-tombstones.ts `ErasureTombstone`). */
 export type ErasureTombstoneWire = ErasureTombstone;
 
 /** Write (or rewrite) an academy's tombstone. Idempotent. */

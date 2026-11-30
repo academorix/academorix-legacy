@@ -72,7 +72,7 @@ import { coded } from "#lib/errors";
  *   - the key-protected staging trigger `POST /ops/seed-demo` / `POST /ops/reset-demo`
  *     (tenancy/demo-ops.ts; queued, run by tenancy's worker subscription),
  *   - `POST /dev/seed-world` (open; local / development only — the same world as staging),
- *   - the seed coverage test (services/lib/seed/coverage.test.ts) through `runDemoSeed`.
+ *   - the seed coverage test (services/platform/service-kit/seed/coverage.test.ts) through `runDemoSeed`.
  *
  * It orchestrates the owners' own seeds through `~encore/clients` (never another service's
  * internals): tenancy's tenants, trees, accounts, memberships, grants and Elite's records
@@ -298,7 +298,7 @@ export async function demoTenants(): Promise<{ id: string; slug: string; account
 
 /**
  * Rows per tenant-owned table in every service, for the demo tenants. The tables the demo world
- * leaves empty on purpose (lib/seed/coverage-exempt.ts, each with its reason) are not counted.
+ * leaves empty on purpose (platform/service-kit/seed/coverage-exempt.ts, each with its reason) are not counted.
  */
 export async function demoCoverage(tenantIds: readonly string[]): Promise<DemoCoverageSummary> {
   const out: DemoCoverageSummary = { tables: 0, withRows: 0, rows: 0, empty: [], unreadable: [] };

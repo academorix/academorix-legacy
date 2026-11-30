@@ -28,7 +28,10 @@ import { requirePermission, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { authAs } from "#lib/synthetic-auth";
-import { accountErased, type AccountErasedV1 } from "../../../../../identity/src/infra/topics";
+import {
+  accountErased,
+  type AccountErasedV1,
+} from "../../../../../../id/identity/src/infra/topics";
 import { recordAudit, recordSystemAudit } from "../../tenancy/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import { getOrm } from "../../../database/orm";

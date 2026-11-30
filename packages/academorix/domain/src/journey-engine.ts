@@ -5,7 +5,7 @@ import type { Role } from "./people";
  * Journey engine (row 12.14), on top of onboarding's Journey Runs. A journey is a definition:
  * the surfaces it runs on and its steps, each with a type and an optional condition. The engine
  * decides which steps apply to a member, how far a run has got, and the per-step funnel across a
- * tenant's runs. Pure — no I/O; `services/platform/onboarding` stores the runs.
+ * tenant's runs. Pure — no I/O; `services/academorix/onboarding` stores the runs.
  *
  * The step order and ids stay those of `JOURNEY_STEPS` (the reducer's forward-only rules are
  * unchanged); a definition adds what a step *is* and *when* it applies.

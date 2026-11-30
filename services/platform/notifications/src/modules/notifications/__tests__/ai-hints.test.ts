@@ -22,7 +22,7 @@ import { giveFamilyConsent } from "../../../../../../care/safety/src/__tests__/t
 import {
   buildTestWorld,
   type TestWorld,
-} from "../../../../../../academy/people/src/__tests__/testing";
+} from "../../../../../../academorix/people/src/__tests__/testing";
 import { academyInfoOf, deliverIntent, emailFor, pushData } from "../services/core";
 import { NotificationRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

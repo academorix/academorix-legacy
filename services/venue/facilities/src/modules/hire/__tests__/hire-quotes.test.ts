@@ -18,7 +18,7 @@ import {
   opsWorld,
   TZ,
   type OpsWorld,
-} from "../../../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { HireQuoteRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { giveEntity } from "../../../__tests__/testing";

@@ -1,6 +1,6 @@
 /*
  * The platform word catalogue as the site is served it, for the tests: the seed file the backend
- * loads (services/comms/marketing/src/database/seeders/site-words.json), shaped like `SiteWordsPayload`. A phrase
+ * loads (services/academorix/marketing/src/database/seeders/site-words.json), shaped like `SiteWordsPayload`. A phrase
  * with a `<key>.free` form takes it only when `free` is true (the server's `resolveWordsFor` does
  * the same for an academy whose trial is free; the `.free` keys themselves are never sent).
  */

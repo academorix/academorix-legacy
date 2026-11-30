@@ -154,7 +154,7 @@ async function seedOpsFor(tenants: readonly string[]): Promise<{ seeded: number 
 export const seedOps = api(
   { expose: true, auth: false, method: "POST", path: "/dev/seed-ops" },
   async (): Promise<{ seeded: number }> => {
-    // Open seed: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
+    // Open seed: local / development only (services/platform/service-kit/seed/policy.ts); a 404 elsewhere.
     if (!openDevSeedAllowed(appMeta().environment))
       throw coded.notFound("notifications_not_found", "not found");
     return seedOpsFor(await knownTenants());

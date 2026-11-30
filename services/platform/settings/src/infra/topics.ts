@@ -5,7 +5,7 @@ import { Topic } from "encore.dev/pubsub";
  *
  * `settings-changed` v1 — a Setting Value was written or reset. Consuming services drop their
  * cached Effective Sets for `tenantId` (null = a platform value: drop every tenant) and refetch
- * (`services/lib/settings-client.ts`). The payload never carries a value — a secret's or any
+ * (`services/platform/service-kit/settings-client.ts`). The payload never carries a value — a secret's or any
  * other (spec 049, Requirement 5.4).
  */
 export interface SettingsChangedV1 {

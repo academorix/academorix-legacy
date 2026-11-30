@@ -63,7 +63,7 @@ export function overrideEmailSender(impl: EmailSender | null) {
 }
 
 /**
- * A preview's fake Resend (services/lib/provider-mode.ts): the email is stored in the recorded
+ * A preview's fake Resend (services/platform/service-kit/provider-mode.ts): the email is stored in the recorded
  * inbox under its academy (the `tenant` tag every pipeline email carries; none for account
  * emails) and its inbox id is the provider ref, so a replayed Resend event finds the delivery.
  */

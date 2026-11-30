@@ -59,9 +59,9 @@ import { coded } from "#lib/errors";
 
 /*
  * The App Store review academy run — `POST /ops/seed-demo` with `{ "mode": "review" }`
- * (tenancy/demo-ops.ts), the ONE seed production allows (services/lib/seed/policy.ts
+ * (tenancy/demo-ops.ts), the ONE seed production allows (services/platform/service-kit/seed/policy.ts
  * `reviewSeedAllowed`). It creates or refreshes exactly one academy, slug `review`
- * ("Academorix Demo Academy", `tenants.is_demo = true`), from services/lib/seed/review-world.ts:
+ * ("Academorix Demo Academy", `tenants.is_demo = true`), from services/platform/service-kit/seed/review-world.ts:
  *
  *   1. find the academy by slug. If the slug is held by an academy NOT flagged `is_demo` (a real
  *      sign-up), stop: nothing is deleted or written.
@@ -271,7 +271,7 @@ export async function runReviewStep(
   source: DemoPasswordSource,
 ): Promise<DemoRunState> {
   assertReviewAllowed();
-  collectGarbage(); // start every step from a collected heap (lib/seed/breathe.ts)
+  collectGarbage(); // start every step from a collected heap (platform/service-kit/seed/breathe.ts)
   const state = prior ?? newState();
   const { steps } = state;
   const now = new Date();
@@ -426,7 +426,7 @@ export async function runReviewWorld(source: DemoPasswordSource): Promise<DemoRu
 
 /**
  * The review academy's tenant id, or null — for services' private demo writers that admit it in
- * production (services/lib/seed/review-guard.ts). Private.
+ * production (services/platform/service-kit/seed/review-guard.ts). Private.
  */
 export const reviewTenant = api(
   { expose: false, method: "GET", path: "/internal/tenancy/review-tenant" },
@@ -455,7 +455,7 @@ export const runReviewSeed = api(
 
 /**
  * Every academy flagged `is_demo` (the App Store review academy) — the per-tenant crons of other
- * services leave these out (services/lib/demo-tenants.ts). Ids only. Private.
+ * services leave these out (services/platform/service-kit/demo-tenants.ts). Ids only. Private.
  */
 export const demoTenantRegistry = api(
   { expose: false, method: "GET", path: "/internal/tenancy/demo-tenant-registry" },

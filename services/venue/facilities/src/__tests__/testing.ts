@@ -1,7 +1,7 @@
 import { tenancy } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import type { OpsWorld } from "../../../../academy/scheduling/src/__tests__/test-world";
+import type { OpsWorld } from "../../../../academorix/scheduling/src/__tests__/test-world";
 
 /*
  * Test support for the venue income tests: a quote's VAT rate is the academy's own, from its invoicing entity, so an

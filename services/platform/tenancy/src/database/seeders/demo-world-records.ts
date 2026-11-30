@@ -24,7 +24,7 @@ import {
 import { DEMO_ELIGIBILITY_GAPS } from "#lib/seed/demo-world";
 import { DEMO_RPC_LIMIT, mapLimit } from "#lib/seed/map-limit";
 import { castOf, portraitSlug, readBrandPlaceholder, readPortrait } from "#lib/seed/portraits";
-import type { AdminAthleteRowWire } from "../../../../../academy/people/src/modules/people/functions/wire";
+import type { AdminAthleteRowWire } from "../../../../../academorix/people/src/modules/people/functions/wire";
 import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-world-context";
 
 /*
@@ -34,7 +34,7 @@ import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-wor
  *   people + files + documents   every placed athlete's proof of identity (birth certificate,
  *                passport or Emirates ID) and medical form — records added and verified by the
  *                front desk, each with a real file: a small, watermarked, obviously fictional PDF
- *                (lib/seed/demo-pdf.ts) uploaded through the apps' path (requestUpload → the bytes
+ *                (platform/service-kit/seed/demo-pdf.ts) uploaded through the apps' path (requestUpload → the bytes
  *                for its upload token → completeUpload → attachDocumentFile), so signed URLs work.
  *                A few medical forms wait in the verification queue.
  *   medical      a pre-participation clearance per athlete (Noor) → eligibility's medical check;
@@ -46,7 +46,7 @@ import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-wor
  *   safety       guardians' names on their children's pickup lists (directory sync), and one or
  *                two named pickup people per family (other parent, grandparent, driver, nanny)
  *                with a portrait as the photo when one exists
- *   development  card photos from the portraits (lib/seed/portraits.ts), when the files exist and
+ *   development  card photos from the portraits (platform/service-kit/seed/portraits.ts), when the files exist and
  *                photo consent is given
  *   commerce     membership invoices: most paid by transfer, some overdue, the rest open
  *   notifications  an in-app inbox for every guardian and coach

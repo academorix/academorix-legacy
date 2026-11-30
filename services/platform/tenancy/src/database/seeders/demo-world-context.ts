@@ -63,7 +63,7 @@ export function demoSeedContext(opts: {
   );
   for (const u of world.users) {
     const name = `${u.firstName} ${u.lastName}`;
-    // The review academy (lib/seed/review-world.ts) keeps the local part under its own domain.
+    // The review academy (platform/service-kit/seed/review-world.ts) keeps the local part under its own domain.
     for (const email of [u.email, `${u.email.split("@")[0]}@${REVIEW_MAIL_DOMAIN}`])
       if (!names.has(email.toLowerCase())) names.set(email.toLowerCase(), name);
   }

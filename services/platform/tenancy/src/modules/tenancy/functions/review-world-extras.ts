@@ -61,7 +61,7 @@ export async function seedReviewExtras(ctx: DemoSeedContext): Promise<ReviewExtr
     } catch (e) {
       failures.push(`${name}: ${errText(e)}`);
     }
-    await breathe(); // one block's garbage at a time (lib/seed/breathe.ts)
+    await breathe(); // one block's garbage at a time (platform/service-kit/seed/breathe.ts)
   };
   const owner = ctx.owner;
   const root = ctx.rootPath;

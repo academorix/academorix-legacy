@@ -7,7 +7,7 @@
 // with "Ineffective mark-compacts near heap limit" and answered 503 on every real endpoint.
 //
 // This script starts the backend the way a developer / CI does (`encore run --browser=never`, with
-// ACADEMORIX_SOURCE_MAPS=0 so it runs as a hosted environment does, services/lib/runtime-memory.ts),
+// ACADEMORIX_SOURCE_MAPS=0 so it runs as a hosted environment does, services/platform/service-kit/runtime-memory.ts),
 // waits for /health, then reads the backend's Node process three times:
 //
 //   idle     after /health and a settling period, with a full garbage collection first. With
@@ -337,9 +337,9 @@ async function main() {
     console.error(`[rss-guard] FAIL\n  ${failures.join("\n  ")}`);
     console.error(
       "[rss-guard] Encore Cloud caps the whole backend at 512 MiB. Load a heavy library on first use (import(),\n" +
-        "            or lazyRequire in services/lib/lazy-require.ts; packages/academorix/cli/src/scripts/check/check-lazy-imports.script.mjs names the\n" +
+        "            or lazyRequire in services/platform/service-kit/lazy-require.ts; packages/academorix/cli/src/scripts/check/check-lazy-imports.script.mjs names the\n" +
         "            ones that must stay lazy), keep big tables out of module scope, and keep source-map decoding\n" +
-        "            off (services/lib/runtime-memory.ts). Heap composition: start the backend with\n" +
+        "            off (services/platform/service-kit/runtime-memory.ts). Heap composition: start the backend with\n" +
         "            node --heap-snapshot-signal=SIGUSR2 and group the snapshot by constructor.",
     );
     return 1;

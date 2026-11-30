@@ -8,7 +8,7 @@ import {
   buildTestWorld,
   draft,
   type TestWorld,
-} from "../../../../academy/people/src/__tests__/testing";
+} from "../../../../academorix/people/src/__tests__/testing";
 import { deliverIntent } from "../modules/notifications/services/core";
 import { getOrm } from "../database/orm";
 import { setProviderFetchForTests } from "../modules/providers/services/sms";

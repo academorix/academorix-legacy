@@ -70,7 +70,7 @@ import { getOrm } from "../../../database/orm";
  *
  * Owner decision 2026-10-03: sign-up starts a 15-day trial on Pro (`status = trialing`); the
  * trial's limits are Pro's. When the trial ends without a chosen plan the academy is
- * `read_only`: every read works, every write is refused centrally (lib/read-only.ts, fed by
+ * `read_only`: every read works, every write is refused centrally (platform/service-kit/read-only.ts, fed by
  * `planState` through the authHandler) until `POST /tenancy/plan/choose` makes it `active`.
  * Nothing is deleted. The hourly `tenancy-trial-sweep` writes `read_only` back and emits the
  * day-10 / day-14 reminders (`tenancy.trial-reminder` → notifications, email + in-app).
@@ -537,7 +537,7 @@ export const choosePlan = api(
     auth: true,
     method: "POST",
     path: "/tenancy/plan/choose",
-    // READ_ONLY_EXEMPT (lib/read-only.ts) — Encore needs the literal here.
+    // READ_ONLY_EXEMPT (platform/service-kit/read-only.ts) — Encore needs the literal here.
     tags: ["read-only-exempt"],
   },
   async (req: ChoosePlanRequest): Promise<AcademyPlanWire> =>
@@ -658,7 +658,7 @@ export const planState = api(
       const readOnly =
         ["closing", "erasing", "erased"].includes(status) || s?.status === "read_only";
       // An operator-suspended academy, or one unpaid past the suspend threshold (row 2.71): every
-      // call is refused (lib/read-only.ts). An unpaid academy past the read-only threshold is
+      // call is refused (platform/service-kit/read-only.ts). An unpaid academy past the read-only threshold is
       // read-only for staff only — the authHandler applies `staffReadOnly` to staff grants, so
       // families are unaffected. Each flag is present only when true, so the common answer stays
       // `{ readOnly }`.
@@ -727,7 +727,7 @@ export const devExpireTrial = api(
     auth: true,
     method: "POST",
     path: "/dev/expire-trial",
-    // READ_ONLY_EXEMPT (lib/read-only.ts) — Encore needs the literal here.
+    // READ_ONLY_EXEMPT (platform/service-kit/read-only.ts) — Encore needs the literal here.
     tags: ["read-only-exempt"],
   },
   async (): Promise<AcademyPlanWire> =>

@@ -10,7 +10,7 @@ import {
   buildTestWorld,
   draft,
   type TestWorld,
-} from "../../../../../../../academy/people/src/__tests__/testing";
+} from "../../../../../../../academorix/people/src/__tests__/testing";
 import { onDocumentChanged } from "../../listeners/records.listener";
 import * as events from "../../../../../../../platform/live/src/infra/topics";
 

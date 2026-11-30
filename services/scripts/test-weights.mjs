@@ -22,7 +22,7 @@ if (jobs.length === 0) {
   console.error(`run ${run} has no "encore test (n/m)" jobs`);
   process.exit(1);
 }
-// Vitest's per-file line: "✓ academy/people/src/modules/athletes/__tests__/athletes.test.ts (31 tests) 205123ms".
+// Vitest's per-file line: "✓ academorix/people/src/modules/athletes/__tests__/athletes.test.ts (31 tests) 205123ms".
 const line = /\s[✓❯×↓]\s+([\w./-]+\.test\.ts)\s+\(\d+ tests?[^)]*\)\s*(\d+)ms/;
 const files = {};
 for (const job of jobs) {

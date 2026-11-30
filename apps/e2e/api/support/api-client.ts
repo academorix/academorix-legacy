@@ -31,7 +31,7 @@ export interface ApiResponse {
   code: string | undefined;
   /**
    * The stable machine code the service named the refusal with (`details.fields[{ field: "code" }]`,
-   * services/lib/errors.ts), as the console's `HttpApiError.errorCode` reads it; undefined if none.
+   * services/platform/service-kit/errors.ts), as the console's `HttpApiError.errorCode` reads it; undefined if none.
    */
   errorCode?: string | undefined;
   message: string | undefined;

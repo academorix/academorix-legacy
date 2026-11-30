@@ -1,0 +1,425 @@
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { DEFAULT_GRACE_DAYS } from "@academorix/identity";
+import { api, APIError, type Header } from "encore.dev/api";
+import { warn } from "encore.dev/log";
+import { iam, settings } from "~encore/clients";
+
+import { envConfig } from "#lib/env-config";
+import { caller, requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { getAuth } from "../../identity/services/better-auth";
+import { idempotencyStore } from "../../../infra/cache";
+import { db } from "../../../infra/database";
+import { getOrm } from "../../../database/orm";
+import {
+  graceStart,
+  securityStatusFrom,
+  type MySecurityWire,
+  type PolicyValues,
+} from "../functions/security-status";
+
+/*
+ * The member's own sign-in factors (spec 044 Requirements 6 + 7; L.37).
+ *
+ *   GET  /identity/me/security                      factor status + the active academy's rule
+ *   POST /identity/me/passkeys/native/options       start a native (iOS / Android) passkey
+ *   POST /identity/me/passkeys/native/verify        finish it
+ *
+ * Status: passkeys, two-step (TOTP) and how many backup codes are left, plus the requirement
+ * the active academy's Security Policy (settings `security.factor.requireFor` / `.graceDays`)
+ * puts on the caller's roles there. The grace period starts the first time identity sees the
+ * policy apply to the member (memberships.factor_grace_started_at) and is cleared when it stops
+ * applying. Nothing comes from the request: user, tenant and roles are AuthData's.
+ *
+ * Native passkeys: the browser ceremony (console) goes straight to Better Auth. The app's
+ * platform ceremony reports a different WebAuthn origin (iOS `https://<rp id>`, Android
+ * `android:apk-key-hash:…`) and carries no cookie, so identity runs Better Auth's two passkey
+ * endpoints server-side for it: the challenge travels back to the app as an opaque value and
+ * the origin is accepted only from `envConfig().passkeyNativeOrigins`.
+ */
+
+async function academyPolicy(): Promise<PolicyValues | null> {
+  try {
+    const set = await settings.effectiveInternal({ scope: "tenant" });
+    const v = (k: string) => set.entries.find((e) => e.key === k)?.value;
+    const requireFor = v("security.factor.requireFor");
+    const graceDays = v("security.factor.graceDays");
+    return {
+      requireFor: Array.isArray(requireFor) ? requireFor.filter((r) => typeof r === "string") : [],
+      graceDays: typeof graceDays === "number" ? graceDays : DEFAULT_GRACE_DAYS,
+    };
+  } catch (e) {
+    // Settings unavailable: report factors without a requirement rather than fail the page.
+    warn("me/security: settings unavailable", { error: String(e) });
+    return null;
+  }
+}
+
+async function backupCodesLeft(userUuid: string): Promise<number | null> {
+  try {
+    const r = await getAuth().api.viewBackupCodes({ body: { userId: userUuid } });
+    return r.backupCodes.length;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * `GET /identity/me/security` — the caller's factors and the active academy's requirement.
+ * `lock-open`: the lock screen asks which factors can unlock (session-lock.ts).
+ */
+export const mySecurity = api(
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/identity/me/security",
+    tags: ["lock-open"],
+  },
+  async (): Promise<MySecurityWire> =>
+    guard(async () => {
+      const a = caller();
+      const uid = fromPublicId("user", a.userID);
+      const row = await db.queryRow<{
+        passkeys: number;
+        totp: boolean | null;
+        password: boolean;
+      }>`
+        SELECT (SELECT count(*)::int FROM passkey WHERE "userId" = ${uid}) AS passkeys,
+               (SELECT "twoFactorEnabled" FROM "user" WHERE id = ${uid}) AS totp,
+               EXISTS (SELECT 1 FROM account WHERE "userId" = ${uid}
+                         AND "providerId" = 'credential' AND password IS NOT NULL) AS password`;
+      const factors = { passkeys: row?.passkeys ?? 0, totp: row?.totp === true };
+      // Enrolment due (BL 3.1): AuthData's grants were removed, so the roles come from iam.
+      const grants =
+        a.tenantID && a.factorEnrolmentDue
+          ? (await iam.resolve({ userID: a.userID, tenantID: a.tenantID })).grants
+          : a.grants;
+      const roles = a.tenantID ? grants.flatMap((g) => (g.role ? [g.role] : [])) : [];
+      const policy = a.tenantID ? await academyPolicy() : null;
+      const applies = !!policy && roles.some((r) => policy.requireFor.includes(r));
+      const graceStartedAt =
+        a.tenantID && policy ? await graceStart(a.userID, a.tenantID, applies) : null;
+      return {
+        ...securityStatusFrom({
+          roles,
+          policy,
+          graceStartedAt,
+          factors,
+          backupCodesRemaining: factors.totp ? await backupCodesLeft(uid) : null,
+          now: new Date(Math.max(Date.now(), graceStartedAt?.getTime() ?? 0)),
+        }),
+        hasPassword: row?.password === true,
+      };
+    }),
+);
+
+/**
+ * Internal: whether the caller's account has a second factor enrolled — a passkey or two-step
+ * verification (row 20.7). Money moments ask it through platform/service-kit/step-up.ts
+ * `requireEnrolledSecondFactor` when the session itself carries no factor; never cached, so
+ * enrolling unblocks the very next request. The user is AuthData's, never a parameter.
+ */
+export const secondFactorEnrolled = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/identity/me/second-factor" },
+  async (): Promise<{ enrolled: boolean }> =>
+    guard(async () => {
+      const uid = fromPublicId("user", caller().userID);
+      const row = await db.queryRow<{ passkeys: number; totp: boolean | null }>`
+        SELECT (SELECT count(*)::int FROM passkey WHERE "userId" = ${uid}) AS passkeys,
+               (SELECT "twoFactorEnabled" FROM "user" WHERE id = ${uid}) AS totp`;
+      return { enrolled: (row?.passkeys ?? 0) > 0 || row?.totp === true };
+    }),
+);
+
+// --- sign-in history (BL 12.10) -------------------------------------------------------------
+
+export interface SignInEventWire {
+  /** ISO time of the sign-in. */
+  at: string;
+  /** Coarse labels only ("Chrome", "macOS"); never a user agent or IP. */
+  browser: string | null;
+  os: string | null;
+  /** First time this device signed in to the account. */
+  newDevice: boolean;
+}
+
+export interface SignInHistoryRequest {
+  limit?: number;
+  /** `nextCursor` of the previous page. */
+  cursor?: string;
+}
+
+export interface SignInHistoryResponse {
+  items: SignInEventWire[];
+  nextCursor: string | null;
+}
+
+/** `GET /identity/me/security/history` — the caller's own recent sign-ins, newest first. */
+export const mySignInHistory = api(
+  { expose: true, auth: true, method: "GET", path: "/identity/me/security/history" },
+  async (req: SignInHistoryRequest): Promise<SignInHistoryResponse> =>
+    guard(async () => {
+      const uid = fromPublicId("user", caller().userID);
+      const limit = Math.min(Math.max(req.limit ?? 20, 1), 100);
+      const before = req.cursor ? new Date(req.cursor) : null;
+      if (before && Number.isNaN(before.getTime()))
+        throw coded.invalidArgument("identity_invalid_cursor", "invalid cursor");
+      const rows: { at: Date; browser: string | null; os: string | null; newDevice: boolean }[] =
+        [];
+      for await (const r of db.query<(typeof rows)[number]>`
+        SELECT occurred_at AS "at", browser, os, new_device AS "newDevice"
+        FROM sign_in_events
+        WHERE user_id = ${uid} AND (${before}::timestamptz IS NULL OR occurred_at < ${before})
+        ORDER BY occurred_at DESC LIMIT ${limit + 1}`)
+        rows.push(r);
+      const page = rows.slice(0, limit);
+      return {
+        items: page.map((r) => ({ ...r, at: r.at.toISOString() })),
+        nextCursor: rows.length > limit ? page[limit - 1]!.at.toISOString() : null,
+      };
+    }),
+);
+
+// --- academy sign-ins (row 12.33) -----------------------------------------------------------
+
+export interface AcademySignInWire extends SignInEventWire {
+  /** The member who signed in (`usr_…`) and their display name. */
+  userId: string;
+  name: string;
+}
+
+export interface AcademySignInsResponse {
+  items: AcademySignInWire[];
+  nextCursor: string | null;
+}
+
+/**
+ * `GET /identity/security/sign-ins` — recent sign-ins of the active academy's members, newest
+ * first (Settings → Security). `audit.view` (owner / admin). The academy comes from AuthData;
+ * memberships RLS plus the explicit tenant filter keep other academies' members out. Same
+ * coarse device labels as the member's own history — never a user agent or IP.
+ */
+export const academySignIns = api(
+  { expose: true, auth: true, method: "GET", path: "/identity/security/sign-ins" },
+  async (req: SignInHistoryRequest): Promise<AcademySignInsResponse> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "audit.view", null);
+      const limit = Math.min(Math.max(req.limit ?? 20, 1), 100);
+      const before = req.cursor ? new Date(req.cursor) : null;
+      if (before && Number.isNaN(before.getTime()))
+        throw coded.invalidArgument("identity_invalid_cursor", "invalid cursor");
+      type Row = {
+        at: Date | string;
+        browser: string | null;
+        os: string | null;
+        newDevice: boolean;
+        userId: string;
+        name: string | null;
+      };
+      const rows = await withTenant(await getOrm(), a, (em) =>
+        em.execute<Row[]>(
+          `SELECT e.occurred_at AS "at", e.browser, e.os, e.new_device AS "newDevice",
+                  e.user_id AS "userId", u.name
+             FROM sign_in_events e
+             JOIN memberships m ON m.user_id::text = e.user_id
+             JOIN "user" u ON u.id = e.user_id
+            WHERE m.tenant_id = ?::uuid AND m.status = 'active'
+              AND (?::timestamptz IS NULL OR e.occurred_at < ?::timestamptz)
+            ORDER BY e.occurred_at DESC LIMIT ?`,
+          [fromPublicId("tenant", a.tenantID), before, before, limit + 1],
+        ),
+      );
+      const page = rows.slice(0, limit).map((r) => ({
+        at: new Date(r.at).toISOString(),
+        browser: r.browser,
+        os: r.os,
+        newDevice: r.newDevice,
+        userId: toPublicId("user", r.userId),
+        name: r.name ?? "",
+      }));
+      return { items: page, nextCursor: rows.length > limit ? page[limit - 1]!.at : null };
+    }),
+);
+
+// --- native passkeys ------------------------------------------------------------------------
+
+export interface PasskeyCredentialDescriptorWire {
+  id: string;
+  type: string;
+  transports?: string[];
+}
+
+/** PublicKeyCredentialCreationOptionsJSON (what the platform passkey API takes). */
+export interface PasskeyCreationOptionsWire {
+  challenge: string;
+  rp: { name: string; id?: string };
+  user: { id: string; name: string; displayName: string };
+  pubKeyCredParams: { alg: number; type: string }[];
+  timeout?: number;
+  excludeCredentials?: PasskeyCredentialDescriptorWire[];
+  authenticatorSelection?: {
+    authenticatorAttachment?: string;
+    residentKey?: string;
+    requireResidentKey?: boolean;
+    userVerification?: string;
+  };
+  attestation?: string;
+}
+
+export interface NativePasskeyOptionsResponse {
+  options: PasskeyCreationOptionsWire;
+  /** Opaque; send it back with the result. Useless without this session. */
+  challenge: string;
+}
+
+/** RegistrationResponseJSON from the platform passkey API. */
+export interface NativePasskeyRegistrationWire {
+  id: string;
+  rawId: string;
+  type: string;
+  authenticatorAttachment?: string;
+  response: {
+    clientDataJSON: string;
+    attestationObject: string;
+    transports?: string[];
+    authenticatorData?: string;
+    publicKey?: string;
+    publicKeyAlgorithm?: number;
+  };
+  clientExtensionResults?: { credProps?: { rk?: boolean } };
+}
+
+export interface NativePasskeyVerifyRequest {
+  authorization: Header<"Authorization">;
+  idempotencyKey: Header<"Idempotency-Key">;
+  challenge: string;
+  name?: string;
+  response: NativePasskeyRegistrationWire;
+}
+
+export interface PasskeySummaryWire {
+  id: string;
+  name: string | null;
+  createdAt: string;
+  deviceType: string | null;
+}
+
+const NOT_CONFIGURED = "passkeys aren't set up for this app on this platform yet";
+
+/** The origin the platform wrote into clientDataJSON, if it is one this app may report. */
+export function nativeOriginOf(
+  clientDataJSON: string,
+  allowed: readonly string[],
+  ceremony: "webauthn.create" | "webauthn.get" = "webauthn.create",
+): string | null {
+  try {
+    const data = JSON.parse(Buffer.from(clientDataJSON, "base64url").toString("utf8")) as {
+      origin?: unknown;
+      type?: unknown;
+    };
+    if (data.type !== ceremony || typeof data.origin !== "string") return null;
+    return allowed.includes(data.origin) ? data.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The passkey challenge cookie (`name=value`) Better Auth set, from a Set-Cookie list. */
+export function challengeCookie(setCookies: readonly string[]): string | null {
+  for (const c of setCookies) {
+    const pair = c.split(";")[0]!.trim();
+    const name = pair.slice(0, pair.indexOf("="));
+    if (name.includes("passkey") && pair.length > name.length + 1) return pair;
+  }
+  return null;
+}
+
+export const CHALLENGE = /^[\w.-]*passkey[\w.-]*=[^;\s,]+$/;
+
+function failed(e: unknown): never {
+  const status = (e as { statusCode?: number; status?: unknown }).statusCode;
+  if (status === 401)
+    throw coded.unauthenticated(
+      "identity_sign_in_again_to_add_passkey",
+      "sign in again to add a passkey",
+    );
+  if (status === 403)
+    throw coded.permissionDenied(
+      "identity_sign_in_again_to_add_passkey",
+      "sign in again to add a passkey",
+    );
+  throw coded.invalidArgument(
+    "identity_passkey_could_not_be_verified_try",
+    "the passkey couldn't be verified; try again",
+  );
+}
+
+/** `POST /identity/me/passkeys/native/options` — creation options for the platform ceremony. */
+export const nativePasskeyOptions = api(
+  { expose: true, auth: true, method: "POST", path: "/identity/me/passkeys/native/options" },
+  async (req: { authorization: Header<"Authorization"> }): Promise<NativePasskeyOptionsResponse> =>
+    guard(async () => {
+      caller();
+      const r = await getAuth()
+        .api.generatePasskeyRegistrationOptions({
+          headers: new Headers({ authorization: req.authorization }),
+          returnHeaders: true,
+        })
+        .catch(failed);
+      const challenge = challengeCookie(r.headers.getSetCookie());
+      if (!challenge) throw APIError.internal("passkey challenge missing");
+      return { options: r.response as unknown as PasskeyCreationOptionsWire, challenge };
+    }),
+);
+
+/** `POST /identity/me/passkeys/native/verify` — store the passkey the platform created. */
+export const nativePasskeyVerify = api(
+  { expose: true, auth: true, method: "POST", path: "/identity/me/passkeys/native/verify" },
+  async (req: NativePasskeyVerifyRequest): Promise<PasskeySummaryWire> =>
+    guard(async () => {
+      const a = caller();
+      if (!CHALLENGE.test(req.challenge))
+        throw coded.invalidArgument("identity_challenge_is_invalid", "challenge is invalid");
+      const name = req.name?.trim().slice(0, 60) || undefined;
+      const origin = nativeOriginOf(
+        req.response.response.clientDataJSON,
+        envConfig().passkeyNativeOrigins,
+      );
+      if (!origin) throw coded.failedPrecondition("identity_not_configured", NOT_CONFIGURED);
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `nativePasskeyVerify:${a.userID}`,
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const pk = (await getAuth()
+            .api.verifyPasskeyRegistration({
+              headers: new Headers({
+                authorization: req.authorization,
+                cookie: req.challenge,
+                origin,
+              }),
+              body: { response: req.response, ...(name ? { name } : {}) },
+            })
+            .catch(failed)) as {
+            id: string;
+            name?: string | null;
+            createdAt?: Date | string | null;
+            deviceType?: string | null;
+          };
+          return {
+            id: pk.id,
+            name: pk.name ?? null,
+            createdAt: pk.createdAt ? new Date(pk.createdAt).toISOString() : "",
+            deviceType: pk.deviceType ?? null,
+          };
+        },
+      );
+    }),
+);

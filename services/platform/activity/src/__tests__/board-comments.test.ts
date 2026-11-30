@@ -4,7 +4,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { activity, iam, identity, studio } from "~encore/clients";
 
 import { idem, testSlug } from "#lib/testing";
-import { opsWorld, type OpsWorld } from "../../../../academy/scheduling/src/__tests__/test-world";
+import {
+  opsWorld,
+  type OpsWorld,
+} from "../../../../academorix/scheduling/src/__tests__/test-world";
 import { activityWorld } from "./test-world";
 
 /*

@@ -27,7 +27,7 @@ const WIDTH = 100;
  * A set of imports: `add(module, name, { type })`; `render()` groups packages, the `#lib` alias, `../`, then `./`.
  * A module that starts with a dot is a reference relative to the SERVICE folder (`./src/database/orm`, or
  * `../../platform/audit/src/infra/topics`); `from` is the path of the file being written, and render writes each
- * reference as the specifier that file needs (`services/lib` as `#lib/…`).
+ * reference as the specifier that file needs (`services/platform/service-kit` as `#lib/…`).
  */
 export function imports({ id = null, from = null } = {}) {
   const mods = new Map();

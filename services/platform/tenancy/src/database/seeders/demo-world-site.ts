@@ -14,7 +14,7 @@ import type { DemoSeedContext } from "./demo-world-context";
  * (demo-world-platform.ts), so it runs for Elite only: `ace` keeps no site, which leaves the
  * 404 path testable.
  *
- * Staging / demo environments ONLY (`demoSiteSeedAllowed`, lib/seed/policy.ts): production never
+ * Staging / demo environments ONLY (`demoSiteSeedAllowed`, platform/service-kit/seed/policy.ts): production never
  * publishes a demo site, whatever the seed mode. Production's one seed mode (`review`) runs
  * review-run.ts, which never reaches this file; the guard below is a second, explicit check.
  *

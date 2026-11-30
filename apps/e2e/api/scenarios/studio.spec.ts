@@ -7,7 +7,7 @@ import { expect, test } from "../support/fixtures";
  * studio (boards, drills, plans, lineups, session attach, archive, "My role").
  * Access is `studio.use` (read a team), `studio.team.edit` (own teams for a coach, anywhere for
  * owner/admin), `studio.academy.edit` (the academy drill library). Nothing is deleted: archive,
- * and a second archive is not_found (services/coaching/studio/AGENTS.md).
+ * and a second archive is not_found (services/studio/studio/AGENTS.md).
  *
  * Every unexpected result goes to the findings report through the local `must` helper, and the
  * test still fails on the correct expectation.

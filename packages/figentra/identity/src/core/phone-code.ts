@@ -1,6 +1,6 @@
 /*
  * ACA-721 (ID-D25): the phone code's length is the SMS Verify service's setting. Identity reads it
- * (services/platform/identity/src/modules/identity/actions/verify-code-length.ts) and the phone challenge answers it as
+ * (services/id/identity/src/modules/identity/actions/verify-code-length.ts) and the phone challenge answers it as
  * `codeLength`; the apps' code fields follow that answer instead of assuming six. An answer
  * without a usable length (an older server, a fixture) keeps the default, six.
  */

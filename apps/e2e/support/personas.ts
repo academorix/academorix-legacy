@@ -1,5 +1,5 @@
 /**
- * The demo accounts of the backend's demo world (services/lib/seed/demo-accounts.ts, loaded by
+ * The demo accounts of the backend's demo world (services/platform/service-kit/seed/demo-accounts.ts, loaded by
  * `POST /dev/seed`). No real credential is involved.
  */
 export const personas = {

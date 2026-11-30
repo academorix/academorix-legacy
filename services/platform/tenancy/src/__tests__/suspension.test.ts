@@ -10,7 +10,7 @@ import { getOrm } from "../database/orm";
 
 /*
  * Suspension (row 2.41, gap audit G.4): an operator suspends an academy, the authHandler reads
- * it through planState, and lib/read-only.ts refuses every call — reads and writes — with
+ * it through planState, and platform/service-kit/read-only.ts refuses every call — reads and writes — with
  * `academy_suspended`, while another academy is untouched. Reinstating restores it.
  */
 

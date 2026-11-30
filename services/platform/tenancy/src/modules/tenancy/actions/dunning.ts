@@ -21,7 +21,7 @@ import { subscriptionRow } from "../functions/subscription-row";
  *
  *   read_only  staff view / export only; families unaffected (identity's authHandler applies it
  *              to staff grants only)
- *   suspended  every call into the academy refused (lib/read-only.ts), data kept
+ *   suspended  every call into the academy refused (platform/service-kit/read-only.ts), data kept
  *
  * The thresholds are the platform settings `billing.dunning.readOnlyDays` / `suspendDays`
  * (14 / 30), which an operator may override per academy. Each stage change is audited and

@@ -104,7 +104,7 @@ export function parseRiskTable(text) {
 }
 
 /**
- * What a declared endpoint (services/lib/kit/declaration.ts) adds to its row. Pure.
+ * What a declared endpoint (services/platform/service-kit/kit/declaration.ts) adds to its row. Pure.
  * `decl` is an entry of `declaredIndex().index`; `facts` is what the generated wrapper does,
  * read from source; `row` is the inventory row. Returns { patch, findings }:
  *   patch     the row fields the declaration decides (permission, audit, idempotency, source,

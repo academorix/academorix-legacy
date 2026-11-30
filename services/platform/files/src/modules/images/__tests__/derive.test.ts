@@ -9,7 +9,7 @@ import { idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,
-} from "../../../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { careFiles, variantKey } from "../../files/services/bucket";
 import {
   deriveFile,

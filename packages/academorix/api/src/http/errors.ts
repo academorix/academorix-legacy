@@ -57,7 +57,7 @@ export class HttpApiError extends ApiError {
     /** HTTP status; 0 when the request never got an answer. */
     readonly status: number,
     /**
-     * The stable machine code (`services/lib/errors`), kept out of `details`. Recognised by its
+     * The stable machine code (`services/platform/service-kit/errors`), kept out of `details`. Recognised by its
      * shape, so a code newer than this build is kept too; with no copy for it, a screen shows the
      * server's message.
      */
@@ -73,7 +73,7 @@ export class HttpApiError extends ApiError {
   }
 }
 
-/** Field errors ride in `details.fields` (`services/lib`), or as a bare array. */
+/** Field errors ride in `details.fields` (`services/platform/service-kit`), or as a bare array. */
 function fieldErrors(details: unknown): ApiFieldError[] {
   const list = Array.isArray(details)
     ? details

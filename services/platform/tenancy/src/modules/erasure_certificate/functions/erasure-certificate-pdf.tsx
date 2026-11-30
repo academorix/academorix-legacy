@@ -8,7 +8,7 @@ import {
   type FontFace,
 } from "@academorix/pdf";
 
-import { FONT_DATA } from "../../../../../../money/commerce/src/modules/pdf/functions/font-data";
+import { FONT_DATA } from "../../../../../../pay/commerce/src/modules/pdf/functions/font-data";
 import type { CertificateLine, CertificateModel } from "./erasure-certificate-model";
 
 /*

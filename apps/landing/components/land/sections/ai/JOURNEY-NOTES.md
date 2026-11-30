@@ -84,10 +84,10 @@ panel on Paper), leaning at the logo's angle, with realistic photos of our ficti
 
 Full inventory produced from the code on 2026-11-14 (paths relative to the repository root).
 
-**Engine** (`services/platform/ai`, `services/insights/assistant`, ADR 0007)
+**Engine** (`services/platform/ai`, `services/academorix/assistant`, ADR 0007)
 
 - Reads through the owning services, as the caller, with a field allow-list
-  (`services/insights/assistant/src/modules/assistant/functions/context.ts:13-30`); athlete facts sent: first name, age, team, age
+  (`services/academorix/assistant/src/modules/assistant/functions/context.ts:13-30`); athlete facts sent: first name, age, team, age
   group, sport, squad role, shirt number, sport attributes, attendance (`context.ts:93-135`).
 - Three layers that only narrow: academy ceiling → the person's grants → the person's own choice; no
   "act without asking" (`packages/academorix/domain/src/ai-permissions.ts:5-16`); presets `read_only`,
@@ -110,7 +110,7 @@ Full inventory produced from the code on 2026-11-14 (paths relative to the repos
   the stable prefix (`ai.promptCaching`); both switched on at launch (`AI-LAUNCH-SWITCH-ON.md` step 2).
 - Checks before a draft is shown: health or safeguarding words the model introduced, ratings against
   the sport's attributes and scale, the language; a failure is regenerated once, then held with no
-  text kept (`services/insights/assistant/src/modules/capabilities/functions/checks.ts:1-10,98-109`).
+  text kept (`services/academorix/assistant/src/modules/capabilities/functions/checks.ts:1-10,98-109`).
 - Audit: an `ai_usage` row and an `ai.generated` event with ids and counts, never text (`api.ts:691`);
   the family access-log line "Academorix AI drafted from <source> for <member>" (`ai-access-log.ts`).
 - Retention: drafts 90 days (`drafts.ts:20-23`), saved conversations 90 days, usage rows 13 months then
@@ -143,7 +143,7 @@ its EU GPU addendum). Highlights: everyone except kept, consented
 players blurred, a clip that would show anyone else is refused, no audio, a coach approves each reel.
 Wearables (Footbar, football): a fixed rule (`suggestAttributeDeltas`) turns measured data into
 suggested player-card changes; approving only pre-fills the coach's assessment
-(`services/coaching/development/README.md:107-127`).
+(`services/academorix/development/README.md:107-127`).
 
 **Controls**: Sidekick credits a month from the price book (`AI_TOKEN_CREDITS_PER_MONTH`: Starter
 500, Pro 1,000, Business 2,000, Enterprise 6,000; trial 300) and Video Analytics hours (2 / 4 / 8 / 24);

@@ -16,14 +16,14 @@ import { authAs, grant, idem } from "#lib/testing";
 import {
   sessionLaterToday,
   soonSession,
-} from "../../../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { intentsPort } from "../services/core";
 import { careWorld, code, dutyCoach, settled, type CareWorld } from "../../../__tests__/test-world";
 
 /*
  * Owner rule (November 2026): child safety is never locked by a plan or by billing. While an
  * academy is read-only (trial ended without a plan, or unpaid past the dunning threshold) the
- * safety acts tagged `safety-always` (lib/read-only.ts SAFETY_ALWAYS) still work through the real
+ * safety acts tagged `safety-always` (platform/service-kit/read-only.ts SAFETY_ALWAYS) still work through the real
  * guard, their notices still reach people, set-up stays refused with the read-only error, a
  * suspended academy keeps the safety acts and their reads but nothing else (owner decision
  * 2026-11-14), and the tag never lets tenant B act on tenant A.

@@ -101,7 +101,7 @@ export function StripeConnectRows() {
   const existing = useLinkExistingStripe(here);
   useConnectOAuthReturn();
   // A sandbox academy takes no payments while Stripe test-mode routing is off
-  // (`stripeSandboxRouting`, services/lib/env-config.ts, row 20.28); the server refuses
+  // (`stripeSandboxRouting`, services/platform/service-kit/env-config.ts, row 20.28); the server refuses
   // onboarding there. When it is turned on, show "start" in a sandbox and hide "link existing".
   const inSandbox = useSandbox().data?.isSandbox === true;
   const fee = useFeeLabel(useConnectBalance().data?.feeBps ?? ACADEMY_PLANS.starter.payFeeBps);

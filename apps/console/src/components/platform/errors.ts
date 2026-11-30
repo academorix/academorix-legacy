@@ -80,7 +80,7 @@ export function classifyError(e: unknown): ErrorCategory {
 
 /**
  * The server's refusal of a money moment for an account without a second factor (row 20.7):
- * `permission_denied` whose message starts with this (services/lib/step-up.ts
+ * `permission_denied` whose message starts with this (services/platform/service-kit/step-up.ts
  * `SECOND_FACTOR_ENROLMENT_REQUIRED`). The console answers with the enrolment prompt
  * (`openSecurityPrompt`), never the generic permission copy.
  */

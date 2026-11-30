@@ -15,7 +15,7 @@ import { latestRun } from "../../../database/seeders/demo-run-store";
  * pull request, Encore "ephemeral") loads the demo world by itself when it starts — the same
  * idempotent run `POST /ops/seed-demo` queues (tenancy/demo-ops.ts; Elite Sports Academy and Ace
  * Tennis Club: tenants, scope trees, staff, guardians, athletes, sessions, invoices) — and puts
- * the preview operator (services/lib/seed/preview-operator.ts) on the support roster, so the
+ * the preview operator (services/platform/service-kit/seed/preview-operator.ts) on the support roster, so the
  * Playwright preview project can read the recorded inbox.
  *
  * Idempotent, so a re-deploy duplicates nothing: a previous succeeded seed (or reset) run means

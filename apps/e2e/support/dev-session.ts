@@ -6,7 +6,7 @@ import { devSessionAllowed } from "./dev-session-guard";
  * Signs a seeded persona into the console WITHOUT the demo password, for a local stack only.
  *
  *   1. `POST /dev/sign-in` — a bearer session for the seeded account (local-only on the server:
- *      services/platform/identity/src/modules/identity/actions/dev-sign-in.ts), exactly as the API suite mints its personas;
+ *      services/id/identity/src/modules/identity/actions/dev-sign-in.ts), exactly as the API suite mints its personas;
  *   2. `identity/switch-tenant` to the wanted academy (a hint the server checks);
  *   3. `POST /identity/console-handoff` — the one-time "Open in console" token (row 4.39);
  *   4. the console's own `/handoff#token=…` page redeems it into the normal HttpOnly cookie.

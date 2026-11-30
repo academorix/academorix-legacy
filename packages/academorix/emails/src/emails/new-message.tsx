@@ -6,7 +6,7 @@ import { bilingual, type EmailLocale } from "../i18n";
  * Academy → a member with no push device: there is a new message waiting. It says only that, with
  * a link. The props deliberately have no sender, subject, text or attachment name: a message can
  * be safeguarding evidence and may name a child, and an email is not access-checked (AGENTS.md,
- * `services/comms/messaging`). Reading happens in the app.
+ * `services/academorix/messaging`). Reading happens in the app.
  */
 export interface NewMessageEmailProps {
   academy: Academy;

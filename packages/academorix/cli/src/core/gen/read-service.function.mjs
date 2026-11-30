@@ -414,7 +414,7 @@ function fileFindings(ts, c, rel, repoFile) {
 // ---- one service -----------------------------------------------------------------------------------
 
 /**
- * Read a service folder. `dir` is the folder's path as findings name it ("services/academy/structure"),
+ * Read a service folder. `dir` is the folder's path as findings name it ("services/academorix/structure"),
  * `read(rel)` the text of a file of the folder or `undefined`, `list()` every file of the folder (paths
  * inside it, code-unit order). `legacy: false` refuses the inline format (G19, after M2).
  *

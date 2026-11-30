@@ -259,7 +259,7 @@ describe("the Help Centre and the assistant's help corpora say Doha, not the UAE
 
   it("the in-app help corpus (help-corpus.ts) makes no UAE storage claim in en, ar or ru", () => {
     const corpus = literals(
-      "services/insights/assistant/src/modules/assistant/generated/help-corpus.ts",
+      "services/academorix/assistant/src/modules/assistant/generated/help-corpus.ts",
     );
     expect(Object.keys(corpus).sort()).toEqual(["ar", "en", "ru"]);
     const offenders = (["en", "ar", "ru"] as const).flatMap((lang) =>
@@ -275,7 +275,7 @@ describe("the Help Centre and the assistant's help corpora say Doha, not the UAE
   // words are fixed by ACA-2108. Until that lands and the corpus is regenerated this test is
   it("the public help corpus makes no UAE storage claim", () => {
     const corpus = literals(
-      "services/insights/assistant/src/modules/assistant/generated/public-help-corpus.ts",
+      "services/academorix/assistant/src/modules/assistant/generated/public-help-corpus.ts",
     );
     const text = corpus.PUBLIC_HELP_CORPUS!;
     expect(text.length).toBeGreaterThan(1000);

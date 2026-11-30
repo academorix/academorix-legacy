@@ -7,7 +7,7 @@ import { ChangeHub } from "../functions/hub";
 
 /*
  * This instance's hub and relay, and the one subscription live runs (presence's fan-out
- * pattern, `lib/realtime/relay.ts`):
+ * pattern, `platform/service-kit/realtime/relay.ts`):
  *
  *   record-changed   (any one instance) INCR the tenant's seq, deliver locally, write the
  *                    entry into the shared-cache log; every instance holding a connection for

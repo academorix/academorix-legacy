@@ -48,7 +48,7 @@ import { gcsVideoBucketFor, videoBucketFor, videoTarget } from "./video-bucket";
  *    S3 multipart upload with presigned UploadPart links (60 minutes), resumable without a database
  *    column (the in-flight upload is found by its object key; only the missing parts get fresh
  *    links), the browser never needs an ETag (the server completes the upload with the ETags it
- *    lists). Built over lib/sigv4.ts and s3-multipart.ts: no SDK. Superseded by the Doha store
+ *    lists). Built over platform/service-kit/sigv4.ts and s3-multipart.ts: no SDK. Superseded by the Doha store
  *    (ADR 0073: children's footage stays in GCP me-central1); kept refused, and kept in the
  *    deletion sweep, until a later step removes it.
  *  - `GcsResumableVideoStorage` (gcs-video.ts), the private bucket in GCP me-central1 (Doha), ADR

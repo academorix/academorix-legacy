@@ -17,7 +17,7 @@
 //      also removes code from files it adopts, for example a second keyspace moved out of cache.ts) and applies it
 //      with `git apply --3way`; the generated files are then rewritten by step 3, so only a hand merge of what
 //      ANOTHER lane changed in the same file can remain. A service whose hand-written part does not apply is reported, left untouched and the
-//      run fails: that service needs a hand merge. The imports of moved types in services/lib tests are part of the
+//      run fails: that service needs a hand merge. The imports of moved types in services/platform/service-kit tests are part of the
 //      diff of the commit that moved them and are applied with it.
 //   3. It regenerates every converted service with `gen-service.mjs --adopt` (the first write over a hand-written
 //      file needs the flag; later runs never do).
@@ -52,9 +52,9 @@ const BUNDLE = join(here, "../../../config/codemod/codemods/conversions");
 const patchName = (id) => `${id.replace("/", "__")}.patch`;
 /** Test files outside the services that import a type a conversion moved (their one-line import fixes). */
 const LIB_PATHS = [
-  "services/lib/contracts-ocr.test.ts",
-  "services/lib/contracts-verification.test.ts",
-  "services/lib/contracts.test.ts",
+  "services/platform/service-kit/contracts-ocr.test.ts",
+  "services/platform/service-kit/contracts-verification.test.ts",
+  "services/platform/service-kit/contracts.test.ts",
 ];
 
 function run(cmd, args, opts = {}) {

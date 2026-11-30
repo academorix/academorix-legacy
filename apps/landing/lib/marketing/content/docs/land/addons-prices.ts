@@ -140,7 +140,7 @@ function needsLine(id: AddOnId | null, fallback: string): string {
  * studio, Shop and Workforce). The price book now says `live` for every add-on it holds (ACA-1542);
  * video analysis, Showcase studio, Shop and Workforce are not in it, so this list stays their
  * build-time copy, and the Ops status chips `/pricing/add-ons/<slug>` (seeded Live by
- * `services/platform/website/migrations/5_*`) are the same record read at run time
+ * `services/sites/website/migrations/5_*`) are the same record read at run time
  * (`lib/website/status.ts`, `applyAddOnStatuses`). Delete a slug here once the price book says
  * `live` for it: the two then agree on their own.
  */

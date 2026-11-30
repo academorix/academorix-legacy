@@ -9,7 +9,7 @@ import {
   dayFromNow,
   opsWorld,
   type OpsWorld,
-} from "../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../academorix/scheduling/src/__tests__/test-world";
 
 /*
  * V3: what a conversion of this service to a declaration (service.declaration.ts, queries) must

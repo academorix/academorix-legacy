@@ -12,7 +12,7 @@ import { headers } from "next/headers";
 import { requestAccess, requestHost } from "@/lib/site";
 
 /*
- * The website's forms on marketing (`services/comms/marketing/src/modules/site/actions/site-forms.ts`, plan sites-builder
+ * The website's forms on marketing (`services/academorix/marketing/src/modules/site/actions/site-forms.ts`, plan sites-builder
  * Stage 4): the Worker is the only caller, with its token (`SITES_FORMS_TOKEN`, a Worker secret
  * the owner sets) and the visitor's edge address for the per-network limits. The host is the only
  * academy input and comes from the request, never from the form. A form answer travels in the

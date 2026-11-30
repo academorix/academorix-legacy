@@ -7,7 +7,7 @@
 /**
  * `review` = the App Store review academy only (tenancy/review-run.ts), the one production run.
  * `top-up` = fills only the services added after the world was loaded, for the academies that exist
- * (tenancy/demo-topup.ts, lib/seed/top-up.ts): never a wipe, never production.
+ * (tenancy/demo-topup.ts, platform/service-kit/seed/top-up.ts): never a wipe, never production.
  */
 export type DemoRunMode = "seed" | "reset" | "review" | "top-up";
 

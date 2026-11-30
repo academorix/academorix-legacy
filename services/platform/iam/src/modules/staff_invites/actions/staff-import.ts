@@ -39,7 +39,7 @@ import { getOrm } from "../../../database/orm";
  * file error when the plan has no room for that many staff logins; a commit sends every valid
  * row through the same path as "Invite staff". The whole commit is idempotent on its key, and a
  * retry after a partial failure is safe too: rows already invited now read as open invites.
- * A commit is a background job (row 20.14; `lib/queued-jobs.ts`): a small file finishes inside
+ * A commit is a background job (row 20.14; `platform/service-kit/queued-jobs.ts`): a small file finishes inside
  * the request; a larger one is queued, runs on the worker below as the same member and reports
  * progress in the notification centre. V2 / V3: a queued import that loses its worker carries on
  * from its last row; the same file is refused while it is already importing, and one staff import

@@ -4,7 +4,7 @@ import { ApiClient, asRecord } from "./api-client";
 import { ACE, API_URL, ELITE } from "./env";
 
 /*
- * The demo accounts (services/lib/seed/demo-accounts.ts, loaded by POST /dev/seed) as API
+ * The demo accounts (services/platform/service-kit/seed/demo-accounts.ts, loaded by POST /dev/seed) as API
  * personas. A session is a bearer token from the local-only POST /dev/sign-in, then
  * `identity/switch-tenant` to the wanted academy (a hint the server checks against memberships).
  * Tenant and scope are never sent as request parameters.

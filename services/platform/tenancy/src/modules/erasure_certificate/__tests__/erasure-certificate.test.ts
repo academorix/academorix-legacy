@@ -92,7 +92,7 @@ async function erasedAcademy(tag: string) {
     scopeConfig: { enabled: ["academy", "team"] },
   });
   // The owner proved a second factor a minute ago with an authenticator app: closing needs a
-  // strong one, a code mailed to their own address does not count (lib/step-up.ts).
+  // strong one, a code mailed to their own address does not count (platform/service-kit/step-up.ts).
   const owner = {
     ...authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] }),
     secondFactor: "totp" as const,

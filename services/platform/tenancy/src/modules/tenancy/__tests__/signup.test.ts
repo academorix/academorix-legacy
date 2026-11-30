@@ -301,7 +301,7 @@ describe("POST /signup/academy", () => {
 
   /*
    * Encore's local / test cache keeps about 100 keys and drops the rest at random every few
-   * seconds (measured: 100 of 3 000 left within 6.5 s; see comms/community/src/modules/feed/services/rate.ts). In the full
+   * seconds (measured: 100 of 3 000 left within 6.5 s; see community/community/src/modules/feed/services/rate.ts). In the full
    * suite this account's counter could vanish between two sign-ups, and the fourth then counted
    * as the first and went through (reproduced with 3 000 other keys: counter gone, fourth
    * resolved; it never fails alone or with this file). The counter therefore counts in this

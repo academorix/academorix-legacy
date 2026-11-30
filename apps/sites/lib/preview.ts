@@ -69,7 +69,7 @@ const NOT_CONSOLE = new Set([
  * `https://console.academorix.com` or a workspace host `https://<slug>.academorix.com` (the
  * retired `app.` only 301s to `console.`, so it frames nothing); staging
  * `https://staging.console.academorix.com`; development
- * `http://localhost:<port>` (= previewConsoleOrigin in services/comms/marketing/src/modules/site/actions/site-preview.ts,
+ * `http://localhost:<port>` (= previewConsoleOrigin in services/academorix/marketing/src/modules/site/actions/site-preview.ts,
  * which is the authority). Never a wildcard, a path or a site host.
  */
 export function isConsoleOrigin(

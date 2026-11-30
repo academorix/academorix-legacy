@@ -15,7 +15,7 @@ import {
 import {
   opsWorld,
   type OpsWorld,
-} from "../../../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { flagStoreUnreachableForTest } from "../../../../../../platform/config/src/modules/flags/services/store";
 import { careWorld, type CareWorld } from "../../../../../safety/src/__tests__/test-world";
 import { gate } from "../functions/gate";

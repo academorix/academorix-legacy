@@ -46,7 +46,7 @@ import { demoStepNames, demoTenants } from "../database/seeders/demo-run";
 import { runTopUpStep } from "../database/seeders/demo-topup";
 
 /*
- * The demo top-up (lib/seed/top-up.ts, tenancy/demo-topup*.ts): a mode of the demo-world run that
+ * The demo top-up (platform/service-kit/seed/top-up.ts, tenancy/demo-topup*.ts): a mode of the demo-world run that
  * fills ONLY the services added after the world was first loaded. Pure checks first (the mode, the
  * refusals, the steps, the invented content), then one run against a seeded demo world: what each
  * service gets, a second run changes nothing, nothing that existed is lost, another academy sees
@@ -291,11 +291,11 @@ describe("top-up: one run over a seeded demo world", () => {
     // `encore test` registers a Pub/Sub subscriber only once its module is imported: the ones the
     // top-up's services read through (competition's teams, safety's rota and families, the
     // community's athlete facts and settings, video's consents), as coverage.test.ts does for all.
-    await import("../../../../academy/competition/src/modules/competition/listeners/subscriptions");
+    await import("../../../../competitions/competition/src/modules/competition/listeners/subscriptions");
     await import("../../../../care/safety/src/modules/read_model/listeners/wiring");
     await import("../../../../care/safety/src/modules/read_model/actions/internal");
-    await import("../../../../comms/community/src/modules/data_lifecycle/actions/lifecycle");
-    await import("../../../../comms/community/src/modules/access/listeners/settings-read");
+    await import("../../../../community/community/src/modules/data_lifecycle/actions/lifecycle");
+    await import("../../../../community/community/src/modules/access/listeners/settings-read");
     await import("../../../../vision/video-analysis/src/modules/match_analysis/actions/internal");
     const seeded = await tenancy.seed({});
     ids = Object.fromEntries(seeded.tenants.map((t) => [t.slug, t.tenantId]));

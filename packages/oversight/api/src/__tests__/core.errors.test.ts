@@ -34,7 +34,7 @@ const body = (code: string, message = "Words.", details: unknown = null) => ({
   message,
   details,
 });
-/** `details` with a stable code, the way `services/lib/errors.ts` `withCode` makes it. */
+/** `details` with a stable code, the way `services/platform/service-kit/errors.ts` `withCode` makes it. */
 const coded = (stable: string, extra: Record<string, unknown> = {}) => ({
   fields: [{ field: "code", message: stable }],
   ...extra,

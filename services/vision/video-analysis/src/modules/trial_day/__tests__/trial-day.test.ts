@@ -6,13 +6,13 @@ import { people, video_analysis } from "~encore/clients";
 import {
   TrialCandidateRow,
   TrialSlotRow,
-} from "../../../../../../academy/people/src/database/entities/entities";
-import { getOrm as peopleOrm } from "../../../../../../academy/people/src/database/orm";
+} from "../../../../../../academorix/people/src/database/entities/entities";
+import { getOrm as peopleOrm } from "../../../../../../academorix/people/src/database/orm";
 import {
   buildTestWorld,
   letters,
   type TestWorld,
-} from "../../../../../../academy/people/src/__tests__/testing";
+} from "../../../../../../academorix/people/src/__tests__/testing";
 import { idem } from "#lib/testing";
 import { FileRow } from "../../../../../../platform/files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../../../platform/files/src/database/orm";

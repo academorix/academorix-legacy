@@ -4,7 +4,7 @@ import { safety } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant } from "#lib/testing";
-import { sessionLaterToday } from "../../../../academy/scheduling/src/__tests__/test-world";
+import { sessionLaterToday } from "../../../../academorix/scheduling/src/__tests__/test-world";
 import { careWorld, code, type CareWorld } from "./test-world";
 
 /*

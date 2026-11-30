@@ -1,0 +1,115 @@
+# people — agent notes
+
+- Owner: agent-be-people. Rules live in `@academorix/domain`; do not re-implement them here.
+- Every query runs in `withTenant` / `withScope`; tenant and scope come only from AuthData
+  (internal sync endpoints take `tenantId` from the calling service, never from a client).
+- Access to one athlete goes through `access.ts` (`visibleAthlete`): staff by permission at the
+  athlete's scope, everyone else by relationship. A miss is `not_found`, never a hint.
+- Children's data: list rows never carry medical notes; document numbers are stored in full and
+  returned only masked; custody notes are for staff and coaches only.
+- `shareable.ts` (`/internal/people/shareable-profile`) is the ONE cross-tenant read: the home
+  academy's shareable view of an athlete (name, DOB, photo ref, sport history — an allow-list,
+  nothing medical / safeguarding / contact). Only person-registry calls it, after checking an
+  approved family link, and projects it to the granted fields. Never widen it or call it elsewhere.
+- New scoped table → add it to `subscriptions.ts` `SCOPED_TABLES` and `migrations.test.ts`.
+- Secrets: none.
+
+## PII
+
+| Table / field                                                              | Class                       | Who reads it                                                                         |
+| -------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------ |
+| `athletes.first_name`, `last_name`, `date_of_birth`, `gender`, `photo_url` | PII (a child)               | staff with `athletes.view` on the scope; the child's guardians, coaches, the athlete |
+| `athletes.medical_notes`                                                   | special category            | staff with the restricted `medical.profile.read` only (every read audited `record.viewed` and in the family's access log; changing them needs `medical.profile.edit`), the child's guardians (also a staff member who is the child's guardian), the athlete from 18; never in lists, never coaches, never the owner's "*" (ACA-2208) |
+| `athletes.avatar` (character avatar: preset ids)                          | internal (a preference)     | everyone who may see the athlete; written only by the child's guardians and the athlete (`PATCH /people/athletes/:id/avatar`, allow-listed); audit names the field, never the values |
+| `guardians.*` (name, email, phone)                                         | PII                         | staff; other guardians of the same child (household); cleared when the member's account is erased (`member-erasure.ts`: name → "Deleted" "user", email → `deleted+<usr_…>@invalid.academorix.com`, phone null) |
+| `athletes.user_id` (the athlete's own login link)                          | internal (an id)            | `self` access; cleared when that login's account is erased (the athlete record stays) |
+| `registrations.guardian` (name, email, phone copy)                         | PII                         | reviewers; the same erasure rewrites the copy of the erased user's registrations (the user id stays) |
+| `family_invites.guardian_email`, `family_invite_inbox`                     | PII / ids                   | the invite flow; erasure revokes unused invites, replaces the address and deletes the user's inbox rows |
+| `guardian_links.custody_note`                                              | sensitive                   | staff and coaches                                                                    |
+| `guardian_links.consents`, `consent_log`                                   | PII (decisions)             | staff, the child's guardians, coaches (read-only)                                    |
+| `athlete_documents.number`                                                 | PII                         | nobody — returned masked (`•••• 1234`)                                               |
+| `athlete_documents.*` (type, dates, verification)                          | PII                         | staff, the child's guardians, coaches (read-only)                                    |
+| `athlete_status_changes.reason`                                            | PII (safeguarding-relevant) | staff                                                                                |
+| `guest_visits.*` (consent version, photo / medical / terms flags, visit end)          | PII (decisions)             | staff with `athletes.create` registered it; scheduling / commerce read only "is a guest until <day>"; the child's name stays in `athletes` |
+| `leads.contact`, `leads.child`                                             | PII                         | staff with `leads.manage`                                                            |
+| `registrations.child`, `guardian`                                          | PII (a child)               | reviewers; the requesting guardian; `child.medicalNotes` only to the submitting guardian and `medical.profile.read` holders (ACA-2208) |
+| `waitlist_entries.child`, `offers.child`, `guardian_name`                  | PII                         | `waitlist.manage` staff; the family; `guardian_name` → "Deleted user" on account erasure (both rows carry `guardian_user_id`) |
+| `trial_bookings.child_name`                                                | PII                         | `leads.manage` staff                                                                 |
+| `trial_candidates.child` (name, date of birth, gender)                     | PII (a child)               | `leads.manage` staff; the team's coaches (Teams › Trials)                            |
+| `trial_candidates.guardian` (name, email, phone)                           | PII                         | `leads.manage` staff only — a coach gets `guardian: null`                            |
+| `trial_candidates.video_consent` (granted, guardian / trialist, who recorded it, when, text version) | PII (a decision)              | `leads.manage` staff and the team's coaches see the state; `leads.manage` / `registrations.review` record it (video.trialDay) after showing consent text B10 (`docs/policies/ai-consent-texts.md`), and a grant must name its current version (`trial-video-v1`, else failed_precondition); a refusal publishes `trial-video-consent-changed` and video-analysis deletes the trialist's clips and stats |
+| The website lead (parent name, email, phone; the child's first name only when typed; the session asked for) | `leads` (source `website`, `crm/website-lead.ts`) | PII | made only after the family confirmed the code, by the internal call marketing makes with the tenant it resolved from the host (never client input); never an account, guardian, athlete or child record, no marketing consent; staff with `leads.manage` / `registrations.review`; unconverted website leads are purged after 12 months (the daily cron `people-website-leads-purge`, with their activity and the child's name on trial bookings; one audit line before the commit); what the family answered on the academy's own questions sits in `leads.website_answers` (never in the activity text) and is copied into `registrations.form_answers` when a request comes from that lead; it is stored only when the email was proved with the code (a registration finds its lead by email), with an unverified email nothing is stored and the lead's first line says so; one request is one lead: the lead's id is derived from tenant + request id and the transaction takes an advisory lock on it first (`websiteLeadId`) |
+| Queued background-job input (ACA-2467): an import's CSV rows (athletes, guardians: names, contacts, dates of birth) and import options, the starter's AuthData; table `job_inputs` (migration 21, RLS ENABLE + FORCE, tenant from `app.tenant_id`) | PII (may be a child's) | the owning job's worker only, as the member who started it, in that job's academy; never returned, logged or audited (ids and counts only); deleted when the job completes; after a failure kept (resumable) up to 24 h for \"Try again\", then deleted on a successful retry, the member's Discard or the 24 h purge (hourly `people-job-inputs-sweep`, which also takes orphans; `lib/job-inputs.ts`) |
+
+## Retention (what is true today)
+
+One time-based retention runs in people, the website-lead purge below; otherwise nothing here
+deletes a row because it is old, and there is no academy retention setting yet. The rules that do run:
+
+- **Website-lead purge** (`crm/website-lead.ts` `purgeWebsiteLeadsOf`, daily cron
+  `people-website-leads-purge`): deletes an unconverted website lead, its activity and the child's
+  name on its trial bookings 12 months (the platform setting `people.leads.retentionMonths`, 1 to
+  12, never more) after the lead's last change of stage (a lead with a registration, or won, is
+  never deleted; the rows are locked first, and the audit line `website_lead.purged` is sent inside
+  the transaction, before the commit, so a failed send rolls the delete back).
+
+- **Archive** (`athletes.ts` `changeStatus`) is a status, not a deletion: it ends the athlete's
+  active enrollments and keeps the athlete, guardians, links, consents, documents and the
+  append-only `athlete_status_changes` / `lead_activities` histories. Reactivating brings them
+  back.
+- **Member erasure** (below) anonymises one person's contact copies in every academy; the
+  academy's record stays.
+- **Tenant erasure** (`erasure.ts`, `docs/policies/tenant-erasure.md`) hard-deletes every
+  people table of that academy, the append-only histories included, plus its global
+  `sweep_schedule` and `family_invite_inbox` rows. This is the only path that removes
+  children's records.
+- Deletions a person or the flow asks for: a removed guardian link, a deleted document,
+  used or revoked invites' inbox rows, a tenant's `sweep_schedule` row once nothing is due.
+- Trial video: people only records the consent and the trial's outcome; video-analysis owns
+  the clips' purge (`trial-video.ts`).
+
+Deleting an archived child's record after a period needs the DPO decision and an academy policy;
+until both exist, do not promise a retention period for people data anywhere (UI, help, policy
+text). Build it as a setting plus a sweep here, and update this section.
+
+## Session settings (who sets what)
+
+- `app.tenant_id`, `app.user_id` and the confined `role`: set transaction-local by
+  `withTenant` / `withGlobal` in `@academorix/db`, never by code in this service.
+- `app.bypass_rls`: no TypeScript in this service (or `@academorix/db`) sets it. It is set
+  (a) by migrations for backfills (migration 18 sets it session-wide around its backfill and
+  clears it), (b) by tests (`migrations.test.ts`), and (c) inside two SQL functions that set it
+  transaction-local, return tenant ids only (no athlete or contact data) and turn it off before
+  they return; application code calls them through `withGlobal`, then visits each tenant under
+  its own RLS context: `athletes_owing_facts_tenants()` (migration 18, `people-facts-sweep`
+  cron, `core.ts` `tenantsOwingFacts`) and `people_tenants_of_user(uuid, text)` (migration 19,
+  member erasure below; it also pins its `search_path`, and sees guardians, links, athlete
+  logins, invites, registrations, waitlist entries and offers). A new caller of either, or a
+  third such function, is a review item.
+  One more place sets it in application code, for ids only: the website-lead purge's academy
+  finder (`crm/website-lead.ts` `tenantsWithOldWebsiteLeads`, the way `coach-reminders.ts` reads
+  its academies: one `SELECT DISTINCT tenant_id`, transaction-local, nothing else read under it).
+- `app.erasing`: set transaction-local by application code, the shared tenant-erasure core
+  (`services/platform/service-kit/tenant-erasure.ts`, inside `withTenant`) when people's `erasure.ts` runs. The
+  append-only triggers on `athlete_status_changes` and `lead_activities` (migration 10) admit a
+  DELETE only while it is on and the row's tenant is the transaction's. The website-lead purge
+  (`crm/website-lead.ts` `purgeWebsiteLeadsOf`) also sets it, inside the academy's own
+  transaction, only to delete an unconverted website lead and its activity (Retention above).
+  Nothing else in people may set it: a new job that needs to delete append-only rows adds itself
+  here and to the DPO's list first.
+
+## Member erasure
+
+`member-erasure.ts` (subscription `people-account-erased` on identity's
+`account-erased`, DPIA C8): in every academy the user appears in (guardian, guardian link, athlete
+login, invite, registration), clears the guardian's phone, email and name copy, the same copy in
+`registrations.guardian`, the invite address (unused invites are revoked), `athletes.user_id` and the
+`guardian_name` of the user's `waitlist_entries` and `offers` (both carry `guardian_user_id`), and
+deletes the user's `family_invite_inbox` rows. Kept, because they are the academy's record: the
+guardian ↔ child link, relationship, `consents` / `consent_log` (who decided is the anonymised user
+id), `custody_note`, the athlete, documents, enrollments, attendance, `payer_user_id` and every
+`created_by` / `by_user_id`. One `people_member.erased` audit event per academy, counts only,
+published inside the academy's transaction before it commits (stable dedupeKey), so a failed publish
+rolls the erasure back for the redelivery.
+Idempotent. Not covered (they carry no user id; see the report): `leads.contact`,
+`trial_candidates.guardian`, `athlete_status_changes.by_name`.

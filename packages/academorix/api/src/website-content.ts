@@ -1,6 +1,6 @@
 /**
  * Website content (Ops > Website > Pages, Page detail, Structure, Redirects, Activity) — the contract.
- * Served by `services/platform/website` (the `content-*` files). The WORDS stay in the content engine
+ * Served by `services/sites/website` (the `content-*` files). The WORDS stay in the content engine
  * (Sanity); Ops is the door: it lists pages with their languages, publishes a page's draft after the
  * checks, restores a version as a new draft, edits the site structure (the navigation documents), keeps the
  * redirects, and shows who changed what and what the site served from a fallback.

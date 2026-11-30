@@ -130,7 +130,7 @@ export function requireOperatorFlag(
     throw coded.permissionDenied("operator_session_expired", OPERATOR_SESSION_EXPIRED);
 }
 
-// Criterion 5.3 lives in lib/support-access.ts so settings and config apply the same rule.
+// Criterion 5.3 lives in platform/service-kit/support-access.ts so settings and config apply the same rule.
 export { OPERATOR_FACTOR_REQUIRED, OPERATOR_FACTORS, operatorFactorSatisfied };
 
 /** Paths whose details stay hidden in the Support activity view without a reveal permission. */

@@ -34,7 +34,7 @@ import { getOrm } from "../../../database/orm";
 /*
  * Closing an academy (docs/policies/tenant-erasure.md). Slice 1: the `closing` state and its
  * versioned event — nothing is deleted here. The 30-day grace period is read-only (planState
- * reports it, so lib/read-only.ts refuses writes) and cancellable. Once it ends, the hourly
+ * reports it, so platform/service-kit/read-only.ts refuses writes) and cancellable. Once it ends, the hourly
  * erasureSweep moves the academy to `erasing` (no way back) and publishes `due`; per-service
  * erasure handlers subscribe to that (later slices).
  *
@@ -56,7 +56,7 @@ import { getOrm } from "../../../database/orm";
  * service in ERASURE_SERVICES has one, flips `erasing` → `erased` (audited, idempotent).
  *
  * The owner path also needs a fresh STRONG second factor (`requireFreshStrongSecondFactor`,
- * lib/step-up.ts): an authenticator app, a backup code or a passkey proved at sign-in or with
+ * platform/service-kit/step-up.ts): an authenticator app, a backup code or a passkey proved at sign-in or with
  * POST /identity/me/step-up in the last ten minutes; a code emailed to the member does not count.
  * The operator path is checked by support.
  */
@@ -428,7 +428,7 @@ export const cancelClosing = api(
     auth: true,
     method: "POST",
     path: "/tenancy/close/cancel",
-    // READ_ONLY_EXEMPT (lib/read-only.ts) — Encore needs the literal here; it is the way out.
+    // READ_ONLY_EXEMPT (platform/service-kit/read-only.ts) — Encore needs the literal here; it is the way out.
     tags: ["read-only-exempt"],
   },
   async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<ClosureWire> =>

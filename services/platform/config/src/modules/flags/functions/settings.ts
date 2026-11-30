@@ -115,7 +115,7 @@ export default defineSettings("config", {
   },
   // The typed reason every operator write carries (the operator trail). Platform scope only, no
   // academy override. The shortest reason can only be raised from 10 (a shorter one would weaken
-  // the trail); the longest is 100 to 2000. `services/lib/operator-authority.ts` re-applies the
+  // the trail); the longest is 100 to 2000. `services/platform/service-kit/operator-authority.ts` re-applies the
   // same bounds on read and falls back to 10 / 500, so an unreadable value never blocks a write.
   "ops.reason.minLength": {
     type: "integer",
@@ -179,7 +179,7 @@ export default defineSettings("config", {
   },
   // Integration decision (launch batch G, row 2.8): a module that moved its settings into the
   // Settings Service deletes the academy's former row once it is copied. That delete is OFF
-  // everywhere until the owner turns this on (`services/lib/legacy-settings.ts`): the values are
+  // everywhere until the owner turns this on (`services/platform/service-kit/legacy-settings.ts`): the values are
   // still copied and read from the Settings Service, the former row just stays where it was.
   "platform.legacySettings.delete.enabled": {
     type: "boolean",

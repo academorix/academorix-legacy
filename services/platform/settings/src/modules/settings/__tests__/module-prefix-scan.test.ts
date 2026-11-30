@@ -14,7 +14,7 @@ import { isModulePrefix } from "../functions/module-prefix";
  *
  * Traced: a literal; a constant, local or imported; an item of a list that is mapped or looped
  * over (commerce's `TENANT_PREFIXES`); an argument of a named helper that passes it on (the
- * `prefixes` of `unsavedLegacyRows` in lib/legacy-settings.ts), followed to every caller; a call
+ * `prefixes` of `unsavedLegacyRows` in platform/service-kit/legacy-settings.ts), followed to every caller; a call
  * of a `ReadTenantValues` parameter or of a local wrapper around the settings read. A wrapper
  * that forwards the whole request may only be handed to a `ReadTenantValues` parameter. Anything
  * the scan cannot trace is a failure too, never a silent pass.
@@ -441,11 +441,11 @@ describe("settings prefixes across services/", () => {
     // The two reads this guard was written for, and each indirect path it follows.
     expect(found).toEqual(
       expect.arrayContaining([
-        "insights/reports/src/modules/digests/actions/weekly-digest.ts notifications.",
+        "academorix/reports/src/modules/digests/actions/weekly-digest.ts notifications.",
         "platform/tenancy/src/modules/add_on/actions/add-on-trials.ts billing.",
-        "money/commerce/src/modules/settings/listeners/settings-read.ts recommendations.",
-        "money/commerce/src/modules/settings/services/settings-move.ts reporting.",
-        "lib/legacy-settings.ts platform.",
+        "pay/commerce/src/modules/settings/listeners/settings-read.ts recommendations.",
+        "pay/commerce/src/modules/settings/services/settings-move.ts reporting.",
+        "platform/service-kit/legacy-settings.ts platform.",
         "care/safety/src/modules/safety_admin/listeners/settings-read.ts safety.",
       ]),
     );

@@ -10,7 +10,7 @@ import { authAs } from "#lib/synthetic-auth";
 import {
   leadMessageRequested,
   type LeadMessageRequestedV1,
-} from "../../../../../../academy/people/src/infra/topics";
+} from "../../../../../../academorix/people/src/infra/topics";
 import { sendEmail, type SendOutcome } from "../services/channels";
 import { academyOf, emailAcademy, smsCallbackUrl } from "../services/core";
 import { getOrm } from "../../../database/orm";

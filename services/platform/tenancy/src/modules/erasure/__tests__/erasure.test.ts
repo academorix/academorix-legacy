@@ -49,7 +49,7 @@ async function academy(tag: string) {
     scopeConfig: { enabled: ["academy", "branch", "team"] },
   });
   const signedIn = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] });
-  // The owner proved a second factor a minute ago with an authenticator app (lib/step-up.ts);
+  // The owner proved a second factor a minute ago with an authenticator app (platform/service-kit/step-up.ts);
   // `stale` did not recently; `byEmail` confirmed with a code mailed to their own address.
   const owner = {
     ...signedIn,

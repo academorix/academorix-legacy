@@ -1,5 +1,5 @@
 /**
- * `/join/<token>` — where a family invite email points (services/academy/people/src/modules/family_invites/actions/invites.ts) and
+ * `/join/<token>` — where a family invite email points (services/academorix/people/src/modules/family_invites/actions/invites.ts) and
  * the address staff share from the app (apps/mobile app/share-academy.tsx). With the app
  * installed, iOS / Android open the link in the app (applinks `/join/*` in
  * `/.well-known/apple-app-site-association`, the `autoVerify` intent filter in apps/mobile

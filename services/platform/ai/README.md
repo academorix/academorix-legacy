@@ -2,7 +2,7 @@
 
 The platform AI engine (os tier, `docs/adr/0007-ai-engine.md`). Product-agnostic: providers,
 per-academy enablement, rate limits, metering, PII redaction and the audit of each model call.
-Product capabilities live in `services/insights/assistant`, which calls this service.
+Product capabilities live in `services/academorix/assistant`, which calls this service.
 
 | Endpoint              | Who                                                     | What                                                     |
 | --------------------- | ------------------------------------------------------- | -------------------------------------------------------- |
@@ -57,7 +57,7 @@ assistant's public help corpus, item 7).
 
 Web mode (plan item 11, off by default): a step with `mode: "web"` gets the Claude API's web
 search (`web_search_20260209`, ≤ 3 uses) and web fetch (`web_fetch_20260318`, ≤ 2 uses) limited to
-`ai.webSearch.allowedDomains` (comma list, `services/lib/ai/web-domains.ts`), only while
+`ai.webSearch.allowedDomains` (comma list, `services/platform/service-kit/ai/web-domains.ts`), only while
 `ai.webSearch` is on for the academy and the list is not empty; otherwise `failed_precondition`
 "Web search is not available" before anything is spent. The call may hold system text and one
 question only; with Bedrock in effect it answers "Web search is not available with this AI provider"

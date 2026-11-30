@@ -17,7 +17,7 @@ index ba99b6f69..b8d02f7f3 100644
 +  undeclared endpoint fails `--check`. Why: the register and credential writes use `durable()` (a row of this service's
 +  own database, taken under an advisory lock and committed with the write; replays work for days), not the cache
 +  `idempotent()` the wrapper writes; they read scheduling / people / settings BEFORE the key is looked at and decide the
-+  permission from what scheduling answered; and `services/lib/read-only.test.ts` pins the file of each tagged endpoint.
++  permission from what scheduling answered; and `services/platform/service-kit/read-only.test.ts` pins the file of each tagged endpoint.
 +  `order.test.ts` pins the order of the writes, the topics and the audit lines.
 +- The topics and their payload types stay in `events.ts`. The gate tap debounce keyspace (`attendance/tap/...`) lives in
 +  `tap-debounce.ts`, not in the generated `cache.ts`, which holds only `idempotencyStore`.
@@ -885,7 +885,7 @@ index 000000000..ef2231d9e
 + * looked at and decide the permission from what scheduling answered (`access(a, session)`); and
 + * they publish topics and audit lines after the commit only when the write was fresh. The eleven
 + * tagged endpoints (`tags: ["safety-always"]`, `["safety-read"]`) stay where they are too:
-+ * `services/lib/read-only.test.ts` pins the file of each owner-reviewed tag.
++ * `services/platform/service-kit/read-only.test.ts` pins the file of each owner-reviewed tag.
 + *
 + * The topics stay in ./events (hand-written, their payload types beside them). The cache
 + * keyspace of the gate tap debounce (`attendance/tap/...`) lives in ./tap-debounce, not in the

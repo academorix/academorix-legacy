@@ -55,7 +55,7 @@ import {
 
 /*
  * The website step of the demo world (owner, 15 Nov: the demo academies' websites come from our
- * own backend, never static files or Sanity). For one academy (lib/seed/site-world.ts) it loads, through
+ * own backend, never static files or Sanity). For one academy (platform/service-kit/seed/site-world.ts) it loads, through
  * the owning services' own endpoints and as the academy's own members:
  *
  *   tenancy     the sports, branch profiles, a season, the website groups (teams with an age rule,

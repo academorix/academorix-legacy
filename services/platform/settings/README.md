@@ -64,7 +64,7 @@ Lead ruling 19 Nov 2026 (PL-8j / ACA-1024), for the product separation:
 | `POST /internal/settings/effective`, `/read-secret` | other services (AuthData of the request) |
 | `POST /internal/settings/import-042`, `/compare-042` | the system move of 042's override tables; marketing also writes through it |
 
-Consumers read through `services/lib/settings-client.ts` (per-tenant cache, invalidated by
+Consumers read through `services/platform/service-kit/settings-client.ts` (per-tenant cache, invalidated by
 `settings-changed`, 10-minute stale fallback, then Registry defaults).
 
 ## Secrets and config (names only)

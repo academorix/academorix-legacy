@@ -61,7 +61,7 @@ function keyring(): Keyring {
 }
 
 /**
- * A preview's fake managed accounts (services/lib/provider-mode.ts): sends are recorded
+ * A preview's fake managed accounts (services/platform/service-kit/provider-mode.ts): sends are recorded
  * (providers/preview.ts) and delivery callbacks verify against the fixed preview values.
  */
 const PREVIEW_MANAGED: Readonly<Record<SmsProviderId, SmsCredentials>> = {

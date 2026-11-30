@@ -9,7 +9,7 @@ import { guard } from "#lib/errors";
  * Premium support routing (ACA-949). The entitlement is the `premium_support` add-on of the
  * catalogue (ADD_ONS in @academorix/domain: included on a plan, or running for the academy by a
  * purchase, an order form, a trial or an operator's grant). This read only answers whether the
- * caller's academy holds it, through the same app gate every add-on uses (lib/app-gate.ts), so the
+ * caller's academy holds it, through the same app gate every add-on uses (platform/service-kit/app-gate.ts), so the
  * support centre can show that the academy's requests go to the premium queue. It sets no price
  * and changes no plan: pricing is the owner's. The academy is the session's, never client input.
  *

@@ -1,0 +1,490 @@
+import { isWithin } from "@academorix/domain";
+import { resolvePermissions } from "@academorix/iam";
+import { isLtreePath, toPublicId, tryFromPublicId } from "@academorix/db";
+import { Gateway, type Header } from "encore.dev/api";
+import { authHandler } from "encore.dev/auth";
+import { warn } from "encore.dev/log";
+import { iam, tenancy } from "~encore/clients";
+
+import type { ActingFor, AuthData, AuthMethod, SecondFactor } from "#lib/auth-data";
+import { toIamGrants } from "#lib/grants";
+import { holdsStaffRole } from "#lib/staff-role";
+import { SESSION_ENDED } from "#lib/support-access";
+import {
+  API_KEY_PREFIX,
+  grantsForKey,
+  resolveApiKey,
+  type ApiKeyAccess,
+  type ResolvedApiKey,
+} from "./api-key-lookup";
+import { getAuth } from "./better-auth";
+import { factorEnrolmentDue } from "./factor-enforcement";
+import { consoleRoleOf } from "../../console/functions/console-role";
+import { impersonationContextCached, isOperatorCached } from "../actions/impersonation";
+import { verifyAccessJwt } from "./jwks";
+import { membershipOf } from "./membership-store";
+import {
+  operatorFactorEnrolled,
+  operatorSessionInfo,
+} from "../../operator/services/operator-session";
+import { memberSessionLocked } from "../../session_lock/services/session-lock";
+import { opsAccessGranted } from "./ops-claim";
+import { authorityPrincipalOf } from "./authority-principal-store";
+import {
+  academyRealmPolicy,
+  judgeRealmSession,
+  realmPolicyOf,
+  touchRealmSession,
+} from "./realm-policy";
+import { recordSecurityEvent } from "../../security/services/security-events-store";
+import { db } from "../../../infra/database";
+import { asSecondFactor } from "../functions/second-factor";
+import { apiOriginRule, SITE_ORIGIN_REFUSAL } from "../functions/site-origin-guard";
+import { sessionMaxAgeHoursFor } from "../../security/services/security-settings";
+import { coded } from "#lib/errors";
+
+/*
+ * The one authHandler. A session cookie, a bearer session token, a JWKS-verified JWT or an
+ * academy API key (`Bearer amx_…`, identity/api-keys.ts) becomes AuthData. The tenant is the session's `activeTenantId` (or the JWT's claim) and is
+ * re-checked against an active membership; grants come from iam (cached per user × tenant),
+ * and whether the academy is read-only (trial ended, no plan) from tenancy.
+ * The only client headers read besides credentials are X-Scope-Path, kept only inside a grant,
+ * and X-Tenant-Hint (ADR 0014 §5: the console tab's academy, from its host), used only when the
+ * caller holds an active membership there — otherwise the session default applies, so a foreign
+ * tenant's rows answer not_found exactly as they would without the header.
+ */
+
+export interface AuthParams {
+  authorization?: Header<"Authorization">;
+  cookie?: Header<"Cookie">;
+  scopePath?: Header<"X-Scope-Path">;
+  tenantHint?: Header<"X-Tenant-Hint">;
+  /**
+   * The Ops Worker's signed "this request passed Cloudflare Access" claim (identity/ops-claim.ts). Operator authority
+   * needs a valid one for the session's own user; any other caller's value fails the signature.
+   */
+  opsClaim?: Header<"X-Academorix-Ops-Claim">;
+  /** Read only to refuse an academy-website origin (ADR-0021 §4); never trusted for anything. */
+  origin?: Header<"Origin">;
+}
+
+interface Identified {
+  method: AuthMethod;
+  userUuid: string;
+  name: string;
+  personID: string | null;
+  sessionID: string | null;
+  activeTenantId: string | null;
+  /** The Support Service's session id when this is an Impersonation Session (spec 046). */
+  impersonationId?: string | null;
+  /** The second factor the session's sign-in completed (identity/second-factor.ts). */
+  secondFactor?: SecondFactor | null;
+  /** When the session last proved a second factor (platform/service-kit/step-up.ts); session credentials only. */
+  secondFactorAt?: string | null;
+  /** When the session row was created (the operator session policy counts from it). */
+  sessionCreatedAt?: string | null;
+  /** An API key's access (read-only keys have every write refused). */
+  apiKeyAccess?: ApiKeyAccess;
+  /** The API key's public id (`apk_…`), for its request log (ACA-949). */
+  apiKeyId?: string;
+  /** A scoped key's scope and permission groups (row 20.30): its creator's grants are narrowed. */
+  apiKeyScope?: Pick<ResolvedApiKey, "scopePath" | "permissions">;
+  /** The realm a host-bound child session names (custom-host-sign-in.ts); session credentials only. */
+  realmKind?: string | null;
+  realmId?: string | null;
+  lastActiveAt?: string | null;
+  signInMethod?: string | null;
+  providerMfa?: boolean;
+  /** The session user's email (the Ops claim must name this person); session credentials only. */
+  email?: string | null;
+}
+
+const JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
+async function identify(p: AuthParams): Promise<Identified | null> {
+  const bearer = p.authorization?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+  if (bearer?.startsWith(API_KEY_PREFIX)) {
+    const k = await resolveApiKey(bearer);
+    if (!k) return null;
+    // The key acts as its creator, pinned to its academy; no session, never an operator.
+    return {
+      method: "api_key",
+      userUuid: k.userUuid,
+      name: k.userName,
+      personID: null,
+      sessionID: null,
+      activeTenantId: toPublicId("tenant", k.tenantUuid),
+      apiKeyAccess: k.access,
+      apiKeyId: toPublicId("apiKey", k.keyUuid),
+      apiKeyScope: { scopePath: k.scopePath, permissions: k.permissions },
+    };
+  }
+  if (bearer && JWT.test(bearer)) {
+    const claims = await verifyAccessJwt(bearer);
+    if (!claims) return null;
+    // Sign-in by realm: a session bound to a realm's host is never carried by a JWT (it would
+    // drop the realm and its policy). One minted from such a session is refused.
+    if (typeof claims.sid === "string" && (await isRealmSession(claims.sid))) return null;
+    return {
+      method: "jwt",
+      userUuid: claims.sub,
+      name: claims.name ?? "",
+      personID: claims.personId ?? null,
+      // The session the JWT was minted from (claim `sid`). Only identity's switch-tenant writes
+      // through it, and it re-checks that the session is still live first.
+      sessionID: typeof claims.sid === "string" ? claims.sid : null,
+      activeTenantId: claims.activeTenantId ?? null,
+      impersonationId: claims.impersonationId ?? null,
+      secondFactor: asSecondFactor(claims.secondFactor),
+    };
+  }
+  const headers = new Headers();
+  if (bearer) headers.set("authorization", `Bearer ${bearer}`);
+  else if (p.cookie) headers.set("cookie", p.cookie);
+  else return null;
+  const s = await getAuth().api.getSession({ headers });
+  if (!s) return null;
+  const user = s.user as typeof s.user & { personId?: string | null };
+  const session = s.session as typeof s.session & {
+    activeTenantId?: string | null;
+    impersonationId?: string | null;
+    secondFactor?: string | null;
+    secondFactorAt?: Date | string | null;
+    realmKind?: string | null;
+    realmId?: string | null;
+    lastActiveAt?: Date | string | null;
+    signInMethod?: string | null;
+    providerMfa?: boolean | null;
+  };
+  // An academy may shorten the session lifetime (spec 044, 5.8): the member's strictest
+  // `security.session.maxAgeHours` decides, counted from the session's creation.
+  if (await sessionTooOld(user.id, session.createdAt)) return null;
+  return {
+    method: bearer ? "bearer" : "session_cookie",
+    userUuid: user.id,
+    name: user.name,
+    email: user.email ?? null,
+    personID: user.personId ?? null,
+    sessionID: session.id,
+    activeTenantId: session.activeTenantId ?? null,
+    impersonationId: session.impersonationId ?? null,
+    secondFactor: asSecondFactor(session.secondFactor),
+    secondFactorAt: session.secondFactorAt ? new Date(session.secondFactorAt).toISOString() : null,
+    sessionCreatedAt: session.createdAt ? new Date(session.createdAt).toISOString() : null,
+    realmKind: session.realmKind ?? null,
+    realmId: session.realmId ?? null,
+    lastActiveAt: session.lastActiveAt ? new Date(session.lastActiveAt).toISOString() : null,
+    signInMethod: session.signInMethod ?? null,
+    providerMfa: session.providerMfa === true,
+  };
+}
+
+/** Whether a session is bound to a realm's host (custom-host-sign-in.ts). */
+async function isRealmSession(sessionId: string): Promise<boolean> {
+  const row = await db.queryRow<{ realm: string | null }>`
+    SELECT "realmKind" AS realm FROM "session" WHERE id = ${sessionId}`;
+  return !!row?.realm && row.realm !== "academy";
+}
+
+/** The bound realm's verdict on a host session, or null for any other session (refusal throws). */
+async function realmVerdictOf(id: Identified) {
+  if (!id.realmId) return null;
+  // An academy's host follows its own sign-in policy once it opted in (ACA-1463).
+  const policy =
+    id.realmKind === "academy"
+      ? await academyRealmPolicy(id.realmId)
+      : id.realmKind === "organization" || id.realmKind === "authority"
+        ? await realmPolicyOf(id.realmKind, id.realmId)
+        : null;
+  if (!policy) return null;
+  const verdict = judgeRealmSession(policy, {
+    createdAt: id.sessionCreatedAt ?? null,
+    lastActiveAt: id.lastActiveAt ?? null,
+    signInMethod: id.signInMethod ?? null,
+    secondFactor: id.secondFactor ?? null,
+    secondFactorAt: id.secondFactorAt ?? null,
+    providerMfa: id.providerMfa === true,
+  });
+  if (!verdict.ok) {
+    await recordSecurityEvent({
+      action: "session.ended_by_policy",
+      subjectId: toPublicId("user", id.userUuid),
+      // A policy answered only for an academy, organization or authority session.
+      realm: { kind: id.realmKind as string, id: id.realmId },
+      details: { reason: verdict.reason },
+    });
+    // The session is over on this host: deleting it keeps the event from repeating.
+    if (id.sessionID)
+      await db.exec`DELETE FROM "session" WHERE id = ${id.sessionID}`.catch(() => undefined);
+    throw coded.unauthenticated("identity_session_ended", "the session ended; sign in again");
+  }
+  if (id.sessionID) void touchRealmSession(id.sessionID, id.lastActiveAt ?? null);
+  return verdict;
+}
+
+const realmExtras = (v: Awaited<ReturnType<typeof realmVerdictOf>>) =>
+  v ? { stepUpMinutes: v.stepUpMinutes, ...(v.factorDue ? { realmFactorDue: true } : {}) } : {};
+
+/** Whether a session created at `createdAt` outlived the member's strictest lifetime. */
+export async function sessionTooOld(userUuid: string, createdAt: Date | string, now = Date.now()) {
+  const created = new Date(createdAt).getTime();
+  if (Number.isNaN(created)) return false;
+  const hours = await sessionMaxAgeHoursFor(userUuid);
+  return now - created > hours * 3_600_000;
+}
+
+/** Build AuthData for a known user (also used by switch-tenant and the dev seed). */
+export async function authDataFor(
+  id: Identified,
+  scopeHeader: string | null,
+  tenantHint: string | null = null,
+  opsClaim: string | null = null,
+): Promise<AuthData> {
+  const userID = toPublicId("user", id.userUuid);
+  // Sign-in by realm, step e: a session bound to an organization's or authority's host follows
+  // that realm's policy (realm-policy.ts): ended when too old, idle or made the wrong way.
+  const realmVerdict = await realmVerdictOf(id);
+  // Sign-in by realm, step c: a session bound to an authority's host is an Oversight official's.
+  // It has no tenant, grants or scope, never operator authority, and ignores X-Tenant-Hint and
+  // X-Scope-Path; platform/service-kit/principal-guard.ts keeps it off every academy endpoint. No longer a member
+  // (or the authority suspended) = the session is dead.
+  if (id.realmKind === "authority") {
+    const authority =
+      id.method !== "api_key" && !id.impersonationId && id.realmId
+        ? await authorityPrincipalOf(userID, id.realmId)
+        : null;
+    if (!authority)
+      throw coded.unauthenticated(
+        "identity_invalid_or_missing_credentials",
+        "invalid or missing credentials",
+      );
+    return {
+      userID,
+      displayName: id.name,
+      personID: id.personID,
+      method: id.method,
+      sessionID: id.sessionID,
+      tenantID: null,
+      principal: "authority",
+      authority,
+      realm: { kind: "authority", id: authority.authorityID },
+      ...realmExtras(realmVerdict),
+      operator: false,
+      secondFactor: id.secondFactor ?? null,
+      secondFactorAt: id.secondFactorAt ?? null,
+      actingFor: null,
+      activeScopePath: null,
+      grants: [],
+      grantedPaths: [],
+      permissions: [],
+      grantsVersion: 0,
+    };
+  }
+  const realm =
+    (id.realmKind === "academy" || id.realmKind === "organization") && id.realmId
+      ? { kind: id.realmKind, id: id.realmId }
+      : null;
+  const support = await supportAccessOf(userID, id.impersonationId);
+  const { actingFor, pinnedTenantId } = support;
+  const apiKey = id.method === "api_key";
+  // The member session lock (session-lock.ts, CTO 27 Nov 2026): a person's own session only —
+  // never an API key or an Impersonation Session. platform/service-kit/principal-guard.ts refuses a locked session
+  // every endpoint but the `lock-open` ones. Read beside the rest (fails closed).
+  const lockedP =
+    !apiKey && !actingFor && id.sessionID
+      ? memberSessionLocked({ sessionId: id.sessionID, secondFactorAt: id.secondFactorAt })
+      : Promise.resolve(false);
+  // ACA-2141: operator authority also needs the Ops Worker's signed claim for THIS user (identity/ops-claim.ts): a roster
+  // member's console session, or a request that did not come through the Ops Worker, is not an Ops session.
+  const opsAccess =
+    support.operator && !apiKey ? opsAccessGranted(opsClaim, id.email ?? null) : null;
+  if (opsAccess && !opsAccess.ok)
+    warn("operator authority withheld: no valid Ops claim", { reason: opsAccess.reason });
+  const operator = apiKey ? false : support.operator && (opsAccess?.ok ?? false);
+  // The operator session policy (operator-session.ts): a roster member's own session keeps
+  // operator authority only inside the operator maximum age and idle timeout, and only while
+  // the account still has a second factor. Never computed for an API key or an Impersonation
+  // Session (neither carries operator authority).
+  const operatorPolicy =
+    operator && !actingFor
+      ? await Promise.all([
+          operatorSessionInfo({
+            sessionId: id.sessionID,
+            createdAt: id.sessionCreatedAt,
+            secondFactorAt: id.secondFactorAt,
+          }),
+          operatorFactorEnrolled(id.userUuid),
+        ])
+      : null;
+  // A per-tab hint never moves an API key or a support session off its pinned academy.
+  const hint =
+    !apiKey && !pinnedTenantId && tenantHint && tenantHint !== id.activeTenantId
+      ? tenantHint
+      : null;
+  const hinted =
+    hint && tryFromPublicId("tenant", hint) && (await membershipOf(userID, hint)) ? hint : null;
+  const wantedTenant = pinnedTenantId ?? id.activeTenantId;
+  let tenantID: string | null = hinted;
+  if (!tenantID && wantedTenant && tryFromPublicId("tenant", wantedTenant)) {
+    const m = await membershipOf(userID, wantedTenant);
+    tenantID = m ? wantedTenant : null;
+  }
+  const sessionLocked = await lockedP;
+  // A key whose creator is no longer an active member of its academy is dead.
+  if (apiKey && !tenantID)
+    throw coded.unauthenticated(
+      "identity_invalid_or_missing_credentials",
+      "invalid or missing credentials",
+    );
+  const base = {
+    userID,
+    principal: "member" as const,
+    ...(realm ? { realm } : {}),
+    ...realmExtras(realmVerdict),
+    displayName: id.name,
+    personID: id.personID,
+    method: id.method,
+    sessionID: id.sessionID,
+    tenantID,
+    operator,
+    // Never inside an Impersonation Session: the operator's own sign-in is not the member's.
+    // An operator whose account no longer has a factor loses the stamp (≤ 60 s, see above).
+    secondFactor:
+      actingFor || (operatorPolicy && !operatorPolicy[1]) ? null : (id.secondFactor ?? null),
+    secondFactorAt:
+      actingFor || (operatorPolicy && !operatorPolicy[1]) ? null : (id.secondFactorAt ?? null),
+    ...(operatorPolicy ? { operatorSession: operatorPolicy[0] } : {}),
+    ...(sessionLocked ? { sessionLocked: true } : {}),
+    actingFor,
+    ...(id.apiKeyAccess ? { apiKeyAccess: id.apiKeyAccess } : {}),
+    ...(id.apiKeyId ? { apiKeyId: id.apiKeyId } : {}),
+  };
+  if (!tenantID)
+    return {
+      ...base,
+      activeScopePath: null,
+      grants: [],
+      grantedPaths: [],
+      permissions: [],
+      grantsVersion: 0,
+    };
+  const [resolved, plan] = await Promise.all([
+    iam.resolve({ userID, tenantID }),
+    tenancy.planState({ tenantId: tenantID }),
+  ]);
+  const suspended = plan.suspended ? { tenantStatus: "suspended" as const } : {};
+  // Row 2.71: an unpaid academy past the read-only threshold is read-only for staff only.
+  const readOnly =
+    plan.readOnly || (plan.staffReadOnly === true && holdsStaffRole(resolved.grants));
+  // A scoped API key never holds more than its creator, and only inside its scope and groups.
+  const r = id.apiKeyScope
+    ? {
+        ...resolved,
+        ...grantsForKey(userID, resolved.grants, resolved.grantedPaths, id.apiKeyScope),
+      }
+    : resolved;
+  // BL 3.1: past the academy's grace period without a second factor, the member keeps the
+  // session but no academy access until they enrol (factor-enforcement.ts).
+  if (
+    !apiKey &&
+    !actingFor &&
+    (await factorEnrolmentDue(
+      userID,
+      tenantID,
+      r.grants.flatMap((g) => (g.role ? [g.role] : [])),
+    ))
+  )
+    return {
+      ...base,
+      activeScopePath: null,
+      grants: [],
+      grantedPaths: [],
+      permissions: [],
+      grantsVersion: r.version,
+      tenantReadOnly: readOnly,
+      ...suspended,
+      factorEnrolmentDue: true,
+      // The role name only: `me` keeps answering "this is console staff" while they enrol.
+      factorEnrolmentConsoleRole: consoleRoleOf(r.grants.map((g) => g.role)),
+    };
+  const activeScopePath =
+    scopeHeader && isLtreePath(scopeHeader) && r.grantedPaths.some((g) => isWithin(scopeHeader, g))
+      ? scopeHeader
+      : null;
+  // Inside an Impersonation Session without Special Allowance the Stripping List is removed
+  // here and in every later check (platform/service-kit/grants.ts) — spec 046, criterion 3.4.
+  const permissions = resolvePermissions(
+    toIamGrants({ userID, grants: r.grants, actingFor }),
+    activeScopePath,
+  ).list();
+  return {
+    ...base,
+    activeScopePath,
+    grants: r.grants,
+    grantedPaths: r.grantedPaths,
+    permissions: [...permissions],
+    grantsVersion: r.version,
+    // A trial that ended without a plan: writes are refused centrally (platform/service-kit/read-only.ts).
+    tenantReadOnly: readOnly,
+    // An operator-suspended academy: every call is refused centrally (platform/service-kit/read-only.ts).
+    ...suspended,
+  };
+}
+
+/**
+ * Support access (spec 046). An Impersonation Session resolves to its Acting-For Marker — or is
+ * refused (`unauthenticated`, "support access ended") once its grant was revoked or expired,
+ * within the context cache's 3 s — and an academy grant pins the session to its academy. Outside
+ * a session the Operator Flag comes from the roster only, never from a tenant role (5.2, 5.6);
+ * inside one it is false: the operator acts as the member, nothing more.
+ */
+async function supportAccessOf(
+  userID: string,
+  impersonationId: string | null | undefined,
+): Promise<{ operator: boolean; actingFor: ActingFor | null; pinnedTenantId: string | null }> {
+  if (!impersonationId)
+    return { operator: await isOperatorCached(userID), actingFor: null, pinnedTenantId: null };
+  const ctx = await impersonationContextCached(impersonationId);
+  if (!ctx.active || !ctx.actingFor || ctx.memberUserId !== userID)
+    throw coded.unauthenticated("identity_session_ended", SESSION_ENDED);
+  return { operator: false, actingFor: ctx.actingFor, pinnedTenantId: ctx.tenantId };
+}
+
+/** The authHandler's body, exported for tests (which cannot send HTTP headers through clients). */
+export async function resolveAuth(p: AuthParams): Promise<AuthData> {
+  // An academy website is same-site with the API while it lives under academorix.com, and the
+  // CORS list's `https://*.academorix.com` cannot exclude it (ADR-0021 §4). This handler also
+  // runs for public (`auth: false`) endpoints, where `unauthenticated` means "anonymous": so a
+  // site Origin is refused only when it carries a credential, and is anonymous otherwise; and a
+  // hidden origin (`Origin: null`) never authenticates from the cookie (`apiOriginRule`).
+  const rule = apiOriginRule(p);
+  if (rule === "refuse")
+    throw coded.permissionDenied("identity_site_origin_refused", SITE_ORIGIN_REFUSAL);
+  if (rule === "anonymous")
+    throw coded.unauthenticated(
+      "identity_invalid_or_missing_credentials",
+      "invalid or missing credentials",
+    );
+  let id: Identified | null;
+  try {
+    id = await identify(p);
+  } catch (e) {
+    warn("credential check failed", { error: e instanceof Error ? e.message : String(e) });
+    id = null;
+  }
+  if (!id)
+    throw coded.unauthenticated(
+      "identity_invalid_or_missing_credentials",
+      "invalid or missing credentials",
+    );
+  return authDataFor(
+    id,
+    p.scopePath?.trim() || null,
+    p.tenantHint?.trim() || null,
+    p.opsClaim?.trim() || null,
+  );
+}
+
+export const auth = authHandler<AuthParams, AuthData>(resolveAuth);
+
+export const gateway = new Gateway({ authHandler: auth });

@@ -1,7 +1,10 @@
 import { toPublicId, tryFromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
-import { accountErased, type AccountErasedV1 } from "../../../../../identity/src/infra/topics";
+import {
+  accountErased,
+  type AccountErasedV1,
+} from "../../../../../../id/identity/src/infra/topics";
 import { getOrm } from "../../../database/orm";
 
 /*

@@ -44,7 +44,7 @@ targetRules = ["generic-api-key"]
 paths = ['(^|/)packages/(academorix/)?api/src/http/__recorded__/owner-shares\.json$']
 
 [[allowlists]]
-# services/lib/provider-mode.ts PREVIEW_SIGNING / PREVIEW_ACCOUNTS (row 14.25): fixed, public test
+# services/platform/service-kit/provider-mode.ts PREVIEW_SIGNING / PREVIEW_ACCOUNTS (row 14.25): fixed, public test
 # values that only a preview's fake providers honour; the e2e replay signer holds the same values.
 description = "preview provider-fake signing values (fixed test values, never a credential)"
 regexes = [
@@ -83,7 +83,7 @@ description = "test fixture lines of the lane branches (sites: widget and image 
 targetRules = ["generic-api-key"]
 regexTarget = "line"
 regexes = [
-  # services/platform/identity/src/modules/operator/__tests__/operator-sign-in.test.ts:245 (console-revamp): the test password, in no seed or environment
+  # services/id/identity/src/modules/operator/__tests__/operator-sign-in.test.ts:245 (console-revamp): the test password, in no seed or environment
   '''^\s*const password = "Correct-horse-battery-7-staple";\s*$''',
   # apps/console/scripts/website-connect.test.mjs:43: the key prefix the connect screen shows
   '''^\s*keyPrefix: "pk_live_ae1_7Gq2",\s*$''',
@@ -99,7 +99,7 @@ regexes = [
   # apps/sites/scripts/site-image.test.mjs:32 and 50: made-up image and staff ids
   '''^\s*const KEY = "img_Ab3dEf6hIj9kLm0n";\s*$''',
   '''^\s*assert\.deepEqual\(parseImageRequest\("stf_abcdefgh12", "480"\), \{ key: "stf_abcdefgh12", w: 480 \}\);\s*$''',
-  # services/comms/marketing/src/database/seeders/site-words.json: the eleven translation keys the rule mistakes for secrets
+  # services/academorix/marketing/src/database/seeders/site-words.json: the eleven translation keys the rule mistakes for secrets
   '''^\s*"key": "(?:kinds\.feats\.[0-6]\.body|v2\.cadence\.monthly|v2\.directions|v2\.scheduleCaption|v2\.scheduleNone)",\s*$''',
 ]
 # END lane fixtures

@@ -117,7 +117,7 @@ export const MODULE_FLAGS = {
     label: "Global ID links",
     pilot: false,
     staging: false,
-    note: "off in staging and production: the person registry is not enabled (`PERSON_REGISTRY_ENABLED` is false in services/lib/env-config.ts), so every call answers failed_precondition. An operator can still turn it on for one academy once the registry is.",
+    note: "off in staging and production: the person registry is not enabled (`PERSON_REGISTRY_ENABLED` is false in services/platform/service-kit/env-config.ts), so every call answers failed_precondition. An operator can still turn it on for one academy once the registry is.",
   },
   documents: { label: "Documents & forms", pilot: true, tenantOverridable: false },
   identityDocuments: {
@@ -172,7 +172,7 @@ export const MODULE_FLAGS = {
     label: "Wearables (Footbar)",
     pilot: false,
     staging: false,
-    note: "off in staging and production by default: the Footbar apps are registered (client ids in services/lib/env-config.ts; production app 1305 since 28 Nov 2026), so this flag is what keeps connect closed. An operator can turn it on for one academy.",
+    note: "off in staging and production by default: the Footbar apps are registered (client ids in services/platform/service-kit/env-config.ts; production app 1305 since 28 Nov 2026), so this flag is what keeps connect closed. An operator can turn it on for one academy.",
   },
   studio: {
     label: "Coach Studio",
@@ -275,13 +275,13 @@ export const MODULE_FLAGS = {
   workforce: {
     label: "Workforce (duty rota, swaps, leave, clocking)",
     pilot: false,
-    note: "server only so far (services/academy/workforce): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off.",
+    note: "server only so far (services/workforce/workforce): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off.",
   },
   mediaday: {
     label: "Media day (AI studio portraits)",
     pilot: false,
     staging: false,
-    note: "server only so far (services/coaching/mediaday, fake provider only): off in staging and production (development may switch it on for local work) until the owner signs the Media day privacy assessment and the AI portrait consent exists. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition mediaday_module_off while it is off.",
+    note: "server only so far (services/showcase/mediaday, fake provider only): off in staging and production (development may switch it on for local work) until the owner signs the Media day privacy assessment and the AI portrait consent exists. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition mediaday_module_off while it is off.",
   },
 } as const satisfies Record<string, ModuleFlag>;
 
@@ -711,7 +711,7 @@ export const CAPABILITY_FLAGS = {
   /**
    * Website leads to the CRM: the landing's demo and DPA requests are sent to the
    * self-hosted Twenty CRM (crm.academorix.com, UAE) as a Person plus an Opportunity
-   * (`services/comms/marketing/src/modules/website_leads/actions/crm-twenty.ts`). Server-side only, off everywhere; it also needs
+   * (`services/academorix/marketing/src/modules/website_leads/actions/crm-twenty.ts`). Server-side only, off everywhere; it also needs
    * the secrets `TwentyApiKey` and `TwentyBaseUrl`. Global only: a lead has no academy.
    */
   "marketing.crm.twenty": {
@@ -723,7 +723,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Passwordless sign-in to Ops by an emailed link or code (`services/platform/identity/src/modules/operator/services/operator-sign-in.ts`,
+   * Passwordless sign-in to Ops by an emailed link or code (`services/id/identity/src/modules/operator/services/operator-sign-in.ts`,
    * audit `handover/reports/operator-signin-audit-2026-11-17.md`). ON in every environment from day 1 (owner rule,
    * 20 Nov: every feature ships enabled, its switch an Ops setting; ACA-1976): the Ops sign-in screen asks only for
    * the emailed code. A Platform Operator can still turn it off for the whole platform (a kill switch). Read per
@@ -1970,7 +1970,7 @@ export const TYPE_MODULES: readonly ModuleKey[] = MODULE_KEYS.filter((k) =>
 /**
  * The type-governed modules whose flag no operator sets per academy (`tenantOverridable: false`):
  * the server refuses them by the business type itself, read from tenancy and never from config
- * (`makeTypeGate` in services/lib/module-gate.ts), so a config outage never changes a medical read
+ * (`makeTypeGate` in services/platform/service-kit/module-gate.ts), so a config outage never changes a medical read
  * (CTO ruling 2, ACA-2583). The other type-governed modules are refused through their own module
  * gate, whose `moduleFlag` answer applies the same type rule.
  */

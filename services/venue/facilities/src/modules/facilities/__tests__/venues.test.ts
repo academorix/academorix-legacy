@@ -6,7 +6,7 @@ import { idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,
-} from "../../../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 
 /*
  * Venue in 3D, step 1 (ADR 0058, D1 to D8): a venue's shape is drawn as a draft, published as versions,

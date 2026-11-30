@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { identity, notifications, settings, tenancy } from "~encore/clients";
 
-import { makeWorld, type World } from "../../../../../../money/commerce/src/__tests__/test-world";
+import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
 import { batchScope, withBatchScope } from "../functions/batch-reads";
 import { overrideEmailSender } from "../services/channels";
 import type { NotificationIntent } from "@academorix/domain";

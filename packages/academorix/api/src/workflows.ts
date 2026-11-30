@@ -1,5 +1,5 @@
 /*
- * Workflow runs (BL 14.15, services/lib/workflow-runs.ts): the durable processes each service
+ * Workflow runs (BL 14.15, services/platform/service-kit/workflow-runs.ts): the durable processes each service
  * runs on @academorix/workflows — WhatsApp → SMS → email fallback (notifications), scope-node
  * provisioning (tenancy). The console's Settings → Background processes lists the stuck ones
  * (failed, or not moved for 15 minutes), shows a run's steps and cancels an open run.

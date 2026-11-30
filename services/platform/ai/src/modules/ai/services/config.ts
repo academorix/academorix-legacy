@@ -47,7 +47,7 @@ export const isTestEnv = () => appMeta().environment.type === "test";
 
 /**
  * Whether the deterministic fake engine answers here: `encore test`, and a preview environment
- * (row 14.25, services/lib/provider-mode.ts). Never staging or production.
+ * (row 14.25, services/platform/service-kit/provider-mode.ts). Never staging or production.
  */
 export const usesFakeEngine = () => isTestEnv() || fakeProviders();
 

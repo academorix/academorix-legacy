@@ -34,7 +34,7 @@ export const fanoutAttempts = new IntKeyspace<{
 });
 
 /**
- * Per-IP limit on the public short-link resolver `GET /go/:code` (ACA-2146), lib/rate-limit.ts.
+ * Per-IP limit on the public short-link resolver `GET /go/:code` (ACA-2146), platform/service-kit/rate-limit.ts.
  * Only a salted hash of the address is a key; nothing else is stored.
  */
 export const goLimits = new IntKeyspace<RateLimitKey>(cluster, {

@@ -13,7 +13,7 @@ import {
 import {
   opsWorld,
   type OpsWorld,
-} from "../../../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { VenueModelRow, VenueVersionRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import {

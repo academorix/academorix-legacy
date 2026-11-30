@@ -1,6 +1,6 @@
 /*
  * Environment for the preview project (apps/e2e/preview, row 14.25): a pull request's Encore
- * preview environment, where every provider is fake (services/lib/provider-mode.ts), sends land in
+ * preview environment, where every provider is fake (services/platform/service-kit/provider-mode.ts), sends land in
  * the recorded inbox and the demo world seeds itself at start (tenancy/preview-seed.ts).
  *
  *   E2E_PREVIEW_API_URL       the preview's API origin, e.g. https://pr123-academorix-xt52.encr.app
@@ -33,10 +33,10 @@ export function previewPassword(): string | undefined {
   return v && v.length > 0 ? v : undefined;
 }
 
-/** The preview operator (services/lib/seed/preview-operator.ts). */
+/** The preview operator (services/platform/service-kit/seed/preview-operator.ts). */
 export const PREVIEW_OPERATOR_EMAIL = "operator@preview.academorix.test";
 
-/** The demo academy owner the webhook replays act as (services/lib/seed/demo-accounts.ts). */
+/** The demo academy owner the webhook replays act as (services/platform/service-kit/seed/demo-accounts.ts). */
 export const DEMO_OWNER_EMAIL = "reem@elite.academy";
 
 /** Why the project skips, or null when it can run. */

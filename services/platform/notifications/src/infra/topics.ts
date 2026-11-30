@@ -88,7 +88,7 @@ export const workflowTick = new Topic<WorkflowTickV1>("notifications-workflow-ti
  * `background-job-resume` v1 (V2) — run a queued background job again as a new attempt: its
  * worker went silent (the jobs sweeper, `jobs.ts`) or the member pressed "Try again" (or, with
  * `discard`, "Discard": the stored input is deleted instead; ACA-2467). Each service that queues
- * jobs (`lib/queued-jobs.ts`) subscribes and acts only on its own `service`: it reads the job's
+ * jobs (`platform/service-kit/queued-jobs.ts`) subscribes and acts only on its own `service`: it reads the job's
  * stored input and starter from its database (`job_inputs`) and runs it as that member, carrying
  * on from the checkpoint the last attempt saved. Ids and counters only.
  */

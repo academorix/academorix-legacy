@@ -12,7 +12,7 @@ import {
 import type { DemoSeedContext } from "./demo-world-context";
 
 /*
- * The demo top-up of the academy community (comms/community; lib/seed/top-up.ts): the Elite Sports
+ * The demo top-up of the academy community (community/community; platform/service-kit/seed/top-up.ts): the Elite Sports
  * Academy's community with posts from its owner, admin, branch manager and coaches, comments and
  * replies from two families and an adult athlete, reactions, follows and one comment waiting for a
  * moderator. Everything goes through the community's own endpoints as the demo people (server-built

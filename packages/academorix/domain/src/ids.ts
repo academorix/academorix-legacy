@@ -494,12 +494,12 @@ export const ID_PREFIX = {
   skillChallenge: "skc",
   /** Skills: one recorded attempt at a challenge (a short clip, its scoring and result). */
   skillAttempt: "ska",
-  // --- Planner by Academorix (services/academy/planner) ---
+  // --- Planner by Academorix (services/planner/planner) ---
   /** Planner: a plan for a new venue or a change to one (plot, assumptions, options A / B / C). */
   venuePlan: "vpl",
   /** Planner: one layout option (A, B or C) of a plan: its spaces and their sizes. */
   venuePlanOption: "vpo",
-  // --- workforce: duty rota, swaps, availability, leave, clocking (services/academy/workforce) ---
+  // --- workforce: duty rota, swaps, availability, leave, clocking (services/workforce/workforce) ---
   /** Workforce: one duty shift (venue, role, start, end). */
   workforceShift: "wsh",
   /** Workforce: one staff member's assignment to a shift. */
@@ -514,7 +514,7 @@ export const ID_PREFIX = {
   workforceLeaveBalance: "wlb",
   /** Workforce: one clock-in or clock-out event (append-only). */
   workforceClockEvent: "wck",
-  // --- Media day: AI studio portraits (services/coaching/mediaday; module flag `mediaday`) ---
+  // --- Media day: AI studio portraits (services/showcase/mediaday; module flag `mediaday`) ---
   /** Media day: one portrait job (a reference photo and kit photos in, a portrait file out). */
   mediadayPortrait: "mdp",
   /** Media day: one status change of a portrait job (append-only trail). */
@@ -531,7 +531,7 @@ export function isId<K extends IdKind>(kind: K, value: string): value is Id<K> {
   return value.startsWith(`${ID_PREFIX[kind]}_`) && value.length > ID_PREFIX[kind].length + 1;
 }
 
-/** Bad client input at a service boundary; `services/lib/errors.ts` maps it to `invalid_argument`. */
+/** Bad client input at a service boundary; `services/platform/service-kit/errors.ts` maps it to `invalid_argument`. */
 export class InvalidInputError extends Error {
   constructor(message: string) {
     super(message);

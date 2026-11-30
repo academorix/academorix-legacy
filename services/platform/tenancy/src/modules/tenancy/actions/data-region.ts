@@ -28,7 +28,7 @@ export const academyDataRegion = api(
 
 /*
  * ACA-193: the residency check for the caller's academy, over `tenants.data_region`. The same
- * decision the residency guard (lib/region-guard.ts) takes, without its caches: tests and
+ * decision the residency guard (platform/service-kit/region-guard.ts) takes, without its caches: tests and
  * operators ask it directly. `enforce` stands in for the platform setting
  * `platform.residency.enforce` (the guard reads the setting itself).
  */

@@ -1,6 +1,6 @@
 /**
  * Content control (owner, 15 Nov 2026): every word a visitor reads comes from the backend. The site
- * reads the platform's word catalogue from the site data; its seed (services/comms/marketing/seed)
+ * reads the platform's word catalogue from the site data; its seed (services/academorix/marketing/seed)
  * is the first content. These tests pin that the catalogue and the app agree (every phrase the code
  * reads exists, in all three languages, with the same placeholders), that a plain phrase never
  * states a claim about an academy's business, the offers' sentences, the announcement's link, the

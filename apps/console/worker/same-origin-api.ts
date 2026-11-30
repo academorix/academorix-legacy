@@ -12,7 +12,7 @@
 //
 // CSRF: a write (or a WebSocket handshake, which carries the cookie) must come from this host's
 // own pages. The browser's Origin goes up unchanged, and Better Auth trusts exactly this console
-// in that environment (services/lib/env-config.ts `trustedOrigins`), nothing else on workers.dev.
+// in that environment (services/platform/service-kit/env-config.ts `trustedOrigins`), nothing else on workers.dev.
 
 import { EDGE_PROOF_HEADER } from "./custom-host.ts";
 

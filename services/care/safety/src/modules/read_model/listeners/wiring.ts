@@ -10,11 +10,11 @@ import {
 import {
   athleteUpdated,
   type AthleteUpdatedV1,
-} from "../../../../../../academy/people/src/infra/topics";
+} from "../../../../../../academorix/people/src/infra/topics";
 import {
   rosterChanged,
   type RosterChangedV1,
-} from "../../../../../../academy/scheduling/src/infra/topics";
+} from "../../../../../../academorix/scheduling/src/infra/topics";
 import {
   staffChanged,
   teamChanged,

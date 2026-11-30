@@ -99,8 +99,8 @@ the widgets; `SITES_WIDGETS=on` comes from `wrangler.jsonc`.
 The demo academies' websites come from our own backend (owner, 15 Nov), never from static files
 or Sanity. The dev seed loads them through the services, like an academy would: the website step
 (`services/platform/tenancy/src/database/seeders/dev-seed-website.ts`, content and records in
-`services/lib/seed/site-world.ts` and `site-content-*.ts`, pictures in
-`services/lib/seed/assets/site/`) adds each academy's website groups, coaches with approved
+`services/platform/service-kit/seed/site-world.ts` and `site-content-*.ts`, pictures in
+`services/platform/service-kit/seed/assets/site/`) adds each academy's website groups, coaches with approved
 official photos and their own "show me" yes, weekly timetable, trial dates, pictures with their
 people declared, news posts and a test widget key, then saves and publishes the site with the
 editor's own save and publish.
@@ -151,7 +151,7 @@ answers Elite's published site. Two ways to open the sites:
   ```
 
   `<slug>.localhost` straight to Encore needs the local resolver to take `localhost` as a local
-  slug apex (`services/lib/env-config.ts` `SITES.local`, read by
+  slug apex (`services/platform/service-kit/env-config.ts` `SITES.local`, read by
   `services/platform/tenancy/src/modules/site/services/site-host.ts`): not wired yet; use the stand-in or the
   `.sites.academorix.test` hosts until then.
 
@@ -207,7 +207,7 @@ Every answer carries a CSP (`connect-src 'self'`: a page cannot call the API), H
 plus `X-Robots-Tag: noindex, nofollow` outside production (`security-headers.mjs`; static assets
 from `public/_headers`). Logos, favicons and share images may not point at our own hosts
 (`httpsUrl`). On the API side a site host is never a trusted origin or callback
-(`services/platform/identity/src/modules/identity/functions/site-origin-guard.ts`).
+(`services/id/identity/src/modules/identity/functions/site-origin-guard.ts`).
 
 A host under an apex the sites have left (`envConfig().sites.formerApexes`) answers a permanent
 redirect to the same path on the site's primary host.
@@ -223,7 +223,7 @@ A visit does not call the API: each host's `sites/resolve` answer is kept for 60
 OpenNext cache (`open-next.config.ts`: KV `NEXT_INC_CACHE_KV`, tags in D1 `NEXT_TAG_CACHE_D1`),
 tagged `site:<host>`.
 
-When an academy publishes its website, marketing (`services/comms/marketing/src/modules/site/services/site-purge.ts`)
+When an academy publishes its website, marketing (`services/academorix/marketing/src/modules/site/services/site-purge.ts`)
 posts all of that academy's hosts to this Worker, and the next visit shows the new site:
 
 ```
@@ -242,7 +242,7 @@ Authorization: Bearer <token>
 The token is one random value in two places, both set by the owner, never in a file: the Worker
 secret `SITES_REVALIDATE_TOKEN` (per Worker: `academorix-sites`, `academorix-sites-staging`) and
 the API's Encore secret `SitesRevalidateToken`. `envConfig().sites.purgeOrigin`
-(`services/lib/env-config.ts`) is this Worker's address on a host we own. Without either, no
+(`services/platform/service-kit/env-config.ts`) is this Worker's address on a host we own. Without either, no
 purge is sent and a publish shows when the 60 s window ends.
 
 ## Deploy
@@ -428,7 +428,7 @@ element per widget. **On in every deployed environment from day 1** (`SITES_WIDG
 
 Code holds structure and behaviour only. Every word, fact, price or claim a visitor reads comes from
 the backend: the academy's own document and records, or the platform's **word catalogue**
-(`services/comms/marketing`, edited by Academorix staff in Ops, with a fixed list of phrases an
+(`services/academorix/marketing`, edited by Academorix staff in Ops, with a fixed list of phrases an
 academy may reword in the Website editor).
 
 - **Served with the site.** `/sites/resolve` (and `/sites/data`) carry `words` (per language, every
@@ -440,7 +440,7 @@ academy may reword in the Website editor).
   (`frame`, `labels`, `v2`, `live`, `content`, `booking`, `forms`, `widgets`, `news`, `results`,
   `sections`, `kinds`, `org`), a list item is its index, a counted word ends `.other` / `.few` …
   `lib/words-types.ts` holds the shapes only; the test `scripts/site-words.test.mjs` pins that the
-  catalogue (`services/comms/marketing/src/database/seeders/site-words.json`, the first content) has every phrase
+  catalogue (`services/academorix/marketing/src/database/seeders/site-words.json`, the first content) has every phrase
   the types declare, in en, ar and ru, with the same placeholders.
 - **Claims.** A plain phrase never says "free", a price or a rate. A claim-bearing phrase has a
   neutral form and a `<key>.free` form; the server serves the free one only to an academy whose trial
@@ -538,7 +538,7 @@ academy may reword in the Website editor).
   heading (`policySafeHref`, `policyRichProblems` in `@academorix/domain`; a test compares the two
   files); bold may hold a link; a link that leaves the site carries the external mark.
 - News posts draw the editor's italic, bulleted and numbered lists and quotes.
-- Every phrase the site reads is in `services/comms/marketing/src/database/seeders/site-words.json` (the stand-in and the
+- Every phrase the site reads is in `services/academorix/marketing/src/database/seeders/site-words.json` (the stand-in and the
   tests read it directly, nothing is added on the side).
 
 ## Fifteen languages (16 Nov 2026)

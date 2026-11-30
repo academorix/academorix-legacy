@@ -7,7 +7,7 @@
 //   pnpm academorix check casts --totals   print the totals per kind (source and tests)
 //
 // Counts `as never`, `as unknown as` and `as any` in .ts and .tsx files, per workspace folder:
-// one entry per folder directly under services/ (services/care, services/lib, ...), one per
+// one entry per folder directly under services/ (services/care, services/platform/service-kit, ...), one per
 // folder directly under apps/, one per package folder under packages/<scope>/<name>.
 // Test files (`.test.` or `.spec.` in the name) are counted apart, in `tests`, so a cast that
 // only a test needs does not hide one in shipped code.

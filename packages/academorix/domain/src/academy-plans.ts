@@ -130,7 +130,7 @@ export const ANNUAL_MONTHS_CHARGED = 10;
 
 /**
  * Features a plan includes or not (row 20.40). A service gates one with `assertPlanFeature`
- * (services/lib/plan-limits.ts); the flag catalogue's `academyBranding.plans` reads the same list,
+ * (services/platform/service-kit/plan-limits.ts); the flag catalogue's `academyBranding.plans` reads the same list,
  * and the pricing page's feature lines say the same (apps/landing pricing document).
  *   academyBranding — the academy's crest and colours in the apps and emails (every plan).
  *   customDomains   — the academy's own domain for its console / sign-up (included in Business

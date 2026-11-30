@@ -83,7 +83,7 @@ describe("dev seed", () => {
 
     // Every step ran: both academies are marked finished, so a re-run leaves them alone.
     for (const row of rows) expect(row.flags?.[DEMO_SEEDED_FLAG]).toBe(true);
-    // Every academy's website is live from the backend (lib/seed/site-seed.ts).
+    // Every academy's website is live from the backend (platform/service-kit/seed/site-seed.ts).
     expect(first.websites.map((x) => [x.slug, x.site, x.failures])).toEqual(
       ["elite", "ace", "dunes"].map((slug) => [slug, "published", []]),
     );

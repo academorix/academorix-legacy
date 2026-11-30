@@ -8,7 +8,7 @@ import {
   oneOff,
   opsWorld,
   type OpsWorld,
-} from "../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../academorix/scheduling/src/__tests__/test-world";
 import { BookingRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 

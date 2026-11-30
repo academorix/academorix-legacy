@@ -25,7 +25,7 @@ import { getOrm } from "../../../database/orm";
  *   POST /ops/test/outbox/clear   delete them (Idempotency-Key)
  *
  * Guarded in this order, every refusal `not_found` as if the path did not exist:
- *   1. the environment: `encore test` or a preview only (services/lib/provider-mode.ts) — never
+ *   1. the environment: `encore test` or a preview only (services/platform/service-kit/provider-mode.ts) — never
  *      local, development, staging or production, whoever calls;
  *   2. `auth: true` and the Operator Flag (support roster) outside any Impersonation Session.
  * No second factor is asked here: the inbox only exists where every provider is fake and every
@@ -143,7 +143,7 @@ export const clearTestOutbox = api(
 );
 
 /**
- * Previews and a local run only: put `userId` (the preview operator, services/lib/seed/preview-operator.ts) on the
+ * Previews and a local run only: put `userId` (the preview operator, services/platform/service-kit/seed/preview-operator.ts) on the
  * roster with `support`, `platform_config`, `billing` and `website_content`. Idempotent; refused (`not_found`) anywhere fakes are refused.
  */
 export const ensurePreviewOperator = api(

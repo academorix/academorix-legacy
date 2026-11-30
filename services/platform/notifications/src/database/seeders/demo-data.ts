@@ -10,7 +10,7 @@ import { getOrm } from "../orm";
 import { resolveShortLink } from "../../modules/notifications/actions/short-links";
 
 /*
- * Demo-world bookkeeping on this service's own database (services/lib/seed/tenant-data.ts):
+ * Demo-world bookkeeping on this service's own database (services/platform/service-kit/seed/tenant-data.ts):
  * row counts per tenant-owned table for the seed coverage check. Private; only where the seed policy allows
  * demo data (local, development, staging — never production). Counts only, never content.
  */

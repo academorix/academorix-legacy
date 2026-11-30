@@ -10,7 +10,7 @@ import { onFileUploaded } from "../../../../platform/files/src/modules/files/act
 import {
   setSessionTimes,
   soonSession,
-} from "../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../academorix/scheduling/src/__tests__/test-world";
 import { onMedicalAccessed } from "../../../safety/src/modules/read_model/actions/internal";
 import { clearStaff } from "../../../safety/src/__tests__/testing";
 import {

@@ -23,7 +23,7 @@
  * by a person: the script prints the references and the list. No field value is logged.
  *
  * The pick-a-time hops (slots, booking, change and cancel links) wait for the self-hosted scheduler
- * (services/comms/marketing, a backend lane); the script reports them as not built yet.
+ * (services/academorix/marketing, a backend lane); the script reports them as not built yet.
  */
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";

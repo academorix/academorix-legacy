@@ -16,7 +16,7 @@ import { getOrm } from "../orm";
 
 /*
  * `purgeAll` — the full wipe of this service's own database for `POST /ops/reset-demo`
- * (services/lib/seed/purge-all.ts): every row of every app table, tenant by tenant inside
+ * (services/platform/service-kit/seed/purge-all.ts): every row of every app table, tenant by tenant inside
  * `withTenant` (RLS stays FORCE), then the global tables (`known_tenants`); schema and migrations
  * kept. Private; refused (not_found) in production, always, whatever the caller. The raw video
  * the demo top-up uploads lives in the files service and goes with files' own wipe.
@@ -40,7 +40,7 @@ export const purgeReviewTenant = api(
 
 /**
  * `purgeSample` — "Remove sample data" (tenancy/sample.ts): only the rows of this tenant that
- * reference a registered sample id (services/lib/seed/sample-data.ts). Private; runs everywhere.
+ * reference a registered sample id (services/platform/service-kit/seed/sample-data.ts). Private; runs everywhere.
  */
 export const purgeSample = api(
   { expose: false, method: "POST", path: "/internal/video/sample/purge" },

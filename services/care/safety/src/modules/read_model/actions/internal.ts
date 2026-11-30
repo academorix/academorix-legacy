@@ -33,7 +33,7 @@ import {
   type AthleteRegisteredV1,
   type EnrollmentChangedV1,
   type GuardianLinkedV1,
-} from "../../../../../../academy/people/src/infra/topics";
+} from "../../../../../../academorix/people/src/infra/topics";
 import { recordSystemAudit } from "../../safety/functions/audit-publish";
 import {
   AI_ACCESS_MAX,

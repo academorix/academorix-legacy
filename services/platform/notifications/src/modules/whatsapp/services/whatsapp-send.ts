@@ -60,7 +60,7 @@ export function setWhatsAppForTests(c: WhatsAppCredentials | null | undefined) {
 }
 
 /**
- * A preview's fake WhatsApp account (services/lib/provider-mode.ts): sends are recorded
+ * A preview's fake WhatsApp account (services/platform/service-kit/provider-mode.ts): sends are recorded
  * (providers/preview.ts) and webhooks verify against the fixed preview app secret.
  */
 const PREVIEW_CREDS: WhatsAppCredentials = {

@@ -16,7 +16,7 @@ import {
 
 import { DEMO_RESOURCES, demoResourceOf, demoVenueOf } from "#lib/seed/demo-world";
 import { DEMO_RPC_LIMIT, mapLimit } from "#lib/seed/map-limit";
-import type { SessionDraftWire } from "../../../../../academy/scheduling/src/modules/scheduling/functions/wire";
+import type { SessionDraftWire } from "../../../../../academorix/scheduling/src/modules/scheduling/functions/wire";
 import { blockRunner, type DemoAreaSeed } from "./demo-world-context";
 import type { TeamSnapshotV1 } from "../../infra/topics";
 
@@ -253,7 +253,7 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
       branch: string | undefined;
       model: VenueModel;
       links: Record<string, string>;
-      /** The venue's place on the map (the same coordinates as its branch in lib/seed/demo-world.ts). */
+      /** The venue's place on the map (the same coordinates as its branch in platform/service-kit/seed/demo-world.ts). */
       location: { lat: number; lng: number };
     }[] = [
       {

@@ -5,7 +5,7 @@ import { ProviderError, type SmsProvider } from "../services/sms";
 import type { WhatsAppProvider, WhatsAppSendInput } from "./whatsapp";
 
 /*
- * The preview environment's fake senders (row 14.25; selected by services/lib/provider-mode.ts,
+ * The preview environment's fake senders (row 14.25; selected by services/platform/service-kit/provider-mode.ts,
  * never in staging or production). They wrap the real adapters — sender checks, webhook
  * signatures and parsing stay the production code — and replace only the network send: the
  * message is stored in the recorded inbox (`test_outbox`) under the academy it belongs to.

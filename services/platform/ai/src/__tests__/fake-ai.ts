@@ -181,7 +181,7 @@ export function fakeAi() {
     stepCalls: (): readonly StepCallOptions[] => stepCalls,
     /**
      * Script Amazon Bedrock: while set, every Bedrock call (one-shot, stream and ai.step) runs the
-     * REAL Bedrock Mantle SDK over a Mantle-shaped fake (lib/ai/bedrock-mantle-fake.ts) that
+     * REAL Bedrock Mantle SDK over a Mantle-shaped fake (platform/service-kit/ai/bedrock-mantle-fake.ts) that
      * answers the next entry (past the script: the echo). Each request is recorded as Mantle would
      * have read it (Region, model id, bearer auth present, Chat Completions body), after redaction.
      */

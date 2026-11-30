@@ -25,7 +25,7 @@ import {
 
 /*
  * The demo world beyond the tree / accounts / grants (dev seed only — local / development,
- * see services/lib/seed/policy.ts): loaded
+ * see services/platform/service-kit/seed/policy.ts): loaded
  * through the owners' endpoints so every downstream read model is built by the same events
  * production uses —
  *
@@ -146,7 +146,7 @@ export async function seedDemoWorld(opts: {
   /**
    * The App Store review academy on production's one 512 MiB instance: no trials and no finance
    * records (console-only), a week of sessions instead of three, and a pause + full garbage
-   * collection after each athlete, team and session (lib/seed/breathe.ts).
+   * collection after each athlete, team and session (platform/service-kit/seed/breathe.ts).
    */
   lean?: boolean;
   /** Only this slice of the build (see DemoWorldPart); all of it when omitted. */

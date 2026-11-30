@@ -283,14 +283,14 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "platform",
     expires: "2027-03-31",
     reason: "off for the pilot: the workforce service is server only until its screens exist",
-    removal: "services/academy/workforce/README.md",
+    removal: "services/workforce/workforce/README.md",
   },
   mediaday: {
     owner: "platform",
     expires: "2027-03-31",
     reason:
       "off in staging and production until the Media day privacy assessment is signed and a real provider is approved (development may switch it on)",
-    removal: "services/coaching/mediaday/README.md",
+    removal: "services/showcase/mediaday/README.md",
   },
   academyBranding: {
     owner: "platform",
@@ -589,7 +589,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2026-12-31",
     reason:
       "on in staging and production since ACA-1543: billing's readers use the approved catalogue versions, with the code as seed and fallback; inert until an operator imports a version",
-    removal: "services/platform/website/README.md, section Before the flag",
+    removal: "services/sites/website/README.md, section Before the flag",
   },
   "ai.uiTools": {
     owner: "owner",

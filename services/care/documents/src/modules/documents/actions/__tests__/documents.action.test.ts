@@ -10,7 +10,7 @@ import {
   buildTestWorld,
   draft,
   type TestWorld,
-} from "../../../../../../../academy/people/src/__tests__/testing";
+} from "../../../../../../../academorix/people/src/__tests__/testing";
 import { onDocumentChanged } from "../../listeners/records.listener";
 import { forgetIdempotency, idempotencyActor } from "#lib/idempotency";
 import { idempotencyStore } from "../../../../infra/cache";

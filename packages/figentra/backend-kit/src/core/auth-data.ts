@@ -4,7 +4,7 @@
  * (the one header read, X-Scope-Path, is validated against grantedPaths and dropped otherwise).
  *
  * Wire-simple on purpose: Encore parses these types, so they are plain strings and arrays.
- * Pure types (ACA-385): services import them through services/lib/auth-data.ts.
+ * Pure types (ACA-385): services import them through services/platform/service-kit/auth-data.ts.
  */
 
 export type AuthMethod = "session_cookie" | "bearer" | "jwt" | "api_key";

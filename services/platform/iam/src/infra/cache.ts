@@ -18,7 +18,7 @@ export interface GrantsCacheKey {
 
 export interface GrantsCacheEntry {
   version: number;
-  /** JSON of GrantData[] (lib/auth-data.ts). */
+  /** JSON of GrantData[] (platform/service-kit/auth-data.ts). */
   grants: string;
 }
 
@@ -45,7 +45,7 @@ export const legacyJobInputs = new StructKeyspace<JobInputKey, JobInputRecord>(c
 
 /**
  * ACA-2144: attempts to open an invite link (per address, per code) and pending-invite reads,
- * as salted hashes only (`lib/rate-limit.ts`). The longest window is an hour.
+ * as salted hashes only (`platform/service-kit/rate-limit.ts`). The longest window is an hour.
  */
 export const inviteOpenHits = new IntKeyspace<RateLimitKey>(cluster, {
   keyPattern: "iam/invite-open/:bucket/:key/:window",

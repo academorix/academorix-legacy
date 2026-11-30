@@ -1,26 +1,26 @@
 // The help corpus (docs/plans/ai-assistant-phases-2026-11-11.md item 7): compile the in-product
 // help text of the en / ar / ru catalogs and the Help Centre articles (apps/docs/content/docs, the
-// MDX behind help.academorix.com) into services/insights/assistant/src/modules/assistant/generated/help-corpus.ts.
+// MDX behind help.academorix.com) into services/academorix/assistant/src/modules/assistant/generated/help-corpus.ts.
 //
 //   pnpm --filter @academorix/backend help-corpus:gen            write it
 //   pnpm --filter @academorix/backend help-corpus:gen --check    fail when it is stale (apps/docs test)
 //
-// insights/assistant/src/__tests__/help-corpus.test.ts fails when the file is stale. Needs no Encore CLI and
+// academorix/assistant/src/__tests__/help-corpus.test.ts fails when the file is stale. Needs no Encore CLI and
 // no secret; public product help only.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { specialTerms } from "../insights/assistant/src/modules/capabilities/functions/checks";
+import { specialTerms } from "../academorix/assistant/src/modules/capabilities/functions/checks";
 import {
   buildHelpCorpus,
   HELP_LOCALES,
-} from "../insights/assistant/src/modules/help/functions/help-corpus-build";
+} from "../academorix/assistant/src/modules/help/functions/help-corpus-build";
 import { readHelpArticles } from "./help-articles";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
-const target = resolve(here, "../insights/assistant/generated/help-corpus.ts");
+const target = resolve(here, "../academorix/assistant/generated/help-corpus.ts");
 
 const corpus = Object.fromEntries(
   HELP_LOCALES.map((l) => [

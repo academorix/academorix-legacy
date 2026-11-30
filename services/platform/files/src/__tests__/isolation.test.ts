@@ -3,7 +3,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { files } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { opsWorld, type OpsWorld } from "../../../../academy/scheduling/src/__tests__/test-world";
+import {
+  opsWorld,
+  type OpsWorld,
+} from "../../../../academorix/scheduling/src/__tests__/test-world";
 import { FileRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 

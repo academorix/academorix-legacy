@@ -2,7 +2,7 @@
 // Codemod: a service's inline `endpoints: [...]` -> one `*.action.ts` / `*.query.ts` file per endpoint
 // (docs/plans/encore-declaration-format-2026-11.md, section 4.2).
 //
-//   node packages/academorix/cli/bin/academorix.mjs codemod declaration-to-actions academy/structure platform/forms --dry-run
+//   node packages/academorix/cli/bin/academorix.mjs codemod declaration-to-actions academorix/structure platform/forms --dry-run
 //   node packages/academorix/cli/bin/academorix.mjs codemod declaration-to-actions --all --write
 //   node packages/academorix/cli/bin/academorix.mjs codemod declaration-to-actions --all --check
 //
@@ -71,24 +71,24 @@ const toolsRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../
  * A service with other poor keys is corrected in the review of its own conversion.
  */
 export const KEY_FIXES = {
-  "academy/structure:listCustomAttributes": "custom_attribute.list",
+  "academorix/structure:listCustomAttributes": "custom_attribute.list",
   "platform/forms:listForms": "form.list",
-  "platform/wallet:listPasses": "pass.list",
+  "pay/wallet:listPasses": "pass.list",
   "platform/verification:myCases": "case.list_mine",
-  "platform/onboarding:finishOnboardingLater": "onboarding_run.finish_later",
+  "academorix/onboarding:finishOnboardingLater": "onboarding_run.finish_later",
   // Plural readings that list a collection (lead's review of the rule's output, 17 Nov).
   "platform/webhooks:listEndpoints": "endpoint.list",
   "platform/webhooks:listDeliveries": "delivery.list",
   "platform/webhooks:catalog": "catalog.list",
-  "coaching/wearables:wearableSessions": "wearable_session.list",
-  "coaching/wearables:teamLoad": "team_load.list",
+  "academorix/wearables:wearableSessions": "wearable_session.list",
+  "academorix/wearables:teamLoad": "team_load.list",
   "care/documents:documentQueue": "document_queue.list",
   "care/documents:documentTemplates": "document_template.list",
   "care/documents:documentTemplateVersions": "document_template_version.list",
   "care/documents:signatureRequests": "signature_request.list",
-  "academy/front-desk:dayPassVenues": "day_pass_venue.list",
-  "academy/front-desk:dayPasses": "day_pass.list",
-  "academy/front-desk:approvals": "approval.list",
+  "desk/front-desk:dayPassVenues": "day_pass_venue.list",
+  "desk/front-desk:dayPasses": "day_pass.list",
+  "desk/front-desk:approvals": "approval.list",
 };
 
 export const keyFor = (id, e) => KEY_FIXES[`${id}:${e.name}`] ?? proposeKey(e.name, e.kind);

@@ -107,7 +107,7 @@ export const opsSubscriptions = api(
  * Suspension (row 2.41, gap audit G.4): a platform operator's decision, made in the ops console
  * through the Support Service — it checks the Operator Flag, records the reason in the academy's
  * audit log and is the only caller. While `status = suspended` the authHandler reads it through
- * `planState` and lib/read-only.ts refuses every call into the academy; nothing is deleted, and
+ * `planState` and platform/service-kit/read-only.ts refuses every call into the academy; nothing is deleted, and
  * reinstating restores `active`. Only an active academy can be suspended: a closing / erasing
  * one is already on its way out, and `setup` is not yet a customer.
  */

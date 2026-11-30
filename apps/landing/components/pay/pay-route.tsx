@@ -1,5 +1,5 @@
 /**
- * `/pay/<token>` — the hosted invoice payment link (row 2.59, services/money/commerce/src/modules/commerce/actions/pay-links.ts).
+ * `/pay/<token>` — the hosted invoice payment link (row 2.59, services/pay/commerce/src/modules/commerce/actions/pay-links.ts).
  * A guardian without the app opens the emailed link and pays the amount due by card on the
  * academy's connected account. Invoice ids (`/pay/inv_…`) stay claimed by the app's universal
  * links; a pay-link token never starts with `inv_`, so it always lands here.

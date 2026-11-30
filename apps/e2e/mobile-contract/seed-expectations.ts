@@ -21,7 +21,7 @@ export type JourneyAccount = keyof typeof JOURNEY_ACCOUNTS;
 /** How far ahead a journey run reaches: Lina's register must open within it (minutes). */
 export const RUN_WINDOW_MINUTES = Number(process.env.MOBILE_RUN_WINDOW_MIN ?? 180);
 
-/** Attendance opens 30 minutes before a session starts (services/academy/attendance). */
+/** Attendance opens 30 minutes before a session starts (services/academorix/attendance). */
 const REGISTER_OPENS_MINUTES = 30;
 const OPEN_INVOICE = new Set(["issued", "partially_paid", "overdue"]);
 /** A placeholder title the seed must never produce (Requirement 13.2). */

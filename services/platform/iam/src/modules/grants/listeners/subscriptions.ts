@@ -4,11 +4,14 @@ import { warn } from "encore.dev/log";
 import { identity, tenancy } from "~encore/clients";
 
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
-import { emailVerified, type EmailVerifiedV1 } from "../../../../../identity/src/infra/topics";
+import {
+  emailVerified,
+  type EmailVerifiedV1,
+} from "../../../../../../id/identity/src/infra/topics";
 import {
   guardianLinked,
   type GuardianLinkedV1,
-} from "../../../../../../academy/people/src/infra/topics";
+} from "../../../../../../academorix/people/src/infra/topics";
 import { staffTransferCompleted, teamChanged } from "../../../../../tenancy/src/infra/topics";
 import { authAs } from "#lib/synthetic-auth";
 import { systemAuditMessage } from "#lib/system-audit";

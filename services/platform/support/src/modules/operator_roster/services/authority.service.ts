@@ -22,7 +22,7 @@ import { requireOperatorFlag, type OperatorCapability } from "../../support/func
  *      capabilities applies to the very next request) — anyone without it gets `not_found`;
  *   3. for a write that changes platform behaviour or an academy's commercial state (`stepUp`):
  *      a second factor proved in the last few minutes, else `operator_step_up_required`
- *      (lib/operator-authority.ts). Asked last, so only someone who may make the change is told.
+ *      (platform/service-kit/operator-authority.ts). Asked last, so only someone who may make the change is told.
  *
  * Which capability carries what:
  *

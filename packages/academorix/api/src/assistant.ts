@@ -1,5 +1,5 @@
 /**
- * The Academorix Assistant (the contract) — services/insights/assistant (capabilities) over services/platform/ai
+ * The Academorix Assistant (the contract) — services/academorix/assistant (capabilities) over services/platform/ai
  * (the engine; docs/adr/0007-ai-engine.md).
  *
  *   assistantRun        one capability for the record on screen -> an AI-labelled DRAFT the

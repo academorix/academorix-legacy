@@ -312,7 +312,7 @@
     "any": 0
    }
   },
-  "services/lib": {
+  "services/platform/service-kit": {
    "never": 0,
    "unknownAs": 2,
    "any": 0,

@@ -101,7 +101,7 @@ export async function run({ root }) {
         path: c.path,
         line: c.line,
         message: `A ${c.processor} call outside the PaymentProvider seam: ${c.text}`,
-        fix: "Route it through PaymentProvider (services/money/commerce/src/modules/commerce/services/stripe.ts); add no new one.",
+        fix: "Route it through PaymentProvider (services/pay/commerce/src/modules/commerce/services/stripe.ts); add no new one.",
       }),
     );
 

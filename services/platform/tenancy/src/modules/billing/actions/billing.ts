@@ -322,7 +322,7 @@ export const subscribeAcademyPlan = api(
     auth: true,
     method: "POST",
     path: "/tenancy/billing/subscribe",
-    // READ_ONLY_EXEMPT (lib/read-only.ts) — paying is the way out of read-only.
+    // READ_ONLY_EXEMPT (platform/service-kit/read-only.ts) — paying is the way out of read-only.
     tags: ["read-only-exempt"],
   },
   async (req: SubscribeRequest): Promise<SubscribeResponse> =>
@@ -713,7 +713,7 @@ export const billingPortal = api(
     auth: true,
     method: "POST",
     path: "/tenancy/billing/portal",
-    // READ_ONLY_EXEMPT (lib/read-only.ts) — updating the card is how a lapsed academy pays.
+    // READ_ONLY_EXEMPT (platform/service-kit/read-only.ts) — updating the card is how a lapsed academy pays.
     tags: ["read-only-exempt"],
   },
   async (req: { returnUrl: string }): Promise<{ url: string }> =>

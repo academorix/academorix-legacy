@@ -380,7 +380,7 @@ export const tenantErasureRequested = new Topic<TenantErasureRequestedV1>(
 
 /**
  * `tenancy.tenant-erasure-handled` v1: one service finished its part of an academy's erasure
- * (published by `handleTenantErasure` in services/lib/tenant-erasure.ts, or by the services with
+ * (published by `handleTenantErasure` in services/platform/service-kit/tenant-erasure.ts, or by the services with
  * a custom handler). Tenancy records a receipt per service and flips the academy `erasing` ->
  * `erased` once every expected service (erasure-services.ts) has reported. Counts only.
  */

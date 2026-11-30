@@ -79,7 +79,7 @@ const SHORTENER_DIRS = ["apps", "packages", "services", "workers"];
 /** Where rule 2 looks: transactional and auth surfaces. */
 const TRANSACTIONAL_DIRS = ["services", "packages/academorix/emails", "packages/figentra/identity"];
 /** Public, tracked links live here (campaigns, short links with UTM): rule 2 does not apply. */
-const PUBLIC_LINK_DIRS = ["services/comms/marketing"];
+const PUBLIC_LINK_DIRS = ["services/academorix/marketing"];
 
 /** Real exceptions, repo-relative path → reason. */
 export const ALLOW = {

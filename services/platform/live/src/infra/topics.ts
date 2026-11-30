@@ -3,7 +3,7 @@ import { Topic } from "encore.dev/pubsub";
 /*
  * `record-changed` v1 — one message per committed write to a record an app table lists.
  * Publishers import only this Topic from here (the `audit.recorded` pattern); live is the sole
- * subscriber. Build the message with `recordChange()` from `lib/realtime/changes.ts`.
+ * subscriber. Build the message with `recordChange()` from `platform/service-kit/realtime/changes.ts`.
  *
  * Ids only, never data: the client refetches through the owner's API, which applies its own
  * read checks. Tenant and scope come from the publisher's AuthData / the stored row, never from

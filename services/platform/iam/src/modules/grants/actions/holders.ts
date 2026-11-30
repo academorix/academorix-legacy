@@ -36,7 +36,7 @@ import { getOrm } from "../../../database/orm";
  *
  * `includeConditional` adds the coach roles whose grant carries the permission under "own teams"
  * (coach, head coach). Their grants sit on team nodes, and the server reads "their teams" as "rows
- * under a coach grant's path" (`lib/coach-scope.ts`), so such a grant covers a record exactly when
+ * under a coach grant's path" (`platform/service-kit/coach-scope.ts`), so such a grant covers a record exactly when
  * it sits at or above the record's path. It therefore needs `coversPath`: without a record, "some
  * team" would name every coach in the academy. Other conditions (own children, self, own records)
  * are never resolved here. Off by default, so no existing caller widens.

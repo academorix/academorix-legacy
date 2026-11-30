@@ -34,9 +34,9 @@ import { publishScope } from "../../modules/tenancy/services/tree";
 import { coded } from "#lib/errors";
 
 /*
- * Seed data, gated by the seed policy (services/lib/seed/policy.ts) against Encore's environment:
+ * Seed data, gated by the seed policy (services/platform/service-kit/seed/policy.ts) against Encore's environment:
  *
- * `seedDemoTenancy` — loads the demo world's tenancy part (services/lib/seed/demo-world.ts:
+ * `seedDemoTenancy` — loads the demo world's tenancy part (services/platform/service-kit/seed/demo-world.ts:
  * Elite Sports Academy + Ace Tennis Club, their scope trees, the demo accounts, memberships and
  * grants, then Elite's records) through the services' own code paths. Run by:
  *   - `POST /dev/seed` — open, for local tooling; local and the Encore development environment
@@ -102,7 +102,7 @@ export interface SeedResult {
   passwordAccounts: number;
   /** The demo world loaded through the services (first run of Elite only). */
   world: DemoWorldResult | null;
-  /** Each academy's website step (lib/seed/site-seed.ts). */
+  /** Each academy's website step (platform/service-kit/seed/site-seed.ts). */
   websites: WebsiteSeedResult[];
   /** The demo organisation and its website hub (dev-seed-organization.ts), after the websites. */
   organization?: OrganizationSeedResult;
@@ -142,7 +142,7 @@ export interface SeedDemoTenancyOptions {
   /** The world to load; the demo world by default. */
   world?: DemoWorld;
   /**
-   * The App Store review academy (services/lib/seed/review-world.ts, tenancy/review-run.ts):
+   * The App Store review academy (services/platform/service-kit/seed/review-world.ts, tenancy/review-run.ts):
    * admitted in production too, its tenant flagged `is_demo`, and it never seeds into an academy
    * that isn't flagged.
    */
@@ -167,7 +167,7 @@ export interface SeedDemoTenancyOptions {
    * Omitted = everything in one call.
    */
   part?: DemoWorldPart;
-  /** The academies' websites (lib/seed/site-seed.ts); on unless false. Never for the review academy. */
+  /** The academies' websites (platform/service-kit/seed/site-seed.ts); on unless false. Never for the review academy. */
   websites?: boolean;
 }
 

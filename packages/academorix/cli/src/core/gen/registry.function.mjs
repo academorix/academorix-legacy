@@ -10,7 +10,7 @@ export const DECLARATION_FILE = "service.declaration.ts";
 export const GENERATOR_PATH = "packages/academorix/cli/src/scripts/gen/gen-service.script.mjs";
 
 /**
- * Middleware tokens -> where each comes from. `lib` is relative to `services/lib/`; `local` is
+ * Middleware tokens -> where each comes from. `lib` is relative to `services/platform/service-kit/`; `local` is
  * relative to the service folder. `impersonationGuard(supportRecorder)` is the one call form and
  * is what makes the generator write `support-recorder.ts`.
  */
@@ -248,7 +248,7 @@ export const ACTION_KEY = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*\.[a-z][a-z0-9]*(?:_[a-
 export const FILE_STEM = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
- * The keys of an endpoint's `meta` (services/lib/kit/action-meta.ts, `ActionMeta`): the reader accepts
+ * The keys of an endpoint's `meta` (services/platform/service-kit/kit/action-meta.ts, `ActionMeta`): the reader accepts
  * exactly these, as literals. Only `app`, `module`, `input` and (on a write) `live` with its `resource` (or its
  * `liveResource`, when the notice's word differs from the hooks' one) change the generated wrapper (and so
  * the declaration hash); the others feed the catalogue and are not read here.
@@ -412,7 +412,7 @@ export const RETRY_POLICY_KEYS = ["minBackoff", "maxBackoff", "maxRetries"];
 /** A backoff is an Encore duration of one unit: `500ms`, `30s`, `10m`, `1h`. */
 export const DURATION = /^[1-9]\d*(ms|s|m|h)$/;
 
-/** Relative path from a service folder to `services/<rest>` (`academy/structure` -> `../../`). */
+/** Relative path from a service folder to `services/<rest>` (`academorix/structure` -> `../../`). */
 export function servicesPrefix(serviceId) {
   return "../".repeat(serviceId.split("/").length);
 }

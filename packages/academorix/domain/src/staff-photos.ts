@@ -20,7 +20,7 @@ export function staffPhotoMode(v: unknown): StaffPhotoMode {
   return v === "block" ? "block" : "warn";
 }
 
-/** Roles that are a family, not staff (the same set as services/lib/staff-role.ts). */
+/** Roles that are a family, not staff (the same set as services/platform/service-kit/staff-role.ts). */
 const FAMILY_ROLES: ReadonlySet<string> = new Set(["guardian", "parent_guardian", "athlete"]);
 
 /** Whether a role key is a staff role (any role but guardian, parent_guardian or athlete). */

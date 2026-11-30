@@ -50,7 +50,7 @@ import {
  * `ai.step` (internal streamInOut, docs/plans/ai-assistant-phases-2026-11-11.md §2.1, ADR 0007
  * amendment): ONE model step of a product's tool loop. The loop itself (the AI SDK's streamText
  * with tools) runs in the product service, as the caller, over a remote model adapter
- * (services/lib/ai/remote-model.ts) that sends each step here. This engine still owns everything
+ * (services/platform/service-kit/ai/remote-model.ts) that sends each step here. This engine still owns everything
  * that must hold on every step: the platform kill switch and the academy's switch, the provider,
  * model and `inference_geo`, the allow-list and redaction of everything sent (tool results
  * included), the question's budget (steps in order, at most 6, tokens under
@@ -453,7 +453,7 @@ export const STEP_ONCE_TESTS_ONLY = "ai.stepOnce is for tests only";
  * `ai.stepOnce` (internal, tests only): the same step as `ai.step` through the same `runStep`,
  * its frames returned together. `encore test` (v1.58) can't open an authenticated streaming
  * endpoint from a test ("401 Unauthorized" on the websocket), so the product's tool loop is
- * tested over this entry (lib/ai/remote-model.ts `bufferedStepSocket`). Anywhere else it is
+ * tested over this entry (platform/service-kit/ai/remote-model.ts `bufferedStepSocket`). Anywhere else it is
  * refused before anything is read, so production keeps the one streaming path.
  */
 export const stepOnce = api<StepRequestFrame, StepOnceResponse>(

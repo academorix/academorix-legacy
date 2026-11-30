@@ -650,7 +650,7 @@ export function overrideBillingProvider(impl: BillingProvider | null) {
  */
 export function billingProvider(): BillingProvider | null {
   if (billingOverride) return billingOverride;
-  // A preview (row 14.25, services/lib/provider-mode.ts) answers from the deterministic fake.
+  // A preview (row 14.25, services/platform/service-kit/provider-mode.ts) answers from the deterministic fake.
   if (fakeProviders()) return fakeBillingProvider;
   const env = appMeta().environment;
   const key = readAppSecret(stripeSecretKey)?.trim() || undefined;

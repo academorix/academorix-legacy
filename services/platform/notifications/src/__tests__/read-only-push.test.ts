@@ -3,12 +3,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
-import { makeWorld, type World } from "../../../../money/commerce/src/__tests__/test-world";
+import { makeWorld, type World } from "../../../../pay/commerce/src/__tests__/test-world";
 import { authAs, grant, idem } from "#lib/testing";
 
 /*
  * Owner rule (November 2026): emergency alerts are child safety. While the academy is read-only a
- * guardian or coach on a new phone still registers it for push (`safety-always`, lib/read-only.ts
+ * guardian or coach on a new phone still registers it for push (`safety-always`, platform/service-kit/read-only.ts
  * SAFETY_ALWAYS) and can remove it; other notification writes (preferences) stay refused with
  * today's error. Another academy's member never touches this academy's devices.
  */

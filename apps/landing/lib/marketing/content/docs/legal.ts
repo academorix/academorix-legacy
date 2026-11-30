@@ -360,7 +360,7 @@ const COOKIES_SOURCE: LegalSource = {
 
 /* -------------------------------------------------------- delete account */
 
-/** Facts from `services/platform/identity/src/modules/account/actions/account-deletion.ts` and `account-erase-job.ts`; retention from PRIVACY. */
+/** Facts from `services/id/identity/src/modules/account/actions/account-deletion.ts` and `account-erase-job.ts`; retention from PRIVACY. */
 const DELETE_ACCOUNT_SOURCE: LegalSource = {
   slug: "delete-account",
   title: "Delete your account",
@@ -439,9 +439,9 @@ const DELETE_ACCOUNT_SOURCE: LegalSource = {
 /**
  * The published standards Google Play's Child Safety Standards policy asks of apps in its Social
  * and Dating categories (ACA-971; Play Console shows the declaration when it applies): CSAE named,
- * the in-app report, CSAM removal and reporting, the laws followed and a designated contact. Facts from `services/comms/messaging` (families
+ * the in-app report, CSAM removal and reporting, the laws followed and a designated contact. Facts from `services/academorix/messaging` (families
  * message staff only, a guardian copied on every staff ↔ under-18 thread, no staff delete, 7-year
- * retention, Report → `safety.raiseConcern`), `services/comms/community` (photo consent at read,
+ * retention, Report → `safety.raiseConcern`), `services/community/community` (photo consent at read,
  * contact-seeking held, report), `services/care/safety` (DSL rota, pickup codes). The owner
  * confirms the contact and enters `https://academorix.com/legal/child-safety` in Play Console.
  */

@@ -38,7 +38,7 @@ const PORT = Number(process.argv[2] ?? process.env.DEV_API_PORT ?? 3161);
 const t = (en, ar, ru) => ({ en, ...(ar ? { ar } : {}), ...(ru ? { ru } : {}) });
 
 // The platform word catalogue, as the API serves it (`words` of /sites/resolve and /sites/data):
-// every phrase of the seed file (services/comms/marketing/src/database/seeders/site-words.json, the backend's own
+// every phrase of the seed file (services/academorix/marketing/src/database/seeders/site-words.json, the backend's own
 // first content) per language, the neutral form of a claim-bearing phrase unless the academy's trial
 // is free (`resolveWordsFor` in @academorix/domain does the same; the `.free` keys are never sent).
 const SEED_FILE = join(

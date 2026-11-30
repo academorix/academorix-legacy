@@ -143,7 +143,7 @@ export interface BackgroundJobPatch {
 export const JOB_STALE_MS = 15 * 60_000;
 
 /*
- * V2 / V3: resume, duplicate refusal and exclusive locks (services/lib/queued-jobs.ts).
+ * V2 / V3: resume, duplicate refusal and exclusive locks (services/platform/service-kit/queued-jobs.ts).
  *
  * A queued job's worker sends a heartbeat every `JOB_HEARTBEAT_MS` while it works (progress counts
  * too). The notifications sweeper resumes a queued job silent for `JOB_RESUME_AFTER_MS`: it bumps

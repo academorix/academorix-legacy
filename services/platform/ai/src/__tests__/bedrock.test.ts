@@ -16,7 +16,7 @@ import { NOT_WITH_PROVIDER } from "../modules/provider/functions/provider-featur
 /*
  * Amazon Bedrock (Z.ai GLM-5 in eu-north-1) as the second provider, through the real endpoints
  * and the REAL `@ai-sdk/amazon-bedrock/mantle` model over a Mantle-shaped fake (fakeAi().scriptBedrock,
- * lib/ai/bedrock-mantle-fake.ts): what reaches Bedrock is recorded exactly as Mantle would read
+ * platform/service-kit/ai/bedrock-mantle-fake.ts): what reaches Bedrock is recorded exactly as Mantle would read
  * it. Covers the provider switch, the GLM-5 / eu-north-1 lock, tool calling and streaming through
  * ai.step, the capability matrix (web search, vision and caching are the Claude API's), the Region
  * on each ai_usage row, redaction before either provider and the kill switch on both.

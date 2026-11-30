@@ -4,7 +4,7 @@ import { TOP_UP_OWNERS } from "#lib/seed/top-up-content";
 import type { DemoSeedContext } from "./demo-world-context";
 
 /*
- * The demo top-up of match video analysis (vision/video-analysis; lib/seed/top-up.ts): ONE
+ * The demo top-up of match video analysis (vision/video-analysis; platform/service-kit/seed/top-up.ts): ONE
  * analysed match per academy that has a played fixture of its own team, run end to end through the
  * service's own endpoints as the team's head coach (or the academy owner): create the match, ask for
  * the signed upload, put a tiny placeholder file in each part (2048 zero bytes, NOT footage: nothing of a

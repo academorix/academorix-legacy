@@ -11,7 +11,7 @@ export const SMS_REGISTRY: Readonly<Record<SmsProviderId, SmsProvider>> = { unif
 
 const overrides = new Map<SmsProviderId, SmsProvider>();
 
-/** Preview environments (services/lib/provider-mode.ts): each adapter with its send recorded. */
+/** Preview environments (services/platform/service-kit/provider-mode.ts): each adapter with its send recorded. */
 const PREVIEW: Readonly<Record<SmsProviderId, SmsProvider>> = {
   unifonic: previewSms(unifonic),
   twilio: previewSms(twilio),

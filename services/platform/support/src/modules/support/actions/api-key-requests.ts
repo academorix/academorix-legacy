@@ -9,9 +9,9 @@ import { withPrivileged } from "../services/store";
 
 /*
  * The developer API's request log and requests meter, per API key (ACA-949; Settings → Users &
- * access → API keys → Requests). Every tenant-data service's middleware (lib/impersonation.ts)
+ * access → API keys → Requests). Every tenant-data service's middleware (platform/service-kit/impersonation.ts)
  * reports each request an academy API key made once it has been served: method, the route
- * TEMPLATE (`/people/athletes/:id`, lib/api-key-log.ts), the HTTP status, the time taken and
+ * TEMPLATE (`/people/athletes/:id`, platform/service-kit/api-key-log.ts), the HTTP status, the time taken and
  * when. Never a body, a query string, an IP address or a user agent, so the log holds no personal
  * data. The key and the academy come from the caller's AuthData (the authHandler), never from the
  * request. Stored in `api_key_requests` (RLS ENABLE + FORCE per academy), kept 90 days.

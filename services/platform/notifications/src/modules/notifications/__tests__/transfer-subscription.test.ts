@@ -2,8 +2,8 @@ import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
-import type { TransferChangedV1 } from "../../../../../../academy/people/src/infra/topics";
-import { makeWorld, type World } from "../../../../../../money/commerce/src/__tests__/test-world";
+import type { TransferChangedV1 } from "../../../../../../academorix/people/src/infra/topics";
+import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
 import { onGuardianLinks } from "../listeners/subscriptions";
 import { onTransferChanged } from "../listeners/transfer-subscription";
 

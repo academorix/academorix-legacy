@@ -14,7 +14,7 @@ import { reviewStepNames } from "../actions/review-run";
 /*
  * The demo-world trigger's guards. Tests run with no secret set, so `SeedKey` is
  * unset here: every call must answer not_found whatever key it presents (a missing secret
- * matches nothing). The full run itself is exercised by services/lib/seed/coverage.test.ts.
+ * matches nothing). The full run itself is exercised by services/platform/service-kit/seed/coverage.test.ts.
  */
 
 const code = async (p: Promise<unknown>): Promise<string> => {

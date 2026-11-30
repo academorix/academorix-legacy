@@ -40,7 +40,7 @@ import { coded, withCode } from "#lib/errors";
  * behaves for every academy, so it needs, in this order: operator authority (the Operator Flag,
  * a second factor on this sign-in, a live operator session), the roster capability
  * `platform_config` (read from support on every write), a second factor proved in the last few
- * minutes (`operator_step_up_required`, lib/operator-authority.ts) and a typed reason whose
+ * minutes (`operator_step_up_required`, platform/service-kit/operator-authority.ts) and a typed reason whose
  * length is the platform rule `ops.reason.*` (10–500 by default). The reason is stored with the history row, and the change — masked by the key's
  * sensitivity — is written to the operator trail, which is the audit record of a platform value
  * (the audit log itself is per academy and has no row for "no academy").
@@ -387,7 +387,7 @@ export function settingModule(key: string): string | null {
   return null;
 }
 
-/** The academy's Buffer token (`services/comms/community/src/modules/community/functions/settings-definitions.ts`). */
+/** The academy's Buffer token (`services/community/community/src/modules/community/functions/settings-definitions.ts`). */
 export const EXTERNAL_TOKEN_SETTING = "community.externalPublishing.buffer.token";
 export const EXTERNAL_PUBLISHING_OFF =
   "Sharing to outside social channels isn't available yet, so a Buffer token can't be saved. It opens once the consent wording has been reviewed.";

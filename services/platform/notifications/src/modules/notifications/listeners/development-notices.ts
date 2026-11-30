@@ -5,7 +5,7 @@ import { Subscription } from "encore.dev/pubsub";
 import {
   cardUpdated,
   type CardUpdatedV1,
-} from "../../../../../../coaching/development/src/infra/topics";
+} from "../../../../../../academorix/development/src/infra/topics";
 import { deliverIntent } from "../services/core";
 import { guardiansOf } from "./subscriptions";
 

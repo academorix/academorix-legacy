@@ -12,7 +12,7 @@ import { s3Host, type S3Target } from "./s3";
  * docs/runbooks/video-storage.md): multipart upload (create, list in-flight uploads, list parts,
  * complete, abort), head, delete, delete and count by prefix (tenant erasure), and presigning
  * for the browser's UploadPart links and the GPU worker's one GET link. AWS Signature V4 over
- * `fetch` (lib/sigv4.ts); no SDK, no dependency. Every request goes through the injectable `fetch`
+ * `fetch` (platform/service-kit/sigv4.ts); no SDK, no dependency. Every request goes through the injectable `fetch`
  * of `S3Env`, so tests run these against an in-memory S3 (fake-s3.ts) and never reach AWS.
  *
  * Nothing here is wired to a bucket by itself: `S3MultipartVideoStorage` builds the `S3Env` only

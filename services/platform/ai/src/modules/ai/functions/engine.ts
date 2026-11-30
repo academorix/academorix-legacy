@@ -48,7 +48,7 @@ const anthropicSdk = lazyRequire<typeof AnthropicSdk>("@ai-sdk/anthropic");
  * the Bedrock API key as the bearer token). Under `encore test` a deterministic fake answers
  * instead (it echoes what it was sent, so tests can assert exactly what would have reached a
  * provider) — selected only by the test environment, never by input. Bedrock's fake is the real
- * Bedrock Mantle SDK over a Mantle-shaped `fetch` (lib/ai/bedrock-mantle-fake.ts), so its request
+ * Bedrock Mantle SDK over a Mantle-shaped `fetch` (platform/service-kit/ai/bedrock-mantle-fake.ts), so its request
  * and tool-call mapping are tested too.
  */
 

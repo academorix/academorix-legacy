@@ -264,7 +264,7 @@ export type FundingState =
 const RELEASED = new Set(["released", "expired"]);
 
 /**
- * A funding record's status in one word for the chip (services/money/commerce entitlements).
+ * A funding record's status in one word for the chip (services/pay/commerce entitlements).
  * Green "funded" only for units already used from an allowance or credits; a held or reserved
  * record is not yet used, and pay as you go collects nothing until it is invoiced, so neither
  * reads as paid. A status this console does not know is unknown (Y8).

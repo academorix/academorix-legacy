@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications, safety } from "~encore/clients";
 
-import { soonSession } from "../../../../academy/scheduling/src/__tests__/test-world";
+import { soonSession } from "../../../../academorix/scheduling/src/__tests__/test-world";
 import { idem } from "#lib/testing";
 import { careWorld, inYears, type CareWorld } from "./test-world";
 

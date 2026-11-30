@@ -586,7 +586,7 @@ export const consentCenter = api(
 );
 
 /**
- * While the academy is read-only (lib/read-only.ts SAFETY_ALWAYS) a WITHDRAWAL of any consent
+ * While the academy is read-only (platform/service-kit/read-only.ts SAFETY_ALWAYS) a WITHDRAWAL of any consent
  * always goes through, but a new GRANT only for the kinds that are child safety: `medical_sharing`
  * (the on-duty coach may see allergies, conditions and emergency contacts). Photos, video,
  * marketing, AI, video analysis, data sharing, leaderboard names and skills challenges get the

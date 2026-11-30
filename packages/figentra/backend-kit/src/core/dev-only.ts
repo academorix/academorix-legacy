@@ -5,10 +5,10 @@
  * preview, staging — those endpoints answer `not_found`, as if the path didn't exist.
  *
  * Its sibling for the Dev tools drawer on the TEST environments (dev, previews, staging; never
- * production) is `testEnvOnly` in the backend (`services/lib/test-env-only.ts`): Encore's own
+ * production) is `testEnvOnly` in the backend (`services/platform/service-kit/test-env-only.ts`): Encore's own
  * environment plus, outside a local run, a verified Cloudflare Access token. Every `/dev/`
  * endpoint calls one of the two first (the ACA-2189 repo check,
- * `services/lib/dev-endpoints-local-only.test.ts`).
+ * `services/platform/service-kit/dev-endpoints-local-only.test.ts`).
  */
 
 export interface EncoreEnvironment {

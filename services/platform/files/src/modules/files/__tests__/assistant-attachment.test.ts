@@ -10,7 +10,7 @@ import { idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,
-} from "../../../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { careFiles } from "../services/bucket";
 import { purgeExpiredExports } from "../actions/exports";
 import { getOrm } from "../../../database/orm";

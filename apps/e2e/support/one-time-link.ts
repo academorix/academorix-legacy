@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 /*
  * ACA-2199: an emailed one-time link (magic link, email verification) never signs in on a GET. Opening it shows
- * a small page with one button (services/platform/identity/src/modules/identity/functions/one-time-links.ts); pressing it is what consumes the
+ * a small page with one button (services/id/identity/src/modules/identity/functions/one-time-links.ts); pressing it is what consumes the
  * link, and Better Auth's redirect then lands on the link's callbackURL. A test opens the link, then calls this.
  */
 

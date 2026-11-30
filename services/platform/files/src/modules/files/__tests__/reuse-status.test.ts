@@ -7,7 +7,7 @@ import { files } from "~encore/clients";
 import {
   opsWorld,
   type OpsWorld,
-} from "../../../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
 import { careFiles } from "../services/bucket";

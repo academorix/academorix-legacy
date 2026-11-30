@@ -44,7 +44,7 @@ function isSlugLabel(slug: string): boolean {
 
 /**
  * Parse a request host (port and trailing dot dropped, lowercased). `<slug>.<apex>` is a slug
- * host (`<slug><apex>` for a join apex, lib/site-hosts.ts); so is one under a former apex (an
+ * host (`<slug><apex>` for a join apex, platform/service-kit/site-hosts.ts); so is one under a former apex (an
  * apex the sites used to live under: the academy is still found, and the site redirects to its
  * primary host). The slug is exactly one label and a valid workspace slug; anything else under
  * one of the apexes is no site at all. Exported for tests.

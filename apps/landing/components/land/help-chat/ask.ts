@@ -9,7 +9,7 @@ import type { Locale } from "@/lib/i18n/locale";
 /** The window event "Ask a question" buttons dispatch (sections/company/ask-button.tsx, same string). */
 export const HELP_OPEN_EVENT = "academorix:help-open";
 
-/** One answer, the backend's `PublicHelpWire` shape (services/insights/assistant/src/modules/help/actions/public-help.ts). */
+/** One answer, the backend's `PublicHelpWire` shape (services/academorix/assistant/src/modules/help/actions/public-help.ts). */
 export interface HelpAnswer {
   answer: string;
   /** Answered by the backend's own fixed words (health, injuries, safeguarding): no model call. */

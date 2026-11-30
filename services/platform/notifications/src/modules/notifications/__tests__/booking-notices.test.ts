@@ -5,24 +5,24 @@ import { notifications, scheduling, settings } from "~encore/clients";
 import {
   sessionBookingChanged,
   type SessionBookingChangedV1,
-} from "../../../../../../academy/scheduling/src/infra/topics";
+} from "../../../../../../academorix/scheduling/src/infra/topics";
 import {
   oneOff,
   opsWorld,
   type OpsWorld,
-} from "../../../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { idem } from "#lib/testing";
-import { onSessionBookingChanged } from "../../../../../../money/commerce/src/modules/entitlements/listeners/consumption";
-import { grantUnits } from "../../../../../../money/commerce/src/modules/entitlements/services/units";
+import { onSessionBookingChanged } from "../../../../../../pay/commerce/src/modules/entitlements/listeners/consumption";
+import { grantUnits } from "../../../../../../pay/commerce/src/modules/entitlements/services/units";
 import {
   entitlementNotice,
   type EntitlementNoticeV1,
-} from "../../../../../../money/commerce/src/infra/topics";
+} from "../../../../../../pay/commerce/src/infra/topics";
 import {
   systemActor,
   writeOp,
-} from "../../../../../../money/commerce/src/modules/commerce/services/op";
-import { getOrm as commerceOrm } from "../../../../../../money/commerce/src/database/orm";
+} from "../../../../../../pay/commerce/src/modules/commerce/services/op";
+import { getOrm as commerceOrm } from "../../../../../../pay/commerce/src/database/orm";
 import { onSessionBooking } from "../listeners/scheduling-notices";
 import { onEntitlementNotice, onGuardianLinks } from "../listeners/subscriptions";
 

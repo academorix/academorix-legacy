@@ -1,6 +1,6 @@
 /*
  * safety's wire types — field for field with `@academorix/api`'s safety contract, widened to
- * plain strings / arrays (Encore parses these). `lib/contracts.test.ts` checks the fit.
+ * plain strings / arrays (Encore parses these). `platform/service-kit/contracts.test.ts` checks the fit.
  */
 
 export interface SessionRefWire {

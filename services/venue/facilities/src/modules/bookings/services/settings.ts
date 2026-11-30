@@ -11,7 +11,7 @@ import { DEFAULT_CURRENCY, FACILITIES_SETTINGS_PREFIX } from "../functions/setti
  * ./settings-definitions.ts. Read with the academy's own tenant (`tenantValuesInternal`; the
  * caller's AuthData picked it), written as the saving member through settings' system move
  * (`importLegacyOverrides`, actor = the member) after facilities' own permission check —
- * the marketing pattern (comms/marketing/src/modules/campaigns/services/settings.ts).
+ * the marketing pattern (academorix/marketing/src/modules/campaigns/services/settings.ts).
  *
  * The data move: an academy's former `facility_settings` row is copied into Setting Values on its
  * first read, then deleted. The copy is idempotent (an equal value is left alone), so two reads

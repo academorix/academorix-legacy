@@ -2,7 +2,7 @@
 // Static guard for the backend's memory (ACA-2096). All 45 services run in ONE Node process and
 // Encore Cloud caps that container at 512 MiB. The libraries below are heavy (tens of MiB resident
 // each) and each is used by one rarely-hit code path, so they must load on first use — through
-// `import()` or `lazyRequire()` (services/lib/lazy-require.ts) — never through a static
+// `import()` or `lazyRequire()` (services/platform/service-kit/lazy-require.ts) — never through a static
 // `import … from "<package>"`: Encore's bundler hoists a static import of an external package to
 // the top of the bundle, so it would load at startup whether or not the path ever runs.
 //
@@ -27,15 +27,13 @@ export const HEAVY = {
     "lazyRequire as in services/platform/ai/src/modules/ai/functions/engine.ts",
   "@ai-sdk/anthropic": "lazyRequire as in services/platform/ai/src/modules/ai/functions/engine.ts",
   "node-forge":
-    "lazyRequire as in services/platform/wallet/src/modules/wallet/drivers/apple-wallet.driver.ts",
-  "@node-saml/node-saml":
-    "lazyRequire as in services/platform/identity/src/modules/sso/actions/sso.ts",
-  qrcode:
-    "lazyRequire as in services/money/commerce/src/modules/pdf/functions/invoice-document.tsx",
+    "lazyRequire as in services/pay/wallet/src/modules/wallet/drivers/apple-wallet.driver.ts",
+  "@node-saml/node-saml": "lazyRequire as in services/id/identity/src/modules/sso/actions/sso.ts",
+  qrcode: "lazyRequire as in services/pay/commerce/src/modules/pdf/functions/invoice-document.tsx",
   jsonwebtoken:
     "lazyRequire as in services/platform/support/src/modules/support_chat/queries/intercom.query.ts",
   "@better-auth/infra":
-    "lazyRequire as in services/platform/identity/src/modules/identity/services/better-auth.ts",
+    "lazyRequire as in services/id/identity/src/modules/identity/services/better-auth.ts",
 };
 
 const SKIP_DIRS = new Set([

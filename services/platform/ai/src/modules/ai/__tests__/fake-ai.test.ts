@@ -61,7 +61,7 @@ describe("fakeAi", () => {
     llm = fakeAi();
     llm.restore();
     expect((await engineFor("anthropic").generate(req("x"))).text).toBe(`${FAKE_PREFIX}x`);
-    // Bedrock runs the real Bedrock Mantle SDK over the Mantle fake (lib/ai/bedrock-mantle-fake.ts).
+    // Bedrock runs the real Bedrock Mantle SDK over the Mantle fake (platform/service-kit/ai/bedrock-mantle-fake.ts).
     const bedrock = engineFor("bedrock");
     expect(bedrock).toMatchObject({ provider: "bedrock", model: "zai.glm-5" });
     expect((await bedrock.generate(req("x"))).text).toBe(`${FAKE_BEDROCK_PREFIX}x`);

@@ -8,9 +8,9 @@ import {
   draftFor,
   world,
   type World,
-} from "../../../../academy/competition/src/__tests__/test-world";
+} from "../../../../competitions/competition/src/__tests__/test-world";
 import { giveFamilyConsent } from "../../../../care/safety/src/__tests__/test-world";
-import { seedGuardian } from "../../../../coaching/development/src/__tests__/test-world";
+import { seedGuardian } from "../../../../academorix/development/src/__tests__/test-world";
 import { VideoJobRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 

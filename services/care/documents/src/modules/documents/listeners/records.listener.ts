@@ -11,7 +11,7 @@ import { announce, recordChange } from "#lib/realtime/changes";
 import {
   documentChanged,
   type DocumentChangedV1,
-} from "../../../../../../academy/people/src/infra/topics";
+} from "../../../../../../academorix/people/src/infra/topics";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import { DocRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

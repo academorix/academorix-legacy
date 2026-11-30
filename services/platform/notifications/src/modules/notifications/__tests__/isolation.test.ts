@@ -4,7 +4,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, notifications } from "~encore/clients";
 
-import { makeWorld, type World } from "../../../../../../money/commerce/src/__tests__/test-world";
+import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
 import { authAs, idem, testSlug } from "#lib/testing";
 import { NotificationRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

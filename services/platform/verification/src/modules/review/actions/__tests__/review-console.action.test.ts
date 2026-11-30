@@ -71,7 +71,7 @@ async function operatorWith(capabilities: string[] | null, factor = true): Promi
     ...authAs({ tenantID: null, userID: u.userId, name: "Rana Reviewer" }),
     operator: true,
     secondFactor: factor ? "totp" : null,
-    // Proved just now: a decision needs a fresh second factor (lib/operator-authority.ts).
+    // Proved just now: a decision needs a fresh second factor (platform/service-kit/operator-authority.ts).
     secondFactorAt: factor ? new Date().toISOString() : null,
   };
 }

@@ -16,7 +16,7 @@ import {
  * for the selected section, with the promise that nothing is published by itself.
  *
  * NOT driven: asking for a change and accepting or rejecting the draft. A local `encore run` talks
- * to the live AI provider (services/lib/provider-mode.ts: the deterministic fake engine is selected
+ * to the live AI provider (services/platform/service-kit/provider-mode.ts: the deterministic fake engine is selected
  * only under `encore test` and in preview environments, never locally), and this matrix never calls
  * a real provider. The draft, approve and discard rules are pinned by the marketing and ai
  * services' own tests (`encore test` with the fake engine).

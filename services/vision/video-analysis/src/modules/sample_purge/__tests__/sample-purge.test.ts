@@ -8,10 +8,10 @@ import { idem } from "#lib/testing";
 import {
   MetricReadingRow,
   SuggestionRow,
-} from "../../../../../../coaching/development/src/database/entities/entities";
-import { getOrm as devOrm } from "../../../../../../coaching/development/src/database/orm";
-import { BoardRow } from "../../../../../../coaching/studio/src/database/entities/entities";
-import { getOrm as studioOrm } from "../../../../../../coaching/studio/src/database/orm";
+} from "../../../../../../academorix/development/src/database/entities/entities";
+import { getOrm as devOrm } from "../../../../../../academorix/development/src/database/orm";
+import { BoardRow } from "../../../../../../studio/studio/src/database/entities/entities";
+import { getOrm as studioOrm } from "../../../../../../studio/studio/src/database/orm";
 import { appendAuditEvent } from "../../../../../../platform/audit/src/modules/audit/services/chain";
 import { coachedFixture } from "../../match_analysis/services/access";
 import { VideoMatchRow, VideoTrackIdentityRow } from "../../../database/entities/entities";

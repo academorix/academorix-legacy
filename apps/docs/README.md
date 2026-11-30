@@ -46,10 +46,10 @@ translated; the test checks it against the files. Section titles are in `meta.ar
 ## One source with the assistant's help answers
 
 The in-app assistant answers how-to questions from a help corpus
-(`services/insights/assistant/src/modules/assistant/generated/help-corpus.ts`). That corpus is built from two public
+(`services/academorix/assistant/src/modules/assistant/generated/help-corpus.ts`). That corpus is built from two public
 sources: the console's in-product help (`help.page.*` / `help.field.*` in the i18n catalogs, which
 the Help panel shows) and **these MDX articles**. `services/scripts/help-articles.ts` reads them
-in the Help Centre's order; `services/insights/assistant/src/modules/help/functions/help-corpus-build.ts` turns each into a plain-text section with its
+in the Help Centre's order; `services/academorix/assistant/src/modules/help/functions/help-corpus-build.ts` turns each into a plain-text section with its
 public URL, leaving out special-category lines exactly as it does for the catalogs. An Arabic or
 Russian article joins its language's corpus only once it is translated.
 

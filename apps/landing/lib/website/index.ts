@@ -1,4 +1,4 @@
-/** The landing's reads of the website endpoints (`services/platform/website`). Server only. */
+/** The landing's reads of the website endpoints (`services/sites/website`). Server only. */
 export { reportFallback, websiteOrigin, type FallbackKind, type WebsiteRead } from "./client";
 export {
   addOnOf,

@@ -47,7 +47,7 @@ export interface KindRow {
   empty?: string;
 }
 
-const SEED = "services/lib/seed/site-content-elite.ts";
+const SEED = "services/platform/service-kit/seed/site-content-elite.ts";
 
 export const KINDS: readonly KindRow[] = [
   {

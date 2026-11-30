@@ -31,7 +31,7 @@ import { writeValue } from "../services/write";
 
 /**
  * The Effective Set for a consuming service, for the request's own AuthData (tenant and user
- * never come from the body). `services/lib/settings-client.ts` caches it per tenant.
+ * never come from the body). `services/platform/service-kit/settings-client.ts` caches it per tenant.
  */
 export const effectiveInternal = api(
   { expose: false, auth: true, method: "POST", path: "/internal/settings/effective" },

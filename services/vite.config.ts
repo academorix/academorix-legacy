@@ -24,7 +24,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "~encore": path.resolve(import.meta.dirname, "./encore.gen"),
-      "#lib": path.resolve(import.meta.dirname, "./lib"),
+      "#lib": path.resolve(import.meta.dirname, "./platform/service-kit"),
     },
   },
   // Structure Wave D: workspace packages resolve to src/ in tests. No `module` condition: Vitest

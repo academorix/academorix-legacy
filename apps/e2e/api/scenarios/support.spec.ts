@@ -28,7 +28,7 @@ const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const missingId = (prefix: string): string =>
   `${prefix}_0${Array.from({ length: 25 }, () => "0123456789abcdefghjkmnpqrstvwxyz"[Math.floor(Math.random() * 32)]).join("")}`;
 
-/** services/lib/support-access.ts OPERATOR_FACTOR_REQUIRED — the step-up refusal. */
+/** services/platform/service-kit/support-access.ts OPERATOR_FACTOR_REQUIRED — the step-up refusal. */
 const FACTOR_REQUIRED = "the operator console needs a second factor";
 /** Better Auth's routes check the Origin (a trusted local console origin) and take no idempotency key. */
 const AUTH = { idempotencyKey: false, headers: { Origin: "http://localhost:3000" } } as const;

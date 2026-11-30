@@ -1,7 +1,10 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { safety, scheduling } from "~encore/clients";
 
-import { copySessions, soonSession } from "../../../../academy/scheduling/src/__tests__/test-world";
+import {
+  copySessions,
+  soonSession,
+} from "../../../../academorix/scheduling/src/__tests__/test-world";
 import { authAs, grant } from "#lib/testing";
 import { careWorld, type CareWorld } from "./test-world";
 

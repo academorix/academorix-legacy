@@ -11,7 +11,7 @@ import type { SportKey } from "./sports";
 
 /*
  * Onboarding (spec 045) — the coded journeys and their pure rules, shared by
- * `services/platform/onboarding`, `@academorix/api` and both apps. No I/O here.
+ * `services/academorix/onboarding`, `@academorix/api` and both apps. No I/O here.
  *
  *   personal  every member, first sign-in, any surface: language → appearance →
  *             notifications → preferences → security → (celebration)

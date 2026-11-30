@@ -7,7 +7,7 @@ import {
   copySessions,
   sessionLaterToday,
   soonSession,
-} from "../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../academorix/scheduling/src/__tests__/test-world";
 import { careWorld, type CareWorld } from "./test-world";
 
 /*

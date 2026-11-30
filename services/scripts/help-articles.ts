@@ -4,14 +4,14 @@
 // `<name>.ru.mdx`: an untranslated article stands in English on the site but stays out of that
 // language's corpus. An article with `assistant: false` in its frontmatter stays out of every
 // corpus (one that is mostly special-category, which the output checks would strip to fragments).
-// Used by help-corpus-gen.ts and insights/assistant/src/__tests__/help-corpus.test.ts.
+// Used by help-corpus-gen.ts and academorix/assistant/src/__tests__/help-corpus.test.ts.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import type {
   HelpArticle,
   HelpLocale,
-} from "../insights/assistant/src/modules/help/functions/help-corpus-build";
+} from "../academorix/assistant/src/modules/help/functions/help-corpus-build";
 
 /** The Help Centre's content folder, from the repository root. */
 export const HELP_ARTICLES_DIR = "apps/docs/content/docs";

@@ -50,7 +50,7 @@ for ((i = 0; i < ${#args[@]}; i++)); do
   [[ "${args[$i]}" == --pr ]] && pr="${args[$((i + 1))]:-}"
 done
 
-# The Cloudflare account's workers.dev subdomain (services/lib/env-config.ts WORKERS_DEV).
+# The Cloudflare account's workers.dev subdomain (services/platform/service-kit/env-config.ts WORKERS_DEV).
 WORKERS_DEV=academorix.workers.dev
 ENCORE_APP=academorix-xt52
 # deploy: `wrangler deploy` to the env's routes / workers.dev. upload: a version with a preview

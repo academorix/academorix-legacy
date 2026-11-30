@@ -18,7 +18,7 @@ import { reconcile, type Pref, type Seen } from "./preferences-reconcile";
  * the time before sign-in; `reconcile` decides which side moves (see its header).
  */
 
-// The fifteen values of the server's `appearance.locale` enum (services/platform/identity/src/modules/identity/functions/settings.ts,
+// The fifteen values of the server's `appearance.locale` enum (services/id/identity/src/modules/identity/functions/settings.ts,
 // LANG-L01d). Until the server offers them, a refused save is dropped (`onError` below) and the phone
 // keeps its own choice.
 const SERVER_LOCALES = new Set([

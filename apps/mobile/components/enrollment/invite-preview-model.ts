@@ -28,7 +28,7 @@ export function invitePreviewFailure(error: unknown, online: boolean): InvitePre
 
 /**
  * Verdict F14: an invitation for an adult athlete's own profile (`kind: "athlete_self"`) is
- * accepted only with the date of birth: the server (`services/academy/people/src/modules/family_invites/actions/invites.ts`) answers
+ * accepted only with the date of birth: the server (`services/academorix/people/src/modules/family_invites/actions/invites.ts`) answers
  * `people_enter_your_date_of_birth` without it and compares it with the athlete's record. The
  * accept input already carries `dateOfBirth`; the screen asks for it and sends it. A guardian's
  * invitation never sends one.

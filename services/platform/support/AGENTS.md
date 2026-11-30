@@ -60,8 +60,8 @@
   add a bank account, destination or full `po_…` / `acct_…` id to it.
 - Nothing in this service may be called as the member from inside a session except
   `GET /support/session` and `PUT /support/sessions/:id/exit` (`refuseInsideSession`).
-- The Stripping List and the Financial Tag live in `services/lib/support-access.ts`; the
-  per-request record lives in `services/lib/impersonation.ts` + each service's
+- The Stripping List and the Financial Tag live in `services/platform/service-kit/support-access.ts`; the
+  per-request record lives in `services/platform/service-kit/impersonation.ts` + each service's
   `support-recorder.ts`. A new tenant-data service mounts
   `impersonationGuard(supportRecorder)` next to `readOnlyGuard`; a new endpoint that moves money
   or changes bank / card details carries `tags: ["financial"]`.

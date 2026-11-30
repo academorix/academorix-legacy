@@ -4,7 +4,7 @@ import { amzDate, sha256Hex, signV4 } from "#lib/sigv4";
 
 /*
  * AWS Batch from the video service (ADR 0045): JSON over SigV4 `fetch`, no SDK (ADR 0004 / 0024
- * convention, `lib/sigv4.ts`). Three calls only — SubmitJob, DescribeJobs, TerminateJob — on the
+ * convention, `platform/service-kit/sigv4.ts`). Three calls only — SubmitJob, DescribeJobs, TerminateJob — on the
  * one queue and job definition of this environment's GPU stack.
  *
  * No static keys. The service runs under the IAM role Encore gives it in the app's AWS account; it

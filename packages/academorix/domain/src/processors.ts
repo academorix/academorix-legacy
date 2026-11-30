@@ -209,7 +209,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Coded and off; switched by the email provider setting.",
-    evidence: "services/lib/env-config.ts",
+    evidence: "services/platform/service-kit/env-config.ts",
   }),
   E({
     key: "twilio",
@@ -239,7 +239,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "academy",
     note: "An academy sends texts only once its SMS provider is set up and verified; a text names no child.",
     evidence:
-      "services/platform/notifications/src/modules/notifications/services/sms-config.ts, services/platform/website/src/modules/providers/functions/provider-catalogue.ts",
+      "services/platform/notifications/src/modules/notifications/services/sms-config.ts, services/sites/website/src/modules/providers/functions/provider-catalogue.ts",
   }),
   E({
     key: "whatsapp",
@@ -316,7 +316,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "operator",
     note: "Run by the UAE government. On only where an operator has set the UAE PASS client keys for that environment; then a member chooses it at sign-in. Only a verified account (SOP2 or SOP3) signs in; the Emirates ID number is never read or kept.",
     evidence:
-      "services/platform/identity/src/modules/identity/services/uae-pass.ts, services/platform/identity/src/modules/identity/services/secrets.ts, docs/adr/0011",
+      "services/id/identity/src/modules/identity/services/uae-pass.ts, services/id/identity/src/modules/identity/services/secrets.ts, docs/adr/0011",
   }),
   E({
     key: "socialSignIn",
@@ -330,7 +330,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "member",
     note: "A member chooses it at sign-in. Region not yet confirmed.",
-    evidence: "services/platform/identity/src/modules/identity/services/secrets.ts",
+    evidence: "services/id/identity/src/modules/identity/services/secrets.ts",
   }),
   E({
     key: "betterAuthDash",
@@ -344,7 +344,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "when_configured",
     turnedOnBy: "operator",
     note: "Only if the BetterAuthApiKey is set. Region not yet confirmed.",
-    evidence: "services/platform/identity/src/modules/identity/services/better-auth.ts",
+    evidence: "services/id/identity/src/modules/identity/services/better-auth.ts",
   }),
   E({
     key: "haveIBeenPwned",
@@ -358,7 +358,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "k-anonymity: only a 5-character hash prefix leaves.",
-    evidence: "services/platform/identity/src/modules/identity/actions/breach-check.ts",
+    evidence: "services/id/identity/src/modules/identity/actions/breach-check.ts",
   }),
   // --- calendar, wallet, OCR --------------------------------------------------------------------------------
   E({
@@ -373,7 +373,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "member",
     note: "A staff member connects their own calendar.",
-    evidence: "services/academy/calendar-sync/src/modules/calendar_sync/services/config.ts",
+    evidence: "services/academorix/calendar-sync/src/modules/calendar_sync/services/config.ts",
   }),
   E({
     key: "microsoftOutlook",
@@ -387,7 +387,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "member",
     note: "A staff member connects their own calendar.",
-    evidence: "services/academy/calendar-sync/src/modules/calendar_sync/services/config.ts",
+    evidence: "services/academorix/calendar-sync/src/modules/calendar_sync/services/config.ts",
   }),
   E({
     key: "appleWallet",
@@ -401,7 +401,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "member",
     note: "Academorix makes the pass file itself; no call to an Apple server stores the name.",
-    evidence: "services/platform/wallet/src/modules/wallet/drivers/apple-wallet.driver.ts",
+    evidence: "services/pay/wallet/src/modules/wallet/drivers/apple-wallet.driver.ts",
   }),
   E({
     key: "googleWallet",
@@ -415,7 +415,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Off for UAE academies: Google would store member names abroad (owner, 12 Nov).",
-    evidence: "services/platform/wallet/src/modules/wallet/drivers/google-wallet.driver.ts",
+    evidence: "services/pay/wallet/src/modules/wallet/drivers/google-wallet.driver.ts",
     regionKey: "googleWallet",
   }),
   E({
@@ -508,7 +508,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Behind community.video.available; off for UAE until Cloudflare confirms in-region processing (owner, 12 Nov). A child appears only with a video yes from a guardian.",
-    evidence: "services/comms/community/src/modules/live/services/registry.ts, docs/adr/0034",
+    evidence: "services/community/community/src/modules/live/services/registry.ts, docs/adr/0034",
     regionKey: "cloudflareStream",
   }),
   // --- monitoring -------------------------------------------------------------------------------------------
@@ -598,7 +598,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "visitor_consent",
     note: "Only after the visitor's Analytics / Advertising yes.",
     evidence:
-      "adapters/ga4.ts, services/comms/marketing/src/modules/conversions/listeners/ad-conversions.ts",
+      "adapters/ga4.ts, services/academorix/marketing/src/modules/conversions/listeners/ad-conversions.ts",
   }),
   E({
     key: "metaPixel",
@@ -641,7 +641,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "academy",
     note: "Off by default (community.externalPublishing); the academy connects its own Buffer key; every tagged athlete needs photo and marketing consent. Community is off in production.",
-    evidence: "services/comms/community/src/modules/external_publishing/services/registry.ts",
+    evidence: "services/community/community/src/modules/external_publishing/services/registry.ts",
   }),
   E({
     key: "contextDev",
@@ -697,7 +697,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "No academy data.",
-    evidence: "services/platform/website/src/modules/content/services/content-sanity.ts",
+    evidence: "services/sites/website/src/modules/content/services/content-sanity.ts",
   }),
   // --- support and CRM (self-hosted) -----------------------------------------------------------------------
   E({
@@ -727,7 +727,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Flag marketing.crm.twenty, off by default; website visitors only, never an academy's members.",
-    evidence: "services/comms/marketing/src/modules/website_leads/actions/crm-twenty.ts",
+    evidence: "services/academorix/marketing/src/modules/website_leads/actions/crm-twenty.ts",
   }),
   // --- accounting, integrations, wearables, CI, secrets ----------------------------------------------------
   E({
@@ -756,7 +756,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "behind_consent",
     turnedOnBy: "guardian_consent",
     note: "A guardian's recorded consent connects it; football athletes only.",
-    evidence: "services/coaching/wearables",
+    evidence: "services/academorix/wearables",
   }),
   E({
     key: "zatca",
@@ -770,7 +770,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Built; it opens with the Saudi cell.",
-    evidence: "services/money/commerce/zatca",
+    evidence: "services/pay/commerce/zatca",
   }),
   E({
     key: "turboCache",

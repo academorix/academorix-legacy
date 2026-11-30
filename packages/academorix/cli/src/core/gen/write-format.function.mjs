@@ -113,7 +113,7 @@ const FIELD_ORDER = [
 
 /**
  * One model endpoint -> `{ path, text }`: `path` is inside the service folder (`<dir>/<kebab(name)>.<kind>.ts`),
- * `text` the unformatted source. `opts`: `serviceId` ("academy/structure": the depth of the kit import),
+ * `text` the unformatted source. `opts`: `serviceId` ("academorix/structure": the depth of the kit import),
  * `dir` (the folder inside the service, "" for the root; default the `folders` layout), `key` (default:
  * `proposeKey`), `comments` (what `endpointComments` found for this endpoint: they are written back where
  * they were), `format(virtualPath, text)` (formats `text`; the virtual path is `services/<id>/<path>`).

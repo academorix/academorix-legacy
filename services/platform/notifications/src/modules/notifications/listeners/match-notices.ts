@@ -6,7 +6,7 @@ import { competition, config, iam, scheduling, settings } from "~encore/clients"
 import {
   matchEvents,
   type MatchEventsV1,
-} from "../../../../../../academy/competition/src/infra/topics";
+} from "../../../../../../competitions/competition/src/infra/topics";
 import { authAs } from "#lib/synthetic-auth";
 import { deliverIntent } from "../services/core";
 import { guardiansOf } from "./subscriptions";

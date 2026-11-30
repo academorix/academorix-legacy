@@ -1368,7 +1368,7 @@ test.describe("commerce: wallets", () => {
       ok(await adjust(finance, c.payerId, -2_000), finance, "debit -2000");
       await expect.poll(() => walletOf(guardian)).toBe(w0 + 3_000);
       const below = await adjust(finance, c.payerId, -(w0 + 3_000 + 1), "manual_adjustment");
-      // The wallet rules answer invalid_argument (services/money/commerce/commerce.test.ts pins it).
+      // The wallet rules answer invalid_argument (services/pay/commerce/commerce.test.ts pins it).
       check(below.status === 400, below, finance, "a debit cannot take the wallet below zero");
       expect.soft(await walletOf(guardian), "refused debit moves nothing").toBe(w0 + 3_000);
     });

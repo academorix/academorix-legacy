@@ -1,32 +1,32 @@
 import type { DefinitionsFile } from "@academorix/settings";
 
 import ai from "../../../../../ai/src/modules/ai/functions/settings-definitions";
-import assistant from "../../../../../../insights/assistant/src/modules/sidekick/functions/settings";
-import attendance from "../../../../../../academy/attendance/src/modules/attendance/attendance.settings";
-import calendar from "../../../../../../academy/calendar-sync/src/modules/calendar_sync/functions/settings-definitions";
-import commerce from "../../../../../../money/commerce/src/modules/settings/functions/settings-definitions";
-import community from "../../../../../../comms/community/src/modules/community/functions/settings-definitions";
+import assistant from "../../../../../../academorix/assistant/src/modules/sidekick/functions/settings";
+import attendance from "../../../../../../academorix/attendance/src/modules/attendance/attendance.settings";
+import calendar from "../../../../../../academorix/calendar-sync/src/modules/calendar_sync/functions/settings-definitions";
+import commerce from "../../../../../../pay/commerce/src/modules/settings/functions/settings-definitions";
+import community from "../../../../../../community/community/src/modules/community/functions/settings-definitions";
 import config from "../../../../../config/src/modules/flags/functions/settings";
 import facilities from "../../../../../../venue/facilities/src/modules/bookings/functions/settings-definitions";
 import files from "../../../../../files/src/modules/files/functions/settings-definitions";
-import development from "../../../../../../coaching/development/src/modules/development/functions/settings-definitions";
+import development from "../../../../../../academorix/development/src/modules/development/functions/settings-definitions";
 import documents from "../../../../../../care/documents/src/modules/documents/functions/settings-definitions.function";
-import finance from "../../../../../../money/finance/src/modules/finance/functions/settings-definitions";
+import finance from "../../../../../../pay/finance/src/modules/finance/functions/settings-definitions";
 import forms from "../../../../../forms/src/modules/forms/functions/settings-definitions.function";
-import frontdesk from "../../../../../../academy/front-desk/src/modules/reception/functions/settings-definitions";
-import identity from "../../../../../identity/src/modules/identity/functions/settings";
-import marketing from "../../../../../../comms/marketing/src/modules/campaigns/functions/settings-definitions";
-import messaging from "../../../../../../comms/messaging/src/modules/messaging/functions/settings-definitions";
+import frontdesk from "../../../../../../desk/front-desk/src/modules/reception/functions/settings-definitions";
+import identity from "../../../../../../id/identity/src/modules/identity/functions/settings";
+import marketing from "../../../../../../academorix/marketing/src/modules/campaigns/functions/settings-definitions";
+import messaging from "../../../../../../academorix/messaging/src/modules/messaging/functions/settings-definitions";
 import notifications from "../../../../../notifications/src/modules/notifications/functions/settings-definitions";
-import people from "../../../../../../academy/people/src/modules/athletes/functions/settings-definitions";
+import people from "../../../../../../academorix/people/src/modules/athletes/functions/settings-definitions";
 import safety from "../../../../../../care/safety/src/modules/safety_admin/functions/settings-definitions";
-import scheduling from "../../../../../../academy/scheduling/src/modules/scheduling/functions/settings-definitions";
-import studio from "../../../../../../coaching/studio/src/modules/event_maps/functions/settings-definitions";
+import scheduling from "../../../../../../academorix/scheduling/src/modules/scheduling/functions/settings-definitions";
+import studio from "../../../../../../studio/studio/src/modules/event_maps/functions/settings-definitions";
 import support from "../../../../../support/src/modules/support_chat/support_chat.settings";
 import tenancy from "../../../../../tenancy/src/modules/tenancy/functions/settings";
 import verification from "../../../../../verification/src/modules/cases/functions/settings-definitions.function";
 import videoAnalysis from "../../../../../../vision/video-analysis/src/modules/skills_challenges/functions/settings-definitions";
-import workforce from "../../../../../../academy/workforce/src/modules/workforce/functions/settings-definitions";
+import workforce from "../../../../../../workforce/workforce/src/modules/workforce/functions/settings-definitions";
 
 /*
  * Every module's Definitions File (spec 049), each under the product that owns it. Data and
@@ -77,35 +77,35 @@ export interface ProductDefinitions {
 }
 
 export const PRODUCT_DEFINITIONS: readonly ProductDefinitions[] = [
-  { product: "platform", unit: "services/platform/identity", file: identity },
+  { product: "platform", unit: "services/id/identity", file: identity },
   { product: "platform", unit: "services/platform/tenancy", file: tenancy },
   { product: "platform", unit: "services/platform/config", file: config },
   { product: "platform", unit: "services/platform/support", file: support },
-  { product: "academorix", unit: "services/comms/marketing", file: marketing },
-  { product: "academorix", unit: "services/money/commerce", file: commerce },
-  { product: "academorix", unit: "services/academy/people", file: people },
-  { product: "academorix", unit: "services/comms/messaging", file: messaging },
-  { product: "community", unit: "services/comms/community", file: community },
-  { product: "desk", unit: "services/academy/front-desk", file: frontdesk },
-  { product: "academorix", unit: "services/academy/scheduling", file: scheduling },
-  { product: "academorix", unit: "services/academy/attendance", file: attendance },
+  { product: "academorix", unit: "services/academorix/marketing", file: marketing },
+  { product: "academorix", unit: "services/pay/commerce", file: commerce },
+  { product: "academorix", unit: "services/academorix/people", file: people },
+  { product: "academorix", unit: "services/academorix/messaging", file: messaging },
+  { product: "community", unit: "services/community/community", file: community },
+  { product: "desk", unit: "services/desk/front-desk", file: frontdesk },
+  { product: "academorix", unit: "services/academorix/scheduling", file: scheduling },
+  { product: "academorix", unit: "services/academorix/attendance", file: attendance },
   { product: "platform", unit: "services/platform/notifications", file: notifications },
   { product: "venue", unit: "services/venue/facilities", file: facilities },
-  { product: "studio", unit: "services/coaching/studio", file: studio },
-  { product: "academorix", unit: "services/coaching/development", file: development },
+  { product: "studio", unit: "services/studio/studio", file: studio },
+  { product: "academorix", unit: "services/academorix/development", file: development },
   { product: "platform", unit: "services/platform/ai", file: ai },
   // Sidekick preferences, AI permissions and auto stories' stories.autoPublishScoreCards.
-  { product: "academorix", unit: "services/insights/assistant", file: assistant },
-  { product: "academorix", unit: "services/money/finance", file: finance },
+  { product: "academorix", unit: "services/academorix/assistant", file: assistant },
+  { product: "academorix", unit: "services/pay/finance", file: finance },
   { product: "care", unit: "services/care/safety", file: safety },
   // Document expiry reminder days (ACA-1867).
   { product: "care", unit: "services/care/documents", file: documents },
-  { product: "academorix", unit: "services/academy/calendar-sync", file: calendar },
+  { product: "academorix", unit: "services/academorix/calendar-sync", file: calendar },
   { product: "vision", unit: "services/vision/video-analysis", file: videoAnalysis },
   // sites.forms.botCheck (ACA-1059).
   { product: "platform", unit: "services/platform/forms", file: forms },
   // Not in the placement table yet (`UNPLACED_UNITS` in the test); its own product by name.
-  { product: "workforce", unit: "services/academy/workforce", file: workforce },
+  { product: "workforce", unit: "services/workforce/workforce", file: workforce },
   // KYC / KYB policy (ACA-704, ID-D18).
   { product: "platform", unit: "services/platform/verification", file: verification },
   // C-12's object_cleanup stuck threshold (platform only).

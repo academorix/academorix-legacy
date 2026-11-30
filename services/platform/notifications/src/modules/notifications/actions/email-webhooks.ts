@@ -38,7 +38,7 @@ import { resendWebhookSecret } from "../../../infra/secrets";
 
 /**
  * The Svix signing secret: a preview verifies against the fixed `PREVIEW_SIGNING.resendSvix`
- * (services/lib/provider-mode.ts), so recorded Resend events can be replayed (apps/e2e/preview).
+ * (services/platform/service-kit/provider-mode.ts), so recorded Resend events can be replayed (apps/e2e/preview).
  */
 const resendSigningSecret = () =>
   fakeProviders() ? PREVIEW_SIGNING.resendSvix : readAppSecret(resendWebhookSecret);

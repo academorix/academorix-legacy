@@ -2,7 +2,10 @@ import { EntityManager } from "@mikro-orm/core";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { safety, scheduling } from "~encore/clients";
 
-import { copySessions, soonSession } from "../../../../academy/scheduling/src/__tests__/test-world";
+import {
+  copySessions,
+  soonSession,
+} from "../../../../academorix/scheduling/src/__tests__/test-world";
 import { idem } from "#lib/testing";
 import { GuardianRow, StaffRow } from "../database/entities/entities";
 import { careWorld, type CareWorld } from "./test-world";

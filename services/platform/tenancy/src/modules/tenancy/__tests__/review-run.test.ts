@@ -34,7 +34,7 @@ const WITH_PASSWORD = { password: "review-test-password-1", useDemoPasswordSecre
  *     rows are untouched by both.
  *
  * Production's refusal of every other mode is proven in tenancy/demo-ops.test.ts and
- * services/lib/seed/policy.test.ts (pure, with a valid key).
+ * services/platform/service-kit/seed/policy.test.ts (pure, with a valid key).
  */
 
 const code = async (p: Promise<unknown>): Promise<string> => {

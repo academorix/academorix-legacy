@@ -3,7 +3,7 @@ import type { MikroORM } from "@mikro-orm/postgresql";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { files } from "~encore/clients";
 
-import { opsWorld } from "../../../../../../academy/scheduling/src/__tests__/test-world";
+import { opsWorld } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import {
   tenantErasureHandled,
   type TenantErasureRequestedV1,

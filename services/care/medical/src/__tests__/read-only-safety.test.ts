@@ -10,7 +10,7 @@ import { careWorld, code, type CareWorld } from "../../../safety/src/__tests__/t
  * Owner rule (November 2026): medical is child safety and never locked by a plan or by billing.
  * While the academy is read-only a guardian still keeps the medical card current, medical staff
  * still keep the emergency plan, record an injury, its restrictions and the return-to-play
- * clearance (`safety-always`, lib/read-only.ts SAFETY_ALWAYS), and the family hears about the
+ * clearance (`safety-always`, platform/service-kit/read-only.ts SAFETY_ALWAYS), and the family hears about the
  * status change. Postponing the card prompt (a reminder, not care) stays refused with today's
  * error, and the tag never lets tenant B write tenant A's records.
  */

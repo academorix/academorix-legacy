@@ -6,7 +6,7 @@ import { idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,
-} from "../../../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { getOrm } from "../../../database/orm";
 import { settingsFrom } from "../services/settings";
 import { DEFAULT_CURRENCY } from "../functions/settings-definitions";

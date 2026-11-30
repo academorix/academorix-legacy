@@ -1,6 +1,6 @@
 /**
  * Website content (Ops > Website > Pages, Page detail, Structure, Redirects, Activity) —
- * services/platform/website (`content-*`). The contract is `../website-content`.
+ * services/sites/website (`content-*`). The contract is `../website-content`.
  */
 import type { AcademorixClient } from "../client";
 import type { HttpRoute } from "./routes";

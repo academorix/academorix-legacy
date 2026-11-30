@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: resolves an import specifier of a services source file to the file it names, for the source readers (handler facts, organization guards): a relative path, or the `#lib/*` alias that points at services/lib.
+// Purpose: resolves an import specifier of a services source file to the file it names, for the source readers (handler facts, organization guards): a relative path, or the `#lib/*` alias that points at services/platform/service-kit.
 // Boundary: pure over an `exists(path)` predicate; names a `.ts` file or a folder's `index.ts`; any other specifier (a package, a node: builtin) answers null.
 // Runtime: node
 // Governing contract: services/tsconfig.json (`#lib/*` paths entry)
@@ -14,7 +14,7 @@ export function isFollowedSpecifier(spec) {
 }
 
 /**
- * The file `spec` names when imported from `fromFile`, or null. `#lib/<x>` is services/lib/<x>,
+ * The file `spec` names when imported from `fromFile`, or null. `#lib/<x>` is services/platform/service-kit/<x>,
  * found from the services folder `fromFile` sits in (the first `/services/` of its path).
  */
 export function resolveImport(fromFile, spec, exists) {

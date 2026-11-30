@@ -8,7 +8,7 @@ import { idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,
-} from "../../../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { careFiles, variantKey } from "../services/bucket";
 import { SITE_IMAGE_VARIANTS, deriveFile, isDerivable } from "../../images/listeners/derive";
 import { FileRow } from "../../../database/entities/entities";

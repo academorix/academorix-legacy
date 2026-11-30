@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, onboarding, settings, tenancy } from "~encore/clients";
 
 // Test-only: the verification link is a Better Auth call (raw `/auth/*`, no typed client).
-import { getAuth } from "../../../../../identity/src/modules/identity/services/better-auth";
+import { getAuth } from "../../../../../../id/identity/src/modules/identity/services/better-auth";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { overrideRateLimitClock } from "#lib/rate-limit";
 import {

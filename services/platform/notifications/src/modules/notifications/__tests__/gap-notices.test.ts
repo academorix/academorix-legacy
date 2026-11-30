@@ -2,9 +2,9 @@ import { newPublicId } from "@academorix/db";
 import { bookingIntents } from "@academorix/domain";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-import type { CommerceNoticeV1 } from "../../../../../../money/commerce/src/infra/topics";
-import type { PrivateBookingChangedV1 } from "../../../../../../academy/scheduling/src/infra/topics";
-import { makeWorld, type World } from "../../../../../../money/commerce/src/__tests__/test-world";
+import type { CommerceNoticeV1 } from "../../../../../../pay/commerce/src/infra/topics";
+import type { PrivateBookingChangedV1 } from "../../../../../../academorix/scheduling/src/infra/topics";
+import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
 import { recordChanged } from "../../../../../live/src/infra/topics";
 import type {
   AccountNoticeV1,

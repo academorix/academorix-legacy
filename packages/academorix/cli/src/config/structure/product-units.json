@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "status": "proposed by the product-boundaries lane, 17 Nov 2026; the owner has not answered the final product list yet",
+  "status": "owner accepted 29 Nov",
   "products": [
     "academorix",
     "platform",
@@ -22,7 +22,7 @@
   ],
   "labels": ["registry", "notify", "billing", "geo", "tamo"],
   "units": {
-    "services/academy/attendance": {
+    "services/academorix/attendance": {
       "product": "academorix",
       "labels": ["os:devices"],
       "note": "gates, access credentials and check-in logs look like Desk's; registers and marks are core (agents confirm)",
@@ -34,11 +34,11 @@
         }
       }
     },
-    "services/academy/calendar-sync": {
+    "services/academorix/calendar-sync": {
       "product": "academorix",
       "labels": ["os:scheduling-calendar"]
     },
-    "services/academy/competition": {
+    "services/competitions/competition": {
       "product": "competitions",
       "labels": ["os:unknown"]
     },
@@ -47,7 +47,7 @@
       "labels": ["os:scheduling-calendar"],
       "note": "venue_models and venue_versions are the 3D plan; bookings and hire are Venue with hire"
     },
-    "services/academy/front-desk": {
+    "services/desk/front-desk": {
       "product": "desk",
       "labels": ["os:tasks-approvals"],
       "carve": {
@@ -58,11 +58,11 @@
         }
       }
     },
-    "services/academy/people": {
+    "services/academorix/people": {
       "product": "academorix",
       "labels": ["os:unknown"]
     },
-    "services/academy/scheduling": {
+    "services/academorix/scheduling": {
       "product": "academorix",
       "labels": ["os:scheduling-calendar"],
       "note": "resources and facility_slots read places from Venue",
@@ -76,7 +76,7 @@
         }
       }
     },
-    "services/academy/structure": {
+    "services/academorix/structure": {
       "product": "academorix",
       "labels": ["os:unknown"],
       "note": "branches, regions and team profiles: the academy's own shape"
@@ -102,7 +102,7 @@
         }
       }
     },
-    "services/coaching/development": {
+    "services/academorix/development": {
       "product": "academorix",
       "labels": ["os:unknown"],
       "note": "the player card, shares and avatars are the Showcase side; Showcase stays in Academorix until Registry exists (lead, 19 Nov, PL-8h), so no Showcase carve is planned",
@@ -114,11 +114,11 @@
         }
       }
     },
-    "services/coaching/studio": {
+    "services/studio/studio": {
       "product": "studio",
       "labels": ["os:unknown"]
     },
-    "services/coaching/studio-sync": {
+    "services/studio/studio-sync": {
       "product": "studio",
       "labels": ["os:unknown"]
     },
@@ -133,15 +133,15 @@
         }
       }
     },
-    "services/coaching/wearables": {
+    "services/academorix/wearables": {
       "product": "academorix",
       "labels": ["os:integrations"]
     },
-    "services/comms/community": {
+    "services/community/community": {
       "product": "community",
       "labels": ["os:unknown"]
     },
-    "services/comms/marketing": {
+    "services/academorix/marketing": {
       "product": "academorix",
       "labels": ["os:marketing", "os:experience"],
       "note": "the site builder tables are the Sites side; website_leads and crm_leads are Academorix's own sales",
@@ -153,25 +153,25 @@
         }
       }
     },
-    "services/comms/messaging": {
+    "services/academorix/messaging": {
       "product": "academorix",
       "labels": ["notify", "os:unknown"]
     },
-    "services/comms/site-sync": {
+    "services/sites/site-sync": {
       "product": "sites",
       "labels": ["os:unknown"]
     },
-    "services/insights/assistant": {
+    "services/academorix/assistant": {
       "product": "academorix",
       "labels": ["tamo", "os:unknown"],
       "note": "its tools read as the caller from every product, by design"
     },
-    "services/insights/reports": {
+    "services/academorix/reports": {
       "product": "academorix",
       "labels": ["os:analytics-reports"]
     },
-    "services/money/commerce": {
-      "product": "academorix",
+    "services/pay/commerce": {
+      "product": "pay",
       "labels": ["billing", "os:pricing"],
       "note": "family billing and shop; the payments seam (stripe.ts) is the pay file rule",
       "carve": {
@@ -183,8 +183,8 @@
         }
       }
     },
-    "services/money/finance": {
-      "product": "academorix",
+    "services/pay/finance": {
+      "product": "pay",
       "labels": ["os:unknown"],
       "note": "pay profiles, pay runs and staff files are the Workforce side",
       "carve": {
@@ -234,8 +234,8 @@
       "product": "platform",
       "labels": ["os:access"]
     },
-    "services/platform/identity": {
-      "product": "platform",
+    "services/id/identity": {
+      "product": "id",
       "labels": ["os:identity", "os:security-center"],
       "note": "sign-in (ADR 0011) stays platform; authority_members and authority_invitations are Oversight's people",
       "carve": {
@@ -260,11 +260,11 @@
       "product": "platform",
       "labels": ["registry", "os:unknown"]
     },
-    "services/platform/onboarding": {
+    "services/academorix/onboarding": {
       "product": "academorix",
       "labels": ["os:support-onboarding"]
     },
-    "services/platform/person-registry": {
+    "services/id/person-registry": {
       "product": "id",
       "labels": ["registry", "os:unknown"],
       "note": "the Academorix ID (Global ID), switched off by personRegistryEnabled; scope is this service only"
@@ -310,20 +310,20 @@
       "labels": ["registry", "os:verification"],
       "note": "identity checks (ADR 0012) stay platform"
     },
-    "services/platform/wallet": {
-      "product": "academorix",
+    "services/pay/wallet": {
+      "product": "pay",
       "labels": ["os:unknown"]
     },
     "services/platform/webhooks": {
       "product": "platform",
       "labels": ["os:webhooks"]
     },
-    "services/platform/website": {
-      "product": "academorix",
+    "services/sites/website": {
+      "product": "sites",
       "labels": ["os:unknown"],
       "note": "Ops website control for academorix.com, not the academies' site builder"
     },
-    "services/lib": {
+    "services/platform/service-kit": {
       "product": "platform",
       "labels": ["os:unknown"]
     },
@@ -501,6 +501,15 @@
       "product": "platform",
       "labels": ["os:unknown"],
       "note": "the shared logic package of the frontends (frontend-shared step 01); landed on the base after the first placement"
+    },
+    "services/planner/planner": {
+      "product": "planner"
+    },
+    "services/workforce/workforce": {
+      "product": "workforce"
+    },
+    "services/showcase/mediaday": {
+      "product": "showcase"
     }
   },
   "fileRules": [
@@ -550,7 +559,7 @@
       "note": "what the academy website reads: host to academy, staged brand"
     },
     {
-      "unit": "services/platform/identity",
+      "unit": "services/id/identity",
       "match": "^(authority-members|authority-principal-store|authority-principal|dev-authority)(\\.|-)",
       "product": "oversight",
       "note": "officials, invitations and the authority principal"
@@ -585,161 +594,161 @@
       "unit": "services/platform/notifications",
       "match": "^marketing-bridge(\\.|-)",
       "product": "academorix",
-      "note": "second consent layer + hand-off from services/comms/marketing"
+      "note": "second consent layer + hand-off from services/academorix/marketing"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^webhook(\\.|-|$)",
       "product": "pay",
       "note": "the payment webhook file goes with Pay (lead, 19 Nov, PL-8e; PRODUCT-BOUNDARIES.md): its apply() posts to the ledger in one transaction, so it is the first crossing to shrink after the window"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^stripe(\\.|-|$)",
       "product": "pay",
       "note": "the PaymentProvider interface, the Stripe client, webhook signature helpers, customer lookup"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^fake-stripe(\\.|-|$)",
       "product": "pay",
       "note": "the seam's fake and its test"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^api-connect(\\.|-|$)",
       "product": "pay",
       "note": "the Pay module inside commerce behind PaymentProvider (lead, 17 Nov): processor client, Connect, intents, payment attempts, reconcile, Ops payments, payment config"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^connect\\.test\\.ts$",
       "product": "pay",
       "note": "the Pay module inside commerce behind PaymentProvider (lead, 17 Nov): processor client, Connect, intents, payment attempts, reconcile, Ops payments, payment config"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^intents(\\.|-|$)",
       "product": "pay",
       "note": "the Pay module inside commerce behind PaymentProvider (lead, 17 Nov): processor client, Connect, intents, payment attempts, reconcile, Ops payments, payment config"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^payment-attempts(\\.|-|$)",
       "product": "pay",
       "note": "the Pay module inside commerce behind PaymentProvider (lead, 17 Nov): processor client, Connect, intents, payment attempts, reconcile, Ops payments, payment config"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^reconcile(\\.|-|$)",
       "product": "pay",
       "note": "the Pay module inside commerce behind PaymentProvider (lead, 17 Nov): processor client, Connect, intents, payment attempts, reconcile, Ops payments, payment config"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^ops-payments(\\.|-|$)",
       "product": "pay",
       "note": "the Pay module inside commerce behind PaymentProvider (lead, 17 Nov): processor client, Connect, intents, payment attempts, reconcile, Ops payments, payment config"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^payment-config(\\.|-|$)",
       "product": "pay",
       "note": "the Pay module inside commerce behind PaymentProvider (lead, 17 Nov): processor client, Connect, intents, payment attempts, reconcile, Ops payments, payment config"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^(ledger|numbering|issuer|tax-export|tax-policy|tax-policy-rules|vat-status|fx|fx-backfill|snapshot|pdf-text|api-fx|api-zatca)(\\.|-|$)",
       "product": "academorix",
       "labels": ["billing"],
       "note": "generic invoicing and ledger: later Figentra Billing / Invoicing"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^(zatca|pdf)(\\.|/|-|$)",
       "product": "academorix",
       "labels": ["billing"],
       "note": "ZATCA e-invoice and invoice PDF"
     },
     {
-      "unit": "services/money/finance",
+      "unit": "services/pay/finance",
       "match": "^staff-file(\\.|-|$)",
       "product": "workforce",
       "note": "Staff 360 HR file: documents, benefits, experience, achievements, pay and payslips (719 lines + 250-line test)"
     },
     {
-      "unit": "services/money/finance",
+      "unit": "services/pay/finance",
       "match": "^payroll-sessions-read\\.test\\.ts$",
       "product": "workforce",
       "note": "delivered sessions read for payroll"
     },
     {
-      "unit": "services/comms/marketing",
+      "unit": "services/academorix/marketing",
       "match": "^(site|live-publish\\.test)(\\.|-|/)",
       "product": "sites",
       "note": "the site builder: editor, publish, live co-edit, preview, purge, references, sources, v2, demo"
     },
     {
-      "unit": "services/comms/marketing",
+      "unit": "services/academorix/marketing",
       "match": "^migrations/\\d+_site_",
       "product": "sites",
       "note": "site tables"
     },
     {
-      "unit": "services/academy/front-desk",
+      "unit": "services/desk/front-desk",
       "match": "^approvals?(-|\\.)",
       "product": "academorix",
       "note": "the staff approvals inbox: refunds, transfers, documents, playing up, leave, schedule clashes; owners are other services"
     },
     {
-      "unit": "services/academy/front-desk",
+      "unit": "services/desk/front-desk",
       "match": "^approval-notices(\\.|-)",
       "product": "academorix"
     },
     {
-      "unit": "services/academy/structure",
+      "unit": "services/academorix/structure",
       "match": "^(api|wire|wire\\.api|events|demo-data)(\\.test)?\\.ts$",
       "product": "platform",
       "note": "the dead mirror of tenancy's tree: /admin/structure, structure-changed (no publisher, no subscriber), demo seed"
     },
     {
-      "unit": "services/academy/structure",
+      "unit": "services/academorix/structure",
       "match": "^wiring\\.test\\.ts$",
       "product": "platform",
       "note": "asserts the structure-changed topic"
     },
     {
-      "unit": "services/academy/attendance",
+      "unit": "services/academorix/attendance",
       "match": "^credential-rules(\\.|-)",
       "product": "desk",
       "note": "credential lifecycle rules (issued, active, lost, revoked, replaced), check-in window"
     },
     {
-      "unit": "services/academy/attendance",
+      "unit": "services/academorix/attendance",
       "match": "^credentials(\\.|-)",
       "product": "desk",
       "note": "gates, access credentials, the POST /attendance/check-in endpoint (reads sessions, writes the register mark in-process)"
     },
     {
-      "unit": "services/academy/attendance",
+      "unit": "services/academorix/attendance",
       "match": "^migrations/2_credentials\\.",
       "product": "desk",
       "note": "the three desk tables, own migration, no foreign key to registers or marks"
     },
     {
-      "unit": "services/coaching/development",
+      "unit": "services/academorix/development",
       "match": "^(api-avatars|avatars)(\\.|-|/|$)",
       "product": "showcase",
       "note": "stylised avatar (card_avatars)"
     },
     {
-      "unit": "services/coaching/development",
+      "unit": "services/academorix/development",
       "match": "^(api-shares|shares|share-limit)(\\.|-|/|$)",
       "product": "showcase",
       "note": "public share links"
     },
     {
-      "unit": "services/coaching/development",
+      "unit": "services/academorix/development",
       "match": "^match-stats(\\.|-|/|$)",
       "product": "competitions",
       "note": "match stats read-model"
@@ -2114,62 +2123,62 @@
       "note": "match video, job files, skill clips: private video storage, presigned job URLs, purge"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^contracts/community(-fake)?\\.ts$",
       "product": "community",
       "note": "the typed contract the assistant calls to hand an approved story to community (community owns it)"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^site-hosts(\\.|-)",
       "product": "sites",
       "note": "former-apex slug hosts of academy sites (read by marketing site + identity origin guard)"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^stripe-mode(\\.|-)",
       "product": "pay",
       "note": "the one Stripe live/test guard every Stripe caller shares"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^staff-clearance(\\.|-)",
       "product": "care",
       "note": "the vetting gate: tenancy / scheduling ask safety's staffClearance"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^special-terms(\\.|-)",
       "product": "care",
       "note": "special-category vocabulary (health, injury, safeguarding) used by assistant, studio checks, ops assist"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^(billing-pause|vat-period)(\\.|-)",
       "product": "academorix",
       "labels": ["billing"],
       "note": "read-only billing pause (attendance, scheduling, commerce) and VAT-period retention (commerce, finance, tenancy erasure)"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^(coach-scope|relations)(\\.|-)",
       "product": "academorix",
       "note": "conditional permissions own-teams / own-children / coach scope: core people-and-teams relations"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^contracts-(development|goals|shares|wearables|finance|growth|marketing|trials)\\.test\\.ts$",
       "product": "academorix",
       "note": "wire-shape tests of core services"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^seed/(demo-pdf|assets/documents/)",
       "product": "care",
       "note": "fictional sample documents (birth certificate, passport, medical form) uploaded by the demo seed"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^seed/(demo-world|review-world|demo-accounts|portraits|sample-data)(\\.|-|/)",
       "product": "academorix",
       "note": "the demo / review / sample world of the core academy (people, teams, sessions, billing)"
@@ -2267,15 +2276,15 @@
     }
   ],
   "windowOrder": [
-    "services/comms/site-sync",
-    "services/platform/person-registry",
-    "services/coaching/studio-sync",
-    "services/coaching/studio",
-    "services/comms/community",
+    "services/sites/site-sync",
+    "services/id/person-registry",
+    "services/studio/studio-sync",
+    "services/studio/studio",
+    "services/community/community",
     "services/venue/facilities",
-    "services/academy/front-desk",
+    "services/desk/front-desk",
     "services/vision/video-analysis",
-    "services/academy/competition",
+    "services/competitions/competition",
     "packages/oversight/api",
     "packages/venue/venue"
   ],
@@ -2308,7 +2317,7 @@
   },
   "tableRules": [
     {
-      "unit": "services/platform/identity",
+      "unit": "services/id/identity",
       "match": "^authority_(members|invitations)$",
       "product": "oversight"
     },
@@ -2348,47 +2357,47 @@
       "product": "vision"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^returns$",
       "product": "shop"
     },
     {
-      "unit": "services/money/finance",
+      "unit": "services/pay/finance",
       "match": "^(pay_profiles|pay_runs|staff_benefits|staff_documents|staff_experience|staff_achievements|registers)$",
       "product": "workforce"
     },
     {
-      "unit": "services/comms/marketing",
+      "unit": "services/academorix/marketing",
       "match": "^site_",
       "product": "sites"
     },
     {
-      "unit": "services/academy/front-desk",
+      "unit": "services/desk/front-desk",
       "match": "^approvals$",
       "product": "academorix"
     },
     {
-      "unit": "services/academy/scheduling",
+      "unit": "services/academorix/scheduling",
       "match": "^resources$",
       "product": "venue"
     },
     {
-      "unit": "services/academy/structure",
+      "unit": "services/academorix/structure",
       "match": "^structure_(organizations|branches|regions|team_profiles)$",
       "product": "platform"
     },
     {
-      "unit": "services/academy/attendance",
+      "unit": "services/academorix/attendance",
       "match": "^(access_credentials|gates|checkin_logs)$",
       "product": "desk"
     },
     {
-      "unit": "services/coaching/development",
+      "unit": "services/academorix/development",
       "match": "^(card_avatars|card_photos|special_cards|shares|share_tokens)$",
       "product": "showcase"
     },
     {
-      "unit": "services/coaching/development",
+      "unit": "services/academorix/development",
       "match": "^(athlete_match_stats|athlete_season_stats|milestone_awards)$",
       "product": "competitions"
     },
@@ -2418,7 +2427,7 @@
       "product": "academorix"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^(stripe_events|provider_refs|connect_accounts|connect_oauth_states|connect_oauth_returns|stripe_customers|payment_methods|payment_intents|payment_attempts|reconciliation_runs|disputes)$",
       "product": "pay"
     }
@@ -2438,5 +2447,35 @@
     "infra/platform/runway.yaml": "",
     "services/runway.yaml": "",
     "workers/video-analysis/runway.yaml": "vision"
+  },
+  "folders": {
+    "services/academy/attendance": "services/academorix/attendance",
+    "services/academy/calendar-sync": "services/academorix/calendar-sync",
+    "services/academy/competition": "services/competitions/competition",
+    "services/academy/front-desk": "services/desk/front-desk",
+    "services/academy/people": "services/academorix/people",
+    "services/academy/planner": "services/planner/planner",
+    "services/academy/scheduling": "services/academorix/scheduling",
+    "services/academy/structure": "services/academorix/structure",
+    "services/academy/workforce": "services/workforce/workforce",
+    "services/coaching/development": "services/academorix/development",
+    "services/coaching/mediaday": "services/showcase/mediaday",
+    "services/coaching/studio": "services/studio/studio",
+    "services/coaching/studio-sync": "services/studio/studio-sync",
+    "services/coaching/wearables": "services/academorix/wearables",
+    "services/comms/community": "services/community/community",
+    "services/comms/marketing": "services/academorix/marketing",
+    "services/comms/messaging": "services/academorix/messaging",
+    "services/comms/site-sync": "services/sites/site-sync",
+    "services/insights/assistant": "services/academorix/assistant",
+    "services/insights/reports": "services/academorix/reports",
+    "services/lib": "services/platform/service-kit",
+    "services/money/commerce": "services/pay/commerce",
+    "services/money/finance": "services/pay/finance",
+    "services/platform/identity": "services/id/identity",
+    "services/platform/onboarding": "services/academorix/onboarding",
+    "services/platform/person-registry": "services/id/person-registry",
+    "services/platform/wallet": "services/pay/wallet",
+    "services/platform/website": "services/sites/website"
   }
 }

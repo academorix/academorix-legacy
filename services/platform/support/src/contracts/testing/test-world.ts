@@ -99,7 +99,7 @@ export async function supportWorld(prefix = "sup"): Promise<SupportWorld> {
       operator: true,
       // Criterion 5.3: the operator signed in with a second factor …
       secondFactor: "totp",
-      // … just now, so the sensitive writes' step-up passes (lib/operator-authority.ts).
+      // … just now, so the sensitive writes' step-up passes (platform/service-kit/operator-authority.ts).
       secondFactorAt: new Date().toISOString(),
     },
   };

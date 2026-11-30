@@ -2,7 +2,7 @@ import { newPublicId } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { iam, tenancy } from "~encore/clients";
 
-import type { GuardianLinkedV1 } from "../../../../../../academy/people/src/infra/topics";
+import type { GuardianLinkedV1 } from "../../../../../../academorix/people/src/infra/topics";
 import { testSlug } from "#lib/testing";
 import { onGuardianLinked } from "../listeners/subscriptions";
 

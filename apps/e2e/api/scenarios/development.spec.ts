@@ -7,7 +7,7 @@ import { expect, test } from "../support/fixtures";
  * development: goals, player card + assessments, performance tests, pathways, awards, scouting,
  * share links, special cards, card settings, wearable suggestions.
  *
- * Roles come from packages/figentra/iam/src/academorix/roles.ts; rules from services/coaching/development (AGENTS.md).
+ * Roles come from packages/figentra/iam/src/academorix/roles.ts; rules from services/academorix/development (AGENTS.md).
  * Every unexpected result is written to the findings report (local `flag`) and the test still
  * fails on the correct expectation. Records that have no delete (pathways, prospects, test
  * sessions, special cards, award templates) are named `e2e-…` and archived/inactivated where the

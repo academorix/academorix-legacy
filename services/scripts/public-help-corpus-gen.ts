@@ -1,10 +1,10 @@
 // The public help corpus (phase 4 public help chat): compile the public text of the marketing
 // site's product, AI, pricing and safety pages into
-// services/insights/assistant/src/modules/assistant/generated/public-help-corpus.ts.
+// services/academorix/assistant/src/modules/assistant/generated/public-help-corpus.ts.
 //
 //   pnpm --filter @academorix/backend public-help-corpus:gen    write it
 //
-// insights/assistant/public-help.test.ts fails when the file is stale. Needs no Encore CLI and no
+// academorix/assistant/public-help.test.ts fails when the file is stale. Needs no Encore CLI and no
 // secret; public marketing pages only (never a legal page, never academy data).
 import { writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
@@ -16,15 +16,15 @@ import { DOCS as DEMO_DOCS } from "../../apps/landing/lib/marketing/content/docs
 import { DOCS as PLATFORM_DOCS } from "../../apps/landing/lib/marketing/content/docs/land/platform";
 import { PRICING_PAGES } from "../../apps/landing/lib/marketing/content/docs/land/pricing";
 import { DOCS as SAFETY_DOCS } from "../../apps/landing/lib/marketing/content/docs/land/safety";
-import { specialTerms } from "../insights/assistant/src/modules/capabilities/functions/checks";
-import { buildPublicHelpCorpus } from "../insights/assistant/src/modules/help/functions/public-help-build";
+import { specialTerms } from "../academorix/assistant/src/modules/capabilities/functions/checks";
+import { buildPublicHelpCorpus } from "../academorix/assistant/src/modules/help/functions/public-help-build";
 
 /** The page documents of a land area (its `DOCS` also hold other document types). */
 const pagesOf = (docs: { _type: string }[]): PageDoc[] =>
   docs.filter((d) => d._type === "page") as PageDoc[];
 
 const here = dirname(fileURLToPath(import.meta.url));
-const target = resolve(here, "../insights/assistant/generated/public-help-corpus.ts");
+const target = resolve(here, "../academorix/assistant/generated/public-help-corpus.ts");
 
 const corpus = buildPublicHelpCorpus(
   [

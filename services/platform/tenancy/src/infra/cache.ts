@@ -16,7 +16,7 @@ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRe
   defaultExpiry: expireInHours(24),
 });
 
-/** Public slug checks and academy creation counters (hashed keys), see lib/rate-limit.ts. */
+/** Public slug checks and academy creation counters (hashed keys), see platform/service-kit/rate-limit.ts. */
 export const signupCounters = new IntKeyspace<RateLimitKey>(strictCluster, {
   keyPattern: "tenancy/signup/:bucket/:key/:window",
   defaultExpiry: expireInHours(25),

@@ -17,7 +17,7 @@ import { DUNES_SITE } from "./env";
 
 export const DUNES = {
   academy: "Dunes Swim and Tennis",
-  /** Dunes' demo owner (services/lib/seed/demo-world.ts). The shared helpers sign in Elite's owner. */
+  /** Dunes' demo owner (services/platform/service-kit/seed/demo-world.ts). The shared helpers sign in Elite's owner. */
   owner: "mariam@dunes-swim.example",
   site: DUNES_SITE,
 } as const;

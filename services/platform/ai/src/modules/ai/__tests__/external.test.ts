@@ -8,7 +8,7 @@ import { authAs, idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,
-} from "../../../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { AI_CAP_REACHED, AI_OFF, AI_PLATFORM_OFF } from "../actions/api";
 import { AiExternalUsageRow, AiUsageRow } from "../../../database/entities/entities";
 import { gpuCredits } from "../actions/external";

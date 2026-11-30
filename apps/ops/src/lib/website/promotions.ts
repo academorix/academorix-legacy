@@ -17,7 +17,7 @@ import { dubaiDate, dubaiDay, fromDubaiInput, toDubaiInput, WORDING_LOCALES } fr
  * 8-week timeline layout, how a clash is shown, the placeholder fill preview, the editor's draft
  * (form state <-> the wire input) and its validation, with the missing-language rule.
  *
- * The server is the authority (`services/platform/website/src/modules/promotions/functions/promotion-rule.ts`): everything here
+ * The server is the authority (`services/sites/website/src/modules/promotions/functions/promotion-rule.ts`): everything here
  * only shows an operator what the server will say before they ask, and the server checks again.
  * Limits, placeholders and the "higher priority number shows first" rule mirror the contract
  * (`packages/academorix/api/src/website.ts`); nothing here decides who may do what (that is the

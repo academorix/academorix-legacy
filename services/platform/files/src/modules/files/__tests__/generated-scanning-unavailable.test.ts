@@ -6,7 +6,7 @@ import { files } from "~encore/clients";
 import {
   opsWorld,
   type OpsWorld,
-} from "../../../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { careFiles } from "../services/bucket";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

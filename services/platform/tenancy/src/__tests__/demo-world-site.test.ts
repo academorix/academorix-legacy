@@ -2,7 +2,7 @@ import type { SiteDocument } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 import { marketing, tenancy } from "~encore/clients";
 
-import { opsWorld } from "../../../../academy/scheduling/src/__tests__/test-world";
+import { opsWorld } from "../../../../academorix/scheduling/src/__tests__/test-world";
 import { eliteSiteDocument, onlyLocale, sameDoc } from "#lib/seed/demo-site";
 import { buildDemoWorld } from "#lib/seed/demo-world";
 import type { SeedEnvironment } from "#lib/seed/policy";

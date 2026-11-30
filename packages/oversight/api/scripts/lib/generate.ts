@@ -400,7 +400,7 @@ export function openApiFile(schemas: GeneratedSchemas): string {
     const p = toOpenApiPath(r.path);
     (paths[p] ??= {})[r.verb.toLowerCase()] = operation(method, r, schemas);
   }
-  // The platform's own error body (Encore's error JSON, services/lib/errors.ts): `{ code, message, details }`.
+  // The platform's own error body (Encore's error JSON, services/platform/service-kit/errors.ts): `{ code, message, details }`.
   const errorSchema: JsonSchema = {
     type: "object",
     required: ["code", "message", "details"],
@@ -491,7 +491,7 @@ export function openApiFile(schemas: GeneratedSchemas): string {
       {
         name: "service:identity",
         description:
-          "Owned by services/platform/identity (the sign-in session): authority members, invitations, single sign-on, step-up, the sessions of the realm. Not implemented by services/oversight.",
+          "Owned by services/id/identity (the sign-in session): authority members, invitations, single sign-on, step-up, the sessions of the realm. Not implemented by services/oversight.",
       },
       {
         name: "service:tenancy",

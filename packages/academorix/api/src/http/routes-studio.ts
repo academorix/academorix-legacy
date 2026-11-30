@@ -2,11 +2,11 @@ import type { AcademorixClient } from "../client";
 import type { HttpRoutes } from "./routes";
 
 /*
- * Coach Studio (services/coaching/studio): tactics boards, drills, session plans, lineups, what a
+ * Coach Studio (services/studio/studio): tactics boards, drills, session plans, lineups, what a
  * session has attached, and the athlete's "my role" cards. Spread into `HTTP_ROUTES`.
  *
  * Every method of `StudioApi` is mapped, so the "studio" service is coherent over http. The
- * wire types are checked against the contract in `services/lib/contracts.test.ts`.
+ * wire types are checked against the contract in `services/platform/service-kit/contracts.test.ts`.
  */
 
 type Writable<T> = T extends string | number | boolean | null | undefined

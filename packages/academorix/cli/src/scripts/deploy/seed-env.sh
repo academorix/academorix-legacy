@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Load the demo world into ANY non-production environment — owner decisions 2026-10-04: local,
 # dev, preview and staging all hold the same full demo world. Production is refused in code
-# (services/lib/seed/policy.ts); this script refuses it too.
+# (services/platform/service-kit/seed/policy.ts); this script refuses it too.
 #
 #   node packages/academorix/cli/bin/academorix.mjs deploy seed-env <local|dev|preview|staging-gcp|staging-aws> [--reset] [--pr <n>] [--no-wait]
 #

@@ -5,7 +5,10 @@ import { config, facilities } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
-import { opsWorld, type OpsWorld } from "../../../../academy/scheduling/src/__tests__/test-world";
+import {
+  opsWorld,
+  type OpsWorld,
+} from "../../../../academorix/scheduling/src/__tests__/test-world";
 import { HireExtraRow, HireTermsRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 

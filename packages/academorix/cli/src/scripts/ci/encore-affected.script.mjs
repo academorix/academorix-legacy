@@ -13,9 +13,9 @@
  *     every pull request into main runs the whole suite.
  *
  * CI's selection, over-selecting rather than missing:
- *   1. any change to a foundation every test stands on runs the FULL suite: services/lib/**,
+ *   1. any change to a foundation every test stands on runs the FULL suite: services/platform/service-kit/**,
  *      services/scripts/** (the test runner, the shard packing and its weights), the auth handler
- *      (services/platform/identity/src/modules/identity/services/auth.ts: the one Gateway in front of every service), the app's top-level
+ *      (services/id/identity/src/modules/identity/services/auth.ts: the one Gateway in front of every service), the app's top-level
  *      files (encore.app, package.json, tsconfig.json, vite.config.ts …), a workspace package the
  *      backend depends on (directly or through another package), the lockfile and root manifests,
  *      backend.yml, the CI actions, and this file;
@@ -104,7 +104,7 @@ export const SMOKE_TEST = "lib/errors.test.ts";
  * The app's single authHandler and Gateway: every authenticated endpoint of every service runs behind
  * it, without importing it or calling it through ~encore/clients, so no graph reaches its tests.
  */
-export const AUTH_HANDLER = "services/platform/identity/src/modules/identity/services/auth.ts";
+export const AUTH_HANDLER = "services/id/identity/src/modules/identity/services/auth.ts";
 /** Never selected: it runs on its own (seed-coverage.yml "encore test (seed)", SEED_COVERAGE=1). */
 export const SEPARATE = new Set(["lib/seed/coverage.test.ts"]);
 
@@ -120,8 +120,8 @@ export const ALWAYS = [
   "care/safety/src/__tests__/member-erasure-callers.test.ts",
   // Reads the endpoint files of video-analysis and platform/files: a link to a child's video must stay sensitive.
   "vision/video-analysis/src/__tests__/sensitive-links.test.ts",
-  "insights/assistant/src/__tests__/help-corpus.test.ts",
-  // Pins services/encore.app (CORS). Both it and services/lib are foundations (full suite), so this
+  "academorix/assistant/src/__tests__/help-corpus.test.ts",
+  // Pins services/encore.app (CORS). Both it and services/platform/service-kit are foundations (full suite), so this
   // entry only keeps the test with every other selection.
   "lib/env-config.test.ts",
   "lib/error-codes-coverage.test.ts",
@@ -133,13 +133,13 @@ export const ALWAYS = [
   "lib/provider-mode.test.ts",
   "lib/read-only.test.ts",
   "lib/secrets.test.ts",
-  "money/commerce/src/__tests__/financial-tags.test.ts",
+  "pay/commerce/src/__tests__/financial-tags.test.ts",
   "platform/ai/src/__tests__/sensitive-endpoints.test.ts",
   "platform/audit/src/__tests__/catalog-coverage.test.ts",
   "platform/config/src/__tests__/catalog-coverage.test.ts",
   "platform/config/src/modules/bootstrap/__tests__/sentinel.test.ts",
   "platform/iam/src/__tests__/catalog-coverage.test.ts",
-  // Pins the sender class at every send call site, including the family invite in academy/people.
+  // Pins the sender class at every send call site, including the family invite in academorix/people.
   "platform/notifications/src/__tests__/sender-class.test.ts",
   "platform/support/src/modules/ops_monitoring/__tests__/ops-jobs.test.ts",
   "platform/tenancy/src/modules/domain/__tests__/domain-connect.test.ts",
@@ -157,15 +157,15 @@ export const ALWAYS = [
 export const READS = {
   "care/safety/src/__tests__/consent-text.test.ts": ["packages/figentra/i18n/locales/"],
   "care/safety/src/__tests__/video-consent-text.test.ts": ["packages/figentra/i18n/locales/"],
-  "insights/assistant/src/__tests__/help-corpus.test.ts": ["packages/figentra/i18n/locales/"],
+  "academorix/assistant/src/__tests__/help-corpus.test.ts": ["packages/figentra/i18n/locales/"],
   // Pins the request tool cap below the engine guard: it reads MAX_TOOLS from the source of the
   // platform/ai step call (another service), so a change to that one file runs it.
-  "insights/assistant/src/modules/agent/__tests__/tool-cap.test.ts": [
+  "academorix/assistant/src/modules/agent/__tests__/tool-cap.test.ts": [
     "services/platform/ai/src/modules/ai/functions/step-call.ts",
   ],
   // It imports the marketing pages, whose own imports (facts, copy …) the scan of services/ never
   // follows: any change under the folder runs it.
-  "insights/assistant/src/__tests__/public-help-corpus.test.ts": ["apps/landing/lib/marketing/"],
+  "academorix/assistant/src/__tests__/public-help-corpus.test.ts": ["apps/landing/lib/marketing/"],
   "lib/error-codes-platform.test.ts": ["packages/figentra/i18n/locales/"],
   "lib/mail-sender-guard.test.ts": ["apps/", "workers/", "packages/academorix/emails/"],
   "lib/provider-mode.test.ts": ["apps/e2e/preview/support/"],
@@ -176,7 +176,7 @@ export const READS = {
     "packages/",
   ],
   "platform/tenancy/src/modules/domain/__tests__/domain-connect.test.ts": ["docs/domain-connect/"],
-  "platform/website/src/modules/site_control/__tests__/locales.test.ts": [
+  "sites/website/src/modules/site_control/__tests__/locales.test.ts": [
     "packages/academorix/api/src/website.ts",
     "apps/landing/lib/i18n/locale.ts",
   ],
@@ -184,8 +184,8 @@ export const READS = {
 
 /** Tests that read files of their own service only (covered as tests of a changed service). */
 export const OWN_SERVICE_READERS = [
-  "insights/assistant/src/modules/agent/__tests__/studio.test.ts",
-  "insights/assistant/src/modules/agent/__tests__/tools.test.ts",
+  "academorix/assistant/src/modules/agent/__tests__/studio.test.ts",
+  "academorix/assistant/src/modules/agent/__tests__/tools.test.ts",
   "platform/config/src/modules/config/__tests__/api.test.ts",
   "platform/config/src/modules/config/__tests__/migrations.test.ts",
 ];
@@ -536,7 +536,7 @@ export function foundationReason(path, backendPackages) {
     path === "packages/academorix/cli/src/scripts/ci/changed-files.script.mjs"
   )
     return `${path} (the test selection itself)`;
-  if (path.startsWith("services/lib/")) return `${path} (shared backend code)`;
+  if (path.startsWith("services/platform/service-kit/")) return `${path} (shared backend code)`;
   if (path.startsWith("services/scripts/")) return `${path} (test runner / shard packing)`;
   if (path === AUTH_HANDLER) return `${path} (the auth handler every authenticated request passes)`;
   if (path.startsWith("services/") && !path.slice("services/".length).includes("/")) {
@@ -757,7 +757,7 @@ export const SMALL_SERVICES = "small services";
 
 /**
  * The service a test file (relative to services/) belongs to: the nearest folder holding an encore.service.ts
- * (academy/people), else its top folder (lib, scripts). Read from the services tree, so a new service gets a job of its
+ * (academorix/people), else its top folder (lib, scripts). Read from the services tree, so a new service gets a job of its
  * own with no list to edit.
  * @param {string} file
  * @param {(rel: string) => string | null} serviceOf serviceOfFactory(<repo>/services)

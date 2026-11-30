@@ -162,7 +162,7 @@ const DEFS: readonly EntryDef[] = [
     source: {
       kind: "code",
       status: "coming",
-      where: "services/comms/marketing (ad conversions to Meta; the ads app is not built)",
+      where: "services/academorix/marketing (ad conversions to Meta; the ads app is not built)",
     },
     price: { kind: "free" },
     ownAccount: true,
@@ -174,7 +174,7 @@ const DEFS: readonly EntryDef[] = [
     source: {
       kind: "code",
       status: "coming",
-      where: "services/comms/marketing (the ads app is not built)",
+      where: "services/academorix/marketing (the ads app is not built)",
     },
     price: { kind: "free" },
     ownAccount: true,
@@ -186,7 +186,7 @@ const DEFS: readonly EntryDef[] = [
     source: {
       kind: "code",
       status: "live",
-      where: "services/platform/identity (ADR 0011, `verifiedIdentity`)",
+      where: "services/id/identity (ADR 0011, `verifiedIdentity`)",
     },
     price: { kind: "included" },
     ownAccount: false,

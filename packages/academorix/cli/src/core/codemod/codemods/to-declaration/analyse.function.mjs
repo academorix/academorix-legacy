@@ -1,7 +1,7 @@
 // What a hand-written endpoint is, read from source with the TypeScript parser (nothing is run). The
 // codemod `to-declaration` asks this module, per `api()` call: is it of the STANDARD SHAPE the generator
 // can write (then a plan: the zones of the body and the model entry), or does it stay by hand (then ONE
-// reason, in the words services/venue/facilities, academy/calendar-sync and platform/activity use in
+// reason, in the words services/venue/facilities, academorix/calendar-sync and platform/activity use in
 // their `handWritten` lists, plus a stable id the dry run counts by)?
 //
 // The standard shape (the order of the wrapper in packages/academorix/cli/src/core/gen/emit.function.mjs):

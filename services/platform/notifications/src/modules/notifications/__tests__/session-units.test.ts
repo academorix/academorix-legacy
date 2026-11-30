@@ -2,7 +2,7 @@ import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
-import { makeWorld, type World } from "../../../../../../money/commerce/src/__tests__/test-world";
+import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
 import { onUnitsExpiring } from "../listeners/subscriptions";
 
 let W: World;

@@ -8,7 +8,7 @@ from 0050 to 0053 on 18 Nov). Design source: the design lane's `PAGE-TYPES.md` (
 
 Next.js 16 (App Router, React 19) on Cloudflare Workers through OpenNext (`wrangler.jsonc`, `open-next.config.ts`:
 prerendered pages in KV, tag cache in D1). Words and sections live in Sanity (project `8h1qe8ww`, dataset
-`production`); prices, status chips, promotions and the price catalogue come from the `services/platform/website`
+`production`); prices, status chips, promotions and the price catalogue come from the `services/sites/website`
 public endpoints (`lib/website`). Ops > Website is the one door for editing them (ADR 0070).
 
 ## Structure
@@ -120,7 +120,7 @@ scripts/                  generators, guards and node tests (see Tests)
 12. **Locales** (ADR 0068): English unprefixed, then `ar` and `ru` (TypeScript dictionaries, prerendered) and twelve
     on-demand languages from `public/i18n/<code>.json`, all but English and Arabic flagged Beta
     (`lib/i18n/locale.ts` `LOCALE_META`). The list is also in `next.config.mjs`; `locale-table.test.mjs` keeps
-    them equal, and `services/platform/website/src/modules/site_control/__tests__/locales.test.ts` keeps the service's `SITE_LOCALES`,
+    them equal, and `services/sites/website/src/modules/site_control/__tests__/locales.test.ts` keeps the service's `SITE_LOCALES`,
     `WEBSITE_LOCALES` of `@academorix/api` and this list equal (ids, order, Beta flags). Dictionaries are exact English
     string -> translation; a missing string shows English. The twelve dictionaries are complete: the site renders
     10,321 English strings (17 Nov) and each dictionary holds exactly those, translated and given a consistency pass
@@ -348,7 +348,7 @@ time: `dynamicParams = true` on the pay page, `force-dynamic` on the check pages
   Beta language. `cd apps/cms && mise exec -- pnpm run test` is the content validator; run it when schema or
   seed-facing content changes. The owner runs the imports (`OWNER-CHECKLIST.md`, "Fifteen languages in Sanity").
 - **One list in four places:** `apps/landing/lib/i18n/locale.ts` (`LOCALE_META`), `WEBSITE_LOCALES` in
-  `packages/academorix/api/src/website.ts`, `SITE_LOCALES` in `services/platform/website/src/modules/site_control/functions/locales.ts`, and
+  `packages/academorix/api/src/website.ts`, `SITE_LOCALES` in `services/sites/website/src/modules/site_control/functions/locales.ts`, and
   `apps/cms/env.ts` `LANGUAGES`; plus `next.config.mjs` and the Ops list `apps/ops/src/lib/website/site-languages.ts`.
   Page-level status in Ops covers all fifteen; the **wording** an Ops editor writes (promotion copy, status notes,
   provider wording, header button labels) stays `en`, `ar`, `ru`, and the other twelve read English (`asLocale`).

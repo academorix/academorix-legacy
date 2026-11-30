@@ -1239,7 +1239,7 @@ export function validateDeclaration(d, ctx) {
             `${label}: meta.app is an add-on id (lower snake case string) or null`,
           );
         // `module`: a module key of MODULE_FLAGS; the service's `./gate.ts` exports `gate`
-        // (services/lib/module-gate.ts `makeModuleGate`). The type of the call checks the key itself.
+        // (services/platform/service-kit/module-gate.ts `makeModuleGate`). The type of the call checks the key itself.
         if (m.module !== undefined && !(isStr(m.module) && MODULE_KEY.test(m.module)))
           no(
             "shape",

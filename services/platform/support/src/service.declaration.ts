@@ -1,4 +1,4 @@
-import { defineService } from "../../../lib/kit/declaration";
+import { defineService } from "../../service-kit/kit/declaration";
 
 /*
  * The declaration of the support service: what packages/academorix/cli/src/scripts/gen/gen-service.script.mjs reads (it never runs this

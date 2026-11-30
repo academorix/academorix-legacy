@@ -11,7 +11,7 @@ import type { HttpRoutes, RouteContext } from "./routes";
  *   tenancy   structure, seasons, sports, branches, regions, teams (+ create / edit), staff,
  *             the coach's teams, team detail — services/platform/tenancy/src/modules/tenancy/actions/console.ts
  *   iam       staff invites — services/platform/iam/src/modules/staff_invites/actions/invites.ts
- *   people    rosters (board, add / edit / end), the team page roster — services/academy/people/src/modules/enrollment/actions/rosters.ts
+ *   people    rosters (board, add / edit / end), the team page roster — services/academorix/people/src/modules/enrollment/actions/rosters.ts
  *   attendance  register review = scheduling's sessions + attendance's register summaries
  *
  * Next / upcoming sessions are joined from `GET /events` (one call per screen).

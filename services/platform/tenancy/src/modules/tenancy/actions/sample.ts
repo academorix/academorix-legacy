@@ -23,7 +23,7 @@ import { getOrm } from "../../../database/orm";
  *                      anyone), a session starting soon per squad and its attendance register.
  *                      Every record's public id goes into `sample_records` as it is created.
  *   removeSampleData   fans the registered ids out to every service's private `purgeSample`
- *                      (services/lib/seed/sample-data.ts), which deletes this tenant's rows that
+ *                      (services/platform/service-kit/seed/sample-data.ts), which deletes this tenant's rows that
  *                      reference them; tenancy's own rows and the registry go last.
  *
  * Both are internal (onboarding's client); tenant and actor come from the propagated AuthData.

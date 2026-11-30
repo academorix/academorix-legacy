@@ -1,7 +1,7 @@
 -- Row 14.25 (provider-fakes brief §2): the recorded inbox of a preview environment. Every send of
 -- a fake provider (SMS, WhatsApp, email, push, Twilio Verify codes) is stored here instead of
 -- reaching anyone; operator-only test endpoints (support/test-outbox.ts) list and clear it. Written
--- only where the fake providers run (`encore test`, previews; services/lib/provider-mode.ts) —
+-- only where the fake providers run (`encore test`, previews; services/platform/service-kit/provider-mode.ts) —
 -- staging and production never write a row. Contents are the preview's fake demo data.
 -- Tenant isolation: tenant-owned (RLS ENABLE + FORCE, policy on app.tenant_id; template:
 -- @academorix/db tenantTableSql with systemRows). A message that belongs to no academy (sign-in

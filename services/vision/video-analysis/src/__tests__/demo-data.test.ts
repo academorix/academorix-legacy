@@ -7,7 +7,7 @@ import { idem } from "#lib/testing";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 
 /*
- * The video service's part of the demo top-up (lib/seed/top-up.ts, tenancy/demo-topup-video.ts):
+ * The video service's part of the demo top-up (platform/service-kit/seed/top-up.ts, tenancy/demo-topup-video.ts):
  * its demo coverage counts per academy (tenant isolation), and the seed coverage list names exactly
  * this service's real tables, so a table added later fails here until it is filled or excused.
  */

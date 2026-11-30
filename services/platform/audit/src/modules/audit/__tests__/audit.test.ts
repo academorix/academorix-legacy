@@ -81,7 +81,7 @@ describe("audit log", () => {
   it("records an athlete write with the session's actor, the target, the diff and the idempotency key", async () => {
     // Services publish audit.recorded and the subscription seals it (appendAuditEvent). That
     // delivery is asynchronous and wasn't observed within 15s under `encore test`, so this drives
-    // the sealing step directly with the message shape lib/audit.ts auditMessage builds.
+    // the sealing step directly with the message shape platform/service-kit/audit.ts auditMessage builds.
     const k = idem();
     const m = msg(tenantId, rootPath, {
       actor: {

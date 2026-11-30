@@ -18,7 +18,7 @@ import {
 } from "./_foundation";
 
 /*
- * tenancy + structure (services/platform/tenancy, services/academy/structure): the academy tree (organizations ->
+ * tenancy + structure (services/platform/tenancy, services/academorix/structure): the academy tree (organizations ->
  * regions -> branches -> teams), seasons with their status machine, registration windows, age
  * rules and rollover, sports, the account / business entities, scope settings, theme and plan.
  *

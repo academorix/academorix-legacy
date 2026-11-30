@@ -29,7 +29,7 @@
 //    so a mention in a comment counts. A call name is matched as `name(` not preceded by a word
 //    character or `$` (so `x.guard(` counts, `noguard(` does not) and not as a declaration
 //    (`function can(`).
-//  - Files under services/ with no encore.service.ts above them (services/lib, services/scripts)
+//  - Files under services/ with no encore.service.ts above them (services/platform/service-kit, services/scripts)
 //    are listed under `unowned`, keyed `@<folder>`, and still count in the totals.
 //  - Percentiles use the nearest-rank method on integer line counts.
 //  - Duplication lines are trimmed; blank lines, comment-only lines and import statements are

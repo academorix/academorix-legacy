@@ -28,7 +28,7 @@ import {
  *
  * Pure (no service calls): the reader and the internal endpoint are in plan-app-table.ts. Readers:
  * this service's add-on rules (trial, downgrade) and, through `POST /internal/tenancy/plan-app-table`,
- * the app gate of other services (`{ catalogue: () => tenancy.planAppTableInternal() }`, lib/app-gate.ts).
+ * the app gate of other services (`{ catalogue: () => tenancy.planAppTableInternal() }`, platform/service-kit/app-gate.ts).
  */
 
 /** How an app stands on a plan: the catalogue's four kinds. */

@@ -2,7 +2,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { medical, scheduling } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { copySessions, soonSession } from "../../../../academy/scheduling/src/__tests__/test-world";
+import {
+  copySessions,
+  soonSession,
+} from "../../../../academorix/scheduling/src/__tests__/test-world";
 import { careWorld, dutyCoach, type CareWorld } from "../../../safety/src/__tests__/test-world";
 
 /*

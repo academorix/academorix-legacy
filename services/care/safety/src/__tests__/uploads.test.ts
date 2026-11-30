@@ -4,7 +4,7 @@ import { files, safety } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { soonSession } from "../../../../academy/scheduling/src/__tests__/test-world";
+import { soonSession } from "../../../../academorix/scheduling/src/__tests__/test-world";
 import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket";
 import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan";
 import { careWorld, code, type CareWorld } from "./test-world";

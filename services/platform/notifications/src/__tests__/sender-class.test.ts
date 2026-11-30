@@ -47,9 +47,9 @@ const CASES: { file: string; calls: RegExp[]; name?: string }[] = [
     file: "../modules/notifications/actions/transactional.ts",
     calls: [/^\(req\)$/, /sender:\s*"academy"/],
   },
-  // The family invite (academy/people) goes through the internal transactional door.
+  // The family invite (academorix/people) goes through the internal transactional door.
   {
-    file: "../../../../academy/people/src/modules/family_invites/actions/invites.ts",
+    file: "../../../../academorix/people/src/modules/family_invites/actions/invites.ts",
     name: "notifications\\.sendTransactionalEmail",
     // The sender class and the academy's verified reply-to (the branding read above it).
     calls: [/(?=[\s\S]*sender:\s*"academy")(?=[\s\S]*replyTo:\s*branding\?\.email\.replyTo)/],
@@ -69,12 +69,12 @@ describe("sender class at every send path (ACA-2163)", () => {
 /*
  * The account side of the pin. `sendTransactionalEmail` is the door for ACCOUNT mail (sign-in,
  * verification, staff invites, founder, support, billing notices): from the root domain. Only the
- * family invite (academy/people) is academy mail. A caller that set `sender: "academy"` anywhere
+ * family invite (academorix/people) is academy mail. A caller that set `sender: "academy"` anywhere
  * else would move sign-in or security mail to the sending subdomain, whose reputation academy
  * complaints own. This scans every non-test source that calls the door.
  */
 const ACADEMY_CALLERS = new Set(
-  ["academy/people/src/modules/family_invites/actions/invites.ts"].map((p) =>
+  ["academorix/people/src/modules/family_invites/actions/invites.ts"].map((p) =>
     p.split("/").join(sep),
   ),
 );
@@ -99,14 +99,14 @@ describe("account mail stays on the root (ACA-2163)", () => {
     for (const known of [
       "platform/iam/src/modules/staff_invites/actions/invites.ts",
       "platform/iam/src/modules/staff_invites/actions/invite-reminders.ts",
-      "platform/identity/src/modules/identity/services/mailer.ts",
+      "id/identity/src/modules/identity/services/mailer.ts",
       "platform/support/src/modules/support_access/services/notify.service.ts",
       "platform/support/src/modules/support/actions/help.ts",
       "platform/support/src/modules/support/actions/operator-console.ts",
       "platform/support/src/modules/support/actions/academy-invites.ts",
       "platform/tenancy/src/modules/reply_to/actions/reply-to.ts",
       "platform/tenancy/src/modules/tenancy/actions/signup.ts",
-      "academy/people/src/modules/family_invites/actions/invites.ts",
+      "academorix/people/src/modules/family_invites/actions/invites.ts",
     ])
       expect(rels, known).toContain(known);
   });
@@ -124,7 +124,7 @@ describe("account mail stays on the root (ACA-2163)", () => {
       .map((c) => c.rel);
     expect(
       offenders,
-      "only academy/people/src/modules/family_invites/actions/invites.ts may send academy-class mail here",
+      "only academorix/people/src/modules/family_invites/actions/invites.ts may send academy-class mail here",
     ).toEqual([]);
   });
 

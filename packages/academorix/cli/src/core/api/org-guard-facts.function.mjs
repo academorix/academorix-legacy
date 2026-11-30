@@ -8,7 +8,7 @@
 // <action> is a key of the organization action table (`ACTIONS` in ORG_ACTIONS_FILE, the table
 // `orgCan` reads). The proof is the one the Ops roster guards get:
 //   1. the guard is awaited in the handler body's FIRST top-level statement (after any `let a;`,
-//      which runs nothing), through the `guard(async () => …)` wrapper of services/lib/errors.ts:
+//      which runs nothing), through the `guard(async () => …)` wrapper of services/platform/service-kit/errors.ts:
 //      `const … = await G(…)`, `await G(…)`, `a = await G(…)`, `return …`, or inside a call that
 //      encloses it there. Under try / catch / finally, if, `?:`, `&&`, `||`, `??`, a loop, switch,
 //      a label or a nested block it is never taken: there it can be skipped or its refusal caught;
@@ -29,7 +29,7 @@ import { isFollowedSpecifier, resolveImport } from "./resolve-import.function.mj
  *   requireOrgPermission(id, action)  services/platform/tenancy/src/modules/org/services/org-guard.ts: the caller's
  *                                     organization membership (not_found otherwise) and
  *                                     `orgMayTake` for `action` (argument 1, a string literal);
- *                                     services/platform/identity/src/modules/org/functions/org-guard.ts: the same guard,
+ *                                     services/id/identity/src/modules/org/functions/org-guard.ts: the same guard,
  *                                     asked of tenancy as the caller (identity keeps no
  *                                     organization table), for an organization's single sign-on
  */
@@ -37,7 +37,7 @@ export const ORG_GUARDS = Object.freeze({
   requireOrgPermission: Object.freeze({
     files: Object.freeze([
       "services/platform/tenancy/src/modules/org/services/org-guard.ts",
-      "services/platform/identity/src/modules/org/functions/org-guard.ts",
+      "services/id/identity/src/modules/org/functions/org-guard.ts",
     ]),
     actionArgument: 1,
   }),
@@ -51,7 +51,9 @@ export const ORG_ACTIONS_TABLE = "ACTIONS";
 export const ORG_PERMISSION_PREFIX = "org:";
 
 /** The error wrapper whose callback is the handler's real body (as in handler-facts.mjs). */
-const BODY_WRAPPERS = Object.freeze({ guard: Object.freeze({ file: "services/lib/errors.ts" }) });
+const BODY_WRAPPERS = Object.freeze({
+  guard: Object.freeze({ file: "services/platform/service-kit/errors.ts" }),
+});
 
 const inFile = (path, want) => path === want || path.endsWith(`/${want}`);
 

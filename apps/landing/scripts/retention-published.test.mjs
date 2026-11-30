@@ -58,14 +58,14 @@ const PUBLISHED = {
   "retention.connectors.purgeDays": [
     {
       days: 30,
-      file: "services/insights/assistant/AGENTS.md",
+      file: "services/academorix/assistant/AGENTS.md",
       sentence: "purged 30 days after expiry or revocation",
     },
   ],
   "retention.stories.days": [
     {
       days: 90,
-      file: "services/insights/assistant/AGENTS.md",
+      file: "services/academorix/assistant/AGENTS.md",
       sentence: "purged 90 days after creation",
     },
   ],

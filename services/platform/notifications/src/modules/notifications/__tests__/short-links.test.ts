@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
-import { makeWorld, type World } from "../../../../../../money/commerce/src/__tests__/test-world";
+import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
 import { idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
 import { countsScans, resolveShortLink, shorten } from "../actions/short-links";

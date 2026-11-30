@@ -1,5 +1,5 @@
 /**
- * Website control (Ops > Website) — services/platform/website. Promotions, status chips, providers
+ * Website control (Ops > Website) — services/sites/website. Promotions, status chips, providers
  * and the versioned price catalogue (operator), plus the public reads the marketing site uses.
  */
 import type { AcademorixClient } from "../client";

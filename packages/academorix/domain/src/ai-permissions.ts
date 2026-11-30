@@ -229,7 +229,7 @@ export const AI_NEVER: readonly AiNeverAction[] = [
 
 // --- what maps to what ----------------------------------------------------------------------------
 
-/** Every chat agent tool (services/insights/assistant/src/modules/agent/functions/names.ts) → its permission. */
+/** Every chat agent tool (services/academorix/assistant/src/modules/agent/functions/names.ts) → its permission. */
 export const AI_TOOL_PERMISSION: Readonly<Record<string, AiPermissionId>> = {
   my_schedule: "schedule.read",
   session_details: "schedule.read",
@@ -273,7 +273,7 @@ export const AI_CAPABILITY_PERMISSION: Readonly<Record<string, AiPermissionId>> 
   "assistant.ask": "answers.ask",
   "assistant.chat": "answers.ask",
   "assistant.title": "answers.ask",
-  // Help vs records on the small tier (the question alone; services/insights/assistant/src/modules/help/functions/question-kind.ts).
+  // Help vs records on the small tier (the question alone; services/academorix/assistant/src/modules/help/functions/question-kind.ts).
   "assistant.classify": "answers.ask",
   "assistant.web": "web.search",
   "coach.brief": "schedule.drafts",
@@ -308,7 +308,7 @@ export const AI_CAPABILITY_PERMISSION: Readonly<Record<string, AiPermissionId>> 
   "video.match-summary": "reports.drafts",
 };
 
-/** Actions under an answer (services/insights/assistant/src/modules/chat/functions/blocks.ts) → their permission. */
+/** Actions under an answer (services/academorix/assistant/src/modules/chat/functions/blocks.ts) → their permission. */
 export const AI_BLOCK_ACTION_PERMISSION: Readonly<Record<string, AiPermissionId>> = {
   // A link to the pay screen: the person pays there themselves.
   pay_invoice: "billing.read",
@@ -515,7 +515,7 @@ export const AI_CONNECTOR_SCOPES: readonly AiConnectorScope[] = [
 /** A grant lasts this long, then the person connects again. */
 export const AI_CONNECTOR_GRANT_DAYS = 90;
 
-/** The billing MCP tools (services/insights/assistant/src/modules/connectors/actions/mcp.ts) → the scope each needs. */
+/** The billing MCP tools (services/academorix/assistant/src/modules/connectors/actions/mcp.ts) → the scope each needs. */
 export const AI_CONNECTOR_TOOL_SCOPE: Readonly<Record<string, AiConnectorScope>> = {
   child_balances: "billing.read",
   explain_charges: "billing.read",

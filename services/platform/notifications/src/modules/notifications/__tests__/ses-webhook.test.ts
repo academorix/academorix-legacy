@@ -8,7 +8,7 @@ import {
   buildTestWorld,
   draft,
   type TestWorld,
-} from "../../../../../../academy/people/src/__tests__/testing";
+} from "../../../../../../academorix/people/src/__tests__/testing";
 import { rememberTenant } from "../services/core";
 import { DeliveryRow, NotificationRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

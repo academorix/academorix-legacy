@@ -15,7 +15,7 @@ import { ADULT_DECIDES_AI } from "../modules/read_model/services/core";
 import {
   sessionLaterToday,
   soonSession,
-} from "../../../../academy/scheduling/src/__tests__/test-world";
+} from "../../../../academorix/scheduling/src/__tests__/test-world";
 import {
   CaseRow,
   CodeRow,

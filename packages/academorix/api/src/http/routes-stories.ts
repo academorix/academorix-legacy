@@ -1,5 +1,5 @@
 /**
- * Auto stories (plan ai-full-scope §17): the story draft approval queue (services/insights/assistant
+ * Auto stories (plan ai-full-scope §17): the story draft approval queue (services/academorix/assistant
  * stories/api.ts). Spread into `HTTP_ROUTES` (routes.ts); the wire cast is checked by
  * `routes-stories.fit.ts`.
  */

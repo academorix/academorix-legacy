@@ -207,7 +207,7 @@ export function overrideScanProvider(impl: ScanProvider | null) {
   scanOverride = impl;
 }
 
-/** Local, test and previews (row 14.25, services/lib/provider-mode.ts) scan in process. */
+/** Local, test and previews (row 14.25, services/platform/service-kit/provider-mode.ts) scan in process. */
 export function scanProvider(): ScanProvider {
   if (scanOverride) return scanOverride;
   const env = envConfig().name;

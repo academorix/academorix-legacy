@@ -158,7 +158,7 @@ function main(argv) {
   const out = argv.includes("--out") ? argv[argv.indexOf("--out") + 1] : null;
   if (argv.includes("--run")) {
     const repo = resolve(fileURLToPath(import.meta.url), "../../..");
-    const r = spawnSync("lane-test", ["academy/people", "oryx-rehearsal"], {
+    const r = spawnSync("lane-test", ["academorix/people", "oryx-rehearsal"], {
       cwd: repo,
       stdio: "inherit",
     });

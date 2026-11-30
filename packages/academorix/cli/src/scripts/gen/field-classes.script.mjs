@@ -396,7 +396,7 @@ export function textWithLocalImports(repoRoot, rel) {
 
 // ---- AI allow-lists -----------------------------------------------------------------------------
 const ALLOW_NAME = /(ALLOW|FIELDS?)/i;
-const ASSISTANT = "services/insights/assistant";
+const ASSISTANT = "services/academorix/assistant";
 
 function walkFiles(dir, out = []) {
   for (const n of readdirSync(dir).sort(byCodePoint)) {

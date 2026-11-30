@@ -16,6 +16,8 @@
  * dsl-nominations.ts and api.ts keep every rule end to end.
  * Boundary: test-only; provisions its own academies and members, never touches real data.
  * Runtime: `encore test` (vitest inside Encore: Postgres, pub/sub, cache).
+ * ACA-2886: every staff member here has in-date safeguarding training recorded first (the
+ * training filter); the filter itself is dsl-drawer.test.ts.
  * Governing contract: Linear ACA-2885 (CTO ruling 30 Nov); skill security-tenancy-isolation-test.
  */
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
@@ -26,6 +28,7 @@ import type { ActingFor, AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, refusalCode, testSlug } from "../../lib/testing";
 import { sweepAcademy } from "./dsl-nomination-sweep";
 import { academyNoticeRecipients } from "./dsl-store";
+import { recordSafeguardingTraining } from "./dsl-testing";
 import { getOrm } from "./orm";
 
 /** A real member of the academy, with no role yet. */
@@ -62,6 +65,8 @@ async function staff(A: Academy, ...roles: string[]): Promise<Person> {
       { idempotencyKey: idem(), subjectUserId: userId, role, scopeId: A.rootScopeId },
       { authData: A.owner },
     );
+  // ACA-2886: only staff with in-date safeguarding training may be asked or accept.
+  await recordSafeguardingTraining(A.owner, userId);
   return {
     userId,
     auth: authAs({

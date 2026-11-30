@@ -21,6 +21,14 @@
   closes run-out requests and tells the asker once. Candidates come from identity's active
   membership (`identity.activeMembers`), never from grants alone; notices go to owners and admins on
   the academy root only (`academyNoticeRecipients`), never a branch admin.
+- Safeguarding-lead drawer (ACA-2886): a request is for the `lead` or the `deputy`
+  (`dsl_nominations.position`, migration 11); both accept the same way into the same `dsl` grant (the
+  deputy covers when the lead is away), one open request per position and per person. Only staff with
+  in-date safeguarding training (care/safety credentials via `safety.safeguardingTraining`) are
+  offered, asked or accept (`iam_dsl_training_required`); `excluded` tells the drawer why the rest are
+  left out. "Change": a new request for a held position leaves the holder until the new person
+  accepts; the acceptance revokes only the grant the holder's own request gave
+  (`replaced_grant_id`, `grant.revoked`, `iam.grant-changed`) and tells them (`replaced`).
 - Organization grants (BL 2.12, ADR 0030): `origin_account_id` tags a grant materialised from a
   tenancy organization role (`syncOrganizationGrant`, internal, AuthData bound per academy).
   Only that endpoint writes or revokes tagged grants by origin; it never touches a grant with
@@ -34,5 +42,5 @@
 | Subject / creator user ids               | `grants` | internal | internal UUIDs never leave the API (public `usr_…`)                     |
 | Organization a grant came from           | `grants.origin_account_id` | internal | the organization (`acc_…`) whose role it materialises; no personal data |
 | Queued background-job input (ACA-2467): a staff import's CSV rows (names, emails, phones) and options, the starter's AuthData | `job_inputs` (migration 8, RLS ENABLE + FORCE, tenant from `app.tenant_id`) | pii | the owning job's academy only (its worker runs as the starter); never returned, logged or audited (ids and counts only); deleted when the job completes; after a failure kept (resumable) up to 24 h for \"Try again\", then deleted on a successful retry, the member's Discard or the 24 h purge (hourly `iam-job-inputs-sweep`, which also takes orphans; `lib/job-inputs.ts`) |
-| Requests to be the safeguarding lead (ACA-2881): who asked whom (user ids), status, when, the `dsl` grant an acceptance gave | `dsl_nominations` (migration 9, RLS ENABLE + FORCE, tenant from `app.tenant_id`) | internal | owners / admins with `iam.grants.view` see the academy's open request with names read from identity per request (never stored); the person asked sees their own; never a case or a child; kept (closed requests feed the round-trip rule) until tenant erasure; audit records ids and the outcome only |
+| Requests to be the safeguarding lead (ACA-2881): who asked whom (user ids), status, when, the `dsl` grant an acceptance gave; the position (lead or deputy) and the holder's grant a Change took back (ACA-2886, migration 11) | `dsl_nominations` (migration 9, RLS ENABLE + FORCE, tenant from `app.tenant_id`) | internal | owners / admins with `iam.grants.view` see the academy's open request with names read from identity per request (never stored); the person asked sees their own; never a case or a child; kept (closed requests feed the round-trip rule) until tenant erasure; audit records ids and the outcome only |
 | The 90-day owner confirmations for the safeguarding lead role (ACA-2885): grantee, giver, the person refused, path, the request, status, who confirmed and when, the grant that spent it | `dsl_grant_confirmations` (migration 10, RLS ENABLE + FORCE, tenant from `app.tenant_id`); `dsl_nominations.expiry_noticed_at` | internal | owners / admins with `iam.grants.view` see the open ones with names read from identity per request (never stored); only an academy-wide owner who is not in it may confirm; never a case or a child; kept until tenant erasure; audit records ids, the rule and the outcome only |

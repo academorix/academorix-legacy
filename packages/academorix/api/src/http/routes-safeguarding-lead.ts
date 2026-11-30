@@ -7,7 +7,8 @@
  * Purpose: map each contract method to its Encore endpoint.
  * Boundary: no tenant, scope or member is ever sent (the session decides them); no logic here.
  * Runtime: the HTTP adapter (browser, React Native, node).
- * Governing contract: Linear ACA-2881, ACA-2885.
+ * ACA-2886: a nomination passes its position (lead or deputy).
+ * Governing contract: Linear ACA-2881, ACA-2885, ACA-2886.
  */
 import type { HttpRoutes } from "./routes";
 
@@ -24,6 +25,7 @@ export const SAFEGUARDING_LEAD_ROUTES: HttpRoutes = {
       c.enc.iam.nominateSafeguardingLead({
         idempotencyKey: i.idempotencyKey,
         nomineeUserId: i.nomineeUserId,
+        position: i.position,
       }),
   },
   cancelSafeguardingLeadNomination: {

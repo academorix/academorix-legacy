@@ -189,6 +189,8 @@ export const PLATFORM_ERROR_CODES = [
   "iam_dsl_confirmation_not_found",
   "iam_dsl_confirmation_closed",
   "iam_dsl_confirmer_not_allowed",
+  // the safeguarding lead drawer: in-date training only (ACA-2886)
+  "iam_dsl_training_required",
   // identity
   "identity_academy_can_have_active_keys_revoke",
   "identity_academy_not_found",

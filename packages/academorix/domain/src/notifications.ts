@@ -733,8 +733,9 @@ export interface NotificationPayloads {
      * cancellation) to the person asked. ACA-2885 adds: `expired` (the hourly sweep closed it; to
      * the person who asked), `confirm_needed` (a `dsl` grant waits for another owner's confirmation,
      * the 90-day rule; to the owners who may confirm) and `confirmed` (to the person who was
-     * refused, who tries again). Ids and a status word only: never a case, a child or anything a
-     * safeguarding lead reads.
+     * refused, who tries again). ACA-2886 adds the deputy (`position`) and `replaced` (to the
+     * person whose lead or deputy position someone else accepted). Ids and a status word only:
+     * never a case, a child or anything a safeguarding lead reads.
      */
     safeguarding_lead_nomination: {
       change:
@@ -744,9 +745,12 @@ export interface NotificationPayloads {
         | "cancelled"
         | "expired"
         | "confirm_needed"
-        | "confirmed";
+        | "confirmed"
+        | "replaced";
       /** The request (`dsn_…`); absent on a confirmation notice. */
       nominationId?: string;
+      /** The seat the request is for (ACA-2886): lead or deputy; absent before ACA-2886. */
+      position?: "lead" | "deputy";
       /** The 90-day confirmation (`dgc_…`); on `confirm_needed` and `confirmed` only. */
       confirmationId?: string;
       /** True on the notice to the person asked: it opens their accept / decline page. */

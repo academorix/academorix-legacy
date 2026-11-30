@@ -14,7 +14,8 @@
  *                 holder, revoked or not): so "A asks B, B gives C dsl, C gives A dsl" is refused
  *                 like "A asks B, B asks A". Also refused: the nominee has an open offer of their
  *                 own out (they are a pending nominator), whoever they asked.
- *   open offer    the academy already has an open offer: cancel it first (one at a time).
+ *   open offer    the academy already has an open offer for that position (lead or deputy), or
+ *                 the person is already asked in another open offer: cancel it first.
  *   90 days       (ACA-2885) any `dsl` grant, through iam or through an acceptance, to someone who
  *                 asked anyone to be the lead or cancelled a request in the last 90 days needs a
  *                 DIFFERENT academy-wide owner to confirm it first: never the person giving it,
@@ -27,14 +28,28 @@
  * (`eligibleCandidates`) are active members of the academy (identity's membership, ACA-2885) who
  * hold a staff role in force; notices go to academy-wide owners and admins only (`academyWide`).
  *
+ * ACA-2886 (the drawer's section C items):
+ *   deputy        a request is for the lead or the deputy (`DslPosition`). Both accept the same way
+ *                 and receive the same `dsl` grant: the deputy covers when the lead is away, so they
+ *                 need the same access, and a second restricted role would split the rota. The
+ *                 position is a marker on the request; who holds each one is `currentHolder`.
+ *   training      only staff with in-date safeguarding training (a verified `safeguarding_training`
+ *                 credential, valid or expiring, from care/safety) are offered, asked or accepted;
+ *                 everyone else is shown with why (`trainingExclusion`, `splitByTraining`).
+ *   change        a new request for a position replaces its current holder only when the new person
+ *                 accepts: the acceptance revokes the grant the holder's own accepted request gave
+ *                 (`replacedGrant`); until then the holder stays.
+ *
  * Out of scope (an open owner question): a one-person academy whose owner is the only adult. No
  * path here lets anyone name themself.
  *
- * Purpose: the pure rules (self, round trip, one open offer, expiry, active staff, already a lead,
- * the 90-day confirmation, candidates, notice recipients).
+ * Purpose: the pure rules (self, round trip, one open offer per position, expiry, active staff,
+ * already a lead, the 90-day confirmation, candidates, notice recipients, the deputy, the training
+ * filter and replacing a holder).
  * Boundary: no database, client or Encore import, so every rule is tested on its own.
  * Runtime: any (iam service and vitest).
- * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov, option c); ACA-2885 (hardening).
+ * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov, option c); ACA-2885 (hardening);
+ * ACA-2886 (deputy, training filter, Change).
  */
 
 /** The restricted role a nominee receives on acceptance. */
@@ -51,11 +66,21 @@ export const LINEAGE_MAX_DEPTH = 64;
 /** What an offer is now. `expired`: still `pending` in storage, past its end. */
 export type NominationStatus = "pending" | "accepted" | "declined" | "cancelled" | "expired";
 
+/** Which seat a request is for (ACA-2886): the safeguarding lead, or the deputy who covers. */
+export type DslPosition = "lead" | "deputy";
+
+/** Every position, lead first. */
+export const DSL_POSITIONS: readonly DslPosition[] = ["lead", "deputy"];
+
 /** One offer, as the rules read it (public user ids). */
 export interface NominationFact {
   id: string;
   nominatedBy: string;
   nomineeUserId: string;
+  /** The seat asked for (ACA-2886; every request before it was for the lead). */
+  position: DslPosition;
+  /** The `dsl` grant its acceptance gave (`grant_…`), or null. */
+  grantId: string | null;
   status: NominationStatus;
   createdAt: Date;
   expiresAt: Date;
@@ -164,12 +189,15 @@ export function isRoundTrip(input: {
 }
 
 /**
- * Why `nominator` may not ask `nominee` now, or null. Checked in this order: self, round trip,
- * an open offer already in the academy.
+ * Why `nominator` may not ask `nominee` for `position` now, or null. Checked in this order: self,
+ * round trip, an open offer already waiting for that position or for that person (ACA-2886: a lead
+ * and a deputy request may wait side by side, never two for one seat or one person).
  */
 export function nominationRefusal(input: {
   nominator: string;
   nominee: string;
+  /** The seat asked for; the lead when not said (every request before ACA-2886). */
+  position?: DslPosition;
   nominations: readonly NominationFact[];
   dslGrants: readonly DslGrantEdge[];
   now: Date;
@@ -185,7 +213,13 @@ export function nominationRefusal(input: {
     })
   )
     return "round_trip";
-  if (input.nominations.some((n) => isOpen(n, input.now))) return "pending_exists";
+  const position = input.position ?? "lead";
+  if (
+    input.nominations.some(
+      (n) => isOpen(n, input.now) && (n.position === position || n.nomineeUserId === input.nominee),
+    )
+  )
+    return "pending_exists";
   return null;
 }
 
@@ -434,8 +468,10 @@ export function academyWide(
 
 /**
  * Who the drawer offers: active members of the academy (identity's answer, `activeMembers`) who
- * hold a staff role in force, are not the caller, are not a lead already, and would not send the
- * role back up the chain. A removed member whose grant is still in force is never listed.
+ * hold a staff role in force, are not the caller, are not a lead already, are not already asked in
+ * an open request (ACA-2886), and would not send the role back up the chain. A removed member
+ * whose grant is still in force is never listed. The training filter is applied after this
+ * (`splitByTraining`), so the drawer can say why the others are not offered.
  */
 export function eligibleCandidates(input: {
   caller: string;
@@ -452,6 +488,7 @@ export function eligibleCandidates(input: {
         id !== input.caller &&
         isActiveStaff(grants, input.now) &&
         !holdsDslRole(grants, input.now) &&
+        !input.nominations.some((n) => n.nomineeUserId === id && isOpen(n, input.now)) &&
         !isRoundTrip({
           giver: input.caller,
           subject: id,
@@ -461,4 +498,80 @@ export function eligibleCandidates(input: {
         }),
     )
     .map(([id]) => id);
+}
+
+// --- ACA-2886: the deputy, Change and the training filter ---------------------------------------
+
+/**
+ * Who holds `position` now: the latest accepted request for it, while that person still holds the
+ * `dsl` role (`holdsDsl`). A holder who was replaced is no longer the latest; one whose access was
+ * taken back in Users and roles no longer holds the role. Never falls back to an older holder.
+ */
+export function currentHolder(
+  position: DslPosition,
+  nominations: readonly NominationFact[],
+  holdsDsl: (userId: string) => boolean,
+): NominationFact | null {
+  let latest: NominationFact | null = null;
+  for (const n of nominations) {
+    if (n.position !== position || n.status !== "accepted" || !n.decidedAt) continue;
+    if (!latest?.decidedAt || n.decidedAt.getTime() > latest.decidedAt.getTime()) latest = n;
+  }
+  return latest && holdsDsl(latest.nomineeUserId) ? latest : null;
+}
+
+/**
+ * The grant a new holder's acceptance takes back (Change, ACA-2886): the one the current holder's
+ * own accepted request gave, never anything else they hold. Null when there is no current holder,
+ * when it is the same person, or when their acceptance gave no grant (they already held one).
+ */
+export function replacedGrant(current: NominationFact | null, newHolder: string): string | null {
+  if (!current || current.nomineeUserId === newHolder) return null;
+  return current.grantId;
+}
+
+/** A safeguarding training credential's status word (care/safety's `credentialStatus`). */
+export type TrainingStatus = "valid" | "expiring" | "expired" | "missing" | "unverified";
+
+/** Why a staff member is not offered: no training recorded, it ran out, or nobody verified it. */
+export type TrainingExclusion = "training_missing" | "training_expired" | "training_unverified";
+
+/**
+ * Null when the training is in date (verified, valid or expiring soon), else why not. An
+ * unverified record proves nothing, so it does not count.
+ */
+export function trainingExclusion(status: TrainingStatus): TrainingExclusion | null {
+  if (status === "valid" || status === "expiring") return null;
+  if (status === "expired") return "training_expired";
+  if (status === "unverified") return "training_unverified";
+  return "training_missing";
+}
+
+/** One person's safeguarding training, as safety answers it (a date only, never a document). */
+export interface TrainingFact {
+  status: TrainingStatus;
+  /** The latest record's end date (`YYYY-MM-DD`), or null when there is none. */
+  expiresOn: string | null;
+}
+
+/**
+ * Split the people who could be asked into those offered (in-date training, with its end date) and
+ * those left out with why. Someone safety does not know reads as no training recorded. Order kept.
+ */
+export function splitByTraining(
+  userIds: readonly string[],
+  training: ReadonlyMap<string, TrainingFact>,
+): {
+  offered: { userId: string; validTo: string }[];
+  excluded: { userId: string; reason: TrainingExclusion }[];
+} {
+  const offered: { userId: string; validTo: string }[] = [];
+  const excluded: { userId: string; reason: TrainingExclusion }[] = [];
+  for (const userId of userIds) {
+    const t = training.get(userId) ?? { status: "missing", expiresOn: null };
+    const reason = trainingExclusion(t.status);
+    if (reason === null && t.expiresOn !== null) offered.push({ userId, validTo: t.expiresOn });
+    else excluded.push({ userId, reason: reason ?? "training_missing" });
+  }
+  return { offered, excluded };
 }

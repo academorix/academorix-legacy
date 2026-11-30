@@ -10,8 +10,11 @@
  * Nothing changes until the server says accepted; the toast says what happened.
  * Boundary: reads and writes only through `@academorix/api/react` hooks; tenant and member come
  * from the session (no id in the address). Shows no case, child or concern: only the request.
+ * ACA-2886: a request for the deputy says so in its heading, and a deputy hears that they cover
+ * when the lead is away (the same access, the same acceptance).
  * Runtime: console (React, HeroUI v3).
- * Governing contract: Linear ACA-2881; ui.md 5g.4 (one primary, busy buttons), AGENTS.md rule 4.
+ * Governing contract: Linear ACA-2881, ACA-2886; ui.md 5g.4 (one primary, busy buttons), AGENTS.md
+ * rule 4.
  */
 import { newIdempotencyKey, stableErrorCode, type SafeguardingLeadOffer } from "@academorix/api";
 import {
@@ -146,7 +149,11 @@ function OfferCard({ offer, onStale }: { offer: SafeguardingLeadOffer; onStale: 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h2 className="type-body-lg font-semibold">
-            {t("console.setup.requirements.lead.offer.heading")}
+            {t(
+              offer.position === "deputy"
+                ? "console.setup.requirements.lead.offer.headingDeputy"
+                : "console.setup.requirements.lead.offer.heading",
+            )}
           </h2>
           <p className="type-small text-muted">
             {t("console.setup.requirements.lead.offer.askedBy", {
@@ -173,6 +180,9 @@ function OfferCard({ offer, onStale }: { offer: SafeguardingLeadOffer; onStale: 
           <li>{t("console.setup.requirements.lead.offer.role1")}</li>
           <li>{t("console.setup.requirements.lead.offer.role2")}</li>
           <li>{t("console.setup.requirements.lead.offer.role3")}</li>
+          {offer.position === "deputy" ? (
+            <li>{t("console.setup.requirements.lead.offer.roleDeputy")}</li>
+          ) : null}
         </ul>
       </section>
 

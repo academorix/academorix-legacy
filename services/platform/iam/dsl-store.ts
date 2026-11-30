@@ -11,7 +11,9 @@
  * Boundary: no endpoint here; every query runs on an `EntityManager` already bound to one academy
  * (the tables are RLS ENABLE + FORCE); user ids only, never a name or a case.
  * Runtime: Encore service (iam).
- * Governing contract: Linear ACA-2881, ACA-2885; services/platform/iam/AGENTS.md.
+ * ACA-2886 adds each request's position (lead or deputy), the grant its acceptance gave, and the
+ * holders' `dsl` facts the drawer reads to say who holds each position now.
+ * Governing contract: Linear ACA-2881, ACA-2885, ACA-2886; services/platform/iam/AGENTS.md.
  */
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -19,10 +21,12 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import {
   academyWide,
   DSL_ROLE,
+  inForce,
   type ConfirmationFact,
   type ConfirmationStatus,
   type ConfirmationVia,
   type DslGrantEdge,
+  type DslPosition,
   type GrantFact,
   type HeldGrantFact,
   type NominationFact,
@@ -40,12 +44,19 @@ export interface NominationRow {
   expires_at: Date;
   decided_at: Date | null;
   decided_by: string | null;
+  /** lead | deputy (ACA-2886). */
+  position: DslPosition;
+  /** The `dsl` grant the acceptance gave, or null. */
+  grant_id: string | null;
+  /** The holder's grant the acceptance took back (Change, ACA-2886), or null. */
+  replaced_grant_id: string | null;
 }
 
 /** The columns every request query returns (ids as text). */
 export const COLS = `id::text AS id, nominee_user_id::text AS nominee_user_id,
   nominated_by::text AS nominated_by, status, created_at, expires_at, decided_at,
-  decided_by::text AS decided_by`;
+  decided_by::text AS decided_by, position, grant_id::text AS grant_id,
+  replaced_grant_id::text AS replaced_grant_id`;
 
 /** A date as ISO text, or null. */
 export const iso = (d: Date | null): string | null => (d ? new Date(d).toISOString() : null);
@@ -55,6 +66,8 @@ export const factOf = (r: NominationRow): NominationFact => ({
   id: toPublicId("dslNomination", r.id),
   nominatedBy: toPublicId("user", r.nominated_by),
   nomineeUserId: toPublicId("user", r.nominee_user_id),
+  position: r.position,
+  grantId: r.grant_id ? toPublicId("grant", r.grant_id) : null,
   status: r.status,
   createdAt: new Date(r.created_at),
   expiresAt: new Date(r.expires_at),
@@ -114,6 +127,18 @@ export async function roleGrants(em: EntityManager): Promise<GrantSqlRow[]> {
   return em.execute<GrantSqlRow[]>(
     `SELECT ${GRANT_COLS} FROM grants WHERE role IS NOT NULL AND revoked_at IS NULL`,
   );
+}
+
+/**
+ * Everyone holding the `dsl` role in force in the academy `em` is bound to (ACA-2886: who holds
+ * the lead and deputy positions is read against this).
+ */
+export async function dslHolders(em: EntityManager, now: Date): Promise<Set<string>> {
+  const rows = await em.execute<GrantSqlRow[]>(
+    `SELECT ${GRANT_COLS} FROM grants WHERE role = ? AND revoked_at IS NULL`,
+    [DSL_ROLE],
+  );
+  return new Set(rows.filter((g) => inForce(grantFact(g), now)).map((g) => heldFact(g).userId));
 }
 
 /** A stored grant as the staff checks read it. */

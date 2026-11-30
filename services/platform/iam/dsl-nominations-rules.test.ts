@@ -5,14 +5,16 @@
  * decline), one open offer at a time, expiry at 7 days, and who counts as active staff or as a
  * lead already. ACA-2885: the lineage through direct `dsl` grants, the 90-day confirmation (who
  * needs one, who may confirm, which confirmation a grant may spend), candidates from active
- * membership, and notices to academy-wide owners and admins only. Runs without Encore (no database,
- * no clients).
+ * membership, and notices to academy-wide owners and admins only. ACA-2886: one open request per
+ * position (lead and deputy side by side, never two for one person), who holds each position now,
+ * which grant a Change takes back, and the training filter. Runs without Encore (no database, no
+ * clients).
  *
  * Purpose: pin each rule of dsl-nominations-rules.ts on its own, including mutation-style cases
  * that flip a single fact and expect the opposite answer.
  * Boundary: imports only the pure rules file; never a service, a client or the database.
  * Runtime: vitest (node).
- * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov, option c); ACA-2885.
+ * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov, option c); ACA-2885; ACA-2886.
  */
 import { describe, expect, it } from "vitest";
 
@@ -23,6 +25,7 @@ import {
   confirmationExpiresAt,
   confirmerRefusal,
   confirmRefusal,
+  currentHolder,
   dslGrantCheck,
   effectiveStatus,
   eligibleCandidates,
@@ -38,14 +41,19 @@ import {
   nominationRefusal,
   NOMINATION_DAYS,
   recentlyNominatedOrCancelled,
+  replacedGrant,
+  splitByTraining,
+  trainingExclusion,
   usableConfirmation,
   waitingRequest,
   type ConfirmationFact,
   type DslGrantEdge,
+  type DslPosition,
   type GrantFact,
   type HeldGrantFact,
   type NominationFact,
   type NominationStatus,
+  type TrainingFact,
 } from "./dsl-nominations-rules";
 
 const NOW = new Date("2026-11-30T10:00:00.000Z");
@@ -59,10 +67,13 @@ const offer = (
   to: string,
   status: NominationStatus = "pending",
   expiresAt: Date = LATER,
+  position: DslPosition = "lead",
 ): NominationFact => ({
   id: `dsn_${++seq}`,
   nominatedBy: by,
   nomineeUserId: to,
+  position,
+  grantId: null,
   status,
   createdAt: new Date(expiresAt.getTime() - 7 * 86_400_000),
   expiresAt,
@@ -325,6 +336,8 @@ const made = (
   id: `dsn_${++seq}`,
   nominatedBy: by,
   nomineeUserId: to,
+  position: "lead",
+  grantId: null,
   status,
   createdAt: daysAgo(d),
   expiresAt: new Date(daysAgo(d).getTime() + 7 * DAY),
@@ -679,5 +692,151 @@ describe("candidates: active members holding a staff role", () => {
     });
     for (const id of ["usr_me", "usr_lead", "usr_parent", "usr_upstream"])
       expect(ids, id).not.toContain(id);
+  });
+});
+
+// --- ACA-2886: the deputy, Change and the training filter ---------------------------------------
+
+describe("one open request per position (ACA-2886)", () => {
+  const ask = (nominee: string, position: DslPosition, n: NominationFact[]) =>
+    nominationRefusal({
+      nominator: "usr_a",
+      nominee,
+      position,
+      nominations: n,
+      dslGrants: [],
+      now: NOW,
+    });
+
+  it("a deputy may be asked while the lead's request waits, and the other way round", () => {
+    expect(ask("usr_c", "deputy", [offer("usr_a", "usr_b")])).toBeNull();
+    expect(ask("usr_c", "lead", [offer("usr_a", "usr_b", "pending", LATER, "deputy")])).toBeNull();
+  });
+
+  it("never two open requests for one seat (mutation: same position refuses)", () => {
+    expect(ask("usr_c", "lead", [offer("usr_a", "usr_b")])).toBe("pending_exists");
+    expect(ask("usr_c", "deputy", [offer("usr_a", "usr_b", "pending", LATER, "deputy")])).toBe(
+      "pending_exists",
+    );
+  });
+
+  it("never one person asked for both seats at once", () => {
+    expect(ask("usr_b", "deputy", [offer("usr_a", "usr_b")])).toBe("pending_exists");
+    // Mutation: once that request is answered, they may be asked again.
+    expect(ask("usr_b", "deputy", [offer("usr_a", "usr_b", "declined")])).toBeNull();
+  });
+
+  it("someone already asked is not offered again", () => {
+    const ids = eligibleCandidates({
+      caller: "usr_me",
+      grantsByUser: new Map([
+        ["usr_b", [role("coach")]],
+        ["usr_c", [role("coach")]],
+      ]),
+      activeMembers: new Set(["usr_b", "usr_c"]),
+      nominations: [offer("usr_x", "usr_b")],
+      dslGrants: [],
+      now: NOW,
+    });
+    expect(ids).toEqual(["usr_c"]);
+  });
+});
+
+describe("who holds each position now (ACA-2886)", () => {
+  const accepted = (to: string, position: DslPosition, at: Date, grantId: string | null) => ({
+    ...offer("usr_owner", to, "accepted", LATER, position),
+    decidedBy: to,
+    decidedAt: at,
+    grantId,
+  });
+  const holds =
+    (...ids: string[]) =>
+    (u: string) =>
+      ids.includes(u);
+
+  it("the latest accepted request of that position, while its person holds the role", () => {
+    const n = [
+      accepted("usr_old", "lead", EARLIER, "grant_old"),
+      accepted("usr_new", "lead", NOW, "grant_new"),
+      accepted("usr_dep", "deputy", NOW, "grant_dep"),
+    ];
+    expect(currentHolder("lead", n, holds("usr_old", "usr_new", "usr_dep"))?.nomineeUserId).toBe(
+      "usr_new",
+    );
+    expect(currentHolder("deputy", n, holds("usr_new", "usr_dep"))?.nomineeUserId).toBe("usr_dep");
+  });
+
+  it("nobody once that person's role was taken back; never an older holder instead", () => {
+    const n = [
+      accepted("usr_old", "lead", EARLIER, "grant_old"),
+      accepted("usr_new", "lead", NOW, "grant_new"),
+    ];
+    expect(currentHolder("lead", n, holds("usr_old"))).toBeNull();
+  });
+
+  it("open, declined or cancelled requests hold nothing", () => {
+    const n = [offer("usr_owner", "usr_b"), offer("usr_owner", "usr_c", "declined")];
+    expect(currentHolder("lead", n, holds("usr_b", "usr_c"))).toBeNull();
+  });
+});
+
+describe("Change: which grant the new holder's acceptance takes back (ACA-2886)", () => {
+  const holder: NominationFact = {
+    ...offer("usr_owner", "usr_old", "accepted"),
+    decidedAt: EARLIER,
+    grantId: "grant_old",
+  };
+
+  it("the current holder's own request's grant, once someone else accepts", () => {
+    expect(replacedGrant(holder, "usr_new")).toBe("grant_old");
+  });
+
+  it("nothing for an empty seat, the same person, or a holder whose acceptance gave no grant", () => {
+    expect(replacedGrant(null, "usr_new")).toBeNull();
+    expect(replacedGrant(holder, "usr_old")).toBeNull();
+    expect(replacedGrant({ ...holder, grantId: null }, "usr_new")).toBeNull();
+  });
+});
+
+describe("the training filter (ACA-2886)", () => {
+  it("in date means verified and valid or expiring; anything else says why", () => {
+    expect(trainingExclusion("valid")).toBeNull();
+    expect(trainingExclusion("expiring")).toBeNull();
+    expect(trainingExclusion("expired")).toBe("training_expired");
+    expect(trainingExclusion("unverified")).toBe("training_unverified");
+    expect(trainingExclusion("missing")).toBe("training_missing");
+  });
+
+  it("offers in-date people with their end date and leaves the rest out with why, in order", () => {
+    const t = new Map<string, TrainingFact>([
+      ["usr_sara", { status: "valid", expiresOn: "2027-08-31" }],
+      ["usr_old", { status: "expired", expiresOn: "2026-01-31" }],
+      ["usr_soon", { status: "expiring", expiresOn: "2026-12-15" }],
+      ["usr_new", { status: "unverified", expiresOn: "2027-05-01" }],
+    ]);
+    expect(splitByTraining(["usr_sara", "usr_old", "usr_soon", "usr_new", "usr_none"], t)).toEqual({
+      offered: [
+        { userId: "usr_sara", validTo: "2027-08-31" },
+        { userId: "usr_soon", validTo: "2026-12-15" },
+      ],
+      excluded: [
+        { userId: "usr_old", reason: "training_expired" },
+        { userId: "usr_new", reason: "training_unverified" },
+        { userId: "usr_none", reason: "training_missing" },
+      ],
+    });
+  });
+
+  it("mutation: the same person flips once their record is in date", () => {
+    const before = splitByTraining(
+      ["usr_x"],
+      new Map([["usr_x", { status: "expired", expiresOn: "2026-01-01" }]]),
+    );
+    const after = splitByTraining(
+      ["usr_x"],
+      new Map([["usr_x", { status: "valid", expiresOn: "2027-01-01" }]]),
+    );
+    expect(before.offered).toEqual([]);
+    expect(after.offered).toEqual([{ userId: "usr_x", validTo: "2027-01-01" }]);
   });
 });

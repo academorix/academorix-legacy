@@ -19,8 +19,12 @@
  * every write (`iam_dsl_support_session`). Giving the role to someone who asked or cancelled a
  * request in the last 90 days waits for another academy-wide owner (`iam_dsl_confirm_required`);
  * `canConfirm` on each confirmation is the server's answer of who may confirm it.
+ * ACA-2886: a request is for the lead or the deputy (`position`); candidates all hold in-date
+ * safeguarding training (`trainingValidTo`) and `excluded` says who else was left out and why;
+ * `current` says who holds each position, and asking for a held position ("Change") replaces the
+ * holder only when the new person accepts.
  * Runtime: any (browser, React Native, node tests).
- * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov); ACA-2885.
+ * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov); ACA-2885; ACA-2886.
  */
 import type { Idempotent } from "./idempotency";
 
@@ -32,6 +36,15 @@ export type SafeguardingLeadOfferStatus =
   | "cancelled"
   | "expired";
 
+/** The seat a request is for: the safeguarding lead, or the deputy who covers when they are away. */
+export type SafeguardingLeadPosition = "lead" | "deputy";
+
+/** Why someone is not offered: no safeguarding training recorded, it ran out, or nobody verified it. */
+export type SafeguardingTrainingExclusion =
+  | "training_missing"
+  | "training_expired"
+  | "training_unverified";
+
 /** One request, as owners and admins see it. */
 export interface SafeguardingLeadNomination {
   /** `dsn_…` */
@@ -40,6 +53,7 @@ export interface SafeguardingLeadNomination {
   nomineeName: string;
   nominatedByUserId: string;
   nominatedByName: string;
+  position: SafeguardingLeadPosition;
   status: SafeguardingLeadOfferStatus;
   createdAt: string;
   expiresAt: string;
@@ -52,6 +66,22 @@ export interface SafeguardingLeadCandidate {
   name: string;
   /** They asked or cancelled a request in the last 90 days: another owner confirms if they accept. */
   needsConfirmation: boolean;
+  /** The end date (`YYYY-MM-DD`) of their in-date safeguarding training. */
+  trainingValidTo: string;
+}
+
+/** Someone the training filter left out, and why. */
+export interface SafeguardingLeadExcluded {
+  userId: string;
+  name: string;
+  reason: SafeguardingTrainingExclusion;
+}
+
+/** Who holds a position now, and since when they accepted. */
+export interface SafeguardingLeadHolder {
+  userId: string;
+  name: string;
+  since: string;
 }
 
 /** A `dsl` grant waiting for, or holding, another academy-wide owner's confirmation (90-day rule). */
@@ -78,10 +108,18 @@ export interface SafeguardingLeadConfirmation {
 export interface SafeguardingLeadState {
   /** The caller may ask someone (an owner or admin in their own session). */
   canNominate: boolean;
-  /** The academy's open request, if any (one at a time). */
+  /** The academy's open request for the lead, if any. */
   open: SafeguardingLeadNomination | null;
-  /** Who may be asked now; empty unless `canNominate`. */
+  /** The academy's open request for the deputy, if any. */
+  openDeputy: SafeguardingLeadNomination | null;
+  /** Who holds each position now (a lead named outside this flow reads as null). */
+  current: { lead: SafeguardingLeadHolder | null; deputy: SafeguardingLeadHolder | null };
+  /** How many people hold the role now, however it was given (Name when 0, else Change). */
+  holderCount: number;
+  /** Who may be asked now (in-date safeguarding training only); empty unless `canNominate`. */
   candidates: SafeguardingLeadCandidate[];
+  /** Who was left out by the training filter, and why; empty unless `canNominate`. */
+  excluded: SafeguardingLeadExcluded[];
   /** `dsl` grants waiting for, or holding, another owner's confirmation. */
   confirmations: SafeguardingLeadConfirmation[];
 }
@@ -90,15 +128,17 @@ export interface SafeguardingLeadState {
 export interface SafeguardingLeadOffer {
   id: string;
   nominatedByName: string;
+  position: SafeguardingLeadPosition;
   status: SafeguardingLeadOfferStatus;
   createdAt: string;
   expiresAt: string;
   decidedAt: string | null;
 }
 
-/** Ask one staff member. */
+/** Ask one staff member, for the lead (the default) or the deputy. */
 export interface NominateSafeguardingLeadInput extends Idempotent {
   nomineeUserId: string;
+  position?: SafeguardingLeadPosition;
 }
 
 /** Cancel, accept or decline one request. */

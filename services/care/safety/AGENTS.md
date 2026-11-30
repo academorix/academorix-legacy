@@ -121,6 +121,10 @@
   once: a verified in-date first-aid credential (yes / no), a place on the safeguarding lead rota
   (yes / no) and which credentials are expiring or expired (kind, status word, date). Never a
   reference, issuer, document or name; a user not on this academy's staff directory answers false.
+- `safeguardingTraining` (internal, ACA-2886, `safeguarding-training.ts`): for iam's safeguarding
+  lead drawer, by user id and at most 500 at once: the latest `safeguarding_training` credential's
+  status word (valid / expiring / expired / missing / unverified) and end date. Never a reference,
+  issuer, document or name; a user not on this academy's staff directory answers `missing`.
 - `sessionRosters` (internal): the roster part of `sessionSafety` for up to 300 sessions at once
   (the desk board and the check-in station batch by 300), only sessions the caller may open
   (coach of the team or `reception.checkin` there); one scheduling read (`sessionsInfo`) and one

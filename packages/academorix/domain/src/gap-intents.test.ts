@@ -36,6 +36,7 @@ import {
   safeguardingLeadConfirmIntents,
   safeguardingLeadExpiredIntents,
   safeguardingLeadNominationIntents,
+  safeguardingLeadReplacedIntents,
   subscriptionPaymentFailedIntent,
   transferIntents,
   trialEndedIntent,
@@ -405,9 +406,14 @@ describe("naming the safeguarding lead (ACA-2881)", () => {
       category: "account",
       kind: "safeguarding_lead_nomination",
       dedupeKey: "dsl-nomination:offered:dsn_1:usr_n",
-      data: { change: "offered", nominationId: "dsn_1", forNominee: true },
+      data: { change: "offered", nominationId: "dsn_1", position: "lead", forNominee: true },
     });
-    expect(list[0]?.data).toEqual({ change: "offered", nominationId: "dsn_1", forNominee: false });
+    expect(list[0]?.data).toEqual({
+      change: "offered",
+      nominationId: "dsn_1",
+      position: "lead",
+      forNominee: false,
+    });
     expect(list[0]?.body).toContain("Reem Haddad");
   });
 
@@ -426,11 +432,82 @@ describe("naming the safeguarding lead (ACA-2881)", () => {
   it("carries ids and a status word only, never case data, and fits a locked screen", () => {
     for (const change of ["offered", "accepted", "declined", "cancelled"] as const)
       for (const i of safeguardingLeadNominationIntents({ ...base, change })) {
-        expect(Object.keys(i.data).sort()).toEqual(["change", "forNominee", "nominationId"]);
+        expect(Object.keys(i.data).sort()).toEqual([
+          "change",
+          "forNominee",
+          "nominationId",
+          "position",
+        ]);
         expect(i.body.length).toBeLessThanOrEqual(90);
         expect(`${i.title} ${i.body}`).not.toMatch(/case|concern|child|athlete/i);
         expect(i.athleteId ?? null).toBeNull();
       }
+  });
+});
+
+describe("the deputy and Change (ACA-2886)", () => {
+  const base = {
+    nominationId: "dsn_2",
+    nomineeUserId: "usr_d",
+    nomineeName: "Omar Saleh",
+    adminUserIds: ["usr_o"],
+    at: AT,
+  };
+
+  it("a deputy request says deputy to the owners and to the person asked", () => {
+    const list = safeguardingLeadNominationIntents({
+      ...base,
+      change: "offered",
+      position: "deputy",
+    });
+    expect(list.map((i) => i.title)).toEqual([
+      "Deputy safeguarding lead asked",
+      "You were asked to be the deputy safeguarding lead",
+    ]);
+    for (const i of list) expect(i.data).toMatchObject({ position: "deputy" });
+    const accepted = safeguardingLeadNominationIntents({
+      ...base,
+      change: "accepted",
+      position: "deputy",
+    });
+    expect(accepted[0]?.body).toBe("Omar Saleh accepted and is now the deputy safeguarding lead.");
+  });
+
+  it("without a position it reads as the lead, exactly as before", () => {
+    const list = safeguardingLeadNominationIntents({ ...base, change: "accepted" });
+    expect(list[0]?.title).toBe("Safeguarding lead named");
+    expect(list[0]?.body).toBe("Omar Saleh accepted and is now a safeguarding lead.");
+  });
+
+  it("the person replaced is told once, with the new holder's name and no case data", () => {
+    const list = safeguardingLeadReplacedIntents({
+      nominationId: "dsn_3",
+      position: "lead",
+      replacedUserId: "usr_old",
+      newHolderName: "Mona Saeed",
+      at: AT,
+    });
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      recipientUserId: "usr_old",
+      category: "account",
+      kind: "safeguarding_lead_nomination",
+      dedupeKey: "dsl-nomination:replaced:dsn_3:usr_old",
+      title: "You are no longer the safeguarding lead",
+      data: { change: "replaced", nominationId: "dsn_3", position: "lead", forNominee: false },
+    });
+    expect(list[0]?.body).toContain("Mona Saeed");
+    expect(list[0]?.body.length).toBeLessThanOrEqual(90);
+    expect(`${list[0]?.title} ${list[0]?.body}`).not.toMatch(/case|concern|child|athlete/i);
+    expect(
+      safeguardingLeadReplacedIntents({
+        nominationId: "dsn_4",
+        position: "deputy",
+        replacedUserId: "usr_dep",
+        newHolderName: " ",
+        at: AT,
+      })[0]?.title,
+    ).toBe("You are no longer the deputy safeguarding lead");
   });
 });
 

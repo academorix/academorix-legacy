@@ -689,16 +689,25 @@ export function requirementRequestedIntents(input: {
 /** What happened to an offer to be the safeguarding lead (ACA-2881). */
 export type SafeguardingLeadChange = "offered" | "accepted" | "declined" | "cancelled";
 
+/** The seat an offer is for (ACA-2886): the safeguarding lead, or the deputy who covers. */
+export type SafeguardingLeadPosition = "lead" | "deputy";
+
+/** The role's words for a position: "safeguarding lead" or "deputy safeguarding lead". */
+const roleWords = (p: SafeguardingLeadPosition | undefined): string =>
+  p === "deputy" ? "deputy safeguarding lead" : "safeguarding lead";
+
 /**
- * Naming the safeguarding lead (ACA-2881): one in-app notice per owner and admin for every change
- * of an offer, and the offer itself (and its cancellation) to the person asked, which opens their
- * own accept / decline page. Fixed wording: staff names may appear, never a case, a child, a
- * concern or anything a safeguarding lead reads. Deduped per offer, change and recipient, so a
- * redelivered call notifies once.
+ * Naming the safeguarding lead (ACA-2881) or the deputy (ACA-2886): one in-app notice per owner and
+ * admin for every change of an offer, and the offer itself (and its cancellation) to the person
+ * asked, which opens their own accept / decline page. Fixed wording: staff names may appear, never
+ * a case, a child, a concern or anything a safeguarding lead reads. Deduped per offer, change and
+ * recipient, so a redelivered call notifies once.
  */
 export function safeguardingLeadNominationIntents(input: {
   nominationId: string;
   change: SafeguardingLeadChange;
+  /** lead (the default) or deputy. */
+  position?: SafeguardingLeadPosition;
   /** The person asked to be the lead. */
   nomineeUserId: string;
   nomineeName: string;
@@ -707,17 +716,20 @@ export function safeguardingLeadNominationIntents(input: {
   at: Iso;
 }): NotificationIntent[] {
   const who = input.nomineeName.trim() || "A staff member";
+  const role = roleWords(input.position);
+  const Role = role.charAt(0).toUpperCase() + role.slice(1);
+  const position = input.position ?? "lead";
   const adminTitle: Record<SafeguardingLeadChange, string> = {
-    offered: "Safeguarding lead asked",
-    accepted: "Safeguarding lead named",
-    declined: "Safeguarding lead declined",
-    cancelled: "Safeguarding lead request cancelled",
+    offered: `${Role} asked`,
+    accepted: `${Role} named`,
+    declined: `${Role} declined`,
+    cancelled: `${Role} request cancelled`,
   };
   const adminBody: Record<SafeguardingLeadChange, string> = {
-    offered: `${who} was asked to be the safeguarding lead. It waits for them to accept.`,
-    accepted: `${who} accepted and is now a safeguarding lead.`,
-    declined: `${who} declined to be the safeguarding lead. You can ask someone else.`,
-    cancelled: `The request for ${who} to be the safeguarding lead was cancelled.`,
+    offered: `${who} was asked to be the ${role}. It waits for them to accept.`,
+    accepted: `${who} accepted and is now ${position === "deputy" ? "the deputy safeguarding lead" : "a safeguarding lead"}.`,
+    declined: `${who} declined to be the ${role}. You can ask someone else.`,
+    cancelled: `The request for ${who} to be the ${role} was cancelled.`,
   };
   const out = unique(input.adminUserIds)
     .filter((id) => id !== input.nomineeUserId)
@@ -728,7 +740,12 @@ export function safeguardingLeadNominationIntents(input: {
         createdAt: input.at,
         title: adminTitle[input.change],
         body: clip(adminBody[input.change]),
-        data: { change: input.change, nominationId: input.nominationId, forNominee: false },
+        data: {
+          change: input.change,
+          nominationId: input.nominationId,
+          position,
+          forNominee: false,
+        },
       }),
     );
   if (input.change === "offered" || input.change === "cancelled")
@@ -739,17 +756,54 @@ export function safeguardingLeadNominationIntents(input: {
         createdAt: input.at,
         title:
           input.change === "offered"
-            ? "You were asked to be the safeguarding lead"
-            : "The safeguarding lead request was cancelled",
+            ? `You were asked to be the ${role}`
+            : `The ${role} request was cancelled`,
         body: clip(
           input.change === "offered"
             ? "Open it to read what the role means, then accept or decline."
-            : "You were not made the safeguarding lead. Nothing changed for you.",
+            : `You were not made the ${role}. Nothing changed for you.`,
         ),
-        data: { change: input.change, nominationId: input.nominationId, forNominee: true },
+        data: {
+          change: input.change,
+          nominationId: input.nominationId,
+          position,
+          forNominee: true,
+        },
       }),
     );
   return out;
+}
+
+/**
+ * "Change" on a finished row (ACA-2886): the person who held the lead (or deputy) position is told
+ * once that someone else accepted it and their safeguarding access ended. The new holder's name and
+ * a status word only, never a case or a child; deduped per request.
+ */
+export function safeguardingLeadReplacedIntents(input: {
+  nominationId: string;
+  position: SafeguardingLeadPosition;
+  /** Who held the position until now. */
+  replacedUserId: string;
+  newHolderName: string;
+  at: Iso;
+}): NotificationIntent[] {
+  const who = input.newHolderName.trim() || "Another staff member";
+  const role = roleWords(input.position);
+  return [
+    notificationIntent("account", "safeguarding_lead_nomination", {
+      recipientUserId: input.replacedUserId,
+      dedupeKey: `dsl-nomination:replaced:${input.nominationId}:${input.replacedUserId}`,
+      createdAt: input.at,
+      title: `You are no longer the ${role}`,
+      body: clip(`${who} accepted the role. Your safeguarding access from it has ended.`),
+      data: {
+        change: "replaced",
+        nominationId: input.nominationId,
+        position: input.position,
+        forNominee: false,
+      },
+    }),
+  ];
 }
 
 /**

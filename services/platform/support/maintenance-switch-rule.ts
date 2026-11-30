@@ -5,8 +5,9 @@
  *
  *   - on needs an end time in the future, at most 8 hours away (the switch then ends by itself);
  *   - off needs no end time (one sent is ignored);
- *   - a journal entry (a switch the trail could not take at once: the edge cron's, or one made in
- *     Ops while the API was down) is trimmed to known fields before it is recorded.
+ *   - a journal entry (a switch the trail could not take at once: the edge cron's, or a break-glass
+ *     ON made in Ops while the API was down, by a member of the configured Access operators group:
+ *     apps/operator/worker/break-glass.ts) is trimmed to known fields before it is recorded.
  */
 
 /** The longest a manual switch may stay on. */
@@ -65,6 +66,8 @@ export interface MaintenanceJournalEntry {
   reason?: string;
   until?: string;
   streak?: number;
+  /** Break-glass: the Access operators group that let the person switch while the API was away. */
+  group?: string;
 }
 
 const KINDS = new Set(["auto", "manual", "expired"]);
@@ -84,6 +87,7 @@ export function cleanJournal(entries: unknown): MaintenanceJournalEntry[] {
     const until = iso(e.until);
     const by = text(e.by, 200);
     const reason = text(e.reason, 500);
+    const group = text(e.group, 200);
     out.push({
       kind: e.kind as MaintenanceJournalEntry["kind"],
       on: e.on,
@@ -92,6 +96,7 @@ export function cleanJournal(entries: unknown): MaintenanceJournalEntry[] {
       ...(reason ? { reason } : {}),
       ...(until ? { until } : {}),
       ...(typeof e.streak === "number" && e.streak >= 0 ? { streak: Math.floor(e.streak) } : {}),
+      ...(group ? { group } : {}),
     });
   }
   return out;
@@ -105,7 +110,8 @@ export const switchAction = (on: boolean): string =>
 export function journalAction(e: MaintenanceJournalEntry): string {
   if (e.kind === "expired") return "maintenance.manual_expired";
   if (e.kind === "auto") return e.on ? "maintenance.auto_on" : "maintenance.auto_off";
-  return e.on ? "maintenance.switched_on_offline" : "maintenance.switched_off_offline";
+  // ACA-2928 w2: with the API away only break-glass ON is accepted; an older "off" entry keeps its name.
+  return e.on ? "maintenance.break_glass_on" : "maintenance.switched_off_offline";
 }
 
 /** The trail line of a journal entry: what, when, who (as Access named them), why. Never a member. */
@@ -114,6 +120,7 @@ export function journalBody(e: MaintenanceJournalEntry): string {
   if (e.until) parts.push(`until ${e.until}`);
   if (e.streak !== undefined) parts.push(`after ${e.streak} failed checks`);
   if (e.by) parts.push(`by ${e.by}`);
+  if (e.group) parts.push(`(break-glass, Access group ${e.group})`);
   if (e.reason) parts.push(`— ${e.reason}`);
   return parts.join(" ");
 }

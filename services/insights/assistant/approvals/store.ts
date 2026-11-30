@@ -7,7 +7,7 @@ import { secret } from "encore.dev/config";
 import { config } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
-import { readAppSecret } from "../../../lib/secrets";
+import { presentSecret, readAppSecret } from "../../../lib/secrets";
 import { recordAudit } from "../audit-publish";
 import { pendingApprovalOf } from "../chat-agent";
 import { specialTerms } from "../checks";
@@ -19,6 +19,7 @@ import { contactDetailsIn } from "../security/exfiltration-rules";
 import type { AssistantChannel } from "../security/channel-rules";
 import { CONTROL_CHANNELS, type ControlAction, type ControlOutcome } from "./control-rule";
 import { assistantApprovalDecided } from "./events";
+import { approvalLinkKeyFrom } from "./link-signature";
 import {
   issueControls,
   peekControl,
@@ -50,7 +51,8 @@ import { approvalWords } from "./words";
  *
  * The email link key is the application secret `AssistantApprovalLinkKey` (value set by a human per
  * environment). Local runs and tests use a fixed, obviously non-secret development key; anywhere
- * else an unset key offers no email links (the email then says to approve in the app).
+ * else an unset key (empty, or the reserved "unset" while the feature is off, ACA-2736) offers no
+ * email links (the email then says to approve in the app): link-signature.ts `approvalLinkKeyFrom`.
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -64,13 +66,8 @@ export function setApprovalLinkKeyForTests(k: string | null | undefined): void {
 }
 
 function linkKey(): string | null {
-  if (testLinkKey !== undefined) return testLinkKey;
-  const v = readAppSecret(linkKeySecret);
-  if (v) return v;
-  const env = appMeta().environment;
-  if (env.cloud === "local" || env.type === "test")
-    return "academorix-local-assistant-approval-link-key";
-  return null;
+  if (testLinkKey !== undefined) return presentSecret(testLinkKey) ?? null;
+  return approvalLinkKeyFrom(readAppSecret(linkKeySecret), appMeta().environment);
 }
 
 const scopePath = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? "academy";

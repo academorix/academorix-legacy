@@ -19,6 +19,8 @@ import { toastFailure } from "@/components/commerce/feedback";
 import { Empty } from "@/components/ui/empty";
 import { FormField } from "@/components/ui/form-field";
 import { Icon } from "@/components/ui/icon";
+import { PermissionGateState, usePermissionGate } from "@/components/ui/permission-gate";
+import { gateWaits } from "@/components/ui/permission-gate-model";
 import { Pill, type Tone } from "@/components/ui/pill";
 import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -61,10 +63,14 @@ export default function CredentialsScreen() {
   const canSee = useCan("reception.use");
   const canMove = useCan("reception.checkin");
   const allowed = (canSee || canMove) && deskAllows;
+  // A permission read that failed is "can't reach", never "your role can't" (ACA-2933).
+  const gate = usePermissionGate(canSee || canMove);
   const [holder, setHolder] = useState("");
   const holderId = holder.trim() || undefined;
   const list = useAccessCredentials(holderId ? { holderId } : {}, allowed);
 
+  if (deskAllows && gateWaits(gate.view))
+    return <PermissionGateState gate={gate} title={t("mobile.queryState.title.credentials")} />;
   if (!allowed)
     return (
       <View className="flex-1 bg-background">

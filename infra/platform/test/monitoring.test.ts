@@ -229,7 +229,10 @@ describe("sync plan", () => {
       rec("h1", { name: first!.name, period: first!.period, grace: first!.grace }),
       rec("h2", { name: second!.name, period: 60, grace: second!.grace }),
     ]);
-    expect(drift.map((d) => d.name)).toEqual([second!.name, cfg.heartbeats[2]!.name]);
+    expect(drift.map((d) => d.name)).toEqual([
+      second!.name,
+      ...cfg.heartbeats.slice(2).map((h) => h.name),
+    ]);
     expect(drift[1]!.problem).toBe("missing");
   });
 });
@@ -237,7 +240,7 @@ describe("sync plan", () => {
 describe("post-deploy smoke", () => {
   it("the backend smoke probes the API checks of one environment", () => {
     const t = smokeTargets(cfg, "prod", ["api"]);
-    expect(t.map((m) => m.key).sort()).toEqual(["api", "api-deep", "sign-in"]);
+    expect(t.map((m) => m.key).sort()).toEqual(["api", "api-deep", "pubsub", "sign-in"]);
     expect(t.every((m) => m.env === "prod")).toBe(true);
     expect(() => smokeTargets(cfg, "dev")).toThrow(/env must be/);
     expect(() => smokeTargets(cfg, "prod", ["mobile"])).toThrow(/unknown surface/);
@@ -249,6 +252,8 @@ describe("post-deploy smoke", () => {
     expect(judgeProbe(by("web"), 503)).toBe("status 503");
     expect(judgeProbe(by("sign-in"), 200, '{"ok":true}')).toBeNull();
     expect(judgeProbe(by("api-deep"), 200, '{"ok":false}')).toMatch(/no "ok":true/);
+    expect(judgeProbe(by("pubsub"), 200, '{"ok":true,"status":"ok"}')).toBeNull();
+    expect(judgeProbe(by("pubsub"), 503, '{"ok":false,"status":"degraded"}')).toBe("status 503");
     expect(judgeProbe(by("sites"), 404)).toBeNull();
     expect(judgeProbe(by("sites"), 200)).toMatch(/want 404/);
   });

@@ -78,10 +78,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 1574,
-   "source": 1072,
-   "tests": 305,
-   "lines": 159868,
+   "files": 1577,
+   "source": 1074,
+   "tests": 306,
+   "lines": 160187,
    "database": null,
    "tables": []
   },
@@ -283,7 +283,7 @@
    "files": 44,
    "source": 22,
    "tests": 4,
-   "lines": 6045,
+   "lines": 6050,
    "database": null,
    "tables": []
   },
@@ -1072,10 +1072,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 50,
-   "source": 25,
+   "files": 51,
+   "source": 26,
    "tests": 15,
-   "lines": 5383,
+   "lines": 5413,
    "database": "medical",
    "tables": [
     "card_prompts",
@@ -1097,10 +1097,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 119,
-   "source": 49,
-   "tests": 51,
-   "lines": 24329,
+   "files": 121,
+   "source": 50,
+   "tests": 52,
+   "lines": 24456,
    "database": "safety",
    "tables": [
     "access_log",
@@ -1446,10 +1446,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 62,
-   "source": 32,
+   "files": 63,
+   "source": 33,
    "tests": 18,
-   "lines": 9657,
+   "lines": 9685,
    "database": "messaging",
    "tables": [
     "inbound_dead_letters",
@@ -1517,7 +1517,7 @@
    "files": 403,
    "source": 210,
    "tests": 140,
-   "lines": 88020,
+   "lines": 88247,
    "database": "assistant",
    "tables": [
     "ai_drafts",
@@ -1590,10 +1590,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 218,
-   "source": 117,
-   "tests": 80,
-   "lines": 34046,
+   "files": 220,
+   "source": 118,
+   "tests": 81,
+   "lines": 34219,
    "database": null,
    "tables": []
   },
@@ -1607,10 +1607,10 @@
     "os:pricing"
    ],
    "shell": false,
-   "files": 320,
-   "source": 152,
-   "tests": 109,
-   "lines": 72402,
+   "files": 324,
+   "source": 155,
+   "tests": 110,
+   "lines": 72693,
    "database": "commerce",
    "tables": [
     "attendance_marks",
@@ -1847,10 +1847,10 @@
     "os:settings"
    ],
    "shell": false,
-   "files": 70,
-   "source": 30,
-   "tests": 32,
-   "lines": 14407,
+   "files": 73,
+   "source": 32,
+   "tests": 33,
+   "lines": 14777,
    "database": "config",
    "tables": [
     "deploy_roll_retires",
@@ -1875,10 +1875,10 @@
     "os:files"
    ],
    "shell": false,
-   "files": 129,
+   "files": 130,
    "source": 64,
-   "tests": 49,
-   "lines": 23044,
+   "tests": 50,
+   "lines": 23142,
    "database": "files",
    "tables": [
     "erasure_certificates",
@@ -1942,10 +1942,10 @@
     "os:security-center"
    ],
    "shell": false,
-   "files": 318,
-   "source": 158,
+   "files": 319,
+   "source": 159,
    "tests": 114,
-   "lines": 59909,
+   "lines": 60025,
    "database": "identity",
    "tables": [
     "account",
@@ -2021,10 +2021,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 203,
-   "source": 95,
-   "tests": 76,
-   "lines": 42425,
+   "files": 205,
+   "source": 96,
+   "tests": 77,
+   "lines": 42534,
    "database": "notifications",
    "tables": [
     "academy_defaults",
@@ -2174,7 +2174,7 @@
    "files": 155,
    "source": 80,
    "tests": 58,
-   "lines": 26312,
+   "lines": 26318,
    "database": "support",
    "tables": [
     "account_grants",
@@ -2423,16 +2423,16 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 7570,
-    "source": 3804,
+    "files": 7572,
+    "source": 3806,
     "tests": 1498,
-    "lines": 1130142
+    "lines": 1130438
    },
    "care": {
-    "files": 471,
-    "source": 256,
-    "tests": 115,
-    "lines": 76183
+    "files": 474,
+    "source": 258,
+    "tests": 116,
+    "lines": 76347
    },
    "community": {
     "files": 220,
@@ -2450,7 +2450,7 @@
     "files": 331,
     "source": 130,
     "tests": 58,
-    "lines": 31256
+    "lines": 31307
    },
    "id": {
     "files": 39,
@@ -2465,10 +2465,10 @@
     "lines": 250240
    },
    "pay": {
-    "files": 100,
-    "source": 42,
-    "tests": 12,
-    "lines": 11812
+    "files": 103,
+    "source": 44,
+    "tests": 13,
+    "lines": 12062
    },
    "planner": {
     "files": 16,
@@ -2477,10 +2477,10 @@
     "lines": 0
    },
    "platform": {
-    "files": 4573,
-    "source": 2414,
-    "tests": 1260,
-    "lines": 641719
+    "files": 4585,
+    "source": 2421,
+    "tests": 1265,
+    "lines": 642857
    },
    "shop": {
     "files": 69,
@@ -2533,16 +2533,16 @@
   },
   "labels": {
    "billing": {
-    "files": 720,
-    "source": 350,
-    "tests": 240,
-    "lines": 160914
+    "files": 724,
+    "source": 353,
+    "tests": 241,
+    "lines": 161205
    },
    "notify": {
-    "files": 421,
-    "source": 248,
-    "tests": 121,
-    "lines": 90731
+    "files": 424,
+    "source": 250,
+    "tests": 122,
+    "lines": 90868
    },
    "os:access": {
     "files": 108,
@@ -2587,16 +2587,16 @@
     "lines": 71172
    },
    "os:files": {
-    "files": 129,
+    "files": 130,
     "source": 64,
-    "tests": 49,
-    "lines": 23044
+    "tests": 50,
+    "lines": 23142
    },
    "os:identity": {
-    "files": 355,
-    "source": 179,
+    "files": 356,
+    "source": 180,
     "tests": 124,
-    "lines": 63514
+    "lines": 63630
    },
    "os:integrations": {
     "files": 59,
@@ -2611,10 +2611,10 @@
     "lines": 64017
    },
    "os:pricing": {
-    "files": 281,
-    "source": 127,
-    "tests": 97,
-    "lines": 65379
+    "files": 285,
+    "source": 130,
+    "tests": 98,
+    "lines": 65670
    },
    "os:scheduling-calendar": {
     "files": 252,
@@ -2623,22 +2623,22 @@
     "lines": 52369
    },
    "os:security-center": {
-    "files": 318,
-    "source": 158,
+    "files": 319,
+    "source": 159,
     "tests": 114,
-    "lines": 59909
+    "lines": 60025
    },
    "os:settings": {
-    "files": 135,
-    "source": 62,
-    "tests": 53,
-    "lines": 22707
+    "files": 138,
+    "source": 64,
+    "tests": 54,
+    "lines": 23077
    },
    "os:support-onboarding": {
     "files": 180,
     "source": 96,
     "tests": 63,
-    "lines": 28910
+    "lines": 28916
    },
    "os:tasks-approvals": {
     "files": 59,
@@ -2653,10 +2653,10 @@
     "lines": 76134
    },
    "os:unknown": {
-    "files": 13744,
-    "source": 7126,
-    "tests": 2695,
-    "lines": 2008591
+    "files": 13752,
+    "source": 7131,
+    "tests": 2698,
+    "lines": 2009354
    },
    "os:verification": {
     "files": 52,
@@ -2686,21 +2686,21 @@
     "files": 716,
     "source": 402,
     "tests": 226,
-    "lines": 149709
+    "lines": 149936
    },
    "ui": {
-    "files": 141,
-    "source": 106,
-    "tests": 35,
-    "lines": 14165
+    "files": 144,
+    "source": 108,
+    "tests": 36,
+    "lines": 14420
    }
   }
  },
  "matrix": {
   "academorix": {
    "platform": {
-    "links": 2326,
-    "sites": 3571
+    "links": 2331,
+    "sites": 3578
    },
    "unplaced": {
     "links": 78,
@@ -2765,8 +2765,8 @@
   },
   "platform": {
    "platform": {
-    "links": 2002,
-    "sites": 3134
+    "links": 2008,
+    "sites": 3142
    },
    "unplaced": {
     "links": 70,
@@ -2861,8 +2861,8 @@
     "sites": 189
    },
    "platform": {
-    "links": 215,
-    "sites": 328
+    "links": 217,
+    "sites": 332
    },
    "academorix": {
     "links": 86,
@@ -28872,9 +28872,9 @@
   },
   {
    "path": "services/care/safety/late-pickup.ts",
-   "line": 95,
+   "line": 96,
    "lines": [
-    95
+    96
    ],
    "from": "services/care/safety",
    "to": "services/academy/scheduling",
@@ -33487,17 +33487,17 @@
   },
   {
    "path": "services/comms/messaging/api.ts",
-   "line": 108,
+   "line": 109,
    "lines": [
-    108,
-    229,
-    261,
-    263,
-    265,
-    867,
-    1362,
-    1630,
-    1837
+    109,
+    230,
+    262,
+    264,
+    266,
+    868,
+    1363,
+    1631,
+    1838
    ],
    "from": "services/comms/messaging",
    "to": "services/care/safety",
@@ -79793,10 +79793,10 @@
     "Empty",
     "FormField",
     "Icon",
-    "Pill",
-    "Tone",
-    "Rise",
-    "QueryState"
+    "PermissionGateState",
+    "usePermissionGate",
+    "gateWaits",
+    "Pill"
    ],
    "toPaths": [
     "apps/mobile/components/commerce/feedback",
@@ -79820,7 +79820,7 @@
     25,
     26,
     27,
-    36
+    28
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -79838,10 +79838,10 @@
     "toastFailure",
     "Empty",
     "MessageScreen",
-    "Icon",
-    "Pill",
-    "QueryState",
-    "Screen"
+    "PermissionGateState",
+    "usePermissionGate",
+    "gateWaits",
+    "Icon"
    ],
    "toPaths": [
     "apps/mobile/lib/haptics",
@@ -79852,9 +79852,9 @@
   },
   {
    "path": "apps/mobile/app/front-desk/gate.tsx",
-   "line": 35,
+   "line": 37,
    "lines": [
-    35
+    37
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -79889,7 +79889,9 @@
     19,
     20,
     21,
-    24
+    22,
+    23,
+    26
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -79906,17 +79908,17 @@
     "toastFailure",
     "Empty",
     "MessageScreen",
+    "PermissionGateState",
+    "usePermissionGate",
+    "gateWaits",
     "Rise",
-    "QueryState",
-    "Screen",
-    "Section",
-    "useIsOnline"
+    "QueryState"
    ],
    "toPaths": [
     "apps/mobile/components/commerce/feedback",
     "apps/mobile/components/ui/empty",
     "apps/mobile/components/ui/message-screen",
-    "apps/mobile/components/ui/rise"
+    "apps/mobile/components/ui/permission-gate"
    ]
   },
   {
@@ -79953,9 +79955,9 @@
     "Empty",
     "HeroPoster",
     "Icon",
-    "Pill",
-    "Rise",
-    "QueryState"
+    "PermissionGateState",
+    "usePermissionGate",
+    "gateWaits"
    ],
    "toPaths": [
     "apps/mobile/components/coach/use-now",
@@ -83868,11 +83870,12 @@
     17,
     18,
     19,
-    23,
-    24,
+    20,
+    21,
     25,
     26,
-    27
+    27,
+    28
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -83888,18 +83891,18 @@
    "names": [
     "ConflictRow",
     "MessageScreen",
+    "PermissionGateState",
+    "usePermissionGate",
+    "gateWaits",
     "Icon",
     "Rise",
-    "QueryState",
-    "Screen",
-    "Section",
-    "*"
+    "QueryState"
    ],
    "toPaths": [
     "apps/mobile/components/sync/conflict-row",
     "apps/mobile/components/ui/message-screen",
-    "apps/mobile/components/ui/icon",
-    "apps/mobile/components/ui/rise"
+    "apps/mobile/components/ui/permission-gate",
+    "apps/mobile/components/ui/permission-gate-model"
    ]
   },
   {
@@ -83907,7 +83910,7 @@
    "line": 35,
    "lines": [
     35,
-    66
+    68
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -84070,10 +84073,10 @@
   },
   {
    "path": "apps/mobile/app/staff/(desk)/pickup.tsx",
-   "line": 34,
+   "line": 36,
    "lines": [
-    34,
-    36
+    36,
+    38
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -84097,9 +84100,9 @@
   },
   {
    "path": "apps/mobile/app/staff/(desk)/pickup.tsx",
-   "line": 35,
+   "line": 37,
    "lines": [
-    35
+    37
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -84130,9 +84133,9 @@
     15,
     16,
     17,
-    27,
-    31,
-    32,
+    18,
+    19,
+    29,
     33,
     34
    ],
@@ -84154,8 +84157,8 @@
     "Empty",
     "FormField",
     "FormScreen",
-    "Eyebrow",
-    "Title"
+    "PermissionGateState",
+    "usePermissionGate"
    ],
    "toPaths": [
     "apps/mobile/components/commerce/feedback",
@@ -84169,7 +84172,7 @@
    "line": 14,
    "lines": [
     14,
-    29
+    31
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -84201,7 +84204,9 @@
     12,
     13,
     14,
-    17
+    15,
+    16,
+    19
    ],
    "from": "apps/mobile",
    "to": "apps/mobile",
@@ -84219,16 +84224,16 @@
     "ERROR_COPY",
     "errorKind",
     "FormScreen",
-    "Rise",
-    "useIsOnline",
-    "useI18n",
-    "FormField"
+    "PermissionGateState",
+    "usePermissionGate",
+    "gateWaits",
+    "Rise"
    ],
    "toPaths": [
     "apps/mobile/components/ui/empty",
     "apps/mobile/components/ui/error-kind",
     "apps/mobile/components/ui/form-screen",
-    "apps/mobile/components/ui/rise"
+    "apps/mobile/components/ui/permission-gate"
    ]
   },
   {
@@ -129700,12 +129705,12 @@
   },
   {
    "path": "services/money/commerce/internal.ts",
-   "line": 56,
+   "line": 57,
    "lines": [
-    56,
     57,
     58,
-    60
+    59,
+    61
    ],
    "from": "services/money/commerce",
    "to": "services/money/commerce",
@@ -130010,6 +130015,32 @@
     "services/money/commerce/figentra-pay",
     "services/money/commerce/payment-processor",
     "services/money/commerce/processor-switch"
+   ]
+  },
+  {
+   "path": "services/money/commerce/webhook-health.ts",
+   "line": 15,
+   "lines": [
+    15
+   ],
+   "from": "services/money/commerce",
+   "to": "services/money/commerce",
+   "via": "relative",
+   "fromProduct": "pay",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "billing",
+    "os:pricing"
+   ],
+   "toLabels": [
+    "billing",
+    "os:pricing"
+   ],
+   "names": [
+    "db"
+   ],
+   "toPaths": [
+    "services/money/commerce/db"
    ]
   },
   {
@@ -133640,7 +133671,7 @@
    "linksIn": 1201,
    "sitesIn": 1387,
    "shellIn": 0,
-   "kernelOut": 2326,
+   "kernelOut": 2331,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-care.ts:105",
@@ -134146,7 +134177,7 @@
    "linksIn": 149,
    "sitesIn": 267,
    "shellIn": 28,
-   "kernelOut": 215,
+   "kernelOut": 217,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-care.ts:105",
@@ -134374,7 +134405,7 @@
    "linksIn": 208,
    "sitesIn": 288,
    "shellIn": 0,
-   "kernelOut": 206,
+   "kernelOut": 208,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-platform.ts:411",
@@ -134399,7 +134430,7 @@
      ]
     },
     {
-     "from": "services/comms/messaging/api.ts:108",
+     "from": "services/comms/messaging/api.ts:109",
      "to": "services/care/safety",
      "sites": 9,
      "names": [
@@ -134421,7 +134452,7 @@
    "linksIn": 295,
    "sitesIn": 499,
    "shellIn": 0,
-   "kernelOut": 709,
+   "kernelOut": 710,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-development.ts:237",
@@ -134480,7 +134511,7 @@
    "linksIn": 75,
    "sitesIn": 116,
    "shellIn": 0,
-   "kernelOut": 347,
+   "kernelOut": 350,
    "worst": [
     {
      "from": "services/platform/support/ai-provider-switch.ts:12",

@@ -9,6 +9,7 @@ import {
   type ChannelBlock,
 } from "@academorix/domain";
 
+import { presentSecret } from "../../../lib/secret-sentinel";
 import { isControlId } from "../approvals/control-rule";
 import type { IssueResult } from "../approvals/redeem";
 import { approvalWords } from "../approvals/words";
@@ -337,7 +338,8 @@ export async function handleAppleWebhook(
     sent,
   });
   if (req.body.length > APPLE_MAX_BODY) return done(413, "too_large");
-  if (!verifyHmacSha256(deps.secret() ?? "", req.body, req.signature))
+  // ACA-2736: a secret reading the reserved "unset" is no secret, from whatever source it came.
+  if (!verifyHmacSha256(presentSecret(deps.secret()) ?? "", req.body, req.signature))
     return done(401, "unauthorized");
   let body: unknown;
   try {
@@ -367,6 +369,28 @@ export async function handleAppleWebhook(
   // ACA-2751: what went out, recorded as the linked person (priced 0 until an MSP is contracted).
   await meterReply(reply, sent, `apple:${event.id}`);
   return done(200, reply.outcome, sent);
+}
+
+// --- readiness ------------------------------------------------------------------------------------
+
+/** The Apple webhook secret as read (raw: before the sentinel), and whether a provider is chosen. */
+export interface AppleSecretsRead {
+  webhookSecret: string | null | undefined;
+  /** A messaging service provider is available here (a fake in tests and previews; ACA-2757). */
+  provider: boolean;
+}
+
+/**
+ * What an operator must set (or choose) before the Apple channel works here (names only, never a
+ * value). No value, an empty one or the reserved `"unset"` (ACA-2736, lib/secret-sentinel.ts) is
+ * missing. The academies' `ai.channels.apple` is not an input: a flag that is on never stands in
+ * for the secret.
+ */
+export function appleMissingFrom(read: AppleSecretsRead): string[] {
+  return [
+    ...(presentSecret(read.webhookSecret) ? [] : ["AppleMessagesWebhookSecret"]),
+    ...(read.provider ? [] : ["messaging service provider (ACA-2757)"]),
+  ];
 }
 
 // --- a fake provider for tests --------------------------------------------------------------------

@@ -37,6 +37,7 @@ import {
   TELEGRAM_MAX_BODY,
   telegramAdapter,
   telegramMessages,
+  telegramMissingFrom,
   typedText,
   type TelegramUpdate,
   type TelegramWebhookDeps,
@@ -693,5 +694,56 @@ describe("handleTelegramWebhook", () => {
     expect(r).toMatchObject({ status: 200, outcome: "answered" });
     expect(h.bot.answered).toEqual([press.callback?.id]);
     expect(h.linked.log.resumed[0]?.f.t).toBe("deny");
+  });
+});
+
+// --- ACA-2736: the reserved "unset" secret --------------------------------------------------------
+
+describe('the reserved "unset" secret (ACA-2736)', () => {
+  it('a webhook secret reading "unset" refuses every request, even one presenting "unset"', async () => {
+    const h = webhook({ secret: () => "unset" });
+    const u = h.wire(message("hi"));
+    expect(await h.post(u, "unset")).toMatchObject({ status: 401, outcome: "unauthorized" });
+    expect(await h.post(u, "")).toMatchObject({ status: 401 });
+    expect(await h.post(u, null)).toMatchObject({ status: 401 });
+    expect(h.runs()).toBe(0);
+    expect(h.bot.sent).toHaveLength(0);
+  });
+
+  it('only the exact value is the sentinel: "Unset" is an ordinary secret', async () => {
+    const h = webhook({ secret: () => "Unset" });
+    const u = h.wire(message("hi"));
+    expect(await h.post(u, "Unset")).toMatchObject({ status: 200 });
+  });
+
+  it('readiness lists a secret reading "unset" as missing; the channel flag is not an input', () => {
+    // Whatever ai.channels.telegram says for an academy, these are what an operator must set.
+    expect(telegramMissingFrom({ webhookSecret: "unset", botToken: "unset" })).toEqual([
+      "TelegramAssistantWebhookSecret",
+      "TelegramAssistantBotToken",
+    ]);
+    expect(telegramMissingFrom({ webhookSecret: "unset", botToken: "fake-bot-token" })).toEqual([
+      "TelegramAssistantWebhookSecret",
+    ]);
+    expect(telegramMissingFrom({ webhookSecret: SECRET, botToken: "unset" })).toEqual([
+      "TelegramAssistantBotToken",
+    ]);
+    expect(telegramMissingFrom({ webhookSecret: "", botToken: undefined })).toEqual([
+      "TelegramAssistantWebhookSecret",
+      "TelegramAssistantBotToken",
+    ]);
+  });
+
+  it("readiness is empty once both are really set, or a fake bot stands in for the token", () => {
+    expect(telegramMissingFrom({ webhookSecret: SECRET, botToken: "fake-bot-token" })).toEqual([]);
+    expect(
+      telegramMissingFrom({ webhookSecret: SECRET, botToken: "unset", fakeBot: true }),
+    ).toEqual([]);
+    expect(telegramMissingFrom({ webhookSecret: " unset", botToken: "Unset" })).toEqual([]);
+  });
+
+  it("names the secrets, never a value", () => {
+    const out = telegramMissingFrom({ webhookSecret: "unset", botToken: "unset" }).join(" ");
+    expect(out).not.toMatch(/\bunset\b/);
   });
 });

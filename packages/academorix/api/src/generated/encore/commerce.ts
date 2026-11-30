@@ -3012,6 +3012,7 @@ export namespace commerce {
             this.giveExtraAuthorization = this.giveExtraAuthorization.bind(this)
             this.grantException = this.grantException.bind(this)
             this.grantTrial = this.grantTrial.bind(this)
+            this.healthPaymentsWebhook = this.healthPaymentsWebhook.bind(this)
             this.importOpeningBalances = this.importOpeningBalances.bind(this)
             this.invoice = this.invoice.bind(this)
             this.invoicePaymentsList = this.invoicePaymentsList.bind(this)
@@ -4679,6 +4680,13 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/entitlements/trial`, JSON.stringify(body), {headers})
             return await resp.json() as entitlements.TrialGrantWire
+        }
+
+        /**
+         * Public by design (see the file header): the payments webhook's health, no data.
+         */
+        public async healthPaymentsWebhook(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/health/payments-webhook`, body, options)
         }
 
         /**

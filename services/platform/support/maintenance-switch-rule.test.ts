@@ -49,6 +49,14 @@ describe("the journal", () => {
       { kind: "auto", on: true, at: at(0), streak: 3, extra: "dropped" },
       { kind: "manual", on: false, at: at(0), by: " op@academorix.com ", reason: "  done  " },
       { kind: "expired", on: false, at: at(0), until: at(-1) },
+      {
+        kind: "manual",
+        on: true,
+        at: at(0),
+        by: "op@academorix.com",
+        group: " ops-bg ",
+        until: at(1),
+      },
       { kind: "other", on: true, at: at(0) },
       { kind: "auto", on: "yes", at: at(0) },
       { kind: "auto", on: true, at: "yesterday" },
@@ -58,6 +66,14 @@ describe("the journal", () => {
       { kind: "auto", on: true, at: at(0), streak: 3 },
       { kind: "manual", on: false, at: at(0), by: "op@academorix.com", reason: "done" },
       { kind: "expired", on: false, at: at(0), until: at(-1) },
+      {
+        kind: "manual",
+        on: true,
+        at: at(0),
+        by: "op@academorix.com",
+        until: at(1),
+        group: "ops-bg",
+      },
     ]);
   });
 
@@ -80,8 +96,20 @@ describe("the journal", () => {
       "maintenance.manual_expired",
     );
     expect(journalAction({ kind: "manual", on: true, at: at(0) })).toBe(
-      "maintenance.switched_on_offline",
+      "maintenance.break_glass_on",
     );
+    expect(journalAction({ kind: "manual", on: false, at: at(0) })).toBe(
+      "maintenance.switched_off_offline",
+    );
+    expect(
+      journalBody({
+        kind: "manual",
+        on: true,
+        at: at(0),
+        by: "op@academorix.com",
+        group: "ops-bg",
+      }),
+    ).toBe(`manual on at ${at(0)} by op@academorix.com (break-glass, Access group ops-bg)`);
     expect(journalBody({ kind: "auto", on: true, at: at(0), streak: 3 })).toBe(
       `auto on at ${at(0)} after 3 failed checks`,
     );

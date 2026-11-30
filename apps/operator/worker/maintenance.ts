@@ -11,12 +11,17 @@
 //                           characters, the end time) and records it in the operator trail; only its
 //                           yes is written. Its refusals (step-up, not found, a bad reason) are passed
 //                           on as they came, so the page's step-up flow sends the same request again.
-//                           When the API cannot be reached (no answer, 502, 503, 504), the switch is
-//                           still written for the person Cloudflare Access let in (checked first, on
-//                           every request), and an append-only journal entry waits for the trail.
+//                           When the API cannot be reached (no answer, 502, 503, 504): break-glass
+//                           (worker/break-glass.ts, CTO ruling 30 Nov). Only ON, with its required end
+//                           time (at most 8 hours away), and only for a person Cloudflare Access let in
+//                           who is in the configured Access group of operators (`BREAK_GLASS_ACCESS_GROUP`;
+//                           empty = break-glass off). It is written unaudited and an append-only journal
+//                           entry waits for the trail. OFF always needs the API: refused while it is away.
 //
 // The keys and record shapes are the edge's (apps/edge/src/maintenance.ts); apps/edge/src/maintenance.test.ts
 // pins this copy. Pure apart from the KV and the injected API call, so worker/maintenance.test.ts runs it.
+
+import type { BreakGlass } from "./break-glass.ts";
 
 /** The part of a Workers KV namespace used here (a stand-in in tests). */
 export interface MaintenanceKv {
@@ -73,6 +78,8 @@ export interface JournalEntry {
   reason?: string;
   until?: string;
   streak?: number;
+  /** Break-glass: the Access group that let the person switch while the API was away. */
+  group?: string;
 }
 
 /** What the page reads (`GET /ops-maintenance`). */
@@ -229,7 +236,12 @@ const cookiesOf = (res: Response): Headers => {
 
 const refusal = (code: string, status = 400): Response =>
   json(
-    { code: status === 503 ? "unavailable" : "invalid_argument", message: code, details: { code } },
+    {
+      code:
+        status === 503 ? "unavailable" : status === 403 ? "permission_denied" : "invalid_argument",
+      message: code,
+      details: { code },
+    },
     status,
   );
 
@@ -267,13 +279,14 @@ interface Decision {
 }
 
 /**
- * `/ops-maintenance`. `accessEmail` is who Cloudflare Access let in (null with Access off: then a
- * switch needs the API's yes); `call` reaches the API with this request's session and Ops claim.
+ * `/ops-maintenance`. `breakGlass` is who Cloudflare Access let in and the check of their operators
+ * group (null with Access off or no email: then every switch needs the API's yes); `call` reaches the
+ * API with this request's session and Ops claim.
  */
 export async function handleMaintenance(
   req: Request,
   kv: MaintenanceKv | undefined,
-  accessEmail: string | null,
+  breakGlass: BreakGlass | null,
   call: ApiCall,
   now: number = Date.now(),
 ): Promise<Response> {
@@ -323,23 +336,25 @@ export async function handleMaintenance(
     );
     return json(await readView(kv, now), 200, cookiesOf(res));
   }
-  // The API is away. Only a person Access let in may switch, and the trail gets it later.
+  // The API is away: break-glass. OFF always needs the API (roster, step-up, reason, the trail).
   await res?.body?.cancel().catch(() => undefined);
-  if (!accessEmail) return refusal("maintenance_api_unreachable", 503);
+  if (!sent.on || !sent.until) return refusal("maintenance_off_needs_the_api", 503);
+  if (!breakGlass) return refusal("maintenance_api_unreachable", 503);
+  const answer = await breakGlass.check().catch((): "unknown" => "unknown");
+  if (answer === "disabled") return refusal("maintenance_break_glass_not_configured", 503);
+  if (answer === "unknown") return refusal("maintenance_break_glass_group_unverified", 503);
+  if (answer !== "yes") return refusal("maintenance_break_glass_operators_group_only", 403);
+  // ON, for the Access identity, unaudited until the journal entry reaches the trail.
   const at = new Date(now).toISOString();
-  await writeManual(
-    kv,
-    sent.on && sent.until
-      ? manualRecord({ ...sent, until: sent.until }, accessEmail, at, false)
-      : null,
-  );
+  await writeManual(kv, manualRecord({ ...sent, until: sent.until }, breakGlass.email, at, false));
   await appendJournal(kv, {
     kind: "manual",
-    on: sent.on,
+    on: true,
     at,
-    by: accessEmail,
+    by: breakGlass.email,
     reason: sent.reason,
-    ...(sent.until ? { until: sent.until } : {}),
+    until: sent.until,
+    ...(breakGlass.group ? { group: breakGlass.group } : {}),
   });
   return json(await readView(kv, now));
 }

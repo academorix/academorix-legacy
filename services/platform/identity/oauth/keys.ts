@@ -16,7 +16,7 @@ import { isLocal } from "../secrets";
 import {
   accessTokenClaims,
   ACCESS_TOKEN_TTL_S,
-  parseSigningJwk,
+  signingKeyPlan,
   type AccessTokenClaims,
   type Ed25519PrivateJwk,
 } from "./rules";
@@ -31,8 +31,9 @@ import {
  *
  * Read only through `readAppSecret` (lib/secrets.ts). Local runs and `encore test` use a key made
  * in memory at first use (tokens end with the process); anywhere else an unset or malformed key
- * means the server answers "temporarily unavailable" and issues nothing (fail closed). A token is
- * never logged.
+ * means the server answers "temporarily unavailable" and issues nothing (fail closed). "Unset"
+ * includes the reserved value `unset` (ACA-2736): a previous key reading it means there is none
+ * (rules.ts `signingKeyPlan`). A token is never logged.
  */
 
 const oauthSigningKey = secret("OAuthSigningKey");
@@ -57,9 +58,13 @@ async function fromJwk(jwk: Ed25519PrivateJwk) {
 let cached: { set: KeySet | null } | null = null;
 
 async function load(): Promise<KeySet | null> {
-  const current = parseSigningJwk(readAppSecret(oauthSigningKey));
-  const previous = parseSigningJwk(readAppSecret(oauthSigningKeyPrevious));
-  if (current) {
+  const plan = signingKeyPlan({
+    current: readAppSecret(oauthSigningKey),
+    previous: readAppSecret(oauthSigningKeyPrevious),
+    local: isLocal(),
+  });
+  if (plan.kind === "configured") {
+    const { current, previous } = plan;
     const c = await fromJwk(current);
     const set: KeySet = {
       current: { kid: c.kid, key: c.key },
@@ -75,7 +80,7 @@ async function load(): Promise<KeySet | null> {
     }
     return set;
   }
-  if (!isLocal()) return null;
+  if (plan.kind === "unavailable") return null;
   // Local runs and tests: a key of this process only.
   const pair = await generateKeyPair("EdDSA", { crv: "Ed25519", extractable: true });
   const pub = await exportJWK(pair.publicKey);

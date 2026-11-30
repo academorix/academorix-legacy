@@ -38,6 +38,7 @@ import {
   type AssistantTemplatePick,
   type CatalogueRow,
 } from "./whatsapp-assistant-templates";
+import { assistantCredentialsFrom, assistantMissingFrom } from "./whatsapp-assistant-readiness";
 import {
   isStartKeyword,
   SESSION_WINDOW_MS,
@@ -139,28 +140,20 @@ const messagingPhoneNumberId = () =>
 export const assistantPhoneNumberId = (): string => assistantSettings().phoneNumberId;
 
 /**
- * The assistant sender's credentials, or null: no number id, no token, no app secret, or a number
- * id equal to the messaging number's (one number is never both senders).
+ * The assistant sender's credentials, or null: no number id, no token, no app secret (empty or the
+ * reserved "unset", ACA-2736), or a number id equal to the messaging number's (one number is never
+ * both senders).
  */
 export function assistantWhatsAppCredentials(): WhatsAppCredentials | null {
-  const c = assistantSettings();
-  if (!c.phoneNumberId || !c.accessToken || !c.appSecret) return null;
-  if (c.phoneNumberId === messagingPhoneNumberId()) return null;
-  return c;
+  return assistantCredentialsFrom(assistantSettings(), messagingPhoneNumberId());
 }
 
-/** What an operator must set before the assistant sender works here (names only). */
+/**
+ * What an operator must set before the assistant sender works here (names only). A token or app
+ * secret reading the reserved "unset" is missing (ACA-2736, whatsapp-assistant-readiness.ts).
+ */
 export function assistantWhatsAppMissing(): string[] {
-  if (assistantWhatsAppCredentials()) return [];
-  const c = assistantSettings();
-  return [
-    ...(c.phoneNumberId ? [] : ["WhatsApp assistant phone number id (env-config)"]),
-    ...(c.phoneNumberId && c.phoneNumberId === messagingPhoneNumberId()
-      ? ["a WhatsApp assistant phone number id other than the messaging number's (env-config)"]
-      : []),
-    ...(c.accessToken ? [] : ["WhatsAppAssistantAccessToken"]),
-    ...(c.appSecret ? [] : ["WhatsAppAppSecret"]),
-  ];
+  return assistantMissingFrom(assistantSettings(), messagingPhoneNumberId());
 }
 
 /** The language of the STOP confirmation, guessed from the STOP itself. */

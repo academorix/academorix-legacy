@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 51,
-  "sourceFiles": 2583,
-  "sourceLines": 555842,
-  "testFiles": 1591,
-  "testLines": 381346,
-  "endpoints": 2866
+  "sourceFiles": 2594,
+  "sourceLines": 556602,
+  "testFiles": 1597,
+  "testLines": 382144,
+  "endpoints": 2871
  },
  "casts": {
   "services": {
@@ -223,7 +223,7 @@
   "withTenant": 2122
  },
  "handlers": {
-  "endpoints": 2866,
+  "endpoints": 2871,
   "unmeasured": 2,
   "median": 32,
   "p90": 90,
@@ -290,8 +290,8 @@
   },
   "cache.ts": {
    "files": 50,
-   "lines": 1466,
-   "sharedLines": 210,
+   "lines": 1476,
+   "sharedLines": 211,
    "sharedShare": 34
   },
   "db.ts": {
@@ -403,8 +403,8 @@
    }
   },
   "assistant": {
-   "sourceLines": 47521,
-   "testLines": 40053,
+   "sourceLines": 47604,
+   "testLines": 40197,
    "casts": {
     "asAny": 0,
     "asNever": 53,
@@ -519,8 +519,8 @@
    }
   },
   "commerce": {
-   "sourceLines": 44576,
-   "testLines": 26822,
+   "sourceLines": 44764,
+   "testLines": 26921,
    "casts": {
     "asAny": 1,
     "asNever": 309,
@@ -541,7 +541,7 @@
     "withTenant": 50
    },
    "handlers": {
-    "endpoints": 248,
+    "endpoints": 249,
     "median": 41,
     "p90": 94,
     "max": 242
@@ -606,8 +606,8 @@
    }
   },
   "config": {
-   "sourceLines": 5901,
-   "testLines": 8444,
+   "sourceLines": 6136,
+   "testLines": 8576,
    "casts": {
     "asAny": 0,
     "asNever": 0,
@@ -628,8 +628,8 @@
     "withTenant": 2
    },
    "handlers": {
-    "endpoints": 25,
-    "median": 23,
+    "endpoints": 27,
+    "median": 20,
     "p90": 42,
     "max": 120
    }
@@ -723,7 +723,7 @@
   },
   "files": {
    "sourceLines": 12523,
-   "testLines": 10393,
+   "testLines": 10490,
    "casts": {
     "asAny": 0,
     "asNever": 73,
@@ -896,8 +896,8 @@
    }
   },
   "identity": {
-   "sourceLines": 31694,
-   "testLines": 27943,
+   "sourceLines": 31758,
+   "testLines": 27994,
    "casts": {
     "asAny": 0,
     "asNever": 12,
@@ -918,7 +918,7 @@
     "withTenant": 10
    },
    "handlers": {
-    "endpoints": 155,
+    "endpoints": 156,
     "median": 20,
     "p90": 64,
     "max": 180
@@ -1012,7 +1012,7 @@
    }
   },
   "medical": {
-   "sourceLines": 3067,
+   "sourceLines": 3096,
    "testLines": 2276,
    "casts": {
     "asAny": 0,
@@ -1034,14 +1034,14 @@
     "withTenant": 21
    },
    "handlers": {
-    "endpoints": 20,
+    "endpoints": 21,
     "median": 38,
     "p90": 87,
     "max": 130
    }
   },
   "messaging": {
-   "sourceLines": 5388,
+   "sourceLines": 5415,
    "testLines": 4219,
    "casts": {
     "asAny": 0,
@@ -1070,8 +1070,8 @@
    }
   },
   "notifications": {
-   "sourceLines": 24276,
-   "testLines": 17978,
+   "sourceLines": 24315,
+   "testLines": 18046,
    "casts": {
     "asAny": 0,
     "asNever": 56,
@@ -1331,8 +1331,8 @@
    }
   },
   "safety": {
-   "sourceLines": 13609,
-   "testLines": 10620,
+   "sourceLines": 13630,
+   "testLines": 10724,
    "casts": {
     "asAny": 0,
     "asNever": 270,
@@ -1563,7 +1563,7 @@
    }
   },
   "support": {
-   "sourceLines": 16761,
+   "sourceLines": 16767,
    "testLines": 9413,
    "casts": {
     "asAny": 0,
@@ -1855,8 +1855,8 @@
    }
   },
   "@lib": {
-   "sourceLines": 20783,
-   "testLines": 13066,
+   "sourceLines": 20851,
+   "testLines": 13169,
    "casts": {
     "asAny": 0,
     "asNever": 0,

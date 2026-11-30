@@ -385,15 +385,34 @@ describe("the money module gate (D2)", () => {
 
   it("an unreadable flag store never means off: with nothing known, the default (on) answers", async () => {
     await setPayments(G.tenantId, null);
+    moneyGate.reset();
+    // The gate has read the kill switch (clear) once, for an academy no test asks about, as a
+    // running instance has: one that never read it refuses while config is down (next test).
+    expect(await moneyGate.moduleOnForAcademy("payments", newPublicId("tenant"))).toBe(true);
     flagStoreUnreachableForTest(true);
     try {
-      moneyGate.reset();
       const ref = `hire-quote:u${idem()}`;
       expect(await stable(commerce.createGuestInvoice(ours(ref), asUser(G.owner)))).not.toBe(OFF);
       expect(
         await stable(commerce.createGuestInvoiceForTenant({ tenantId: G.tenantId, ...ours(ref) })),
       ).not.toBe(OFF);
       expect(await moneyGate.moduleOnForAcademy("payments", G.tenantId)).toBe(true);
+    } finally {
+      flagStoreUnreachableForTest(false);
+      moneyGate.reset();
+    }
+  });
+
+  it("an instance that never read the kill switch refuses while config is down (fails closed)", async () => {
+    await setPayments(G.tenantId, null);
+    flagStoreUnreachableForTest(true);
+    try {
+      moneyGate.reset();
+      const ref = `hire-quote:k${idem()}`;
+      expect(
+        await stable(commerce.createGuestInvoiceForTenant({ tenantId: G.tenantId, ...ours(ref) })),
+      ).toBe(OFF);
+      expect(await ordersFor(ref)).toEqual([{ n: 0 }]);
     } finally {
       flagStoreUnreachableForTest(false);
       moneyGate.reset();

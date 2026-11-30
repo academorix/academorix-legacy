@@ -35,11 +35,22 @@ import type { ModuleKey } from "./flags";
 //                           on everywhere by default that no academy or member can switch off
 //                           (`tenantOverridable: false`; config refuses those overrides). Any
 //                           other module answers config's store, and while config can't be read
-//                           its last-known value, then its catalogue default, never an implicit OFF.
+//                           its last-known value, then its catalogue default (or a refusal: see
+//                           `whenUnknown` and the kill switch below), never an implicit OFF.
 //   own            a gate of the module's own that predates the shared one: `reads` is the file
 //                  that reads the flag (`moduleFlag({ key: "<key>" }`), `calls` the functions an
 //                  endpoint in `paths` calls to pass it (defined in `reads`, or starting with one
 //                  that is). Checked per endpoint like a `server` row, with the same `open`.
+//
+//   whenUnknown    (`server` and `own` rows) what the shared gate answers for an academy whose
+//                  state is unknown: config can't answer from its store AND the gate holds no
+//                  last-known answer for the academy (CTO ruling 30 Nov, 22d round 4 fix,
+//                  services/lib/flag-answer.ts). "default" (the default when the row says
+//                  nothing): the module's catalogue default for the environment. "closed": the
+//                  gate refuses. Set "closed" on the child-contact surfaces (messages and
+//                  community, inbound channel replies into threads included). Whatever a row
+//                  says, a global kill switch stored OFF, or one the gate can't know, refuses
+//                  every module but a core one.
 //   none           the module has no endpoint of its own: `reason` says why, `servedBy` names the
 //                  gated modules whose endpoints its screens read, and its `paths` (none, or the
 //                  files that hold its code) hold no exposed endpoint. Config must refuse a tenant
@@ -47,6 +58,12 @@ import type { ModuleKey } from "./flags";
 
 /** Endpoints of a row's paths that stay open on purpose: name -> the one-line reason. */
 export type OpenOnPurpose = Readonly<Record<string, string>>;
+
+/**
+ * What the shared gate answers for an academy whose state is unknown (config can't answer from its
+ * store and nothing is remembered for the academy): its catalogue default, or a refusal.
+ */
+export type WhenUnknown = "default" | "closed";
 
 export type ModuleServerGate =
   | {
@@ -56,6 +73,7 @@ export type ModuleServerGate =
       readonly open?: OpenOnPurpose;
       readonly openPaths?: readonly string[];
       readonly core?: string;
+      readonly whenUnknown?: WhenUnknown;
     }
   | {
       readonly gate: "own";
@@ -63,6 +81,7 @@ export type ModuleServerGate =
       readonly reads: string;
       readonly calls: readonly string[];
       readonly open?: OpenOnPurpose;
+      readonly whenUnknown?: WhenUnknown;
     }
   | {
       readonly gate: "none";
@@ -575,17 +594,21 @@ export const MODULE_SERVER_GATES = {
     open: memberInbox,
     core: CORE.announcements,
   },
+  // Child-contact surfaces: with nothing known for an academy in a config outage, both refuse
+  // (inbound WhatsApp replies into threads too), whatever the catalogue default.
   messages: {
     gate: "own",
     paths: ["comms/messaging"],
     reads: "comms/messaging/gate.ts",
     calls: ["gatedCaller", "requireMessaging", "threadFlag"],
+    whenUnknown: "closed",
   },
   community: {
     gate: "own",
     paths: ["comms/community"],
     reads: "comms/community/gate.ts",
     calls: ["gatedCaller", "requireCommunity"],
+    whenUnknown: "closed",
     open: {
       communityReadiness:
         "Whether the academy is ready to switch community on (moderation contact, safeguarding lead).",

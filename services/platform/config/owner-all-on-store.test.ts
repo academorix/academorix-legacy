@@ -243,7 +243,7 @@ describe("config migration 3 in the store (owner decision 28 Nov 2026, FIG-88)",
     flagEnvForTest("production");
     for (const key of ALL_ON) {
       const r = await config.moduleFlag({ key }, { authData: A.owner });
-      expect([key, r]).toEqual([key, { on: true, source: "store" }]);
+      expect([key, r]).toEqual([key, { on: true, source: "store", killSwitch: "clear" }]);
     }
   });
 

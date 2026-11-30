@@ -24712,13 +24712,13 @@
     "default": false
    },
    "input": {
-    "type": "{ key: string }",
+    "type": "{ key: string; }",
     "fields": 1,
     "hash": "9b3489646d17"
    },
    "output": {
     "type": null,
-    "hash": "55b790c2c853"
+    "hash": "4a02ff08f052"
    },
    "source": "services/platform/config/internal.ts"
   },

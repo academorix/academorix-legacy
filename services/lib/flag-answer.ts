@@ -4,12 +4,14 @@ import {
   MODULE_SERVER_GATES,
   type AppEnv,
   type ModuleKey,
+  type WhenUnknown,
 } from "@academorix/api";
 
 /*
  * The flag gate's answer, free of Encore so it is tested as plain code (CTO ruling D2 (a),
  * ACA-2630; CTO ruling 30 Nov, 22d round 3). makeModuleGate and makeMoneyGate (./module-gate.ts)
- * decide through it.
+ * decide through it, and so do the messaging and community gates through makeModuleGate (22d
+ * round 4).
  *
  * 1. A `core` module (a `server` row with `core` in packages/academorix/api/src/flags.gates.ts:
  *    structure, staff, athletes, the registers…) is on everywhere and the server gate never
@@ -24,21 +26,49 @@ import {
  *    Never an implicit OFF: a settings outage must not close every academy's modules at once.
  *    Each such decision writes one structured warn line (code `module_flag_unreadable`, the module
  *    key, the reason, where the answer came from and the academy id; never a name).
+ * 4. The global kill switch fails CLOSED (CTO ruling 30 Nov, 22d round 4 fix): a module whose
+ *    global layer holds a stored OFF (config's `killSwitch: "engaged"`) is refused for every
+ *    academy, a tenant ON included; and while config can't answer, a kill switch last known
+ *    engaged, or never known on this instance, refuses before rule 3 is asked.
+ * 5. `whenUnknown` (MODULE_SERVER_GATES, packages/academorix/api/src/flags.gates.ts): with the
+ *    kill switch known clear and nothing remembered for the academy, a "closed" module (messages
+ *    and community, the child-contact surfaces) refuses instead of answering its default.
+ *
+ * Rules 4 and 5 are read here, in moduleVerdict, and nowhere else: every shared gate (generic,
+ * money, and the messaging and community gates) decides through it.
  *
  * The last-known answers (LastKnown) are kept per academy and module, bounded, and never read
- * across academies: an empty academy id is neither stored nor looked up.
+ * across academies: an empty academy id is neither stored nor looked up. The kill switch's last
+ * state is the platform's, one per module (no academy's data), and bounded by the module list.
  */
+
+/**
+ * A module's global kill switch as config's store holds it: "engaged" while the global layer holds
+ * a stored OFF for the module, "clear" while it holds none, "unknown" while the store can't be read.
+ */
+export type KillSwitch = "engaged" | "clear" | "unknown";
+
+/** A kill switch state the store answered (never "unknown"). */
+type KnownKillSwitch = Exclude<KillSwitch, "unknown">;
 
 /** One flag read as the service's `config` client answers it, or the error it threw. */
 export type FlagReadResult =
-  | { ok: true; on: boolean; source: "store" | "defaults" }
+  | { ok: true; on: boolean; source: "store" | "defaults"; killSwitch?: KillSwitch }
   | { ok: false; error: unknown };
 
 /** Why the gate answered without the store. */
 export type FlagUnreadableReason = "defaults" | "config_error";
 
-/** Where an answer given without the store came from. */
-export type FlagFallback = "last_known" | "catalogue_default";
+/**
+ * Where an answer given without the store came from: the kill switch (last known engaged, or not
+ * known: refused), the academy's last-known answer, the row's `whenUnknown: "closed"` (refused),
+ * or the catalogue default.
+ */
+export type FlagFallback =
+  | "kill_switch"
+  | "last_known"
+  | "when_unknown_closed"
+  | "catalogue_default";
 
 /** The stable code of the fallback log line. */
 export const FLAG_UNREADABLE_CODE = "module_flag_unreadable";
@@ -51,6 +81,8 @@ export type FlagUnreadableLine = {
   answer: FlagFallback;
   on: boolean;
   tenantId: string;
+  /** The kill switch's last state known to this instance ("unknown": never read). */
+  killSwitch: KillSwitch;
   error?: string;
 };
 
@@ -65,6 +97,30 @@ export function isCoreModule(key: string): boolean {
   return (
     row !== undefined && row.gate === "server" && "core" in row && typeof row.core === "string"
   );
+}
+
+/**
+ * The kill switch of `key` in config's global layer as stored (`null`: the store couldn't be
+ * read). Only a stored OFF engages it; a stored ON, no row, or a value of another type does not.
+ * Config's moduleFlag answers it with the flag (services/platform/config/internal.ts).
+ */
+export function killSwitchOf(
+  global: Readonly<Record<string, unknown>> | null,
+  key: string,
+): KillSwitch {
+  if (global === null) return "unknown";
+  return Object.hasOwn(global, key) && global[key] === false ? "engaged" : "clear";
+}
+
+/**
+ * What the gate answers for an academy whose state is unknown (rule 5): the row's `whenUnknown`,
+ * "default" when the row says nothing. A key without a row (a capability, an unknown key): "default".
+ */
+export function whenUnknownOf(key: string): WhenUnknown {
+  const row = Object.entries(MODULE_SERVER_GATES).find(([k]) => k === key)?.[1];
+  return row !== undefined && "whenUnknown" in row && row.whenUnknown === "closed"
+    ? "closed"
+    : "default";
 }
 
 /**
@@ -96,6 +152,8 @@ export const LAST_KNOWN_MAX = 5000;
  */
 export class LastKnown {
   private readonly answers = new Map<string, boolean>();
+  /** The kill switch's last state per module: the platform's, so one entry per module key. */
+  private readonly switches = new Map<string, KnownKillSwitch>();
   private readonly max: number;
 
   constructor(max: number = LAST_KNOWN_MAX) {
@@ -126,12 +184,26 @@ export class LastKnown {
     }
   }
 
+  /** The kill switch's last state the store gave for the module; "unknown" if never seen. */
+  killSwitch(key: string): KillSwitch {
+    return this.switches.get(key) ?? "unknown";
+  }
+
+  /** Keeps the kill switch's state the store gave; a key that is not a module is not kept. */
+  setKillSwitch(key: string, state: KnownKillSwitch): void {
+    if (!MODULE_KEYS.some((k) => k === key)) return;
+    this.switches.set(key, state);
+  }
+
+  /** How many academy × module answers are kept (the kill switches are not counted). */
   get size(): number {
     return this.answers.size;
   }
 
+  /** Drops every answer and every kill switch state. */
   clear(): void {
     this.answers.clear();
+    this.switches.clear();
   }
 }
 
@@ -142,10 +214,33 @@ export interface VerdictContext {
   sink: FlagUnreadableSink;
 }
 
+/** An answer given without the store: what it is, where it came from, the kill switch seen. */
+interface Fallback {
+  answer: FlagFallback;
+  on: boolean;
+  killSwitch: KillSwitch;
+}
+
+/** The answer without the store, and where it came from (rules 4, 3 and 5, in that order). */
+function fallback(key: string, tenantId: string, ctx: VerdictContext): Fallback {
+  const killSwitch = ctx.memory.killSwitch(key);
+  // Rule 4: a kill switch last known engaged, or never known here, refuses every academy.
+  if (killSwitch !== "clear") return { answer: "kill_switch", on: false, killSwitch };
+  const known = ctx.memory.get(tenantId, key);
+  if (known !== undefined) return { answer: "last_known", on: known, killSwitch };
+  // Rule 5: nothing known for the academy; a "closed" module refuses, any other its default.
+  if (whenUnknownOf(key) === "closed")
+    return { answer: "when_unknown_closed", on: false, killSwitch };
+  return { answer: "catalogue_default", on: catalogueDefault(key, ctx.env), killSwitch };
+}
+
 /**
  * The gate's verdict on one module for one academy. A core module is on (rule 1). A store answer
- * is the module's state and is remembered (rule 2). Without one, the last-known answer, then the
- * catalogue default, reported through the sink (rule 3).
+ * is the module's state and is remembered, with its kill switch (rule 2), and an engaged kill
+ * switch refuses whatever the academy's state (rule 4). Without a store answer: refused while the
+ * kill switch is last known engaged or not known (rule 4), else the last-known answer (rule 3),
+ * else refused for a `whenUnknown: "closed"` module (rule 5), else the catalogue default (rule 3),
+ * reported through the sink.
  */
 export function moduleVerdict(
   key: string,
@@ -156,13 +251,21 @@ export function moduleVerdict(
   if (isCoreModule(key)) return true;
   if (read.ok && read.source === "store") {
     ctx.memory.set(tenantId, key, read.on);
-    return read.on;
+    if (read.killSwitch === "engaged" || read.killSwitch === "clear")
+      ctx.memory.setKillSwitch(key, read.killSwitch);
+    return read.killSwitch === "engaged" ? false : read.on;
   }
-  const known = ctx.memory.get(tenantId, key);
-  const answer: FlagFallback = known === undefined ? "catalogue_default" : "last_known";
-  const on = known ?? catalogueDefault(key, ctx.env);
+  const { answer, on, killSwitch } = fallback(key, tenantId, ctx);
   const line: FlagUnreadableLine = read.ok
-    ? { code: FLAG_UNREADABLE_CODE, module: key, reason: "defaults", answer, on, tenantId }
+    ? {
+        code: FLAG_UNREADABLE_CODE,
+        module: key,
+        reason: "defaults",
+        answer,
+        on,
+        tenantId,
+        killSwitch,
+      }
     : {
         code: FLAG_UNREADABLE_CODE,
         module: key,
@@ -170,19 +273,25 @@ export function moduleVerdict(
         answer,
         on,
         tenantId,
+        killSwitch,
         error: read.error instanceof Error ? read.error.name : "unknown",
       };
   ctx.sink.log(line);
   return on;
 }
 
-/** Runs one config read and keeps what it answered or threw, for moduleVerdict. */
+/**
+ * Runs one config read and keeps what it answered or threw, for moduleVerdict. The kill switch is
+ * kept only when the answer carries one (config's moduleFlag does; a capability read does not).
+ */
 export async function readFlag(
-  ask: () => Promise<{ on: boolean; source: "store" | "defaults" }>,
+  ask: () => Promise<{ on: boolean; source: "store" | "defaults"; killSwitch?: KillSwitch }>,
 ): Promise<FlagReadResult> {
   try {
     const r = await ask();
-    return { ok: true, on: r.on, source: r.source };
+    return r.killSwitch === undefined
+      ? { ok: true, on: r.on, source: r.source }
+      : { ok: true, on: r.on, source: r.source, killSwitch: r.killSwitch };
   } catch (error) {
     return { ok: false, error };
   }

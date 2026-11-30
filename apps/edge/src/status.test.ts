@@ -1,5 +1,6 @@
 // ACA-2938: the status file. The feed parser (incident, maintenance to come and under way, closed by
-// the title's template prefix in English and Arabic (r2), the 24-hour backstop, empty, malformed, links
+// the title's template prefix (r2) or the text's template opening (r3) in English and Arabic, never by
+// free text, checked against the approved templates file, the 24-hour backstop, empty, malformed, links
 // off the status page), the cron (writes only a change or a heartbeat, keeps the last answer on a bad
 // feed), the route (served on the switched hosts only, from KV, with the API down and while maintenance
 // is on), and the staging-only override that production never reads (r2).
@@ -139,7 +140,7 @@ test("scheduled maintenance is planned, and the scheduled text's 'when the work 
   assert.equal(f.title, "Academorix: Scheduled maintenance on Monday 7 December 2026");
 });
 
-test("an incident closes when its newest post's title starts with Resolved: or تم حل (r2)", () => {
+test("(a) alone closes: the newest post's title starts with Resolved: or تم حل (r2)", () => {
   assert.equal(parse(rss(resolved, investigating))!.state, "operational");
   const closedBy = (title: string) =>
     parse(rss(investigating, item({ title, path: "incident/77", at: NOW - MIN, hash: "r" })))!
@@ -176,18 +177,80 @@ test("maintenance closes when its newest post's title is the completed template'
   );
 });
 
-test("nothing but the title's prefix closes: not the update's text, not the word inside a title", () => {
+test("(b) alone closes: the newest update's text opens with the closing template's words (r3)", () => {
+  // The report's title is left as it was; only the update's text is the approved closing text.
+  const incident = (text: string) =>
+    parse(
+      rss(
+        investigating,
+        item({
+          title: "Academorix: We are investigating a problem with sign-in",
+          path: "incident/77",
+          at: NOW - MIN,
+          hash: "t",
+          text,
+        }),
+      ),
+    )!.state;
+  for (const text of [
+    "Academorix: The problem with sign-in is resolved. Everything has worked normally since 19:55 UAE time.",
+    "Academorix: The problem with sign-in is resolved. Everything has worked normally since 19:55 UAE time. Academorix: تم حل المشكلة في تسجيل الدخول، وكل شيء يعمل بشكل طبيعي منذ 19:55 بتوقيت الإمارات.",
+    "Academorix: تم حل المشكلة في تسجيل الدخول، وكل شيء يعمل بشكل طبيعي منذ 19:55 بتوقيت الإمارات.",
+    "\u200fAcademorix: تم حل المشكلة في تسجيل الدخول",
+    "The problem with all Academorix services is resolved.",
+    "<p>Academorix: The problem with payments and invoices is resolved.</p>",
+    "  academorix :  the problem with sign-in is resolved",
+  ])
+    assert.equal(incident(text), "operational", text);
+  const maintenance = (text: string) =>
+    parse(
+      rss(
+        item({
+          title: "Maintenance: Academorix: Scheduled maintenance on Monday 7 December 2026",
+          path: "maintenance/6",
+          at: NOW - 30 * MIN,
+          category: "Maintenance",
+        }),
+        item({
+          title: "Maintenance: Academorix: Scheduled maintenance on Monday 7 December 2026",
+          path: "maintenance/6",
+          at: NOW - MIN,
+          hash: "m",
+          category: "Maintenance",
+          text,
+        }),
+      ),
+    )!.state;
+  for (const text of [
+    "Academorix: The planned maintenance is complete, and you can use sign-in again. Thank you for your patience.",
+    "Academorix: اكتملت الصيانة المجدولة، وأصبح بالإمكان استخدام تسجيل الدخول مجددًا. شكرًا لتفهّمكم.",
+    "Academorix: The planned maintenance is complete, and you can use sign-in again. Academorix: اكتملت الصيانة المجدولة",
+  ])
+    assert.equal(maintenance(text), "operational", text);
+});
+
+test("free text that says resolved or complete does not close: only the fixed opening words do (r3)", () => {
   const after = (title: string, text = "") =>
     parse(rss(investigating, item({ title, path: "incident/77", at: NOW - MIN, hash: "s", text })))!
       .state;
-  // The approved resolve TEXT under the report's unchanged title stays open (until the backstop).
-  assert.equal(
-    after(
-      "Academorix: We are investigating a problem with sign-in",
-      "Academorix: The problem with sign-in is resolved. Everything has worked normally since 19:55 UAE time. / Academorix: تم حل المشكلة في تسجيل الدخول",
-    ),
-    "incident",
-  );
+  const open = "Academorix: We are investigating a problem with sign-in";
+  for (const text of [
+    "Academorix: We have resolved part of the problem with sign-in. We will post an update by 20:30 UAE time.",
+    "Academorix: Sign-in is resolved for most people. We will post an update by 20:30 UAE time.",
+    "Academorix: The problem with sign-in is not resolved yet. We will post an update by 20:30 UAE time.",
+    "Academorix: The problem with sign-in is still open; payments is resolved.",
+    "Academorix: We are investigating. The problem with sign-in is resolved for some people.",
+    "Academorix: A fix is in place. The problem with sign-in is resolved once it holds.",
+    "Academorix: Resolved: the problem with sign-in",
+    "Academorix: The problem with sign-in has been resolved.",
+    "Academorix: نتحقق حاليًا من مشكلة في تسجيل الدخول؛ تم حل جزء منها.",
+    "Academorix: تم حل جزء من المشكلة في تسجيل الدخول",
+    "Academorix: تم حل المشكلات في تسجيل الدخول",
+    "Other product: The problem with sign-in is resolved.",
+    "Academorix: The planned maintenance is completed next week.",
+  ])
+    assert.equal(after(open, text), "incident", text);
+  // Nor the closing word inside a title (signal a reads the prefix only).
   for (const title of [
     "Academorix: Not yet resolved: sign-in",
     "Academorix: Sign-in is resolved",
@@ -196,21 +259,145 @@ test("nothing but the title's prefix closes: not the update's text, not the word
     "Other product: Resolved: sign-in",
   ])
     assert.equal(after(title), "incident", title);
-  const maintenanceText = parse(
+  // Maintenance to come promises to post "when the work is complete": that never closes it.
+  const planned = parse(
     rss(
       item({
-        title: "Maintenance: Upgrade",
-        path: "maintenance/6",
+        title: "Scheduled maintenance: Academorix: Scheduled maintenance on Monday 7 December 2026",
+        path: "maintenance/8",
         at: NOW - MIN,
         category: "Maintenance",
-        text: "Academorix: The planned maintenance is complete, and you can use sign-in again. / Academorix: اكتملت الصيانة المجدولة",
+        text: "Academorix: We will carry out planned maintenance on Monday 7 December 2026. The planned maintenance is complete when we post here.",
       }),
     ),
   )!;
-  assert.equal(maintenanceText.state, "maintenance");
+  assert.equal(planned.state, "maintenance");
 });
 
-test("the 24-hour backstop: a report its title did not close goes after a quiet day", () => {
+// The approved templates themselves (docs/runbooks/status-page-templates.md), placeholders filled.
+const TEMPLATES_MD = readFileSync(
+  join(import.meta.dirname, "..", "..", "..", "docs", "runbooks", "status-page-templates.md"),
+  "utf8",
+);
+type Lang = "en" | "ar";
+const FILL: Record<Lang, Record<string, string>> = {
+  en: {
+    product: "Academorix",
+    affected: "sign-in",
+    time: "14:30 UAE time (UTC+4)",
+    next_update: "15:00 UAE time",
+    date: "Monday 7 December 2026",
+    start: "01:00",
+    end: "03:00 UAE time",
+  },
+  ar: {
+    product: "Academorix",
+    affected: "تسجيل الدخول",
+    time: "14:30 بتوقيت الإمارات",
+    next_update: "15:00 بتوقيت الإمارات",
+    date: "الاثنين 7 ديسمبر 2026",
+    start: "01:00",
+    end: "03:00 بتوقيت الإمارات",
+  },
+};
+interface Template {
+  readonly section: number;
+  readonly lang: Lang;
+  readonly title: string;
+  readonly text: string;
+}
+function approvedTemplates(): Template[] {
+  const out: Template[] = [];
+  for (const s of TEMPLATES_MD.split(/^## /m)) {
+    const n = /^(\d+)\.\s/.exec(s);
+    if (!n) continue;
+    for (const [lang, label] of [
+      ["en", "**English**"],
+      ["ar", "**Arabic**"],
+    ] as const) {
+      const at = s.indexOf(label);
+      if (at < 0) continue;
+      const lines = s.slice(at + label.length).split("\n");
+      let i = 0;
+      while (i < lines.length && !lines[i]!.startsWith(">")) i++;
+      const block: string[] = [];
+      for (; i < lines.length && lines[i]!.startsWith(">"); i++)
+        block.push(lines[i]!.replace(/^>\s?/, ""));
+      const titleLine = block.find((l) => /^\*\*[^*]+\*\*/.test(l)) ?? "";
+      const fill = (x: string) =>
+        x.replace(/\{(\w+)\}/g, (m, k: string) => FILL[lang][k] ?? m).replace(/[[\]]/g, "");
+      out.push({
+        section: Number(n[1]),
+        lang,
+        title: fill(titleLine.replace(/^\*\*[^*]+\*\*\s*/, "")),
+        text: fill(
+          block
+            .filter((l) => l !== titleLine && l.trim() !== "")
+            .join(" ")
+            .trim(),
+        ),
+      });
+    }
+  }
+  return out;
+}
+
+test("the approved templates: sections 4 and 6 close by title alone and by text alone, 1, 2, 3 and 5 never (r3)", () => {
+  const all = approvedTemplates();
+  assert.equal(all.length, 12, "six templates, English and Arabic");
+  for (const t of all) {
+    assert.ok(t.title.startsWith("Academorix: "), `${t.section} ${t.lang} title`);
+    assert.ok(t.text.startsWith("Academorix: "), `${t.section} ${t.lang} text`);
+    assert.doesNotMatch(`${t.title} ${t.text}`, /[{}[\]]/, `${t.section} ${t.lang} filled`);
+  }
+  const maint = (section: number) => section >= 5;
+  const opener = (section: number, lang: Lang) =>
+    all.find((t) => t.section === (maint(section) ? 5 : 1) && t.lang === lang)!;
+  const stateAfter = (section: number, title: string, text: string) =>
+    parse(
+      rss(
+        item({
+          title: maint(section)
+            ? `Maintenance: ${opener(section, "en").title}`
+            : opener(section, "en").title,
+          path: maint(section) ? "maintenance/40" : "incident/40",
+          at: NOW - 30 * MIN,
+          category: maint(section) ? "Maintenance" : undefined,
+          text: opener(section, "en").text,
+        }),
+        item({
+          title,
+          path: maint(section) ? "maintenance/40" : "incident/40",
+          at: NOW - MIN,
+          hash: "t",
+          category: maint(section) ? "Maintenance" : undefined,
+          text,
+        }),
+      ),
+    )!.state;
+  const closing = (section: number) => section === 4 || section === 6;
+  for (const t of all) {
+    const want = closing(t.section) ? "operational" : maint(t.section) ? "maintenance" : "incident";
+    const label = `section ${t.section} ${t.lang}`;
+    // (a) the template's title over free text.
+    assert.equal(stateAfter(t.section, t.title, "Update."), want, `${label}: title alone`);
+    // (b) the template's text under the report's first title, unchanged.
+    const keep = opener(t.section, t.lang).title;
+    assert.equal(stateAfter(t.section, keep, t.text), want, `${label}: text alone`);
+    // Both, the way the runbook posts them.
+    assert.equal(stateAfter(t.section, t.title, t.text), want, `${label}: both`);
+  }
+  // One post, both languages, either language first (the rules say English first).
+  for (const section of [4, 6]) {
+    const en = all.find((t) => t.section === section && t.lang === "en")!;
+    const ar = all.find((t) => t.section === section && t.lang === "ar")!;
+    const keep = opener(section, "en").title;
+    assert.equal(stateAfter(section, keep, `${en.text} ${ar.text}`), "operational");
+    assert.equal(stateAfter(section, keep, `${ar.text} ${en.text}`), "operational");
+  }
+});
+
+test("the 24-hour backstop: a report neither its title nor its text closed goes after a quiet day", () => {
   assert.equal(INCIDENT_QUIET_MS, 24 * 3600 * 1000);
   assert.equal(RUNNING_QUIET_MS, 24 * 3600 * 1000);
   const incidentAged = (age: number) =>
@@ -220,7 +407,7 @@ test("the 24-hour backstop: a report its title did not close goes after a quiet 
           title: "Academorix: We are investigating a problem with payments",
           path: "incident/12",
           at: NOW - age,
-          text: "Academorix: The problem with payments is resolved.",
+          text: "Academorix: We have resolved part of the problem with payments.",
         }),
       ),
     )!.state;

@@ -203,12 +203,27 @@ Stack token anywhere, no client token) and keeps one small answer in KV (the `MA
 maintenance is on (`Cache-Control: public, max-age=30`). Code: `apps/edge/src/status-feed.ts`,
 `apps/edge/src/status.ts`; the reader side is `status-file.ts` in `@academorix/domain`.
 
-- A report is open from its newest update until that update's **title** starts with a closing
-  template's prefix (CTO ruling, r2): `Resolved:` or `تم حل` (section 4), `Maintenance complete` or
-  `اكتملت الصيانة` (section 6), read after the `Academorix: ` lead and Better Stack's maintenance
-  prefixes. So close a report with the template's title as it is (`Academorix: Resolved: the problem
-  with …`). The update's text, or the word anywhere else in a title, does not close it: a report closed
-  in other words stays up until it has been quiet for 24 hours (the backstop).
+- A report is open until its newest update carries **either** closing signal (CTO rulings, r2 and r3;
+  `docs/runbooks/status-page-templates.md`):
+  - (a) the update's **title** starts with a closing template's prefix: `Resolved:` or `تم حل`
+    (section 4), `Maintenance complete` or `اكتملت الصيانة` (section 6), read after the `Academorix: `
+    lead and Better Stack's maintenance prefixes;
+  - (b) the update's **text opens** with the closing template's fixed words: `The problem with … is
+    resolved` or `تم حل المشكلة في` (section 4), `The planned maintenance is complete` or
+    `اكتملت الصيانة المجدولة` (section 6), read after the `Academorix: ` lead.
+
+  Only those fixed words count. Free text does not close a report, even when it says "resolved"
+  (`We have resolved part of …`, `The problem with sign-in is not resolved yet`), and neither does the
+  word anywhere else in a title: a report closed in other words stays up until it has been quiet for 24
+  hours (the backstop).
+- **Closing a report: belt and braces.** Post the closing template's update word for word (section 4
+  Resolved, or section 6 Maintenance completed; English and Arabic in the same post, English first)
+  **and** rename the report's title to that template's title (`Academorix: Resolved: the problem with …`
+  / `Academorix: تم حل المشكلة في …`, or `Academorix: Maintenance complete` / `Academorix: اكتملت
+  الصيانة`). Either one alone closes the banner; doing both means a slip in one still closes it. Then
+  check `/_status.json` says `operational` within a few minutes. If it does not, compare the title and
+  the update with the template word for word (a missing `Academorix: ` lead is fine; other words before
+  the template's are not). The 24-hour backstop clears it in any case.
 - An incident with no update for 24 hours, maintenance under way with none for 24 hours, and maintenance
   to come older than 14 days are not shown.
 - If the feed cannot be read for 15 minutes, the file says `operational`: the banner never shows on a guess.

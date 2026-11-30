@@ -1187,6 +1187,18 @@ export namespace tenancy {
         health: DomainHealthView | null
     }
 
+    export interface DecideRequest {
+        idempotencyKey: string
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+    }
+
     export type Decision = "approve" | "reject" | "cancel"
 
     export interface DemoCoverageSummary {
@@ -1656,6 +1668,19 @@ export namespace tenancy {
             rejectedAt: string
         } | null
         mode: src.StaffPhotoMode
+    }
+
+    export interface OfferRequest {
+        idempotencyKey: string
+        /**
+         * The organization admin offered ownership (`usr_…`).
+         */
+        toUserId: string
+
+        /**
+         * admin (default): stay an admin afterwards; leave: leave the organization.
+         */
+        afterwards?: string
     }
 
     export interface OnboardingStructureResult {
@@ -3257,6 +3282,7 @@ export namespace tenancy {
             this.academyPlan = this.academyPlan.bind(this)
             this.academyUsageLedger = this.academyUsageLedger.bind(this)
             this.acceptAgreement = this.acceptAgreement.bind(this)
+            this.acceptOrganizationOwnership = this.acceptOrganizationOwnership.bind(this)
             this.account = this.account.bind(this)
             this.accountAcademies = this.accountAcademies.bind(this)
             this.addCustomDomain = this.addCustomDomain.bind(this)
@@ -3289,6 +3315,7 @@ export namespace tenancy {
             this.buyVideoTopUp = this.buyVideoTopUp.bind(this)
             this.cancelAddOn = this.cancelAddOn.bind(this)
             this.cancelClosing = this.cancelClosing.bind(this)
+            this.cancelOrganizationOwnership = this.cancelOrganizationOwnership.bind(this)
             this.cancelWorkflowRun = this.cancelWorkflowRun.bind(this)
             this.changeWorkspaceSlug = this.changeWorkspaceSlug.bind(this)
             this.choosePlan = this.choosePlan.bind(this)
@@ -3307,6 +3334,7 @@ export namespace tenancy {
             this.createStandaloneAcademy = this.createStandaloneAcademy.bind(this)
             this.customDomains = this.customDomains.bind(this)
             this.decideStaffTransfer = this.decideStaffTransfer.bind(this)
+            this.declineOrganizationOwnership = this.declineOrganizationOwnership.bind(this)
             this.devExpireTrial = this.devExpireTrial.bind(this)
             this.devFoundingChoice = this.devFoundingChoice.bind(this)
             this.devReplyToCode = this.devReplyToCode.bind(this)
@@ -3329,12 +3357,15 @@ export namespace tenancy {
             this.myRealms = this.myRealms.bind(this)
             this.myStaffPhoto = this.myStaffPhoto.bind(this)
             this.myTeams = this.myTeams.bind(this)
+            this.offerOrganizationOwnership = this.offerOrganizationOwnership.bind(this)
             this.orgHubDomains = this.orgHubDomains.bind(this)
             this.orgSiteHub = this.orgSiteHub.bind(this)
             this.organizationBilling = this.organizationBilling.bind(this)
             this.organizationHome = this.organizationHome.bind(this)
             this.organizationMap = this.organizationMap.bind(this)
             this.organizationMembersList = this.organizationMembersList.bind(this)
+            this.organizationOwnershipCandidates = this.organizationOwnershipCandidates.bind(this)
+            this.organizationOwnershipView = this.organizationOwnershipView.bind(this)
             this.photosElsewhere = this.photosElsewhere.bind(this)
             this.policies = this.policies.bind(this)
             this.policyVersions = this.policyVersions.bind(this)
@@ -3503,6 +3534,23 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/agreements/accept`, JSON.stringify(body), {headers})
             return await resp.json() as RequirementsWire
+        }
+
+        /**
+         * `POST /organizations/:id/ownership/transfers/:transferId/accept` — the admin offered it accepts,
+         * from their own session, with a fresh strong second factor. In one transaction they become an
+         * owner and the old owner an admin (or they leave); then every academy of the organization follows
+         * (the organization's grants, and the old owner's direct ownership released), and both are told.
+         */
+        public async acceptOrganizationOwnership(id: string, transferId: string, params: DecideRequest): Promise<contracts.OwnershipTransferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/ownership/transfers/${encodeURIComponent(transferId)}/accept`, undefined, {headers})
+            return await resp.json() as contracts.OwnershipTransferWire
         }
 
         /**
@@ -4345,6 +4393,20 @@ export namespace tenancy {
             return await resp.json() as ClosureWire
         }
 
+        /**
+         * `POST /organizations/:id/ownership/transfers/:transferId/cancel` — the owner withdraws it.
+         */
+        public async cancelOrganizationOwnership(id: string, transferId: string, params: DecideRequest): Promise<contracts.OwnershipTransferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/ownership/transfers/${encodeURIComponent(transferId)}/cancel`, undefined, {headers})
+            return await resp.json() as contracts.OwnershipTransferWire
+        }
+
         public async cancelWorkflowRun(id: string, params: CancelWorkflowRunRequest): Promise<lib.WorkflowRunDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -4709,6 +4771,20 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/staff-transfers/${encodeURIComponent(transferId)}/decision`, JSON.stringify(body), {headers})
             return await resp.json() as StaffAssignmentsWire
+        }
+
+        /**
+         * `POST /organizations/:id/ownership/transfers/:transferId/decline` — the admin says no.
+         */
+        public async declineOrganizationOwnership(id: string, transferId: string, params: DecideRequest): Promise<contracts.OwnershipTransferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/ownership/transfers/${encodeURIComponent(transferId)}/decline`, undefined, {headers})
+            return await resp.json() as contracts.OwnershipTransferWire
         }
 
         /**
@@ -5081,6 +5157,28 @@ export namespace tenancy {
         }
 
         /**
+         * `POST /organizations/:id/ownership/transfers` — offer the organization to one of its admins.
+         * Nothing changes until they accept; the offer lapses after 7 days. An owner with a fresh strong
+         * second factor; the admin is told, the owner gets a security mail on their own account.
+         */
+        public async offerOrganizationOwnership(id: string, params: OfferRequest): Promise<contracts.OwnershipTransferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                afterwards: params.afterwards,
+                toUserId:   params.toUserId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/ownership/transfers`, JSON.stringify(body), {headers})
+            return await resp.json() as contracts.OwnershipTransferWire
+        }
+
+        /**
          * `GET /organizations/:id/website-hub/domains`
          */
         public async orgHubDomains(id: string): Promise<HubDomainList> {
@@ -5140,6 +5238,31 @@ export namespace tenancy {
             return await resp.json() as {
     members: contracts.OrganizationMemberWire[]
 }
+        }
+
+        /**
+         * `GET /organizations/:id/ownership/candidates` — the organization's admins with a verified
+         * address. An owner only; anyone else is refused before anything about a person is read.
+         */
+        public async organizationOwnershipCandidates(id: string): Promise<{
+    candidates: contracts.OwnershipCandidateWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/ownership/candidates`)
+            return await resp.json() as {
+    candidates: contracts.OwnershipCandidateWire[]
+}
+        }
+
+        /**
+         * `GET /organizations/:id/ownership` — the open offer, for the owner who made it, the admin offered
+         * it and the organization's other owners (null for any other member), and whether the caller may
+         * make an offer now (an owner, with none open).
+         */
+        public async organizationOwnershipView(id: string): Promise<contracts.OwnershipViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/ownership`)
+            return await resp.json() as contracts.OwnershipViewWire
         }
 
         /**

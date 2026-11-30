@@ -2566,9 +2566,10 @@ export namespace identity {
          * Sets `deletion_requested_at = now()` for the caller (from AuthData, never from input),
          * deletes all the caller's sessions, and publishes `account-deletion-requested`.
          * A second call is a no-op (200). Sign-in is refused for users with this flag set.
-         * A daily cron erases the account data 30 days later. An academy owner is refused
-         * (`failed_precondition`, {@link OWNER_DELETION_REFUSED}) until ownership is transferred in the
-         * console, so no academy is left without an owner.
+         * A daily cron erases the account data 30 days later. The SOLE owner of an academy or an
+         * organization is refused (`failed_precondition`, {@link OWNER_DELETION_REFUSED}) until they hand
+         * ownership over (ACA-2774, iam / tenancy ownership transfer), so nothing is left without an owner;
+         * an owner with a co-owner, or one who has handed it over, may delete their account.
          */
         public async requestDeletion(params: {
     idempotencyKey: string

@@ -3,10 +3,10 @@
  "version": 1,
  "totals": {
   "services": 50,
-  "sourceFiles": 2410,
-  "sourceLines": 509937,
-  "testFiles": 1474,
-  "testLines": 342859,
+  "sourceFiles": 2411,
+  "sourceLines": 510350,
+  "testFiles": 1475,
+  "testLines": 343557,
   "endpoints": 2746
  },
  "casts": {
@@ -210,8 +210,8 @@
  },
  "ceremony": {
   "apiError": 462,
-  "can": 470,
-  "coded": 4640,
+  "can": 472,
+  "coded": 4643,
   "defineEndpoint": 0,
   "fromPublicId": 1944,
   "guard": 2363,
@@ -326,8 +326,8 @@
   },
   "migrations.test.ts": {
    "files": 44,
-   "lines": 3257,
-   "sharedLines": 658,
+   "lines": 3296,
+   "sharedLines": 659,
    "sharedShare": 25
   },
   "orm.ts": {
@@ -954,8 +954,8 @@
    }
   },
   "marketing": {
-   "sourceLines": 37655,
-   "testLines": 24855,
+   "sourceLines": 38068,
+   "testLines": 25553,
    "casts": {
     "asAny": 6,
     "asNever": 5,
@@ -963,8 +963,8 @@
    },
    "ceremony": {
     "apiError": 10,
-    "can": 27,
-    "coded": 399,
+    "can": 29,
+    "coded": 402,
     "defineEndpoint": 0,
     "fromPublicId": 167,
     "guard": 189,

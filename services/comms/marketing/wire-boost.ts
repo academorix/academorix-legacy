@@ -1,6 +1,7 @@
 import type {
   AudienceFilters,
   BoostArea,
+  BoostAudience,
   BoostMetaReview,
   BoostPauseReason,
   BoostPromote,
@@ -29,6 +30,28 @@ export interface MetaAdChoiceWire {
   active: boolean;
 }
 
+/**
+ * How boosts are approved in the caller's academy, as the server answers it for this member (round 2,
+ * boost-approval.ts). The console words the approval from it and never works it out itself.
+ */
+export interface BoostApprovalWire {
+  /** "Require a second approver for boosts" is on: two different people, always. */
+  secondApproverRequired: boolean;
+  /** This member may approve a boost they send, after confirming it's them (a step-up). */
+  canSelfApprove: boolean;
+}
+
+/**
+ * One audience the New boost flow may offer (round 2): the server's enum, both Meta's own targeting
+ * inside the area around the venue, both from 18. The console shows these and invents no other.
+ */
+export interface BoostAudienceChoiceWire {
+  /** guardians_nearby: parents in the area · adults_18_plus: adults in the area */
+  id: BoostAudience;
+  /** The audience's youngest age (18 for every audience; never a choice). */
+  ageMin: number;
+}
+
 export interface MetaAdsWire {
   /** Ops switched the connector on for this academy (`marketing.metaAds`). */
   available: boolean;
@@ -45,6 +68,11 @@ export interface MetaAdsWire {
   /** The ad account and page in use, or null until chosen. */
   adAccount: { name: string; currency: string; maskedId: string } | null;
   page: { name: string } | null;
+  /**
+   * The Instagram account Meta links to the chosen page, by its @username only (never its id), or null
+   * while no page is chosen, the page has none, or Meta does not share it.
+   */
+  instagram: { name: string } | null;
   /** What Meta listed at connect (empty unless connected). */
   accounts: MetaAdChoiceWire[];
   pages: MetaAdChoiceWire[];
@@ -52,12 +80,20 @@ export interface MetaAdsWire {
   connectedAt: string | null;
   /** When Meta's access runs out (about 60 days after connect); connect again before then. */
   accessEndsAt: string | null;
+  /** How a boost sent from here is approved (the New boost drawer words its last step from it). */
+  boostApproval: BoostApprovalWire;
+  /** The audiences a boost may pick (the server's enum; the New boost drawer lists exactly these). */
+  boostAudiences: BoostAudienceChoiceWire[];
   version: number;
 }
 
 export interface BoostMetaWire {
   /** What the advert promotes; null on a boost made before the flow asked. */
   promote: BoostPromote | null;
+  /** Who sees the advert (the server's enum); null on a boost made before the flow asked. */
+  audience: BoostAudience | null;
+  /** The advert's youngest age: 18, for every audience. */
+  ageMin: number;
   /** The advert's picture (a key of the academy's media), or null. */
   imageKey: string | null;
   headline: string;
@@ -124,7 +160,12 @@ export interface BoostDetailWire extends BoostSummaryWire {
   picture: BoostPictureWire | null;
   /** The server's answers for this caller and this boost. */
   canManage: boolean;
+  /** This member may approve it now (after a step-up when `approveNeedsStepUp`). */
   canApprove: boolean;
+  /** This member made or sent it: approving asks them to confirm it's them first. */
+  approveNeedsStepUp: boolean;
+  /** The academy requires a second approver for boosts. */
+  secondApproverRequired: boolean;
 }
 
 /** One athlete tagged in an advert's picture and whether their photo consent covers advertising. */
@@ -158,5 +199,6 @@ export interface BoostPicturesWire {
 export interface BoostListWire {
   available: boolean;
   canManage: boolean;
+  approval: BoostApprovalWire;
   items: BoostSummaryWire[];
 }

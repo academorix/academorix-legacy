@@ -2,6 +2,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import {
   boostMaySpend,
   boostPictureCheck,
+  isBoostAudience,
   sendTimes,
   type AudienceFilters,
   type BoostMetaPart,
@@ -32,6 +33,7 @@ import {
   metaAdReview,
   metaCampaignResults,
   MetaLaunchStopped,
+  MetaTargetingRefused,
   MetaTokenInvalid,
   setMetaCampaignStatus,
   type MetaBoostIds,
@@ -50,7 +52,8 @@ import { tid } from "./tenant-sql";
  *               academy's ad account (meta-ads-graph.ts `createMetaBoost`: built paused, switched on
  *               last, deleted if any step fails) and the own-channel campaign, then → active
  *   own         a bulk marketing campaign, `scheduled` now, requested by the member who sent the
- *               boost and approved by the approver (never the same member): the campaign dispatcher
+ *               boost and approved by the approver (the same member only when they approved their own
+ *               boost after a step-up, boost-approval.ts): the campaign dispatcher
  *               re-checks every consent rule at send (guardians and adult athletes, opt-in in both
  *               layers, allow-listed fields only)
  *   stop        `stopSpending` pauses every advert that may be spending (disconnect, a switch off,
@@ -338,6 +341,7 @@ export type BoostColumn =
   | "submitted_at"
   | "approved_by"
   | "approved_at"
+  | "approval_step_up"
   | "launched_at"
   | "paused_by"
   | "paused_at"
@@ -356,6 +360,7 @@ const BOOST_SETTABLE: readonly string[] = [
   "submitted_at",
   "approved_by",
   "approved_at",
+  "approval_step_up",
   "launched_at",
   "paused_by",
   "paused_at",
@@ -537,7 +542,7 @@ export type LaunchOutcome =
        */
       stop: () => Promise<void>;
     }
-  | { ok: false; reason: "reconnect" | "meta_refused" | "stopped" | "picture" };
+  | { ok: false; reason: "reconnect" | "meta_refused" | "stopped" | "picture" | "audience" };
 
 /**
  * Make the boost's advert in the academy's ad account (the boost is `launching`). The start is
@@ -545,6 +550,10 @@ export type LaunchOutcome =
  */
 export async function launchOnMeta(tenantId: string, b: BoostRecord): Promise<LaunchOutcome> {
   if (!b.meta) return { ok: true, meta: null, stop: async () => undefined };
+  // Who sees the advert: one of the server's two audiences (checked at send and approval too). A
+  // boost without one, or with a value that is not one of them, never reaches Meta.
+  const audience = b.meta.audience;
+  if (!isBoostAudience(audience)) return { ok: false, reason: "audience" };
   const use = await metaTokenFor(tenantId).catch((e: unknown) => {
     if (e instanceof MetaReconnectRequired) return null;
     throw e;
@@ -579,6 +588,7 @@ export async function launchOnMeta(tenantId: string, b: BoostRecord): Promise<La
         primaryText: b.meta.primaryText,
         link: b.meta.link,
         area: b.meta.area,
+        audience,
         dailyBudgetMinor: b.meta.dailyBudgetMinor,
         startsAt,
         endsAt: b.endsAt,
@@ -595,6 +605,7 @@ export async function launchOnMeta(tenantId: string, b: BoostRecord): Promise<La
     };
   } catch (e) {
     if (e instanceof MetaLaunchStopped) return { ok: false, reason: "stopped" };
+    if (e instanceof MetaTargetingRefused) return { ok: false, reason: "audience" };
     if (e instanceof MetaTokenInvalid) {
       await flagMetaReconnect(tenantId, "Meta refused the access: connect the ad account again");
       return { ok: false, reason: "reconnect" };

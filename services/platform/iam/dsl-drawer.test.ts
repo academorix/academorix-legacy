@@ -19,13 +19,13 @@
  * Runtime: `encore test` (vitest inside Encore: Postgres, pub/sub, cache).
  * Governing contract: Linear ACA-2886; skill security-tenancy-isolation-test.
  */
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
-import { iam, identity, safety, tenancy } from "~encore/clients";
+import { fromPublicId, withTenant } from "@academorix/db";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { iam, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, refusalCode, testSlug } from "../../lib/testing";
-import { recordSafeguardingTraining, recordStaffWithoutTraining } from "./dsl-testing";
+import { newMember, recordSafeguardingTraining, recordStaffWithoutTraining } from "./dsl-testing";
 import { getOrm } from "./orm";
 
 async function provision(label: string) {
@@ -52,13 +52,7 @@ type Training = "in_date" | "ran_out" | "none";
 
 /** A real member holding `role` on the root, with their safeguarding training as asked. */
 async function staff(A: Academy, role: string, training: Training = "in_date"): Promise<Person> {
-  const userId = newPublicId("user");
-  await identity.addMembership({
-    userId,
-    tenantId: A.tenantId,
-    personas: [],
-    requireVerified: false,
-  });
+  const userId = await newMember(A.tenantId);
   await iam.createGrant(
     { idempotencyKey: idem(), subjectUserId: userId, role, scopeId: A.rootScopeId },
     { authData: A.owner },
@@ -259,13 +253,21 @@ describe("safeguarding lead drawer (ACA-2886)", () => {
       // The deputy is untouched by a change of lead.
       expect(s.current.deputy?.userId).toBe(dep.userId);
       expect(await dslGrants(C.tenantId, dep.userId)).toHaveLength(1);
-      // The rota follows the grants (safety's read of the role).
-      const cover = await safety.staffCover(
-        { userIds: [first.userId, second.userId] },
-        { authData: C.owner },
+      // The rota follows the grants (safety's read of the role). Safety learns the change from
+      // iam's grant-changed, which encore test delivers asynchronously and late under load (the
+      // late-delivery note in consent-ruling.test.ts, ACA-2630), so the read waits for it with the
+      // same timeout and interval as that test's hand-over waits. The expected value is unchanged.
+      await vi.waitFor(
+        async () => {
+          const cover = await safety.staffCover(
+            { userIds: [first.userId, second.userId] },
+            { authData: C.owner },
+          );
+          const onRota = new Map(cover.staff.map((x) => [x.userId, x.safeguardingLead]));
+          expect(onRota.get(second.userId)).toBe(true);
+        },
+        { timeout: 30_000, interval: 500 },
       );
-      const onRota = new Map(cover.staff.map((x) => [x.userId, x.safeguardingLead]));
-      expect(onRota.get(second.userId)).toBe(true);
     });
 
     it("a declined or cancelled change leaves the lead exactly as they were", async () => {

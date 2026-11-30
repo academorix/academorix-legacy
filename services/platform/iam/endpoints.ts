@@ -55,7 +55,7 @@ import {
   spendConfirmation,
   type GuardResult,
 } from "./dsl-confirmations";
-import { isRoundTrip } from "./dsl-nominations-rules";
+import { isRoundTrip, unheldConferred } from "./dsl-nominations-rules";
 import { dslFacts, lockAcademy } from "./dsl-store";
 import { publishGrant } from "./events";
 import { customRoleIdOf, isCustomRole } from "./custom-roles-core";
@@ -255,10 +255,13 @@ export const createGrant = api(
       }
       // No escalation (rank-bounded): a restricted permission can only be given by someone who
       // holds it there, whatever conditions the grant carries (a condition can be removed later;
-      // ACA-2885 B1).
-      for (const p of conferred)
-        if (!can(a, p as AcademorixPermission, scope.path))
-          throw coded.permissionDenied("iam_you_cannot_give", `you can't give ${p}`);
+      // ACA-2885 B1). Answered before the round-trip and 90-day checks (r10, the stricter order):
+      // an owner (never holding the case read) names the lead through a request, whose acceptance
+      // asks for the confirmation (`unheldConferred`, dsl-nominations-rules.ts).
+      const unheld = unheldConferred(conferred, (p) =>
+        can(a, p as AcademorixPermission, scope.path),
+      );
+      if (unheld) throw coded.permissionDenied("iam_you_cannot_give", `you can't give ${unheld}`);
       // Only an active member of this academy can hold a grant; notFound, so no existence leak.
       const { member } = await identity.memberCheck({
         userId: req.subjectUserId,

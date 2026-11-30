@@ -149072,7 +149072,7 @@
      "allowed"
     ]
    },
-   "source": "services/platform/iam/endpoints.ts:568"
+   "source": "services/platform/iam/endpoints.ts:571"
   },
   {
    "service": "iam",
@@ -149509,7 +149509,7 @@
     ],
     "name": "GrantWire"
    },
-   "source": "services/platform/iam/endpoints.ts:524"
+   "source": "services/platform/iam/endpoints.ts:527"
   },
   {
    "service": "iam",
@@ -149746,7 +149746,7 @@
     ],
     "name": "GrantWire"
    },
-   "source": "services/platform/iam/endpoints.ts:409"
+   "source": "services/platform/iam/endpoints.ts:412"
   },
   {
    "service": "iam",
@@ -152679,7 +152679,7 @@
     ],
     "name": "Resolved"
    },
-   "source": "services/platform/iam/endpoints.ts:594"
+   "source": "services/platform/iam/endpoints.ts:597"
   },
   {
    "service": "iam",
@@ -166389,7 +166389,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/comms/marketing/api-meta-ads.ts:195"
+   "source": "services/comms/marketing/api-meta-ads.ts:217"
   },
   {
    "service": "marketing",
@@ -166421,7 +166421,7 @@
      "statesSwept"
     ]
    },
-   "source": "services/comms/marketing/api-boost.ts:1087"
+   "source": "services/comms/marketing/api-boost.ts:1225"
   },
   {
    "service": "marketing",
@@ -174423,7 +174423,7 @@
     ],
     "name": "BoostPicturesWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:441"
+   "source": "services/comms/marketing/api-boost.ts:489"
   },
   {
    "service": "marketing",
@@ -174486,6 +174486,17 @@
         ],
         "nullable": true
        },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
        "imageKey": {
         "type": "string",
         "nullable": true
@@ -174531,6 +174542,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -175542,6 +175555,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -175680,6 +175699,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -175696,7 +175717,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:744"
+   "source": "services/comms/marketing/api-boost.ts:880"
   },
   {
    "service": "marketing",
@@ -175759,6 +175780,17 @@
         ],
         "nullable": true
        },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
        "imageKey": {
         "type": "string",
         "nullable": true
@@ -175804,6 +175836,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -176815,6 +176849,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -176953,6 +176993,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -176969,7 +177011,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:699"
+   "source": "services/comms/marketing/api-boost.ts:754"
   },
   {
    "service": "marketing",
@@ -177032,6 +177074,17 @@
         ],
         "nullable": true
        },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
        "imageKey": {
         "type": "string",
         "nullable": true
@@ -177077,6 +177130,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -178088,6 +178143,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -178226,6 +178287,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -178242,7 +178305,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:1037"
+   "source": "services/comms/marketing/api-boost.ts:1175"
   },
   {
    "service": "marketing",
@@ -178305,6 +178368,17 @@
         ],
         "nullable": true
        },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
        "imageKey": {
         "type": "string",
         "nullable": true
@@ -178350,6 +178424,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -179361,6 +179437,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -179499,6 +179581,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -179515,7 +179599,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:928"
+   "source": "services/comms/marketing/api-boost.ts:1066"
   },
   {
    "service": "marketing",
@@ -179578,6 +179662,17 @@
         ],
         "nullable": true
        },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
        "imageKey": {
         "type": "string",
         "nullable": true
@@ -179623,6 +179718,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -180634,6 +180731,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -180772,6 +180875,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -180788,7 +180893,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:977"
+   "source": "services/comms/marketing/api-boost.ts:1115"
   },
   {
    "service": "marketing",
@@ -180851,6 +180956,17 @@
         ],
         "nullable": true
        },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
        "imageKey": {
         "type": "string",
         "nullable": true
@@ -180896,6 +181012,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -181907,6 +182025,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -182045,6 +182169,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -182061,7 +182187,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:653"
+   "source": "services/comms/marketing/api-boost.ts:708"
   },
   {
    "service": "marketing",
@@ -182124,6 +182250,17 @@
         ],
         "nullable": true
        },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
        "imageKey": {
         "type": "string",
         "nullable": true
@@ -182169,6 +182306,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -183180,6 +183319,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -183318,6 +183463,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -183334,7 +183481,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:575"
+   "source": "services/comms/marketing/api-boost.ts:630"
   },
   {
    "service": "marketing",
@@ -183379,6 +183526,17 @@
         ],
         "nullable": true
        },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
        "imageKey": {
         "type": "string",
         "nullable": true
@@ -183424,6 +183582,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -184435,6 +184595,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -184573,6 +184739,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -184589,7 +184757,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:422"
+   "source": "services/comms/marketing/api-boost.ts:470"
   },
   {
    "service": "marketing",
@@ -184662,6 +184830,9 @@
       "type": "object",
       "properties": {
        "promote": {
+        "type": "string"
+       },
+       "audience": {
         "type": "string"
        },
        "imageKey": {
@@ -185648,6 +185819,17 @@
         ],
         "nullable": true
        },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
        "imageKey": {
         "type": "string",
         "nullable": true
@@ -185693,6 +185875,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -186704,6 +186888,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -186842,6 +187032,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -186858,7 +187050,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:505"
+   "source": "services/comms/marketing/api-boost.ts:554"
   },
   {
    "service": "marketing",
@@ -186893,6 +187085,22 @@
      },
      "canManage": {
       "type": "boolean"
+     },
+     "approval": {
+      "type": "object",
+      "properties": {
+       "secondApproverRequired": {
+        "type": "boolean"
+       },
+       "canSelfApprove": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "secondApproverRequired",
+       "canSelfApprove"
+      ],
+      "name": "BoostApprovalWire"
      },
      "items": {
       "type": "array",
@@ -187041,11 +187249,12 @@
     "required": [
      "available",
      "canManage",
+     "approval",
      "items"
     ],
     "name": "BoostListWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:406"
+   "source": "services/comms/marketing/api-boost.ts:448"
   },
   {
    "service": "marketing",
@@ -187098,6 +187307,9 @@
       "type": "object",
       "properties": {
        "promote": {
+        "type": "string"
+       },
+       "audience": {
         "type": "string"
        },
        "imageKey": {
@@ -188084,6 +188296,17 @@
         ],
         "nullable": true
        },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
        "imageKey": {
         "type": "string",
         "nullable": true
@@ -188129,6 +188352,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -189140,6 +189365,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -189278,6 +189509,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -189294,7 +189527,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:457"
+   "source": "services/comms/marketing/api-boost.ts:505"
   },
   {
    "service": "marketing",
@@ -204017,6 +204250,18 @@
       ],
       "nullable": true
      },
+     "instagram": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name"
+      ],
+      "nullable": true
+     },
      "accounts": {
       "type": "array",
       "items": {
@@ -204094,6 +204339,45 @@
       "type": "string",
       "nullable": true
      },
+     "boostApproval": {
+      "type": "object",
+      "properties": {
+       "secondApproverRequired": {
+        "type": "boolean"
+       },
+       "canSelfApprove": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "secondApproverRequired",
+       "canSelfApprove"
+      ],
+      "name": "BoostApprovalWire"
+     },
+     "boostAudiences": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "enum": [
+          "adults_18_plus",
+          "guardians_nearby"
+         ]
+        },
+        "ageMin": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "id",
+        "ageMin"
+       ],
+       "name": "BoostAudienceChoiceWire"
+      }
+     },
      "version": {
       "type": "number"
      }
@@ -204108,16 +204392,19 @@
      "statusReason",
      "adAccount",
      "page",
+     "instagram",
      "accounts",
      "pages",
      "connectedByName",
      "connectedAt",
      "accessEndsAt",
+     "boostApproval",
+     "boostAudiences",
      "version"
     ],
     "name": "MetaAdsWire"
    },
-   "source": "services/comms/marketing/api-meta-ads.ts:215"
+   "source": "services/comms/marketing/api-meta-ads.ts:237"
   },
   {
    "service": "marketing",
@@ -204159,7 +204446,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/comms/marketing/api-meta-ads.ts:142"
+   "source": "services/comms/marketing/api-meta-ads.ts:164"
   },
   {
    "service": "marketing",
@@ -204250,176 +204537,7 @@
       ],
       "nullable": true
      },
-     "accounts": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "choice": {
-         "type": "string"
-        },
-        "name": {
-         "type": "string"
-        },
-        "currency": {
-         "type": "string",
-         "nullable": true
-        },
-        "maskedId": {
-         "type": "string",
-         "nullable": true
-        },
-        "active": {
-         "type": "boolean"
-        }
-       },
-       "required": [
-        "choice",
-        "name",
-        "currency",
-        "maskedId",
-        "active"
-       ],
-       "name": "MetaAdChoiceWire"
-      }
-     },
-     "pages": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "choice": {
-         "type": "string"
-        },
-        "name": {
-         "type": "string"
-        },
-        "currency": {
-         "type": "string",
-         "nullable": true
-        },
-        "maskedId": {
-         "type": "string",
-         "nullable": true
-        },
-        "active": {
-         "type": "boolean"
-        }
-       },
-       "required": [
-        "choice",
-        "name",
-        "currency",
-        "maskedId",
-        "active"
-       ],
-       "name": "MetaAdChoiceWire"
-      }
-     },
-     "connectedByName": {
-      "type": "string"
-     },
-     "connectedAt": {
-      "type": "string",
-      "nullable": true
-     },
-     "accessEndsAt": {
-      "type": "string",
-      "nullable": true
-     },
-     "version": {
-      "type": "number"
-     }
-    },
-    "required": [
-     "available",
-     "boostAvailable",
-     "configured",
-     "hasApp",
-     "canManage",
-     "status",
-     "statusReason",
-     "adAccount",
-     "page",
-     "accounts",
-     "pages",
-     "connectedByName",
-     "connectedAt",
-     "accessEndsAt",
-     "version"
-    ],
-    "name": "MetaAdsWire"
-   },
-   "source": "services/comms/marketing/api-meta-ads.ts:288"
-  },
-  {
-   "service": "marketing",
-   "endpoint": "metaAdsConnection",
-   "kind": "typed",
-   "methods": [
-    "GET"
-   ],
-   "path": "/marketing/meta-ads",
-   "auth": true,
-   "expose": true,
-   "raw": false,
-   "tags": [],
-   "pathParams": [],
-   "idempotencyKey": false,
-   "fields": [],
-   "response": {
-    "type": "object",
-    "properties": {
-     "available": {
-      "type": "boolean"
-     },
-     "boostAvailable": {
-      "type": "boolean"
-     },
-     "configured": {
-      "type": "boolean"
-     },
-     "hasApp": {
-      "type": "boolean"
-     },
-     "canManage": {
-      "type": "boolean"
-     },
-     "status": {
-      "type": "string",
-      "enum": [
-       "connected",
-       "disconnected",
-       "needs_reconnect",
-       "never",
-       "pending"
-      ]
-     },
-     "statusReason": {
-      "type": "string",
-      "nullable": true
-     },
-     "adAccount": {
-      "type": "object",
-      "properties": {
-       "name": {
-        "type": "string"
-       },
-       "currency": {
-        "type": "string"
-       },
-       "maskedId": {
-        "type": "string"
-       }
-      },
-      "required": [
-       "name",
-       "currency",
-       "maskedId"
-      ],
-      "nullable": true
-     },
-     "page": {
+     "instagram": {
       "type": "object",
       "properties": {
        "name": {
@@ -204508,6 +204626,45 @@
       "type": "string",
       "nullable": true
      },
+     "boostApproval": {
+      "type": "object",
+      "properties": {
+       "secondApproverRequired": {
+        "type": "boolean"
+       },
+       "canSelfApprove": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "secondApproverRequired",
+       "canSelfApprove"
+      ],
+      "name": "BoostApprovalWire"
+     },
+     "boostAudiences": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "enum": [
+          "adults_18_plus",
+          "guardians_nearby"
+         ]
+        },
+        "ageMin": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "id",
+        "ageMin"
+       ],
+       "name": "BoostAudienceChoiceWire"
+      }
+     },
      "version": {
       "type": "number"
      }
@@ -204522,16 +204679,254 @@
      "statusReason",
      "adAccount",
      "page",
+     "instagram",
      "accounts",
      "pages",
      "connectedByName",
      "connectedAt",
      "accessEndsAt",
+     "boostApproval",
+     "boostAudiences",
      "version"
     ],
     "name": "MetaAdsWire"
    },
-   "source": "services/comms/marketing/api-meta-ads.ts:111"
+   "source": "services/comms/marketing/api-meta-ads.ts:314"
+  },
+  {
+   "service": "marketing",
+   "endpoint": "metaAdsConnection",
+   "kind": "typed",
+   "methods": [
+    "GET"
+   ],
+   "path": "/marketing/meta-ads",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [],
+   "idempotencyKey": false,
+   "fields": [],
+   "response": {
+    "type": "object",
+    "properties": {
+     "available": {
+      "type": "boolean"
+     },
+     "boostAvailable": {
+      "type": "boolean"
+     },
+     "configured": {
+      "type": "boolean"
+     },
+     "hasApp": {
+      "type": "boolean"
+     },
+     "canManage": {
+      "type": "boolean"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "connected",
+       "disconnected",
+       "needs_reconnect",
+       "never",
+       "pending"
+      ]
+     },
+     "statusReason": {
+      "type": "string",
+      "nullable": true
+     },
+     "adAccount": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "maskedId": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "currency",
+       "maskedId"
+      ],
+      "nullable": true
+     },
+     "page": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name"
+      ],
+      "nullable": true
+     },
+     "instagram": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name"
+      ],
+      "nullable": true
+     },
+     "accounts": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "choice": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "currency": {
+         "type": "string",
+         "nullable": true
+        },
+        "maskedId": {
+         "type": "string",
+         "nullable": true
+        },
+        "active": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "choice",
+        "name",
+        "currency",
+        "maskedId",
+        "active"
+       ],
+       "name": "MetaAdChoiceWire"
+      }
+     },
+     "pages": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "choice": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "currency": {
+         "type": "string",
+         "nullable": true
+        },
+        "maskedId": {
+         "type": "string",
+         "nullable": true
+        },
+        "active": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "choice",
+        "name",
+        "currency",
+        "maskedId",
+        "active"
+       ],
+       "name": "MetaAdChoiceWire"
+      }
+     },
+     "connectedByName": {
+      "type": "string"
+     },
+     "connectedAt": {
+      "type": "string",
+      "nullable": true
+     },
+     "accessEndsAt": {
+      "type": "string",
+      "nullable": true
+     },
+     "boostApproval": {
+      "type": "object",
+      "properties": {
+       "secondApproverRequired": {
+        "type": "boolean"
+       },
+       "canSelfApprove": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "secondApproverRequired",
+       "canSelfApprove"
+      ],
+      "name": "BoostApprovalWire"
+     },
+     "boostAudiences": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "enum": [
+          "adults_18_plus",
+          "guardians_nearby"
+         ]
+        },
+        "ageMin": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "id",
+        "ageMin"
+       ],
+       "name": "BoostAudienceChoiceWire"
+      }
+     },
+     "version": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "available",
+     "boostAvailable",
+     "configured",
+     "hasApp",
+     "canManage",
+     "status",
+     "statusReason",
+     "adAccount",
+     "page",
+     "instagram",
+     "accounts",
+     "pages",
+     "connectedByName",
+     "connectedAt",
+     "accessEndsAt",
+     "boostApproval",
+     "boostAudiences",
+     "version"
+    ],
+    "name": "MetaAdsWire"
+   },
+   "source": "services/comms/marketing/api-meta-ads.ts:133"
   },
   {
    "service": "marketing",

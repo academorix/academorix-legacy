@@ -1,4 +1,7 @@
 import type {
+  BoostApproval,
+  BoostAudienceChoice,
+  BoostDetail,
   BoostInput,
   BoostPicture,
   BoostSummary,
@@ -13,7 +16,9 @@ import {
   boostDays,
   canTransitionBoost,
   dailyFromTotal,
+  isBoostAudience,
   isBoostPromote,
+  type BoostAudience,
   type BoostShownStatus,
   type BoostState,
 } from "@academorix/domain";
@@ -21,8 +26,9 @@ import {
 /*
  * Marketing → Ads (ACA-1521, boards BoostConnect, BoostFlowP1, BoostFlowP2): the pure rules the
  * Boosts and Channels tabs and the New boost drawer draw from. No React, no fetch: the screens
- * read the server's answers (`available`, `canManage`, `canApprove`, a picture's `ok`) and only
- * decide how to show them. The server enforces every rule again.
+ * read the server's answers (`available`, `canManage`, `canApprove`, `approveNeedsStepUp`,
+ * `boostApproval`, a picture's `ok`) and only decide how to show them. The server enforces every
+ * rule again.
  */
 
 // --- tabs and channels ---------------------------------------------------------------------------
@@ -87,6 +93,53 @@ export function metaCardState(
 export const mayStartBoost = (
   m: Pick<MetaAdsView, "available" | "configured" | "hasApp" | "status" | "boostAvailable">,
 ): boolean => metaCardState(m, false) === "connected" && m.boostAvailable;
+
+/**
+ * Why New boost can't be pressed yet (round 2, D4): the Meta card's state, or Boost not switched on
+ * for the academy. `marketing.ads.newBlocked.<word>` says what to do in Channels.
+ */
+export type NewBoostBlock =
+  | "off"
+  | "needs_app"
+  | "not_connected"
+  | "choose"
+  | "expired"
+  | "boost_off";
+
+/**
+ * The page's New boost button (round 2, D4; ui.md "not now"): hidden only from a member the server says
+ * can't manage marketing or boosts (persona is presentation); for one who can, it shows, ready or
+ * disabled with the reason, never hidden because Meta isn't connected yet.
+ */
+export type NewBoostAction =
+  | { kind: "hidden" }
+  | { kind: "ready" }
+  | { kind: "blocked"; reason: NewBoostBlock };
+
+export function newBoostAction(
+  m: MetaAdsView | null | undefined,
+  canManageBoosts: boolean,
+): NewBoostAction {
+  if (!m || !m.canManage || !canManageBoosts) return { kind: "hidden" };
+  const state = metaCardState(m, false);
+  if (state === "connected")
+    return m.boostAvailable ? { kind: "ready" } : { kind: "blocked", reason: "boost_off" };
+  // Without `waiting` the card is never "connecting"; were it, the member still has to connect.
+  return { kind: "blocked", reason: state === "connecting" ? "not_connected" : state };
+}
+
+/** An Instagram @username: letters, digits, "." and "_", at most 30 (the server keeps only these). */
+const INSTAGRAM_NAME = /^[A-Za-z0-9._]{1,30}$/;
+
+/**
+ * The connected card's Instagram line (round 2, D5): the server's name-only field as "@name", or null
+ * while Meta shares none for the page (the card then says so). Nothing else about the account exists
+ * on the wire.
+ */
+export function instagramHandle(m: Pick<MetaAdsView, "instagram">): string | null {
+  const name = m.instagram?.name ?? "";
+  return INSTAGRAM_NAME.test(name) ? `@${name}` : null;
+}
 
 /** Where Meta's sign-in sends the browser back (`?metaAds=<word>`, `metaAdsReturnUrl` on the server). */
 export type MetaReturnWord = "connected" | "failed" | "cancelled" | "unavailable" | "in_use";
@@ -188,6 +241,36 @@ export function boostRowActions(state: BoostState, canManage: boolean): BoostRow
 export const mayDecide = (state: BoostState, canApprove: boolean): boolean =>
   canApprove && state === "submitted";
 
+// --- approval (round 2) -----------------------------------------------------------------------------
+
+/**
+ * How the approval is worded (board BoostFlowP2 "You submit it, so you approve it"; CTO ruling 29 Nov):
+ *   self             this member approves what they send, after confirming it's them (a step-up)
+ *   second_approver  the academy requires a second approver: another member approves
+ *   approver         a member who can approve boosts approves it (this one can't)
+ * Always from the server's answers (`boostApproval`, `canApprove`, `approveNeedsStepUp`,
+ * `secondApproverRequired`); nothing here decides who may approve.
+ */
+export type ApprovalWording = "self" | "second_approver" | "approver";
+
+/** The New boost drawer's last step, from the server's `boostApproval` for this member. */
+export function approvalWording(a: BoostApproval): ApprovalWording {
+  if (a.canSelfApprove) return "self";
+  return a.secondApproverRequired ? "second_approver" : "approver";
+}
+
+/**
+ * A boost's approval note for this member: null when it isn't waiting, or when they decide it with
+ * no step-up first (the Approve button says enough).
+ */
+export function detailApprovalNote(
+  b: Pick<BoostDetail, "state" | "canApprove" | "approveNeedsStepUp" | "secondApproverRequired">,
+): ApprovalWording | null {
+  if (b.state !== "submitted") return null;
+  if (b.canApprove) return b.approveNeedsStepUp ? "self" : null;
+  return b.secondApproverRequired ? "second_approver" : "approver";
+}
+
 // --- figures --------------------------------------------------------------------------------------
 
 export interface BoostTotals {
@@ -238,20 +321,65 @@ export function pictureGate(picture: BoostPicture | null | undefined): PictureGa
   return { ok: picture.ok && !picture.gone, blocked, gone: picture.gone };
 }
 
+/**
+ * Why the picture step's Continue is disabled (round 2, D3), or null when it may go on: the chosen
+ * picture left the media (`gone`), a tagged athlete's photo consent doesn't cover advertising
+ * (`not_covered`), or the server's check refused it for another reason (`refused`). No picture never
+ * blocks. Worded by `marketing.ads.flow.continueBlocked.<word>`; the step's notice says the same.
+ */
+export type PictureBlock = "gone" | "not_covered" | "refused";
+
+export function pictureBlock(
+  imageKey: string,
+  pictures: readonly BoostPicture[],
+): PictureBlock | null {
+  if (!imageKey) return null;
+  const chosen = pictures.find((p) => p.key === imageKey);
+  if (!chosen) return "gone";
+  const gate = pictureGate(chosen);
+  if (gate.ok) return null;
+  if (gate.gone) return "gone";
+  return gate.blocked.length > 0 ? "not_covered" : "refused";
+}
+
 // --- the audience ---------------------------------------------------------------------------------
 
 /** The audience's age floor: fixed for every advert, never an option (domain `META_AGE_MIN`). */
 export const AUDIENCE_AGE_FLOOR = META_AGE_MIN;
 
-/** The audience step's rows: the area is chosen; the under-18 row is locked and has no control. */
+/**
+ * The audience step's rows: who sees it (one of the server's audiences) and the area are chosen; the
+ * under-18 row is locked and has no control.
+ */
 export interface AudienceRow {
-  id: "area" | "under_18";
+  id: "who" | "area" | "under_18";
   locked: boolean;
 }
 export const AUDIENCE_ROWS: readonly AudienceRow[] = [
+  { id: "who", locked: false },
   { id: "area", locked: false },
   { id: "under_18", locked: true },
 ];
+
+/**
+ * The audiences the step offers: exactly the server's list (`MetaAdsView.boostAudiences`, round 2),
+ * in its order. The console adds none, renames none and drops one only when the server sent a value
+ * this build does not know (it can't word it, so it can't offer it).
+ */
+export function audienceChoices(
+  fromServer: readonly BoostAudienceChoice[] | null | undefined,
+): readonly BoostAudienceChoice[] {
+  return (fromServer ?? []).filter((c) => isBoostAudience(c.id));
+}
+
+/** The chosen audience when it is one of the server's choices, or null. */
+export function chosenAudience(
+  value: string,
+  choices: readonly BoostAudienceChoice[],
+): BoostAudience | null {
+  const hit = choices.find((c) => c.id === value);
+  return hit ? hit.id : null;
+}
 
 export const DEFAULT_RADIUS_KM = 8;
 
@@ -265,6 +393,8 @@ export type BoostFlowValues = {
   link: string;
   /** A media picture key, or "" for an advert without one. */
   imageKey: string;
+  /** Who sees the advert: one of the server's audiences, or "" until the member picks one. */
+  audience: string;
   /** The venue (a branch scope id) the advert is shown around. */
   venue: string;
   radiusKm: number | null;
@@ -282,6 +412,7 @@ export const emptyBoostFlow = (link: string): BoostFlowValues => ({
   primaryText: "",
   link,
   imageKey: "",
+  audience: "",
   venue: "",
   radiusKm: DEFAULT_RADIUS_KM,
   totalMinor: null,
@@ -358,13 +489,16 @@ export function promoteProblems(v: BoostFlowValues): readonly PromoteField[] {
   return out;
 }
 
-export type AudienceProblem = "venue" | "radius";
+export type AudienceProblem = "audience" | "venue" | "radius";
 
+/** Step 3's problems: an audience the server offers, a venue with a place, and 1 to 80 km. */
 export function audienceProblems(
-  v: Pick<BoostFlowValues, "venue" | "radiusKm">,
+  v: Pick<BoostFlowValues, "audience" | "venue" | "radiusKm">,
   venueHasPlace: (venue: string) => boolean,
+  choices: readonly BoostAudienceChoice[],
 ): readonly AudienceProblem[] {
   const out: AudienceProblem[] = [];
+  if (!chosenAudience(v.audience, choices)) out.push("audience");
   if (!v.venue || !venueHasPlace(v.venue)) out.push("venue");
   const r = v.radiusKm;
   if (
@@ -443,16 +577,16 @@ export interface BoostInputContext {
 }
 
 /**
- * The create input the drawer sends: what the advert promotes and says, its picture, the area around
- * the venue and the daily budget. There is no age field: the audience starts at 18 on the server
- * (`metaTargeting`), for every boost, and nothing here can change it.
+ * The create input the drawer sends: what the advert promotes and says, its picture, who sees it
+ * (one of the server's audiences), the area around the venue and the daily budget. There is no age
+ * field: every audience starts at 18 on the server (`metaTargeting`), and nothing here can change it.
  */
 export function toBoostInput(v: BoostFlowValues, ctx: BoostInputContext): BoostInput | null {
   const startsAt = ctx.toInstant(`${v.startsOn}T00:00`);
   const endsAt = ctx.toInstant(`${v.endsOn}T23:59`);
   if (!startsAt || !endsAt || !ctx.place || v.totalMinor === null || v.radiusKm === null)
     return null;
-  if (!isBoostPromote(v.promote)) return null;
+  if (!isBoostPromote(v.promote) || !isBoostAudience(v.audience)) return null;
   return {
     idempotencyKey: ctx.idempotencyKey,
     name: v.name.trim(),
@@ -460,6 +594,7 @@ export function toBoostInput(v: BoostFlowValues, ctx: BoostInputContext): BoostI
     endsAt,
     meta: {
       promote: v.promote,
+      audience: v.audience,
       imageKey: v.imageKey ? v.imageKey : null,
       headline: v.headline.trim(),
       primaryText: v.primaryText.trim(),

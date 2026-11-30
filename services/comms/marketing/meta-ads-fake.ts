@@ -12,6 +12,8 @@
  *     access token, an owner), so the parsers' dropping is tested;
  *   - what Boost makes (campaign, ad set, creative, ad) is kept with the parameters sent, so a test
  *     can read the targeting, the budget and the picture link Meta would have received;
+ *   - the page's read answers its Instagram account with more than the username asked for (its id, a
+ *     follower count), so dropping them is tested; a test sets the username or none (`setInstagram`);
  *   - the insights read answers spend, impressions, clicks, reach and an `actions` list (with a
  *     `lead` row only when a test set sign-ups), and an ad's read answers its `effective_status`
  *     (a test sets Meta's review with `setReview`).
@@ -57,6 +59,8 @@ export interface FakeMetaGraph {
   setInsights(campaignId: string, v: FakeInsights): void;
   /** Set the effective status an ad's read answers (Meta's review: PENDING_REVIEW, DISAPPROVED …). */
   setReview(adId: string, effectiveStatus: string): void;
+  /** The page's Instagram account username (`FAKE_INSTAGRAM_NAME` until set); null = none linked. */
+  setInstagram(username: string | null): void;
 }
 
 /** What the insights read answers for one campaign (Graph sends numbers as text). */
@@ -71,6 +75,9 @@ export interface FakeInsights {
 
 export const FAKE_AD_ACCOUNT_ID = "act_100200300400";
 export const FAKE_PAGE_ID = "500600700800";
+export const FAKE_INSTAGRAM_NAME = "demo.academy";
+/** The Instagram account's id the page read answers: it must never be kept or reach the wire. */
+export const FAKE_INSTAGRAM_ID = "17841400000000901";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -104,6 +111,7 @@ export function createFakeMetaGraph(): FakeMetaGraph {
   const longTokens = new Set<string>();
   const insights = new Map<string, FakeInsights>();
   const reviews = new Map<string, string>();
+  let instagram: string | null = FAKE_INSTAGRAM_NAME;
   const failures: { match: string; code: number; message: string; status?: number }[] = [];
   let seq = 0;
   const next = (prefix: string) => `${prefix}${++seq}`;
@@ -193,6 +201,21 @@ export function createFakeMetaGraph(): FakeMetaGraph {
       return json(200, { success: true });
     }
 
+    if (path === `/${FAKE_PAGE_ID}` && method === "GET")
+      return json(
+        200,
+        instagram === null
+          ? { id: FAKE_PAGE_ID }
+          : {
+              id: FAKE_PAGE_ID,
+              instagram_business_account: {
+                id: FAKE_INSTAGRAM_ID,
+                username: instagram,
+                followers_count: 1200,
+              },
+            },
+      );
+
     const made = /^\/(act_\d+)\/(campaigns|adsets|adcreatives|ads)$/.exec(path);
     if (made && method === "POST") {
       const [, account = "", what = ""] = made;
@@ -264,6 +287,9 @@ export function createFakeMetaGraph(): FakeMetaGraph {
     },
     setReview(adId, effectiveStatus) {
       reviews.set(adId, effectiveStatus);
+    },
+    setInstagram(username) {
+      instagram = username;
     },
   };
 }

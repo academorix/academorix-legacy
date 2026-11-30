@@ -6817,6 +6817,7 @@
   "ops.notificationCopy.category.staff": "ജീവനക്കാർ",
   "settings.item.website-visibility": "വെബ്സൈറ്റ് ദൃശ്യത",
   "settings.item.website-visibility.description": "ഉടൻ വരുന്നു, പാസ്‌വേഡ്, തുറന്നത് അല്ലെങ്കിൽ പരിപാലനം.",
+  "settingGroup.boost": "പ്രചാരണം",
   "ops.detail.dsl.title": "സുരക്ഷാ ചുമതലക്കാരന്റെ സ്ഥിരീകരണങ്ങൾ",
   "ops.detail.dsl.hint": "ഒരു ഉടമ മാത്രമുള്ള അക്കാദമിയിൽ 90 ദിവസ നിയമം തടഞ്ഞ മാറ്റം സ്ഥിരീകരിക്കാൻ മറ്റൊരു ഉടമയില്ല, അതിനാൽ Academorix Ops സ്ഥിരീകരിക്കുന്നു. രണ്ടോ അതിലധികമോ ഉടമകളുണ്ടെങ്കിൽ മറ്റൊരു ഉടമ സ്ഥിരീകരിക്കും.",
   "ops.detail.dsl.none": "സ്ഥിരീകരണത്തിനായി കാത്തിരിക്കുന്ന മാറ്റങ്ങളില്ല.",

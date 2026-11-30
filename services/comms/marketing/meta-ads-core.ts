@@ -13,6 +13,7 @@ import {
   listMetaAdAccounts,
   listMetaPages,
   metaAuthorizeUrl,
+  metaPageInstagramName,
   type MetaAdAccount,
   type MetaToken,
 } from "./meta-ads-graph";
@@ -31,6 +32,8 @@ import { tid } from "./tenant-sql";
  *             connection key), the ad accounts and pages are listed (ids kept server side, each
  *             behind a random choice id), 302 → the console's Marketing settings; an ad account a
  *             boost may be spending in is kept (refused, `in_use`, when this login can't reach it)
+ *   instagram the chosen page's Instagram account by its @username only (round 2, D5), asked of Meta
+ *             when the page is chosen, best effort; cleared when the page changes and on disconnect
  *   token     only through `metaTokenFor`: a missing, expired or refused token flags the
  *             connection `needs_reconnect` and purges what was stored
  *   purge     disconnect, Meta's code 190 and tenant erasure leave no token behind
@@ -64,6 +67,8 @@ export interface MetaConnectionRow {
   adAccountCurrency: string | null;
   pageId: string | null;
   pageName: string | null;
+  /** The chosen page's Instagram account, its @username only (migration 56), or null. */
+  instagramName: string | null;
   connectedBy: string | null;
   connectedAt: Date | null;
   disconnectedBy: string | null;
@@ -84,6 +89,7 @@ interface ConnectionSql {
   ad_account_currency: string | null;
   page_id: string | null;
   page_name: string | null;
+  instagram_name: string | null;
   connected_by: string | null;
   connected_at: Date | string | null;
   disconnected_by: string | null;
@@ -92,7 +98,7 @@ interface ConnectionSql {
 }
 
 const COLUMNS = `status, status_reason, connection_key, token_key_id, token_blob, token_expires_at, choices,
-  ad_account_id, ad_account_name, ad_account_currency, page_id, page_name,
+  ad_account_id, ad_account_name, ad_account_currency, page_id, page_name, instagram_name,
   connected_by::text AS connected_by, connected_at, disconnected_by::text AS disconnected_by,
   disconnected_at, version`;
 
@@ -154,6 +160,7 @@ function toRow(r: ConnectionSql): MetaConnectionRow {
     adAccountCurrency: r.ad_account_currency,
     pageId: r.page_id,
     pageName: r.page_name,
+    instagramName: r.instagram_name,
     connectedBy: r.connected_by ? toPublicId("user", r.connected_by) : null,
     connectedAt: dateOf(r.connected_at),
     disconnectedBy: r.disconnected_by ? toPublicId("user", r.disconnected_by) : null,
@@ -405,6 +412,8 @@ export async function handleMetaCallback(q: {
     // One active account and one page: nothing to choose, use them.
     const activeAccounts = accounts.filter((x) => x.active);
     const page = pages.length === 1 ? pages[0] : undefined;
+    // The used page's Instagram account, by name only; best effort (null never stops the connect).
+    const instagramName = page ? await metaPageInstagramName(token.accessToken, page.id) : null;
     const stored = await withTenant(orm, { tenantID: tenantId }, async (em) => {
       // A boost may be spending in the academy's ad account: keep that account so its advert can
       // still be paused, and refuse the connect when this Meta login can't reach it.
@@ -420,15 +429,16 @@ export async function handleMetaCallback(q: {
       await em.execute(
         `INSERT INTO meta_ad_connections (tenant_id, status, status_reason, connection_key, token_key_id,
                 token_blob, token_expires_at, choices, ad_account_id, ad_account_name, ad_account_currency,
-                page_id, page_name, connected_by, connected_at, updated_at, version)
-         VALUES (?::uuid, 'connected', NULL, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?::uuid, now(), now(), 1)
+                page_id, page_name, instagram_name, connected_by, connected_at, updated_at, version)
+         VALUES (?::uuid, 'connected', NULL, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?::uuid, now(), now(), 1)
          ON CONFLICT (tenant_id) DO UPDATE SET
            status = 'connected', status_reason = NULL, connection_key = EXCLUDED.connection_key,
            token_key_id = EXCLUDED.token_key_id, token_blob = EXCLUDED.token_blob,
            token_expires_at = EXCLUDED.token_expires_at, choices = EXCLUDED.choices,
            ad_account_id = EXCLUDED.ad_account_id, ad_account_name = EXCLUDED.ad_account_name,
            ad_account_currency = EXCLUDED.ad_account_currency, page_id = EXCLUDED.page_id,
-           page_name = EXCLUDED.page_name, connected_by = EXCLUDED.connected_by,
+           page_name = EXCLUDED.page_name, instagram_name = EXCLUDED.instagram_name,
+           connected_by = EXCLUDED.connected_by,
            connected_at = now(), updated_at = now(),
            version = meta_ad_connections.version + 1
          WHERE meta_ad_connections.tenant_id = ?::uuid`,
@@ -444,6 +454,7 @@ export async function handleMetaCallback(q: {
           account?.currency ?? null,
           page?.id ?? null,
           page?.name ?? null,
+          instagramName,
           fromPublicId("user", userId),
           tid(em),
         ],
@@ -500,12 +511,29 @@ export async function chooseMetaAccount(
   const rows = await em.execute<{ version: number }[]>(
     `UPDATE meta_ad_connections
         SET ad_account_id = ?, ad_account_name = ?, ad_account_currency = ?, page_id = ?, page_name = ?,
-            updated_at = now(), version = version + 1
+            instagram_name = NULL, updated_at = now(), version = version + 1
       WHERE tenant_id = ?::uuid AND version = ? AND status = 'connected'
       RETURNING version`,
     [account.id, account.name, account.currency, page.id, page.name, tid(em), version],
   );
   return rows.length ? "ok" : "changed";
+}
+
+/**
+ * Keep the chosen page's Instagram account name (or null) for the Meta card: only while that page is
+ * still the one in use, so a name read for a page that was changed meanwhile is dropped. Display only:
+ * it does not change the connection's version (a choose in flight is never refused over it).
+ */
+export async function storeMetaInstagramName(
+  em: EntityManager,
+  pageId: string,
+  name: string | null,
+): Promise<void> {
+  await em.execute(
+    `UPDATE meta_ad_connections SET instagram_name = ?
+      WHERE tenant_id = ?::uuid AND page_id = ? AND status = 'connected'`,
+    [name, tid(em), pageId],
+  );
 }
 
 /** Purge the token and the choices; the row stays as the record of who disconnected and when. */
@@ -517,7 +545,7 @@ export async function purgeMetaConnection(
     `UPDATE meta_ad_connections
         SET status = 'disconnected', status_reason = NULL, token_key_id = NULL, token_blob = NULL,
             token_expires_at = NULL, choices = '[]'::jsonb, ad_account_id = NULL, ad_account_name = NULL,
-            ad_account_currency = NULL, page_id = NULL, page_name = NULL,
+            ad_account_currency = NULL, page_id = NULL, page_name = NULL, instagram_name = NULL,
             disconnected_by = ?::uuid, disconnected_at = now(), updated_at = now(), version = version + 1
       WHERE tenant_id = ?::uuid AND status <> 'disconnected'
       RETURNING version`,

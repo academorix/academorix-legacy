@@ -4,7 +4,9 @@ import {
   metaAmountToMinor,
   metaReviewOf,
   metaTargeting,
+  metaTargetingSafe,
   type BoostArea,
+  type BoostAudience,
   type BoostMetaReview,
 } from "@academorix/domain";
 
@@ -25,10 +27,15 @@ import { undoMetaMade, type MetaMade } from "./meta-ads-undo";
  *   - the app secret, the code and every token travel in a POST body or the Authorization header,
  *     never in a URL; each call carries `appsecret_proof` (HMAC-SHA256 of the token with the app
  *     secret), so a token copied out of Academorix is useless without the secret;
- *   - parsers keep only what the connector stores (ids, business names, currency, status) and drop
- *     everything else Meta sends (a page access token, an owner, any person);
+ *   - parsers keep only what the connector stores (ids, business names, currency, status, the
+ *     chosen page's Instagram @username) and drop everything else Meta sends (a page access token,
+ *     an owner, an Instagram account's id, any person);
  *   - errors carry Graph's code and type only, never a response body or a token; code 190 means the
  *     token is gone (`MetaTokenInvalid`: the caller flags the connection to reconnect);
+ *   - an advert's targeting is Meta's own (domain `metaTargeting`: the circle around the venue, from
+ *     18, parents or adults), checked once more (`metaTargetingSafe`) before anything is made; no
+ *     call here uploads a member list or makes a custom, lookalike or saved audience, and none may
+ *     be added (boost.test.ts and meta-ads-audience.test.ts check every Graph call and this file);
  *   - nothing here logs.
  */
 
@@ -208,6 +215,33 @@ export async function listMetaPages(token: string): Promise<MetaPage[]> {
   return out;
 }
 
+/** An Instagram @username: letters, digits, "." and "_", at most 30 (Instagram's own rule). */
+export const INSTAGRAM_NAME = /^[A-Za-z0-9._]{1,30}$/;
+
+/**
+ * The Instagram account Meta links to a Facebook page, by its name only (the @username), for the Meta
+ * card. Asks for `instagram_business_account{username}` and keeps nothing else: not the account's id,
+ * not any other field Meta sends. Best effort and never throws: null when the page has no Instagram
+ * account, Meta does not share it under the connector's permissions, the answer is not a username, or
+ * the call fails (connecting and choosing never wait on it).
+ */
+export async function metaPageInstagramName(token: string, pageId: string): Promise<string | null> {
+  if (!/^\d{1,30}$/.test(pageId)) return null;
+  try {
+    const body = await call("GET", `/${pageId}`, token, {
+      fields: "instagram_business_account{username}",
+    });
+    const account =
+      isRecord(body) && isRecord(body.instagram_business_account)
+        ? body.instagram_business_account
+        : null;
+    const name = account ? str(account.username) : null;
+    return name && INSTAGRAM_NAME.test(name) ? name : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Remove the academy's grant from Meta (disconnect). Best effort: the token is purged anyway. */
 export async function revokeMetaGrant(token: string): Promise<void> {
   await call("DELETE", "/me/permissions", token);
@@ -225,6 +259,8 @@ export interface MetaBoostSpec {
   primaryText: string;
   link: string;
   area: BoostArea;
+  /** Who sees the advert: one of the server's two audiences, Meta's own targeting in the area. */
+  audience: BoostAudience;
   dailyBudgetMinor: number;
   startsAt: string;
   endsAt: string;
@@ -250,6 +286,14 @@ export class MetaLaunchStopped extends Error {
   }
 }
 
+/** The targeting failed the last check (`metaTargetingSafe`): nothing was made on Meta. */
+export class MetaTargetingRefused extends Error {
+  constructor() {
+    super("the advert's targeting failed the last check before Meta");
+    this.name = "MetaTargetingRefused";
+  }
+}
+
 /**
  * Switch the built campaign on only while the launch still stands: the caller runs `switchOn` (or
  * not) and answers whether it did.
@@ -263,7 +307,8 @@ const alwaysGoLive: MetaGoLive = async (switchOn) => {
 
 /**
  * Make the advert in the academy's ad account: a campaign (paused while it is built), an ad set
- * with the budget, the dates and the adults-only circle (`metaTargeting`), the creative for the
+ * with the budget, the dates and the audience's targeting (`metaTargeting`: Meta's own, inside the
+ * circle, from 18; checked by `metaTargetingSafe` before anything is made), the creative for the
  * academy's page, the ad; then switch the campaign on through `goLive`, which refuses when the
  * launch was stopped meanwhile (`MetaLaunchStopped`). `onCampaignMade` stores the campaign id at
  * once, so a launch interrupted half way can still be stopped. Any step failing, or a stopped
@@ -278,6 +323,10 @@ export async function createMetaBoost(
   onCampaignMade: (campaignId: string) => Promise<void> = async () => undefined,
   goLive: MetaGoLive = alwaysGoLive,
 ): Promise<MetaBoostIds> {
+  // Built and checked before Meta is asked anything: an unknown audience throws in `metaTargeting`,
+  // and a targeting that could reach a minor or carry an audience list never leaves.
+  const targeting = metaTargeting(spec.area, spec.audience);
+  if (!metaTargetingSafe(targeting)) throw new MetaTargetingRefused();
   const campaignId = idOf(
     await call("POST", `/${accountId}/campaigns`, token, {
       name: spec.name,
@@ -300,7 +349,7 @@ export async function createMetaBoost(
         bid_strategy: "LOWEST_COST_WITHOUT_CAP",
         start_time: spec.startsAt,
         end_time: spec.endsAt,
-        targeting: JSON.stringify(metaTargeting(spec.area)),
+        targeting: JSON.stringify(targeting),
         status: "ACTIVE",
       }),
     );

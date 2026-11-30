@@ -317,6 +317,19 @@ describe('owner decision 28 Nov 2026 ("all on now", FIG-88)', () => {
     );
     expect(AI_DAY1_ON).not.toContain("ai.publicHelp.docs");
   });
+
+  it("keeps the public AI's Turnstile check off (inert) in every environment, global only (ACA-2952)", () => {
+    for (const env of APP_ENVS)
+      expect([env, defaultFlags(env)["ai.publicHelp.turnstile"]]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp.turnstile", "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp.turnstile", "tenant", true)).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp.turnstile", "user", true)).toBe(
+      "not_overridable",
+    );
+    expect(AI_DAY1_ON).not.toContain("ai.publicHelp.turnstile");
+  });
 });
 
 describe("AI platform kill switch", () => {

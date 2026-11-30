@@ -2,7 +2,9 @@
 // plain JS so the route and the tests (scripts/assistant.test.mjs) share one copy. The route
 // forwards the visitor's question and language, nothing else: the Worker entry has already
 // dropped their Cookie and Authorization (lib/edge.mjs), and no header of theirs is passed on but
-// their address, for the backend's per-visitor limit.
+// their address, for the backend's per-visitor limit. While the backend asks for a Cloudflare
+// Turnstile check (ACA-2952), the status carries its public site key and a question its single-use
+// token, forwarded as it came and never kept.
 
 import { cleanAskQuestion } from "./assistant.mjs";
 
@@ -33,17 +35,43 @@ export function apiOrigin(value) {
   }
 }
 
+/** Cloudflare's tokens are at most this long; anything longer is not passed on. */
+export const TURNSTILE_TOKEN_MAX = 2048;
+/** Cloudflare's site key shape: only such a value reaches the browser. */
+const SITE_KEY = /^[0-9A-Za-z_-]{8,128}$/;
+
 /**
- * The question and language to forward, or null when the body is not a question.
+ * The question and language to forward (and the Turnstile token, when one came), or null when the
+ * body is not a question.
  * @param {unknown} body
- * @returns {{ question: string, locale: "en" | "ar" | "ru" } | null}
+ * @returns {{ question: string, locale: "en" | "ar" | "ru", turnstileToken?: string } | null}
  */
 export function readAskBody(body) {
   if (!body || typeof body !== "object") return null;
   const question = cleanAskQuestion("question" in body ? body.question : undefined);
   if (!question) return null;
   const raw = "locale" in body ? body.locale : undefined;
-  return { question, locale: raw === "ar" || raw === "ru" ? raw : "en" };
+  const locale = raw === "ar" || raw === "ru" ? raw : "en";
+  const token = "turnstileToken" in body ? body.turnstileToken : undefined;
+  return typeof token === "string" && token && token.length <= TURNSTILE_TOKEN_MAX
+    ? { question, locale, turnstileToken: token }
+    : { question, locale };
+}
+
+/**
+ * The backend's status reduced to what the browser may see: whether the Assistant is on, and the
+ * public Turnstile site key only while the check is asked (and only in Cloudflare's shape).
+ * @param {boolean} ok
+ * @param {unknown} body
+ * @returns {{ enabled: boolean, turnstileSiteKey?: string }}
+ */
+export function relayStatus(ok, body) {
+  const b = body && typeof body === "object" ? body : {};
+  const enabled = ok && "enabled" in b && b.enabled === true;
+  const key = "turnstileSiteKey" in b ? b.turnstileSiteKey : undefined;
+  return enabled && typeof key === "string" && SITE_KEY.test(key)
+    ? { enabled, turnstileSiteKey: key }
+    : { enabled };
 }
 
 /**

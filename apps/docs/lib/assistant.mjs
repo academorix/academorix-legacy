@@ -143,19 +143,38 @@ export function sourceHref(path, lang) {
 /** @typedef {(input: string, init?: RequestInit) => Promise<Response>} Fetch */
 
 /**
+ * The Assistant's status: whether it is on (both backend flags; the entry points show only then)
+ * and, while the backend asks for a Cloudflare Turnstile check (ACA-2952), its public site key.
+ * Never throws.
+ * @param {Fetch} [fetchImpl]
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<{ enabled: boolean, siteKey: string | null }>}
+ */
+export async function assistantStatus(fetchImpl = fetch, signal) {
+  try {
+    const r = await fetchImpl(ASSISTANT_ROUTE, { cache: "no-store", credentials: "omit", signal });
+    const body = await r.json().catch(() => ({}));
+    const b = body && typeof body === "object" ? body : {};
+    const enabled = r.ok && "enabled" in b && b.enabled === true;
+    const key = "turnstileSiteKey" in b ? b.turnstileSiteKey : undefined;
+    return {
+      enabled,
+      siteKey:
+        enabled && typeof key === "string" && /^[0-9A-Za-z_-]{8,128}$/.test(key) ? key : null,
+    };
+  } catch {
+    return { enabled: false, siteKey: null };
+  }
+}
+
+/**
  * Whether the Assistant is on (both backend flags): the entry points show only then.
  * @param {Fetch} [fetchImpl]
  * @param {AbortSignal} [signal]
  * @returns {Promise<boolean>}
  */
 export async function assistantEnabled(fetchImpl = fetch, signal) {
-  try {
-    const r = await fetchImpl(ASSISTANT_ROUTE, { cache: "no-store", credentials: "omit", signal });
-    const body = await r.json().catch(() => ({}));
-    return r.ok && !!body && typeof body === "object" && "enabled" in body && body.enabled === true;
-  } catch {
-    return false;
-  }
+  return (await assistantStatus(fetchImpl, signal)).enabled;
 }
 
 /**
@@ -164,16 +183,21 @@ export async function assistantEnabled(fetchImpl = fetch, signal) {
  * @param {string} lang
  * @param {Fetch} [fetchImpl]
  * @param {AbortSignal} [signal]
+ * @param {string} [turnstileToken]  the single-use token, only while the backend asks the check
  * @returns {Promise<AssistantResult>}
  */
-export async function askAssistant(question, lang, fetchImpl = fetch, signal) {
+export async function askAssistant(question, lang, fetchImpl = fetch, signal, turnstileToken) {
   const q = cleanAskQuestion(question);
   if (!q) return { kind: "error" };
   try {
     const r = await fetchImpl(ASSISTANT_ROUTE, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ question: q, locale: lang }),
+      body: JSON.stringify(
+        turnstileToken
+          ? { question: q, locale: lang, turnstileToken }
+          : { question: q, locale: lang },
+      ),
       cache: "no-store",
       credentials: "omit",
       signal,

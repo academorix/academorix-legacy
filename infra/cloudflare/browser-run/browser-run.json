@@ -1,0 +1,114 @@
+{
+  "$schema-doc": "infra/cloudflare/README.md, wave f3. Public pages of our own hosts only: no sign-in, no cookies, no academy pages. Change a page or a marker here, in a pull request.",
+  "viewports": {
+    "desktop": { "width": 1440, "height": 900, "deviceScaleFactor": 1 },
+    "phone": { "width": 390, "height": 844, "deviceScaleFactor": 2 }
+  },
+  "navigation": { "waitUntil": "networkidle2", "timeout": 30000 },
+  "concurrency": 2,
+  "refuse": [
+    "Application error: a client-side exception has occurred",
+    "Internal Server Error",
+    "This page could not be found",
+    "Worker threw exception",
+    "error code: 1101",
+    "error code: 1102",
+    "Error 1101",
+    "Error 1102"
+  ],
+  "environments": {
+    "staging": {
+      "hosts": [
+        "staging.academorix.com",
+        "staging.help.academorix.com",
+        "staging.console.academorix.com",
+        "apps-staging.academorix.com"
+      ],
+      "pages": [
+        {
+          "name": "landing-en",
+          "url": "https://staging.academorix.com/en",
+          "title": "Academorix",
+          "contains": ["<html lang=\"en\""]
+        },
+        {
+          "name": "landing-ar",
+          "url": "https://staging.academorix.com/ar",
+          "title": "Academorix",
+          "contains": ["lang=\"ar\"", "dir=\"rtl\""]
+        },
+        {
+          "name": "landing-pricing",
+          "url": "https://staging.academorix.com/en/pricing",
+          "title": "Academorix",
+          "contains": ["<html lang=\"en\""]
+        },
+        {
+          "name": "help-centre",
+          "url": "https://staging.help.academorix.com/",
+          "title": "Academorix",
+          "contains": ["<html lang=\"en\""]
+        },
+        {
+          "name": "console-sign-in",
+          "url": "https://staging.console.academorix.com/sign-in",
+          "title": "Academorix",
+          "contains": ["<form"]
+        },
+        {
+          "name": "console-sign-up",
+          "url": "https://staging.console.academorix.com/sign-up",
+          "title": "Academorix",
+          "contains": ["<form"]
+        }
+      ]
+    },
+    "prod": {
+      "hosts": [
+        "academorix.com",
+        "www.academorix.com",
+        "help.academorix.com",
+        "console.academorix.com",
+        "apps.academorix.com"
+      ],
+      "pages": [
+        {
+          "name": "landing-en",
+          "url": "https://academorix.com/en",
+          "title": "Academorix",
+          "contains": ["<html lang=\"en\""]
+        },
+        {
+          "name": "landing-ar",
+          "url": "https://academorix.com/ar",
+          "title": "Academorix",
+          "contains": ["lang=\"ar\"", "dir=\"rtl\""]
+        },
+        {
+          "name": "landing-pricing",
+          "url": "https://academorix.com/en/pricing",
+          "title": "Academorix",
+          "contains": ["<html lang=\"en\""]
+        },
+        {
+          "name": "help-centre",
+          "url": "https://help.academorix.com/",
+          "title": "Academorix",
+          "contains": ["<html lang=\"en\""]
+        },
+        {
+          "name": "console-sign-in",
+          "url": "https://console.academorix.com/sign-in",
+          "title": "Academorix",
+          "contains": ["<form"]
+        },
+        {
+          "name": "console-sign-up",
+          "url": "https://console.academorix.com/sign-up",
+          "title": "Academorix",
+          "contains": ["<form"]
+        }
+      ]
+    }
+  }
+}

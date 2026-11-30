@@ -98,3 +98,6 @@ sbom.cdx.json
 infra/gcp-*/**/.terraform/
 infra/figentra-ops/**/.terraform/
 *.tfplan
+
+# Browser Run output (infra/cloudflare/browser-run, ACA-2952 f3)
+browser-run-out/

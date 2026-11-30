@@ -744,9 +744,9 @@
         },
         {
           "file": "apps/academorix/ops/src/functions/__tests__/type-roles.test.ts",
-          "from": "new URL(\"../../node_modules/@academorix/brand/tokens.css\"",
-          "to": "new URL(\"../../../node_modules/@academorix/brand/tokens.css\"",
-          "why": "the apps tool leaves this test URL even with the app installed (it maps the stylesheets and maplibre-mlt itself): set by hand, as in step A"
+          "from": "new URL(\"../../node_modules/@academorix/brand/tokens.css\", import.meta.url)",
+          "to": "new URL(import.meta.resolve(\"@academorix/brand/tokens.css\"))",
+          "why": "the apps tool leaves this test URL even with the app installed (it maps the stylesheets and maplibre-mlt itself): set by hand, as in step A; read through the brand package's ./tokens.css export, since the packages pass moved the file to assets/css/ (C2 fix round 3, B8)"
         }
       ],
       "node_modules": "with the apps installed the apps tool sets the maplibre-mlt test URL itself (its hand fixup is gone) and the @source paths of seven stylesheets (console, docs, landing, mobile, ops, oversight, oversight-mobile), which step A, run without the install, had left one folder short; the type-roles test URL the tool leaves even installed, so its hand fixup stays"

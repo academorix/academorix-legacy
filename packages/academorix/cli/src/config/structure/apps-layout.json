@@ -787,6 +787,11 @@
           "file": "apps/ops/src/functions/__tests__/passkey-cancel.test.ts",
           "from": "read(`../../../../../packages/figentra/i18n/assets/lang/",
           "to": "read(`../../../../../../packages/figentra/i18n/assets/lang/"
+        },
+        {
+          "file": "apps/ops/src/functions/__tests__/type-roles.test.ts",
+          "from": "new URL(\"../../../node_modules/@academorix/brand/tokens.css\", import.meta.url)",
+          "to": "new URL(import.meta.resolve(\"@academorix/brand/tokens.css\"))"
         }
       ]
     },

@@ -12,10 +12,7 @@ import { test } from "node:test";
  */
 const src = new URL("../..", import.meta.url).pathname;
 const css = readFileSync(join(src, "styles", "styles.css"), "utf8");
-const tokens = readFileSync(
-  new URL("../../../node_modules/@academorix/brand/tokens.css", import.meta.url),
-  "utf8",
-);
+const tokens = readFileSync(new URL(import.meta.resolve("@academorix/brand/tokens.css")), "utf8");
 
 const sources = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {

@@ -17,6 +17,7 @@ import { AssistantWorkflowOptInRow, AssistantWorkflowRunRow } from "../entities"
 import { callerIsMinorAthlete } from "../minors";
 import { getOrm } from "../orm";
 import { aiPermits } from "../permissions";
+import { residencyRefusal } from "../policy/residency-api";
 import {
   coachesOf,
   isTermKey,
@@ -197,6 +198,8 @@ export async function termReportsForCoach(
   if (!profileOf(a).staff || (await callerIsMinorAthlete(a))) return { ...out, skipped: 1 };
   if (!(await aiPermits(a, "athletes.drafts"))) return { ...out, skipped: 1 };
   if (!(await ai.availability({ authData: a })).on) return { ...out, skipped: 1 };
+  // ACA-2747: the academy's data region before any read or model call (aiResidencyVerdict).
+  if (await residencyRefusal(a, "workflow")) return { ...out, skipped: 1 };
   const rosters = await Promise.all(teamIds.map((teamId) => sources.roster(a, teamId)));
   const ids = [...new Set(rosters.flat())].slice(0, MAX_TERM_ATHLETES);
   const allowed = ids.length ? await aiAllowedAthletes(ids, a) : new Set<string>();

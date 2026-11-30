@@ -24,6 +24,10 @@ import {
 } from "react";
 
 import { DESKTOP_AUTHORIZE_PATH } from "./desktop-browser-sign-in";
+import { AI_APPROVE_PATH, aiApprovePending } from "./ai-approve";
+import { AI_BRIEF_STOP_PATH, aiBriefStopPending } from "./ai-brief-stop";
+import { OAUTH_AUTHORIZE_PATH, oauthConnectPending } from "./oauth-authorize";
+import { CHAT_LINK_PATH, chatLinkPending } from "./chat-link";
 import { invokeShell, isDesktop } from "./desktop-env";
 import {
   endDesktopSession,
@@ -72,6 +76,14 @@ const SIGN_IN_PAGES = new Set([
   "/sso/complete",
   // The desktop app's sign-in, in the browser: it shows who continues and hands back to the app.
   DESKTOP_AUTHORIZE_PATH,
+  // An outside assistant's consent screen: it shows who asks and hands back to the app (ACA-2714).
+  OAUTH_AUTHORIZE_PATH,
+  // An email approval link: it shows the change the assistant proposed and its one button (ACA-2724).
+  AI_APPROVE_PATH,
+  // A morning brief's opt-out link: what the brief is and its one button (ACA-2736).
+  AI_BRIEF_STOP_PATH,
+  // Linking a chat to the Assistant: it shows the chat and the code to type back (ACA-2718).
+  CHAT_LINK_PATH,
 ]);
 
 /**
@@ -357,7 +369,18 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       try {
         // An invitee accepting a staff invite has no academy yet: keep the session for the
         // invite page (lib/invite-flow.ts), which accepts and enters the academy.
-        if (!pendingInvite()) refuseOnConsole(holdsConsoleSession(who));
+        // Nor a family member on their way to an outside assistant's consent screen (ACA-2714).
+        // Nor a family member on their way to an email approval link (ACA-2724).
+        // Nor one on their way to a morning brief's opt-out link (ACA-2736).
+        // Nor one on their way to linking their own chat to the Assistant (ACA-2718).
+        if (
+          !pendingInvite() &&
+          !oauthConnectPending() &&
+          !aiApprovePending() &&
+          !aiBriefStopPending() &&
+          !chatLinkPending()
+        )
+          refuseOnConsole(holdsConsoleSession(who));
       } catch {
         await endSession();
         await api.signOut();

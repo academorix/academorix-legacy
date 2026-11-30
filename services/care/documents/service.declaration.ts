@@ -118,6 +118,7 @@ who is not staff still reads only the requests addressed to themselves.`,
       response: "{ requests: SignatureRequestWire[] }",
       typeImports: [{ from: "./wire", names: ["SignatureRequestWire"] }],
       handler: { file: "./signatures", export: "signatureRequestsHandler" },
+      // staff see every request, a guardian the ones addressed to them: other people's records
       meta: { risk: "L2", module: "documents" },
     },
     {
@@ -149,7 +150,8 @@ who is not staff still reads only the requests addressed to themselves.`,
   }`,
       typeImports: [{ from: "./wire", names: ["QueueDocumentWire", "SignatureRequestWire"] }],
       handler: { file: "./family", export: "myDocumentsHandler" },
-      meta: { risk: "L0", module: "documents" },
+      // the family's own children's documents and signature requests
+      meta: { risk: "L1", module: "documents" },
     },
   ],
   handWritten: {

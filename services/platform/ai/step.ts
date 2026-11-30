@@ -16,6 +16,7 @@ import {
   type MeterOptions,
 } from "./api";
 import { isTestEnv } from "./config";
+import { CHANNEL_INVALID, usageChannelOf } from "./channel-metering-rule";
 import { callKeyOf } from "./academy-keys";
 import { ModelRefusedError, stepModelFor, stepProviderOptions } from "./engine";
 import { flags, withFlagReads } from "./flag-reads";
@@ -120,6 +121,13 @@ export interface StepRequestFrame {
    * logged or audited; the usage row counts the files' tokens like any input.
    */
   attachments?: string[] | null;
+  /**
+   * The channel this question serves (ACA-2751): "in_app" (default), "whatsapp", "telegram",
+   * "email", "apple" or "brief", named by the product on every step of the question; stored on
+   * each step's `ai_usage` row. The credit, caps, limits and platform budget check are the in-app
+   * ones. Any other word is refused (`ai_channel_invalid`) before anything is spent.
+   */
+  channel?: string | null;
 }
 
 export interface StepFrame {
@@ -247,6 +255,8 @@ async function runStep(
 ): Promise<void> {
   try {
     const a = await guard(() => gate(req.capability));
+    const channel = usageChannelOf(req.channel);
+    if (channel === null) throw coded.invalidArgument("ai_channel_invalid", CHANNEL_INVALID);
     const { turnId, step: n } = checkTurnFrame(req.turnId, req.step);
     const call = parseStepCall(req.call);
     const reference = parseCachedContext(req.cachedContext);
@@ -288,6 +298,7 @@ async function runStep(
       capability: req.capability,
       // A web step reads no records (checkWebCall): metered as 0 whatever was sent.
       contextRecords: mode === "web" ? 0 : Math.max(0, Math.trunc(req.contextRecords ?? 0)),
+      channel,
     };
     const engine: { provider: string; model: string } = {
       provider: x.provider,

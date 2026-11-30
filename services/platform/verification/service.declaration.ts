@@ -91,6 +91,8 @@ academy's business check — newest first, so they can consent and start each on
       response: "{ items: VerificationCaseWire[] }",
       typeImports: [{ from: "./wire", names: ["VerificationCaseWire"] }],
       handler: { file: "./cases", export: "myCasesHandler" },
+      // the caller's own checks: status, attempts and a reason code, never evidence or provider detail
+      meta: { risk: "L0" },
     },
     {
       kind: "query",
@@ -102,6 +104,8 @@ academy's business check — newest first, so they can consent and start each on
       response: "VerificationCaseWire",
       typeImports: [{ from: "./wire", names: ["VerificationCaseWire"] }],
       handler: { file: "./cases", export: "getCaseHandler" },
+      // one check, the caller's own or one an admin asked of someone: another person's status
+      meta: { risk: "L1" },
     },
     {
       kind: "action",

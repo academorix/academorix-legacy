@@ -62,7 +62,8 @@ const l = {
  *   1. day-to-day work: people, sessions and registers, payments;
  *   2. the app for each role, then roles and signing in;
  *   3. setup done once (structure, seasons, settings, sports, staff records);
- *   4. safety, troubleshooting, then the AI and your-data pages;
+ *   4. safety, your data and the AI page (the CTO's rulings, 30 Nov: /privacy-and-data/your-data
+ *      and /privacy-and-data/ai are always in the English corpus), then troubleshooting;
  *   5. reference pages last: support access, where data is stored, cookies and analytics, and the
  *      Help Centre home (section cards only, whose words every section page repeats).
  * Every English article the filters keep has exactly one place here (help-corpus.test.ts checks
@@ -99,15 +100,18 @@ export const HELP_ARTICLE_PRIORITY: readonly string[] = [
   "/academy-setup/settings",
   "/academy-setup/sports-and-terminology",
   "/people-and-families/staff-and-credentials",
-  // 4. Safety, troubleshooting, the AI and your data.
+  // 4. Safety, your data and the AI, then troubleshooting.
   "/safety/incidents-and-emergencies",
   "/safety/consents-and-access-log",
+  // The CTO's rulings (30 Nov, ACA-2736): your data and the AI page are always in the English
+  // corpus, so both sit above troubleshooting and lower articles are the ones cut (contact
+  // support among them: the app links to support anyway).
+  "/privacy-and-data/your-data",
+  "/privacy-and-data/ai",
   "/troubleshooting/messages-not-arriving",
   "/troubleshooting/missing-pages-or-data",
   "/troubleshooting/app-problems",
   "/troubleshooting/contact-support",
-  "/privacy-and-data/ai",
-  "/privacy-and-data/your-data",
   // 5. Reference pages, the first to go.
   "/troubleshooting/support-access",
   "/privacy-and-data/where-data-is-stored",
@@ -123,6 +127,9 @@ export const HELP_ARTICLE_PRIORITY: readonly string[] = [
  */
 export const HELP_CORPUS_LEFT_OUT: Readonly<Record<HelpLocale, readonly string[]>> = {
   en: [
+    "/troubleshooting/missing-pages-or-data",
+    "/troubleshooting/app-problems",
+    "/troubleshooting/contact-support",
     "/troubleshooting/support-access",
     "/privacy-and-data/where-data-is-stored",
     "/privacy-and-data/cookies-and-analytics",
@@ -354,30 +361,49 @@ export function mdxToHelpLines(mdx: string): string[] {
     .filter((t) => t && t !== "-" && t !== ":");
 }
 
+/** Whether a line may go into a corpus: not left out, no email address, no {placeholder}. */
+const keepLine =
+  (exclude: (text: string) => boolean) =>
+  (t: string | null | undefined): t is string =>
+    !!t && !exclude(t) && !EMAIL.test(t) && !PLACEHOLDER.test(t);
+
 /**
- * An article as one corpus section: `## title`, the description, the body lines, then where to
- * read it. Like a help page, an article whose title holds special-category words is left out
- * whole and any other line on its own; lines with an email address or a {placeholder} too.
+ * An article's title and its kept lines (the description, then the body). Like a help page, an
+ * article whose title holds special-category words is left out whole and any other line on its
+ * own; lines with an email address or a {placeholder} too. A heading whose every line was left out
+ * goes with them. Null when nothing is left. Shared by the help corpus (`helpArticleSection`) and
+ * the Help Centre Assistant's per-article corpus (docs-help-build.ts).
  */
-export function helpArticleSection(
+export function helpArticleLines(
   article: HelpArticle,
   exclude: (text: string) => boolean = () => false,
-): string | null {
+): { title: string; lines: string[] } | null {
   const title = clean(article.title);
   if (!title || exclude(title)) return null;
-  const keep = (t: string | null | undefined): t is string =>
-    !!t && !exclude(t) && !EMAIL.test(t) && !PLACEHOLDER.test(t);
+  const keep = keepLine(exclude);
   const description = clean(article.description);
   const kept = mdxToHelpLines(article.body).filter(keep);
   // A heading whose every line was left out goes too (the next line is a heading, or none).
   const heading = (t: string | undefined) => t === undefined || /[:?]$/.test(t);
   const body = kept.filter((t, i) => !(/[:?]$/.test(t) && heading(kept[i + 1])));
   if (!body.length) return null;
+  return { title, lines: [...(keep(description) ? [description] : []), ...body] };
+}
+
+/**
+ * An article as one corpus section: `## title`, the description, the body lines (as
+ * `helpArticleLines` keeps them), then where to read it.
+ */
+export function helpArticleSection(
+  article: HelpArticle,
+  exclude: (text: string) => boolean = () => false,
+): string | null {
+  const kept = helpArticleLines(article, exclude);
+  if (!kept) return null;
   return [
-    `## ${title}`,
-    ...(keep(description) ? [description] : []),
-    ...body,
-    ...(keep(article.url) ? [`${l.article}: ${article.url}`] : []),
+    `## ${kept.title}`,
+    ...kept.lines,
+    ...(keepLine(exclude)(article.url) ? [`${l.article}: ${article.url}`] : []),
   ].join("\n");
 }
 

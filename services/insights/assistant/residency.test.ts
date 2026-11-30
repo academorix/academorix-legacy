@@ -159,7 +159,7 @@ describe("inference (rule 4): approved providers in approved Regions only", () =
   });
 
   it("an unknown or malformed legal version stops every surface that runs our model", () => {
-    for (const legalVersion of ["9.9.9", "1.0.2", "", null, "v1"])
+    for (const legalVersion of ["9.9.9", "1.0.3", "", null, "v1"])
       for (const surface of OWN_INFERENCE_SURFACES)
         expect(reasonOf(aiResidencyVerdict({ surface, ...base }, { legalVersion }))).toBe(
           "legal_version_unknown",
@@ -362,7 +362,7 @@ describe("where AI data goes (the admin view)", () => {
     });
     expect(flow.children).toEqual({ academySwitchOn: true, guardianConsentRequired: true });
     expect(flow.chat).toEqual({ allowed: true, refusal: null });
-    expect(flow.legalVersion).toBe("1.0.1");
+    expect(flow.legalVersion).toBe(LEGAL_VERSION);
   });
 
   it("a recorded, confirmed WhatsApp shows as allowed with its record time", () => {

@@ -157,11 +157,10 @@ export const generatePlatform = api(
         : await inferenceGeo();
       // Data residency for a call about one academy (ACA-2747 D3), on the route that will run:
       // refused before any spend, limit or send.
-      if (typeof req.tenantId === "string")
-        await assertTenantResidency(
-          req.tenantId,
-          bedrock ? routeOf("bedrock", bedrock.region, geo) : routeOf(DEFAULT_PROVIDER, null, geo),
-        );
+      const route = bedrock
+        ? routeOf("bedrock", bedrock.region, geo)
+        : routeOf(DEFAULT_PROVIDER, null, geo);
+      if (typeof req.tenantId === "string") await assertTenantResidency(req.tenantId, route);
       if (!bedrock && !providerConfigured(DEFAULT_PROVIDER))
         throw coded.failedPrecondition(
           "ai_provider_not_configured",

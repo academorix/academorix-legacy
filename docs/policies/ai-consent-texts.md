@@ -1308,7 +1308,7 @@ Cursor or Codex. Data is stored in Qatar (Doha), as the first-use family consent
 
 **Versions.** The texts of D1 to D8 and D10 are new, so nobody has accepted an earlier version and nobody is asked
 again. They carry their own text version, proposed `2026-11-29.1`, recorded with every consent record and every
-staff-connection switch (ACA-2755, ACA-2716). `AI_NOTICE_VERSION` and `AI_CONSENT_TEXT_VERSION` stay `2026-11-23.1`.
+staff-connection switch (ACA-2755, ACA-2716). `AI_NOTICE_VERSION` stays `2026-11-30.1` and `AI_CONSENT_TEXT_VERSION` stays `2026-11-30.2`.
 D9 is the only text that would move a version, and only if counsel requires a re-ask (question 5 of the AI surface
 addendum): then `AI_CONSENT_TEXT_VERSION` becomes `2026-11-29.1` and every guardian's yes is asked again. Section 5 of
 the legal draft sets out who is asked again and why.

@@ -290,10 +290,11 @@ describe("the consent texts per channel (docs/policies/ai-consent-texts.md part 
     expect(partD).toContain("DRAFT for the owner and counsel, ACA-2753");
     expect(partD).toContain("**Nothing here is in code, and nothing here is live.**");
     expect(partD).toContain(
-      "`AI_NOTICE_VERSION` and `AI_CONSENT_TEXT_VERSION` stay `2026-11-23.1`",
+      `\`AI_NOTICE_VERSION\` stays \`${AI_NOTICE_VERSION}\` and \`AI_CONSENT_TEXT_VERSION\` stays \`${AI_CONSENT_TEXT_VERSION}\``,
     );
-    expect(AI_NOTICE_VERSION).toBe("2026-11-23.1");
-    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-11-23.1");
+    // development's values after 22d (ACA-2872 r7, ACA-2630); part D moves neither
+    expect(AI_NOTICE_VERSION).toBe("2026-11-30.1");
+    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-11-30.2");
   });
 
   it("has one text for each of the four channels, the brief, the connections, the notices and the fixed replies", () => {

@@ -198,8 +198,12 @@ describe("the generate path asks residency before anything is spent or sent", ()
 
   it("a platform call about an academy checks that academy before any spend", () => {
     const p = source("platform-generate.ts");
-    const check = p.indexOf("assertTenantResidency(req.tenantId, routeOf(provider, null, geo))");
+    // The route that will run: Bedrock's Region for support text on Bedrock (ACA-2896), else the
+    // Claude API's inference location.
+    const check = p.indexOf("await assertTenantResidency(req.tenantId, route)");
     expect(check).toBeGreaterThan(0);
+    expect(p.indexOf('routeOf("bedrock", bedrock.region, geo)')).toBeLessThan(check);
+    expect(p.indexOf("routeOf(DEFAULT_PROVIDER, null, geo)")).toBeLessThan(check);
     expect(p.indexOf("await assertMonthlyBudget()")).toBeGreaterThan(check);
     expect(p.indexOf("engine.generate(")).toBeGreaterThan(check);
   });

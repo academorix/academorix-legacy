@@ -559,6 +559,18 @@ export namespace identity {
          * A platform operator suspended the active academy: the apps show the "Suspended" screen.
          */
         academySuspended: boolean
+
+        /**
+         * ACA-2778: the realm in use doesn't accept how this session signed in (or it is too old or idle
+         * there): the session has no academy access and the apps send the person to that realm's
+         * sign-in. `slug` is the academy's (its realm sign-in page), null for an organization (its
+         * members reach its single sign-on from the email they sign in with). Null otherwise.
+         */
+        realmSignIn: {
+            kind: string
+            id: string
+            slug: string | null
+        } | null
     }
 
     /**

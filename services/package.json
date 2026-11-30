@@ -14,6 +14,7 @@
     "settings:gen:check": "node --no-warnings --experimental-transform-types --import ../tools/scripts/ts-resolve.mjs scripts/settings-gen.ts --check",
     "evals": "vitest run insights/assistant/evals",
     "ai:live": "node --no-warnings --experimental-transform-types --import ../tools/scripts/ts-resolve.mjs scripts/ai-live.ts",
+    "ai:fast-eval": "node --no-warnings --experimental-transform-types --import ../tools/scripts/ts-resolve.mjs scripts/ai-fast-tier-eval.ts",
     "help-corpus:gen": "node --no-warnings --experimental-transform-types --import ../tools/scripts/ts-resolve.mjs scripts/help-corpus-gen.ts",
     "public-help-corpus:gen": "node --no-warnings --experimental-transform-types --import ../tools/scripts/ts-resolve.mjs scripts/public-help-corpus-gen.ts",
     "seed:dev": "node scripts/seed-dev.mjs",

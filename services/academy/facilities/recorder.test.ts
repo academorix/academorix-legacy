@@ -26,6 +26,7 @@ import { getOrm as filesOrm } from "../../platform/files/orm";
 import { RecorderCodeRow, RecordingRow } from "./entities";
 import { getOrm } from "./orm";
 import { purgeOldRecordings } from "./recorder-retention";
+import { freshPairingAllowance } from "./test-world";
 
 const spy = vi.spyOn(auditRecorded, "publish");
 afterEach(() => spy.mockClear());
@@ -127,6 +128,8 @@ describe("venue recorder: switched on", () => {
   let court2: string;
 
   beforeAll(async () => {
+    // This file pairs ten times: its own pairing allowance, whatever the camera files before it spent.
+    await freshPairingAllowance();
     w = await opsWorld();
     other = await opsWorld();
     await setGlobalFlag("venue.cameras.available", true);

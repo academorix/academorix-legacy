@@ -25,6 +25,7 @@ import { LiveViewRow } from "./entities";
 import { fakeLive } from "./live-provider-registry";
 import { getOrm } from "./orm";
 import { tidyLiveViews } from "./recorder-retention";
+import { freshPairingAllowance } from "./test-world";
 
 const spy = vi.spyOn(auditRecorded, "publish");
 afterEach(() => spy.mockClear());
@@ -199,6 +200,8 @@ describe("coach live view: switched on", () => {
       grants: [grant("coach", w.u12.path)],
       name: "U12 Coach",
     });
+    // Its own pairing allowance: the recorder and camera files before it may have spent the test network's.
+    await freshPairingAllowance();
     cam = await cameraWorld(w, KEY_A);
     otherCam = await cameraWorld(other, KEY_B);
     // Safety knows U10 and its guardians (the ops world's links). Athlete 0's guardian agrees to

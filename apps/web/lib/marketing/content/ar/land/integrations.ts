@@ -672,6 +672,17 @@ export const STRINGS: Record<string, string> = {
   "The Ads connector is not on sale yet, and nothing is charged before it opens. The connections that are live today are in the directory.":
     "موصّل الإعلانات غير معروض للبيع بعد، ولا نحتسب أي رسوم قبل إطلاقه. والروابط المتاحة اليوم موجودة في الدليل.",
   "No VAT is charged on Academorix prices.": "لا تفرض ضريبة قيمة مضافة على أسعار Academorix.",
+  // The integrations hub (ACA-2609, boards AppsStoreHub v94). Drafted MSA, in the native-review queue.
+  "{count} connections": "الروابط: {count}",
+  "Yes, and each connection says what it does with your data. Connect your own accounts inside the apps, free on every plan, and see what is live today and what is coming.":
+    "نعم، وكل ربط يوضح ماذا يفعل ببياناتك. اربط حساباتك الخاصة داخل التطبيقات، مجاناً في كل الباقات، واعرف ما هو متاح اليوم وما هو قادم.",
+  "Every connection, by what it does": "كل ربط، بحسب ما يفعله",
+  "Each one lives inside an app of the store, with its price and what it reads.":
+    "كل ربط موجود داخل تطبيق من المتجر، مع سعره وما يقرؤه من بيانات.",
+  "In the app: {app}.": "في تطبيق: {app}.",
+  "Email delivery": "إرسال البريد الإلكتروني",
+  "Sign-in, every plan": "تسجيل الدخول، في كل الباقات",
+  "Support desk": "مكتب الدعم",
 };
 
 export const MARKS: Record<string, string> = {

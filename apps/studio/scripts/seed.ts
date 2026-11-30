@@ -367,6 +367,15 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // import this file with `--replace` (it carries every language's twin). Diff page-product-apps and
   // navigation-en first: `--replace` discards Studio edits made since the last import.
   "change-apps-landing-a5.ndjson": ["page-product-apps", "navigation-en"],
+  // ACA-2609: the landing's Integrations page becomes the integrations hub (boards AppsStoreHub, v94):
+  // `integrationsHub` (the hero beside the drift-and-connect drawing), `integrationsApps` ("Every
+  // connection, by what it does", with the app each lives in) and `integrationsRequest` (the store's
+  // request slab, in the store's words) replace the hero, directory, controls, reach, next and closing
+  // sections; Marketing's "Works with" band says "Works with, not endorsed by" beside its partner tiles.
+  // Deploy the Studio schema first (the three sections), then import this file with `--replace` (it
+  // carries every language's twin). Diff page-integrations and page-product-marketing first:
+  // `--replace` discards Studio edits made since the last import.
+  "change-integrations-hub-a5.ndjson": ["page-integrations", "page-product-marketing"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

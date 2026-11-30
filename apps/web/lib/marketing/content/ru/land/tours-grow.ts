@@ -283,8 +283,8 @@ export const STRINGS: Record<string, string> = {
     "Приложение «Реклама»: расходы, записи на пробное, регистрации и стоимость регистрации по каждой рекламной площадке. Скоро",
   "The Ads app: spend, trial bookings, registrations and cost per registration per ad platform":
     "Приложение «Реклама»: расходы, записи на пробное, регистрации и стоимость регистрации по каждой рекламной площадке.",
-  "Ad, social and search channels you already use. Each connection names the provider; you keep your own accounts.":
-    "Рекламные, соцсети и поисковые каналы, которыми вы уже пользуетесь. Каждое подключение называет поставщика, а аккаунты остаются вашими.",
+  "Ad, social and search channels you already use. Each connection names the provider; you keep your own accounts. Works with, not endorsed by.":
+    "Рекламные, соцсети и поисковые каналы, которыми вы уже пользуетесь. Каждое подключение называет поставщика, а аккаунты остаются вашими. Работает с этими сервисами, но не одобрен ими.",
   Instagram: "Instagram",
   "Google Analytics": "Google Analytics",
   "Ad results beside your own numbers": "Результаты рекламы рядом с вашими цифрами",

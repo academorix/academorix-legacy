@@ -279,8 +279,8 @@ export const STRINGS: Record<string, string> = {
     "تطبيق الإعلانات: الإنفاق وحجوزات التجربة والتسجيلات وتكلفة التسجيل لكل منصة إعلانية. قريباً",
   "The Ads app: spend, trial bookings, registrations and cost per registration per ad platform":
     "تطبيق الإعلانات: الإنفاق وحجوزات التجربة والتسجيلات وتكلفة التسجيل لكل منصة إعلانية.",
-  "Ad, social and search channels you already use. Each connection names the provider; you keep your own accounts.":
-    "قنوات الإعلان والتواصل الاجتماعي والبحث التي تستخدمها أصلاً. كل ربط يسمّي المزوّد، وتبقى حساباتك ملكك.",
+  "Ad, social and search channels you already use. Each connection names the provider; you keep your own accounts. Works with, not endorsed by.":
+    "قنوات الإعلان والتواصل الاجتماعي والبحث التي تستخدمها أصلاً. كل ربط يسمّي المزوّد، وتبقى حساباتك ملكك. يعمل مع هذه الجهات دون أن تزكيه.",
   Instagram: "Instagram",
   "Google Analytics": "Google Analytics",
   "Ad results beside your own numbers": "نتائج الإعلانات بجانب أرقامك",

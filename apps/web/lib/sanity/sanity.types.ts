@@ -9761,6 +9761,67 @@ export type IntegrationHero = {
   gallery?: Gallery;
 };
 
+export type IntegrationsRequest = {
+  _type: "integrationsRequest";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+};
+
+export type IntegrationsApps = {
+  _type: "integrationsApps";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  store: string;
+  storeClosed: LinkRef;
+  inApp: string;
+  apps: Array<{
+    key:
+      | "payments"
+      | "text-messages"
+      | "email-delivery"
+      | "whatsapp"
+      | "accounting"
+      | "calendar"
+      | "wearables"
+      | "ads-connector"
+      | "sign-in"
+      | "support-desk"
+      | "automation"
+      | "developer-api";
+    name: string;
+    _type: "integrationsHubApp";
+    _key: string;
+  }>;
+};
+
+export type IntegrationsHub = {
+  _type: "integrationsHub";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  summary: string;
+  body: string;
+  demo: LinkRef;
+  store: string;
+  storeClosed: LinkRef;
+  liveKey: string;
+  comingKey: string;
+  worksWith: string;
+  pause: string;
+  play: string;
+};
+
 export type IntegrationsClose = {
   _type: "integrationsClose";
   eyebrow?: string;
@@ -21746,6 +21807,15 @@ export type Legal = {
       } & IntegrationsClose)
     | ({
         _key: string;
+      } & IntegrationsHub)
+    | ({
+        _key: string;
+      } & IntegrationsApps)
+    | ({
+        _key: string;
+      } & IntegrationsRequest)
+    | ({
+        _key: string;
       } & IntegrationHero)
     | ({
         _key: string;
@@ -22751,6 +22821,15 @@ export type Resource = {
     | ({
         _key: string;
       } & IntegrationsClose)
+    | ({
+        _key: string;
+      } & IntegrationsHub)
+    | ({
+        _key: string;
+      } & IntegrationsApps)
+    | ({
+        _key: string;
+      } & IntegrationsRequest)
     | ({
         _key: string;
       } & IntegrationHero)
@@ -23793,6 +23872,15 @@ export type Solution = {
     | ({
         _key: string;
       } & IntegrationsClose)
+    | ({
+        _key: string;
+      } & IntegrationsHub)
+    | ({
+        _key: string;
+      } & IntegrationsApps)
+    | ({
+        _key: string;
+      } & IntegrationsRequest)
     | ({
         _key: string;
       } & IntegrationHero)
@@ -24840,6 +24928,15 @@ export type Sport = {
       } & IntegrationsClose)
     | ({
         _key: string;
+      } & IntegrationsHub)
+    | ({
+        _key: string;
+      } & IntegrationsApps)
+    | ({
+        _key: string;
+      } & IntegrationsRequest)
+    | ({
+        _key: string;
       } & IntegrationHero)
     | ({
         _key: string;
@@ -25846,6 +25943,15 @@ export type Page = {
       } & IntegrationsClose)
     | ({
         _key: string;
+      } & IntegrationsHub)
+    | ({
+        _key: string;
+      } & IntegrationsApps)
+    | ({
+        _key: string;
+      } & IntegrationsRequest)
+    | ({
+        _key: string;
       } & IntegrationHero)
     | ({
         _key: string;
@@ -26816,6 +26922,9 @@ export type AllSanitySchemaTypes =
   | IntegrationAlike
   | IntegrationBody
   | IntegrationHero
+  | IntegrationsRequest
+  | IntegrationsApps
+  | IntegrationsHub
   | IntegrationsClose
   | IntegrationsNext
   | IntegrationsReach
@@ -27622,6 +27731,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -27634,10 +27746,16 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -28627,6 +28745,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -28639,10 +28760,16 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -29633,6 +29760,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -29645,10 +29775,16 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -30674,6 +30810,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -30686,10 +30825,16 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -31718,6 +31863,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -31730,10 +31878,16 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -32735,6 +32889,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -32747,10 +32904,16 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -33740,6 +33903,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -33752,10 +33918,16 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -34746,6 +34918,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -34758,10 +34933,16 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -35787,6 +35968,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -35799,10 +35983,16 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -36831,6 +37021,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -36843,10 +37036,16 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)

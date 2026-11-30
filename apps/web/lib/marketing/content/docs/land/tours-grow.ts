@@ -612,7 +612,7 @@ const MARKETING: PageDoc = {
       _type: "growWorks",
       _key: "works",
       title: "Works with",
-      lede: "Ad, social and search channels you already use. Each connection names the provider; you keep your own accounts.",
+      lede: "Ad, social and search channels you already use. Each connection names the provider; you keep your own accounts. Works with, not endorsed by.",
       tiles: [
         { name: "Meta" },
         { name: "Instagram" },

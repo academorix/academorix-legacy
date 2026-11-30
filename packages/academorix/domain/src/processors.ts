@@ -127,7 +127,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
   }),
   E({
     key: "bedrock",
-    name: "Amazon Bedrock (Z.ai GLM-5)",
+    name: "Amazon Bedrock",
     category: "ai",
     purpose: "A second AI model provider for the same AI features.",
     where: "eu",

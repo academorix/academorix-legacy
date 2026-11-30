@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Id, Iso } from "../ids";
+import { parseId, type Id, type Iso } from "../ids";
 import {
   CONSENT_CENTER_KINDS,
   CONSENT_CENTER_LABELS,
@@ -19,7 +19,7 @@ import {
   type ConsentEntry,
 } from "./consent";
 
-const ath = "ath_x" as Id<"athlete">;
+const ath = parseId("athlete", "ath_x");
 let n = 0;
 const entry = (kind: ConsentCenterKind, granted: boolean): ConsentEntry => ({
   id: `cns_${n}` as ConsentEntry["id"],

@@ -1,5 +1,5 @@
 import { FLAG_CATALOGUE } from "@academorix/api";
-import { LEGAL_VERSION } from "@academorix/domain";
+import { LEGAL_VERSION, LEGAL_VERSIONS } from "@academorix/domain";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -261,5 +261,48 @@ describe("production", () => {
     expect(routeRefusalOf(bedrockIn("us-east-1"), "1.0")?.code).toBe(
       "ai_bedrock_route_region_refused",
     );
+  });
+});
+
+describe("every domain legal version has a gate entry (ACA-2872 r8, CTO guard)", () => {
+  /*
+   * Moving LEGAL_VERSION (or adding a version to LEGAL_VERSIONS) without an approved-route entry
+   * here would make every AI call fail closed in production with no test noticing. This guard turns
+   * that into a failing test instead: each domain legal version, compared IN FULL, must be a key of
+   * LEGAL_AI_ROUTES. It does not change either list (the v1.0.2 amendment is not signed).
+   *
+   * The website has its own list, `LEGAL_VERSIONS` in apps/web/lib/marketing/content/legal-version.ts
+   * (["1.0", "2.2"]), which picks the site text to show; it is not the legal version academies accept
+   * and 2.2 has no gate entry, so it is deliberately left out of this guard.
+   */
+  const gateKeys = Object.keys(LEGAL_AI_ROUTES);
+
+  it("LEGAL_VERSION, in full, is a key of LEGAL_AI_ROUTES", () => {
+    const live = fullLegalVersion(LEGAL_VERSION);
+    expect(live, LEGAL_VERSION).not.toBeNull();
+    expect(gateKeys).toContain(live);
+    expect(legalVersionKnown(LEGAL_VERSION)).toBe(true);
+    expect(approvedRoutes(LEGAL_VERSION).length).toBeGreaterThan(0);
+  });
+
+  it("every entry of the domain LEGAL_VERSIONS, in full, is a key of LEGAL_AI_ROUTES", () => {
+    expect(LEGAL_VERSIONS.length).toBeGreaterThan(0);
+    for (const { version } of LEGAL_VERSIONS) {
+      const full = fullLegalVersion(version);
+      expect(full, version).not.toBeNull();
+      expect(gateKeys, version).toContain(full);
+      expect(approvedRoutes(version).length, version).toBeGreaterThan(0);
+    }
+  });
+
+  it("LEGAL_VERSION is the last of LEGAL_VERSIONS, so the list check covers the version in force", () => {
+    expect(LEGAL_VERSIONS.at(-1)?.version).toBe(LEGAL_VERSION);
+  });
+
+  it("would fail for a version moved without an entry (1.0.2, the unsigned amendment)", () => {
+    const moved = fullLegalVersion("1.0.2");
+    expect(moved).toBe("1.0.2");
+    expect(gateKeys).not.toContain(moved);
+    expect(legalVersionKnown("1.0.2")).toBe(false);
   });
 });

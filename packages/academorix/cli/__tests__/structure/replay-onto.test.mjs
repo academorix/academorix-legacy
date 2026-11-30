@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves `structure replay --onto`: a development range is carried onto a restructured tree through the move map (renamed files merged three-way at their new place, new files placed where their folder's files went, tests by the tests' vote, deletions followed), development's side wins where both changed a line and the spot is listed, the rewriter re-points what the carried lines name, every carried file holds development's lines, a file the restructure deleted is listed, a second run writes nothing, and the transplant refuses a dirty tree or the wrong commit.
+// Purpose: proves `structure replay --onto`: a development range is carried onto a restructured tree through the move map (renamed files merged three-way at their new place, new files placed where their folder's files went, tests by the tests' vote, deletions followed, copies of one file paired by their paths), development's side wins where both changed a line and the spot is listed, the rewriter re-points what the carried lines name (specifiers, the climb to the root and paths joined to it, file and folder URLs, registry strings, repo paths of moved files and folders, in shell, regex and part-joined forms), a key the restructure deleted stays deleted, every carried file holds development's lines, a stale path and a removed line left in an extracted file are listed until the record resolves them, the committed m1 transplant record is well formed, a file the restructure deleted is listed, a second run writes nothing, and the transplant refuses a dirty tree or the wrong commit.
 // Boundary: builds throwaway git repositories under the OS temp directory; never touches the real repository.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands)
@@ -9,20 +9,37 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
+  M1_TRANSPLANT_RECORD,
   REGENERATED,
+  TRANSPLANT_AREA,
   developmentLines,
+  folderPlace,
   isTest,
   lineShare,
+  linePaths,
   mergeJson,
   mergeTheirsWins,
   moveMap,
   parseNameStatus,
+  pathLikeness,
+  pathPlacer,
+  pathToken,
+  repairDuplicates,
   rewritePathTokens,
+  selfClimbRefs,
   stem,
   transplant,
   unitOf,
+  verbatimPaths,
 } from "../../src/core/structure/functions/replay-onto.function.mjs";
+import {
+  checkRecordPath,
+  editKind,
+} from "../../src/core/structure/functions/replay-record.function.mjs";
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
 const root = mkdtempSync(join(tmpdir(), "replay-onto-"));
 after(() => rmSync(root, { recursive: true, force: true }));
@@ -265,13 +282,13 @@ test("a file the restructure deleted is listed, not carried; a dirty tree or the
   assert.equal(existsSync(join(h.repo, "app/src/functions/rate.ts")), false);
 });
 
-test("JSON merges key by key: one-sided changes, development wins a key both changed, a removed key it changed returns", () => {
+test("JSON merges key by key: one-sided changes, development wins a key both changed, a key the restructure deleted stays deleted", () => {
   const base = { scripts: { a: "1", b: "2", old: "x" }, version: 1 };
   const ours = { scripts: { tool: "t", a: "1", b: "2-ours" }, version: 2 };
   const theirs = { scripts: { a: "1-dev", b: "2-dev", old: "y" }, version: 1, extra: true };
   const r = mergeJson(ours, base, theirs);
   assert.deepEqual(r.value, {
-    scripts: { tool: "t", a: "1-dev", b: "2-dev", old: "y" },
+    scripts: { tool: "t", a: "1-dev", b: "2-dev" },
     version: 2,
     extra: true,
   });
@@ -279,6 +296,9 @@ test("JSON merges key by key: one-sided changes, development wins a key both cha
     r.spots.map((s) => s.key),
     ["scripts.b", "scripts.old"],
   );
+  const gone = r.spots.find((s) => s.key === "scripts.old");
+  assert.equal(gone.theirs, "y", "development's value of the deleted key is in the report");
+  assert.match(gone.note, /deletion stands/);
   assert.deepEqual(
     mergeJson(r.value, base, theirs).value,
     r.value,
@@ -292,4 +312,389 @@ test("same-name fallback helpers", () => {
   assert.equal(unitOf("services/studio/studio/src/x.ts"), "services/studio/studio");
   assert.equal(lineShare(Buffer.from("a\nb\n"), Buffer.from("b\nc\n")), 0.5);
   assert.equal(lineShare(null, Buffer.from("x")), 0);
+});
+
+test("folder places: a folder's own files vote first, then every file below it; a split folder has none", () => {
+  const where = new Map([
+    ["app/package.json", "apps/x/app/package.json"],
+    ["app/tsconfig.json", "apps/x/app/tsconfig.json"],
+    ["app/eas.json", "apps/x/app/eas.json"],
+    ["app/main.ts", "apps/x/app/src/main.ts"],
+    ["app/lib/a.ts", "apps/x/app/src/lib/a.ts"],
+    ["app/lib/b.ts", "apps/x/app/src/lib/b.ts"],
+    ["web/locales/en.json", "web/assets/lang/en.json"],
+    ["web/locales/ar.json", "web/assets/lang/ar.json"],
+    ["split/a.ts", "one/a.ts"],
+    ["split/b.ts", "two/b.ts"],
+  ]);
+  const placed = (f) => where.get(f) ?? null;
+  const files = (d) => [...where.keys()].filter((f) => f.startsWith(`${d}/`));
+  assert.equal(
+    folderPlace("app", files("app"), placed),
+    "apps/x/app",
+    "package.json says where the app went",
+  );
+  assert.equal(folderPlace("app/lib", files("app/lib"), placed), "apps/x/app/src/lib");
+  assert.equal(folderPlace("web/locales", files("web/locales"), placed), "web/assets/lang");
+  assert.equal(folderPlace("split", files("split"), placed), null);
+  const place = pathPlacer({
+    moves: new Map([["app/main.ts", "apps/x/app/src/main.ts"]]),
+    oldFiles: new Set([...where.keys(), "keep/x.ts", "old/gone.ts"]),
+    oldDirs: new Set(["app", "app/lib", "web", "web/locales", "split", "keep", "old"]),
+    finalFiles: new Set([...where.values(), "keep/x.ts", "new/gone.function.ts"]),
+    finalDirs: new Set([
+      "apps",
+      "apps/x",
+      "apps/x/app",
+      "web",
+      "web/assets",
+      "web/assets/lang",
+      "keep",
+      "new",
+    ]),
+    fallback: (p) => (p === "old/gone.ts" ? "new/gone.function.ts" : null),
+    folder: (d) => folderPlace(d, files(d), placed),
+  });
+  assert.equal(place("app/main.ts"), "apps/x/app/src/main.ts", "a moved file");
+  assert.equal(place("old/gone.ts"), "new/gone.function.ts", "the same-name fallback");
+  assert.equal(place("web/locales/"), "web/assets/lang/", "a moved folder keeps its slash");
+  assert.equal(place("web/locales/en"), "web/assets/lang/en", "a path below a moved folder");
+  assert.equal(place("keep/x.ts"), null, "a file that stayed");
+  assert.equal(place("web/other"), null, "a folder that is still there");
+  assert.equal(place("app"), null, "one part is never read as a moved folder");
+  assert.equal(place("split/a"), null, "not a folder of the old layout");
+});
+
+test("copies of one file are paired with the new place most like their own path", () => {
+  const renames = [
+    { from: "apps/mobile/assets/cast/a.webp", to: "apps/x/landing/public/cast/a.webp" },
+    { from: "apps/web/public/cast/a.webp", to: "apps/x/mobile/src/assets/cast/a.webp" },
+    { from: "apps/console/public/cast/a.webp", to: "apps/x/console/public/cast/a.webp" },
+    { from: "lib/one.ts", to: "src/one.ts" },
+  ];
+  const fromIds = new Map([
+    ["apps/mobile/assets/cast/a.webp", "c1"],
+    ["apps/web/public/cast/a.webp", "c1"],
+    ["apps/console/public/cast/a.webp", "c1"],
+    ["lib/one.ts", "o1"],
+  ]);
+  const ontoIds = new Map(renames.map((e) => [e.to, fromIds.get(e.from)]));
+  const r = repairDuplicates(renames, fromIds, ontoIds);
+  assert.equal(r.get("apps/mobile/assets/cast/a.webp"), "apps/x/mobile/src/assets/cast/a.webp");
+  assert.equal(r.get("apps/web/public/cast/a.webp"), "apps/x/landing/public/cast/a.webp");
+  assert.equal(r.get("apps/console/public/cast/a.webp"), "apps/x/console/public/cast/a.webp");
+  assert.equal(r.get("lib/one.ts"), "src/one.ts");
+  assert.ok(pathLikeness("a/b/c.ts", "x/b/c.ts") > pathLikeness("a/b/c.ts", "x/y/c.ts"));
+});
+
+test("path forms: a shell variable or interpolation before a path, an escaped regex path, a path in parts", () => {
+  const moves = new Map([
+    ["apps/mobile/eas.json", "apps/x/mobile/eas.json"],
+    ["docs/run.md", "apps/docs/run.md"],
+  ]);
+  const place = (p) => moves.get(p) ?? (p === "apps/mobile" ? "apps/x/mobile" : null);
+  const line = [
+    'dir="$export_dir/apps/mobile"',
+    "pwd=${SHA}-prod/apps/mobile",
+    "/no build profile in apps\\/mobile\\/eas\\.json; see docs\\/run\\.md/",
+    'mkdirSync(join(hub, "apps", "mobile"));',
+  ].join(" ");
+  const r = rewritePathTokens(line, new Set([line]), moves, place);
+  assert.equal(
+    r.text,
+    [
+      'dir="$export_dir/apps/x/mobile"',
+      "pwd=${SHA}-prod/apps/x/mobile",
+      "/no build profile in apps\\/x\\/mobile\\/eas\\.json; see apps\\/docs\\/run\\.md/",
+      'mkdirSync(join(hub, "apps", "x", "mobile"));',
+    ].join(" "),
+  );
+  assert.deepEqual(pathToken("x/apps/mobile", 1, "$x/apps/mobile"), {
+    lead: "x/",
+    bare: "apps/mobile",
+    tail: "",
+  });
+  assert.deepEqual(linePaths('join(hub, "apps", "mobile") apps\\/mobile docs/run.md.'), [
+    "apps/mobile",
+    "apps/mobile",
+    "docs/run.md",
+  ]);
+});
+
+test("climbs from the module's own folder, in the forms the apps finder does not read", () => {
+  const text = [
+    "const here = dirname(fileURLToPath(import.meta.url));",
+    'const a = join(here, "..", "..");',
+    'const b = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");',
+    'const c = join(here, `${x}`, "y");',
+  ].join("\n");
+  const refs = selfClimbRefs(text);
+  assert.deepEqual(
+    refs.map((r) => r.spec),
+    ["../..", "../.."],
+  );
+  assert.equal(refs[0].render("../../.."), ', "..", "..", ".."');
+});
+
+/**
+ * A history whose restructure moves files to deeper folders: the tools into cli/src/core/scripts (the checks into
+ * cli/src/core/check/functions), the app's code into src/ and its locales to assets/lang, a service's secret
+ * declarations into src/infra, the docs into docs/src, a root script deleted; development adds a module that climbs to
+ * the root, joins paths to it and names folders by URL, a registry row, a fixture, a doc line, removes a secret and
+ * changes the deleted root script.
+ */
+const GUIDE =
+  "# Guide\n\nThe app keeps its strings in one place.\nEach language is one file of keys.\n";
+const ROW_A = '  { id: "a", module: "./checks/a.mjs" },';
+const CHECKS = (rows) =>
+  [
+    "// the repository checks",
+    "// each row names a module or a command",
+    "export const CHECKS = [",
+    ...rows,
+    "];",
+    "",
+  ].join("\n");
+
+function deepHistory() {
+  const repo = join(root, `d${(n += 1)}`);
+  mkdirSync(repo, { recursive: true });
+  git(repo, "init", "-q");
+  git(repo, "config", "user.name", "replay test");
+  git(repo, "config", "user.email", "replay-test@example.invalid");
+  const pkg = (scripts) => `${JSON.stringify({ name: "r", scripts }, null, 2)}\n`;
+  write(repo, {
+    "tools/scripts/repo-check.mjs": CHECKS([ROW_A]),
+    "tools/scripts/checks/a.mjs": "export const a = 1;\n",
+    "tools/scripts/report.mjs": "export const report = 1;\n",
+    "tools/scripts/util.mjs": "export const util = 1;\n",
+    "app/package.json": '{ "name": "app" }\n',
+    "app/main.ts": "export const m = 1;\n",
+    "app/locales/en.json": '{ "hi": "Hi" }\n',
+    "app/locales/ar.json": '{ "hi": "Marhaba" }\n',
+    "lib/x.ts": "export const x = 1;\n",
+    "lib/y.ts": "export const y = 2;\n",
+    "svc/a/b/cfg.ts": "export const secret = (n: string) => n;\n",
+    "svc/a/b/secrets.ts": [
+      'import { secret } from "./cfg";',
+      'const keep = secret("Keep");',
+      'const oldOne = secret("OldOne");',
+      "export const k = keep;",
+      "export const o = oldOne;",
+      "",
+    ].join("\n"),
+    "docs/guide.md": `${GUIDE}Strings: app/locales.\n`,
+    "package.json": pkg({ test: "x", "old:test": "node --test tools/scripts/*.test.mjs" }),
+  });
+  git(repo, "commit", "-q", "-m", "base");
+  const base = git(repo, "rev-parse", "HEAD");
+  git(repo, "checkout", "-q", "-b", "dev");
+  write(repo, {
+    "tools/scripts/report2.mjs": [
+      'import { dirname, join } from "node:path";',
+      'import path from "node:path";',
+      'import { fileURLToPath } from "node:url";',
+      "const here = dirname(fileURLToPath(import.meta.url));",
+      'export const root = join(here, "..", "..");',
+      'export const en = join(root, "app", "locales", "en.json");',
+      'export const strings = new URL("../../app/locales/", import.meta.url);',
+      'export const pkg = new URL("../../app/package.json", import.meta.url);',
+      'export const top = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");',
+      "",
+    ].join("\n"),
+    "tools/scripts/repo-check.mjs": CHECKS([ROW_A, '  { id: "b", module: "./checks/b.mjs" },']),
+    "tools/scripts/checks/b.mjs": "export const b = 2;\n",
+    "tools/scripts/fixture.mjs": 'export const files = { "app/main.ts": "export const m = 2;" };\n',
+    "svc/a/b/secrets.ts": [
+      'import { secret } from "./cfg";',
+      'const keep = secret("Keep");',
+      "export const k = keep;",
+      "",
+    ].join("\n"),
+    "docs/guide.md": `${GUIDE}Strings: app/locales.\nArabic: app/locales/ar.json and $dir/app/locales.\n`,
+    "package.json": pkg({
+      test: "x",
+      "old:test": "node --test tools/scripts/*.test.mjs tools/scripts/report2.test.mjs",
+    }),
+  });
+  git(repo, "commit", "-q", "-m", "development");
+  const to = git(repo, "rev-parse", "HEAD");
+  git(repo, "checkout", "-q", "-b", "restructured", base);
+  const mv = (a, b) => {
+    mkdirSync(dirname(join(repo, b)), { recursive: true });
+    git(repo, "mv", a, b);
+  };
+  mv("tools/scripts/repo-check.mjs", "cli/src/core/scripts/check/repo-check.script.mjs");
+  mv("tools/scripts/checks/a.mjs", "cli/src/core/check/functions/a.mjs");
+  mv("tools/scripts/report.mjs", "cli/src/core/scripts/report.mjs");
+  mv("tools/scripts/util.mjs", "cli/src/core/scripts/util.mjs");
+  mv("app/main.ts", "app/src/main.ts");
+  mv("app/locales/en.json", "app/assets/lang/en.json");
+  mv("app/locales/ar.json", "app/assets/lang/ar.json");
+  mv("lib/x.ts", "one/x.ts");
+  mv("lib/y.ts", "two/y.ts");
+  mv("docs/guide.md", "docs/src/guide.md");
+  write(repo, {
+    "cli/src/core/scripts/check/repo-check.script.mjs": CHECKS([
+      '  { id: "a", module: "../../check/functions/a.mjs" },',
+    ]),
+    "svc/a/b/src/infra/secrets.ts": [
+      'import { secret } from "../../cfg";',
+      'export const keep = secret("Keep");',
+      'export const oldOne = secret("OldOne");',
+      "",
+    ].join("\n"),
+    "svc/a/b/secrets.ts": [
+      'import { keep, oldOne } from "./src/infra/secrets";',
+      "export const k = keep;",
+      "export const o = oldOne;",
+      "",
+    ].join("\n"),
+    "docs/src/guide.md": `${GUIDE}Strings: app/assets/lang.\n`,
+    "package.json": pkg({ test: "x" }),
+  });
+  git(repo, "commit", "-q", "-m", "restructure");
+  const onto = git(repo, "rev-parse", "HEAD");
+  return { repo, base, to, onto };
+}
+
+test("transplant at a new depth: climbs, joined, URL, registry and folder paths re-pointed; deleted key, leftover and stale listed", () => {
+  const h = deepHistory();
+  const r = transplant({ repoRoot: h.repo, onto: h.onto, from: h.base, to: h.to });
+  const read = (p) => readFileSync(join(h.repo, p), "utf8");
+  const report2 = read("cli/src/core/scripts/report2.mjs");
+  assert.match(report2, /export const root = join\(here, "\.\.", "\.\.", "\.\.", "\.\."\);/);
+  assert.match(report2, /join\(root, "app", "assets", "lang", "en\.json"\)/);
+  assert.match(
+    report2,
+    /new URL\("\.\.\/\.\.\/\.\.\/\.\.\/app\/assets\/lang\/", import\.meta\.url\)/,
+  );
+  assert.match(
+    report2,
+    /new URL\("\.\.\/\.\.\/\.\.\/\.\.\/app\/package\.json", import\.meta\.url\)/,
+  );
+  assert.match(report2, /fileURLToPath\(import\.meta\.url\)\), "\.\.\/\.\.\/\.\.\/\.\."\);/);
+  assert.match(
+    read("cli/src/core/scripts/check/repo-check.script.mjs"),
+    /module: "\.\.\/\.\.\/check\/functions\/b\.mjs"/,
+    "the registry row names the check where its folder went",
+  );
+  assert.ok(existsSync(join(h.repo, "cli/src/core/check/functions/b.mjs")));
+  assert.equal(
+    read("docs/src/guide.md"),
+    `${GUIDE}Strings: app/assets/lang.\nArabic: app/assets/lang/ar.json and $dir/app/assets/lang.\n`,
+  );
+  assert.match(read("cli/src/core/scripts/fixture.mjs"), /"app\/src\/main\.ts"/);
+  assert.equal(JSON.parse(read("package.json")).scripts["old:test"], undefined);
+  assert.ok(r.spots.some((s) => s.key === "scripts.old:test" && /deletion stands/.test(s.note)));
+  assert.deepEqual(r.stale, []);
+  assert.deepEqual(r.missing, []);
+  assert.deepEqual(
+    r.leftovers.map((l) => [l.file, l.text]),
+    [["svc/a/b/src/infra/secrets.ts", 'export const oldOne = secret("OldOne");']],
+    "the declaration development removed is still where the restructure moved it",
+  );
+});
+
+test("transplant with a record: fixture paths kept verbatim, edits on both sides, the leftover removed, a stale path listed then fixed; a second run writes nothing", () => {
+  const h = deepHistory();
+  // development names the split lib/ folder: no folder place, so the path is stale until the record re-points it
+  git(h.repo, "checkout", "-q", h.to);
+  write(h.repo, {
+    "tools/scripts/libs.mjs": 'export const lib = new URL("../../lib/", import.meta.url);\n',
+  });
+  git(h.repo, "commit", "-q", "-m", "development names lib/");
+  const to = git(h.repo, "rev-parse", "HEAD");
+  git(h.repo, "checkout", "-q", h.onto);
+  const bare = transplant({ repoRoot: h.repo, onto: h.onto, from: h.base, to });
+  assert.deepEqual(
+    bare.stale.map((s) => [s.file, s.spec]),
+    [["cli/src/core/scripts/libs.mjs", "../../lib/"]],
+  );
+  git(h.repo, "checkout", "-q", "--", ".");
+  git(h.repo, "clean", "-q", "-fd");
+  const record = {
+    areas: [
+      {
+        area: TRANSPLANT_AREA,
+        verbatimPaths: [{ file: "cli/src/core/scripts/fixture.mjs", why: "a fixture" }],
+        fixups: [
+          {
+            file: "cli/src/core/scripts/libs.mjs",
+            from: 'new URL("../../lib/", import.meta.url)',
+            to: 'new URL("../../../../one/", import.meta.url)',
+            why: "lib/ was split; x.ts went to one/",
+          },
+          {
+            file: "svc/a/b/src/infra/secrets.ts",
+            from: 'export const oldOne = secret("OldOne");\n',
+            to: "",
+            why: "the declaration development removed",
+          },
+          {
+            file: "svc/a/b/secrets.ts",
+            from: "import { keep, oldOne } from",
+            to: "import { keep } from",
+            why: "its import",
+          },
+        ],
+      },
+    ],
+  };
+  const r = transplant({ repoRoot: h.repo, onto: h.onto, from: h.base, to, record });
+  assert.deepEqual(r.stale, []);
+  assert.deepEqual(r.leftovers, []);
+  assert.deepEqual(r.missing, []);
+  assert.deepEqual(r.record.missed, []);
+  const read = (p) => readFileSync(join(h.repo, p), "utf8");
+  assert.match(
+    read("cli/src/core/scripts/fixture.mjs"),
+    /"app\/main\.ts"/,
+    "verbatim: as development wrote it",
+  );
+  assert.match(read("cli/src/core/scripts/libs.mjs"), /"\.\.\/\.\.\/\.\.\/\.\.\/one\/"/);
+  assert.equal(
+    read("svc/a/b/secrets.ts"),
+    'import { keep } from "./src/infra/secrets";\nexport const k = keep;\n',
+  );
+  assert.doesNotMatch(read("svc/a/b/src/infra/secrets.ts"), /OldOne/);
+  git(h.repo, "add", "-A");
+  git(h.repo, "commit", "-q", "-m", "transplant");
+  const again = transplant({
+    repoRoot: h.repo,
+    onto: git(h.repo, "rev-parse", "HEAD"),
+    from: h.base,
+    to,
+    mapRef: h.onto,
+    record,
+  });
+  assert.equal(again.summary.written, 0);
+  assert.deepEqual(
+    [again.stale, again.leftovers, again.record.missed, again.record.applied],
+    [[], [], [], []],
+  );
+  assert.equal(git(h.repo, "status", "--porcelain"), "");
+  assert.throws(
+    () => verbatimPaths({ areas: [{ area: TRANSPLANT_AREA, verbatimPaths: [{ file: "a/b" }] }] }),
+    /says why/,
+  );
+});
+
+test("the committed m1 transplant record is well formed: text edits with a reason, plain paths, verbatim files with a reason", () => {
+  const record = JSON.parse(readFileSync(join(repoRoot, M1_TRANSPLANT_RECORD), "utf8"));
+  assert.deepEqual(
+    record.areas.map((a) => a.area),
+    [TRANSPLANT_AREA],
+  );
+  const [area] = record.areas;
+  assert.ok(area.fixups.length > 0);
+  for (const fx of area.fixups) {
+    checkRecordPath(fx.file);
+    assert.equal(editKind(fx), "text", fx.file);
+    assert.ok(typeof fx.why === "string" && fx.why.length > 20, `${fx.file} says why`);
+    assert.ok(!fx.to.includes(fx.from) || fx.unless, `${fx.file}: an edit that would apply twice`);
+  }
+  assert.deepEqual(verbatimPaths(record), [
+    "packages/academorix/cli/__tests__/gen/check-backend-closure.test.mjs",
+  ]);
 });

@@ -32,7 +32,7 @@ export default defineCommand({
   options: {
     record: {
       type: "string",
-      summary: `the replay record, repo-relative (default ${M1_RECORD})`,
+      summary: `the replay record, repo-relative (default ${M1_RECORD}); with --onto, the record whose "transplant" area holds the edits no move map derives (none by default)`,
     },
     area: {
       type: "string",
@@ -86,16 +86,27 @@ export default defineCommand({
         from: o.from,
         to: o.to,
         mapRef: typeof o.map === "string" ? o.map : o.onto,
+        record:
+          typeof o.record === "string"
+            ? JSON.parse(readFileSync(resolve(ctx.repoRoot, o.record), "utf8"))
+            : null,
       });
       if (typeof o.report === "string")
         writeFileSync(resolve(o.report), `${JSON.stringify(r, null, 2)}\n`);
       ctx.io.out(
-        `carried ${r.summary.files} file(s) of ${o.from.slice(0, 10)}..${o.to.slice(0, 10)}: ${r.summary.written} written, ${r.summary.unchanged} already there, ${r.summary.deleted} deleted, ${r.summary.added} added, ${r.summary.bothChanged} both-changed spot(s) in ${r.summary.bothChangedFiles} file(s), ${r.summary.repointed} path(s) re-pointed before the merge, ${r.summary.rewritten} rewrite(s) after it`,
+        `carried ${r.summary.files} file(s) of ${o.from.slice(0, 10)}..${o.to.slice(0, 10)}: ${r.summary.written} written, ${r.summary.unchanged} already there, ${r.summary.deleted} deleted, ${r.summary.added} added, ${r.summary.bothChanged} both-changed spot(s) in ${r.summary.bothChangedFiles} file(s), ${r.summary.repointed} path(s) re-pointed before the merge, ${r.summary.rewritten} rewrite(s) after it, ${r.record.applied.length} record edit(s) applied, ${r.record.already.length} already made`,
       );
       for (const m of r.missing) ctx.io.err(`  not carried: ${m}`);
       for (const s of r.stale)
-        ctx.io.err(`  stale path on a line development won: ${s.file}:${s.line}: ${s.spec}`);
-      return r.missing.length || r.stale.length ? 1 : 0;
+        ctx.io.err(`  stale path on a line the transplant brought: ${s.file}:${s.line}: ${s.spec}`);
+      for (const l of r.leftovers)
+        ctx.io.err(
+          `  removed by development, still in a file the restructure made: ${l.file}:${l.line} (from ${l.path}): ${l.text.slice(0, 100)}`,
+        );
+      for (const m of r.record.missed) ctx.io.err(`  record edit no longer fits: ${m}`);
+      return r.missing.length || r.stale.length || r.leftovers.length || r.record.missed.length
+        ? 1
+        : 0;
     }
     const area = o.area;
     if (typeof area !== "string" || area === "") {

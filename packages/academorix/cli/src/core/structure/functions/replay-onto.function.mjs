@@ -1,6 +1,6 @@
 // Academorix file contract:
-// Purpose: carries a development range (`from`..`to`, base layout) onto a restructured tree (`onto`): every file the range changed goes to the place the restructure gave it (the move map is git's rename detection from `from` to `onto`, with a same-name fallback below its similarity; a new file goes where its folder's files went), the base and development's side are first re-pointed into the restructured layout (relative specifiers, repo paths of moved files), then merged three-way: line by line, a JSON file key by key, a file its tool writes whole (the pnpm lockfile) kept for regeneration; where both sides changed the same lines development's side wins and the spot is recorded; then the move rewriter runs again over every line the restructured file did not hold, re-checks those lines for a stale path, and proves each carried file holds development's lines.
-// Boundary: writes only the work tree of the repository it runs in, which must be clean and at `onto`; reads blobs with git; never stages, commits or deletes outside the files the range names; a run on a tree that already holds the range writes nothing (idempotent).
+// Purpose: carries a development range (`from`..`to`, base layout) onto a restructured tree (`onto`): every file the range changed goes to the place the restructure gave it (the move map is git's rename detection from `from` to `onto`, with a same-name fallback below its similarity; a new file goes where its folder's files went), the base and development's side are first re-pointed into the restructured layout (relative specifiers; paths named from the module's folder or a root it climbs to: file and folder URLs, the climb to the repository root, joined paths, registry strings; repo paths of moved files and of folders that moved as a whole), then merged three-way: line by line, a JSON file key by key (a key the restructure deleted stays deleted), a file its tool writes whole (the pnpm lockfile) kept for regeneration; where both sides changed the same lines development's side wins and the spot is recorded; then the move rewriter runs again over every line the restructured file did not hold, the record's edits (what no move map derives) are made, every line the transplant brought is re-checked for a stale path of any of those kinds, each carried file is proved to hold development's lines, and a line development removed that the restructure had moved into a file it made is listed.
+// Boundary: writes only the work tree of the repository it runs in, which must be clean and at `onto`; reads blobs with git; never stages, commits or deletes outside the files the range and the record name; a run on a tree that already holds the range writes nothing (idempotent).
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands) and apps/academorix/docs/src/internal/standards/repo-layout.md (section 4)
 import { execFileSync } from "node:child_process";
@@ -15,9 +15,23 @@ import {
 } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join, posix, resolve } from "node:path";
+import { dirname, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { conflictParts } from "./replay-record.function.mjs";
+import {
+  literalRefs,
+  relativeRef,
+  rootRefs,
+  urlRefs,
+  withoutOverlaps,
+} from "./apps-apply.function.mjs";
+import {
+  applyRecord,
+  applyTextEdit,
+  checkRecordPath,
+  conflictParts,
+  editKind,
+  stepEdits,
+} from "./replay-record.function.mjs";
 import { relativeSpecifiers, resolveSpecifier, specifierFor } from "./move-engine.function.mjs";
 
 /** The repository the CLI runs from: its TypeScript parses, its oxfmt formats (the tree carried into may have no install). */
@@ -109,12 +123,13 @@ export function moveMap(repoRoot, fromRef, ontoRef) {
       ontoRef,
     ),
   );
-  const renamed = new Map();
+  const renamed = repairDuplicates(
+    entries.filter((e) => e.status === "R"),
+    blobIds(repoRoot, fromRef),
+    blobIds(repoRoot, ontoRef),
+  );
   const deleted = new Set();
-  for (const e of entries) {
-    if (e.status === "R") renamed.set(e.from, e.to);
-    else if (e.status === "D") deleted.add(e.path);
-  }
+  for (const e of entries) if (e.status === "D") deleted.add(e.path);
   const fromFiles = treeFiles(repoRoot, fromRef);
   const ontoFiles = treeFiles(repoRoot, ontoRef);
   const children = new Map();
@@ -190,6 +205,67 @@ export function moveMap(repoRoot, fromRef, ontoRef) {
     }
   }
   return { renamed, deleted, fromFiles, ontoFiles, place };
+}
+
+/** The blob id of every file of a tree: path -> sha. */
+export function blobIds(repoRoot, ref) {
+  const ids = new Map();
+  for (const row of gitText(repoRoot, "ls-tree", "-r", "-z", ref).split("\0")) {
+    const m = /^\d+ blob ([0-9a-f]+)\t(.+)$/s.exec(row);
+    if (m) ids.set(m[2], m[1]);
+  }
+  return ids;
+}
+
+/**
+ * How alike two paths are: the parts they end with in common first (`cast/char-hana.webp`), then the other parts they
+ * share (`mobile`).
+ */
+export function pathLikeness(a, b) {
+  const x = a.split("/");
+  const y = b.split("/");
+  let tail = 0;
+  while (tail < x.length && tail < y.length && x[x.length - 1 - tail] === y[y.length - 1 - tail])
+    tail += 1;
+  const rest = new Set(y.slice(0, y.length - tail));
+  return tail * 100 + x.slice(0, x.length - tail).filter((s) => rest.has(s)).length;
+}
+
+/**
+ * The renames of a diff as a map, with the renames of byte-identical files paired again: git pairs copies of one file
+ * (the cast heads every app ships) with any of their new places, so `apps/mobile/assets/cast/x.webp` can come out as
+ * the landing's copy. Within each group of identical old files whose new places are identical too, each old file takes
+ * the new place most like its own path (`pathLikeness`, best pair first).
+ * @param {{ from: string, to: string }[]} renames
+ * @param {Map<string, string>} fromIds  old path -> blob id
+ * @param {Map<string, string>} ontoIds  new path -> blob id
+ */
+export function repairDuplicates(renames, fromIds, ontoIds) {
+  const renamed = new Map(renames.map((e) => [e.from, e.to]));
+  const groups = new Map();
+  for (const e of renames) {
+    const id = fromIds.get(e.from);
+    if (!id || ontoIds.get(e.to) !== id) continue;
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id).push(e);
+  }
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    const pairs = group
+      .flatMap((a) =>
+        group.map((b) => ({ from: a.from, to: b.to, score: pathLikeness(a.from, b.to) })),
+      )
+      .sort((p, q) => q.score - p.score || (p.from + p.to < q.from + q.to ? -1 : 1));
+    const usedFrom = new Set();
+    const usedTo = new Set();
+    for (const p of pairs) {
+      if (usedFrom.has(p.from) || usedTo.has(p.to)) continue;
+      usedFrom.add(p.from);
+      usedTo.add(p.to);
+      renamed.set(p.from, p.to);
+    }
+  }
+  return renamed;
 }
 
 /** The first part of a file name: `audit-publish.function.ts` and `audit-publish.ts` are both `audit-publish`. */
@@ -502,7 +578,8 @@ const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v)
 /**
  * Three-way merge of parsed JSON values, key by key: what only one side changed is taken from it; where both changed
  * the same key (or array, or value) development's side wins and the key path is returned as a spot. A key development
- * deleted goes; a key the restructure deleted comes back only when development changed it.
+ * deleted goes; a key the restructure deleted stays deleted, and when development changed it the spot lists
+ * development's value (as a file the restructure deleted stays deleted).
  * @returns {{ value: unknown, spots: { key: string, ours: unknown, base: unknown, theirs: unknown }[] }}
  */
 export function mergeJson(ours, base, theirs, key = "") {
@@ -525,12 +602,16 @@ export function mergeJson(ours, base, theirs, key = "") {
       continue;
     }
     if (!inO) {
-      // the restructure deleted it (or development added it)
+      // development added it; or the restructure deleted it, and the deletion stands
       if (!inB) value[k] = theirs[k];
-      else if (!same(theirs[k], base[k])) {
-        value[k] = theirs[k];
-        spots.push({ key: at, ours: undefined, base: base[k], theirs: theirs[k] });
-      }
+      else if (!same(theirs[k], base[k]))
+        spots.push({
+          key: at,
+          ours: undefined,
+          base: base[k],
+          theirs: theirs[k],
+          note: "the restructure deleted the key: the deletion stands; development's value is in the report",
+        });
       continue;
     }
     if (!inB && !inT) {
@@ -576,38 +657,281 @@ export function developmentLines(base, theirs) {
 }
 
 /**
- * Rewrites, on the lines development wrote, the repo paths of files that moved (exact file paths, longest first).
+ * Rewrites, on the lines development wrote, the repo paths of files that moved. `place(path)` names where a path is
+ * now (a moved file, or a path below a folder that moved: see `pathPlacer`); without it, only the exact paths of
+ * `moves` are rewritten.
  * @param {string} text
  * @param {Set<string>} devLines
  * @param {Map<string, string>} moves  old path -> new path
+ * @param {(path: string) => string | null | undefined} [place]
  * @returns {{ text: string, rewrites: [string, string][] }}
  */
-export function rewritePathTokens(text, devLines, moves) {
+export function rewritePathTokens(text, devLines, moves, place) {
   const rewrites = [];
+  const where = (bare) => {
+    const dest = place ? place(bare) : moves.get(bare);
+    return dest && dest !== bare ? dest : null;
+  };
   const out = text
     .split("\n")
     .map((line) => {
       if (!devLines.has(line)) return line;
-      return line.replace(PATH_TOKEN, (tok) => {
-        const bare = tok.replace(/[.)\]]+$/, "");
-        const tail = tok.slice(bare.length);
-        const dest = moves.get(bare);
-        if (!dest || dest === bare) return tok;
+      // a repo path written as the string parts of a call after its first argument: join(hub, "apps", "mobile")
+      let l = line.replace(PARTS_CALL, (call, list, quote) => {
+        const parts = [...list.matchAll(/(["'])([^"'\n]*)\1/g)].map((x) => x[2]);
+        if (parts.length < 2 || parts.some((x) => x === "" || x.includes("/") || x.includes("${")))
+          return call;
+        const bare = parts.join("/");
+        const dest = where(bare);
+        if (!dest) return call;
         rewrites.push([bare, dest]);
-        return dest + tail;
+        const args = dest
+          .split("/")
+          .map((x) => `, ${quote}${x}${quote}`)
+          .join("");
+        return call.slice(0, call.length - list.length) + args;
+      });
+      // a repo path inside a regular expression, its slashes and dots escaped: apps\/mobile\/eas\.json
+      l = l.replace(ESCAPED_TOKEN, (tok) => {
+        const bare = tok.replace(/\\([./])/g, "$1");
+        const dest = where(bare);
+        if (!dest) return tok;
+        rewrites.push([bare, dest]);
+        return dest.replace(/[./]/g, "\\$&");
+      });
+      return l.replace(PATH_TOKEN, (tok, offset, whole) => {
+        const t = pathToken(tok, offset, whole);
+        const dest = where(t.bare);
+        if (!dest) return tok;
+        rewrites.push([t.bare, dest]);
+        return t.lead + dest + t.tail;
       });
     })
     .join("\n");
   return { text: out, rewrites };
 }
 
+/** A call's string arguments after its first one: `join(hub, "apps", "mobile", "eas.json")`. */
+const PARTS_CALL = /\b(?:path\.)?(?:join|resolve)\(\s*[\w$.]+((?:\s*,\s*(["'])[^"'\n]*\2)+)/g;
+
+/** A repo path in a regular expression's source: parts joined by `\/`, dots written `\.`. */
+const ESCAPED_TOKEN = /(?:[A-Za-z0-9_@-]|\\\.)+(?:\\\/(?:[A-Za-z0-9_@-]|\\\.)+)+/g;
+
+/**
+ * One path token of a line, read as a repo path: trailing punctuation off, and a first part glued to an
+ * interpolation kept aside (`$export_dir/apps/mobile` and `${SHA}-android-production/apps/mobile` name `apps/mobile`
+ * below a folder the code chose).
+ * @returns {{ lead: string, bare: string, tail: string }}
+ */
+export function pathToken(tok, offset, line) {
+  const glued = line[offset - 1] === "$" || line[offset - 1] === "}";
+  const cut = glued && tok.includes("/") ? tok.indexOf("/") + 1 : 0;
+  const body = tok.slice(cut);
+  const bare = body.replace(/[.)\]]+$/, "");
+  return { lead: tok.slice(0, cut), bare, tail: body.slice(bare.length) };
+}
+
+/** The repo paths a line names in any of the forms `rewritePathTokens` rewrites. */
+export function linePaths(line) {
+  const found = [];
+  for (const m of line.matchAll(PARTS_CALL)) {
+    const parts = [...m[1].matchAll(/(["'])([^"'\n]*)\1/g)].map((x) => x[2]);
+    if (parts.length >= 2 && !parts.some((x) => x === "" || x.includes("/") || x.includes("${")))
+      found.push(parts.join("/"));
+  }
+  for (const m of line.matchAll(ESCAPED_TOKEN)) found.push(m[0].replace(/\\([./])/g, "$1"));
+  for (const m of line.matchAll(PATH_TOKEN)) found.push(pathToken(m[0], m.index, line).bare);
+  return found;
+}
+
+/** Every folder that holds a file of a set of tree paths (the root, "", excluded). */
+export function foldersOf(files) {
+  const dirs = new Set();
+  for (const f of files)
+    for (let d = posix.dirname(f); d !== "." && d !== "" && !dirs.has(d); d = posix.dirname(d))
+      dirs.add(d);
+  return dirs;
+}
+
+/**
+ * Where a folder of the old layout went: the folder its files went to with the rest of their path kept
+ * (`packages/x/locales/en.json` -> `packages/x/assets/lang/en.json` says `packages/x/locales` -> `packages/x/assets/lang`),
+ * when more than half of its placed files agree; null when they do not (the folder was split up). The files directly
+ * in the folder vote first (an app's package.json says where the app went, even when most of its code went one folder
+ * down, into src/); when they do not agree, every file below the folder votes.
+ * @param {string} folder
+ * @param {string[]} files  the old-layout files below the folder
+ * @param {(path: string) => string | null} placed  where an old-layout file is now (null: gone)
+ */
+export function folderPlace(folder, files, placed) {
+  const own = files.filter((f) => posix.dirname(f) === folder);
+  return (own.length && majorityPlace(folder, own, placed)) || majorityPlace(folder, files, placed);
+}
+
+/** The folder more than half of the placed `voters` went to with the rest of their path kept, or null. */
+function majorityPlace(folder, voters, placed) {
+  const votes = new Map();
+  let counted = 0;
+  for (const f of voters) {
+    const to = placed(f);
+    if (!to) continue;
+    counted += 1;
+    const rest = f.slice(folder.length);
+    if (!to.endsWith(rest)) continue;
+    const g = to.slice(0, to.length - rest.length);
+    votes.set(g, (votes.get(g) ?? 0) + 1);
+  }
+  const ranked = [...votes].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  return ranked.length && ranked[0][1] * 2 > counted ? ranked[0][0] : null;
+}
+
+/**
+ * Where a repo path of the old layout is now, as a path token names it: a moved file; a file the restructure replaced
+ * by one of the same name (the move map's fallback); or a path below a folder that is gone and went to one place as a
+ * whole (the longest such folder of at least two parts: `tools/box/eas-cli/package-lock` -> the eas-cli folder's new
+ * place). Null for a path the old layout did not hold, or one still where it was.
+ * @param {{ moves: Map<string, string>, oldFiles: Set<string>, oldDirs: Set<string>, finalFiles: Set<string>, finalDirs: Set<string>, fallback: (path: string) => string | null, folder: (path: string) => string | null }} at
+ */
+export function pathPlacer(at) {
+  return (bare) => {
+    const slash = bare.endsWith("/") ? "/" : "";
+    const p = bare.replace(/\/$/, "");
+    if (at.moves.has(p)) return at.moves.get(p) + slash;
+    if (at.oldFiles.has(p)) {
+      if (at.finalFiles.has(p)) return null;
+      const to = at.fallback(p);
+      return to && at.finalFiles.has(to) ? to + slash : null;
+    }
+    const segs = p.split("/");
+    for (let k = segs.length; k >= 2; k -= 1) {
+      const f = segs.slice(0, k).join("/");
+      if (!at.oldDirs.has(f)) continue;
+      if (at.finalDirs.has(f)) return null;
+      const g = at.folder(f);
+      return g ? [g, ...segs.slice(k)].join("/") + slash : null;
+    }
+    return null;
+  };
+}
+
+/**
+ * The file's own folder written in place, the forms `urlRefs` (apps-apply) does not read: `path.dirname(...)` and
+ * `url.fileURLToPath(...)` through their module objects.
+ */
+const SELF_DIR =
+  "(?:path\\.)?dirname\\(\\s*(?:url\\.)?fileURLToPath\\(\\s*import\\.meta\\.url\\s*\\)\\s*\\)";
+
+/**
+ * Paths climbed or joined from the file's own folder: `resolve(dirname(fileURLToPath(import.meta.url)), "../..")`,
+ * `path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")`, `join(here, "..", "..")` and
+ * `join(HERE, "eas-cli", "package.json")` where `here` / `HERE` is bound to the file's folder. Each is read as one path
+ * relative to the file's folder.
+ */
+export function selfClimbRefs(text) {
+  const names = [SELF_DIR, "import\\.meta\\.dirname", "__dirname"];
+  for (const m of text.matchAll(
+    new RegExp(
+      `\\b(?:const|let)\\s+(\\w+)\\s*=\\s*(?:${SELF_DIR}|import\\.meta\\.dirname)\\s*[;\\n]`,
+      "g",
+    ),
+  ))
+    names.push(m[1]);
+  const re = new RegExp(
+    `(?<![\\w$])(?:path\\.)?(?:join|resolve)\\(\\s*(?:${names.join("|")})((?:\\s*,\\s*(["'])[^"'\\n]*\\2)+)`,
+    "g",
+  );
+  const out = [];
+  for (const m of text.matchAll(re)) {
+    const parts = [...m[1].matchAll(/(["'])([^"'\n]*)\1/g)].map((x) => x[2]);
+    if (!parts.length || parts.some((x) => x.includes("${"))) continue;
+    out.push({
+      start: m.index + m[0].length - m[1].length,
+      length: m[1].length,
+      spec: parts.join("/"),
+      render: (next) =>
+        next === "."
+          ? ""
+          : next
+              .replace(/\/$/, "")
+              .split("/")
+              .filter((x) => x !== ".")
+              .map((x) => `, ${m[2]}${x}${m[2]}`)
+              .join(""),
+    });
+  }
+  return out;
+}
+
+/**
+ * How a re-pointed reference is written back: a reference written as one string keeps one string (its quote, a `./`
+ * only where it had one, its trailing slash); one written as several parts keeps the form its finder gives.
+ */
+function writeBack(text, ref) {
+  const slice = text.slice(ref.start, ref.start + ref.length);
+  const strings = [...slice.matchAll(/(["'])([^"'\n]*)\1/g)];
+  if (strings.length !== 1) return ref.render ?? ((next) => next);
+  const [whole, quote, content] = strings[0];
+  const at = strings[0].index;
+  return (next) => {
+    let v = next;
+    if (!/^\.\.?(\/|$)/.test(content)) v = v.replace(/^\.\//, "");
+    if (content.endsWith("/") && !v.endsWith("/")) v += "/";
+    return slice.slice(0, at) + quote + v + quote + slice.slice(at + whole.length);
+  };
+}
+
+/** A path read as relative: the part before its first wildcard segment, and the pattern after it. */
+function splitGlob(spec) {
+  const segs = spec.split("/");
+  const globAt = segs.findIndex((s) => /[*{}[\]?]/.test(s));
+  if (globAt === -1) return { head: spec, tail: "" };
+  return { head: segs.slice(0, globAt).join("/") || ".", tail: segs.slice(globAt).join("/") };
+}
+
+/** The area of a replay record that a transplant applies (`structure replay --onto … --record <file>`). */
+export const TRANSPLANT_AREA = "transplant";
+
+/** The committed transplant record of Window B m1 (development's c5d491ff2c..63e5964b87 onto the m1 tree). */
+export const M1_TRANSPLANT_RECORD =
+  "packages/academorix/cli/src/config/structure/codemods/replay/m1-transplant.json";
+
+/**
+ * The files of a transplant record whose repo paths are fixture data: the `verbatimPaths` of its `transplant` area
+ * (`{ file, why }`, the file at its carried path).
+ * @param {object | null} record
+ * @returns {string[]}
+ */
+export function verbatimPaths(record) {
+  if (!record) return [];
+  const area = (record.areas ?? []).find((a) => a.area === TRANSPLANT_AREA);
+  return (area?.verbatimPaths ?? []).map((v) => {
+    checkRecordPath(v.file);
+    if (typeof v.why !== "string" || v.why.trim() === "")
+      throw new Error(`a verbatim-paths entry for ${v.file} says why`);
+    return v.file;
+  });
+}
+
 /**
  * Carries `from`..`to` onto the work tree at `onto` (see the file contract). Returns a report: per file where it went
  * and how, the both-changed spots (development's side taken), the rewrites made after the merge, the stale paths
- * left on development's lines, and the files that do not hold development's lines (`missing`; must be empty).
- * @param {{ repoRoot: string, onto: string, from: string, to: string }} opts
+ * left on development's lines, the files that do not hold development's lines (`missing`; must be empty), the lines
+ * development removed that a file the restructure made still holds (`leftovers`; must be empty) and what the record
+ * did (`record`; nothing may be `missed`).
+ * A record (the `transplant` area of a replay record) holds the edits no move map can derive: an edit of a file the
+ * range carries is made on development's side before the merge (so a second run merges the same text), and every edit
+ * is made on the result after it, as `structure replay --area transplant` makes it.
+ * @param {{ repoRoot: string, onto: string, from: string, to: string, mapRef?: string, record?: object | null }} opts
  */
-export function transplant({ repoRoot, onto, from, to, mapRef = onto }) {
+export function transplant({ repoRoot, onto, from, to, mapRef = onto, record = null }) {
+  const fixups = record ? stepEdits(record, TRANSPLANT_AREA).fixups : [];
+  for (const fx of fixups) {
+    checkRecordPath(fx.file);
+    editKind(fx);
+  }
+  // files whose repo paths are fixture data (a throwaway repository a test builds): the path-token rewrite and its
+  // stale check leave them as development wrote them; their climbs and module paths are still re-pointed
+  const verbatim = new Set(verbatimPaths(record));
   const head = gitText(repoRoot, "rev-parse", "HEAD").trim();
   const ontoSha = gitText(repoRoot, "rev-parse", `${onto}^{commit}`).trim();
   if (head !== ontoSha)
@@ -640,6 +964,101 @@ export function transplant({ repoRoot, onto, from, to, mapRef = onto }) {
     if (f.status === "D") finalFiles.delete(f.dest);
     else finalFiles.add(f.dest);
   }
+  // the old layout (the range's two ends) and the carried tree, as files and folders
+  const oldFiles = new Set([...map.fromFiles, ...toFiles]);
+  const oldDirs = foldersOf(oldFiles);
+  const finalDirs = foldersOf(finalFiles);
+  const below = new Map();
+  for (const f of oldFiles)
+    for (let d = posix.dirname(f); d !== "." && d !== ""; d = posix.dirname(d)) {
+      if (!below.has(d)) below.set(d, []);
+      below.get(d).push(f);
+    }
+  const placedFile = (f) => moves.get(f) ?? (ontoFiles.has(f) ? f : null);
+  const folders = new Map();
+  const folderTo = (d) => {
+    if (!folders.has(d)) folders.set(d, folderPlace(d, below.get(d) ?? [], placedFile));
+    return folders.get(d);
+  };
+  const placePath = pathPlacer({
+    moves,
+    oldFiles,
+    oldDirs,
+    finalFiles,
+    finalDirs,
+    fallback: (p) => map.place(p).to,
+    folder: folderTo,
+  });
+  /** A repo-relative path for an absolute one inside the repository ("" is its root), or null outside it. */
+  const relOf = (abs) => {
+    const r = relative(repoRoot, abs).split(sep).join("/");
+    return r === ".." || r.startsWith("../") || r.startsWith("/") ? null : r;
+  };
+  /** Where an old-layout file or folder is in the carried tree (itself when it stayed), or null. */
+  const placeRel = (rel) => {
+    if (rel === "") return "";
+    if (moves.has(rel)) return moves.get(rel);
+    if (oldFiles.has(rel)) return finalFiles.has(rel) ? rel : map.place(rel).to;
+    if (oldDirs.has(rel)) return finalDirs.has(rel) ? rel : folderTo(rel);
+    return null;
+  };
+  const existsFinal = (rel) => rel === "" || finalFiles.has(rel) || finalDirs.has(rel);
+  /** The move of an absolute old-layout path, for the apps finders (undefined when it did not move). */
+  const newOfAbs = (abs) => {
+    const rel = relOf(abs);
+    if (rel === null) return undefined;
+    const there = placeRel(rel);
+    return there !== null && there !== rel && existsFinal(there)
+      ? join(repoRoot, there)
+      : undefined;
+  };
+  const treeDirs = new Map();
+  /** True when an absolute path names the root, a file or a folder of a tree (a set of repo paths). */
+  const inTree = (tree) => {
+    if (!treeDirs.has(tree)) treeDirs.set(tree, foldersOf(tree));
+    const dirs = treeDirs.get(tree);
+    return (abs) => {
+      const r = relOf(abs);
+      return r !== null && (r === "" || tree.has(r) || dirs.has(r));
+    };
+  };
+  /**
+   * The paths a code file names relative to its own folder or to a root it climbs to (file URLs, the climb to the
+   * repository root, `join(root, "apps", "edge", "x")`, registry strings like `module: "./checks/x.mjs"`), re-pointed
+   * from `oldPath` (in `tree`, the old layout) to `dest` in the carried tree. A path whose target the move map does
+   * not place is left for the stale check.
+   */
+  const repointPaths = (text, oldPath, dest, tree) => {
+    const oldDir = join(repoRoot, posix.dirname(oldPath));
+    const newDir = join(repoRoot, posix.dirname(dest));
+    const was = inTree(tree);
+    const refs = withoutOverlaps([
+      ...selfClimbRefs(text),
+      ...urlRefs(text),
+      ...rootRefs(text, oldDir, newOfAbs),
+      ...literalRefs(text, oldDir, newDir, newOfAbs, was),
+    ]);
+    const edits = [];
+    for (const r of refs) {
+      const glob = splitGlob(r.spec);
+      const oldRel = relOf(resolve(r.baseOld ?? oldDir, glob.head));
+      if (oldRel === null || !was(join(repoRoot, oldRel))) continue;
+      const newRel = placeRel(oldRel);
+      if (newRel === null || !existsFinal(newRel)) continue;
+      let next = relativeRef(r.baseNew ?? newDir, join(repoRoot, newRel), glob.head.endsWith("/"));
+      if (glob.tail) next = `${next.replace(/\/$/, "")}/${glob.tail}`;
+      if (r.bare) next = next.replace(/^\.\//, "");
+      if (next === r.spec || next === `./${r.spec}`) continue;
+      edits.push({ ...r, next });
+    }
+    let out = text;
+    const done = [];
+    for (const e of edits.sort((a, b) => b.start - a.start)) {
+      out = out.slice(0, e.start) + writeBack(out, e)(e.next) + out.slice(e.start + e.length);
+      done.push({ from: e.spec, to: e.next });
+    }
+    return { text: out, done };
+  };
   const cache = new Map();
   const reader = (ref) => (path) => {
     const k = `${ref}:${path}`;
@@ -698,29 +1117,16 @@ export function transplant({ repoRoot, onto, from, to, mapRef = onto }) {
       }
     }
     if (CODE.test(dest) && CODE.test(oldPath)) {
-      // file URLs relative to the module (`new URL("../app/x.tsx", import.meta.url)`), as the apps move rewrites them
-      const urls = [
-        ...text.matchAll(
-          /\bnew URL\(\s*(["'`])(\.{1,2}\/[^"'`$]+)\1\s*,\s*import\.meta\.url\s*\)/g,
-        ),
-      ];
-      for (const m of urls.reverse()) {
-        const rel = m[2];
-        const oldTarget = tree.has(posix.normalize(posix.join(posix.dirname(oldPath), rel)))
-          ? posix.normalize(posix.join(posix.dirname(oldPath), rel))
-          : null;
-        if (!oldTarget) continue;
-        const newTarget = moves.get(oldTarget) ?? map.place(oldTarget).to;
-        if (!newTarget || !(ontoFiles.has(newTarget) || finalFiles.has(newTarget))) continue;
-        let spec = posix.relative(posix.dirname(dest), newTarget);
-        if (!spec.startsWith(".")) spec = `./${spec}`;
-        if (spec === rel) continue;
-        const at = m.index + m[0].indexOf(rel);
-        text = text.slice(0, at) + spec + text.slice(at + rel.length);
-        rewrites.push({ file: dest, from: rel, to: spec, kind: "url", when: "before the merge" });
-      }
+      // paths relative to the module's folder or a root it climbs to: file and folder URLs, climbs, joined paths and
+      // registry strings, as the apps move rewrites them (the climb to the root changes with the folder's depth)
+      const r = repointPaths(text, oldPath, dest, tree);
+      text = r.text;
+      for (const w of r.done)
+        rewrites.push({ file: dest, ...w, kind: "path ref", when: "before the merge" });
     }
-    const t = rewritePathTokens(text, new Set(text.split("\n")), moves);
+    const t = verbatim.has(dest)
+      ? { text, rewrites: [] }
+      : rewritePathTokens(text, new Set(text.split("\n")), moves, placePath);
     for (const [a, b] of t.rewrites)
       rewrites.push({ file: dest, from: a, to: b, kind: "path", when: "before the merge" });
     return { text: t.text, rewrites };
@@ -768,7 +1174,14 @@ export function transplant({ repoRoot, onto, from, to, mapRef = onto }) {
     const textual = !binary(theirs) && !binary(base) && !binary(ours);
     const nb = textual ? normalize(base, f.path, map.fromFiles, from, f.dest) : null;
     const nt = textual ? normalize(theirs, f.path, toFiles, to, f.dest) : null;
-    if (nt) rewrites.push(...nt.rewrites);
+    if (nt) {
+      rewrites.push(...nt.rewrites);
+      // the record's edits of this file are part of development's side as carried (before the formatter, as the
+      // restructured files went through it)
+      for (const fx of fixups)
+        if (fx.file === f.dest && editKind(fx) === "text")
+          nt.text = applyTextEdit(nt.text, fx).text;
+    }
     work.push({ f, ours, base, theirs, textual, nb, nt });
   }
   // both sides through the repository's formatter, as the restructured files went through it
@@ -898,29 +1311,111 @@ export function transplant({ repoRoot, onto, from, to, mapRef = onto }) {
         });
       }
     }
-    const t = rewritePathTokens(text, devLines, moves);
+    const t = verbatim.has(dest)
+      ? { text, rewrites: [] }
+      : rewritePathTokens(text, devLines, moves, placePath);
     for (const [a, b] of t.rewrites)
       rewrites.push({ file: dest, from: a, to: b, kind: "path", when: "after the merge" });
     text = t.text;
     writeFileSync(abs, text);
-    // stale check on the lines the transplant brought (the both-changed spots took development's lines too)
+  }
+  // the record's edits on the result (an edit already made, on development's side or by an earlier run, is reported
+  // as made): what a move map cannot derive, such as a test whose meaning names the old layout
+  const recorded = record
+    ? applyRecord({ repoRoot, record, area: TRANSPLANT_AREA })
+    : { applied: [], already: [], missed: [], blocks: 0, written: [] };
+  // stale check on the lines the transplant brought (the both-changed spots took development's lines too)
+  const devTree = inTree(toFiles);
+  for (const [dest, f] of written) {
+    if (!devText.has(dest)) continue;
+    const abs = join(repoRoot, dest);
+    const ours = ontoFiles.has(dest) ? blobAt(repoRoot, onto, dest) : null;
+    const oursLines = new Set(ours === null ? [] : ours.toString("utf8").split("\n"));
+    const text = readFileSync(abs, "utf8");
     const lines = text.split("\n");
     // every line the transplant left that the restructured file did not hold (development's, merged or won)
     const after = new Set(lines.filter((l) => l.trim() !== "" && !oursLines.has(l)));
-    if (CODE.test(dest))
-      for (const s of relativeSpecifiers(text)) {
-        const line = text.slice(0, s.start).split("\n").length;
-        if (after.has(lines[line - 1]) && !resolveSpecifier(abs, s.spec))
-          stale.push({ file: dest, line, spec: s.spec });
+    const brought = (start) => after.has(lines[text.slice(0, start).split("\n").length - 1]);
+    const lineAt = (start) => text.slice(0, start).split("\n").length;
+    if (CODE.test(dest)) {
+      for (const s of relativeSpecifiers(text))
+        if (brought(s.start) && !resolveSpecifier(abs, s.spec))
+          stale.push({ file: dest, line: lineAt(s.start), spec: s.spec });
+      // paths named from the module's folder or a root: stale when they do not resolve in the carried tree but did
+      // for development (from the file's old folder, or a root development's file climbed to), or when the
+      // transplant wrote them
+      const oldDir = join(repoRoot, posix.dirname(f.path));
+      const newDir = join(repoRoot, posix.dirname(dest));
+      const raw = blobAt(repoRoot, to, f.path)?.toString("utf8") ?? "";
+      const oldRoots = [...new Set(rootRefs(raw, oldDir, () => undefined).map((r) => r.baseOld))];
+      const wrote = new Set(rewrites.filter((w) => w.file === dest).map((w) => w.to));
+      const now = (p) => relOf(p) !== null && (relOf(p) === "" || existsSync(p));
+      const refs = withoutOverlaps([
+        ...selfClimbRefs(text),
+        ...urlRefs(text),
+        ...rootRefs(text, newDir, () => undefined),
+      ]);
+      for (const r of refs) {
+        if (!brought(r.start)) continue;
+        const part = splitGlob(r.spec).head;
+        if (now(resolve(r.baseOld ?? newDir, part))) continue;
+        const bases = r.baseOld ? oldRoots : [oldDir];
+        if (wrote.has(r.spec) || bases.some((b) => devTree(resolve(b, part))))
+          stale.push({ file: dest, line: lineAt(r.start), spec: r.spec });
       }
+      // a string that names a file or folder from the module's old folder, still in that form
+      for (const r of literalRefs(text, oldDir, newDir, () => undefined, devTree)) {
+        if (!brought(r.start) || (r.baseOld && r.baseOld !== oldDir)) continue;
+        if (!now(resolve(newDir, r.spec)))
+          stale.push({ file: dest, line: lineAt(r.start), spec: r.spec });
+      }
+    }
     lines.forEach((l, i) => {
-      if (!after.has(l)) return;
-      for (const tok of l.match(PATH_TOKEN) ?? []) {
-        const bare = tok.replace(/[.)\]]+$/, "");
-        if (moves.has(bare) && moves.get(bare) !== bare)
-          stale.push({ file: dest, line: i + 1, spec: bare });
+      if (!after.has(l) || verbatim.has(dest)) return;
+      for (const bare of linePaths(l)) {
+        const d = placePath(bare);
+        if (d && d !== bare) stale.push({ file: dest, line: i + 1, spec: bare });
       }
     });
+  }
+  // lines development removed that the restructure had moved out of the file into a file it made in the same unit
+  // (a declaration it extracted, such as a secret() into src/infra/secrets.ts; made: neither an old path nor where an
+  // old file went): the merge cannot reach them there, so they are listed until the record removes them
+  // read from the restructured tip the map comes from (`mapRef`), so a second run sees the same files and lines
+  const targets = new Set(map.renamed.values());
+  const made = new Map();
+  for (const e of treeFiles(repoRoot, mapRef)) {
+    if (map.fromFiles.has(e) || targets.has(e)) continue;
+    const u = unitOf(e);
+    if (!made.has(u)) made.set(u, []);
+    made.get(u).push(e);
+  }
+  const leftovers = [];
+  for (const w of work) {
+    if (!w.textual || w.ours === null || w.f.status !== "M") continue;
+    const meaningful = (l) => l.length >= 16 && /[A-Za-z]{3}/.test(l);
+    const kept = new Set(w.nt.text.split("\n").map((l) => l.trim()));
+    const held = new Set(
+      (blobAt(repoRoot, mapRef, w.f.dest)?.toString("utf8") ?? "").split("\n").map((l) => l.trim()),
+    );
+    const removed = new Set(
+      w.nb.text
+        .split("\n")
+        .map((l) => l.trim())
+        .filter((l) => meaningful(l) && !kept.has(l) && !held.has(l)),
+    );
+    if (!removed.size) continue;
+    for (const e of made.get(unitOf(w.f.dest)) ?? []) {
+      const p = join(repoRoot, e);
+      if (e === w.f.dest || !existsSync(p)) continue;
+      readFileSync(p, "utf8")
+        .split("\n")
+        .forEach((l, i) => {
+          const s = l.trim();
+          if (removed.has(s) || removed.has(s.replace(/^export\s+/, "")))
+            leftovers.push({ file: e, line: i + 1, text: s, path: w.f.path });
+        });
+    }
   }
   // the content proof: every carried file holds development's lines (as rewritten), every deleted one is gone
   const missing = [];
@@ -1002,11 +1497,19 @@ export function transplant({ repoRoot, onto, from, to, mapRef = onto }) {
       // development's side re-pointed into the restructured layout before the merge, and what the rewriter fixed after it
       repointed: rewrites.filter((w) => w.when === "before the merge").length,
       rewritten: rewrites.filter((w) => w.when === "after the merge").length,
+      recorded: recorded.applied.length + recorded.already.length,
     },
     files,
     spots,
     rewrites,
     stale,
     missing,
+    leftovers,
+    record: {
+      applied: recorded.applied,
+      already: recorded.already,
+      missed: recorded.missed,
+      written: recorded.written,
+    },
   };
 }

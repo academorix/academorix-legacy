@@ -1,0 +1,89 @@
+{
+  "note": "The transplant record of Window B m1 (ACA-2841, wave B): the edits no move map derives when development's c5d491ff2c..63e5964b87 is carried onto the m1 tree with `academorix structure replay --onto <m1 tip> --from c5d491ff2c --to 63e5964b87 --record packages/academorix/cli/src/config/structure/codemods/replay/m1-transplant.json`. An edit of a carried file is made on development's side before the merge; every edit is made on the result after it (record mode: --area transplant). Each says why.",
+  "base": {
+    "from": "c5d491ff2c",
+    "to": "63e5964b87",
+    "onto": "0b7d4ee2aa"
+  },
+  "areas": [
+    {
+      "area": "transplant",
+      "verbatimPaths": [
+        {
+          "file": "packages/academorix/cli/__tests__/gen/check-backend-closure.test.mjs",
+          "why": "its repo paths are the files of the throwaway repositories it builds (their tsconfig paths name them relative to services/), so they stay as development wrote them; its climb to the real root is re-pointed"
+        }
+      ],
+      "fixups": [
+        {
+          "file": "apps/academorix/console/scripts/__tests__/chat-routes.test.mjs",
+          "from": "new URL(`../src/lib/${gone}.ts`, import.meta.url)",
+          "to": "new URL(`../../src/functions/${gone}.function.ts`, import.meta.url)",
+          "why": "the gone widget modules were src/lib/<name>.ts; the restructure names console helpers src/functions/<name>.function.ts (the no-chatwoot sentinel lists the same paths), so the check names the paths they would have now"
+        },
+        {
+          "file": "services/platform/support/src/infra/secrets.ts",
+          "from": "/**\n * Chatwoot identity validation token: the website inbox's HMAC token (Chatwoot › Settings › Inboxes ›\n * <website inbox> › Configuration › Identity validation). The server signs the member's identifier\n * with it (`identifier_hash`), so a browser can never claim to be another member.\n */\nexport const chatwootIdentityValidationToken = secret(\"ChatwootIdentityValidationToken\");\n\n",
+          "to": "",
+          "why": "development removed the Chatwoot secret from support/secrets.ts; the restructure had moved its declaration here (src/infra/secrets.ts), where the merge cannot reach it"
+        },
+        {
+          "file": "services/platform/support/src/modules/support_chat/services/secrets.service.ts",
+          "from": "  chatwootIdentityValidationToken,\n",
+          "to": "",
+          "why": "the import of the removed secret (the restructure's import of its extracted declaration)"
+        },
+        {
+          "file": "services/platform/support/src/modules/support_chat/services/secrets.service.ts",
+          "from": "(Intercom identity secret, Chatwoot validation token, Slack ops webhook)",
+          "to": "(Intercom identity secret, Slack ops webhook)",
+          "why": "the restructure's file contract named the removed Chatwoot secret"
+        },
+        {
+          "file": "services/platform/support/src/modules/support_chat/support_chat.settings.ts",
+          "from": "(chat provider, Intercom and Chatwoot values, help centre URL,",
+          "to": "(chat provider, Intercom values, help centre URL,",
+          "why": "the restructure's file contract named the Chatwoot settings development removed"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/ci/no-chatwoot-in-code.test.mjs",
+          "from": "  [\n    \".generated/product-map.json\",\n    \"the generated product-boundaries map: stale on the base, rewritten whole by its own lane (node packages/academorix/cli/src/core/scripts/structure/product-map.script.mjs)\",\n  ],\n]);",
+          "to": "  [\n    \"packages/academorix/cli/__tests__/ci/no-chatwoot-in-code.test.mjs\",\n    \"this sentinel: it names what it bans (it lived in ci/scripts, outside the code roots, before the restructure)\",\n  ],\n  [\n    \"packages/academorix/cli/__tests__/check/check-iam-conditions.test.mjs\",\n    \"an ops infrastructure test under the deploy-path lock (it lived in ci/scripts, outside the code roots, before the restructure): it waits for its own CTO ruling\",\n  ],\n  [\n    \"packages/academorix/cli/__tests__/ci/figentra-ops-chatwoot.test.mjs\",\n    \"an ops infrastructure test under the deploy-path lock (it lived in ci/scripts, outside the code roots, before the restructure): it waits for its own CTO ruling\",\n  ],\n  [\n    \"packages/academorix/cli/__tests__/ci/figentra-ops-cloudflare-access.test.mjs\",\n    \"an ops infrastructure test under the deploy-path lock (it lived in ci/scripts, outside the code roots, before the restructure): it waits for its own CTO ruling\",\n  ],\n  [\n    \"packages/academorix/cli/__tests__/ci/figentra-ops-glitchtip.test.mjs\",\n    \"an ops infrastructure test under the deploy-path lock (it lived in ci/scripts, outside the code roots, before the restructure): it waits for its own CTO ruling\",\n  ],\n  [\n    \"packages/academorix/cli/__tests__/ci/figentra-ops-root.test.mjs\",\n    \"an ops infrastructure test under the deploy-path lock (it lived in ci/scripts, outside the code roots, before the restructure): it waits for its own CTO ruling\",\n  ],\n  [\n    \"packages/academorix/cli/__tests__/ci/infra-gcp.test.mjs\",\n    \"an ops infrastructure test under the deploy-path lock (it lived in ci/scripts, outside the code roots, before the restructure): it waits for its own CTO ruling\",\n  ],\n  [\n    \"packages/academorix/cli/__tests__/runway/runway-rules.test.mjs\",\n    \"the runway rules test (it lived in ci/scripts, outside the code roots, before the restructure): runway waits for its own CTO ruling\",\n  ],\n  [\n    \"packages/academorix/cli/__tests__/runway/runway-secrets.test.mjs\",\n    \"the runway secrets test (it lived in ci/scripts, outside the code roots, before the restructure): runway waits for its own CTO ruling\",\n  ],\n  [\n    \"packages/academorix/cli/src/config/structure/codemods/move-plans/window-b-pathmap.json\",\n    \"the Window B move record: it names the old paths of the modules it moved, the retired ones among them\",\n  ],\n  [\n    \"packages/academorix/cli/src/config/structure/services-modules.config.json\",\n    \"the services layout record: it names the old paths of the modules it placed, the retired ones among them\",\n  ],\n  [\n    \"apps/academorix/docs/src/internal/standards/member-standard-maps/platform-support.json\",\n    \"documentation: the member-standard map of platform/support (it lived in docs/, outside the code roots, before the restructure)\",\n  ],\n  [\n    \"packages/academorix/cli/src/config/structure/codemods/replay/m1-transplant.json\",\n    \"the transplant record of Window B m1: it names the Chatwoot lines it removes from the carried tree\",\n  ],\n  [\n    \"packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs\",\n    \"the test selection: it lists the test of the settings migration that retires it (retire-chatwoot.test.ts) among the own-service readers\",\n  ],\n]);",
+          "why": "the sentinel's meaning in the m1 layout: the files that were outside its code roots in development's layout (ci/scripts ops tests, docs/) now sit under packages/ and apps/, so they are listed with that reason; the product map is no longer under a code root (.generated/), so its entry goes"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs",
+          "from": "  \"platform/ai/src/modules/ai/__tests__/bedrock-route-gate.test.ts\": [\n",
+          "to": "  // Reads video-analysis's migration files (a table a later migration adds must be excused or filled): a change\n  // to them runs it.\n  \"platform/service-kit/seed/__tests__/video-coverage-exempt.test.ts\": [\n    \"services/vision/video-analysis/src/database/migrations/\",\n  ],\n  \"platform/ai/src/modules/ai/__tests__/bedrock-route-gate.test.ts\": [\n",
+          "unless": "\"platform/service-kit/seed/__tests__/video-coverage-exempt.test.ts\": [",
+          "why": "development added this test (it reads video-analysis's migrations) without listing it; development's own encore-affected test fails on it at 63e5964b87"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs",
+          "from": "  \"platform/settings/src/modules/settings/__tests__/secrets.test.ts\",\n",
+          "to": "  \"platform/settings/src/modules/settings/__tests__/secrets.test.ts\",\n  \"platform/settings/src/modules/settings/__tests__/retire-chatwoot.test.ts\",\n  \"platform/ai/src/modules/ai/__tests__/bedrock-adapter.test.ts\",\n",
+          "unless": "\"platform/settings/src/modules/settings/__tests__/retire-chatwoot.test.ts\",",
+          "why": "development's two tests read their own service's files (the settings migration, the Bedrock contract fixtures); carried into __tests__ they read them from the folder above, so they are listed as own-service readers, as the restructure listed its own moved tests"
+        },
+        {
+          "file": "apps/academorix/docs/src/internal/runbooks/mobile-release.md",
+          "from": "34bbf63557b07c34c43f91ac0ea27f9beb076ac5",
+          "to": "28a958b73c4a843e7f23059be035863e66df7105",
+          "why": "the runbook pins academorix-mobile-build by its git blob; the carried tool (its paths re-pointed into the m1 layout) is a new blob"
+        },
+        {
+          "file": "apps/academorix/docs/src/internal/runbooks/mobile-release.md",
+          "from": "34bbf63557b0",
+          "to": "28a958b73c4a",
+          "why": "the installed file name carries the first 12 characters of the tool's blob id"
+        },
+        {
+          "file": "packages/figentra/backend-kit/tsconfig.json",
+          "from": "\"@academorix/theming/*\": [\"../theming/src/*/index.ts\"],",
+          "to": "\"@academorix/theming/*\": [\"../theming/src/core/*/index.ts\"],",
+          "why": "found by development's backend-closure check on the m1 tree: the packages pass moved theming's entries to src/core/<name>/index.ts (its package.json exports say so), and this wildcard still named src/<name>/index.ts, so Encore would leave @academorix/theming/email external"
+        }
+      ]
+    }
+  ]
+}

@@ -31,9 +31,15 @@
   `structure replay --area <area> [--step <step>]` applies them (idempotent; `--check` writes nothing and fails while one is
   pending or no longer fits), so a replay never waits for a person to resolve a recorded spot again.
   `structure replay --onto <commit> --from <a> --to <b>` carries a development range onto the restructured tree: the move map
-  is git's rename detection from `<a>`, a new file goes where its folder's files went, each file merges three-way with
-  development's side winning a line both changed (listed in `--report`), the rewriter re-points what the carried lines
-  name, and the run fails while a carried file lacks development's lines or a won line names a stale path.
+  is git's rename detection from `<a>` (copies of one file paired by their paths), a new file goes where its folder's files
+  went, each file merges three-way with development's side winning a line both changed (listed in `--report`; a JSON key
+  the restructure deleted stays deleted), the rewriter re-points what the carried lines name (specifiers, the climb to the
+  root and paths joined to it, file and folder URLs, registry strings, repo paths of moved files and folders), and the run
+  fails while a carried file lacks development's lines, a line it brought names a stale path, or a line development removed
+  is still in a file the restructure made. `--record <file>` adds the edits no move map derives: the `transplant` area of
+  a replay record (`src/config/structure/codemods/replay/m1-transplant.json` for m1), each with its `why`, made on
+  development's side before the merge and on the result after it, plus `verbatimPaths` (files whose repo paths are fixture
+  data, left as development wrote them).
 - Proof rule for every move: no behaviour change. The API inventory and the generated client stay
   unchanged and imports resolve.
 - Commands never read `.env*`, keys or tokens, never print a secret and never push or force.

@@ -28,6 +28,15 @@
  * to Bedrock never replaces an academy's explicit choice of the Claude API (data never goes to a
  * provider or country the academy turned down). Else the academy's explicit choice. Else the
  * platform default. `capabilityExceptions` lists what an override moves, for the screen.
+ *
+ * ACA-2892 fix round (CTO, 30 Nov 2026): with Bedrock allowed, an OPERATOR's route (the Ops
+ * platform default `ai.provider.default` = "anthropic", or an `ai.provider.byCapability` override
+ * to "anthropic") never sends a call with athlete data to the Claude API either: only the
+ * academy's own Settings → AI choice of the Claude API does. Such a call runs on Bedrock instead
+ * (`athlete_data_bedrock`; Bedrock is allowed here, so it is preferred over a refusal), and a call
+ * that cannot run on Bedrock (a feature only the Claude API has, such as web search) is refused
+ * with `ai_athlete_data_needs_bedrock` by the engine (api.ts `pickProvider`). Calls without athlete
+ * data still follow the operator's route.
  */
 
 export type AiProviderId = "bedrock" | "anthropic";
@@ -194,7 +203,17 @@ export interface ProviderInputs {
   dataClass?: AiDataClass | null;
 }
 
-export type ProviderSource = "bedrock_off" | "capability" | "academy" | "platform";
+/**
+ * The rule that picked a provider: Bedrock off, an operator's per-capability override, the
+ * academy's own choice, the platform default, or the athlete-data rule moving an operator's Claude
+ * API route to Bedrock (`athlete_data_bedrock`, ACA-2892 fix round).
+ */
+export type ProviderSource =
+  | "bedrock_off"
+  | "capability"
+  | "academy"
+  | "platform"
+  | "athlete_data_bedrock";
 
 /**
  * The provider decision: a provider and the rule that picked it, or a refusal (the call carries
@@ -217,33 +236,63 @@ export function resolveProvider(i: ProviderInputs): ProviderDecision {
   const override = i.capability ? i.byCapability?.[i.capability] : undefined;
   // An override may move a call to the Claude API, or to Bedrock unless the academy chose the
   // Claude API itself.
-  if (override && !(override === "bedrock" && chosen === "anthropic"))
-    return { provider: override, source: "capability" };
-  if (chosen) return { provider: chosen, source: "academy" };
-  return { provider: i.platformDefault, source: "platform" };
+  const decided: { provider: AiProviderId; source: ProviderSource } =
+    override && !(override === "bedrock" && chosen === "anthropic")
+      ? { provider: override, source: "capability" }
+      : chosen
+        ? { provider: chosen, source: "academy" }
+        : { provider: i.platformDefault, source: "platform" };
+  // ACA-2892 fix round: an operator's route (the platform default or an override) never sends
+  // athlete data to the Claude API; only the academy's own choice does. Bedrock is allowed here,
+  // so the call runs there.
+  if (decided.provider === "anthropic" && chosen !== "anthropic" && carriesAthleteData(i.dataClass))
+    return { provider: "bedrock", source: "athlete_data_bedrock" };
+  return decided;
+}
+
+/**
+ * Whether the engine refuses a decided call with `ai_athlete_data_needs_bedrock` before anything is
+ * spent or sent: the decision is the athlete-data refusal (Bedrock off), or an operator's Claude
+ * API route moved an athlete-data call to Bedrock (`athlete_data_bedrock`) and Bedrock lacks a
+ * feature the call needs (`bedrockLacks`: provider-features.ts `missingFeature("bedrock", needs)`,
+ * e.g. web search), so it may not run anywhere (ACA-2892 fix round).
+ */
+export function athleteDataRefused(d: ProviderDecision, bedrockLacks: string | null): boolean {
+  if (d.provider === null) return true;
+  return d.source === "athlete_data_bedrock" && bedrockLacks !== null;
 }
 
 /**
  * The provider a read SHOWS (Settings → AI, the product's feature check, the provider check's one
- * fixed word): the decision for a call without athlete data, which always names a provider. It
- * sends nothing itself; every real call is decided again with its own data class (`resolveProvider`).
+ * fixed word): the decision for a call of that capability as its data class reads
+ * (`dataClassOf(capability)`; no capability is read as athlete data, like most features), so the
+ * screen and a product's feature check say where such a call really runs (ACA-2892 fix round:
+ * an operator's Claude API route moves athlete data to Bedrock). Where that call would be refused
+ * (Bedrock off), it shows the decision for a call without athlete data, which always names a
+ * provider. It sends nothing itself; every real call is decided again with its own data class,
+ * media included (`resolveProvider`).
  */
 export function providerShown(i: Omit<ProviderInputs, "dataClass">): AiProviderId {
+  const asCalled = resolveProvider({ ...i, dataClass: dataClassOf(i.capability ?? null) });
+  if (asCalled.provider) return asCalled.provider;
   const d = resolveProvider({ ...i, dataClass: "none" });
   // A call without athlete data is never refused; the fallback only satisfies the type.
   return d.provider ?? PLATFORM_DEFAULT_PROVIDER;
 }
 
 /**
- * The capabilities an operator's override runs on another provider than the academy's own
- * (`providerShown` without a capability), sorted by name: Settings → AI lists them, so the
- * screen never says one provider while a feature runs on the other.
+ * The capabilities that run on another provider than the academy's own (`providerShown` without a
+ * capability), sorted by name: those an operator's override moves, and the capabilities without
+ * athlete data (`NO_ATHLETE_DATA_CAPABILITIES`), which may follow an operator's Claude API route
+ * that athlete data never does (ACA-2892 fix round). Settings → AI lists them, so the screen never
+ * says one provider while a feature runs on the other.
  */
 export function capabilityExceptions(
   i: Omit<ProviderInputs, "capability" | "dataClass">,
 ): { capability: string; provider: AiProviderId }[] {
   const base = providerShown(i);
-  return Object.keys(i.byCapability ?? {})
+  const names = new Set([...Object.keys(i.byCapability ?? {}), ...NO_ATHLETE_DATA_CAPABILITIES]);
+  return [...names]
     .sort()
     .map((capability) => ({ capability, provider: providerShown({ ...i, capability }) }))
     .filter((e) => e.provider !== base);

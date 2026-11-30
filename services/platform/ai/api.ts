@@ -9,6 +9,7 @@ import { safety, tenancy } from "~encore/clients";
 import {
   ATHLETE_DATA_REFUSED,
   ATHLETE_DATA_REFUSED_CODE,
+  athleteDataRefused,
   byCapabilityFrom,
   capabilityExceptions,
   choiceOf,
@@ -313,7 +314,9 @@ export interface ProviderPick {
  * hold whichever provider it is, before anything is spent or sent: what the product needs
  * (web search, vision) is there, the model and Region are allowed, the secret is set. A call that
  * carries athlete data while Bedrock is off, for an academy that did not choose the Claude API,
- * is refused here (`ai_athlete_data_needs_bedrock`, ACA-2892): nothing is spent or sent.
+ * is refused here (`ai_athlete_data_needs_bedrock`, ACA-2892): nothing is spent or sent. With
+ * Bedrock allowed, an operator's Claude API route (platform default or override) moves such a call
+ * to Bedrock, and it is refused the same way when Bedrock can't do what it needs (fix round).
  */
 export async function pickProvider(
   stored: string | null | undefined,
@@ -331,7 +334,9 @@ export async function pickProvider(
     capability,
     dataClass,
   });
-  if (decision.provider === null)
+  // Bedrock off, or (ACA-2892 fix round) an operator's Claude API route moved this athlete-data
+  // call to Bedrock and Bedrock lacks what it needs (web search): it may not go to the Claude API.
+  if (athleteDataRefused(decision, missingFeature("bedrock", needs)) || decision.provider === null)
     throw coded.failedPrecondition(ATHLETE_DATA_REFUSED_CODE, ATHLETE_DATA_REFUSED);
   return pickFor(decision.provider, tier, needs, own, capability);
 }
@@ -1847,8 +1852,10 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
     const credits = rows.filter((r) => countsAsCredit(r.step));
     return {
       ...base,
-      // What calls without athlete data use (the Claude API while Bedrock is not allowed); one
-      // with athlete data is refused then unless the academy chose the Claude API (ACA-2892).
+      // What the academy's calls run on (`providerShown`, read as athlete data like most
+      // features; an operator's Claude API route never takes athlete data, ACA-2892 fix round).
+      // While Bedrock is not allowed: the Claude API, where a call with athlete data is refused
+      // unless the academy chose the Claude API itself.
       provider: providerShown({ stored: cfg.provider, ...picked }),
       providerChoice: choiceOf(cfg.provider),
       capabilityProviders: capabilityExceptions({ stored: cfg.provider, ...picked }),
@@ -2171,8 +2178,8 @@ export const checkAiProvider = api(
             legacyOf(await em.findOne(AiSettingsRow, {})),
           );
           const cfg = await aiConfig(a.tenantID, legacy);
-          // The check sends one fixed word, no academy data: the provider a call without athlete
-          // data runs on (`providerShown`).
+          // The check sends one fixed word, no academy data: the provider the academy's calls run
+          // on (`providerShown`).
           const provider = providerShown({
             stored: cfg.provider,
             ...(await providerFlags()),

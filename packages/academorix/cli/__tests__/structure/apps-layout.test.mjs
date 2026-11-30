@@ -593,6 +593,7 @@ test("buildAppsPlan and applyApp: moves, rewrites, fixups once, and a second run
     ],
     entries: ["src/main.tsx"],
     aliases: [{ prefix: "@/", root: "src" }],
+    refine: { kebab: false, suffix: false }, // the refine stage has its own test (apps-refine.test.mjs)
     fixups: [
       {
         file: "apps/demo/package.json",

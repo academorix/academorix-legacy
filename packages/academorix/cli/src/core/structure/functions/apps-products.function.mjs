@@ -165,6 +165,17 @@ export function applyProducts(repoRoot, config = readProducts()) {
   for (const p of config.placements) if (grows(p)) pruneEmptyDirs(join(repoRoot, p.from), keep);
   const report = { fixups: 0, unmatchedFixups: [] };
   runFixups(repoRoot, config.fixups, report, new Set());
+  // the product map is made from the tree and the placement table, so it is made again after the fixups that correct that table
+  const mapTool = join(
+    repoRoot,
+    "packages/academorix/cli/src/scripts/structure/product-map.script.mjs",
+  );
+  if (existsSync(mapTool) && existsSync(join(repoRoot, ".generated/product-map.json")))
+    execFileSync(process.execPath, [mapTool], {
+      cwd: repoRoot,
+      stdio: "ignore",
+      maxBuffer: 1 << 28,
+    });
   // the lockfile: its importers follow their units (the packages and snapshots are never edited)
   const lock = join(repoRoot, "pnpm-lock.yaml");
   if (existsSync(lock))

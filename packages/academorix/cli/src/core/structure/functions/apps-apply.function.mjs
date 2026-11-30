@@ -44,9 +44,12 @@ const isDir = (p) => {
   }
 };
 
-/** The moves of a plan still to do: the source is there and the target is not. */
-export function pendingMoves(repoRoot, name, moves) {
-  const appDir = join(repoRoot, "apps", name);
+/**
+ * The moves of a plan still to do: the source is there and the target is not. `rel` is the unit's folder when it is not
+ * `apps/<name>` (the refine stage runs after the products pass, in the placed folder).
+ */
+export function pendingMoves(repoRoot, name, moves, rel = `apps/${name}`) {
+  const appDir = join(repoRoot, rel);
   return moves.filter((m) => existsSync(join(appDir, m.from)) && !existsSync(join(appDir, m.to)));
 }
 
@@ -421,11 +424,17 @@ export function cssRefs(text) {
 /**
  * Replaces exact path tokens in a text. `pairs` are `[old, new]` repo- or app-relative paths with an extension; a token
  * is not part of a longer path (`old` followed by a word character, `/` or `.ext` does not match). When `appName` is
- * given the tokens are app-relative and may follow `./`, `../` or `apps/<appName>/` only; with `viaRelative` false (a file that
- * moved, whose relative paths the path passes already mapped) they may follow `apps/<appName>/` only. A token written
- * root-absolute right after a quote (`"/src/lib/x.ts"`, a Vite URL) is mapped too.
+ * given the tokens are app-relative and may follow `./`, `../` or the unit's own folder (`rel`, default `apps/<appName>`) only; with
+ * `viaRelative` false (a file that moved, whose relative paths the path passes already mapped) they may follow the unit's folder only.
+ * A token written root-absolute right after a quote (`"/src/lib/x.ts"`, a Vite URL) is mapped too.
  */
-export function replacePathTokens(text, pairs, appName, viaRelative = true) {
+export function replacePathTokens(
+  text,
+  pairs,
+  appName,
+  viaRelative = true,
+  rel = `apps/${appName}`,
+) {
   let out = text;
   let count = 0;
   for (const [from, to] of pairs) {
@@ -437,7 +446,7 @@ export function replacePathTokens(text, pairs, appName, viaRelative = true) {
         const afterRelative = viaRelative && /(?:^|[^\w.-])(?:\.\.?\/)+$/.test(before);
         // root-absolute, as Vite names a module of the app: `"/src/lib/x.ts"`
         const rootAbsolute = /["'`(]\/$/.test(before);
-        if (!afterRelative && !rootAbsolute && !before.endsWith(`apps/${appName}/`)) return match;
+        if (!afterRelative && !rootAbsolute && !before.endsWith(`${rel}/`)) return match;
       }
       count += 1;
       return to;
@@ -592,12 +601,15 @@ export function runFixups(repoRoot, fixups = [], report, touched) {
 
 /**
  * Applies the pending moves of one app and every rewrite they need; returns a report.
- * @param {{ repoRoot: string, name: string, config: object, moves: {from: string, to: string}[], format?: boolean }} opts
+ * `rel` is the unit's folder when it is not `apps/<name>`: the refine stage (src/ folders, kind suffixes, kebab-case names) runs after
+ * the products pass, in the folder the unit was placed in (`apps/academorix/landing`, `workers/platform/edge`, `packages/integrations/shopify`).
+ * @param {{ repoRoot: string, name: string, config: object, moves: {from: string, to: string}[], format?: boolean, rel?: string }} opts
  */
-export function applyApp({ repoRoot, name, config, moves, format = true }) {
-  const appRel = `apps/${name}`;
+export function applyApp({ repoRoot, name, config, moves, format = true, rel = `apps/${name}` }) {
+  const appRel = rel;
+  const unitName = appRel.split("/").at(-1); // a sibling unit names this one as `../<unitName>/…`
   const appDir = join(repoRoot, appRel);
-  const pending = pendingMoves(repoRoot, name, moves);
+  const pending = pendingMoves(repoRoot, name, moves, appRel);
   const report = {
     app: name,
     moved: pending.length,
@@ -738,7 +750,13 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
     )) {
       if (!f.startsWith(`${appRel}/`)) continue;
       const p = join(repoRoot, f);
-      const r = replacePathTokens(readFileSync(p, "utf8"), appPairs, name, !oldOfAbs.has(p));
+      const r = replacePathTokens(
+        readFileSync(p, "utf8"),
+        appPairs,
+        name,
+        !oldOfAbs.has(p),
+        appRel,
+      );
       if (!r.count) continue;
       writeFileSync(p, r.text);
       touched.add(p);
@@ -757,14 +775,14 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
       report.strings += r1.count + r2.count;
     }
     // another app naming this one's files relatively: `../landing/lib/x.ts`
-    const crossPairs = pending.map((m) => [`${name}/${m.from}`, `${name}/${m.to}`]);
+    const crossPairs = pending.map((m) => [`${unitName}/${m.from}`, `${unitName}/${m.to}`]);
     for (const f of candidates(
       repoRoot,
       crossPairs.map((p) => `../${p[0]}`),
     )) {
       if (f.startsWith(`${appRel}/`)) continue;
       const p = join(repoRoot, f);
-      const r = replacePathTokens(readFileSync(p, "utf8"), crossPairs, name);
+      const r = replacePathTokens(readFileSync(p, "utf8"), crossPairs, name, true, appRel);
       if (!r.count) continue;
       writeFileSync(p, r.text);
       touched.add(p);
@@ -822,7 +840,7 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
     for (const d of goneRepo)
       if (new RegExp(`${escapeRe(d)}(?![\\w-])`).test(text)) report.staleDirs.push(`${f}: ${d}`);
   }
-  const goneCross = [...gone].map((d) => `../${name}/${d}`);
+  const goneCross = [...gone].map((d) => `../${unitName}/${d}`);
   for (const f of candidates(repoRoot, goneCross)) {
     if (f.startsWith(`${appRel}/`)) continue;
     const text = readFileSync(join(repoRoot, f), "utf8");

@@ -17,6 +17,8 @@ import { buildAppsPlan } from "../../core/structure/functions/apps-plan.function
 import {
   applyProducts,
   pendingProducts,
+  placeOf,
+  readProducts,
 } from "../../core/structure/functions/apps-products.function.mjs";
 import { planFile, runStructure, structureOptions } from "../../core/structure-plan.function.mjs";
 
@@ -33,6 +35,10 @@ const committedPlan = (repoRoot) => {
   return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
 };
 
+/** The folder of an app after the products pass (`apps/cms` to `apps/academorix/cms`; `apps/edge` to `workers/platform/edge`). */
+export const placedRel = (name, products = readProducts()) =>
+  placeOf(`apps/${name}`, products.placements);
+
 /** Moves plus fixups still to apply, for one app or all. */
 export function pendingCount(repoRoot, plan, layout, only) {
   let n = 0;
@@ -45,7 +51,31 @@ export function pendingCount(repoRoot, plan, layout, only) {
   }
   // the products pass (apps-products.json): the units go to their product folders after the layout above
   if (!only) n += pendingProducts(repoRoot);
+  // the refine stage: src/ folders, kind suffixes and kebab-case names, in the placed folder of each unit
+  const products = readProducts();
+  for (const [name, entry] of Object.entries(plan.apps)) {
+    if (only && name !== only) continue;
+    const rel = placedRel(name, products);
+    if (!existsSync(join(repoRoot, rel))) continue;
+    n += pendingMoves(repoRoot, name, entry.refine ?? [], rel).length;
+    n += pendingFixups(repoRoot, layout.apps[name]?.refineFixups).length;
+    n += pendingRegenerations(repoRoot, layout.apps[name]?.refineRegenerate).length;
+  }
   return n;
+}
+
+/** What a move could not settle: each line is a fixup to add to apps-layout.json (or a file to read by hand). */
+function reportLists(ctx, r) {
+  const lists = [
+    ["unresolved import in a moved file", r.unresolved],
+    ["import that could not be rewritten", r.blocked],
+    ["broken import after the move", r.broken],
+    ["relative reference with no target", r.missing],
+    ["moved file that reads its own folder (check by hand)", r.folderReaders],
+    ["names a folder that is gone (add a fixup)", r.staleDirs],
+    ["fixup that no longer fits", r.unmatchedFixups],
+  ];
+  for (const [label, items] of lists) for (const i of items) ctx.io.err(`  ${label}: ${i}`);
 }
 
 export default defineCommand({
@@ -77,7 +107,11 @@ export default defineCommand({
     return runStructure(ctx, {
       area: "apps",
       buildPlan: () =>
-        buildAppsPlan(ctx.repoRoot, layout, committedPlan(ctx.repoRoot), { from, only }),
+        buildAppsPlan(ctx.repoRoot, layout, committedPlan(ctx.repoRoot), {
+          from,
+          only,
+          place: (dir) => placedRel(dir.slice("apps/".length)),
+        }),
       pending: (plan) => pendingCount(ctx.repoRoot, plan, layout, only),
       apply: (plan) => {
         for (const [name, entry] of Object.entries(plan.apps)) {
@@ -92,22 +126,35 @@ export default defineCommand({
           ctx.io.out(
             `apps/${name}: ${r.moved} moved, ${r.specifiers} imports, ${r.urls} URLs, ${r.css} CSS paths, ${r.strings} string paths, ${r.fixups} fixups, ${r.regenerated} regenerated`,
           );
-          const lists = [
-            ["unresolved import in a moved file", r.unresolved],
-            ["import that could not be rewritten", r.blocked],
-            ["broken import after the move", r.broken],
-            ["relative reference with no target", r.missing],
-            ["moved file that reads its own folder (check by hand)", r.folderReaders],
-            ["names a folder that is gone (add a fixup)", r.staleDirs],
-            ["fixup that no longer fits", r.unmatchedFixups],
-          ];
-          for (const [label, items] of lists) for (const i of items) ctx.io.err(`  ${label}: ${i}`);
+          reportLists(ctx, r);
         }
         // the products pass (apps-products.json): every unit moves to its product folder after the layout above
         if (!only) {
           const p = applyProducts(ctx.repoRoot);
           ctx.io.out(`products pass: ${p.moved} unit(s) placed, ${p.fixups} fixup(s)`);
           for (const i of p.unmatchedFixups) ctx.io.err(`  fixup that no longer fits: ${i}`);
+        }
+        // the refine stage, in the placed folder of each unit: src/ folders (owner rule b), kind suffixes, kebab-case names
+        const products = readProducts();
+        for (const [name, entry] of Object.entries(plan.apps)) {
+          if (only && name !== only) continue;
+          const rel = placedRel(name, products);
+          if (!existsSync(join(ctx.repoRoot, rel))) continue;
+          const r = applyApp({
+            repoRoot: ctx.repoRoot,
+            name,
+            rel,
+            config: {
+              ...layout.apps[name],
+              fixups: layout.apps[name].refineFixups ?? [],
+              regenerate: layout.apps[name].refineRegenerate ?? [],
+            },
+            moves: entry.refine ?? [],
+          });
+          ctx.io.out(
+            `${rel} (refine): ${r.moved} moved, ${r.specifiers} imports, ${r.urls} URLs, ${r.css} CSS paths, ${r.strings} string paths, ${r.fixups} fixups`,
+          );
+          reportLists(ctx, r);
         }
       },
       summarize: (plan) =>

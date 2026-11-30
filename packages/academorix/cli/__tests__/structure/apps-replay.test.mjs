@@ -197,16 +197,28 @@ test("the files the layout names as authored come from the tip; an unnamed hand-
   assert.equal(closed.identical, true, closed.differs.join(", "));
 });
 
-test("an authored name is a file at the app's top, never a path", () => {
+test("an authored name is a path inside the unit, never one that leaves it or hides", () => {
   const h = history();
   mkdirSync(join(h.repo, dirname(LAYOUT_FILE)), { recursive: true });
   writeFileSync(
     join(h.repo, LAYOUT_FILE),
-    JSON.stringify({ apps: { demo: { ...CONFIG, authored: ["src/main.tsx"] } } }),
+    JSON.stringify({ apps: { demo: { ...CONFIG, authored: ["src/main.tsx", "sub/AGENTS.md"] } } }),
   );
   git(h.repo, "add", "-A");
   git(h.repo, "commit", "-q", "-m", "a path");
-  assert.throws(() => authoredPaths(h.repo, "HEAD"), /authored file is a name at the app's top/);
+  assert.deepEqual(authoredPaths(h.repo, "HEAD"), [
+    "apps/demo/src/main.tsx",
+    "apps/demo/sub/AGENTS.md",
+  ]);
+  for (const bad of ["../x.md", ".hidden", "/abs.md", "a//b.md"]) {
+    writeFileSync(
+      join(h.repo, LAYOUT_FILE),
+      JSON.stringify({ apps: { demo: { ...CONFIG, authored: [bad] } } }),
+    );
+    git(h.repo, "add", "-A");
+    git(h.repo, "commit", "-q", "-m", `bad ${bad}`);
+    assert.throws(() => authoredPaths(h.repo, "HEAD"), /authored file is a path inside the unit/);
+  }
 });
 
 test("checkScratch: an absolute path that is new or empty, away from the repository, the home folder and the disk root", () => {

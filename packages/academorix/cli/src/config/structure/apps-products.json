@@ -68,6 +68,11 @@
       "file": "pnpm-workspace.yaml",
       "from": "  - \"packages/venue/*\"\n  - \"services\"\n",
       "to": "  - \"packages/venue/*\"\n  - \"packages/integrations/*\"\n  - \"services\"\n"
+    },
+    {
+      "file": "packages/academorix/cli/src/config/structure/product-units.json",
+      "from": "\"apps/oversight/oversight/oversight-mobile\"",
+      "to": "\"apps/oversight/oversight-mobile\""
     }
   ]
 }

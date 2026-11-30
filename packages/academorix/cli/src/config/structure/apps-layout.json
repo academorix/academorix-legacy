@@ -35,11 +35,27 @@
           "to": "  const srcDir = join(import.meta.dirname, \"..\");\n  const sources = readdirSync(srcDir, { recursive: true, encoding: \"utf8\" }).filter(\n    (f) =>\n      f.endsWith(\".ts\") &&\n      !f.endsWith(\".test.ts\") &&\n      !f.endsWith(\".d.ts\") &&\n      !f.startsWith(\"__tests__\"),\n  );\n  assert.ok(\n    sources.includes(\"index.ts\") && sources.includes(\"functions/table.ts\"),\n    \"the Worker's sources\",\n  );\n  for (const file of sources) {\n    const src = readFileSync(join(srcDir, file), \"utf8\");\n"
         }
       ],
-      "authored": ["AGENTS.md", "CHANGELOG.md", "README.md"]
+      "authored": ["AGENTS.md", "CHANGELOG.md", "README.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "src/index.ts",
+            "to": "src/main.ts"
+          }
+        ]
+      }
     },
     "pitch": {
       "rules": [],
-      "authored": ["AGENTS.md", "CHANGELOG.md"]
+      "authored": ["AGENTS.md", "CHANGELOG.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "deck/",
+            "to": "src/content/deck/"
+          }
+        ]
+      }
     },
     "wordpress-plugin": {
       "rules": [
@@ -207,7 +223,15 @@
           "to": "apps/landing/src/functions/sanity and two apps/console files"
         }
       ],
-      "authored": ["AGENTS.md", "CHANGELOG.md"]
+      "authored": ["AGENTS.md", "CHANGELOG.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "assets/",
+            "to": "src/assets/"
+          }
+        ]
+      }
     },
     "oversight-mobile": {
       "rules": [
@@ -278,7 +302,31 @@
           "to": "  \"apps/oversight-mobile/src\",\n"
         }
       ],
-      "authored": ["CHANGELOG.md"]
+      "authored": ["CHANGELOG.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "app/",
+            "to": "src/app/"
+          },
+          {
+            "from": "assets/",
+            "to": "src/assets/"
+          },
+          {
+            "from": "global.css",
+            "to": "src/styles/global.css"
+          },
+          {
+            "from": "metro-react-native-passthrough.js",
+            "to": "scripts/metro-react-native-passthrough.js"
+          },
+          {
+            "from": "uniwind-types.d.ts",
+            "to": "src/uniwind-types.d.ts"
+          }
+        ]
+      }
     },
     "docs": {
       "rules": [
@@ -343,7 +391,23 @@
           "from": "join(app, \"components\", f)",
           "to": "join(app, \"src\", \"components\", f)"
         }
-      ]
+      ],
+      "refine": {
+        "move": [
+          {
+            "from": "app/",
+            "to": "src/app/"
+          },
+          {
+            "from": "content/",
+            "to": "src/content/"
+          },
+          {
+            "from": "custom-worker.mjs",
+            "to": "src/worker/custom-worker.mjs"
+          }
+        ]
+      }
     },
     "ops": {
       "rules": [
@@ -400,7 +464,15 @@
           "to": "states: [\n      { name: \"StatePage\", prop: \"illustration\", def: \"src/components/state-page/state-page.tsx\" },\n    ],"
         }
       ],
-      "authored": ["CHANGELOG.md"]
+      "authored": ["CHANGELOG.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "worker/",
+            "to": "src/worker/"
+          }
+        ]
+      }
     },
     "oversight": {
       "rules": [
@@ -462,7 +534,19 @@
           "to": "@heroui/react outside components/notify,"
         }
       ],
-      "authored": ["CHANGELOG.md"]
+      "authored": ["CHANGELOG.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "tests/",
+            "to": "__tests__/"
+          },
+          {
+            "from": "worker/",
+            "to": "src/worker/"
+          }
+        ]
+      }
     },
     "sites": {
       "rules": [
@@ -748,7 +832,39 @@
           "to": "/apps\\/sites\\/src\\/functions\\/offers\\.ts: 1 intl site/"
         }
       ],
-      "authored": ["AGENTS.md", "CHANGELOG.md"]
+      "authored": ["AGENTS.md", "CHANGELOG.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "app/",
+            "to": "src/app/"
+          },
+          {
+            "from": "custom-worker.mjs",
+            "to": "src/worker/custom-worker.mjs"
+          },
+          {
+            "from": "embed/",
+            "to": "src/assets/embed/"
+          },
+          {
+            "from": "no-site/",
+            "to": "src/content/no-site/"
+          },
+          {
+            "from": "outage/",
+            "to": "src/content/outage/"
+          },
+          {
+            "from": "locale-codes.mjs",
+            "to": "src/constants/locale-codes.mjs"
+          },
+          {
+            "from": "security-headers.mjs",
+            "to": "src/functions/security-headers.mjs"
+          }
+        ]
+      }
     },
     "landing": {
       "rules": [
@@ -1216,7 +1332,23 @@
           ]
         }
       ],
-      "authored": ["CHANGELOG.md"]
+      "authored": ["CHANGELOG.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "app/",
+            "to": "src/app/"
+          },
+          {
+            "from": "assets/",
+            "to": "src/assets/"
+          },
+          {
+            "from": "fonts.d.ts",
+            "to": "src/fonts.d.ts"
+          }
+        ]
+      }
     },
     "mobile": {
       "rules": [
@@ -1532,7 +1664,55 @@
         }
       ],
       "testsInto": ["scripts/", "store/", "walkthroughs/"],
-      "authored": ["AGENTS.md", "CHANGELOG.md"]
+      "authored": ["AGENTS.md", "CHANGELOG.md"],
+      "refine": {
+        "move": [
+          {
+            "from": ".maestro/",
+            "to": "__tests__/maestro/"
+          },
+          {
+            "from": "app/",
+            "to": "src/app/"
+          },
+          {
+            "from": "assets/",
+            "to": "src/assets/"
+          },
+          {
+            "from": "device-qa/",
+            "to": "scripts/device-qa/"
+          },
+          {
+            "from": "global.css",
+            "to": "src/styles/global.css"
+          },
+          {
+            "from": "metro-react-native-passthrough.js",
+            "to": "scripts/metro-react-native-passthrough.js"
+          },
+          {
+            "from": "modules/",
+            "to": "src/build/modules/"
+          },
+          {
+            "from": "shims/",
+            "to": "src/build/shims/"
+          },
+          {
+            "from": "store/",
+            "to": "src/content/store/"
+          },
+          {
+            "from": "walkthroughs/",
+            "to": "src/components/walkthroughs/"
+          },
+          {
+            "from": "uniwind-types.d.ts",
+            "to": "src/uniwind-types.d.ts"
+          }
+        ]
+      }
     },
     "e2e": {
       "rules": [
@@ -1549,7 +1729,71 @@
           "to": "testDir: \"../a11y\","
         }
       ],
-      "authored": ["AGENTS.md", "CHANGELOG.md", "README.md"]
+      "authored": ["AGENTS.md", "CHANGELOG.md", "README.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "a11y/",
+            "to": "src/__tests__/a11y/"
+          },
+          {
+            "from": "api/",
+            "to": "src/__tests__/api/"
+          },
+          {
+            "from": "config/",
+            "to": "src/__tests__/config/"
+          },
+          {
+            "from": "console/",
+            "to": "src/__tests__/console/"
+          },
+          {
+            "from": "console-mocked/",
+            "to": "src/__tests__/console-mocked/"
+          },
+          {
+            "from": "journeys/",
+            "to": "src/__tests__/journeys/"
+          },
+          {
+            "from": "landing/",
+            "to": "src/__tests__/landing/"
+          },
+          {
+            "from": "mobile-contract/",
+            "to": "src/__tests__/mobile-contract/"
+          },
+          {
+            "from": "pilot/",
+            "to": "src/__tests__/pilot/"
+          },
+          {
+            "from": "preview/",
+            "to": "src/__tests__/preview/"
+          },
+          {
+            "from": "screens/",
+            "to": "src/__tests__/screens/"
+          },
+          {
+            "from": "sites/",
+            "to": "src/__tests__/sites/"
+          },
+          {
+            "from": "smoke/",
+            "to": "src/__tests__/smoke/"
+          },
+          {
+            "from": "support/",
+            "to": "src/__tests__/support/"
+          },
+          {
+            "from": "ci/",
+            "to": "scripts/ci/"
+          }
+        ]
+      }
     },
     "console": {
       "rules": [
@@ -1671,7 +1915,31 @@
           "to": "/repo/apps/console/src/functions/x.ts"
         }
       ],
-      "authored": ["AGENTS.md", "CHANGELOG.md"]
+      "authored": ["AGENTS.md", "CHANGELOG.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "build/",
+            "to": "src/build/"
+          },
+          {
+            "from": "worker/",
+            "to": "src/worker/"
+          },
+          {
+            "from": "src/desktop-assets/",
+            "to": "src/assets/desktop/"
+          },
+          {
+            "from": "src/desktop-strings/",
+            "to": "src/constants/desktop-strings/"
+          },
+          {
+            "from": "src/walkthroughs/",
+            "to": "src/components/walkthroughs/"
+          }
+        ]
+      }
     }
   }
 }

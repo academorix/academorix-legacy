@@ -53,8 +53,16 @@ export function authoredPaths(repoRoot, ref) {
   const apps = JSON.parse(text).apps ?? {};
   return Object.entries(apps).flatMap(([name, app]) =>
     (app.authored ?? []).map((file) => {
-      if (typeof file !== "string" || file === "" || file.includes("/") || file.startsWith("."))
-        throw new Error(`apps/${name}: an authored file is a name at the app's top, not "${file}"`);
+      if (
+        typeof file !== "string" ||
+        file === "" ||
+        file.startsWith(".") ||
+        file.startsWith("/") ||
+        file.split("/").some((part) => part === ".." || part === "")
+      )
+        throw new Error(
+          `apps/${name}: an authored file is a path inside the unit (a doc of a package nested in it too), not "${file}"`,
+        );
       return `apps/${name}/${file}`;
     }),
   );

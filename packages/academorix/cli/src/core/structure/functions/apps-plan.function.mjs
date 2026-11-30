@@ -6,6 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
+import { planRefine } from "./apps-refine.function.mjs";
 
 export const TEST = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const CODE = /\.(?:[cm]?tsx?|[cm]?jsx?)$/;
@@ -281,6 +282,22 @@ export function filesAt(repoRoot, ref, appDir) {
 }
 
 /**
+ * The refine moves of one unit (`rel`, its placed folder): planned from its tracked files when it is there, the committed ones
+ * stay in the plan as the record (a second --plan after --apply writes the same file).
+ */
+export function refinePlan(repoRoot, rel, config = {}, committed = []) {
+  const files = trackedFiles(repoRoot, rel);
+  if (!files.length) return { moves: committed, notes: [] };
+  const fresh = planRefine(rel, files, config);
+  const seen = new Set(committed.map((m) => m.from));
+  const placed = new Set(committed.map((m) => m.to));
+  const moves = [...committed];
+  for (const m of fresh.moves) if (!seen.has(m.from) && !placed.has(m.from)) moves.push(m);
+  moves.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+  return { moves, notes: fresh.notes };
+}
+
+/**
  * The plan for every app in the layout config. A committed plan's moves stay in the plan (they are the record once
  * applied); fresh moves from the current tree are added, so a second --plan after --apply writes the same file.
  * `from` re-plans the one app named in `only` from the files of that commit (the base the restructure started from)
@@ -291,7 +308,7 @@ export function buildAppsPlan(
   repoRoot,
   layout,
   committed = null,
-  { from = null, only = null } = {},
+  { from = null, only = null, place = (p) => p } = {},
 ) {
   const apps = {};
   for (const [name, config] of Object.entries(layout.apps)) {
@@ -313,9 +330,17 @@ export function buildAppsPlan(
       }
     };
     const fresh = planApp(config, files, read);
+    // the refine stage runs in the folder the unit was placed in (`place` maps `apps/<name>` to it)
+    const refined = refinePlan(
+      repoRoot,
+      place(appDir),
+      config.refine,
+      committed?.apps?.[name]?.refine,
+    );
     const notes = [...new Set([...(committed?.apps?.[name]?.notes ?? []), ...fresh.notes])].sort();
+    const refineNotes = refined.notes;
     if (atBase) {
-      apps[name] = { moves: fresh.moves, notes };
+      apps[name] = { moves: fresh.moves, refine: refined.moves, notes, refineNotes };
       continue;
     }
     const before = committed?.apps?.[name]?.moves ?? [];
@@ -326,7 +351,7 @@ export function buildAppsPlan(
       // a file whose place a recorded move already ends at sits one step before it (a plan re-run before the apply)
       if (!seen.has(m.from) && !placed.has(m.from) && !placed.has(m.to)) moves.push(m);
     moves.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
-    apps[name] = { moves, notes };
+    apps[name] = { moves, refine: refined.moves, notes, refineNotes };
   }
   return {
     layout: "docs/standards/repo-layout.md section 4",

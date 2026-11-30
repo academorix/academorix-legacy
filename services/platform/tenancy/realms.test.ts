@@ -195,6 +195,68 @@ describe("sign-in context by host", () => {
     expect(view.revision).toBe(0);
   });
 
+  it("refuses a session the organization's single sign-on rule refuses on its sign-in, hosts and address", async () => {
+    // ACA-2778: an owner whose session predates "single sign-on only" (the authHandler lists the
+    // organization in orgSignInRequired) must not loosen the rule, nor add or drop its hosts.
+    const C = await organization("rg");
+    const refused = { ...C.owner.auth, orgSignInRequired: [C.id] };
+    const host = `sso-${testSlug("g")}.example.org`;
+    const view = await tenancy.getOrganizationSignIn({ id: C.id }, { authData: C.owner.auth });
+    expect(await code(tenancy.getOrganizationSignIn({ id: C.id }, { authData: refused }))).toBe(
+      "failed_precondition",
+    );
+    expect(
+      await code(
+        tenancy.saveOrganizationSignIn(
+          {
+            idempotencyKey: idem(),
+            id: C.id,
+            revision: view.revision,
+            // Single sign-on no longer required.
+            policy: { ...view.policy, methods: { allowed: ["password", "sso"], required: [] } },
+            branding: view.branding,
+          },
+          { authData: refused },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    expect(await code(tenancy.addOrganizationHost({ id: C.id, host }, { authData: refused }))).toBe(
+      "failed_precondition",
+    );
+    expect(
+      await code(tenancy.verifyOrganizationHost({ id: C.id, host }, { authData: refused })),
+    ).toBe("failed_precondition");
+    expect(
+      await code(tenancy.removeOrganizationHost({ id: C.id, host }, { authData: refused })),
+    ).toBe("failed_precondition");
+    expect(
+      await code(
+        tenancy.setOrganizationAddress(
+          { idempotencyKey: idem(), id: C.id, slug: testSlug("rgx") },
+          { authData: refused },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    // Nothing changed: the profile kept its revision and no host was added.
+    const after = await tenancy.getOrganizationSignIn({ id: C.id }, { authData: C.owner.auth });
+    expect(after.revision).toBe(view.revision);
+    expect(after.hosts.map((h) => h.host)).not.toContain(host);
+    // A stranger still gets not_found (no existence leak), and another organization's rule
+    // doesn't reach this one.
+    expect(
+      await code(
+        tenancy.getOrganizationSignIn(
+          { id: C.id },
+          { authData: { ...B.owner.auth, orgSignInRequired: [C.id] } },
+        ),
+      ),
+    ).toBe("not_found");
+    const elsewhere = { ...C.owner.auth, orgSignInRequired: [A.id] };
+    expect(
+      (await tenancy.addOrganizationHost({ id: C.id, host }, { authData: elsewhere })).host,
+    ).toBe(host);
+  });
+
   it("saves the profile under its revision and the context follows it", async () => {
     const policy = { ...defaultSignInPolicy("organization") };
     policy.session = { idleMinutes: 60, absoluteHours: 24 };

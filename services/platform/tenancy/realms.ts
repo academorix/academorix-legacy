@@ -50,6 +50,7 @@ import {
 import { AccountMemberRow, TenantRow } from "./entities";
 import { realmHostRemoved } from "./events";
 import { assertSsoKeepsOwners } from "./org-lockout";
+import { refuseUntilOrgSignIn } from "./org-sign-in-gate";
 import { getOrm } from "./orm";
 import { hubSlugHeld, lockSlugNamespace, slugHeld } from "./workspace-slug";
 
@@ -680,7 +681,12 @@ export function toWire(c: SignInContextAnswer): SignInContextWire {
 
 /* ----------------------------------------------------------------- organization address */
 
-/** The caller's role in an organization, or `not_found` (no existence leak). */
+/**
+ * The caller's role in an organization, or `not_found` (no existence leak). A member whose session
+ * the organization's single sign-on rule refuses gets `tenancy_org_sign_in_required` (ACA-2778):
+ * the organization's sign-in policy, hosts and address are its own endpoints too, so a session made
+ * before the rule can't loosen the rule that refuses it.
+ */
 async function orgRole(a: AuthData, accountId: string): Promise<{ uuid: string; role: OrgRole }> {
   const uuid = tryFromPublicId("account", accountId);
   const row = uuid
@@ -689,6 +695,8 @@ async function orgRole(a: AuthData, accountId: string): Promise<{ uuid: string; 
       )
     : null;
   if (!uuid || !row) throw coded.notFound("tenancy_not_found", "organization not found");
+  // After the membership check: a stranger still gets not_found.
+  refuseUntilOrgSignIn(a, accountId);
   return { uuid, role: row.role as OrgRole };
 }
 

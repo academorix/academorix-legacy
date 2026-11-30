@@ -41,7 +41,13 @@ import { CONSOLE_APEX, currentCustomDomainHint, currentWorkspaceHint } from "./w
  * in by <ThemeSync> (signed in, inside the API providers); this provider owns the computation.
  */
 
-export type Theme = "light" | "dark";
+/** The mode the screen is painted in. */
+export type ResolvedTheme = "light" | "dark";
+/**
+ * The person's choice (ui.md 5g.12: Light, Dark and "Match device"): `system` follows the OS live
+ * and resolves to light or dark.
+ */
+export type Theme = ResolvedTheme | "system";
 /** Pre-043 key: the light/dark toggle. Still written so a signed-out screen keeps the mode. */
 export const THEME_KEY = "academorix.console.theme";
 const APPEARANCE_KEY = "academorix.appearance";
@@ -75,10 +81,12 @@ export function clearAcademyBrand(opts: { keepLive?: boolean } = {}): void {
 }
 
 interface ThemeState {
-  /** The applied mode. */
-  theme: Theme;
-  resolvedTheme: Theme;
-  /** Toggle light / dark (the account menu). */
+  /** The applied mode (a `system` choice resolved against the OS). */
+  theme: ResolvedTheme;
+  resolvedTheme: ResolvedTheme;
+  /** The person's choice, `system` included (the set-up profile step, Preferences). */
+  mode: Theme;
+  /** Choose light, dark or "Match device" (the account menu toggles light / dark). */
   setTheme(theme: Theme): void;
   /** The member's Appearance Preference (local first, server once known). */
   appearance: AppearancePreference;
@@ -271,6 +279,7 @@ export function ThemeProvider({
     () => ({
       theme: mode,
       resolvedTheme: mode,
+      mode: explicit ? appearance.mode : output.mode,
       setTheme: (t) => {
         if (!tenantInput || tenantInput.allowUserMode) setAppearance({ mode: t });
       },

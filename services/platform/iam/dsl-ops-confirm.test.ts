@@ -4,13 +4,20 @@
  * academy (ACA-2885 s2, owner ruling 30 Nov). Written for ci-box; NOT run on box 1 (no Encore suites
  * there; the test track runs it after landing). It drives the real endpoints with real grants:
  *
- *   one owner: the owner's own grant is held back by the 90-day rule, the owner can't confirm it,
- *   an operator without a fresh second factor or without a reason is refused, an operator with both
- *   confirms it (audited with the operator id), the owner sees who and when on the drawer, the owner
- *   then gives the role once · the owner on the roster still can't confirm their own change · two
+ *   one owner: the owner's request is held back by the 90-day rule when its nominee accepts, the
+ *   owner can't confirm it, an operator without a fresh second factor or without a reason is
+ *   refused, an operator with both confirms it (audited with the operator id), the owner sees who
+ *   and when on the drawer, the nominee then accepts and holds the role once · the owner on the
+ *   roster still can't confirm their own change · two
  *   owners: Ops is refused and the different-owner rule stays · isolation: a member is never let in
  *   as an operator, the academy comes from the record (confirming A's request leaves academy B's
  *   waiting), the Ops list of one academy never shows another's, and an unknown id is not found.
+ *
+ * The owner names the lead through a request, never a direct grant: an owner never holds
+ * `safeguarding.cases.read`, so an owner's direct `dsl` grant answers `iam_you_cannot_give` before
+ * the 90-day step (no escalation, ACA-2885 B1; r10 order, `unheldConferred`). The first cut of this
+ * suite (written, not run) gave the role by `createGrant` as the owner, which can never reach the
+ * confirmation; r10 (ACA-2885 w1) moved it to the request path the owner actually has.
  *
  * Purpose: prove dsl-ops-confirm.ts, dsl-ops-roster.ts and the s2 changes in dsl-confirmations.ts end
  * to end.
@@ -88,38 +95,49 @@ async function holdsDsl(tenantId: string, userId: string): Promise<boolean> {
   return r.grants.some((g) => g.role === "dsl");
 }
 
+/** A request held back for a confirmation: its id and the owner's request it waits on. */
+type Held = { id: string; nominationId: string };
+
 /**
- * `subject` asked someone and cancelled it (a recent nominator), then `giver` gives them `dsl`
- * through createGrant: refused by the 90-day rule. Answers the waiting request's id.
+ * `subject` asked someone and cancelled it (a recent nominator); then `owner` asks `subject` to be
+ * the lead and `subject` accepts: refused by the 90-day rule (`iam_dsl_confirm_required`, never
+ * `iam_you_cannot_give`), the owner's request stays open and the confirmation waits.
  */
-async function heldBack(A: Academy, giver: Person, subject: Person): Promise<string> {
+async function heldBack(A: Academy, owner: Person, subject: Person): Promise<Held> {
   const coach = await staff(A, "coach");
-  const n = await iam.nominateSafeguardingLead(
+  const asked = await iam.nominateSafeguardingLead(
     { idempotencyKey: idem(), nomineeUserId: coach.userId },
     { authData: subject.auth },
   );
   await iam.cancelSafeguardingLeadNomination(
-    { idempotencyKey: idem(), nominationId: n.id },
+    { idempotencyKey: idem(), nominationId: asked.id },
     { authData: subject.auth },
   );
+  const n = await iam.nominateSafeguardingLead(
+    { idempotencyKey: idem(), nomineeUserId: subject.userId },
+    { authData: owner.auth },
+  );
   const e = await iam
-    .createGrant(
-      {
-        idempotencyKey: idem(),
-        subjectUserId: subject.userId,
-        role: "dsl",
-        scopeId: A.rootScopeId,
-      },
-      { authData: giver.auth },
+    .acceptSafeguardingLead(
+      { idempotencyKey: idem(), nominationId: n.id },
+      { authData: fresh(subject.auth) },
     )
     .catch((x: unknown) => x);
   expect(refusalCode(e)).toBe("iam_dsl_confirm_required");
-  const waiting = (await iam.safeguardingLead({ authData: giver.auth })).confirmations.find(
-    (c) => c.subjectUserId === subject.userId && c.status === "requested",
+  expect(await holdsDsl(A.tenantId, subject.userId)).toBe(false);
+  const waiting = (await iam.safeguardingLead({ authData: owner.auth })).confirmations.find(
+    (c) => c.nominationId === n.id && c.status === "requested",
   );
-  expect(waiting).toBeDefined();
-  return waiting?.id ?? "";
+  expect(waiting).toMatchObject({ subjectUserId: subject.userId, via: "nomination" });
+  return { id: waiting?.id ?? "", nominationId: n.id };
 }
+
+/** The owner withdraws a request left open, so the academy's next request isn't blocked by it. */
+const withdraw = (owner: Person, h: Held) =>
+  iam.cancelSafeguardingLeadNomination(
+    { idempotencyKey: idem(), nominationId: h.nominationId },
+    { authData: owner.auth },
+  );
 
 const opsConfirm = (who: AuthData, confirmationId: string, reason: string | undefined = REASON) =>
   iam
@@ -151,9 +169,10 @@ describe("Academorix Ops confirms a safeguarding-lead change (ACA-2885 s2)", () 
         .ownerCount,
     ).toBe(1);
     const subject = await staff(One, "admin");
-    const id = await heldBack(One, soleOwner, subject);
+    const held = await heldBack(One, soleOwner, subject);
+    const id = held.id;
 
-    // The owner gave it: they can't confirm their own change.
+    // The owner asked: they can't confirm their own change.
     const own = await iam
       .confirmSafeguardingLeadGrant(
         { idempotencyKey: idem(), confirmationId: id },
@@ -192,24 +211,20 @@ describe("Academorix Ops confirms a safeguarding-lead change (ACA-2885 s2)", () 
     expect(seen?.confirmedByName).toBeTruthy();
     expect(seen?.confirmedAt).toBeTruthy();
 
-    // The owner tries again: given once; the confirmation is spent.
-    const g = await iam.createGrant(
-      {
-        idempotencyKey: idem(),
-        subjectUserId: subject.userId,
-        role: "dsl",
-        scopeId: One.rootScopeId,
-      },
-      { authData: soleOwner.auth },
+    // The subject accepts again: given once; the confirmation is spent.
+    const done = await iam.acceptSafeguardingLead(
+      { idempotencyKey: idem(), nominationId: held.nominationId },
+      { authData: fresh(subject.auth) },
     );
-    expect(g.role).toBe("dsl");
+    expect(done.status).toBe("accepted");
     expect(await holdsDsl(One.tenantId, subject.userId)).toBe(true);
     expect(refusalCode(await opsConfirm(fresh(ops), id))).toBe("iam_dsl_confirmation_closed");
   });
 
   it("the owner on the Ops roster still can't confirm their own change", async () => {
     const subject = await staff(One, "admin");
-    const id = await heldBack(One, soleOwner, subject);
+    const held = await heldBack(One, soleOwner, subject);
+    const id = held.id;
     const ownerAsOps = await operator(soleOwner.userId);
     expect(refusalCode(await opsConfirm(fresh(ownerAsOps), id))).toBe(
       "iam_dsl_ops_confirmer_in_grant",
@@ -220,12 +235,13 @@ describe("Academorix Ops confirms a safeguarding-lead change (ACA-2885 s2)", () 
       "iam_dsl_ops_confirmer_in_grant",
     );
     expect(await holdsDsl(One.tenantId, subject.userId)).toBe(false);
+    await withdraw(soleOwner, held);
   });
 
   it("two owners: Ops is refused; another owner confirms as before", async () => {
     const ops = await operator();
     const subject = await staff(Two, "admin");
-    const id = await heldBack(Two, ownerA, subject);
+    const { id } = await heldBack(Two, ownerA, subject);
     expect(refusalCode(await opsConfirm(fresh(ops), id))).toBe(
       "iam_dsl_ops_confirm_not_single_owner",
     );
@@ -246,7 +262,8 @@ describe("Academorix Ops confirms a safeguarding-lead change (ACA-2885 s2)", () 
   describe("isolation", () => {
     it("a member (not an operator) is never let in: not found", async () => {
       const subject = await staff(One, "admin");
-      const id = await heldBack(One, soleOwner, subject);
+      const held = await heldBack(One, soleOwner, subject);
+      const id = held.id;
       for (const who of [fresh(soleOwner.auth), fresh(subject.auth)]) {
         expect(refusalCode(await opsConfirm(who, id))).toBe("iam_dsl_confirmation_not_found");
         const e = await iam
@@ -254,6 +271,7 @@ describe("Academorix Ops confirms a safeguarding-lead change (ACA-2885 s2)", () 
           .catch((x: unknown) => x);
         expect(refusalCode(e)).toBe("iam_dsl_confirmation_not_found");
       }
+      await withdraw(soleOwner, held);
     });
 
     it("tenant B is never affected: the academy comes from the record", async () => {
@@ -261,9 +279,10 @@ describe("Academorix Ops confirms a safeguarding-lead change (ACA-2885 s2)", () 
       const B = await provision("dslops3");
       const bOwner = await staff(B, "owner");
       const bSubject = await staff(B, "admin");
-      const bId = await heldBack(B, bOwner, bSubject);
+      const { id: bId } = await heldBack(B, bOwner, bSubject);
       const aSubject = await staff(One, "admin");
-      const aId = await heldBack(One, soleOwner, aSubject);
+      const aHeld = await heldBack(One, soleOwner, aSubject);
+      const aId = aHeld.id;
 
       // A's list never shows B's request, and B's never shows A's.
       const aList = await iam.opsSafeguardingLeadConfirmations(
@@ -288,6 +307,7 @@ describe("Academorix Ops confirms a safeguarding-lead change (ACA-2885 s2)", () 
       );
       expect(bAfter?.status).toBe("requested");
       expect(await holdsDsl(B.tenantId, bSubject.userId)).toBe(false);
+      await withdraw(soleOwner, aHeld);
     });
 
     it("an unknown or malformed id is not found", async () => {

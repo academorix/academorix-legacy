@@ -798,3 +798,25 @@ export function splitByTraining(
   }
   return { offered, excluded };
 }
+
+// --- r10 (ACA-2885 w1, CTO Ops-confirm ruling): what a direct grant answers first ---------------
+
+/**
+ * No escalation (ACA-2885 B1): the first restricted permission a grant would confer that the giver
+ * does not hold at that node, or null. iam's `createGrant` refuses it (`iam_you_cannot_give`)
+ * BEFORE the round-trip and 90-day checks, the stricter order: a give that could never go ahead
+ * never writes a confirmation request, never tells the owners or Ops, and no confirmation (by a
+ * different owner or by Ops) ever lets someone give a permission they don't hold.
+ *
+ * An owner never holds `safeguarding.cases.read` (only `dsl` does), so an owner's direct `dsl` grant
+ * answers here. An owner names the lead through a request instead (`nominateSafeguardingLead`): the
+ * nominee's acceptance is where the 90-day rule asks for a confirmation (`iam_dsl_confirm_required`),
+ * by a different owner, or by Academorix Ops in a one-owner academy (`opsConfirmRefusal`).
+ */
+export function unheldConferred<P extends string>(
+  conferred: readonly P[],
+  giverHolds: (permission: P) => boolean,
+): P | null {
+  for (const p of conferred) if (!giverHolds(p)) return p;
+  return null;
+}

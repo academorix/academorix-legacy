@@ -429,7 +429,7 @@ answers first) and every listed header. `apps/academorix/landing` sets no site-w
 | --- | --- |
 | Table, routes it can own, fallbacks | `workers/platform/edge/src/functions/table.function.ts` |
 | Owned routes per environment | `workers/platform/edge/src/functions/owned.function.ts` |
-| Worker, branded 404 page | `workers/platform/edge/src/main.ts`, `workers/platform/edge/src/functions/state-page.ts`, `workers/platform/edge/src/functions/state-art.ts`, `workers/platform/edge/wrangler.jsonc` (declared routes) |
+| Worker, branded 404 page | `workers/platform/edge/src/main.ts`, `workers/platform/edge/src/functions/state-page.function.ts`, `workers/platform/edge/src/functions/state-art.function.ts`, `workers/platform/edge/wrangler.jsonc` (declared routes) |
 | Staging host matrix, runner specs, header probe | `workers/platform/edge/test/` |
 | Tests | `apps/edge/src/*.test.ts` (`edge`, `edge-router`, `declared-routes`, `host-matrix`), `packages/academorix/cli/__tests__/ci/edge-scripts.test.mjs` |
 | Route takeover and hand-back | `packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs` |

@@ -14,8 +14,8 @@ import {
   TENANT_HINT_HEADER,
 } from "../main.ts";
 import { OWNED } from "../functions/owned.function.ts";
-import { STATE_ERROR_ART, STATE_TOKENS } from "../functions/state-art.ts";
-import { pageLang, WORDS } from "../functions/state-page.ts";
+import { STATE_ERROR_ART, STATE_TOKENS } from "../functions/state-art.function.ts";
+import { pageLang, WORDS } from "../functions/state-page.function.ts";
 import {
   type AppKey,
   BINDINGS,

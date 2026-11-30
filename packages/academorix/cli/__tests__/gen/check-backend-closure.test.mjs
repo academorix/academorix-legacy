@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { spawnSync } from "node:child_process";
 
-import { run } from "../../src/core/check/functions/backend-closure.mjs";
+import { run } from "../../src/core/check/functions/backend-closure.function.mjs";
 import { CHECKS } from "../../src/core/scripts/check/repo-check.script.mjs";
 import {
   EXTRA_ROOTS,
@@ -18,7 +18,7 @@ import {
   packageNameOf,
   scanBackendClosure,
   scanWorkspaceRuntimeImports,
-} from "../../src/core/structure/functions/backend-closure.mjs";
+} from "../../src/core/structure/functions/backend-closure.function.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../..");
 

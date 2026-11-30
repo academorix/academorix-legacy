@@ -31,7 +31,7 @@ export const CHECKS = [
     id: "api-registry",
     command: ["node", "packages/academorix/cli/src/core/scripts/api/endpoint-registry.script.mjs"],
   },
-  { id: "backend-closure", module: "../../check/functions/backend-closure.mjs" },
+  { id: "backend-closure", module: "../../check/functions/backend-closure.function.mjs" },
   { id: "casts", module: "../../check/functions/casts.function.mjs" },
   { id: "events-catalogue", module: "../../check/functions/events-catalogue.function.mjs" },
   {

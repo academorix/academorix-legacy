@@ -15,7 +15,7 @@ import {
   resolveHost,
   TABLES,
 } from "./functions/table.function.ts";
-import { notFoundHtml, pageLang } from "./functions/state-page.ts";
+import { notFoundHtml, pageLang } from "./functions/state-page.function.ts";
 
 /** A service binding (Cloudflare `Fetcher`); only `fetch` is used. */
 export interface Fetcher {
@@ -96,7 +96,7 @@ export const EDGE_SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
 };
 
-/** The branded 404 page (src/state-page.ts) in the visitor's language: English or Arabic. */
+/** The branded 404 page (src/functions/state-page.function.ts) in the visitor's language: English or Arabic. */
 const notFound = (req: Request, why: "reserved" | "unknown" | "excluded"): Response =>
   new Response(notFoundHtml(pageLang(req.headers.get("Accept-Language"))), {
     status: 404,

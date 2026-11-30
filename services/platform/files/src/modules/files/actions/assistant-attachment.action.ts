@@ -15,7 +15,7 @@ import { tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { careFiles } from "../services/bucket.service";
 import { getOrm } from "../../../database/orm";
-import { pgArrayLiteral } from "./pg-array-literal";
+import { pgArrayLiteral } from "../functions/pg-array-literal.function";
 
 /*
  * Assistant attachments (ACA-1513). A person attaches up to five images or PDFs to a chat

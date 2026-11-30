@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pgArrayLiteral } from "../actions/pg-array-literal";
+import { pgArrayLiteral } from "../functions/pg-array-literal.function";
 
 /*
  * ACA-1513: the assistant-attachment reads bind their id and hash lists as ONE parameter. A JS

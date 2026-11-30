@@ -5,10 +5,10 @@
 // its own small style, the same tokens and layout as the academy-sites Worker's own pages
 // (apps/sites/sites/src/functions/state-page.function.ts, the pattern this follows).
 //
-// The drawing is the brand set's own markup (src/state-art.ts), decorative (`aria-hidden`, no pointer
+// The drawing is the brand set's own markup (src/functions/state-art.function.ts), decorative (`aria-hidden`, no pointer
 // events), painted with the set's light or dark colours by the visitor's colour scheme and mirrored in
 // a right-to-left page. The words carry the meaning; colour and drawing never do.
-import { STATE_ERROR_ART, STATE_TOKENS } from "./state-art.ts";
+import { STATE_ERROR_ART, STATE_TOKENS } from "./state-art.function.ts";
 
 export type PageLang = "en" | "ar";
 

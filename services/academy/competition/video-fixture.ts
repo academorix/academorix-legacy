@@ -10,16 +10,17 @@ import { getOrm } from "./orm";
 /*
  * A fixture as video analysis needs it when a session's recording is filed as its match video (Cameras 2,
  * ACA-2831): no person asks, so there is no coach to ask `fixture` as. video-analysis calls with a server-built caller
- * (the tenant from its own rows, never from a client) and gets our team, our side, the sport, the start, the venue and
- * the squad's ids with their shirt numbers: never a name. A fixture with no team of ours, a bye, or another academy's
- * fixture answers not_found.
+ * (the tenant from its own rows, never from a client) and the recorded session (scheduling's match event, which it
+ * linked to the fixture), and gets the fixture of our team on that session: our side, the sport, the start, the venue
+ * and the squad's ids with their shirt numbers, never a name. A session with no fixture of our team, a bye, or another
+ * academy's session answers not_found.
  */
 
 export interface VideoFixtureWire {
   fixtureId: string;
   teamId: string;
-  /** The session the fixture's match is on the schedule as (scheduling links it), or null. */
-  eventId: string | null;
+  /** The session the fixture's match is on the schedule as (scheduling links it). */
+  eventId: string;
   sportKey: string;
   ourSide: "home" | "away";
   startsAt: string;
@@ -34,14 +35,19 @@ const notFound = () => coded.notFound("competition_fixture_not_found", "fixture 
 
 export const videoFixture = api(
   { expose: false, auth: true, method: "POST", path: "/internal/competition/video-fixture" },
-  async (req: { fixtureId: string }): Promise<VideoFixtureWire> =>
+  async (req: { eventId: string }): Promise<VideoFixtureWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!tryFromPublicId("fixture", req.fixtureId)) throw notFound();
+      if (!tryFromPublicId("event", req.eventId)) throw notFound();
       return withTenant(await getOrm(), a, async (em) => {
-        const row = await em.findOne(FixtureRow, { id: req.fixtureId });
+        const row = await em.findOne(
+          FixtureRow,
+          { eventId: req.eventId, teamId: { $ne: null } },
+          { orderBy: { startsAt: "asc" } },
+        );
         if (!row || !row.teamId) throw notFound();
         const teamId = row.teamId;
+        const eventId = req.eventId;
         const b = await bundleOf(em, row.competitionId);
         const f = b.fixtures.find((x) => x.id === row.id);
         if (!f || isBye(b, f)) throw notFound();
@@ -54,7 +60,7 @@ export const videoFixture = api(
         return {
           fixtureId: f.id,
           teamId,
-          eventId: f.eventId ?? null,
+          eventId,
           sportKey: b.c.sportKey,
           ourSide: home?.teamId === teamId ? "home" : "away",
           startsAt: f.startsAt.toISOString(),

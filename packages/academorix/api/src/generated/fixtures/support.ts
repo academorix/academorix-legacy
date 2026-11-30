@@ -172,16 +172,6 @@ export const helpFixture: Res<support.ServiceClient, "help"> = {
   searchUrl: "searchUrl",
 };
 
-/** `GET /support/intercom/identity` (support.intercomIdentity) */
-export const intercomIdentityFixture: Res<support.ServiceClient, "intercomIdentity"> = {
-  enabled: false,
-  reason: null,
-  appId: null,
-  intercomUserJwt: null,
-  attributes: null,
-  region: "us",
-};
-
 /** `GET /support/grants` (support.listGrants) */
 export const listGrantsFixture: Res<support.ServiceClient, "listGrants"> = {
   grants: [
@@ -651,7 +641,6 @@ export const supportFixtures = {
   "support.getTicket": { method: "GET", path: "/support/tickets/:id", response: getTicketFixture },
   "support.grantActivity": { method: "GET", path: "/support/grants/:id/activity", response: grantActivityFixture },
   "support.help": { method: "GET", path: "/support/help", response: helpFixture },
-  "support.intercomIdentity": { method: "GET", path: "/support/intercom/identity", response: intercomIdentityFixture },
   "support.listGrants": { method: "GET", path: "/support/grants", response: listGrantsFixture },
   "support.listTickets": { method: "GET", path: "/support/tickets", response: listTicketsFixture },
   "support.operatorAnnouncement": { method: "GET", path: "/support/operator/announcement", response: operatorAnnouncementFixture },

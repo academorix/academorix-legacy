@@ -77,7 +77,7 @@ describe("the processor catalogue", () => {
     expect(b?.purpose).toMatch(/the default provider/);
     expect(b?.note).toMatch(/default AI provider since 26 Nov 2026/);
     expect(b?.note).toMatch(/tried once on Anthropic/);
-    expect(`${b?.purpose} ${b?.note}`).not.toMatch(/GLM|second AI model|switches to it/);
+    expect(`${b?.name} ${b?.purpose} ${b?.note}`).not.toMatch(/GLM|second AI model|switches to it/);
     // Anthropic names the three cases it is used in, the automatic fallback among them.
     const a = processorEntry("anthropic");
     expect(a?.purpose).toMatch(

@@ -148,6 +148,8 @@ export interface GuardianInput {
   via?: "staff" | "family";
   isPrimary?: boolean;
   custodyNote?: string | null;
+  /** The academy's custody record: false = no parental authority (ACA-2776). Default true. */
+  parentalAuthority?: boolean;
   canPickUp?: boolean;
   communication?: CommunicationPrefs;
 }
@@ -293,6 +295,7 @@ export async function linkGuardian(
       consents,
       consentLog,
       custodyNote: input.custodyNote ?? null,
+      parentalAuthority: input.parentalAuthority ?? true,
       canPickUp: input.canPickUp ?? true,
       communication: toComm(input.communication ?? DEFAULT_COMMUNICATION),
       status,
@@ -305,6 +308,7 @@ export async function linkGuardian(
     link.relationship = input.relationship;
     if (input.isPrimary !== undefined) link.isPrimary = input.isPrimary;
     if (input.custodyNote !== undefined) link.custodyNote = input.custodyNote;
+    if (input.parentalAuthority !== undefined) link.parentalAuthority = input.parentalAuthority;
     if (input.canPickUp !== undefined) link.canPickUp = input.canPickUp;
     if (input.communication) link.communication = toComm(input.communication);
     link.updatedAt = now;

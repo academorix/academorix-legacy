@@ -109,6 +109,12 @@ export const GuardianLinkRow = defineEntity({
     consents: p.json<Consents>(),
     consentLog: p.json<ConsentLog>(),
     custodyNote: p.text().nullable(),
+    /**
+     * The academy's record under its custody notes (ACA-2776, migration 23): false when this
+     * guardian holds no parental authority, so they can't help the child back into their own
+     * login. Staff set it; true for every existing link.
+     */
+    parentalAuthority: p.boolean().fieldName("parental_authority").default(true),
     canPickUp: p.boolean(),
     communication: p.json<Communication>(),
     /**
@@ -143,7 +149,7 @@ export const FamilyInviteRow = defineEntity({
     athleteIds: p.array().columnType("uuid[]"),
     guardianUserId: publicIdRef("user"),
     guardianEmail: p.text(),
-    /** email | paper */
+    /** email | paper | sms (`sms`: a guardian's help, by text only to the athlete's verified number, ACA-2776) */
     channel: p.text(),
     tokenHash: p.text(),
     expiresAt: p.datetime().columnType("timestamptz"),

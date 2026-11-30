@@ -68,6 +68,8 @@ export interface GuardianLinkWire {
   consentLog: Record<string, ConsentRecordWire>;
   order: number;
   custodyNote: string | null;
+  /** Staff only (ACA-2776): false when the academy recorded no parental authority. */
+  parentalAuthority?: boolean;
   canPickUp: boolean;
   communication: CommunicationWire;
 }

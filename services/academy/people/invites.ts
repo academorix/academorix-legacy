@@ -204,6 +204,24 @@ async function academyOf(tenantId: string) {
   };
 }
 
+/**
+ * ACA-2776: an invite by text only (a guardian's help sends the athlete's new sign-in invite to the
+ * number their own account verified; notifications reads it and decides, as for every invite text).
+ * The channel it went by, or null when the academy's texts are off or it could not be queued.
+ */
+export async function deliverText(
+  tenantId: string,
+  invite: FamilyInviteEntity,
+  token: string,
+): Promise<string | null> {
+  if (isLocal()) devTokens.set(invite.id, token);
+  return sendInviteText(
+    tenantId,
+    invite,
+    `${envConfig().siteUrl}/join/${encodeURIComponent(token)}`,
+  );
+}
+
 /** The join email (best effort: a delivery outage never undoes the invite — staff can resend). */
 export async function deliver(
   tenantId: string,
@@ -211,6 +229,12 @@ export async function deliver(
   token: string,
 ): Promise<void> {
   if (isLocal()) devTokens.set(invite.id, token);
+  // ACA-2776: a guardian's help sends the athlete's new sign-in invite by text only, to the number
+  // their own account verified (notifications reads it at send time); no email goes.
+  if (invite.channel === "sms") {
+    await deliverText(tenantId, invite, token);
+    return;
+  }
   if (invite.channel !== "email") return;
   // NS11: the same link by SMS / WhatsApp where the academy turned it on (notifications decides).
   await sendInviteText(
@@ -598,7 +622,7 @@ export const acceptFamilyInvite = api(
           ).then((i) => i?.kind ?? null);
           const ownLogin =
             kind === "athlete_self" ? await ownLoginAcceptChecks(tenantId, now) : null;
-          const { inv, fresh, scopePath, self } = await retryOnDeadlock(() =>
+          const { inv, fresh, scopePath, self, linked } = await retryOnDeadlock(() =>
             withTenant(orm, bound, async (em) => {
               const invite = await em.findOne(FamilyInviteRow, { id: req.id as never });
               if (!invite || invite.guardianUserId !== a.userID)
@@ -612,7 +636,13 @@ export const acceptFamilyInvite = api(
               if (invite.kind === "athlete_self" && !ownLogin)
                 throw coded.notFound("people_invite_not_found", "invite not found");
               if (invite.status === "accepted")
-                return { inv: invite, fresh: false, scopePath: athletesScope, self: null };
+                return {
+                  inv: invite,
+                  fresh: false,
+                  scopePath: athletesScope,
+                  self: null,
+                  linked: false,
+                };
               if (effectiveStatus(invite, now) !== "sent") {
                 if (invite.status === "sent") {
                   invite.status = "expired";
@@ -635,7 +665,13 @@ export const acceptFamilyInvite = api(
               // ACA-2775: the athlete's own login is linked, never a guardian link claimed.
               if (needsDob && ownLogin) {
                 const own = await acceptOwnLoginInTx(em, invite, athletes, a.userID, ownLogin, now);
-                return { inv: invite, fresh: true, scopePath: athletesScope, self: own.athlete };
+                return {
+                  inv: invite,
+                  fresh: true,
+                  scopePath: athletesScope,
+                  self: own.athlete,
+                  linked: own.linked,
+                };
               }
               // Every pending claim of this address here — siblings invited separately too. Their
               // athlete rows are locked in id order first (a link write locks its athlete row).
@@ -661,12 +697,19 @@ export const acceptFamilyInvite = api(
                 o.updatedAt = now;
               }
               await em.flush();
-              return { inv: invite, fresh: true, scopePath: athletesScope, self: null };
+              return {
+                inv: invite,
+                fresh: true,
+                scopePath: athletesScope,
+                self: null,
+                linked: false,
+              };
             }),
           );
           if (inv.kind === "athlete_self") {
             if (fresh && self) {
-              await afterOwnLoginAccepted(a, tenantId, inv, self, req.idempotencyKey);
+              // ACA-2776: a guardian's help re-invites the login the athlete already has (not linked anew).
+              await afterOwnLoginAccepted(a, tenantId, inv, self, req.idempotencyKey, linked);
               await liveInvite(tenantId, self.scopePath, inv.id);
             }
             return {

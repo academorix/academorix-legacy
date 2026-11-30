@@ -263,13 +263,18 @@ export async function acceptOwnLoginInTx(
   return { athlete, linked };
 }
 
-/** After the accept committed: membership, events, audit and the guardians' notice. */
+/**
+ * After the accept committed: membership, events, audit and the guardians' notice. `linked` is false
+ * when the invite was a guardian's help back into the login the athlete already had (ACA-2776): no
+ * link changed, so there is no "linked" audit line and no "own login ready" notice.
+ */
 export async function afterOwnLoginAccepted(
   a: AuthData,
   tenantId: string,
   invite: FamilyInviteEntity,
   athlete: Athlete,
   idempotencyKey: string,
+  linked = true,
 ): Promise<void> {
   // The athlete's membership: active only once the address is verified (they signed in with it).
   await identity
@@ -280,13 +285,14 @@ export async function afterOwnLoginAccepted(
   await publishAthleteUpdated(tenantId, athlete.id);
   await liveAthlete(tenantId, athlete);
   const bound: AuthData = { ...a, tenantID: tenantId };
-  await recordAudit(bound, tenantId, {
-    action: "athlete_login.linked",
-    scopePath: athlete.scopePath,
-    target: { type: "athlete", id: athlete.id, label: null, athleteId: athlete.id },
-    changes: [{ field: "userId", before: null, after: a.userID, class: "internal" }],
-    idempotencyKey,
-  });
+  if (linked)
+    await recordAudit(bound, tenantId, {
+      action: "athlete_login.linked",
+      scopePath: athlete.scopePath,
+      target: { type: "athlete", id: athlete.id, label: null, athleteId: athlete.id },
+      changes: [{ field: "userId", before: null, after: a.userID, class: "internal" }],
+      idempotencyKey,
+    });
   await recordAudit(bound, tenantId, {
     action: "family_invite.accepted",
     scopePath: athlete.scopePath,
@@ -294,6 +300,7 @@ export async function afterOwnLoginAccepted(
     changes: [{ field: "children", after: 1, class: "internal" }],
     idempotencyKey,
   });
+  if (!linked) return;
   const guardians = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
     activeGuardianIds(em, athlete.id),
   );

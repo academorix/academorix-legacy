@@ -1,6 +1,7 @@
 import { withGlobal, withTenant } from "@academorix/db";
 import {
   DEFAULT_AI_POLICY,
+  DEFAULT_AI_POLICY_CEILING,
   aiPolicyApprovalSourceAllowed,
   aiPolicyBriefFor,
   aiPolicyChannelOn,
@@ -46,7 +47,10 @@ import {
  *   policyTranscriptDaysFor(t)     the academy's transcript days, or null while off
  *
  * The roles come from the caller's own grants (AuthData), never a client field; the academy from
- * the session; the organization from tenancy. A read that fails fails the caller's operation.
+ * the session; the organization from tenancy. A read that fails fails the caller's operation, and
+ * so does a saved policy or ceiling that is not valid (`AiPolicyUnreadableError`): it is never read
+ * as the default policy or as no ceiling, which would open up what the academy or its organization
+ * switched off. Only a row that was never saved reads as the default.
  */
 
 type Caller = AuthData & { tenantID: string };
@@ -79,7 +83,10 @@ export interface StoredPolicy {
   updatedAt: string | null;
 }
 
-/** The academy's saved policy (the default when none was saved), read as the academy. */
+/**
+ * The academy's saved policy (the default only when none was saved), read as the academy. A saved
+ * row that is not valid throws `AiPolicyUnreadableError`.
+ */
 export async function storedPolicy(tenantId: string): Promise<StoredPolicy> {
   const row = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
     em.findOne(AssistantAiPolicyRow, {}),
@@ -104,13 +111,21 @@ export interface StoredCeiling {
   updatedAt: string | null;
 }
 
-/** An organization's saved ceiling (no ceiling when none was saved). */
+/**
+ * An organization's saved ceiling (no ceiling only when there is no organization or none was
+ * saved). A saved row that is not valid throws `AiPolicyUnreadableError`.
+ */
 export async function storedCeiling(accountId: string | null): Promise<StoredCeiling> {
-  if (!accountId) return { ceiling: parseAiPolicyCeiling(null), version: 0, updatedAt: null };
+  const none: StoredCeiling = {
+    ceiling: parseAiPolicyCeiling(DEFAULT_AI_POLICY_CEILING),
+    version: 0,
+    updatedAt: null,
+  };
+  if (!accountId) return none;
   const row = await withGlobal(await getOrm(), (em) =>
     em.findOne(AssistantAiPolicyCeilingRow, { accountId }),
   );
-  if (!row) return { ceiling: parseAiPolicyCeiling(null), version: 0, updatedAt: null };
+  if (!row) return none;
   return {
     ceiling: parseAiPolicyCeiling(row.ceiling),
     version: row.version,

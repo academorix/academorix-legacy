@@ -272,9 +272,32 @@ export function validateAiPolicy(v: unknown): string | null {
   return null;
 }
 
-/** A stored policy in its normal form; the default for anything that is not valid. */
+/**
+ * A stored policy or ceiling that is not valid (a broken row, or one saved before its shape
+ * changed). It is never read as the default policy or as no ceiling: those are open where today's
+ * switches are, so an academy that turned MCP or approvals off, or an organization's ceiling, would
+ * silently open up again. The read throws instead, and the store lets that fail the caller's
+ * operation (services/insights/assistant/policy/store.ts); a shape change ships with a migration
+ * that rewrites the saved rows.
+ */
+export class AiPolicyUnreadableError extends Error {
+  constructor(
+    readonly part: "policy" | "ceiling",
+    readonly problem: string,
+  ) {
+    super(`the saved AI ${part} cannot be read: ${problem}`);
+    this.name = "AiPolicyUnreadableError";
+  }
+}
+
+/**
+ * A stored policy in its normal form. Throws `AiPolicyUnreadableError` for anything that is not
+ * valid (never the default: that would open up what the academy switched off).
+ */
 export function parseAiPolicy(v: unknown): AiPolicy {
-  if (validateAiPolicy(v) !== null || !isRecord(v)) return clonePolicy(DEFAULT_AI_POLICY);
+  const problem = validateAiPolicy(v);
+  if (problem !== null) throw new AiPolicyUnreadableError("policy", problem);
+  if (!isRecord(v)) throw new AiPolicyUnreadableError("policy", "the AI policy is an object");
   const brief = isRecord(v.brief) ? v.brief : {};
   return {
     channels: readChannels(isRecord(v.channels) ? v.channels : {}),
@@ -315,10 +338,14 @@ export function validateAiPolicyCeiling(v: unknown): string | null {
   return null;
 }
 
-/** A stored ceiling in its normal form; no ceiling for anything that is not valid. */
+/**
+ * A stored ceiling in its normal form. Throws `AiPolicyUnreadableError` for anything that is not
+ * valid (never "no ceiling": that would lift the organization's bounds from every academy).
+ */
 export function parseAiPolicyCeiling(v: unknown): AiPolicyCeiling {
-  if (validateAiPolicyCeiling(v) !== null || !isRecord(v))
-    return cloneCeiling(DEFAULT_AI_POLICY_CEILING);
+  const problem = validateAiPolicyCeiling(v);
+  if (problem !== null) throw new AiPolicyUnreadableError("ceiling", problem);
+  if (!isRecord(v)) throw new AiPolicyUnreadableError("ceiling", "the AI ceiling is an object");
   return {
     channels: readChannels(isRecord(v.channels) ? v.channels : {}),
     connectRoles: readRoles(Array.isArray(v.connectRoles) ? v.connectRoles : []),
@@ -328,28 +355,6 @@ export function parseAiPolicyCeiling(v: unknown): AiPolicyCeiling {
     transcriptDaysMax: isDays(v.transcriptDaysMax)
       ? v.transcriptDaysMax
       : AI_POLICY_TRANSCRIPT_MIN_DAYS,
-  };
-}
-
-function clonePolicy(p: AiPolicy): AiPolicy {
-  return {
-    channels: { ...p.channels },
-    connectRoles: [...p.connectRoles],
-    tools: p.tools.map((t) => ({ role: t.role, tools: [...t.tools] })),
-    approvalMode: p.approvalMode,
-    brief: { enabled: p.brief.enabled, roles: [...p.brief.roles] },
-    transcriptDays: p.transcriptDays,
-  };
-}
-
-function cloneCeiling(c: AiPolicyCeiling): AiPolicyCeiling {
-  return {
-    channels: { ...c.channels },
-    connectRoles: [...c.connectRoles],
-    generatedTools: c.generatedTools,
-    approvalMode: c.approvalMode,
-    brief: c.brief,
-    transcriptDaysMax: c.transcriptDaysMax,
   };
 }
 

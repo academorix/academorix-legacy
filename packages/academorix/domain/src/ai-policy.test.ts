@@ -5,6 +5,7 @@ import {
   AI_POLICY_ROLES,
   AI_POLICY_TRANSCRIPT_MAX_DAYS,
   AI_POLICY_TRANSCRIPT_MIN_DAYS,
+  AiPolicyUnreadableError,
   DEFAULT_AI_POLICY,
   DEFAULT_AI_POLICY_CEILING,
   aiPolicyAboveCeiling,
@@ -109,7 +110,38 @@ describe("validateAiPolicy / parseAiPolicy", () => {
     ];
     for (const v of bad) {
       expect(validateAiPolicy(v)).not.toBeNull();
-      expect(parseAiPolicy(v)).toEqual(DEFAULT_AI_POLICY);
+      expect(() => parseAiPolicy(v)).toThrow(AiPolicyUnreadableError);
+    }
+  });
+
+  it("a saved closed policy that no longer reads is refused, never the open default", () => {
+    // An academy saved MCP off, owners only and approvals off; later the stored shape gains a part
+    // and loses a channel (or the row is broken). Reading it must not give MCP on, every role and
+    // elicitation approvals back.
+    const closed = {
+      ...DEFAULT_AI_POLICY,
+      channels: { ...DEFAULT_AI_POLICY.channels, mcp: false },
+      connectRoles: ["owner"],
+      approvalMode: "off",
+      brief: { enabled: false, roles: [] },
+      transcriptDays: 7,
+    };
+    expect(parseAiPolicy(closed).channels.mcp).toBe(false);
+    const fewerChannels = { mcp: false, whatsapp: false, telegram: false, email: false };
+    for (const unreadable of [
+      { ...closed, futurePart: { on: true } },
+      { ...closed, channels: { ...closed.channels, sms: false } },
+      { ...closed, channels: fewerChannels },
+      { ...closed, approvalMode: "app_or_push" },
+    ]) {
+      let thrown: unknown = null;
+      try {
+        parseAiPolicy(unreadable);
+      } catch (e) {
+        thrown = e;
+      }
+      expect(thrown).toBeInstanceOf(AiPolicyUnreadableError);
+      expect(thrown instanceof AiPolicyUnreadableError ? thrown.part : null).toBe("policy");
     }
   });
 
@@ -141,7 +173,7 @@ describe("validateAiPolicyCeiling / parseAiPolicyCeiling", () => {
     for (const c of AI_POLICY_CHANNELS) expect(DEFAULT_AI_POLICY_CEILING.channels[c]).toBe(true);
   });
 
-  it("refuses every malformed part and falls back to no ceiling", () => {
+  it("refuses every malformed part, and never reads one as no ceiling", () => {
     const bad: unknown[] = [
       null,
       { ...DEFAULT_AI_POLICY_CEILING, generatedTools: "all" },
@@ -153,7 +185,35 @@ describe("validateAiPolicyCeiling / parseAiPolicyCeiling", () => {
     ];
     for (const v of bad) {
       expect(validateAiPolicyCeiling(v)).not.toBeNull();
-      expect(parseAiPolicyCeiling(v)).toEqual(DEFAULT_AI_POLICY_CEILING);
+      expect(() => parseAiPolicyCeiling(v)).toThrow(AiPolicyUnreadableError);
+    }
+  });
+
+  it("a saved tight ceiling that no longer reads is refused, never lifted", () => {
+    const tight = {
+      channels: { mcp: false, whatsapp: false, telegram: false, email: false, apple: false },
+      connectRoles: ["owner"],
+      generatedTools: "off",
+      approvalMode: "off",
+      brief: false,
+      transcriptDaysMax: 7,
+    };
+    expect(parseAiPolicyCeiling(tight).channels.mcp).toBe(false);
+    const fewerChannels = { mcp: false, whatsapp: false, telegram: false, email: false };
+    for (const unreadable of [
+      { ...tight, futurePart: "x" },
+      { ...tight, channels: { ...tight.channels, sms: false } },
+      { ...tight, channels: fewerChannels },
+      { ...tight, generatedTools: "everything" },
+    ]) {
+      let thrown: unknown = null;
+      try {
+        parseAiPolicyCeiling(unreadable);
+      } catch (e) {
+        thrown = e;
+      }
+      expect(thrown).toBeInstanceOf(AiPolicyUnreadableError);
+      expect(thrown instanceof AiPolicyUnreadableError ? thrown.part : null).toBe("ceiling");
     }
   });
 });

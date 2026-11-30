@@ -61,6 +61,8 @@ export * from "./encore/webhooks";
 export * from "./encore/website";
 export * from "./encore/agent";
 export * from "./encore/approvals";
+export * from "./encore/brief";
+export * from "./encore/channels";
 export * from "./encore/connectors";
 export * from "./encore/contracts";
 export * from "./encore/core";

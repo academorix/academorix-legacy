@@ -9,6 +9,69 @@
 import type { src } from "./src";
 
 export namespace approvals {
+    export interface ApprovalLinkPressResponse {
+        outcome: "approved" | "change" | "cancelled" | "refused"
+        /**
+         * The fixed words for the outcome, in the reader's language.
+         */
+        message: string
+    }
+
+    export interface ApprovalLinkRequest {
+        /**
+         * The control's id from the link (`c`).
+         */
+        c: string
+
+        /**
+         * The link's signature (`s`).
+         */
+        s: string
+
+        /**
+         * The reader's language for the fixed words.
+         */
+        locale?: string
+    }
+
+    export interface ApprovalLinkRequest {
+        /**
+         * The control's id from the link (`c`).
+         */
+        c: string
+
+        /**
+         * The link's signature (`s`).
+         */
+        s: string
+
+        /**
+         * The reader's language for the fixed words.
+         */
+        locale?: string
+    }
+
+    export interface ApprovalLinkViewResponse {
+        /**
+         * open: show the preview and the link's control; closed: show `message` only.
+         */
+        state: "open" | "closed"
+
+        action: "approve" | "change" | "cancel" | null
+        preview: ApprovalPreviewWire | null
+        expiresAt: string | null
+        message: string | null
+    }
+
+    export interface ApprovalPreviewWire {
+        title: string
+        lines: string[]
+        /**
+         * In integer minor units (clients show it with formatMoney).
+         */
+        amount: src.Money | null
+    }
+
     export interface OutsideApprovalDeclineRequest {
         via?: string
     }

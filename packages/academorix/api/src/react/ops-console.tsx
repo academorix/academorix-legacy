@@ -118,6 +118,65 @@ export const useReleaseFoundingOfferPlace = () =>
   );
 
 /*
+ * Ops sales leads (ACA-2636, roster `support`): the five-stage board and the lead drawer. Like the
+ * academy invites, the server takes no idempotency key for these writes (the buttons are disabled
+ * while pending). Send invitation answers the invite code once: dropped from the cache as soon as
+ * the screen lets go (`gcTime: 0`), and it refreshes the invites and founding places too.
+ */
+const opsSalesLeads: EndpointSpec = { resource: "opsSalesLeads", op: "list", method: "GET" };
+const opsSalesLeadWrite: EndpointSpec = {
+  resource: "opsSalesLeads",
+  op: "action",
+  method: "POST",
+  invalidates: ["opsSalesLeads"],
+};
+const opsSalesLeadInvite: EndpointSpec = {
+  resource: "opsSalesLeads",
+  op: "action",
+  method: "POST",
+  invalidates: ["opsSalesLeads", "opsAcademyInvites"],
+};
+
+export const useOperatorSalesLeads = () =>
+  useEndpointQuery(opsSalesLeads, {}, (api) => api.operatorSalesLeads());
+
+function useSalesLeadWrite<I, O>(
+  spec: EndpointSpec,
+  call: (api: AcademorixClient, input: I) => Promise<O>,
+) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation<O, Error, I>({
+    mutationFn: (input) => call(api, input),
+    gcTime: 0,
+    onSettled: () =>
+      Promise.all(invalidationKeys(spec).map((queryKey) => qc.invalidateQueries({ queryKey }))),
+  });
+}
+
+export const useCreateSalesLead = () =>
+  useSalesLeadWrite(
+    opsSalesLeadWrite,
+    (api, i: Parameters<AcademorixClient["createSalesLead"]>[0]) => api.createSalesLead(i),
+  );
+
+export const useUpdateSalesLead = () =>
+  useSalesLeadWrite(
+    opsSalesLeadWrite,
+    (api, i: Parameters<AcademorixClient["updateSalesLead"]>[0]) => api.updateSalesLead(i),
+  );
+
+export const useDeleteSalesLead = () =>
+  useSalesLeadWrite(opsSalesLeadWrite, (api, id: string) => api.deleteSalesLead(id));
+
+/** The code comes back once, in `data.code`: show it, then `reset()`; never store or log it. */
+export const useInviteSalesLead = () =>
+  useSalesLeadWrite(
+    opsSalesLeadInvite,
+    (api, i: Parameters<AcademorixClient["inviteSalesLead"]>[0]) => api.inviteSalesLead(i),
+  );
+
+/*
  * Mark an academy live (pilot go-live, roster `support`): a reason and an idempotency key, audited
  * server-side. The academy page, the lists and the trail live under `support` / `opsTrail`.
  */

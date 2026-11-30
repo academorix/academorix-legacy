@@ -31,6 +31,8 @@ describe("support migrations (criterion 8.1)", () => {
         "operator_roster",
         "operator_roster_changes",
         "operator_tenant_log",
+        // ACA-2636: Ops sales leads, operators with `support` only (a prospect, not an academy's row).
+        "sales_leads",
       ].sort(),
     );
   });

@@ -959,6 +959,84 @@ export interface OperatorAcademyInvite {
   status: AcademyInviteStatus;
 }
 
+/*
+ * Ops sales leads (ACA-2636, board `OpsLeads`): a school or club the sales team talks to before an
+ * academy exists. Roster `support` only. The contact is personal data of someone who is not a
+ * member: shown to operators only, never logged, cached past the screen or sent to analytics.
+ */
+export const SALES_LEAD_STAGES = [
+  "new",
+  "contacted",
+  "demo_booked",
+  "invited",
+  "signed_up",
+] as const;
+export type SalesLeadStage = (typeof SALES_LEAD_STAGES)[number];
+/** The stages an operator sets by hand; Invited comes from the invitation, Signed up from its use. */
+export const MANUAL_SALES_LEAD_STAGES = [
+  "new",
+  "contacted",
+  "demo_booked",
+] as const satisfies readonly SalesLeadStage[];
+export type ManualSalesLeadStage = (typeof MANUAL_SALES_LEAD_STAGES)[number];
+export const SALES_LEAD_SOURCES = [
+  "website_demo",
+  "referral",
+  "event",
+  "outbound",
+  "other",
+] as const;
+export type SalesLeadSource = (typeof SALES_LEAD_SOURCES)[number];
+
+export interface OperatorSalesLead {
+  /** sld_… */
+  id: string;
+  academyName: string;
+  contactName: string | null;
+  contactRole: string | null;
+  email: string | null;
+  phone: string | null;
+  /** ISO 3166-1 alpha-2. */
+  country: string | null;
+  athletes: number | null;
+  branches: number | null;
+  source: SalesLeadSource;
+  stage: SalesLeadStage;
+  demoAt: Iso | null;
+  /** The plan talked about (`@academorix/domain` plan id). */
+  plan: string | null;
+  /** The academy invite sent from this lead (null before Send invitation). */
+  invitation: {
+    id: string;
+    /** null when the invite is older than the invite list keeps. */
+    status: AcademyInviteStatus | null;
+    sentAt: Iso | null;
+    expiresAt: Iso | null;
+    offer: string | null;
+  } | null;
+  /** The operator who added it (`usr_…`). */
+  createdBy: string;
+  createdAt: Iso;
+  updatedAt: Iso;
+  /** When the stage last changed (the board's age). */
+  stageAt: Iso;
+}
+
+/** The fields an operator adds or edits; an edit sends only what changed (null clears). */
+export interface SalesLeadInput {
+  academyName?: string;
+  contactName?: string | null;
+  contactRole?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  country?: string | null;
+  athletes?: number | null;
+  branches?: number | null;
+  source?: SalesLeadSource;
+  demoAt?: Iso | null;
+  plan?: string | null;
+}
+
 /** Which record a Change history line comes from. */
 export const OPERATOR_CHANGE_SOURCES = ["flags", "settings", "platform", "trail"] as const;
 export type OperatorChangeSource = (typeof OPERATOR_CHANGE_SOURCES)[number];
@@ -1442,6 +1520,41 @@ export interface SupportApi {
    * false when the invite held no place.
    */
   releaseFoundingOfferPlace(input: { id: string; reason: string }): Promise<{ released: boolean }>;
+  /**
+   * `GET /support/operator/sales-leads` (ACA-2636): roster `support`, the sales leads newest change
+   * first; a lead untouched for two years is deleted on this read. Signed up is the invitation's
+   * own status (redeemed).
+   */
+  operatorSalesLeads(): Promise<readonly OperatorSalesLead[]>;
+  /** `POST /support/operator/sales-leads`: add a lead (an academy name is required). */
+  createSalesLead(input: SalesLeadInput & { academyName: string }): Promise<{
+    lead: OperatorSalesLead;
+  }>;
+  /**
+   * `PATCH /support/operator/sales-leads/:id`: edit fields and / or move to a manual stage. A lead
+   * with an open or used invitation cannot be moved (`support_sales_lead_invitation_open`).
+   */
+  updateSalesLead(
+    input: SalesLeadInput & { id: string; stage?: ManualSalesLeadStage },
+  ): Promise<{ lead: OperatorSalesLead }>;
+  /** `DELETE /support/operator/sales-leads/:id`: the prospect's data goes; any invite stays. */
+  deleteSalesLead(id: string): Promise<{ deleted: boolean }>;
+  /**
+   * `POST /support/operator/sales-leads/:id/invitation`: issue an academy invite to the lead's
+   * email (fresh second factor, same refusals, trail and founder email as `issueAcademyInvite`).
+   * The code is in this answer only: show it once, never store or log it.
+   */
+  inviteSalesLead(input: {
+    id: string;
+    ttlDays?: number;
+    language?: "en" | "ar" | "ru";
+    offer?: string | null;
+  }): Promise<{
+    lead: OperatorSalesLead;
+    invite: OperatorAcademyInvite;
+    code: string;
+    emailSent: boolean;
+  }>;
   /** Technical ops: background jobs, dead letters and crons (every operator). */
   operatorJobs(): Promise<OperatorJobs>;
   /** Roster `support`; a reason (10–500) is required and lands in the operator trail. */

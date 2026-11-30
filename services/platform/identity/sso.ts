@@ -1651,6 +1651,34 @@ export async function settleClaims(conn: ConnectionRow, claims: SsoClaims): Prom
   return { ok: true, userId, mfa: claims.mfa };
 }
 
+/**
+ * ACA-2773: end a deprovisioned person's sessions bound to a realm's own host (sign-in by realm):
+ * the directory took them out of the organization or suspended them as an official, so nothing
+ * signed in on that realm's host survives. Recorded as one `session.revoked` (the count and the
+ * way only). Sessions on the platform hosts are dealt with per academy (academy-removal.ts).
+ */
+export async function endRealmSessions(
+  kind: "organization" | "authority",
+  realmId: string,
+  userId: string,
+  source: "sso" | "scim",
+): Promise<number> {
+  const userUuid = tryFromPublicId("user", userId);
+  if (!userUuid) return 0;
+  const ended = await db.queryAll<{ id: string }>`
+    DELETE FROM "session" WHERE "userId" = ${userUuid} AND "realmKind" = ${kind}
+      AND "realmId" = ${realmId}
+    RETURNING id`;
+  if (ended.length)
+    await recordSecurityEvent({
+      action: "session.revoked",
+      subjectId: userId,
+      realm: { kind, id: realmId },
+      details: { reason: "deprovisioned", by: source, count: ended.length },
+    });
+  return ended.length;
+}
+
 /** Make the realm role so (organization: ADR 0030 grants via tenancy; authority: the member row). */
 export async function applyRole(
   conn: Pick<ConnectionRow, "realm_kind" | "realm_id">,
@@ -1661,7 +1689,7 @@ export async function applyRole(
   // An academy's roles are its own (iam); its connection never changes them.
   if (conn.realm_kind === "academy") return;
   if (conn.realm_kind === "organization") {
-    await tenancy.syncSsoOrganizationMember({
+    const synced = await tenancy.syncSsoOrganizationMember({
       accountId: conn.realm_id,
       userId,
       role: role ? (role.role as "admin" | "viewer") : null,
@@ -1669,6 +1697,11 @@ export async function applyRole(
         ? ((role.reach as { academyIds?: string[] | null }).academyIds ?? null)
         : null,
     });
+    // ACA-2773: a leaver the directory made is out of the organization now (tenancy ended their
+    // access in every academy it was their only way into): their sessions bound to the
+    // organization's own host end too. A member an owner added keeps theirs (`role` stays set).
+    if (!role && synced.role === null)
+      await endRealmSessions("organization", conn.realm_id, userId, source);
     return;
   }
   const authorityUuid = tryFromPublicId("authority", conn.realm_id);
@@ -1677,10 +1710,13 @@ export async function applyRole(
   // (or any administrator) keeps their role and reach; a suspension an administrator set is never
   // lifted by single sign-on or SCIM; a leaver is suspended, never deleted.
   if (!role) {
-    await db.exec`
+    const suspended = await db.queryRow<{ user_id: string }>`
       UPDATE authority_members SET status = 'suspended', status_by = ${source}, updated_at = now()
       WHERE authority_id = ${authorityUuid} AND user_id = ${userId} AND NOT is_admin
-        AND status = 'active'`;
+        AND status = 'active'
+      RETURNING user_id`;
+    // ACA-2773: a suspended official's sessions on the authority's host end at once.
+    if (suspended) await endRealmSessions("authority", conn.realm_id, userId, source);
     return;
   }
   const reach = parseAuthorityReach(role.reach);

@@ -1,6 +1,6 @@
 // Academorix file contract:
 // Purpose: applies the docs map: git mv of every moved and rescued file, git rm of every deleted and merged one, the reference rewrite over every tracked text file, the exact-text fixups, and the index of the internal collection.
-// Boundary: idempotent (a second run moves nothing and rewrites nothing); only git mv, git rm and plain text edits; never reads .env files or secrets; skips the files docs-homes.config.mjs lists.
+// Boundary: idempotent (a second run moves nothing and rewrites nothing); only git mv, git rm, plain text edits and the workspace oxfmt over the files it wrote; never reads .env files or secrets; skips the files docs-homes.config.mjs lists.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands)
 import { execFileSync } from "node:child_process";
@@ -58,6 +58,40 @@ function pruneEmpty(dir) {
   if (!existsSync(dir) || !statSync(dir).isDirectory()) return;
   for (const name of readdirSync(dir)) pruneEmpty(join(dir, name));
   if (readdirSync(dir).length === 0) rmdirSync(dir);
+}
+
+/** The files the pre-commit oxfmt job checks (lefthook.yml's glob); .oxfmtrc.jsonc's ignorePatterns still apply. */
+const FORMATTED = /\.(ts|tsx|js|mjs|cjs|json|jsonc|md|mdx|yaml|yml|css)$/;
+
+/** The written files oxfmt formats, once each, sorted. */
+export function formattable(paths) {
+  return [...new Set(paths)].filter((p) => FORMATTED.test(p)).sort();
+}
+
+/**
+ * Formats the files the apply wrote with the workspace oxfmt and the repository's .oxfmtrc.jsonc (a rewritten path can
+ * lengthen a line past the print width). Returns how many could not be formatted (no workspace oxfmt, or oxfmt failed),
+ * so the apply can say so instead of leaving the pre-commit hook to find them.
+ */
+function formatWritten(root, paths) {
+  const files = formattable(paths).filter((p) => existsSync(join(root, p)));
+  const formatter = join(root, "node_modules/.bin/oxfmt");
+  if (!files.length) return 0;
+  if (!existsSync(formatter)) return files.length;
+  let failed = 0;
+  for (let i = 0; i < files.length; i += 100) {
+    const batch = files.slice(i, i + 100);
+    try {
+      execFileSync(
+        formatter,
+        ["-c", ".oxfmtrc.jsonc", "--no-error-on-unmatched-pattern", ...batch],
+        { cwd: root, stdio: "ignore" },
+      );
+    } catch {
+      failed += batch.length;
+    }
+  }
+  return failed;
 }
 
 /** The old paths still in the tree, i.e. decisions not applied yet. */
@@ -153,8 +187,8 @@ export function internalIndex(plan) {
 
 /**
  * Applies the decisions still pending (all, or one collection with `only`), then, once nothing is left to move, the
- * fixups and the index of the internal collection.
- * @returns {{ moved: number, removed: number, rewritten: number, fixups: number, notes: string[] }}
+ * fixups and the index of the internal collection; every file it wrote is formatted with oxfmt.
+ * @returns {{ moved: number, removed: number, rewritten: number, fixups: number, unformatted: number, notes: string[] }}
  */
 export function applyDocs(root, plan, { only, cfg = defaults, fixups = defaultFixups } = {}) {
   const pending = pendingMoves(root, plan);
@@ -177,14 +211,18 @@ export function applyDocs(root, plan, { only, cfg = defaults, fixups = defaultFi
   }
   for (const { to, text } of texts.values()) writeFileSync(join(root, to), text);
   pruneEmpty(join(root, cfg.DOCS_ROOT));
+  const written = [...texts.values()].map((t) => t.to);
   // A pilot (--only) moves one collection; the fixups and the index wait for the last collection.
-  if (pendingMoves(root, plan).length)
-    return { moved, removed, rewritten: texts.size, fixups: 0, notes };
+  if (pendingMoves(root, plan).length) {
+    const unformatted = formatWritten(root, written);
+    return { moved, removed, rewritten: texts.size, fixups: 0, unformatted, notes };
+  }
   let fixed = 0;
   for (const f of pendingFixups(root, fixups)) {
     const p = join(root, f.file);
     const text = readFileSync(p, "utf8");
     writeFileSync(p, f.all ? text.split(f.from).join(f.to) : text.replace(f.from, f.to));
+    written.push(f.file);
     fixed += 1;
   }
   const index = join(root, plan.internalRoot, "README.md");
@@ -192,5 +230,6 @@ export function applyDocs(root, plan, { only, cfg = defaults, fixups = defaultFi
     const want = internalIndex(plan);
     if (!existsSync(index) || readFileSync(index, "utf8") !== want) writeFileSync(index, want);
   }
-  return { moved, removed, rewritten: texts.size, fixups: fixed, notes };
+  const unformatted = formatWritten(root, written);
+  return { moved, removed, rewritten: texts.size, fixups: fixed, unformatted, notes };
 }

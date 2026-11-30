@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { formattable } from "../../src/core/structure/docs-apply.function.mjs";
 import { buildDocsPlan, entryFor } from "../../src/core/structure/docs-plan.function.mjs";
 import { makeMapper } from "../../src/core/structure/docs-rewrite.function.mjs";
 
@@ -114,4 +115,24 @@ test("the mapper of a pilot moves only the active collection", () => {
   assert.equal(map("docs/adr"), "apps/docs/src/internal/adr");
   assert.equal(map("docs/runbooks/ci.md"), undefined);
   assert.equal(map("docs/runbooks"), null);
+});
+
+test("the apply formats what it wrote with the files the pre-commit oxfmt job checks, once each", () => {
+  assert.deepEqual(
+    formattable([
+      "apps/landing/scripts/company-name.test.mjs",
+      "packages/domain/src/processors.ts",
+      "apps/docs/src/internal/adr/0011-uae-pass.md",
+      "apps/docs/src/internal/api/actions.json",
+      "packages/domain/src/processors.ts",
+      "apps/docs/public/logo.png",
+      "Makefile",
+    ]),
+    [
+      "apps/docs/src/internal/adr/0011-uae-pass.md",
+      "apps/docs/src/internal/api/actions.json",
+      "apps/landing/scripts/company-name.test.mjs",
+      "packages/domain/src/processors.ts",
+    ],
+  );
 });

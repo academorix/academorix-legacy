@@ -51,6 +51,10 @@ export default defineCommand({
         ctx.io.out(
           `docs: ${r.moved} moved, ${r.removed} removed, ${r.rewritten} file(s) rewritten, ${r.fixups} fixup(s); ${r.notes.length} reference(s) left for a person`,
         );
+        if (r.unformatted)
+          ctx.io.err(
+            `structure docs: ${r.unformatted} written file(s) not formatted (no workspace oxfmt, or it failed); run oxfmt before committing`,
+          );
         if (ctx.options.notes) for (const n of r.notes) ctx.io.out(`  ${n}`);
       },
       summarize: (plan) => [

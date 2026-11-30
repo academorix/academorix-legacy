@@ -72,6 +72,8 @@ const NOT_READ = [
   "apps/academorix/landing/scripts/__tests__/company-name.test.mjs",
   // its allowlist reasons are the text the m1 transplant record writes, which says where each test lived before the restructure
   `${CLI}/__tests__/ci/no-chatwoot-in-code.test.mjs`,
+  // the cast baseline's re-key test feeds the tool the paths of the layout before the move, on purpose
+  `${CLI}/__tests__/check/cast-baseline.test.mjs`,
 ];
 /** Files whose text is never read for references. */
 const BINARY =

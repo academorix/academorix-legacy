@@ -237,7 +237,7 @@ function keyOf(path, keys) {
  * baseline is split over the workspaces its files sit in now, in proportion to each file's own count in the old tree (`counts`, by
  * old path), with the largest remainders rounding, so every old number is kept whole: nothing rises and nothing is dropped. A number
  * whose files hold no cast of that kind any more follows the files of the workspace by their number. A file the old tree did not count
- * (it sat outside every workspace, as tests/e2e and tools/ did) brings its own casts into the workspace it sits in now: they are the
+ * (it sat outside every workspace, as the old tests/ and tools/ folders did) brings its own casts into the workspace it sits in now: they are the
  * same casts, newly counted. `moves` maps an old path to its path now (`null`: gone; absent: unmoved). A workspace whose files all stayed
  * keeps its key and numbers.
  */

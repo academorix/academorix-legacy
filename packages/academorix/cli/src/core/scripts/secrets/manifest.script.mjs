@@ -15,6 +15,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { DATA as RENAMES, infisicalFolder } from "../check/check-infisical-folders.script.mjs";
 
 export const HERE = dirname(fileURLToPath(import.meta.url));
 export const MANIFEST_PATH = join(HERE, "../../../config/secrets/manifest.yaml");
@@ -152,22 +153,34 @@ export function workerBindings(root) {
     "e2e",
     "__tests__",
   ]);
-  for (const app of readdirSync(apps)) {
-    if (
-      !["wrangler.jsonc", "wrangler.json", "wrangler.toml"].some((f) =>
-        existsSync(join(apps, app, f)),
-      )
-    )
-      continue;
+  const hasWrangler = (dir) =>
+    ["wrangler.jsonc", "wrangler.json", "wrangler.toml"].some((f) => existsSync(join(dir, f)));
+  const dirsIn = (dir) =>
+    readdirSync(dir)
+      .filter((n) => statSync(join(dir, n)).isDirectory())
+      .sort();
+  // an app is apps/<app>, or apps/<product>/<app> inside a product folder (ACA-2841)
+  const units = [];
+  for (const name of dirsIn(apps)) {
+    if (hasWrangler(join(apps, name))) units.push(`apps/${name}`);
+    else
+      for (const unit of dirsIn(join(apps, name)))
+        if (hasWrangler(join(apps, name, unit))) units.push(`apps/${name}/${unit}`);
+  }
+  // its Worker keeps the app's name from before window B (`academorix-web` for apps/academorix/landing): the rename rows
+  const renames = join(root, RENAMES);
+  const rows = existsSync(renames) ? JSON.parse(readFileSync(renames, "utf8")).apps : [];
+  for (const dir of units) {
+    const app = infisicalFolder(rows, dir).slice("/apps/".length);
     const files = walk(
-      join(apps, app),
+      join(root, dir),
       (p) => /\.(ts|tsx|mjs|js)$/.test(p) && !/\.(test|spec)\.|\.config\./.test(p),
       skip,
     );
     for (const file of files) {
       for (const m of readFileSync(file, "utf8").matchAll(BINDING_RE)) {
         if (/^(NEXT_PUBLIC_|VITE_)/.test(m[1])) continue;
-        out.push({ app, name: m[1], file: relative(root, file) });
+        out.push({ app, dir, name: m[1], file: relative(root, file) });
       }
     }
   }
@@ -262,7 +275,9 @@ export function coverage(m, { declared, bindings, workflow, aws }) {
           (d.as ?? d.name) === b.name,
       )
     ) {
-      problems.push(`Worker binding ${b.name} (apps/${b.app}, ${b.file}) has no worker row`);
+      problems.push(
+        `Worker binding ${b.name} (${b.dir ?? `apps/${b.app}`}, ${b.file}) has no worker row`,
+      );
     }
   }
   const ignored = new Set(m.ignore?.github ?? []);

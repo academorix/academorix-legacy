@@ -24,6 +24,7 @@ import { db } from "./db";
 import { forgetFactorAnswers } from "./factor-enforcement";
 import { withUser } from "./membership-store";
 import { recordSecurityEvent, recordSecurityEventIn } from "./security-events-store";
+import { revokeTokensBeforeIn } from "./token-revocation";
 import { isStaffMember } from "./staff-factor-reset-rule";
 import { forgetAllDevicesIn } from "./trusted-device-store";
 
@@ -179,6 +180,8 @@ async function helpIn(
     // No device skips the first ask of whatever factor the athlete sets up next.
     await forgetAllDevicesIn(tx, target.uuid);
   }
+  // ACA-2919: the minor's stamp in this transaction, before the rows go (token-revocation.ts).
+  await revokeTokensBeforeIn(tx, { userId: target.id, cause: "login_help", actorId: a.userID });
   const ended = await tx.queryRow<{ n: number }>`
     WITH d AS (DELETE FROM "session" WHERE "userId" = ${target.uuid} RETURNING 1)
     SELECT count(*)::int AS n FROM d`;

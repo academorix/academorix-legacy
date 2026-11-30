@@ -23,6 +23,7 @@ import { accountMerged } from "./events";
 import { forgetFactorAnswers } from "./factor-enforcement";
 import { withUser } from "./membership-store";
 import { recordSecurityEventIn } from "./security-events-store";
+import { revokeTokensBeforeIn } from "./token-revocation";
 import { eraseSignInResidue } from "./sign-in-residue";
 import { forgetAllDevicesIn } from "./trusted-device-store";
 import { UAE_PASS_PROVIDER_ID } from "./uae-pass";
@@ -398,6 +399,8 @@ export async function runMerge(
 
     // B signs in nowhere any more: its sessions (refresh families end with them, migration 44) and
     // trusted devices go.
+    // ACA-2919: B's stamp in this transaction, before its rows go (token-revocation.ts).
+    await revokeTokensBeforeIn(tx, { userId: toPublicId("user", merged), cause: "account_merged" });
     const sessionsEnded = await count(tx, `DELETE FROM "session" WHERE "userId" = $1`, merged);
     await forgetAllDevicesIn(tx, merged);
 

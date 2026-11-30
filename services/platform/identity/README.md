@@ -1284,10 +1284,15 @@ every credential it is shown: session cookie, session bearer token (browser, pho
   (`via: revoked_before`, the cause, `scope: all | academy`).
 - **Who moves it.** Every academy: "This wasn't me" (`endEverySession`), "Sign out everywhere"
   (`/auth/revoke-sessions`, before the rows go; refused and retryable when the stamp can't be written), a password
-  reset (`onPasswordReset`), an operator factor reset, an account claimed by its domain's single sign-on
-  (`secureClaimedAccount`), an unproven account purged, an account deletion. One academy: a removal, leaving
-  and a directory deprovisioning (causes `removed`, `left`, `deprovisioned`; the ACA-2773 removal path calls
-  `revokeTokensBefore({ userId, tenantId, cause })` once the identity stack lands).
+  reset (`onPasswordReset`), an operator or staff factor reset and an approved recovery (`resetOperatorFactorIn`,
+  in its transaction; a recovery's kept session sits at the stamp and stays live), an account claimed by its
+  domain's single sign-on (`secureClaimedAccount`), an unproven account purged, an account deletion, a member
+  recovery cancelled from its link, a guardian helping a minor back into their login, an address change undone,
+  and the account merged into another (its sessions end). One academy: a removal, leaving and a directory
+  deprovisioning (`endAccess`, ACA-2773: causes `removed`, `left`, `deprovisioned`, before its sessions end or
+  move). A path inside a transaction that ends the rows writes the stamp in that transaction
+  (`revokeTokensBeforeIn`); `token-revocation-paths.test.ts` fails on any new path that deletes every session of a
+  member without it.
 - **The check.** A credential issued before the every-academy stamp is refused (`identity_session_ended`); an
   API key belongs to its academy, so only an academy's stamp reaches it. An academy's stamp refuses a credential
   issued before it while it names that academy (session `activeTenantId`, JWT claim, API key) or the request
@@ -1301,6 +1306,8 @@ every credential it is shown: session cookie, session bearer token (browser, pho
 - **Support sessions** follow their own rule (`supportAccessOf`: refused within 3 s of the grant ending) and are
   not checked here.
 - **Known edges.** A member removed from an academy and later invited back signs in once more before that academy
-  accepts their old session. Refresh-token families (identity's token-rotation and OAuth migrations, on the
-  identity stack and ai w4 branches) are not on development yet: when they land, ending sessions revokes them and
-  their refresh is refused under the same stamp (follow-up on ACA-2919).
+  accepts their old session (accepted as designed, CTO). Refresh-token families (migration 51) need no separate
+  revocation: a family is live only while its session row is (`familyLiveForSession`, the refresh reads the row),
+  so ending the rows ends the families, and a rotated JWT dies with its session through the same `sid` check.
+  "Sign out other devices", a password change and a confirmed address change keep the caller's own session and
+  move no stamp: the other rows end, and the JWTs minted from them die with them.

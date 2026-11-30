@@ -2,9 +2,11 @@
  * The revoked-before rule (ACA-2919, shared with ACA-2773): an ended session stops working at once.
  *
  * Every way of ending a member's sessions moves a stamp forward: "This wasn't me", "Sign out
- * everywhere", a password reset, an operator factor reset, an account claimed by its domain's
- * single sign-on or purged as unproven, an account deletion (every academy), and a removal from one
- * academy, leaving it or a directory deprovisioning (that academy only). The authHandler
+ * everywhere", a password reset, an operator or staff factor reset or an approved recovery, an
+ * account claimed by its domain's single sign-on or purged as unproven, an account deletion, a
+ * recovery cancelled, a guardian's login help, an address change undone, an account merged away
+ * (every academy), and a removal from one academy, leaving it or a directory deprovisioning (that
+ * academy only). The authHandler
  * (auth.ts) compares every credential it is shown with the stamps that cover it:
  *
  *   everywhere   a stamp for every academy refuses each session, bearer token and JWT issued
@@ -35,6 +37,13 @@ export const REVOCATION_CAUSES = [
   "account_claimed",
   "unproven_access",
   "account_deleted",
+  // Every academy, on the identity stack: a member recovery cancelled from its link, a guardian
+  // helping a minor back into their login (ACA-2776), an address change undone (ACA-2771), the
+  // account merged into another (ACA-2777).
+  "recovery_cancelled",
+  "login_help",
+  "email_change_undone",
+  "account_merged",
   // One academy (ACA-2773).
   "removed",
   "left",

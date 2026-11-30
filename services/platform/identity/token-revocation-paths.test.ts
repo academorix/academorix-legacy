@@ -15,9 +15,21 @@ import { describe, expect, it } from "vitest";
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (f: string) => readFileSync(join(here, f), "utf8");
 
-/** A DELETE of every session row of one member (by the member's id and nothing else). */
-const ENDS_EVERY_SESSION =
-  /DELETE FROM "session"\s+WHERE "userId" = \$\{[^}]+\}\s*(?:RETURNING\s+[\w*]+\s*)?[`)]/;
+/**
+ * A DELETE of every session row of one member (by the member's id and nothing else): a tagged
+ * template (`${…}`) or a plain string with a bind parameter (`$1`, account-merge-store.ts). A DELETE
+ * that keeps the caller's own session ("sign out other devices") is not one: the rows end and the
+ * JWTs minted from them die with them (the authHandler checks a JWT's session).
+ */
+const ENDS_EVERY_SESSION = new RegExp(
+  [
+    String.raw`DELETE FROM "session"\s+WHERE "userId" = \$\{[^}]+\}\s*(?:RETURNING\s+[\w*]+\s*)?[\`)]`,
+    String.raw`DELETE FROM "session" WHERE "userId" = \$\d+\s*[\`"']`,
+  ].join("|"),
+);
+
+/** The one writer, on its own connection or inside the caller's transaction. */
+const MOVES_STAMP = /\brevokeTokensBefore(?:In)?\(/;
 
 /**
  * Paths that delete every session of a member and need no stamp of their own, with the reason.
@@ -56,12 +68,32 @@ describe("one revoked-before mechanism", () => {
 
   it("every path that ends all of a member's sessions moves the stamp", () => {
     const ending = sources.filter((f) => ENDS_EVERY_SESSION.test(read(f)));
-    // The detector itself still finds the known paths.
-    expect(ending).toEqual(expect.arrayContaining(["email-unlock.ts", "operator-factor-reset.ts"]));
+    // The detector itself still finds the known paths (the identity stack's included).
+    expect(ending).toEqual(
+      expect.arrayContaining([
+        "email-unlock.ts",
+        "member-recovery.ts",
+        "athlete-login-help.ts",
+        "email-change.ts",
+        "account-merge-store.ts",
+      ]),
+    );
     const missing = ending.filter(
-      (f) => !Object.hasOwn(NO_STAMP_NEEDED, f) && !/\brevokeTokensBefore\(/.test(read(f)),
+      (f) => !Object.hasOwn(NO_STAMP_NEEDED, f) && !MOVES_STAMP.test(read(f)),
     );
     expect(missing).toEqual([]);
+  });
+
+  it("a factor reset, a staff reset and an approved recovery stamp inside their transaction", () => {
+    // resetOperatorFactorIn keeps one session for member recovery, so the detector above does not
+    // see it: the stamp must come before its DELETE, in the same transaction.
+    const src = read("operator-factor-reset.ts");
+    const body = src.slice(src.indexOf("export async function resetOperatorFactorIn"));
+    const stamp = body.indexOf("await revokeTokensBeforeIn(tx, {");
+    const del = body.indexOf('DELETE FROM "session"');
+    expect(stamp).toBeGreaterThan(0);
+    expect(del).toBeGreaterThan(stamp);
+    expect(body.slice(stamp, del)).toMatch(/cause: "factor_reset"/);
   });
 
   it('"This wasn\'t me" moves the stamp before it deletes the rows', () => {
@@ -83,11 +115,18 @@ describe("one revoked-before mechanism", () => {
     expect(read("account-deletion.ts")).toMatch(/cause: "account_deleted"/);
   });
 
-  it("removal (ACA-2773) uses the same writer, never a check of its own", () => {
-    // The removal path lives on the identity stack (academy-removal.ts, w2). Once it is here, it
-    // must end access through revokeTokensBefore with its academy, as "This wasn't me" does.
-    if (existsSync(join(here, "academy-removal.ts")))
-      expect(read("academy-removal.ts")).toMatch(/\brevokeTokensBefore\(/);
+  it("removal (ACA-2773) uses the same writer with its academy, before any session ends", () => {
+    // ONE mechanism (CTO): removing, leaving and a directory deprovisioning (endAccess) move the
+    // academy's stamp through revokeTokensBefore, before the sessions end or move.
+    expect(existsSync(join(here, "academy-removal.ts"))).toBe(true);
+    const src = read("academy-removal.ts");
+    const body = src.slice(src.indexOf("export async function endAccess"));
+    const stamp = body.indexOf(
+      "await revokeTokensBefore({ userId, tenantId, cause: input.cause, actorId: a.userID })",
+    );
+    const del = body.indexOf('DELETE FROM "session"');
+    expect(stamp).toBeGreaterThan(0);
+    expect(del).toBeGreaterThan(stamp);
     // No second revocation check beside token-revocation.ts.
     const checks = sources.filter((f) => /FROM token_revocations/.test(read(f)));
     expect(checks).toEqual(["token-revocation.ts"]);

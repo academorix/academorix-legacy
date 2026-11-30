@@ -53,6 +53,7 @@ import { platformInteger } from "./platform-settings";
 import { secondFactorForPath } from "./second-factor";
 import { authSecret } from "./secrets";
 import { recordSecurityEvent, recordSecurityEventIn } from "./security-events-store";
+import { revokeTokensBeforeIn } from "./token-revocation";
 import { codeHash, sha256, verifyEmailCode, type EmailCodeRow } from "./verify-email-code";
 
 /*
@@ -673,6 +674,11 @@ export const cancelMemberRecovery = api(
           await tx.exec`UPDATE member_recovery_requests
                         SET status = 'closed', enrol_until = now(), ended_at = now(), ended_via = 'link'
                         WHERE id = ${row.id} AND status = 'completed'`;
+        // ACA-2919: the stamp in this transaction, before the rows go (token-revocation.ts).
+        await revokeTokensBeforeIn(tx, {
+          userId: toPublicId("user", row.user_id),
+          cause: "recovery_cancelled",
+        });
         const ended = await tx.queryRow<{ n: number }>`
           WITH d AS (DELETE FROM "session" WHERE "userId" = ${row.user_id} RETURNING 1)
           SELECT count(*)::int AS n FROM d`;

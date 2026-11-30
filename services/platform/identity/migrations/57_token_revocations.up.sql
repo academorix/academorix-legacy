@@ -1,8 +1,10 @@
 -- identity: revoked-before stamps (ACA-2919, CTO 30 Nov; ACA-2773 removal uses them too).
 --
 -- An ended session stops working at once. Every way of ending a member's sessions ("This wasn't
--- me", "Sign out everywhere", a password reset, an operator factor reset, an account claimed or
--- purged, an account deletion) moves the member's stamp for every academy (scope '*'); a removal
+-- me", "Sign out everywhere", a password reset, an operator or staff factor reset or an approved
+-- recovery, an account claimed or purged, an account deletion, a recovery cancelled, a guardian's
+-- login help, an address change undone, an account merged away) moves the member's stamp for every
+-- academy (scope '*'); a removal
 -- from one academy, leaving it or a directory deprovisioning moves that academy's stamp (scope =
 -- the tenant's uuid). The authHandler refuses every credential issued before a stamp that covers
 -- it (token-revocation.ts), reading these rows through a cache of at most 5 seconds and refusing
@@ -27,6 +29,7 @@ CREATE TABLE token_revocations (
   cause          text NOT NULL CHECK (cause IN (
                    'wasnt_me', 'sign_out_everywhere', 'password_reset', 'factor_reset',
                    'account_claimed', 'unproven_access', 'account_deleted',
+                   'recovery_cancelled', 'login_help', 'email_change_undone', 'account_merged',
                    'removed', 'left', 'deprovisioned')),
   updated_at     timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, scope),

@@ -43,6 +43,7 @@ import { isOperatorCached } from "./impersonation";
 import { authPage, sendAuthEmail } from "./mailer";
 import { isLocal } from "./secrets";
 import { recordSecurityEvent } from "./security-events-store";
+import { revokeTokensBeforeIn } from "./token-revocation";
 import {
   rotateCallerSession,
   sessionRotationGate,
@@ -626,6 +627,11 @@ async function undoIn(tx: Transaction, hash: string): Promise<Undone | null> {
   await tx.exec`
     UPDATE email_changes SET status = 'cancelled', ended_at = now()
     WHERE user_id = ${row.userId} AND status = 'pending'`;
+  // ACA-2919: the stamp in this transaction, before the rows go (token-revocation.ts).
+  await revokeTokensBeforeIn(tx, {
+    userId: toPublicId("user", row.userId),
+    cause: "email_change_undone",
+  });
   const ended = await tx.queryRow<{ n: number }>`
     WITH d AS (DELETE FROM "session" WHERE "userId" = ${row.userId} RETURNING 1)
     SELECT count(*)::int AS n FROM d`;

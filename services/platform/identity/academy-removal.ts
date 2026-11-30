@@ -27,6 +27,9 @@
  *   4. the API keys they made in the academy are revoked, and the academy's owners are told (a count,
  *      no name);
  *   5. one audit entry and one security event.
+ * Between 2 and 3 the academy's revoked-before stamp moves (token-revocation.ts, ACA-2919): every
+ * credential the person was issued before the removal is refused in this academy within 5 s, a JWT
+ * and an API key included, never in their other academies. One mechanism for every end of access.
  *
  * Tenant and actor come from AuthData; the target is a hint checked against the caller's academy
  * (RLS): another academy's member answers not_found. The target id is put in its one spelling
@@ -75,6 +78,7 @@ import { db } from "./db";
 import { activeMembershipsOf } from "./membership-store";
 import { getOrm } from "./orm";
 import { recordSecurityEvent } from "./security-events-store";
+import { revokeTokensBefore } from "./token-revocation";
 
 /** The platform flag behind "Remove from academy" and "Leave this academy". */
 export const ACADEMY_REMOVAL_FLAG = "identity.academyRemoval";
@@ -216,6 +220,11 @@ export async function endAccess(
     email: account ? normalizeEmail(account.email) : null,
     cause: input.cause,
   });
+
+  // ACA-2919: the academy's stamp, before any session ends (the one mechanism, token-revocation.ts).
+  // It throws when it can't be written, so a removal never answers "done" while an old token could
+  // still act here. Repeating a removal moves it again; the person has no membership here by then.
+  await revokeTokensBefore({ userId, tenantId, cause: input.cause, actorId: a.userID });
 
   // 3. Sessions: ended, or moved to the default academy (the oldest membership still active).
   const sessions = await db.queryAll<{

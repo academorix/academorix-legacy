@@ -6390,5 +6390,10 @@
   "error.code.session_locked": "ഈ സെഷൻ ലോക്ക് ചെയ്തിരിക്കുന്നു. തുടരാൻ അൺലോക്ക് ചെയ്യുക.",
   "console.shortcuts.hint.lock": "കൺസോളിലെ എല്ലാ ടാബുകളും ലോക്ക് ചെയ്യുന്നു. നിങ്ങൾ സൈൻ ഇൻ ചെയ്‌ത നിലയിൽ തുടരും; പാസ്‌കീ അല്ലെങ്കിൽ കോഡ് ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്യുക.",
   "settings.item.website-visibility": "വെബ്സൈറ്റ് ദൃശ്യത",
-  "settings.item.website-visibility.description": "ഉടൻ വരുന്നു, പാസ്‌വേഡ്, തുറന്നത് അല്ലെങ്കിൽ പരിപാലനം."
+  "settings.item.website-visibility.description": "ഉടൻ വരുന്നു, പാസ്‌വേഡ്, തുറന്നത് അല്ലെങ്കിൽ പരിപാലനം.",
+  "console.assistant.settings.retention.title": "അഭ്യർത്ഥനകൾ എത്ര കാലം സൂക്ഷിക്കും",
+  "console.assistant.settings.retention.claudeApi": "Claude API (Anthropic) അഭ്യർത്ഥനകൾ അതിന്റെ സാധാരണ സൂക്ഷിപ്പുകാലം വരെ സൂക്ഷിക്കുന്നു.",
+  "console.assistant.settings.retention.amazonBedrock": "Amazon Bedrock അഭ്യർത്ഥനകൾ മോഡൽ നിർമ്മിക്കുന്ന കമ്പനിക്ക് കൈമാറുന്നില്ല.",
+  "console.assistant.settings.retention.athleteData": "കായികതാരങ്ങളുടെ വിവരങ്ങൾ ഉപയോഗിക്കുന്ന അഭ്യർത്ഥനകൾ Amazon Bedrock-ൽ പ്രവർത്തിക്കുന്നു. അത് ലഭ്യമല്ലാത്തപ്പോൾ, നിങ്ങളുടെ അക്കാദമി Claude API തിരഞ്ഞെടുത്തിട്ടില്ലെങ്കിൽ അവ നിരസിക്കപ്പെടും.",
+  "console.assistant.settings.retention.subProcessors": "സബ്-പ്രോസസർ പട്ടിക"
 }

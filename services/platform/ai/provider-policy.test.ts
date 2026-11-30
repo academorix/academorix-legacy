@@ -1,6 +1,13 @@
+/*
+ * The provider policy's pure rules (provider-policy.ts, bedrock-policy.ts, provider-features.ts):
+ * which provider a call runs on, the athlete-data rule (ACA-2892: Bedrock by default, athlete data
+ * never sent to the Claude API because Bedrock is off unless the academy chose it; fix round: an
+ * operator's Claude API route never takes athlete data either), the Bedrock allow-lists and the
+ * capability matrix. No Encore.
+ */
 import { describe, expect, it } from "vitest";
 
-import { BEDROCK_MODEL_ID, FLAG_CATALOGUE } from "@academorix/api";
+import { BEDROCK_MODEL_ID, FLAG_CATALOGUE, layerFlags } from "@academorix/api";
 
 import {
   BEDROCK_AREAS,
@@ -24,15 +31,24 @@ import {
   supports,
 } from "./provider-features";
 import {
+  ATHLETE_DATA_REFUSED,
+  ATHLETE_DATA_REFUSED_CODE,
   BEDROCK_NOTICE_FROM,
+  NO_ATHLETE_DATA_CAPABILITIES,
+  PLATFORM_DEFAULT_PROVIDER,
+  PROVIDER_CHOICES,
+  athleteDataRefused,
   byCapabilityFrom,
   capabilityExceptions,
+  carriesAthleteData,
   choiceOf,
+  dataClassOf,
   defaultProviderFrom,
   environmentDefaultProvider,
   flagOnFromStore,
   noticeNamesBedrock,
   noticeVersionAtLeast,
+  providerShown,
   resolveProvider,
   selectableChoices,
   selectableProviders,
@@ -43,20 +59,34 @@ const off = { bedrockAllowed: false, platformDefault: "bedrock" as const, byCapa
 const on = { bedrockAllowed: true, platformDefault: "anthropic" as const, byCapability: {} };
 
 describe("provider resolution (one pure function)", () => {
-  it("Bedrock off (the default): the Claude API, whatever the academy, default or override say", () => {
+  it("Bedrock off, no athlete data: the Claude API, whatever the academy, default or override say", () => {
     for (const stored of ["bedrock", "anthropic", "default", null, undefined, "x"])
-      expect(resolveProvider({ stored, ...off }).provider).toBe("anthropic");
+      expect(resolveProvider({ stored, ...off, dataClass: "none" })).toEqual({
+        provider: "anthropic",
+        source: "bedrock_off",
+      });
     expect(
       resolveProvider({
         stored: "bedrock",
         ...off,
-        byCapability: { "coach.brief": "bedrock" },
-        capability: "coach.brief",
+        byCapability: { "website.section": "bedrock" },
+        capability: "website.section",
+        dataClass: "none",
       }),
     ).toEqual({ provider: "anthropic", source: "bedrock_off" });
   });
 
   it("Bedrock on: the academy's explicit choice, else the platform default", () => {
+    // Athlete data with Bedrock on follows the same rules (the platform default here is Bedrock).
+    expect(
+      resolveProvider({
+        stored: "default",
+        ...on,
+        platformDefault: "bedrock",
+        capability: "coach.brief",
+        dataClass: "athlete",
+      }),
+    ).toEqual({ provider: "bedrock", source: "platform" });
     expect(resolveProvider({ stored: "bedrock", ...on })).toEqual({
       provider: "bedrock",
       source: "academy",
@@ -69,7 +99,7 @@ describe("provider resolution (one pure function)", () => {
       provider: "bedrock",
       source: "platform",
     });
-    expect(resolveProvider({ stored: null, ...on }).provider).toBe("anthropic");
+    expect(resolveProvider({ stored: null, ...on, dataClass: "none" }).provider).toBe("anthropic");
   });
 
   it("an operator's per-capability override beats the academy and the default", () => {
@@ -77,8 +107,15 @@ describe("provider resolution (one pure function)", () => {
       "assistant.web": "anthropic" as const,
       "coach.brief": "bedrock" as const,
     };
+    // A call without athlete data (athlete data: below, the fix round's operator-route rule).
     expect(
-      resolveProvider({ stored: "bedrock", ...on, byCapability, capability: "assistant.web" }),
+      resolveProvider({
+        stored: "bedrock",
+        ...on,
+        byCapability,
+        capability: "assistant.web",
+        dataClass: "none",
+      }),
     ).toEqual({ provider: "anthropic", source: "capability" });
     // An academy on the platform default follows an override either way.
     expect(
@@ -97,43 +134,66 @@ describe("provider resolution (one pure function)", () => {
     ).toEqual({ provider: "anthropic", source: "academy" });
   });
 
-  it("lists the capabilities an override moves off the academy's provider (Settings → AI)", () => {
+  it("lists the capabilities that run off the academy's provider (Settings → AI)", () => {
     const byCapability = {
       "assistant.web": "anthropic" as const,
       "coach.brief": "bedrock" as const,
       "video.summary": "bedrock" as const,
+      "website.section": "anthropic" as const,
     };
-    expect(capabilityExceptions({ stored: "default", ...on, byCapability })).toEqual([
-      { capability: "coach.brief", provider: "bedrock" },
-      { capability: "video.summary", provider: "bedrock" },
+    const bedrockDefault = { ...on, platformDefault: "bedrock" as const };
+    // An override to the Claude API moves only a capability without athlete data.
+    expect(capabilityExceptions({ stored: "default", ...bedrockDefault, byCapability })).toEqual([
+      { capability: "website.section", provider: "anthropic" },
     ]);
     expect(capabilityExceptions({ stored: "bedrock", ...on, byCapability })).toEqual([
-      { capability: "assistant.web", provider: "anthropic" },
+      { capability: "website.section", provider: "anthropic" },
     ]);
     expect(capabilityExceptions({ stored: "anthropic", ...on, byCapability })).toEqual([]);
     expect(capabilityExceptions({ stored: "default", ...off, byCapability })).toEqual([]);
+    // Ops' platform default on the Claude API: the academy's features run on Bedrock (athlete
+    // data), and the capabilities without athlete data follow the Claude API: the screen lists them.
+    expect(providerShown({ stored: "default", ...on })).toBe("bedrock");
+    expect(capabilityExceptions({ stored: "default", ...on })).toEqual(
+      [...NO_ATHLETE_DATA_CAPABILITIES]
+        .sort()
+        .map((capability) => ({ capability, provider: "anthropic" })),
+    );
   });
 
-  it('reads the platform default strictly: only an exact "bedrock" is Bedrock', () => {
+  it('reads the platform default strictly: only an exact "anthropic" is the Claude API (ACA-2892)', () => {
     expect(defaultProviderFrom("bedrock")).toBe("bedrock");
     expect(defaultProviderFrom(" bedrock ")).toBe("bedrock");
-    for (const v of ["", "anthropic", "Bedrock", "aws", null, undefined])
-      expect(defaultProviderFrom(v)).toBe("anthropic");
+    expect(defaultProviderFrom("anthropic")).toBe("anthropic");
+    expect(defaultProviderFrom(" anthropic ")).toBe("anthropic");
+    // Unset, blank or a typo follows the default, which is Bedrock.
+    for (const v of ["", "Anthropic", "Bedrock", "aws", "claude", null, undefined])
+      expect(defaultProviderFrom(v), String(v)).toBe("bedrock");
   });
 
-  it("follows the environment while the platform default is unset: production Claude, staging Bedrock", () => {
-    for (const env of ["production-gcp", "prod-aws", "production", "local", "test", "", "other"])
-      expect(environmentDefaultProvider(env)).toBe("anthropic");
-    for (const env of ["staging-gcp", "staging-aws", "staging", "dev", "pr123"])
-      expect(environmentDefaultProvider(env)).toBe("bedrock");
-    // Production is matched first: a name holding "prod" never defaults to Bedrock.
-    expect(environmentDefaultProvider("staging-prod-copy")).toBe("anthropic");
-    // Unset follows the environment; an explicit value is Ops' choice; a typo is the Claude API.
-    expect(defaultProviderFrom("", "bedrock")).toBe("bedrock");
+  it("the platform default is Bedrock in every environment (ACA-2892)", () => {
+    expect(PLATFORM_DEFAULT_PROVIDER).toBe("bedrock");
+    expect(environmentDefaultProvider()).toBe("bedrock");
+    // Unset follows the environment (Bedrock); an explicit value is Ops' choice.
+    expect(defaultProviderFrom("", environmentDefaultProvider())).toBe("bedrock");
     expect(defaultProviderFrom(undefined, "bedrock")).toBe("bedrock");
     expect(defaultProviderFrom("anthropic", "bedrock")).toBe("anthropic");
     expect(defaultProviderFrom("bedrock", "anthropic")).toBe("bedrock");
-    expect(defaultProviderFrom("aws", "bedrock")).toBe("anthropic");
+    expect(defaultProviderFrom("aws", "bedrock")).toBe("bedrock");
+    // The flag catalogue's default says the same in every environment.
+    for (const env of ["development", "staging", "production"] as const)
+      expect(FLAG_CATALOGUE["ai.provider.default"].default[env], env).toBe("bedrock");
+    // An academy on "Platform default" with Bedrock allowed runs on Bedrock, athlete data or not.
+    for (const dataClass of ["athlete", "none", null, undefined] as const)
+      expect(
+        resolveProvider({
+          stored: "default",
+          bedrockAllowed: true,
+          platformDefault: defaultProviderFrom("", environmentDefaultProvider()),
+          capability: "coach.brief",
+          dataClass,
+        }),
+      ).toEqual({ provider: "bedrock", source: "platform" });
   });
 
   it("reads per-capability overrides entry by entry; anything malformed is ignored", () => {
@@ -156,6 +216,315 @@ describe("provider resolution (one pure function)", () => {
     expect(selectableChoices(true)).toEqual(["default", "anthropic", "bedrock"]);
     expect(selectableProviders(AI_PROVIDERS, false)).toEqual(["anthropic"]);
     expect(selectableProviders(AI_PROVIDERS, true)).toEqual(["bedrock", "anthropic"]);
+  });
+});
+
+describe("athlete data never goes to the Claude API because Bedrock is off (ACA-2892)", () => {
+  it("Bedrock off + athlete data: refused, for every academy that did not choose the Claude API", () => {
+    for (const stored of ["bedrock", "default", null, undefined, "x"])
+      expect(
+        resolveProvider({ stored, ...off, capability: "coach.brief", dataClass: "athlete" }),
+        String(stored),
+      ).toEqual({ provider: null, source: "athlete_data_refused" });
+    // An operator's override to the Claude API changes nothing while Bedrock is off.
+    expect(
+      resolveProvider({
+        stored: "default",
+        ...off,
+        byCapability: { "coach.brief": "anthropic" },
+        capability: "coach.brief",
+        dataClass: "athlete",
+      }),
+    ).toEqual({ provider: null, source: "athlete_data_refused" });
+  });
+
+  it("the academy's own Claude API choice (Settings → AI) is allowed", () => {
+    expect(
+      resolveProvider({
+        stored: "anthropic",
+        ...off,
+        capability: "coach.brief",
+        dataClass: "athlete",
+      }),
+    ).toEqual({ provider: "anthropic", source: "bedrock_off" });
+    expect(resolveProvider({ stored: "anthropic", ...off })).toEqual({
+      provider: "anthropic",
+      source: "bedrock_off",
+    });
+  });
+
+  it("an unknown data class is athlete data: refused (fails closed)", () => {
+    for (const dataClass of [null, undefined])
+      expect(
+        resolveProvider({ stored: "default", ...off, capability: "coach.brief", dataClass }),
+      ).toEqual({
+        provider: null,
+        source: "athlete_data_refused",
+      });
+    // No capability and no class (a call that says nothing about itself): refused too.
+    expect(resolveProvider({ stored: "default", ...off })).toEqual({
+      provider: null,
+      source: "athlete_data_refused",
+    });
+    expect(carriesAthleteData(undefined)).toBe(true);
+    expect(carriesAthleteData(null)).toBe(true);
+    expect(carriesAthleteData("athlete")).toBe(true);
+    expect(carriesAthleteData("none")).toBe(false);
+  });
+
+  it("calls without athlete data keep today's behaviour: the Claude API while Bedrock is off", () => {
+    for (const capability of NO_ATHLETE_DATA_CAPABILITIES)
+      expect(
+        resolveProvider({
+          stored: "default",
+          ...off,
+          capability,
+          dataClass: dataClassOf(capability),
+        }),
+        capability,
+      ).toEqual({ provider: "anthropic", source: "bedrock_off" });
+  });
+
+  it("knows the data class from the capability (exact name) and from media; anything else is athlete data", () => {
+    expect([...NO_ATHLETE_DATA_CAPABILITIES].sort()).toEqual([
+      "facilities.venue-draft",
+      "onboarding.guide",
+      "onboarding.structure",
+      "website.section",
+      "website.translation",
+    ]);
+    for (const c of NO_ATHLETE_DATA_CAPABILITIES) expect(dataClassOf(c), c).toBe("none");
+    for (const c of NO_ATHLETE_DATA_CAPABILITIES)
+      expect(dataClassOf(c, { media: true }), c).toBe("athlete");
+    for (const c of [
+      "coach.brief",
+      "assistant.chat",
+      "assistant.title",
+      "family.billing",
+      "athlete.wearables",
+      "studio.propose",
+      "onboarding", // a parent never stands for a listed child
+      "website",
+      "onboarding.structure.extra",
+      "new.capability",
+      "",
+      " ",
+      null,
+      undefined,
+    ])
+      expect(dataClassOf(c), String(c)).toBe("athlete");
+    expect(dataClassOf(" website.section ")).toBe("none");
+  });
+
+  it("a read that only shows a provider sends nothing and names one (Settings → AI, feature check)", () => {
+    expect(providerShown({ stored: "default", ...off, capability: "coach.brief" })).toBe(
+      "anthropic",
+    );
+    expect(providerShown({ stored: "default", ...on, platformDefault: "bedrock" })).toBe("bedrock");
+    expect(providerShown({ stored: "anthropic", ...on, platformDefault: "bedrock" })).toBe(
+      "anthropic",
+    );
+  });
+
+  it("the refusal has a stable code and a plain staff sentence that promises nothing", () => {
+    expect(ATHLETE_DATA_REFUSED_CODE).toBe("ai_athlete_data_needs_bedrock");
+    expect(ATHLETE_DATA_REFUSED).toMatch(/^AI isn't available right now for this request/);
+    expect(ATHLETE_DATA_REFUSED).toMatch(/Settings → AI/);
+    expect(ATHLETE_DATA_REFUSED).not.toMatch(/retain|retention|keeps nothing|zero/i);
+  });
+});
+
+describe("an operator's route never sends athlete data to the Claude API (ACA-2892 fix round)", () => {
+  const opsClaude = {
+    bedrockAllowed: true,
+    platformDefault: "anthropic" as const,
+    byCapability: {},
+  };
+
+  it("the Ops platform default on the Claude API: athlete data runs on Bedrock instead", () => {
+    for (const stored of ["default", null, undefined, "x", "bedrock"])
+      for (const dataClass of ["athlete", null, undefined] as const)
+        expect(
+          resolveProvider({ stored, ...opsClaude, capability: "coach.brief", dataClass }).provider,
+          `${String(stored)} / ${String(dataClass)}`,
+        ).toBe("bedrock");
+    expect(resolveProvider({ stored: "default", ...opsClaude, capability: "coach.brief" })).toEqual(
+      { provider: "bedrock", source: "athlete_data_bedrock" },
+    );
+  });
+
+  it("a per-capability override to the Claude API: athlete data runs on Bedrock instead", () => {
+    const byCapability = {
+      "coach.brief": "anthropic" as const,
+      "assistant.web": "anthropic" as const,
+    };
+    for (const stored of ["default", "bedrock", null])
+      for (const capability of ["coach.brief", "assistant.web"])
+        expect(
+          resolveProvider({
+            stored,
+            ...opsClaude,
+            platformDefault: "bedrock",
+            byCapability,
+            capability,
+            dataClass: "athlete",
+          }),
+          `${String(stored)} / ${capability}`,
+        ).toEqual({ provider: "bedrock", source: "athlete_data_bedrock" });
+  });
+
+  it("the academy's own Claude API choice keeps the Claude API, whatever Ops says", () => {
+    expect(
+      resolveProvider({ stored: "anthropic", ...opsClaude, capability: "coach.brief" }),
+    ).toEqual({ provider: "anthropic", source: "academy" });
+    expect(
+      resolveProvider({
+        stored: "anthropic",
+        ...opsClaude,
+        byCapability: { "coach.brief": "anthropic" },
+        capability: "coach.brief",
+        dataClass: "athlete",
+      }),
+    ).toEqual({ provider: "anthropic", source: "capability" });
+  });
+
+  it("a call without athlete data still follows the operator's route", () => {
+    expect(
+      resolveProvider({
+        stored: "default",
+        ...opsClaude,
+        capability: "onboarding.structure",
+        dataClass: dataClassOf("onboarding.structure"),
+      }),
+    ).toEqual({ provider: "anthropic", source: "platform" });
+    expect(
+      resolveProvider({
+        stored: "bedrock",
+        ...opsClaude,
+        byCapability: { "website.section": "anthropic" },
+        capability: "website.section",
+        dataClass: "none",
+      }),
+    ).toEqual({ provider: "anthropic", source: "capability" });
+    // The same capability with a picture is athlete data: Bedrock.
+    expect(
+      resolveProvider({
+        stored: "default",
+        ...opsClaude,
+        capability: "onboarding.structure",
+        dataClass: dataClassOf("onboarding.structure", { media: true }),
+      }).provider,
+    ).toBe("bedrock");
+  });
+
+  it("no input sends athlete data to the Claude API unless the academy chose it (exhaustive)", () => {
+    const stores = [...PROVIDER_CHOICES, null, undefined, "x"];
+    const providers = ["anthropic", "bedrock"] as const;
+    const capabilities = ["coach.brief", "assistant.web", "onboarding.structure", null];
+    const leaks: string[] = [];
+    let decisions = 0;
+    for (const stored of stores)
+      for (const bedrockAllowed of [true, false])
+        for (const platformDefault of providers)
+          for (const over of [...providers, null])
+            for (const capability of capabilities)
+              for (const dataClass of ["athlete", null, undefined] as const) {
+                const d = resolveProvider({
+                  stored,
+                  bedrockAllowed,
+                  platformDefault,
+                  byCapability: over && capability ? { [capability]: over } : {},
+                  capability,
+                  dataClass,
+                });
+                decisions++;
+                if (d.provider === "anthropic" && choiceOf(stored) !== "anthropic")
+                  leaks.push(
+                    JSON.stringify({ stored, bedrockAllowed, platformDefault, over, capability }),
+                  );
+              }
+    expect(decisions).toBe(stores.length * 2 * 2 * 3 * capabilities.length * 3);
+    expect(leaks).toEqual([]);
+  });
+
+  it("refuses a moved call that Bedrock can't serve (web search), with the athlete-data code", () => {
+    const moved = resolveProvider({
+      stored: "default",
+      ...opsClaude,
+      byCapability: { "assistant.web": "anthropic" },
+      capability: "assistant.web",
+      dataClass: "athlete",
+    });
+    expect(athleteDataRefused(moved, missingFeature("bedrock", ["webSearch"]))).toBe(true);
+    expect(athleteDataRefused(moved, missingFeature("bedrock", []))).toBe(false);
+    // The academy's own Bedrock choice lacking web search is the capability matrix's refusal.
+    const own = resolveProvider({ stored: "bedrock", ...opsClaude, capability: "assistant.web" });
+    expect(athleteDataRefused(own, missingFeature("bedrock", ["webSearch"]))).toBe(false);
+    expect(athleteDataRefused({ provider: null, source: "athlete_data_refused" }, null)).toBe(true);
+  });
+
+  it("Settings → AI and the feature check show where the call really runs", () => {
+    const byCapability = { "assistant.web": "anthropic" as const };
+    expect(providerShown({ stored: "default", ...opsClaude })).toBe("bedrock");
+    expect(
+      providerShown({ stored: "default", ...opsClaude, byCapability, capability: "assistant.web" }),
+    ).toBe("bedrock");
+    expect(
+      providerShown({ stored: "default", ...opsClaude, capability: "onboarding.structure" }),
+    ).toBe("anthropic");
+    expect(providerShown({ stored: "anthropic", ...opsClaude, byCapability })).toBe("anthropic");
+    // Bedrock off: the provider a call without athlete data runs on (athlete data is refused).
+    expect(providerShown({ stored: "default", ...off, capability: "coach.brief" })).toBe(
+      "anthropic",
+    );
+  });
+});
+
+describe("Bedrock is always on in staging and production; a global off is the kill switch (owner ruling 30 Nov 2026)", () => {
+  const KEY = "ai.provider.bedrock";
+  /** `ai.provider.bedrock` as the engine reads it (api.ts `bedrockFlagOn`), from given layers. */
+  const bedrockOn = (
+    env: "development" | "staging" | "production",
+    layers: Parameters<typeof layerFlags>[2] = {},
+    source: "store" | "defaults" = "store",
+  ) => flagOnFromStore({ on: layerFlags(FLAG_CATALOGUE, env, layers)[KEY] === true, source });
+
+  it("is on in staging and production with nothing stored, and a stored academy or user OFF changes nothing", () => {
+    for (const env of ["staging", "production"] as const) {
+      expect(bedrockOn(env), env).toBe(true);
+      expect(bedrockOn(env, { tenant: { [KEY]: false }, user: { [KEY]: false } }), env).toBe(true);
+    }
+    expect(bedrockOn("development")).toBe(false);
+  });
+
+  it("a global OFF refuses athlete-data AI (fails closed), and so does an unreadable store", () => {
+    for (const env of ["staging", "production"] as const)
+      for (const allowed of [
+        bedrockOn(env, { global: { [KEY]: false } }),
+        bedrockOn(env, {}, "defaults"),
+      ]) {
+        expect(allowed, env).toBe(false);
+        expect(
+          resolveProvider({
+            stored: "default",
+            bedrockAllowed: allowed,
+            platformDefault: "bedrock",
+            capability: "coach.brief",
+            dataClass: "athlete",
+          }),
+        ).toEqual({ provider: null, source: "athlete_data_refused" });
+      }
+  });
+
+  it("with it on, an academy on the platform default runs athlete data on Bedrock", () => {
+    expect(
+      resolveProvider({
+        stored: "default",
+        bedrockAllowed: bedrockOn("production"),
+        platformDefault: defaultProviderFrom(null),
+        capability: "coach.brief",
+      }),
+    ).toEqual({ provider: "bedrock", source: "platform" });
   });
 });
 

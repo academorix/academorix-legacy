@@ -1,8 +1,26 @@
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { ID_PREFIX } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { PLATFORM_CAPABILITIES, platformRefusal } from "./platform-rule";
+import {
+  ATHLETE_ID_KINDS,
+  ATHLETE_RECORD_ID,
+  PLATFORM_ATHLETE_DATA_REFUSED,
+  PLATFORM_BUCKETS,
+  PLATFORM_CAPABILITIES,
+  PLATFORM_NO_ATHLETE_DATA,
+  platformAthleteDataRefusal,
+  platformDataClass,
+  platformRefusal,
+} from "./platform-rule";
 
-/* Platform AI calls (phase 4): closed buckets and capabilities, bounded input, no tools. */
+/*
+ * Platform AI calls (phase 4): closed buckets and capabilities, bounded input, no tools; and
+ * (ACA-2892 fix round) never the athlete-data class, since they run on the Claude API only.
+ */
 
 const ok = {
   bucket: "public",
@@ -25,5 +43,108 @@ describe("platformRefusal", () => {
   it("refuses an empty or oversized prompt", () => {
     expect(platformRefusal({ ...ok, prompt: " " })).toMatch(/prompt/);
     expect(platformRefusal({ ...ok, prompt: "x".repeat(8_001) })).toMatch(/prompt/);
+  });
+});
+
+const SERVICES = fileURLToPath(new URL("../..", import.meta.url)).replace(/\/$/, "");
+
+/** Every .ts source under services (no tests, no generated or dependency folders). */
+function sources(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    if (name === "node_modules" || name === "generated" || name.startsWith(".")) continue;
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) sources(p, out);
+    else if (name.endsWith(".ts") && !name.endsWith(".test.ts") && !name.endsWith(".d.ts"))
+      out.push(p);
+  }
+  return out;
+}
+
+describe("a platform call never carries athlete data (ACA-2892 fix round)", () => {
+  const id = (kind: keyof typeof ID_PREFIX) =>
+    `${ID_PREFIX[kind]}_${"0".repeat(10)}abcdefghjkmnpqrs`;
+
+  it("every platform capability is declared free of athlete data, with its reason", () => {
+    const all = PLATFORM_BUCKETS.flatMap((b) => PLATFORM_CAPABILITIES[b]).sort();
+    expect(Object.keys(PLATFORM_NO_ATHLETE_DATA).sort()).toEqual(all);
+    for (const c of all) {
+      expect(platformDataClass(c)).toBe("none");
+      expect(PLATFORM_NO_ATHLETE_DATA[c]!.length).toBeGreaterThan(20);
+    }
+  });
+
+  it("anything else is athlete data (fails closed)", () => {
+    for (const c of [
+      "coach.brief",
+      "assistant.chat",
+      "",
+      null,
+      undefined,
+      7,
+      "toString",
+      "__proto__",
+    ])
+      expect(platformDataClass(c), String(c)).toBe("athlete");
+    expect(platformAthleteDataRefusal({ ...ok, capability: "coach.brief" })).toBe(
+      PLATFORM_ATHLETE_DATA_REFUSED,
+    );
+  });
+
+  it("refuses a system or prompt holding an athlete or person record id", () => {
+    expect(platformAthleteDataRefusal(ok)).toBeNull();
+    // The kinds that must never be dropped from the list.
+    expect(ATHLETE_ID_KINDS).toEqual(
+      expect.arrayContaining(["athlete", "person", "injury", "incident", "safeguardingCase"]),
+    );
+    for (const kind of ATHLETE_ID_KINDS) {
+      expect(ATHLETE_RECORD_ID.test(id(kind)), kind).toBe(true);
+      expect(platformAthleteDataRefusal({ ...ok, prompt: `About ${id(kind)}?` }), kind).toBe(
+        PLATFORM_ATHLETE_DATA_REFUSED,
+      );
+      expect(platformAthleteDataRefusal({ ...ok, system: `Rules ${id(kind).toUpperCase()}` })).toBe(
+        PLATFORM_ATHLETE_DATA_REFUSED,
+      );
+    }
+    // Other ids (a tenant, a ticket) and look-alikes are not athlete data.
+    expect(platformAthleteDataRefusal({ ...ok, prompt: `Academy ${id("tenant")}` })).toBeNull();
+    expect(
+      platformAthleteDataRefusal({ ...ok, prompt: "path_to_something and bath_time" }),
+    ).toBeNull();
+  });
+
+  it("ai.generatePlatform asserts it before any spend, rate limit or provider call", () => {
+    const text = readFileSync(join(SERVICES, "platform/ai/platform-generate.ts"), "utf8");
+    const at = text.indexOf("platformAthleteDataRefusal(req)");
+    expect(at).toBeGreaterThan(0);
+    expect(text.slice(at, at + 200)).toContain(
+      'throw coded.failedPrecondition("ai_platform_athlete_data"',
+    );
+    for (const later of ["assertMonthlyBudget()", "await hit(", "engineFor("])
+      expect(text.indexOf(later), later).toBeGreaterThan(at);
+  });
+
+  it("every ai.generatePlatform call site names a declared capability (a new one fails here)", () => {
+    const calls: string[] = [];
+    for (const file of sources(SERVICES)) {
+      const text = readFileSync(file, "utf8");
+      if (!text.includes("generatePlatform(")) continue;
+      for (const m of text.matchAll(/generatePlatform\(\s*\{([\s\S]*?)\}/g)) {
+        const cap = /capability:\s*([^,\n]+)/.exec(m[1]!)?.[1]?.trim() ?? "";
+        calls.push(`${file.slice(SERVICES.length + 1)} ${cap}`);
+      }
+    }
+    // Each call names its capability as a literal on the list, or the public help chat's
+    // constant, whose value is read from its source.
+    const rule = readFileSync(join(SERVICES, "insights/assistant/public-help-rule.ts"), "utf8");
+    const constants: Record<string, string> = {
+      PUBLIC_HELP_CAPABILITY: /PUBLIC_HELP_CAPABILITY = "([^"]+)"/.exec(rule)?.[1] ?? "",
+    };
+    const undeclared = calls.filter((c) => {
+      const cap = c.split(" ")[1]!;
+      const value = /^"([^"]+)"$/.exec(cap)?.[1] ?? constants[cap] ?? "";
+      return !Object.hasOwn(PLATFORM_NO_ATHLETE_DATA, value);
+    });
+    expect(calls.length).toBeGreaterThanOrEqual(4);
+    expect(undeclared).toEqual([]);
   });
 });

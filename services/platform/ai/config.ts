@@ -23,7 +23,12 @@ import { BEDROCK_MODEL } from "./bedrock-policy";
 
 export const AI_PROVIDERS = ["bedrock", "anthropic"] as const;
 export type AiProvider = (typeof AI_PROVIDERS)[number];
-/** The code default for `ai.provider.default` (the Claude API, owner decision 2026-11-11). */
+/**
+ * The provider PLATFORM calls run on (no academy: the operator's assist and the public help chat,
+ * platform-generate.ts): the Claude API (owner decision 2026-11-11). Not the academies' platform
+ * default, which is Amazon Bedrock since ACA-2892 (`ai.provider.default`, provider-policy.ts
+ * `PLATFORM_DEFAULT_PROVIDER`).
+ */
 export const DEFAULT_PROVIDER: AiProvider = "anthropic";
 
 /** The secret each provider needs, by name (what the "not configured" state tells the admin). */

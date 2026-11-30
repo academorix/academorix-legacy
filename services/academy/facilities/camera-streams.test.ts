@@ -17,13 +17,13 @@
 
 import { withGlobal, withTenant } from "@academorix/db";
 import type { RecordingGateDecision } from "@academorix/domain";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { attendance, config, facilities, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
-import { giveFamilyConsent } from "../../care/safety/test-world";
+import { giveFamilyConsent, syncU10IntoSafety } from "../../care/safety/test-world";
 import { opsWorld, soonSession, type OpsWorld } from "../scheduling/test-world";
 import {
   StreamArmIntentRow,
@@ -52,7 +52,8 @@ const setTenantFlag = (tenantId: string, key: string, value: boolean) =>
     { idempotencyKey: idem(), layer: "tenant", tenantId, key, value, reason: "test" },
     { authData: operator },
   );
-const setGlobalFlag = (key: string, value: boolean) =>
+/** A global override; null clears it (the platform default: the kill switch off). */
+const setGlobalFlag = (key: string, value: boolean | null) =>
   config.setFlagOverride(
     { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
     { authData: operator },
@@ -95,6 +96,9 @@ describe("cameras that stream themselves: switched off", () => {
   let w: OpsWorld;
   beforeAll(async () => {
     w = await opsWorld();
+    // The platform kill switch as it ships (no global override): test files share one database and
+    // run one after another, so an earlier camera file may have left it on.
+    await setGlobalFlag("venue.cameras.available", null);
   }, 120_000);
 
   it("every endpoint answers not_found while the switches are off (the default everywhere)", async () => {
@@ -145,13 +149,21 @@ describe("cameras that stream themselves: switched on", () => {
       grants: [grant("branch_manager", w.branch.path)],
       name: "Branch Manager",
     });
-    // Athlete 0's guardian agrees to filming (and the first-use family consent); athlete 1 has none.
+    // Safety knows U10 and its guardian: Sara decides for Adam and Kid1 here (the consent gate
+    // tests below give and withdraw Kid1's consent as her). Athlete 0's guardian agrees to filming
+    // (and the first-use family consent); athlete 1 has none.
+    await syncU10IntoSafety(w, {
+      0: [{ who: w.guardian, name: "Sara Parent" }],
+      1: [{ who: w.guardian, name: "Sara Parent" }],
+    });
     await giveFamilyConsent(w.guardian);
     await safety.setConsent(
       { idempotencyKey: idem(), athleteId: w.u10.athletes[0] ?? "", kind: "video", granted: true },
       { authData: w.guardian },
     );
   }, 180_000);
+  // Put the platform kill switch back (no global override), so the next file starts from the default.
+  afterAll(() => setGlobalFlag("venue.cameras.available", null));
 
   const mark = (eventId: string, athleteId: string) =>
     attendance.markAthlete(

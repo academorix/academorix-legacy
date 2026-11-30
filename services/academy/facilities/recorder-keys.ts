@@ -101,10 +101,13 @@ export async function dropKeys(
     ...(refs.cameraIds ?? []).map((id) => fromPublicId("venueCamera", id)),
   ];
   if (!uuids.length) return;
+  // One array literal, not the JavaScript array: em.execute spreads an array parameter into a list, so
+  // `ANY(?::uuid[])` got the first id alone and Postgres answered 22P02 "malformed array literal" (a
+  // second code for a venue, or Cancel, failed). The ids are uuids from fromPublicId (hex and dashes).
   await withGlobal(await getOrm(), (em) =>
     em.execute(`DELETE FROM recorder_keys WHERE tenant_id = ?::uuid AND ref_id = ANY(?::uuid[])`, [
       fromPublicId("tenant", tenantId),
-      uuids,
+      `{${uuids.join(",")}}`,
     ]),
   );
 }

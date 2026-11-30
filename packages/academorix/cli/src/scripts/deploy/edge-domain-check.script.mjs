@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// One host, one owner (ACA-2177; runbook docs/runbooks/edge.md, "One host, one owner").
+// One host, one owner (ACA-2177; runbook apps/docs/src/internal/runbooks/edge.md, "One host, one owner").
 //
-// A host the edge Worker owns (apps/edge/src/owned.ts) must not ALSO be a Custom Domain or a second
+// A host the edge Worker owns (workers/platform/edge/src/functions/owned.function.ts) must not ALSO be a Custom Domain or a second
 // route of another Worker. Two attachments on one hostname are ambiguous: the edge serves the host
 // today only because a zone route wins over a Custom Domain on this zone (ACA-2032). If that ever
 // flipped, traffic would silently skip the edge, including the Ops Access check and the edge proof.
@@ -24,7 +24,7 @@
 // Less specific catch-alls (`*.academorix.com/*`, `*/*`) are NOT ambiguity: they are the table's
 // fallbacks and a more specific route always wins over them.
 //
-// apps/edge/src/detach.ts lists the staging hosts whose Custom Domain the owner has not detached
+// workers/platform/edge/src/functions/detach.function.ts lists the staging hosts whose Custom Domain the owner has not detached
 // yet. They are reported as pending (exit 0). A listed host that is no longer ambiguous fails the
 // static check (stale entry), and an ambiguity that is not listed fails both modes.
 //
@@ -34,9 +34,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { DETACH_PENDING } from "../../../../../../apps/edge/src/detach.ts";
-import { OWNED } from "../../../../../../apps/edge/src/owned.ts";
-import { EDGE_WORKER, ZONE } from "../../../../../../apps/edge/src/table.ts";
+import { DETACH_PENDING } from "../../../../../../workers/platform/edge/src/functions/detach.function.ts";
+import { OWNED } from "../../../../../../workers/platform/edge/src/functions/owned.function.ts";
+import {
+  EDGE_WORKER,
+  ZONE,
+} from "../../../../../../workers/platform/edge/src/functions/table.function.ts";
 import { zoneLookupPath } from "./cf-edge-routes.script.mjs";
 
 const API = "https://api.cloudflare.com/client/v4";
@@ -171,7 +174,7 @@ export function findAmbiguities({ owned, customDomains, routes, edge }) {
 }
 
 /**
- * The verdict. `pending`: hosts whose Custom Domain is not detached yet (apps/edge/src/detach.ts).
+ * The verdict. `pending`: hosts whose Custom Domain is not detached yet (workers/platform/edge/src/functions/detach.function.ts).
  * `stale`: report a pending host that is no longer ambiguous (static mode: the declaration is gone,
  * so the list entry must go in the same change).
  * Returns { errors: string[], pending: string[] }.
@@ -193,7 +196,9 @@ export function judgeAmbiguities({ found, pending, stale, owned }) {
   if (stale)
     for (const host of listed)
       if (ownedHosts.has(host) && !hostsFound.has(host))
-        errors.push(`${host} is no longer ambiguous: take it out of apps/edge/src/detach.ts`);
+        errors.push(
+          `${host} is no longer ambiguous: take it out of workers/platform/edge/src/functions/detach.function.ts`,
+        );
   return { errors, pending: waiting };
 }
 
@@ -242,7 +247,8 @@ export async function readZone(cf, accountId) {
 }
 
 function report(label, verdict) {
-  for (const line of verdict.pending) console.log(`pending ${line} (apps/edge/src/detach.ts)`);
+  for (const line of verdict.pending)
+    console.log(`pending ${line} (workers/platform/edge/src/functions/detach.function.ts)`);
   if (verdict.errors.length) {
     console.error(`edge-domain-check: ${label}: ${verdict.errors.length} problem(s):`);
     for (const e of verdict.errors) console.error(`  ${e}`);

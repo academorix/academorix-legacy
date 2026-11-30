@@ -1,7 +1,7 @@
 // meta.sensitive for the endpoints the to-declaration codemod declares (check note, 17 Nov).
 //
 // The codemod used to write `sensitive: false` on every endpoint. For a service that holds special-category
-// data (docs/privacy/field-classes.json, class `special`) that understates the catalogue and the AI tool
+// data (apps/docs/src/internal/privacy/field-classes.json, class `special`) that understates the catalogue and the AI tool
 // table. It now DECIDES the value and says why, per endpoint:
 //
 //   true   the api() options already say `sensitive: true` (such an endpoint is still refused and stays by
@@ -50,7 +50,7 @@ const EM_NAMES = ["em", "tx", "manager"];
 
 /**
  * The special fields of one service: `{ entities: Set<name>, special: Map<entity, field[]> }` from
- * docs/privacy/field-classes.json under `root`. A missing file or a service with no entry gives no special
+ * apps/docs/src/internal/privacy/field-classes.json under `root`. A missing file or a service with no entry gives no special
  * fields (the codemod then says "not sensitive": there is nothing to compare with).
  */
 export function loadFieldClasses(root, id) {

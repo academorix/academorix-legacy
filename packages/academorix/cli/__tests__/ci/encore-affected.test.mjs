@@ -74,24 +74,25 @@ const FIXTURE = {
   "packages/figentra/core/src/index.ts": "export const core = 1;\n",
   "packages/academorix/web-ui/package.json": json({ name: "@x/web-ui" }),
   "packages/academorix/web-ui/src/index.ts": "export const ui = 1;\n",
-  "apps/landing/package.json": json({
+  "apps/academorix/landing/package.json": json({
     name: "@x/web",
     dependencies: { "@x/web-ui": "workspace:^" },
   }),
 
-  "services/lib/errors.ts": "export class AppError extends Error {}\n",
-  "services/lib/errors.test.ts": 'import { AppError } from "./errors";\n',
+  "services/platform/service-kit/errors.ts": "export class AppError extends Error {}\n",
+  "services/platform/service-kit/errors.test.ts": 'import { AppError } from "./errors";\n',
 
   "services/academy/people/encore.service.ts": service("people"),
-  "services/academy/people/core.ts": "export const normalise = (s: string) => s.trim();\n",
-  "services/academy/people/athletes.ts":
-    'import { api } from "encore.dev/api";\nimport { normalise } from "./core";\nimport { AppError } from "../../lib/errors";\n' +
+  "services/academy/people/src/modules/athletes/services/core.ts":
+    "export const normalise = (s: string) => s.trim();\n",
+  "services/academy/people/src/modules/athletes/actions/athletes.ts":
+    'import { api } from "encore.dev/api";\nimport { normalise } from "../services/core";\nimport { AppError } from "#lib/errors";\n' +
     "export const getAthlete = api({}, async () => ({ name: normalise(' a ') }));\n" +
     "export const listAthletes = api<{}, {}>({}, async () => ({}));\n",
-  "services/academy/people/events.ts":
+  "services/academy/people/src/infra/topics.ts":
     'import { Topic } from "encore.dev/pubsub";\nexport const athleteChanged = new Topic("athlete-changed", {});\n',
   "services/academy/people/migrations/1_init.up.sql": "CREATE TABLE athletes (id text);\n",
-  "services/academy/people/athletes.test.ts":
+  "services/academy/people/src/modules/athletes/__tests__/athletes.test.ts":
     'import { people } from "~encore/clients";\npeople.getAthlete();\n',
   "services/academy/people/README.md": "# people\n",
 
@@ -121,13 +122,13 @@ const FIXTURE = {
 
   "services/care/safety/encore.service.ts": service("safety"),
   "services/care/safety/subscriptions.ts":
-    'import { Subscription } from "encore.dev/pubsub";\nimport { athleteChanged as changed } from "../../academy/people/events";\n' +
+    'import { Subscription } from "encore.dev/pubsub";\nimport { athleteChanged as changed } from "../../academy/people/src/infra/topics";\n' +
     'export const _ = new Subscription(changed, "safety-athlete", { handler: async () => {} });\n',
   "services/care/safety/login.test.ts": "export {};\n",
 
   "services/insights/feed/encore.service.ts": service("feed"),
   "services/insights/feed/flow.test.ts":
-    'import { athleteChanged } from "../../academy/people/events";\n',
+    'import { athleteChanged } from "../../academy/people/src/infra/topics";\n',
 
   "services/platform/quiet/encore.service.ts": service("quiet"),
   "services/platform/quiet/api.ts":
@@ -150,24 +151,24 @@ const select = (changed, opts) => selectEncoreTests(changed, repo, opts);
 test("the fixture's graph: tests, services, endpoints, callers, subscribers", () => {
   assert.equal(repo.tests.length, 10);
   assert.equal(repo.nameOfService.get("money/commerce"), "commerce");
-  assert.deepEqual(repo.endpoints.get("academy/people/athletes.ts"), [
+  assert.deepEqual(repo.endpoints.get("academy/people/src/modules/athletes/actions/athletes.ts"), [
     "getAthlete",
     "listAthletes",
   ]);
   assert.deepEqual([...repo.callers.get("people.getAthlete")].sort(), [
-    "academy/people/athletes.test.ts",
+    "academy/people/src/modules/athletes/__tests__/athletes.test.ts",
     "money/commerce/cart.ts",
   ]);
   assert.deepEqual(
     [...repo.subscribers.get("care/safety/subscriptions.ts")],
-    ["academy/people/events"],
+    ["academy/people/src/infra/topics"],
   );
 });
 
 test("a changed shared lib file runs the full suite", () => {
-  const s = select(["services/lib/errors.ts"]);
+  const s = select(["services/platform/service-kit/errors.ts"]);
   assert.equal(s.mode, "full");
-  assert.match(s.reason, /services\/lib\/errors\.ts \(shared backend code\)/);
+  assert.match(s.reason, /services\/platform\/service-kit\/errors\.ts \(shared backend code\)/);
   assert.deepEqual(s.files, []);
   assert.deepEqual(shardPlan(s, {}), { shards: FULL_SHARDS, minutes: 0 });
 });
@@ -191,8 +192,8 @@ test("foundations run the full suite: lockfile, the app's config, test runner, C
 
 test("a package the backend doesn't import, docs and notes run nothing", () => {
   for (const changed of [
-    ["packages/academorix/web-ui/src/index.ts", "apps/landing/page.tsx"],
-    ["docs/adr/0001.md", ".github/workflows/ci.yml"],
+    ["packages/academorix/web-ui/src/index.ts", "apps/academorix/landing/page.tsx"],
+    ["apps/docs/src/internal/adr/0001.md", ".github/workflows/ci.yml"],
     ["services/academy/people/README.md", "services/endpoints.json"],
     ["packages/figentra/kit/src/index.test.ts", "packages/figentra/kit/README.md"],
   ]) {
@@ -207,12 +208,12 @@ test("backend packages: the backend's workspace dependencies and theirs, nothing
 });
 
 test("a changed service runs its own tests, its importers and its callers up to two calls deep", () => {
-  const s = select(["services/academy/people/core.ts"]);
+  const s = select(["services/academy/people/src/modules/athletes/services/core.ts"]);
   assert.equal(s.mode, "affected");
   assert.deepEqual(s.services, ["academy/people"]);
   assert.deepEqual(s.files, [
     // the changed service's own tests
-    "academy/people/athletes.test.ts",
+    "academy/people/src/modules/athletes/__tests__/athletes.test.ts",
     // imports cart.ts, which calls people.getAthlete (core.ts → athletes.ts → getAthlete): 1 call
     "money/commerce/cart-unit.test.ts",
     // calls commerce.checkout, whose code calls people.getAthlete: 2 calls
@@ -224,7 +225,9 @@ test("a changed service runs its own tests, its importers and its callers up to 
 });
 
 test("without a depth limit the calls are followed to the end", () => {
-  const s = select(["services/academy/people/core.ts"], { maxHops: Infinity });
+  const s = select(["services/academy/people/src/modules/athletes/services/core.ts"], {
+    maxHops: Infinity,
+  });
   assert.ok(s.files.includes("insights/reports/summary.test.ts"));
   assert.ok(s.files.includes("platform/audit/trail.test.ts"));
   assert.ok(!s.files.includes("money/commerce/other.test.ts"));
@@ -234,7 +237,7 @@ test("a changed migration affects every endpoint of its service", () => {
   const s = select(["services/academy/people/migrations/1_init.up.sql"]);
   // listAthletes isn't called by anyone and getAthlete is: the callers of either run.
   assert.ok(s.files.includes("money/commerce/cart-unit.test.ts"));
-  assert.ok(s.files.includes("academy/people/athletes.test.ts"));
+  assert.ok(s.files.includes("academy/people/src/modules/athletes/__tests__/athletes.test.ts"));
 });
 
 test("a changed test file runs alone; a deleted one runs nothing", () => {
@@ -304,10 +307,10 @@ test("endpoints and subscriptions are read from the source", () => {
     [
       ...subscriptionTopics(
         "care/safety/subs.ts",
-        'import * as ev from "../../academy/people/events";\nimport { local } from "./local";\nnew Subscription(ev.x, "a", {});\nnew Subscription<T>(local, "b", {});\nnew Subscription(inFile, "c", {});',
+        'import * as ev from "../../academy/people/src/infra/topics";\nimport { local } from "./local";\nnew Subscription(ev.x, "a", {});\nnew Subscription<T>(local, "b", {});\nnew Subscription(inFile, "c", {});',
       ),
     ].sort(),
-    ["academy/people/events", "care/safety/local", "care/safety/subs"],
+    ["academy/people/src/infra/topics", "care/safety/local", "care/safety/subs"],
   );
 });
 
@@ -340,7 +343,7 @@ test("the CLI writes the step outputs backend.yml reads, as heredoc blocks", (t)
   const summary = join(dir, "step-summary");
   const changed = join(dir, "changed.txt");
   writeFileSync(out, "");
-  writeFileSync(changed, "services/academy/people/core.ts\n");
+  writeFileSync(changed, "services/academy/people/src/modules/athletes/services/core.ts\n");
   const env = { GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: summary, ENCORE_SELF_RUNNER: "" };
   // Measured minutes (services/scripts/test-weights.json) for the per-service rows below; removed again at the end.
   const weightsFile = join(dir, "services/scripts/test-weights.json");
@@ -351,7 +354,7 @@ test("the CLI writes the step outputs backend.yml reads, as heredoc blocks", (t)
       files: {
         "money/commerce/cart-unit.test.ts": 90_000,
         "money/commerce/cart.test.ts": 90_000,
-        "academy/people/athletes.test.ts": 120_000,
+        "academy/people/src/modules/athletes/__tests__/athletes.test.ts": 120_000,
       },
     }),
   );
@@ -361,7 +364,7 @@ test("the CLI writes the step outputs backend.yml reads, as heredoc blocks", (t)
   assert.equal(outputs.mode, "affected");
   assert.equal(
     outputs.files,
-    "academy/people/athletes.test.ts money/commerce/cart-unit.test.ts money/commerce/cart.test.ts",
+    "academy/people/src/modules/athletes/__tests__/athletes.test.ts money/commerce/cart-unit.test.ts money/commerce/cart.test.ts",
   );
   // ACA-2356 step 3: one job per service the selection reaches (two here), heaviest first.
   assert.equal(outputs.shards, "2");
@@ -381,7 +384,7 @@ test("the CLI writes the step outputs backend.yml reads, as heredoc blocks", (t)
         service: "academy/people",
         label: "academy/people",
         part: "1/1",
-        files: "academy/people/athletes.test.ts",
+        files: "academy/people/src/modules/athletes/__tests__/athletes.test.ts",
       },
     ],
   });
@@ -438,6 +441,11 @@ test("ACA-2356: an affected selection runs one job per service, read from the se
   // The nearest encore.service.ts names the service; a file outside every service groups by its top folder.
   assert.equal(serviceGroupOf("money/commerce/cart.test.ts", serviceOf), "money/commerce");
   assert.equal(serviceGroupOf("lib/errors.test.ts", serviceOf), "lib");
+  // the shared code of the services has no encore.service.ts: its tests group as one unit, not under "platform"
+  assert.equal(
+    serviceGroupOf("platform/service-kit/__tests__/errors.test.ts", serviceOf),
+    "platform/service-kit",
+  );
   // A service added to the tree is picked up with no list to edit.
   const tree = mkdtempSync(join(tmpdir(), "encore-services-"));
   mkdirSync(join(tree, "services/platform/fresh"), { recursive: true });
@@ -452,7 +460,7 @@ test("ACA-2356: an affected selection runs one job per service, read from the se
   );
 
   const files = [
-    "academy/people/athletes.test.ts",
+    "academy/people/src/modules/athletes/__tests__/athletes.test.ts",
     "care/safety/login.test.ts",
     "lib/errors.test.ts",
     "money/commerce/cart-unit.test.ts",
@@ -466,7 +474,7 @@ test("ACA-2356: an affected selection runs one job per service, read from the se
     {
       "money/commerce/cart.test.ts": 7 * min,
       "money/commerce/cart-unit.test.ts": 4 * min,
-      "academy/people/athletes.test.ts": 2 * min,
+      "academy/people/src/modules/athletes/__tests__/athletes.test.ts": 2 * min,
       "lib/errors.test.ts": 1 * min,
       // Two services under a minute each (the code-base scans): one shared row.
       "care/safety/login.test.ts": 12_000,
@@ -481,7 +489,7 @@ test("ACA-2356: an affected selection runs one job per service, read from the se
     [
       ["money/commerce", "1/2", "money/commerce/cart-unit.test.ts money/commerce/cart.test.ts"],
       ["money/commerce", "2/2", "money/commerce/cart-unit.test.ts money/commerce/cart.test.ts"],
-      ["academy/people", "1/1", "academy/people/athletes.test.ts"],
+      ["academy/people", "1/1", "academy/people/src/modules/athletes/__tests__/athletes.test.ts"],
       ["lib", "1/1", "lib/errors.test.ts"],
       [SMALL_SERVICES, "1/1", "care/safety/login.test.ts platform/audit/trail.test.ts"],
     ],
@@ -543,10 +551,10 @@ test("a pull request into main runs the full suite for anything but notes (H1)",
   // Data tests read at run time, which no import reveals: still the full suite.
   for (const path of [
     "packages/figentra/i18n/locales/en.json",
-    "docs/domain-connect/academorix.com.custom-domain.json",
-    "apps/mobile/app/index.tsx",
+    "apps/docs/src/internal/domain-connect/academorix.com.custom-domain.json",
+    "apps/academorix/mobile/src/app/index.tsx",
     "packages/academorix/cli/src/scripts/check/guard-queries.script.mjs",
-    "services/academy/people/core.ts",
+    "services/academy/people/src/modules/athletes/services/core.ts",
   ]) {
     const plan = gate(path, "docs/notes.md");
     assert.equal(plan.mode, "full", path);
@@ -560,8 +568,8 @@ test("a pull request into main runs the full suite for anything but notes (H1)",
 test("paths git would quote, or with spaces, run the full suite (M1)", () => {
   for (const path of ["services/academy/people/café.ts", "services/a b.ts", 'services/x"y.ts'])
     assert.equal(select([path]).mode, "full", path);
-  assert.equal(isOddPath("services/academy/people/core.ts"), false);
-  assert.equal(isOddPath("apps/landing/app/[slug]/page.tsx"), false);
+  assert.equal(isOddPath("services/academy/people/src/modules/athletes/services/core.ts"), false);
+  assert.equal(isOddPath("apps/academorix/landing/src/app/[slug]/page.tsx"), false);
   assert.equal(isOddPath("services/é.ts"), true);
   assert.equal(isOddPath("services/a\nb.ts"), true);
 });
@@ -606,13 +614,19 @@ test("verify narrows to turbo --affected only inside the workspace trees, never 
     ".npmrc",
     "turbo.jsonc",
     "packages/academorix/cli/src/scripts/check/check-rtl.script.mjs",
-    "docs/domain-connect/academorix.com.custom-domain.json",
+    "apps/docs/src/internal/domain-connect/academorix.com.custom-domain.json",
   ])
-    assert.equal(scope([path, "apps/landing/page.tsx"]).affected, false, path);
-  assert.equal(scope(["apps/landing/page.tsx", "docs/x.md", "packages/a/src/x.ts"]).affected, true);
-  assert.equal(scope(["services/academy/people/core.ts"]).affected, true);
-  assert.equal(scope(["apps/landing/page.tsx"], "main").affected, false);
-  assert.equal(scope(["apps/landing/café.tsx"]).affected, false);
+    assert.equal(scope([path, "apps/academorix/landing/page.tsx"]).affected, false, path);
+  assert.equal(
+    scope(["apps/academorix/landing/page.tsx", "docs/x.md", "packages/a/src/x.ts"]).affected,
+    true,
+  );
+  assert.equal(
+    scope(["services/academy/people/src/modules/athletes/services/core.ts"]).affected,
+    true,
+  );
+  assert.equal(scope(["apps/academorix/landing/page.tsx"], "main").affected, false);
+  assert.equal(scope(["apps/academorix/landing/café.tsx"]).affected, false);
 });
 
 test("step outputs refuse control characters", () => {
@@ -628,9 +642,9 @@ test("step outputs refuse control characters", () => {
 const dir2 = (() => {
   const d = fixtureRepo();
   const extra = {
-    "services/care/safety/consent-text.test.ts":
+    "services/care/safety/src/__tests__/consent-text.test.ts":
       'import { readFileSync } from "node:fs";\nreadFileSync(join(__dirname, "../../../packages/figentra/i18n/locales/en.json"));\n',
-    "services/academy/people/db.ts":
+    "services/academy/people/src/infra/database.ts":
       'import { SQLDatabase } from "encore.dev/storage/sqldb";\nexport const db = new SQLDatabase("people", { migrations: "./migrations" });\n',
     "services/insights/feed/people-read.test.ts":
       'import { SQLDatabase } from "encore.dev/storage/sqldb";\nconst peopleDb = SQLDatabase.named("people");\n',
@@ -647,13 +661,13 @@ test("tests that read the repository run on every backend change and on the data
   // Any backend change: the ALWAYS tests run with the rest.
   assert.ok(
     selectEncoreTests(["services/platform/quiet/api.ts"], repo2).files.includes(
-      "care/safety/consent-text.test.ts",
+      "care/safety/src/__tests__/consent-text.test.ts",
     ),
   );
   // A locale file is no backend package, but consent-text reads it.
   const s = selectEncoreTests(["packages/figentra/i18n/locales/en.json"], repo2);
   assert.equal(s.mode, "affected");
-  assert.deepEqual(s.files, ["care/safety/consent-text.test.ts"]);
+  assert.deepEqual(s.files, ["care/safety/src/__tests__/consent-text.test.ts"]);
   assert.equal(selectEncoreTests(["apps/admin/x.css"], repo2).mode, "none");
 });
 
@@ -662,14 +676,15 @@ test("a migration runs the files reaching its database by name from another serv
   const s = selectEncoreTests(["services/academy/people/migrations/2_more.up.sql"], repo2);
   assert.ok(s.files.includes("insights/feed/people-read.test.ts"));
   assert.ok(
-    !selectEncoreTests(["services/academy/people/core.ts"], repo2).files.includes(
-      "insights/feed/people-read.test.ts",
-    ),
+    !selectEncoreTests(
+      ["services/academy/people/src/modules/athletes/services/core.ts"],
+      repo2,
+    ).files.includes("insights/feed/people-read.test.ts"),
   );
 });
 
 test("the auth handler is a foundation: a change to it runs the full suite (M2)", () => {
-  assert.equal(AUTH_HANDLER, "services/platform/identity/auth.ts");
+  assert.equal(AUTH_HANDLER, "services/id/identity/src/modules/identity/services/auth.service.ts");
   // The real file: a rename must move the constant with it.
   assert.ok(
     /\bnew\s+Gateway\s*\(/.test(readFileSync(join(here, "../../../../..", AUTH_HANDLER), "utf8")),
@@ -677,7 +692,10 @@ test("the auth handler is a foundation: a change to it runs the full suite (M2)"
   );
   const s = selectEncoreTests([AUTH_HANDLER], repo2);
   assert.equal(s.mode, "full");
-  assert.match(s.reason, /platform\/identity\/auth\.ts \(the auth handler/);
+  assert.match(
+    s.reason,
+    /id\/identity\/src\/modules\/identity\/services\/auth\.service\.ts \(the auth handler/,
+  );
   assert.deepEqual(shardPlan(s, {}), { shards: FULL_SHARDS, minutes: 0 });
   // Only that file: its test and its neighbours stay a normal selection.
   assert.equal(foundationReason("services/platform/identity/auth.test.ts", []), null);
@@ -687,40 +705,40 @@ test("the auth handler is a foundation: a change to it runs the full suite (M2)"
 
 test("a change under the marketing pages runs the public help corpus test", () => {
   const d = fixtureRepo();
-  const t = "insights/assistant/public-help-corpus.test.ts";
-  mkdirSync(join(d, "services/insights/assistant"), { recursive: true });
+  const t = "academorix/assistant/src/__tests__/public-help-corpus.test.ts";
+  mkdirSync(join(d, "services/academorix/assistant/src/__tests__"), { recursive: true });
   writeFileSync(
     join(d, "services", t),
-    'import { AI_PAGES } from "../../../apps/landing/lib/marketing/content/docs/ai";\n',
+    'import { AI_PAGES } from "../../../../../apps/academorix/landing/src/constants/marketing/content/docs/ai";\n',
   );
   const r = scanRepo(d);
   // A file the test imports, and one only its imports reach (the scan stops at services/).
   for (const path of [
-    "apps/landing/lib/marketing/content/docs/ai.ts",
-    "apps/landing/lib/marketing/facts.ts",
+    "apps/academorix/landing/src/constants/marketing/content/docs/ai.constant.ts",
+    "apps/academorix/landing/src/functions/marketing/facts.function.ts",
   ]) {
     const s = selectEncoreTests([path], r);
     assert.equal(s.mode, "affected", path);
     assert.deepEqual(s.files, [t], path);
   }
-  assert.equal(selectEncoreTests(["apps/landing/lib/other.ts"], r).mode, "none");
+  assert.equal(selectEncoreTests(["apps/academorix/landing/lib/other.ts"], r).mode, "none");
 });
 
 test("the three repository readers of the launch branch are listed where their data is", () => {
   for (const t of [
-    "care/safety/video-consent-text.test.ts",
-    "lib/env-config.test.ts",
-    "platform/tenancy/erasure-services.test.ts",
+    "care/safety/src/__tests__/video-consent-text.test.ts",
+    "platform/service-kit/__tests__/env-config.test.ts",
+    "platform/tenancy/src/modules/erasure/__tests__/erasure-services.test.ts",
   ])
     assert.ok(ALWAYS.includes(t), t);
-  assert.deepEqual(READS["care/safety/video-consent-text.test.ts"], [
+  assert.deepEqual(READS["care/safety/src/__tests__/video-consent-text.test.ts"], [
     "packages/figentra/i18n/locales/",
   ]);
 });
 
 test("the tool cap test reruns when the engine step call it reads changes (ACA-2131)", () => {
-  assert.deepEqual(READS["insights/assistant/agent/tool-cap.test.ts"], [
-    "services/platform/ai/step-call.ts",
+  assert.deepEqual(READS["academorix/assistant/src/modules/agent/__tests__/tool-cap.test.ts"], [
+    "services/platform/ai/src/modules/ai/functions/step-call.function.ts",
   ]);
 });
 

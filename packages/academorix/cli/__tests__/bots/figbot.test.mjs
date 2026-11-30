@@ -58,7 +58,10 @@ test("secret names match the runbook's list", () => {
   const names = figbot(["_names"]).stdout.trim().split("\n");
   assert.equal(names.length, 14);
   assert.ok(names.includes("FIGBOT_RETAIL_OS_GH_PRIVATE_KEY"));
-  const runbook = readFileSync(join(here, "../../../../../docs/runbooks/bots.md"), "utf8");
+  const runbook = readFileSync(
+    join(here, "../../../../../apps/docs/src/internal/runbooks/bots.md"),
+    "utf8",
+  );
   for (const n of names)
     assert.match(
       runbook,

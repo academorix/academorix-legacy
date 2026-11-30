@@ -1,7 +1,7 @@
 // The theme bridge check (ACA-2378, ADR 0071): which CSS variables do @stackra/ui's web components
 // read, with no fallback, that the console's stylesheet never defines?
 //
-// It compiles apps/console/src/styles.css with Tailwind (HeroUI Pro's import dropped: it is licensed
+// It compiles apps/academorix/console/src/styles/styles.css with Tailwind (HeroUI Pro's import dropped: it is licensed
 // and absent on machines without the token), builds the utilities found in @stackra/ui's web entry and
 // the chunks it imports, and collects every var(--x) without a fallback from those utilities and from
 // the web entry's code (inline styles). A variable is missing when nothing in the compiled CSS defines it.
@@ -13,7 +13,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../../../..");
-const consoleDir = path.join(repo, "apps/console");
+const consoleDir = path.join(repo, "apps/academorix/console");
 const srcDir = path.join(consoleDir, "src");
 
 /** Variables the bridge leaves undefined on purpose: Stackra-only components or values set at run time. */
@@ -76,7 +76,7 @@ function require_from_vite() {
 /** The missing variables, sorted, each with where it is read ("utilities" or a dist file name). */
 export async function missingVariables() {
   const { compile, Scanner } = await tailwind();
-  const css = readFileSync(path.join(srcDir, "styles.css"), "utf8")
+  const css = readFileSync(path.join(srcDir, "styles", "styles.css"), "utf8")
     .replace('@import "@heroui-pro/react/css";', "")
     .replace('@source "../node_modules/@heroui-pro/react/dist";', "");
   const files = stackraWebFiles();
@@ -88,8 +88,13 @@ export async function missingVariables() {
     })),
   }).scan();
   const own = new Scanner({ sources: [{ base: srcDir, pattern: "**/*", negated: false }] }).scan();
-  const all = (await compile(css, { base: srcDir, onDependency() {} })).build([...own, ...stackra]);
-  const fromStackra = (await compile(css, { base: srcDir, onDependency() {} })).build(stackra);
+  const all = (await compile(css, { base: path.join(srcDir, "styles"), onDependency() {} })).build([
+    ...own,
+    ...stackra,
+  ]);
+  const fromStackra = (
+    await compile(css, { base: path.join(srcDir, "styles"), onDependency() {} })
+  ).build(stackra);
 
   const defined = new Set([...all.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
   const read = new Map();

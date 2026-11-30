@@ -1,5 +1,5 @@
-// Structure Wave D (docs/plans/structure-v2.md): source aliases for a bundler that has no option for a
-// custom export condition (Turbopack in apps/landing and apps/sites). Vite, Metro, tsc, Vitest and Node read
+// Structure Wave D (cbc6fc6270:docs/plans/structure-v2.md): source aliases for a bundler that has no option for a
+// custom export condition (Turbopack in apps/academorix/landing and apps/sites/sites). Vite, Metro, tsc, Vitest and Node read
 // the `academorix-source` condition itself; this is the same mapping, written out as aliases.
 //
 //   import { sourceAliases } from "./source-aliases.script.mjs";

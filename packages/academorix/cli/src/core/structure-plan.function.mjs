@@ -34,7 +34,7 @@ export const planFile = (repoRoot, area) =>
 
 /**
  * @param {import("../contracts/command.contract.mjs").CommandContext} ctx
- * @param {{ area: string, buildPlan: () => Promise<object> | object, summarize?: (plan: object) => string[], pending: (plan: object) => number, apply: (plan: object) => Promise<void> | void }} area
+ * @param {{ area: string, buildPlan: () => Promise<object> | object, summarize?: (plan: object) => string[], pending: (plan: object) => number, apply: (plan: object) => Promise<void> | void, reportOnCheck?: boolean }} area
  * @returns {Promise<number>} exit code
  */
 export async function runStructure(ctx, area) {
@@ -60,6 +60,7 @@ export async function runStructure(ctx, area) {
   if (check) {
     const stale = committed !== freshJson;
     const pending = area.pending(fresh);
+    if (area.reportOnCheck) say(fresh);
     if (stale) ctx.io.err(`${area.area}: committed map differs from the tree (run --plan)`);
     if (pending) ctx.io.err(`${area.area}: ${pending} change(s) still to apply`);
     return stale || pending ? 1 : 0;

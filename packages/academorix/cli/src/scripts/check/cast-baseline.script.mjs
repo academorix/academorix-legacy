@@ -7,7 +7,7 @@
 //   pnpm academorix check casts --totals   print the totals per kind (source and tests)
 //
 // Counts `as never`, `as unknown as` and `as any` in .ts and .tsx files, per workspace folder:
-// one entry per folder directly under services/ (services/care, services/lib, ...), one per
+// one entry per product folder directly under services/ (services/care, ...) and one for the shared code (services/platform/service-kit), one per
 // folder directly under apps/, one per package folder under packages/<scope>/<name>.
 // Test files (`.test.` or `.spec.` in the name) are counted apart, in `tests`, so a cast that
 // only a test needs does not hide one in shipped code.
@@ -52,6 +52,9 @@ const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 /** Repo-relative path (forward slashes) -> the workspace it belongs to, or null. */
 export function workspaceOf(path) {
   const p = path.split("/");
+  // the shared code of the services is a workspace of its own, not part of the platform product it sits in
+  if (p[0] === "services" && p[1] === "platform" && p[2] === "service-kit" && p.length > 3)
+    return "services/platform/service-kit";
   if (p[0] === "services" && p.length > 2) return `services/${p[1]}`;
   if (p[0] === "apps" && p.length > 2) return `apps/${p[1]}`;
   if (p[0] === "packages" && p.length > 3) return `packages/${p[1]}/${p[2]}`;

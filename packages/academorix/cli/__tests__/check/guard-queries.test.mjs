@@ -39,8 +39,11 @@ assert.deepEqual(directQueries(`// guard-queries: global\nconst r = orm.em.fork(
 assert.deepEqual(directQueries(`// never use orm.em here\n * orm.em is global`), []);
 
 // Endpoint files only, never tests.
-assert.equal(isEndpointFile("care/documents/api.ts"), true);
-assert.equal(isEndpointFile("coaching/development/api-goals.ts"), true);
+assert.equal(isEndpointFile("care/documents/src/modules/documents/actions/api.action.ts"), true);
+assert.equal(
+  isEndpointFile("academorix/development/src/modules/development/actions/api-goals.action.ts"),
+  true,
+);
 assert.equal(isEndpointFile("care/documents/api.test.ts"), false);
 // After the unit-standard move an endpoint lives in <verb>-<noun>.action.ts or <noun>.query.ts.
 assert.equal(isEndpointFile("care/documents/src/modules/forms/actions/sign-form.action.ts"), true);
@@ -51,9 +54,9 @@ assert.equal(
 );
 assert.equal(isEndpointFile("care/documents/src/modules/forms/models/form.model.ts"), false);
 assert.equal(isEndpointFile("care/documents/internal.ts"), false);
-assert.equal(isEndpointFile("platform/identity/api-keys.ts"), true);
+assert.equal(isEndpointFile("id/identity/src/modules/identity/actions/api-keys.action.ts"), true);
 
 console.log("guard-queries self-test passed");
 
 // The floor is the coverage of 17 Nov 2026: a smaller one would let a rename switch the guard off.
-assert.equal(MIN_COVERED_FILES, 63);
+assert.equal(MIN_COVERED_FILES, 650);

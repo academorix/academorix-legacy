@@ -212,6 +212,59 @@ test("webhook event types come from the mappers the subscriptions call", () => {
   assert.deepEqual(by["loose-topic"], []);
 });
 
+// The layout form (docs/standards/repo-layout.md): the subscription is in a module's `listeners/`
+// folder and the mappers are in the same module's `functions/domain.ts`.
+const LAYOUT_FILES = [
+  service("people", "people"),
+  {
+    path: "services/platform/webhooks/encore.service.ts",
+    text: `export default new Service("webhooks");`,
+  },
+  { path: "services/people/events.ts", text: PEOPLE_EVENTS },
+  {
+    path: "services/platform/webhooks/src/modules/webhooks/listeners/dispatch.listener.ts",
+    text: `
+import { athleteRegistered } from "../../../../../../people/events";
+import { invoiceChanged } from "../../../../../../people/billing";
+export const _a = new Subscription(athleteRegistered, "webhooks-athlete-registered", {
+  handler: async (msg) => void (await fanOut(fromAthleteRegistered(msg))),
+});
+export const _i = new Subscription(invoiceChanged, "webhooks-invoice-changed", {
+  handler: async (msg) => { const e = fromInvoiceChanged(msg); },
+});
+`,
+  },
+  {
+    path: "services/platform/webhooks/src/modules/webhooks/functions/domain.function.ts",
+    text: WEBHOOK_DOMAIN,
+  },
+  // a domain.ts in another module that does not name WEBHOOK_EVENTS is never picked
+  {
+    path: "services/platform/webhooks/src/modules/other/functions/domain.ts",
+    text: `export function fromAthleteRegistered() { return { type: "nope" }; }`,
+  },
+  {
+    path: "services/people/billing.ts",
+    text: `export const invoiceChanged = new Topic<InvoiceChangedV1>("invoice-changed", {});
+export interface InvoiceChangedV1 {
+  version: 1;
+}`,
+  },
+];
+
+test("webhook event types are found when the mappers sit in the module functions folder", () => {
+  const layout = buildCatalogue({ files: LAYOUT_FILES });
+  const by = Object.fromEntries(layout.topics.map((t) => [t.topic, t.webhookEvents]));
+  assert.deepEqual(by["athlete-registered"], ["athlete.registered"]);
+  assert.deepEqual(by["invoice-changed"], ["invoice.issued", "invoice.paid"]);
+  assert.deepEqual(layout.unresolvedSubscriptions, []);
+  const sub = layout.topics.find((t) => t.topic === "athlete-registered").subscriptions[0];
+  assert.deepEqual(
+    [sub.service, sub.source],
+    ["webhooks", "services/platform/webhooks/src/modules/webhooks/listeners/dispatch.listener.ts"],
+  );
+});
+
 test("cron jobs and totals", () => {
   assert.deepEqual(
     doc.cronJobs.map((c) => [c.name, c.schedule, c.every]),

@@ -48,7 +48,7 @@
 //   path-has-endpoints      a `none` row's path holds an exposed endpoint
 //   gate-call-unmapped      a gate call for a key sits outside every path of that key's row (a
 //                           call inside a function the row lists in `calls` is mapped)
-//   money-endpoint-unlisted an exposed endpoint under money/commerce or money/finance (MONEY_DIRS)
+//   money-endpoint-unlisted an exposed endpoint under pay/commerce or pay/finance (MONEY_DIRS)
 //                           whose file no `server` / `own` row lists (paths or openPaths) and that
 //                           is not in the baseline (BASELINE_PATH: today's such endpoints,
 //                           generated once by packages/academorix/cli/src/scripts/check/module-gates-baseline.script.mjs, CTO ruling
@@ -70,7 +70,7 @@ export const FLAGS_PATH = "packages/academorix/api/src/flags.ts";
 export const GATES_PATH = "packages/academorix/api/src/flags.gates.ts";
 export const SERVICES = "services";
 /** The money directories whose every exposed endpoint is in a gated row or the baseline. */
-export const MONEY_DIRS = ["money/commerce", "money/finance"];
+export const MONEY_DIRS = ["pay/commerce", "pay/finance"];
 /** Today's money endpoints outside every row, generated once (module-gates-baseline.mjs). */
 export const BASELINE_PATH = ".generated/money-endpoints-baseline.json";
 const CHECK = "module-gates";
@@ -413,7 +413,7 @@ export function baselineEntries(doc) {
   if (!isObject(doc) || !Array.isArray(doc.endpoints)) return null;
   if (
     !doc.endpoints.every(
-      (e) => typeof e === "string" && /^money\/(commerce|finance)\/.+\.ts#\w+$/.test(e),
+      (e) => typeof e === "string" && /^pay\/(commerce|finance)\/.+\.ts#\w+$/.test(e),
     )
   )
     return null;
@@ -426,7 +426,7 @@ function checkMoneyBaseline({ gates, files, baseline, add }) {
   if (!entries) {
     add(
       "money-baseline-invalid",
-      `${BASELINE_PATH} is missing or is not { endpoints: ["money/<dir>/<file>.ts#<endpoint>", …] }.`,
+      `${BASELINE_PATH} is missing or is not { endpoints: ["pay/<dir>/<file>.ts#<endpoint>", …] }.`,
       "Restore it from git; it is generated once (packages/academorix/cli/src/scripts/check/module-gates-baseline.script.mjs) and only shrinks.",
       BASELINE_PATH,
     );

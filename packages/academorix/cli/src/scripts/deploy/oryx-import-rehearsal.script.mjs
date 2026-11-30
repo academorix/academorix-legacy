@@ -3,7 +3,7 @@
 // Purpose: writes the made-up, Oryx-shaped import files of the import rehearsal (staff, teams, athletes, guardians, opening balances) and, with --run, runs the end-to-end rehearsal test on the box.
 // Boundary: made-up data only (letters-only one-word names, example.test addresses, no gender in the source shape, fixed counts); never reads, copies or names the owner's real export; writes only into the directory it is given; --run goes through lane-test, never a deployed host.
 // Runtime: node
-// Governing contract: docs/runbooks/oryx-import-rehearsal.md
+// Governing contract: apps/docs/src/internal/runbooks/oryx-import-rehearsal.md
 //
 //   node packages/academorix/cli/bin/academorix.mjs deploy oryx-import-rehearsal --out /tmp/oryx-files [--gender-standin]
 //   node packages/academorix/cli/bin/academorix.mjs deploy oryx-import-rehearsal --run > /tmp/oryx.log 2>&1      (output to a file, never a pipe)
@@ -158,7 +158,7 @@ function main(argv) {
   const out = argv.includes("--out") ? argv[argv.indexOf("--out") + 1] : null;
   if (argv.includes("--run")) {
     const repo = resolve(fileURLToPath(import.meta.url), "../../..");
-    const r = spawnSync("lane-test", ["academy/people", "oryx-rehearsal"], {
+    const r = spawnSync("lane-test", ["academorix/people", "oryx-rehearsal"], {
       cwd: repo,
       stdio: "inherit",
     });

@@ -753,7 +753,7 @@ const declare = (extra = {}) =>
     readDeclarationsFrom({
       ts,
       files: {
-        "services/g/things/service.declaration.ts": SERVICE_FILE,
+        "services/g/things/src/service.declaration.ts": SERVICE_FILE,
         "services/g/things/actions/create.action.ts": CREATE_FILE,
         "services/g/things/queries/list.query.ts": LIST_FILE,
         ...extra,
@@ -991,7 +991,7 @@ test("declaration read problems become warn findings that never block", () => {
   const read = readDeclarationsFrom({
     ts,
     files: {
-      "services/g/things/service.declaration.ts": SERVICE_FILE,
+      "services/g/things/src/service.declaration.ts": SERVICE_FILE,
       "services/g/things/actions/create.action.ts": CREATE_FILE.replace(
         'key: "things.manage"',
         "key: KEY",
@@ -1013,7 +1013,9 @@ test("declaration read problems become warn findings that never block", () => {
 test("the committed catalogue: every declared endpoint of the repository is a declared row", () => {
   const { index } = declaredIndex(readDeclarations(root, ts));
   // Whatever is declared on this branch (V3 converts one service per piece; none on the base yet).
-  const committed = JSON.parse(readFileSync(resolve(root, "docs/api/actions.json"), "utf8"));
+  const committed = JSON.parse(
+    readFileSync(resolve(root, "apps/docs/src/internal/api/actions.json"), "utf8"),
+  );
   const rows = byKey(committed);
   for (const [key, decl] of index) {
     assert.ok(rows[key], `${key} has a catalogue row`);

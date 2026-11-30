@@ -1,4 +1,4 @@
-// Event versions of the generated topics (G22; row 14.20, docs/standards/event-versioning.md). The same rules
+// Event versions of the generated topics (G22; row 14.20, apps/docs/src/internal/standards/event-versioning.md). The same rules
 // packages/academorix/cli/src/scripts/events/event-versions.script.mjs applies to a hand-written `events.ts`, read from the declaration instead:
 //
 //  - a topic declares `version: N` (a whole number, 1 or more): the literal `version: N` of its payload, which

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Hooks generator (REMAINING-TASKS 14.1, ADR 0018, docs/plans/api-hooks-generator.md).
+ * Hooks generator (REMAINING-TASKS 14.1, ADR 0018, cbc6fc6270:docs/plans/api-hooks-generator.md).
  *
  * Reads the endpoint registry (`services/endpoints.json`, the `buildEndpointRegistry()` format of
  * ADR 0019) and the generated Encore client, and writes, per domain of the product's config:

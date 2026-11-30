@@ -6,9 +6,10 @@
 // depth, because most handlers delegate ("createBookingCore", "requireStaff").
 import { createRequire } from "node:module";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { join } from "node:path";
 
 import { createOrgGuardReader, ORG_PERMISSION_PREFIX } from "./org-guard-facts.function.mjs";
+import { isFollowedSpecifier, resolveImport } from "./resolve-import.function.mjs";
 
 /** The repository's TypeScript (the one the API inventory uses). */
 export function loadTypeScript(root) {
@@ -129,7 +130,7 @@ export function createFactsReader(ts, { read } = {}) {
       } else if (
         ts.isImportDeclaration(st) &&
         ts.isStringLiteral(st.moduleSpecifier) &&
-        st.moduleSpecifier.text.startsWith(".") &&
+        isFollowedSpecifier(st.moduleSpecifier.text) &&
         st.importClause &&
         !st.importClause.isTypeOnly
       ) {
@@ -158,9 +159,7 @@ export function createFactsReader(ts, { read } = {}) {
   }
 
   function resolveRelative(fromFile, spec) {
-    const base = resolve(dirname(fromFile), spec);
-    for (const c of [`${base}.ts`, join(base, "index.ts")]) if (exists(c)) return c;
-    return null;
+    return resolveImport(fromFile, spec, exists);
   }
 
   /** Strip `x as T`, `x satisfies T`, `(x)` and `x!`. */

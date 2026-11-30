@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The deploy plan: which deployable units a change reaches and what would run for each (plan
-// docs/plans/deploy-units-2026-11-16.md, section 4). REPORT ONLY: it reads every runway.yaml and
+// cbc6fc6270:docs/plans/deploy-units-2026-11-16.md, section 4). REPORT ONLY: it reads every runway.yaml and
 // the git diff, prints a plan, exits 0, and never runs a deploy or any command a runway.yaml names.
 //
 //   node packages/academorix/cli/bin/academorix.mjs ci deploy-plan [--root <dir>] --base <rev> --head <rev> [--ref <branch>]
@@ -25,7 +25,7 @@
 //                         via, today: [workflow files] }, notes: [] }],
 //     unchanged: [unit keys], fanOut: { today: [units], plan: [units] } | null, notes: [] }
 //
-// Version 2 units (runway.yaml `version: 2`, docs/plans/runway-standard-implementation-2026-11-17.md section 5):
+// Version 2 units (runway.yaml `version: 2`, cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md section 5):
 //   - triggers are DERIVED (own folders, workspace dependency closure, paths.extra: packages/academorix/cli/src/core/runway/src/derive.function.mjs),
 //     not read from paths.triggers; `today`, `via` and fan-out come from `legacy.deploy`;
 //   - the unit entry gains version, runtime, driver (the root file's `drivers` map), stages ([{ stage, command }],

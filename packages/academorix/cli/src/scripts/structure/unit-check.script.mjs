@@ -9,7 +9,7 @@
 //   node packages/academorix/cli/bin/academorix.mjs check units                    the table, report-only
 //   node packages/academorix/cli/bin/academorix.mjs check units --format json      the same facts as one JSON document
 //   node packages/academorix/cli/bin/academorix.mjs check units --kind service     one kind (service, app, worker)
-//   node packages/academorix/cli/bin/academorix.mjs check units --unit apps/landing    one unit, every rule listed
+//   node packages/academorix/cli/bin/academorix.mjs check units --unit apps/academorix/landing    one unit, every rule listed
 //   node packages/academorix/cli/bin/academorix.mjs check units --strict           exit 1 if any scored rule fails
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -47,11 +47,11 @@ const SKIP = new Set([
 ]);
 
 /** Units another lane owns: listed, never scored. */
-export const OWNED = { "apps/console": "console-revamp" };
+export const OWNED = { "apps/academorix/console": "console-revamp" };
 
 /** Units with no modules by decision: a static content app has no feature code to organise. */
 export const NOT_MODULAR = {
-  "apps/pitch":
+  "apps/academorix/pitch":
     "static content app: the deck is built outside this repo; its one build script is wired into the package scripts, build-decks.sh and the generated pages",
 };
 
@@ -84,7 +84,7 @@ export const DECLARED = [
   ["heroui-pro", "HeroUI Pro stays in console and mobile (owner's licence)."],
   [
     "packages",
-    "Packages (packages/<product>/<name>) are scored for information; this lane edits none of them (platform-foundations owns them) and their role presets wait for that lane: the tsconfig rule is pending while a package extends tsconfig.base.json.",
+    "Packages (packages/<product>/<name>) are scored for information; this lane edits none of them (platform-foundations owns them) and their role presets wait for that lane: the tsconfig rule is pending while a package extends typescript-config/base.json.",
   ],
   [
     "script-extras",
@@ -311,7 +311,7 @@ export const RULES = [
       const has = f.files.some((p) => p.startsWith("migrations/"));
       const moved = f.files.some((p) => p.startsWith("src/database/migrations/"));
       if (!has && !moved) return na("no migrations");
-      // Decision taken by default (docs/plans/member-standard-2026-11.md, section 8): migrations stay under migrations/ at the root.
+      // Decision taken by default (apps/docs/src/internal/standards/member-standard-2026-11.md, section 8): migrations stay under migrations/ at the root.
       return pass(moved ? "src/database/migrations" : "migrations/ at the root (decided)");
     },
   },
@@ -356,10 +356,10 @@ export const RULES = [
         return fail("tsconfig.json missing");
       }
       if (roleOf(u)) return pass();
-      // Packages extend tsconfig.base.json until platform-foundations gives them role presets: a decision pending, not a fault.
+      // Packages extend typescript-config/base.json until platform-foundations gives them role presets: a decision pending, not a fault.
       if (
         u.kind === "package" &&
-        /tsconfig\.base/.test(readJsonc(join(u.dir, "tsconfig.json"))?.extends ?? "")
+        /typescript-config\/base\.json/.test(readJsonc(join(u.dir, "tsconfig.json"))?.extends ?? "")
       )
         return pending("role presets for packages: platform-foundations");
       return fail("tsconfig.json does not extend exactly one role preset");
@@ -500,7 +500,7 @@ function keptAtRoot(unit) {
   const map = readJson(
     join(
       unit.root ?? defaultRoot,
-      "docs/plans/member-standard-maps",
+      "apps/docs/src/internal/standards/member-standard-maps",
       `${unit.key.replace(/^services\//, "").replace("/", "-")}.json`,
     ),
   );
@@ -511,7 +511,7 @@ function keptAtRoot(unit) {
 function roleOf(unit) {
   const cfg = readJsonc(join(unit.dir, "tsconfig.json"));
   const ext = cfg?.extends;
-  return typeof ext === "string" && /typescript-config\//.test(ext) ? ext : undefined;
+  return typeof ext === "string" && /typescript-config\/(?!base\.json)/.test(ext) ? ext : undefined;
 }
 
 function tierTag(unit) {

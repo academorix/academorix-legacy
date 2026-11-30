@@ -22,29 +22,29 @@ const doc = (body = "") =>
 /** A small fake repository: path -> text. */
 function repo(extra = {}) {
   const tree = {
-    "apps/landing/package.json": "{}",
-    "apps/ops/package.json": "{}",
-    "apps/cms/package.json": "{}",
-    "apps/mobile/package.json": "{}",
+    "apps/academorix/landing/package.json": "{}",
+    "apps/academorix/ops/package.json": "{}",
+    "apps/academorix/cms/package.json": "{}",
+    "apps/academorix/mobile/package.json": "{}",
     [DOC]: doc(),
     "runway.yaml":
       "infisical:\n  folders:\n    ci: /ci\n    web: /apps/web\n    infra: /infra\n\ndrivers:\n  x: y\n",
     "packages/academorix/cli/src/config/secrets/manifest.yaml":
-      "  - name: A\n    infisical: /apps/operator\n  - { target: worker, env: prod, at: academorix-web, path: /apps/web }\n  - name: M\n    infisical: /apps/mobile\n",
+      "  - name: A\n    infisical: /apps/operator\n  - { target: worker, env: prod, at: academorix-web, path: /apps/web }\n  - name: M\n    infisical: /apps/academorix/mobile\n",
     "packages/academorix/cli/src/scripts/secrets/sync-to-worker.sh":
-      '    [[ -n "$vault_path" ]] || vault_path="/apps/web"\n    cd "$root/apps/landing"\n',
+      '    [[ -n "$vault_path" ]] || vault_path="/apps/web"\n    cd "$root/apps/academorix/landing"\n',
     ...extra,
   };
   return { rows, files: Object.keys(tree), read: (f) => tree[f] };
 }
 
 test("the data maps every renamed app to the folder Infisical still has", () => {
-  assert.equal(infisicalFolder(rows, "apps/landing"), "/apps/web");
+  assert.equal(infisicalFolder(rows, "apps/academorix/landing"), "/apps/web");
   assert.equal(infisicalFolder(rows, "ops"), "/apps/operator");
-  assert.equal(infisicalFolder(rows, "apps/cms"), "/apps/studio");
+  assert.equal(infisicalFolder(rows, "apps/academorix/cms"), "/apps/studio");
   assert.equal(
-    infisicalFolder(rows, "apps/mobile"),
-    "/apps/mobile",
+    infisicalFolder(rows, "apps/academorix/mobile"),
+    "/apps/academorix/mobile",
     "an app that was not renamed reads its own folder",
   );
 });
@@ -57,7 +57,7 @@ test("a deploy file naming a renamed app's new folder fails, with the folder it 
   const problems = check(
     repo({
       ".github/workflows/deploy.yml":
-        "      - run: infisical export --path=/apps/landing --env=prod\n",
+        "      - run: infisical export --path=/apps/academorix/landing --env=prod\n",
     }),
   );
   assert.equal(problems.length, 1);
@@ -70,7 +70,7 @@ test("a deploy file naming a renamed app's new folder fails, with the folder it 
 test("the root runway.yaml folders block is read, and a renamed folder there fails", () => {
   const bad = repo({
     "runway.yaml":
-      "infisical:\n  folders:\n    ci: /ci\n    landing: /apps/landing\n\ndrivers:\n  x: y\n",
+      "infisical:\n  folders:\n    ci: /ci\n    landing: /apps/academorix/landing\n\ndrivers:\n  x: y\n",
   });
   assert.match(check(bad).join("\n"), /runway\.yaml:4: Infisical has no folder \/apps\/landing/);
   assert.deepEqual(
@@ -98,7 +98,7 @@ test("a row whose rename is not done, or whose app folder is missing, fails", ()
     /apps\/web still exists beside apps\/landing/,
   );
   const tree = repo();
-  const files = tree.files.filter((f) => !f.startsWith("apps/cms/"));
+  const files = tree.files.filter((f) => !f.startsWith("apps/academorix/cms/"));
   assert.match(check({ ...tree, files }).join("\n"), /apps\/cms does not exist/);
 });
 
@@ -107,7 +107,7 @@ test("the runbook table is written between its markers, kept current, and checke
   assert.ok(text.indexOf(BEGIN) < text.indexOf("## Change or add a value"));
   assert.equal(writeDoc(text, rows), text, "writing again changes nothing");
   assert.ok(text.includes(renderTable(rows)));
-  const stale = text.replace("`/apps/studio`", "`/apps/cms`");
+  const stale = text.replace("`/apps/studio`", "`/apps/academorix/cms`");
   assert.match(check(repo({ [DOC]: stale })).join("\n"), /the folder table differs/);
   assert.match(check(repo({ [DOC]: "# Secrets\n" })).join("\n"), /the folder table is missing/);
   assert.ok(writeDoc(stale, rows).includes(`${renderTable(rows)}\n${END}`));

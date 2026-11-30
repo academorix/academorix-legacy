@@ -25,17 +25,17 @@ const FILES = {
   "services/care/safety/a.ts": "const x = y as never;\nconst z = (w as unknown as T) as never;\n",
   "services/care/safety/a.test.ts": "const x = y as never;\nconst q = r as any;\n",
   "services/care/medical/b.ts": "const x = y as unknown as T;\n",
-  "services/lib/c.ts":
+  "services/platform/service-kit/c.ts":
     "// a note about as never\n/* as never */\nconst a = b as never; // as never here\n",
-  "services/lib/d.tsx": "/*\n * as never in a block\n */\nconst a = b as any;\n",
-  "services/lib/node_modules/e.ts": "x as never",
-  "services/lib/generated/f.ts": "x as never",
-  "services/lib/g.generated.ts": "x as never",
-  "services/lib/h.d.ts": "x as never",
-  "services/lib/i.js": "x as never",
+  "services/platform/service-kit/d.tsx": "/*\n * as never in a block\n */\nconst a = b as any;\n",
+  "services/platform/service-kit/node_modules/e.ts": "x as never",
+  "services/platform/service-kit/generated/f.ts": "x as never",
+  "services/platform/service-kit/g.generated.ts": "x as never",
+  "services/platform/service-kit/h.d.ts": "x as never",
+  "services/platform/service-kit/i.js": "x as never",
   "services/encore.app": "x as never",
-  "apps/console/src/j.tsx": "const a = b as never;\n",
-  "apps/console/dist/k.ts": "x as never",
+  "apps/academorix/console/src/j.tsx": "const a = b as never;\n",
+  "apps/academorix/console/dist/k.ts": "x as never",
   "packages/academorix/domain/src/l.ts": "const a = b as never;\n",
   "packages/academorix/domain/src/l.spec.ts": "const a = b as never;\n",
   "packages/figentra/db/m.ts": "const a = b as unknown as never;\n",
@@ -46,33 +46,33 @@ const read = (p) => FILES[p];
 
 test("workspace names: services group, apps folder, package folder", () => {
   assert.equal(workspaceOf("services/care/safety/a.ts"), "services/care");
-  assert.equal(workspaceOf("services/lib/c.ts"), "services/lib");
+  assert.equal(workspaceOf("services/platform/service-kit/c.ts"), "services/platform/service-kit");
   assert.equal(workspaceOf("services/encore.app"), null);
-  assert.equal(workspaceOf("apps/console/src/j.tsx"), "apps/console");
+  assert.equal(workspaceOf("apps/academorix/console/src/j.tsx"), "apps/academorix/console");
   assert.equal(workspaceOf("packages/academorix/domain/src/l.ts"), "packages/academorix/domain");
   assert.equal(workspaceOf("packages/academorix/x.ts"), null);
   assert.equal(workspaceOf("tools/scripts/n.ts"), null);
 });
 
 test("which files are read", () => {
-  assert.ok(isCounted("services/lib/c.ts"));
-  assert.ok(isCounted("apps/console/src/j.tsx"));
+  assert.ok(isCounted("services/platform/service-kit/c.ts"));
+  assert.ok(isCounted("apps/academorix/console/src/j.tsx"));
   for (const p of [
-    "services/lib/node_modules/e.ts",
-    "services/lib/generated/f.ts",
-    "services/lib/g.generated.ts",
-    "services/lib/h.d.ts",
-    "services/lib/i.js",
-    "apps/console/dist/k.ts",
-    "apps/mobile/.expo/x.ts",
-    "apps/landing/.next/x.ts",
-    "services/lib/.turbo/x.ts",
-    "services/lib/encore.gen/x.ts",
+    "services/platform/service-kit/node_modules/e.ts",
+    "services/platform/service-kit/generated/f.ts",
+    "services/platform/service-kit/g.generated.ts",
+    "services/platform/service-kit/h.d.ts",
+    "services/platform/service-kit/i.js",
+    "apps/academorix/console/dist/k.ts",
+    "apps/academorix/mobile/.expo/x.ts",
+    "apps/academorix/landing/.next/x.ts",
+    "services/platform/service-kit/.turbo/x.ts",
+    "services/platform/service-kit/encore.gen/x.ts",
   ])
     assert.equal(isCounted(p), false, p);
   assert.ok(isTestFile("services/care/safety/a.test.ts"));
   assert.ok(isTestFile("packages/x/y/l.spec.tsx"));
-  assert.equal(isTestFile("services/academy/people/testing.ts"), false);
+  assert.equal(isTestFile("services/academorix/people/src/__tests__/testing.ts"), false);
 });
 
 test("comments are not casts", () => {
@@ -96,11 +96,11 @@ test("each cast is counted once, and `as unknown as never` is one of each", () =
 test("counts per workspace, tests apart, skipped files left out", () => {
   const got = countWorkspaces(files, read);
   assert.deepEqual(Object.keys(got), [
-    "apps/console",
+    "apps/academorix/console",
     "packages/academorix/domain",
     "packages/figentra/db",
     "services/care",
-    "services/lib",
+    "services/platform/service-kit",
   ]);
   assert.deepEqual(got["services/care"], {
     never: 2,
@@ -108,13 +108,13 @@ test("counts per workspace, tests apart, skipped files left out", () => {
     any: 0,
     tests: { never: 1, unknownAs: 0, any: 1 },
   });
-  assert.deepEqual(got["services/lib"], {
+  assert.deepEqual(got["services/platform/service-kit"], {
     never: 1,
     unknownAs: 0,
     any: 1,
     tests: { never: 0, unknownAs: 0, any: 0 },
   });
-  assert.equal(got["apps/console"].never, 1);
+  assert.equal(got["apps/academorix/console"].never, 1);
   assert.equal(got["packages/academorix/domain"].tests.never, 1);
   assert.equal(got["packages/figentra/db"].unknownAs, 1);
   assert.deepEqual(totals(got).source, { never: 6, unknownAs: 3, any: 1 });
@@ -135,8 +135,8 @@ test("a rise warns, a fall is info and fixable, a new workspace is info", () => 
   assert.deepEqual(compareCasts({ baseline, current }), []);
 
   baseline.workspaces["services/care"].never = 1;
-  baseline.workspaces["services/lib"].any = 5;
-  delete baseline.workspaces["apps/console"];
+  baseline.workspaces["services/platform/service-kit"].any = 5;
+  delete baseline.workspaces["apps/academorix/console"];
   const list = compareCasts({ baseline, current });
   const rose = list.find((f) => f.rule === "cast-count-rose");
   assert.equal(rose.severity, "warn");
@@ -173,9 +173,9 @@ test("--write refuses a rise unless it is allowed, and lowers freely", () => {
   assert.equal(allowed.workspaces["services/care"].never, 2);
 
   const higher = { workspaces: JSON.parse(JSON.stringify(current)) };
-  higher.workspaces["services/lib"].any = 9;
+  higher.workspaces["services/platform/service-kit"].any = 9;
   const lowered = buildBaseline({ previous: higher, current });
-  assert.equal(lowered.workspaces["services/lib"].any, 1);
+  assert.equal(lowered.workspaces["services/platform/service-kit"].any, 1);
 
   const first = buildBaseline({ previous: null, current });
   assert.match(first.note, /only go down/);

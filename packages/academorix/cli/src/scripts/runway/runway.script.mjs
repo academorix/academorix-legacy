@@ -15,7 +15,7 @@
 //   explain         the exact commands a unit's driver would run for an environment; it never runs them
 //
 // Each command is a script that also runs on its own; this file only picks it. Exit code is the command's.
-// Design: docs/plans/runway-standard-design-2026-11-17.md. Why this folder exists: packages/academorix/cli/src/scripts/runway/README.md.
+// Design: cbc6fc6270:docs/plans/runway-standard-design-2026-11-17.md. Why this folder exists: packages/academorix/cli/src/scripts/runway/README.md.
 import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

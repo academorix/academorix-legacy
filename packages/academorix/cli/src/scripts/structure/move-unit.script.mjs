@@ -3,7 +3,7 @@
 // Purpose: moves one service to the unit-standard layout from its reviewed module map: plans the moves, rewrites every import, adds headers, and proves afterwards that no endpoint, topic, subscription, cron job, database or secret name changed.
 // Boundary: whole-file moves only; refuses a service without a reviewed map, an unclean unit and any reference it may not edit; dry run unless --apply; never commits, pushes or touches a protected path.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md (section 5)
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md (section 5)
 //
 //   node packages/academorix/cli/bin/academorix.mjs units move academy/structure                 dry run from the module map in the service README
 //   node packages/academorix/cli/bin/academorix.mjs units move academy/structure --apply         do it (git mv), then verify
@@ -29,9 +29,13 @@ const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..
 
 /**
  * The module map of a service: from a file, from the fenced `module-map` block of its README.md, or from
- * docs/plans/member-standard-maps/<domain>-<service>.json (where reviewed maps are kept until a wave embeds them).
+ * apps/docs/src/internal/standards/member-standard-maps/<domain>-<service>.json (where reviewed maps are kept until a wave embeds them).
  */
-export function loadMap(unitDir, file, mapsDir = join(repo, "docs/plans/member-standard-maps")) {
+export function loadMap(
+  unitDir,
+  file,
+  mapsDir = join(repo, "apps/docs/src/internal/standards/member-standard-maps"),
+) {
   if (file) return JSON.parse(readFileSync(resolve(file), "utf8"));
   const readme = join(unitDir, "README.md");
   const block = existsSync(readme)

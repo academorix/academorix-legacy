@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The action catalogue (platform foundations, F1) -> docs/api/actions.json
+// The action catalogue (platform foundations, F1) -> apps/docs/src/internal/api/actions.json
 //
 //   pnpm academorix api catalogue            write it (refuses when handlers are unread or coverage drops)
 //   pnpm academorix api catalogue --allow-drop   write it although a coverage count fell (a person decided)
@@ -13,9 +13,9 @@
 // `idempotency`, `endpoint`, `tool`, `input`, `output`), so a later move stays mechanical.
 //
 // Inputs, all committed files, so this needs no running Encore, no type checker and no secrets:
-//   apps/e2e/api/inventory.json   the wire facts (pnpm academorix api inventory keeps it fresh)
+//   apps/e2e/src/__tests__/api/inventory.json   the wire facts (pnpm academorix api inventory keeps it fresh)
 //   services/**/*.ts               the handlers, read with the TypeScript parser
-//   services/**/service.declaration.ts, **/*.action.ts, **/*.query.ts   the encore-gen declarations:
+//   services/**/src/service.declaration.ts, **/*.action.ts, **/*.query.ts   the encore-gen declarations:
 //                                  permission, audit action, idempotency and `meta` (risk, app, live,
 //                                  sensitive, tool, resource, invalidates, actors) of a declared endpoint
 //                                  (read as text by packages/academorix/cli/src/core/api/declaration-facts.function.mjs)
@@ -36,7 +36,7 @@ import { createFactsReader, loadTypeScript } from "../../core/api/handler-facts.
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../..");
 
-export const CATALOGUE_PATH = "docs/api/actions.json";
+export const CATALOGUE_PATH = "apps/docs/src/internal/api/actions.json";
 export const CATALOGUE_VERSION = 1;
 export const RISK_LEVELS = ["L0", "L1", "L2", "L3", "L4"];
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -104,7 +104,7 @@ export function parseRiskTable(text) {
 }
 
 /**
- * What a declared endpoint (services/lib/kit/declaration.ts) adds to its row. Pure.
+ * What a declared endpoint (services/platform/service-kit/kit/declaration.ts) adds to its row. Pure.
  * `decl` is an entry of `declaredIndex().index`; `facts` is what the generated wrapper does,
  * read from source; `row` is the inventory row. Returns { patch, findings }:
  *   patch     the row fields the declaration decides (permission, audit, idempotency, source,
@@ -495,7 +495,7 @@ export function declarationReadFindings(result, duplicates = []) {
             path: r.path,
             line: r.line ?? undefined,
             message: `${service.name}: ${r.message} (${r.rule}); its rows are read from their handlers instead.`,
-            fix: "Declarations are literals only; see docs/plans/encore-declaration-format-2026-11.md, or run `node packages/academorix/cli/bin/academorix.mjs gen service --check` for the same refusal.",
+            fix: "Declarations are literals only; see cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md, or run `node packages/academorix/cli/bin/academorix.mjs gen service --check` for the same refusal.",
           }),
         );
     else
@@ -507,7 +507,7 @@ export function declarationReadFindings(result, duplicates = []) {
             severity: "warn",
             path: service.file,
             message: `${service.name}: ${problem}.`,
-            fix: "Declarations are literals only; see docs/plans/encore-declaration-format-2026-11.md.",
+            fix: "Declarations are literals only; see cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md.",
           }),
         );
     for (const e of service.endpoints)
@@ -520,7 +520,7 @@ export function declarationReadFindings(result, duplicates = []) {
             path: e.file,
             line: e.line,
             message: `${service.name}.${e.name ?? "?"}: ${problem}; the row is read from its handler instead.`,
-            fix: "Declarations are literals only; see docs/plans/encore-declaration-format-2026-11.md.",
+            fix: "Declarations are literals only; see cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md.",
           }),
         );
   }
@@ -539,9 +539,11 @@ export function declarationReadFindings(result, duplicates = []) {
 
 /** `findings`: an array that receives the declaration findings (report-only), or null. */
 export function buildFromDisk(repoRoot = root, { findings = null } = {}) {
-  const inventory = readJson(join(repoRoot, "apps/e2e/api/inventory.json"));
+  const inventory = readJson(join(repoRoot, "apps/e2e/src/__tests__/api/inventory.json"));
   if (!inventory)
-    throw new Error("apps/e2e/api/inventory.json is missing: run `pnpm academorix api inventory`");
+    throw new Error(
+      "apps/e2e/src/__tests__/api/inventory.json is missing: run `pnpm academorix api inventory`",
+    );
   const ts = loadTypeScript(repoRoot);
   const reader = createFactsReader(ts);
   const riskPath = join(repoRoot, "packages/academorix/iam/src/permission-risk.ts");

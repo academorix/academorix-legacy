@@ -2,7 +2,7 @@
 // Purpose: proves database discovery follows the declaration, not the file name or depth, and fails below its floor.
 // Boundary: builds a throwaway repository under the OS temp directory; the one real-repository test only counts names.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md (section 8, decision 1)
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md (section 8, decision 1)
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,7 +23,7 @@ const put = (path, text) => {
 };
 
 put(
-  "services/care/medical/db.ts",
+  "services/care/medical/src/infra/database.ts",
   'export const db = new SQLDatabase("medical", { migrations: "./migrations" });\n',
 );
 put(
@@ -49,7 +49,7 @@ test("a reference, a non-literal name, a test and vendored code declare nothing"
 
 test("the file of each database is reported", () => {
   const medical = declaredDatabases(root, { floor: 0 }).find((d) => d.name === "medical");
-  assert.ok(medical.file.endsWith("services/care/medical/db.ts"));
+  assert.ok(medical.file.endsWith("services/care/medical/src/infra/database.ts"));
 });
 
 test("fewer databases than the floor is an error, not a smaller answer", () => {

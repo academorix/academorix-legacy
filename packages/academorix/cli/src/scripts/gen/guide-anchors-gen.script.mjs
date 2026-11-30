@@ -20,8 +20,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
 const OUT = join(root, "packages/academorix/domain/src/generated/guide-manifest.ts");
 
 const SOURCES = {
-  console: [join(root, "apps/console/src")],
-  mobile: [join(root, "apps/mobile/app"), join(root, "apps/mobile/components")],
+  console: [join(root, "apps/academorix/console/src")],
+  mobile: [
+    join(root, "apps/academorix/mobile/src/app"),
+    join(root, "apps/academorix/mobile/src/components"),
+  ],
 };
 
 const ANCHOR = /[gG]uideId(?:=\{?|:\s*)["']([a-z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9_]+){1,4})["']\}?/g;

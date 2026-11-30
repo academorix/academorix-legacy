@@ -16,36 +16,42 @@ const script = join(here, "../../src/scripts/check/check-links.script.mjs");
 const rules = (rel, text) => scanText(rel, text).map((f) => f.rule);
 
 test("flags an outside shortener in any template or code", () => {
-  assert.deepEqual(rules("apps/landing/lib/x.ts", `const u = "https://bit.ly/abc";`), [
+  assert.deepEqual(rules("apps/academorix/landing/lib/x.ts", `const u = "https://bit.ly/abc";`), [
     "outside-shortener",
   ]);
   assert.deepEqual(rules("packages/academorix/emails/src/emails/a.tsx", `href="//tinyurl.com/x"`), [
     "outside-shortener",
   ]);
-  assert.deepEqual(rules("services/comms/marketing/a.ts", `"Visit rb.gy/x"`), [
+  assert.deepEqual(rules("services/academorix/marketing/a.ts", `"Visit rb.gy/x"`), [
     "outside-shortener",
   ]);
-  assert.deepEqual(rules("apps/mobile/i18n/en.json", `{"a": "see https://t.co/abc"}`), [
+  assert.deepEqual(rules("apps/academorix/mobile/i18n/en.json", `{"a": "see https://t.co/abc"}`), [
     "outside-shortener",
   ]);
 });
 
 test("does not flag our own hosts or look-alike code", () => {
   assert.deepEqual(
-    rules("apps/landing/lib/x.ts", `const u = "https://go.academorix.com/abc";`),
+    rules("apps/academorix/landing/lib/x.ts", `const u = "https://go.academorix.com/abc";`),
     [],
   );
-  assert.deepEqual(rules("apps/landing/lib/x.ts", `const r = (t.co/2);`), []);
-  assert.deepEqual(rules("apps/landing/lib/x.ts", `const host = "rabbit.ly.example";`), []);
-  assert.deepEqual(rules("apps/landing/lib/x.ts", `import x from "./bit.lyrics";`), []);
+  assert.deepEqual(rules("apps/academorix/landing/lib/x.ts", `const r = (t.co/2);`), []);
+  assert.deepEqual(
+    rules("apps/academorix/landing/lib/x.ts", `const host = "rabbit.ly.example";`),
+    [],
+  );
+  assert.deepEqual(rules("apps/academorix/landing/lib/x.ts", `import x from "./bit.lyrics";`), []);
 });
 
 test("flags tracking on transactional and auth surfaces", () => {
   assert.deepEqual(
-    rules("services/academy/people/invites.ts", "`${base}/invite/${t}?utm_source=email`"),
+    rules(
+      "services/academorix/people/src/modules/family_invites/actions/invites.action.ts",
+      "`${base}/invite/${t}?utm_source=email`",
+    ),
     ["tracked-transactional-link"],
   );
-  assert.deepEqual(rules("services/money/commerce/pay.ts", "withUtm(payUrl, utm)"), [
+  assert.deepEqual(rules("services/pay/commerce/pay.ts", "withUtm(payUrl, utm)"), [
     "tracked-transactional-link",
   ]);
   assert.deepEqual(rules("packages/academorix/emails/src/emails/a.tsx", `href={u + "&gclid=1"}`), [
@@ -65,18 +71,33 @@ test("flags tracking on transactional and auth surfaces", () => {
 test("leaves public links, field names, tests and docs alone", () => {
   // Campaigns and Marketing → Short links carry UTM by design.
   assert.deepEqual(
-    rules("services/comms/marketing/short-links.ts", "withUtm(req.targetUrl, u)"),
+    rules(
+      "services/academorix/marketing/src/modules/short_links/actions/short-links.action.ts",
+      "withUtm(req.targetUrl, u)",
+    ),
     [],
   );
   // The landing is a public surface, not transactional.
-  assert.deepEqual(rules("apps/landing/lib/a.ts", "?utm_source=x"), []);
+  assert.deepEqual(rules("apps/academorix/landing/lib/a.ts", "?utm_source=x"), []);
   // A field named gclid is not a link parameter.
-  assert.deepEqual(rules("services/platform/tenancy/signup-conversion.ts", "gclid?: string;"), []);
+  assert.deepEqual(
+    rules(
+      "services/platform/tenancy/src/modules/tenancy/functions/signup-conversion.function.ts",
+      "gclid?: string;",
+    ),
+    [],
+  );
   // Off-by-default is fine.
   assert.deepEqual(rules("services/platform/notifications/e.ts", "click_tracking: false"), []);
   assert.deepEqual(rules("services/a/b.test.ts", `"https://bit.ly/x?utm_source=x"`), []);
-  assert.deepEqual(rules("docs/standards/ui.md", "never bit.ly/x"), []);
-  assert.deepEqual(rules("services/platform/tenancy/demo-world-platform.ts", "?utm_source=qr"), []);
+  assert.deepEqual(rules("apps/docs/src/internal/standards/ui.md", "never bit.ly/x"), []);
+  assert.deepEqual(
+    rules(
+      "services/platform/tenancy/src/database/seeders/demo-world-platform.seeder.ts",
+      "?utm_source=qr",
+    ),
+    [],
+  );
 });
 
 test("CLI fails on a finding and passes on a clean tree", () => {

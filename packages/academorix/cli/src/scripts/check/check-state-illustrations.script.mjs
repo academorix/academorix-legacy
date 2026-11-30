@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Full-page states always carry a brand illustration (docs/standards/ui.md, owner 28 Nov 2026).
+ * Full-page states always carry a brand illustration (apps/docs/src/internal/standards/ui.md, owner 28 Nov 2026).
  *
  * A full-page state is drawn by the app's shared state page (heading, one line, actions) with a
  * drawing of the brand set. This guard, part of each app's `lint`, fails when:
@@ -38,7 +38,7 @@ const repo = resolve(new URL("../../../../../..", import.meta.url).pathname);
  */
 export const APPS = {
   console: {
-    root: "apps/console",
+    root: "apps/academorix/console",
     alias: "src",
     dirs: ["src"],
     renderers: ["SpotIllustration"],
@@ -48,39 +48,41 @@ export const APPS = {
     calls: [],
   },
   operator: {
-    root: "apps/ops",
+    root: "apps/academorix/ops",
     alias: "src",
     dirs: ["src"],
     renderers: ["SpotIllustration"],
-    states: [{ name: "StatePage", prop: "illustration", def: "src/components/state-page.tsx" }],
+    states: [
+      { name: "StatePage", prop: "illustration", def: "src/components/state-page/state-page.tsx" },
+    ],
     calls: [],
   },
   mobile: {
-    root: "apps/mobile",
+    root: "apps/academorix/mobile",
     alias: "",
-    dirs: ["app", "components"],
+    dirs: ["app", "src/components"],
     renderers: ["Illustration", "IllustrationPanel"],
     states: [
-      { name: "MessageScreen", prop: "illustration", def: "components/ui/message-screen.tsx" },
+      { name: "MessageScreen", prop: "illustration", def: "src/components/ui/message-screen.tsx" },
     ],
     calls: [],
     rootLayout: "app/_layout.tsx",
   },
   web: {
-    root: "apps/landing",
+    root: "apps/academorix/landing",
     alias: "",
-    dirs: ["app", "components"],
+    dirs: ["app", "src/components"],
     renderers: ["BrandIllustration", "SpotIllustration"],
     states: [],
     calls: [],
   },
   sites: {
-    root: "apps/sites",
+    root: "apps/sites/sites",
     alias: "",
-    dirs: ["app", "components", "lib"],
+    dirs: ["app", "src"],
     renderers: ["Illustration"],
     states: [],
-    calls: [{ name: "statePageHtml", key: "art", def: "lib/state-page.ts" }],
+    calls: [{ name: "statePageHtml", key: "art", def: "src/functions/state-page.ts" }],
   },
 };
 
@@ -348,7 +350,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
     for (const p of problems)
       console.error(`check-state-illustrations: ${p.file}:${p.line} ${p.message}`);
     console.error(
-      "Full-page states always carry a brand illustration (docs/standards/ui.md): draw them with the app's state page and a drawing of the brand set. There is no allow-list; a state that cannot carry one goes to the owner.",
+      "Full-page states always carry a brand illustration (apps/docs/src/internal/standards/ui.md): draw them with the app's state page and a drawing of the brand set. There is no allow-list; a state that cannot carry one goes to the owner.",
     );
     process.exit(1);
   }

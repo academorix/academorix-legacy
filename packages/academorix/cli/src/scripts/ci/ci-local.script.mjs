@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * `pnpm academorix ci local` — the checks of .github/workflows/*.yml, run natively on this machine, in order,
- * with PASS / FAIL / SKIP per step and a summary. Runbook: docs/runbooks/staging.md → "Local CI".
+ * with PASS / FAIL / SKIP per step and a summary. Runbook: apps/docs/src/internal/runbooks/staging.md → "Local CI".
  *
  *   pnpm academorix ci local                       every step
  *   pnpm academorix ci local --fast                no builds, no e2e, no backend suite
@@ -42,8 +42,8 @@ const root = path.resolve(
   "..",
 );
 const services = path.join(root, "services");
-const consoleDir = path.join(root, "apps/console");
-const web = path.join(root, "apps/landing");
+const consoleDir = path.join(root, "apps/academorix/console");
+const web = path.join(root, "apps/academorix/landing");
 const cacheDir = path.join(root, ".cache/ci-local");
 const LHCI = "@lhci/cli@0.14.0";
 
@@ -160,7 +160,7 @@ async function waitFor(url, { timeoutMs, anyStatus = false, server }) {
 }
 
 /**
- * Runs a command that builds apps/landing with next/font/google served from the local cache
+ * Runs a command that builds apps/academorix/landing with next/font/google served from the local cache
  * (packages/academorix/cli/src/scripts/ci/google-fonts-mock.script.cjs --run): this machine's route to fonts.googleapis.com is flaky,
  * and one failed stylesheet fails the build. CI_LOCAL_FONTS=live runs it against Google instead.
  */
@@ -181,8 +181,8 @@ function runWeb(cmd, args, opts) {
 }
 
 /**
- * The Landing's Lighthouse budgets are data in apps/landing/lighthouse.config.json (they lived in
- * the retired apps/landing/figentra.yaml, and before that in apps/landing/lighthouserc.json). The
+ * The Landing's Lighthouse budgets are data in apps/academorix/landing/lighthouse.config.json (they lived in
+ * the retired apps/academorix/landing/figentra.yaml, and before that in apps/academorix/landing/lighthouserc.json). The
  * workflows run no Lighthouse job today, so locally the same urls, runs, preset and budgets are
  * measured against `next start` on :4100. A budgeted category is an error under its score; an
  * unbudgeted one warns under 0.9. Writes .cache/ci-local/lighthouserc.json.
@@ -330,7 +330,7 @@ const steps = [
         }
         // As backend.yml: the suite, then the seed-coverage suite alone (it resets every table).
         run("encore", ["test"], { cwd: services, env: { CI: "1" } });
-        run("encore", ["test", "lib/seed/coverage.test.ts"], {
+        run("encore", ["test", "platform/service-kit/seed/__tests__/coverage.test.ts"], {
           cwd: services,
           env: { CI: "1", SEED_COVERAGE: "1" },
         });
@@ -458,7 +458,8 @@ const steps = [
   },
   {
     id: "a11y-lint",
-    title: "Console Accessibility Audit › a11y-lint (<img> without alt in apps/console/src)",
+    title:
+      "Console Accessibility Audit › a11y-lint (<img> without alt in apps/academorix/console/src)",
     async run() {
       const offenders = [];
       const walk = (dir) => {

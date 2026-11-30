@@ -41,6 +41,10 @@ const TEST = /(\.|\/)(test|spec|int|contract|e2e)\.[a-z]+$|(^|\/)(__tests__|test
 const GENERATED = /(^|\/)(generated|encore\.gen)\//;
 const UNIT_ROOTS = ["services", "packages", "apps", "workers", "infra", "tests"];
 
+/** The file that makes an app or worker a unit at `<layer>/<product>/<unit>`. */
+const NESTED_UNIT =
+  /^(apps|workers)\/([a-z0-9-]+)\/([a-z0-9-]+)\/(?:package\.json|runway\.yaml|pyproject\.toml)$/;
+
 /** The files git tracks under the unit roots (so node_modules and build output never appear). */
 export function trackedFiles(root) {
   const out = execFileSync(
@@ -60,6 +64,12 @@ const readText = (root, f) => readFileSync(resolve(root, f), "utf8");
 /** Units from the tracked files. Sorted by id. */
 export function listUnits(root, files = trackedFiles(root)) {
   const units = new Map();
+  // `apps/<product>` and `workers/<product>` folders that hold placed units: they are not units themselves
+  const productFolders = new Set();
+  for (const f of files) {
+    const n = NESTED_UNIT.exec(f);
+    if (n && n[2] !== "e2e") productFolders.add(`${n[1]}/${n[2]}`);
+  }
   const add = (id, kind, extra = {}) => units.set(id, { id, kind, name: null, ...extra });
   for (const f of files) {
     let m = /^(services\/[a-z-]+\/[a-z0-9-]+)\/encore\.service\.ts$/.exec(f);
@@ -73,8 +83,20 @@ export function listUnits(root, files = trackedFiles(root)) {
       add(m[1], "package", { name: JSON.parse(readText(root, f)).name ?? null });
       continue;
     }
+    // an app or worker sits at <layer>/<product>/<unit> (the products pass); apps/e2e and units not yet placed sit one level up
+    m = NESTED_UNIT.exec(f);
+    if (m && m[2] !== "e2e") {
+      const id = `${m[1]}/${m[2]}/${m[3]}`;
+      if (!units.has(id)) {
+        const pj = existsSync(resolve(root, id, "package.json"))
+          ? JSON.parse(readText(root, `${id}/package.json`)).name
+          : null;
+        add(id, { apps: "app", workers: "worker" }[m[1]], { name: pj ?? null });
+      }
+      continue;
+    }
     m = /^(apps|workers|infra|tests)\/([a-z0-9-]+)\//.exec(f);
-    if (m && !units.has(`${m[1]}/${m[2]}`)) {
+    if (m && !units.has(`${m[1]}/${m[2]}`) && !productFolders.has(`${m[1]}/${m[2]}`)) {
       const pj = existsSync(resolve(root, m[1], m[2], "package.json"))
         ? JSON.parse(readText(root, `${m[1]}/${m[2]}/package.json`)).name
         : null;
@@ -86,7 +108,7 @@ export function listUnits(root, files = trackedFiles(root)) {
     }
   }
   // The shared parts of the one Encore app that are not services.
-  add("services/lib", "shared");
+  add("services/platform/service-kit", "shared");
   add("services/scripts", "shared");
   add("services", "root");
   return [...units.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -193,7 +215,7 @@ export const PROCESSORS = [
 ];
 
 /** The one file that is the payments seam today: the PaymentProvider and its Stripe client. */
-export const SEAM_FILES = ["services/money/commerce/stripe.ts"];
+export const SEAM_FILES = ["services/pay/commerce/src/modules/commerce/services/stripe.service.ts"];
 
 /** Processor calls: every line naming a processor's endpoint or SDK, marked in or out of the seam. */
 export function processorCalls(root, files, isSeam = (f) => SEAM_FILES.includes(f)) {

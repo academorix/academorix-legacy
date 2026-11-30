@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// One link rule (ACA-2146, docs/standards/ui.md 5g.16).
+// One link rule (ACA-2146, apps/docs/src/internal/standards/ui.md 5g.16).
 //
 //   node packages/academorix/cli/bin/academorix.mjs check links [--root <dir>]
 //
@@ -79,11 +79,11 @@ const SHORTENER_DIRS = ["apps", "packages", "services", "workers"];
 /** Where rule 2 looks: transactional and auth surfaces. */
 const TRANSACTIONAL_DIRS = ["services", "packages/academorix/emails", "packages/figentra/identity"];
 /** Public, tracked links live here (campaigns, short links with UTM): rule 2 does not apply. */
-const PUBLIC_LINK_DIRS = ["services/comms/marketing"];
+const PUBLIC_LINK_DIRS = ["services/academorix/marketing"];
 
 /** Real exceptions, repo-relative path → reason. */
 export const ALLOW = {
-  "services/platform/tenancy/demo-world-platform.ts":
+  "services/platform/tenancy/src/database/seeders/demo-world-platform.seeder.ts":
     "demo data: a public QR short link for a trial campaign (Marketing → Short links), not a transactional link",
 };
 
@@ -198,7 +198,7 @@ if (isMain) {
   if (findings.length) {
     for (const f of findings) console.error(`check-links: ${f.file}:${f.line}: ${f.why}`);
     console.error(
-      `check-links: ${findings.length} finding${findings.length === 1 ? "" : "s"} (docs/standards/ui.md 5g.16)`,
+      `check-links: ${findings.length} finding${findings.length === 1 ? "" : "s"} (apps/docs/src/internal/standards/ui.md 5g.16)`,
     );
     process.exit(1);
   }

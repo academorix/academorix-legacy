@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "academorix/runway.root.schema.json",
   "title": "runway.yaml at the repository root: what the whole project needs",
-  "description": "Policy as data: accounts and which environment may use which, regions and data rules, the Infisical project and folders, the kind-to-driver map, shared tools, bought services. No secret value. Design: docs/plans/runway-standard-design-2026-11-17.md section 2.",
+  "description": "Policy as data: accounts and which environment may use which, regions and data rules, the Infisical project and folders, the kind-to-driver map, shared tools, bought services. No secret value. Design: cbc6fc6270:docs/plans/runway-standard-design-2026-11-17.md section 2.",
   "type": "object",
   "additionalProperties": false,
   "required": [

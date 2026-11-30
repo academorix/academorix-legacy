@@ -4,16 +4,16 @@
 `packages/academorix/cli/src/scripts/codemod/codemods/declaration-to-actions.script.mjs` turns the older inline declaration into one file per action and query.
 Both are plain Node scripts with no dependency of their own (they use the repository's TypeScript parser and its `oxfmt`).
 
-Background and decisions: `docs/plans/encore-generator-study-2026-11.md` (the study and the proof, section 13),
-`docs/plans/encore-generator-decision-2026-11.md`, `docs/plans/encore-declaration-format-2026-11.md` (the file format),
-`docs/standards/service-declaration.md` (the short standard and one worked example), ADR 0050 (amended 17 Nov 2026).
+Background and decisions: `cbc6fc6270:docs/plans/encore-generator-study-2026-11.md` (the study and the proof, section 13),
+`cbc6fc6270:docs/plans/encore-generator-decision-2026-11.md`, `cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md` (the file format),
+`apps/docs/src/internal/standards/service-declaration.md` (the short standard and one worked example), ADR 0050 (amended 17 Nov 2026).
 The scripts' own tests are `packages/academorix/cli/__tests__/gen/gen-service.test.mjs`.
 
 Status on development (27 Nov 2026): 16 services are declared in `service.declaration.ts` and generated. Twelve came
 with the conversion bundle (`tools/scripts/codemods/conversions/`, replayed with `codemods/replay-conversion.mjs`,
-ACA-1573 and ACA-1729): `academy/attendance`, `academy/front-desk`, `academy/structure` (the pilot), `care/documents`,
-`coaching/wearables` and the seven platform services `forms`, `ocr`, `onboarding`, `person-registry`, `verification`,
-`wallet` and `webhooks`; `academy/competition`, `venue/facilities`, `coaching/development` and `insights/reports` were
+ACA-1573 and ACA-1729): `academorix/attendance`, `desk/front-desk`, `academorix/structure` (the pilot), `care/documents`,
+`academorix/wearables` and the seven platform services `forms`, `ocr`, `onboarding`, `person-registry`, `verification`,
+`wallet` and `webhooks`; `competitions/competition`, `venue/facilities`, `academorix/development` and `academorix/reports` were
 declared in their own lanes. The 17 Nov rule that no existing service is converted before launch no longer describes the
 tree: another service is converted by its own issue (a replayed patch or by hand, then `gen-service <svc> --check`), and
 new services start declared. Moving a declared service into `src/modules` is the member-standard wave
@@ -37,7 +37,7 @@ Top-level keys (anything else is G12): `name`, `summary`, `preset`, `middlewares
 An endpoint is one `defineAction({...})` (a write: permission, idempotency, audit, one tenant transaction) or one
 `defineQuery({...})` (a read: no idempotency, no audit, GET unless a `postReason` says why it is a POST). The handler stays a
 plain function `(ctx, req, prepared) => { out, audit }` in a hand-written file and imports nothing from `encore.dev`; the
-declaration points at it with `handler: { file, export }`. A worked example is in `docs/standards/service-declaration.md`.
+declaration points at it with `handler: { file, export }`. A worked example is in `apps/docs/src/internal/standards/service-declaration.md`.
 
 An endpoint that cannot keep today's order (authorise inside the replay, a `dryRun` bypass, several transactions, secrets read
 before the transaction) is not generated. It stays hand-written and is listed in `handWritten.endpoints`; the generator checks
@@ -69,12 +69,12 @@ service is G18.
 ## 2. How to run the generator
 
 ```
-pnpm academorix gen service academy/structure                  write the generated files
-pnpm academorix gen service academy/structure --check          exit 1 if a generated file is stale, hand-edited, missing or orphaned
+pnpm academorix gen service academorix/structure                  write the generated files
+pnpm academorix gen service academorix/structure --check          exit 1 if a generated file is stale, hand-edited, missing or orphaned
 pnpm academorix gen service --all [--check]                    every services/**/service.declaration.ts
-pnpm academorix gen service academy/structure --surface [--ref <rev>] [--dir <path>]
-pnpm academorix gen service academy/structure --out <dir>      write into <dir> (the folder is copied there first)
-pnpm academorix gen service academy/structure --adopt          first conversion of a service
+pnpm academorix gen service academorix/structure --surface [--ref <rev>] [--dir <path>]
+pnpm academorix gen service academorix/structure --out <dir>      write into <dir> (the folder is copied there first)
+pnpm academorix gen service academorix/structure --adopt          first conversion of a service
 ```
 
 | Flag | What it does |
@@ -97,7 +97,7 @@ Exit codes: 0 clean, 1 findings, 2 usage or an unreadable argument.
 ## 3. The codemod
 
 ```
-pnpm academorix codemod declaration-to-actions academy/structure platform/forms --dry-run
+pnpm academorix codemod declaration-to-actions academorix/structure platform/forms --dry-run
 pnpm academorix codemod declaration-to-actions <service> --write [--layout folders|root|modules] [--module <name>] [--root <dir>]
 pnpm academorix codemod declaration-to-actions --all --check
 ```
@@ -184,13 +184,13 @@ before relying on them. Read from the code, not yet through a conversion:
   tenant: `const orm = await getOrm(); return withGlobal(orm, (em) => handler({ em }, req))`, or `handler({}, req)` with `db: false`
   (a read). `permission: "none"` is refused for an exposed endpoint or one with `auth: true`, and with `prepare`, `before`, `afterCommit`,
   `finish` or `meta` (they take the caller); a write with it has `idempotency: null` and `audit: null`. The handler's first argument has
-  the type `NoCallerContext` (`services/lib/kit/action.ts`: `{ em?: GlobalEm }`, no `a`).
+  the type `NoCallerContext` (`services/platform/service-kit/kit/action.ts`: `{ em?: GlobalEm }`, no `a`).
 - `generated.topics[].file: "./events"`: the generated file a topic is written to (without extension; default `topics.ts`), for a service
   whose events other services already import. Topics that name the same file share it.
 - Two more `http.tags`: `writes-as-caller` and `operator-system`.
 - `meta.module: "<key>"` (ACA-2583): the endpoint belongs to a module of `MODULE_FLAGS`. The wrapper's first line after
   `tenantCaller()` is `await gate.requireModule("<key>", a.tenantID);` (before the permission, `prepare` and the replay), with
-  `gate` imported from the service's own `./gate.ts` (`makeModuleGate`, `services/lib/module-gate.ts`). It changes the
+  `gate` imported from the service's own `./gate.ts` (`makeModuleGate`, `services/platform/service-kit/module-gate.ts`). It changes the
   declaration hash; `pnpm academorix check module-gates` reads the generated call like a hand-written one. A service whose own `gate`
   is exported as `gate` is refused (the two imports would clash): rename the service gate (person-registry's is `registryGate`).
 
@@ -199,7 +199,7 @@ before relying on them. Read from the code, not yet through a conversion:
 - **A subscription whose handler is hand-written and driven by tests stays hand-written.** A subscription declared in a generated
   `subscriptions.ts` is not registered in an `encore test` process (the generated `main.ts` imports it in production only), so a test that
   waits for a delivery never gets one. Found on `care/documents` (its existing live-publish test `rejectDocument publishes document update`
-  fails) and fixed on `platform/onboarding` by writing the sample-load subscription back by hand. The generator does not refuse this yet;
+  fails) and fixed on `academorix/onboarding` by writing the sample-load subscription back by hand. The generator does not refuse this yet;
   check it by hand for every service whose declaration has `generated.subscriptions`.
 - **The surface cannot see where a resource is declared.** Moving a topic or subscription from one file to another leaves the surface and
   the client equal; only the events catalogue's `source` changes. The gate in section 5 is blind to it, so read the diff.
@@ -220,17 +220,17 @@ The 12 service conversions are not landed by hand; they are replayed on the laun
 ```
 pnpm academorix codemod replay-conversion --check                     # dry run: which conversions apply, which need a hand merge
 pnpm academorix codemod replay-conversion --write --ref <base-ref>    # apply, regenerate with --adopt twice, --all --check, compare surfaces
-pnpm academorix codemod replay-conversion --write platform/wallet     # a subset
+pnpm academorix codemod replay-conversion --write pay/wallet     # a subset
 pnpm academorix codemod replay-conversion --export --from <branch> --since <base-sha>   # re-cut the bundle
 ```
 
-It needs the generator and the kit (`services/lib/kit`) already on the base and a clean `services/`. The bundle is `tools/scripts/codemods/conversions/` (one patch per service, `_lib.patch`, `conversions.json`).
+It needs the generator and the kit (`services/platform/service-kit/kit`) already on the base and a clean `services/`. The bundle is `tools/scripts/codemods/conversions/` (one patch per service, `_lib.patch`, `conversions.json`).
 Exit 0 means: nothing needs a hand merge, a second regeneration changed no file, `gen-service --all --check` is clean. The sections of this README that describe the generator describe the committed code
 at `3501a36bd` (the new-service shapes of section 6 included). Lane-test results of the 12 services: see the lane's hand-over, not repeated here.
 
 ## 9. App presets, workflow triggers and event versions (row 14.22, ACA-201)
 
-The manifest additions of `docs/plans/define-app.md`, built into the generator (ADR 0050, amendment of 26 Nov 2026). No service in the
+The manifest additions of `cbc6fc6270:docs/plans/define-app.md`, built into the generator (ADR 0050, amendment of 26 Nov 2026). No service in the
 repository uses them yet; they are tested on the widgets fixture (`gen-service.test.mjs`, "row 14.22").
 
 **Presets (G24).** `services/app.declaration.ts`, read like a service declaration (literals only, never run):
@@ -281,4 +281,4 @@ v1, so a v1 topic is written exactly as before. `packages/academorix/cli/src/scr
 payload's relative type import and passes the generated file too.
 
 **Endpoint registry.** The `defineEndpoint()` options of the plan are the `endpoint` of each action and query; the registry rows are
-`--registry` (`docs/standards/service-declaration.md`, "The endpoint registry").
+`--registry` (`apps/docs/src/internal/standards/service-declaration.md`, "The endpoint registry").

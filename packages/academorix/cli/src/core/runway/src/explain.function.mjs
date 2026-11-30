@@ -3,7 +3,7 @@
 // It reads the root runway.yaml and the unit's runway.yaml, finds the driver for the unit's kind in the root `drivers` map,
 // prints the driver's commands, notes and the files they are equivalent to, and proves the equivalence: each driver reads the
 // real workflow / script and checks that the command it printed is written there (design
-// docs/plans/runway-standard-design-2026-11-17.md, section 11 step 4). Calls no network, reads no secret, runs nothing.
+// cbc6fc6270:docs/plans/runway-standard-design-2026-11-17.md, section 11 step 4). Calls no network, reads no secret, runs nothing.
 //
 //   node packages/academorix/cli/src/core/runway/src/explain.function.mjs [--root <dir>] <unit> --env <dev|preview|demo|staging|staging-aws|production|production-aws>
 //        [--target <word>] [--pr <n>] [--format text|json]

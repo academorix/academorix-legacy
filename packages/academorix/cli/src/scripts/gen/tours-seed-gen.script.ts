@@ -2,7 +2,7 @@
 // record shape Ops manages, with the English and Arabic words (and the Russian ones, optional in a
 // record, kept so the Ops editor shows and edits them) read from the i18n catalogues.
 //
-//   pnpm academorix gen tours-seed          write services/insights/assistant/generated/platform-tours-seed.ts
+//   pnpm academorix gen tours-seed          write services/academorix/assistant/src/modules/assistant/generated/platform-tours-seed.ts
 //   pnpm academorix gen tours-seed --check    fail if it is stale (the code catalogues or the words changed)
 //
 // Build time only; needs no Encore CLI and no secret. The code stays the SEED and the FALLBACK:
@@ -21,13 +21,16 @@ import {
   type TourWords,
 } from "../../../../domain/src/walkthroughs";
 import { ILLUSTRATION_NAMES } from "../../../../brand/illustrations";
-import { CONSOLE_STORY_DEFS } from "../../../../../../apps/console/src/walkthroughs/story-defs";
-import { MOBILE_STORIES } from "../../../../../../apps/mobile/walkthroughs/stories";
-import { illustrationFor } from "../../../../../../apps/mobile/walkthroughs/story-art";
+import { CONSOLE_STORY_DEFS } from "../../../../../../apps/academorix/console/src/components/walkthroughs/story-defs";
+import { MOBILE_STORIES } from "../../../../../../apps/academorix/mobile/src/components/walkthroughs/stories";
+import { illustrationFor } from "../../../../../../apps/academorix/mobile/src/components/walkthroughs/story-art";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../..");
-const target = resolve(root, "services/insights/assistant/generated/platform-tours-seed.ts");
+const target = resolve(
+  root,
+  "services/academorix/assistant/src/modules/assistant/generated/platform-tours-seed.ts",
+);
 const check = process.argv.includes("--check");
 
 const catalogue = (lang: string): Record<string, string> =>

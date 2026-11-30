@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Deploy the console, the landing, the help centre (apps/docs) and/or the ops console (apps/ops) to Cloudflare. .github/workflows/frontends.yml
+# Deploy the console, the landing, the help centre (apps/academorix/docs) and/or the ops console (apps/academorix/ops) to Cloudflare. .github/workflows/frontends.yml
 # (staging, dev, prod) and previews.yml (pull requests) run it in CI; by hand, a HUMAN runs it
-# (docs/runbooks/staging.md → "Manual deploy (Actions down)"). Which URL shows what: docs/runbooks/review-loop.md.
+# (apps/docs/src/internal/runbooks/staging.md → "Manual deploy (Actions down)"). Which URL shows what: apps/docs/src/internal/runbooks/review-loop.md.
 #
 #   environment  hosts                                   API
 #   prod         academorix.com host map                 https://api.academorix.com
@@ -50,7 +50,7 @@ for ((i = 0; i < ${#args[@]}; i++)); do
   [[ "${args[$i]}" == --pr ]] && pr="${args[$((i + 1))]:-}"
 done
 
-# The Cloudflare account's workers.dev subdomain (services/lib/env-config.ts WORKERS_DEV).
+# The Cloudflare account's workers.dev subdomain (services/platform/service-kit/env-config.ts WORKERS_DEV).
 WORKERS_DEV=academorix.workers.dev
 ENCORE_APP=academorix-xt52
 # deploy: `wrangler deploy` to the env's routes / workers.dev. upload: a version with a preview
@@ -106,11 +106,11 @@ if ((same_origin)) || [[ $env_name == staging-aws ]]; then web_console="$console
 # Optional public build keys, read from Infisical /ci (names only here).
 OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID VITE_META_PIXEL_ID VITE_GOOGLE_ADS_ID VITE_GOOGLE_ADS_SIGNUP_LABEL VITE_TURNSTILE_SITE_KEY NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GOOGLE_ADS_ID NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL NEXT_PUBLIC_SNAP_PIXEL_ID NEXT_PUBLIC_TIKTOK_PIXEL_ID NEXT_PUBLIC_LINKEDIN_PARTNER_ID NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID CRM_HANDOFF)
 # CRM_HANDOFF (landing, server): `on` hands every emailed demo / DPA lead to the API for the Twenty CRM
-# (apps/landing/lib/forms/persist.ts). Leave it unset until the API runs in the UAE (AWS cutover);
-# docs/runbooks/ops-integrations-uae.md.
+# (apps/academorix/landing/src/functions/forms/persist.function.ts). Leave it unset until the API runs in the UAE (AWS cutover);
+# apps/docs/src/internal/runbooks/ops-integrations-uae.md.
 # CF_ACCESS_AUD (console Worker, staging only; CTO 27 Nov): the AUD tag of the Access app in front of
 # Dev tools' routes on staging.console. The Worker verifies the Access token against it before it
-# forwards /api/dev/* and /api/auth/dev/* (apps/console/worker/access-jwt.ts). It is never in
+# forwards /api/dev/* and /api/auth/dev/* (apps/academorix/console/src/worker/access-jwt.ts). It is never in
 # wrangler.jsonc or in this script: deploy_console passes it from /ci as `--var CF_ACCESS_AUD:…`.
 # Unset (or __unset__) = no --var, and the Worker refuses every Dev tools call. staging-aws shares
 # staging's /ci, but its academorix.online hosts are not in that Access app, so it gets none.
@@ -174,7 +174,7 @@ build_workspace_deps() {
 # (say "staging sites") still finds a clean tree (ACA-2030).
 restore_build_outputs() {
   local paths=("apps/$1/next-env.d.ts")
-  if [[ $1 == landing ]]; then paths+=(apps/landing/public/i18n); fi
+  if [[ $1 == landing ]]; then paths+=(apps/academorix/landing/public/i18n); fi
   git -C "$root" checkout --quiet -- "${paths[@]}"
 }
 
@@ -207,17 +207,17 @@ deploy_console() {
   VITE_API_SAME_ORIGIN="$same_origin" CONSOLE_BUDGET_DEPLOY=1 \
     vault pnpm --filter @academorix/console build
   if [[ $mode == upload ]]; then
-    ensure_worker apps/console academorix-console-preview \
+    ensure_worker apps/academorix/console academorix-console-preview \
       vault pnpm exec wrangler deploy "${wrangler_env[@]}" "${var_api[@]}"
     echo "== console: upload version (alias $alias)"
-    (cd apps/console && vault pnpm exec wrangler versions upload "${wrangler_env[@]}" "${var_api[@]}" \
+    (cd apps/academorix/console && vault pnpm exec wrangler versions upload "${wrangler_env[@]}" "${var_api[@]}" \
       --preview-alias "$alias" --tag "$sha" --message "PR #$pr at $sha")
     echo "console: $console_url"
     return
   fi
   echo "== console: deploy"
   # prod has no --env (empty array): guard it, as below, or macOS bash 3.2 stops on "unbound variable".
-  (cd apps/console && with_access_aud pnpm exec wrangler deploy ${wrangler_env[@]+"${wrangler_env[@]}"} ${var_api[@]+"${var_api[@]}"})
+  (cd apps/academorix/console && with_access_aud pnpm exec wrangler deploy ${wrangler_env[@]+"${wrangler_env[@]}"} ${var_api[@]+"${var_api[@]}"})
 }
 
 # Run a console wrangler command with /ci injected; on staging, with `--var CF_ACCESS_AUD:<value>`
@@ -251,16 +251,16 @@ deploy_web() {
   # run it under local workerd first. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
   # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
   # smoke and the upload, while there is still a margin (ACA-2031).
-  node packages/academorix/cli/bin/academorix.mjs deploy check-worker-size apps/landing || { echo "== landing: STOPPED — the Worker is over its size budget." >&2; return 1; }
+  node packages/academorix/cli/bin/academorix.mjs deploy check-worker-size apps/academorix/landing || { echo "== landing: STOPPED — the Worker is over its size budget." >&2; return 1; }
   echo "== landing: smoke run under workerd"
   pnpm --filter @academorix/landing smoke:cf || { echo "== landing: STOPPED — the built Worker does not serve." >&2; return 1; }
   # Dev and preview: the page cache's KV namespace + D1 database are found or created and their
   # ids written into this checkout's wrangler.jsonc only (restored on the way out).
   if [[ $env_name == dev || $env_name == preview || $env_name == staging-aws ]]; then
     (
-      trap 'git -C "$root" checkout --quiet -- apps/landing/wrangler.jsonc' EXIT
+      trap 'git -C "$root" checkout --quiet -- apps/academorix/landing/wrangler.jsonc' EXIT
       # `|| exit`: ends this subshell (and the landing step) even where errexit is off.
-      vault node packages/academorix/cli/bin/academorix.mjs deploy cf-cache-bindings apps/landing "$env_name" || exit 1
+      vault node packages/academorix/cli/bin/academorix.mjs deploy cf-cache-bindings apps/academorix/landing "$env_name" || exit 1
       web_ship
     )
     return
@@ -272,16 +272,16 @@ web_ship() {
   # opennextjs-cloudflare deploy / upload also fill the KV page cache + D1 tag cache; a bare
   # `wrangler deploy` leaves them empty and every prerendered page 404s (NoFallbackError).
   if [[ $mode == upload ]]; then
-    ensure_worker apps/landing academorix-web-preview \
+    ensure_worker apps/academorix/landing academorix-web-preview \
       vault pnpm exec opennextjs-cloudflare deploy "${wrangler_env[@]}" || return 1
     echo "== landing: upload version (alias $alias)"
-    (cd apps/landing && vault pnpm exec opennextjs-cloudflare upload "${wrangler_env[@]}" \
+    (cd apps/academorix/landing && vault pnpm exec opennextjs-cloudflare upload "${wrangler_env[@]}" \
       --preview-alias "$alias" --tag "$sha" --message "PR #$pr at $sha") || return 1
     echo "landing: $site"
     return
   fi
   echo "== landing: deploy"
-  (cd apps/landing && vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
+  (cd apps/academorix/landing && vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
 }
 
 deploy_docs() {
@@ -298,13 +298,13 @@ deploy_docs() {
   # sitemap, 404) before it is uploaded. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
   # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
   # smoke and the upload, while there is still a margin (ACA-2031).
-  node packages/academorix/cli/bin/academorix.mjs deploy check-worker-size apps/docs || { echo "== help centre: STOPPED — the Worker is over its size budget." >&2; return 1; }
+  node packages/academorix/cli/bin/academorix.mjs deploy check-worker-size apps/academorix/docs || { echo "== help centre: STOPPED — the Worker is over its size budget." >&2; return 1; }
   echo "== help centre: smoke run under workerd"
   pnpm --filter @academorix/docs smoke:cf || { echo "== help centre: STOPPED — the built Worker does not serve." >&2; return 1; }
   echo "== help centre: deploy"
   # opennextjs-cloudflare deploy uploads the prerendered pages with the Worker's assets (its
   # static-assets page cache, open-next.config.ts).
-  (cd apps/docs && vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
+  (cd apps/academorix/docs && vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
 }
 
 deploy_operator() {
@@ -313,22 +313,22 @@ deploy_operator() {
   echo "== operator: build"
   vault pnpm --filter @academorix/ops build
   echo "== operator: deploy"
-  (cd apps/ops && vault pnpm exec wrangler deploy ${wrangler_env[@]+"${wrangler_env[@]}"} ${var_api[@]+"${var_api[@]}"})
+  (cd apps/academorix/ops && vault pnpm exec wrangler deploy ${wrangler_env[@]+"${wrangler_env[@]}"} ${var_api[@]+"${var_api[@]}"})
 }
 
 deploy_sites() {
-  # Runtime vars (API URL, env) live in apps/sites/wrangler.jsonc per env; the build needs none.
+  # Runtime vars (API URL, env) live in apps/sites/sites/wrangler.jsonc per env; the build needs none.
   # Page cache: cache-bindings.mjs finds or creates this env's KV namespace + D1 database and
   # writes their ids into wrangler.jsonc of this checkout only. The tree was clean (checked
   # above), so the restore on the way out puts back exactly what is committed (with next-env.d.ts,
   # which its build rewrites), whether the step ends or fails.
   (
-    trap 'git -C "$root" checkout --quiet -- apps/sites/wrangler.jsonc; restore_build_outputs sites' EXIT
+    trap 'git -C "$root" checkout --quiet -- apps/sites/sites/wrangler.jsonc; restore_build_outputs sites' EXIT
     # Off unless SITES_PAGE_CACHE=kv (and the bindings are uncommented in wrangler.jsonc): the
     # KV namespace and D1 database are created only once the owner turns the page cache on.
     if [ "${SITES_PAGE_CACHE:-}" = "kv" ]; then
       echo "== sites: cache bindings"
-      vault node apps/sites/scripts/cache-bindings.mjs "$env_name"
+      vault node apps/sites/sites/scripts/cache-bindings.mjs "$env_name"
     fi
     echo "== sites: build"
     build_workspace_deps @academorix/sites
@@ -337,12 +337,12 @@ deploy_sites() {
     # local workerd with a stand-in API. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
     # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
     # smoke and the upload, while there is still a margin (ACA-2031).
-    node packages/academorix/cli/bin/academorix.mjs deploy check-worker-size apps/sites || { echo "== sites: STOPPED — the Worker is over its size budget." >&2; exit 1; }
+    node packages/academorix/cli/bin/academorix.mjs deploy check-worker-size apps/sites/sites || { echo "== sites: STOPPED — the Worker is over its size budget." >&2; exit 1; }
     echo "== sites: smoke run under workerd"
     pnpm --filter @academorix/sites smoke:cf || { echo "== sites: STOPPED — the built Worker does not serve." >&2; exit 1; }
     echo "== sites: deploy"
     # opennextjs-cloudflare deploy also prepares the D1 tag cache (its revalidations table).
-    cd apps/sites
+    cd apps/sites/sites
     vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"}
   )
 }

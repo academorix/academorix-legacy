@@ -178,9 +178,10 @@ test("file lists: paths normalise to services/-relative, repeats are reported, b
 });
 
 test("Vitest's substring filters: a path inside another path is listed as an overlap", () => {
-  assert.deepEqual(filterOverlaps(["people/a.test.ts", "academy/people/a.test.ts", "b.test.ts"]), [
-    { filter: "people/a.test.ts", also: "academy/people/a.test.ts" },
-  ]);
+  assert.deepEqual(
+    filterOverlaps(["people/a.test.ts", "academorix/people/a.test.ts", "b.test.ts"]),
+    [{ filter: "people/a.test.ts", also: "academorix/people/a.test.ts" }],
+  );
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -508,7 +509,7 @@ function fakeWorktree() {
   );
   for (const f of ["a/one.test.ts", "a/two.test.ts", "b/three.test.ts"])
     writeFileSync(join(w, "services", f), "");
-  mkdirSync(join(w, "apps/landing"), { recursive: true });
+  mkdirSync(join(w, "apps/academorix/landing"), { recursive: true });
   return w;
 }
 
@@ -632,10 +633,10 @@ test("run: blanks the id, records the worktree and test DB, restores encore.app 
     calls[0],
   );
   assert.ok(
-    calls[1].startsWith(`node ${resolve(w, "apps/landing")} scripts/run-node-tests.mjs`),
+    calls[1].startsWith(`node ${resolve(w, "apps/academorix/landing")} scripts/run-node-tests.mjs`),
     calls[1],
   );
-  assert.match(calls[1], /scripts\/legal-v1\.test\.mjs$/);
+  assert.match(calls[1], /scripts\/__tests__\/legal-v1\.test\.mjs$/);
   // Shard 2 in the same worktree: refused before anything runs.
   const r2 = spawnSync(
     process.execPath,
@@ -684,10 +685,10 @@ test("gate steps: every plan carries legal:check and the frozen v1.0 hash test, 
 
 test("gate steps: the frozen-hash filter selects exactly the frozen v1.0 cases of legal-v1.test.mjs", () => {
   const frozen = GATE_STEPS[1];
-  assert.equal(frozen.cwd, "apps/landing");
-  assert.equal(frozen.args.at(-1), "scripts/legal-v1.test.mjs");
+  assert.equal(frozen.cwd, "apps/academorix/landing");
+  assert.equal(frozen.args.at(-1), "scripts/__tests__/legal-v1.test.mjs");
   assert.equal(frozen.expectPassed, 3);
-  const source = readFileSync(join(repo, "apps/landing", frozen.args.at(-1)), "utf8");
+  const source = readFileSync(join(repo, "apps/academorix/landing", frozen.args.at(-1)), "utf8");
   const names = [...source.matchAll(/^test\("((?:[^"\\]|\\.)*)"/gm)].map((m) => m[1]);
   for (const c of LEGAL_V1_FROZEN_CASES)
     assert.ok(names.includes(c), `legal-v1.test.mjs has "${c}"`);
@@ -714,7 +715,7 @@ test("gate steps must fail: a plan without legal:check is not sound, run refuses
   ]);
   // A changed command (the frozen filter widened to every test) is not the runner's either.
   const widened = structuredClone(p);
-  widened.gates[1].args = ["scripts/run-node-tests.mjs", "scripts/legal-v1.test.mjs"];
+  widened.gates[1].args = ["scripts/run-node-tests.mjs", "scripts/__tests__/legal-v1.test.mjs"];
   widened.id = planId(widened);
   assert.match(
     verifyPlanDoc(widened).join(),

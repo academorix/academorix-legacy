@@ -31,7 +31,7 @@ const good = () => ({
   unit: "console",
   kind: "cloudflare-worker-vite",
   owner: { lane: "build" },
-  paths: { own: ["apps/console"], triggers: ["apps/console/**"] },
+  paths: { own: ["apps/academorix/console"], triggers: ["apps/academorix/console/**"] },
   build: { command: "pnpm --filter @x/console build" },
   checks: ["pnpm --filter @x/console typecheck"],
   deploy: { by: "workflow", workflows: ["frontends.yml"], target: "console" },
@@ -43,12 +43,12 @@ const good = () => ({
 });
 
 test("globs: ** crosses folders, * stays in one segment", () => {
-  assert.ok(matchesAny("apps/console/src/a/b.ts", ["apps/console/**"]));
-  assert.ok(matchesAny("apps/console/x", ["apps/console/**"]));
-  assert.ok(!matchesAny("apps/console-x/file", ["apps/console/**"]));
-  assert.ok(!matchesAny("apps/console", ["apps/console/**"]));
-  assert.ok(matchesAny("apps/console/a.ts", ["apps/console/*"]));
-  assert.ok(!matchesAny("apps/console/src/a.ts", ["apps/console/*"]));
+  assert.ok(matchesAny("apps/academorix/console/src/a/b.ts", ["apps/academorix/console/**"]));
+  assert.ok(matchesAny("apps/academorix/console/x", ["apps/academorix/console/**"]));
+  assert.ok(!matchesAny("apps/console-x/file", ["apps/academorix/console/**"]));
+  assert.ok(!matchesAny("apps/academorix/console", ["apps/academorix/console/**"]));
+  assert.ok(matchesAny("apps/academorix/console/a.ts", ["apps/academorix/console/*"]));
+  assert.ok(!matchesAny("apps/academorix/console/src/a.ts", ["apps/academorix/console/*"]));
   assert.ok(matchesAny("README.md", ["**/*.md"]));
   assert.ok(matchesAny("docs/a/b.md", ["**/*.md"]));
   assert.ok(!matchesAny("docs/a/b.mdx", ["**/*.md"]));
@@ -127,12 +127,15 @@ test("validate: a custom schema with a $ref and additionalProperties as a schema
 test("findRunwayFiles walks a plain directory, skips node_modules, sorted", () => {
   const root = tree({
     "services/runway.yaml": "a: 1",
-    "apps/console/runway.yaml": "a: 1",
-    "apps/console/node_modules/dep/runway.yaml": "a: 1",
-    "apps/console/runway.yaml.bak": "x",
+    "apps/academorix/console/runway.yaml": "a: 1",
+    "apps/academorix/console/node_modules/dep/runway.yaml": "a: 1",
+    "apps/academorix/console/runway.yaml.bak": "x",
     "README.md": "x",
   });
-  assert.deepEqual(findRunwayFiles(root), ["apps/console/runway.yaml", "services/runway.yaml"]);
+  assert.deepEqual(findRunwayFiles(root), [
+    "apps/academorix/console/runway.yaml",
+    "services/runway.yaml",
+  ]);
   assert.ok(!listFiles(root).some((f) => f.includes("node_modules")));
 });
 

@@ -5,7 +5,7 @@ root `runway.yaml` (what the whole project needs) and the `runway.yaml` beside e
 would deploy. **It is in shadow mode: it reports and deploys nothing.** The real deploys are still `backend.yml`, `frontends.yml` and the
 other workflows until the switches (design, section 11, step 5).
 
-- Design: `docs/plans/runway-standard-design-2026-11-17.md`. First build: `docs/plans/deploy-units-2026-11-16.md`.
+- Design: `cbc6fc6270:docs/plans/runway-standard-design-2026-11-17.md`. First build: `cbc6fc6270:docs/plans/deploy-units-2026-11-16.md`.
 - Schemas: `packages/academorix/cli/src/config/runway/runway.root.schema.json`, `runway.v2.schema.json` (units), `runway.schema.json` (version 1 units, until migrated).
 - Entry point: `pnpm academorix runway <command>`. Older entry points keep working: `packages/academorix/cli/src/scripts/check/check-runway.script.mjs`, `packages/academorix/cli/src/scripts/ci/deploy-plan.script.mjs`.
 - Modules: `packages/academorix/cli/src/core/runway/runway-lib.function.mjs` (files, schema validator, globs), `packages/academorix/cli/src/scripts/check/check-runway.script.mjs` (version 1 rules and the rule loader),

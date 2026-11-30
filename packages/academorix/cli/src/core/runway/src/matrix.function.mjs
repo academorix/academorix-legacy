@@ -8,7 +8,7 @@
 //        [--base <rev> --head <rev>] [--github-output] [--format json|text|markdown]
 //
 // Meaning: the units (version 2 only) whose legacy.deploy.workflows include <file.yml>, narrowed to what this run
-// starts (design docs/plans/runway-standard-design-2026-11-17.md section 7; implementation plan section 5).
+// starts (design cbc6fc6270:docs/plans/runway-standard-design-2026-11-17.md section 7; implementation plan section 5).
 //   push / pull_request   needs --base and --head. The diff is read as deploy-plan.mjs reads it (changedFiles,
 //                         isOddPath: an unreadable diff or an odd path means every unit of the workflow, and the
 //                         reason says why). The units reached are deploy-plan's (planDeploys with the derived

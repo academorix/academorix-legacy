@@ -5,6 +5,7 @@
 import { createHash } from "node:crypto";
 import { posix } from "node:path";
 import { finding } from "../check/findings.function.mjs";
+import { ENTITIES_PATH, fixedHandFiles, places } from "./layout.function.mjs";
 import {
   ACTION_KEYS,
   AFTER_COMMIT_KEYS,
@@ -16,12 +17,12 @@ import {
   DURATION,
   ERASURE_KEYS,
   FINISH_KEYS,
-  FILES,
   FORBIDDEN_REQUEST_FIELDS,
   GENERATED_TOPIC_KEYS,
   GENERATOR_VERSION,
   GLOBAL_TYPES,
   HTTP_KEYS,
+  INFRA_STEMS,
   HTTP_METHODS,
   HTTP_TAGS,
   IDEMPOTENCY_KEYS,
@@ -506,12 +507,12 @@ export function validateDeclaration(d, ctx) {
       else
         db.entities.forEach((e, i) => {
           if (ctx.entities === null)
-            no("G3", `database.entities.${i}`, `entity ${e}: ./entities.ts does not exist`);
+            no("G3", `database.entities.${i}`, `entity ${e}: ${ENTITIES_PATH} does not exist`);
           else if (!ctx.entities.has(e))
             no(
               "G3",
               `database.entities.${i}`,
-              `unknown entity ${e}: ./entities does not export it`,
+              `unknown entity ${e}: ${ENTITIES_PATH} does not export it`,
             );
         });
     }
@@ -630,30 +631,25 @@ export function validateDeclaration(d, ctx) {
       (g.topics ?? []).forEach((t, i) => {
         checkRef(`generated.topics.${i}`, t, GENERATED_TOPIC_KEYS, ["name", "export", "payload"]);
         checkTypeImports(`generated.topics.${i}.typeImports`, t.typeImports ?? []);
-        // `file`: the generated file this topic is written to (`./events` -> events.ts), default topics.ts.
-        // One segment of the service folder, no extension, and never the name of another generated file or of
-        // the declaration; a hand-written file of that name is refused by validateFolder (G21).
+        // `file`: the generated file this topic is written to (`./src/infra/events` -> src/infra/events.ts), default
+        // src/infra/topics.ts. A file of src/infra, no extension, and never the name of another generated infra
+        // file; a hand-written file of that name is refused by validateFolder (G21).
         if (isObj(t) && t.file !== undefined) {
           const tp = `generated.topics.${i}.file`;
           if (!isStr(t.file) || !TOPIC_FILE.test(t.file))
             no(
               "shape",
               tp,
-              `file is "./<name>": a file of the service folder, written without an extension (found ${JSON.stringify(t.file)})`,
+              `file is "./src/infra/<name>" (written "./infra/<name>" in the declaration, which sits in src/): a file of src/infra, without an extension (found ${JSON.stringify(t.file)})`,
             );
           else if (
-            // Compared case-insensitively (a checkout on a case-insensitive disk would merge ./Api and
-            // api.ts), and ./actions and ./queries are the folders of the per-action layout.
-            ["./actions", "./queries"].includes(t.file.toLowerCase()) ||
-            Object.entries(FILES).some(
-              ([k, f]) =>
-                k !== "topics" && `./${f.slice(0, -3)}`.toLowerCase() === t.file.toLowerCase(),
-            )
+            // Compared case-insensitively (a checkout on a case-insensitive disk would merge two names that differ by case)
+            INFRA_STEMS.includes(t.file.slice("./src/infra/".length).toLowerCase())
           )
             no(
               "G21",
               tp,
-              `${t.file} is the name of another generated file (${t.file.slice(2)}.ts): a topic file is a file of its own`,
+              `${t.file} is the name of another file of src/infra (${t.file.slice(2)}.ts): a topic file is a file of its own`,
             );
           else if ((d.resources?.topics ?? []).some((r) => isObj(r) && r.file === t.file))
             no(
@@ -776,7 +772,7 @@ export function validateDeclaration(d, ctx) {
       }
     }
   }
-  // G22: the event versions of the generated topics (docs/standards/event-versioning.md, from the declaration)
+  // G22: the event versions of the generated topics (apps/docs/src/internal/standards/event-versioning.md, from the declaration)
   if (isObj(d.generated) && Array.isArray(d.generated.topics))
     for (const x of topicVersionProblems(d.generated.topics)) no("G22", x.path, x.message);
   // G23: `workflows: true` writes the engine's triggers; nothing else in the declaration may take their names
@@ -1243,7 +1239,7 @@ export function validateDeclaration(d, ctx) {
             `${label}: meta.app is an add-on id (lower snake case string) or null`,
           );
         // `module`: a module key of MODULE_FLAGS; the service's `./gate.ts` exports `gate`
-        // (services/lib/module-gate.ts `makeModuleGate`). The type of the call checks the key itself.
+        // (services/platform/service-kit/module-gate.ts `makeModuleGate`). The type of the call checks the key itself.
         if (m.module !== undefined && !(isStr(m.module) && MODULE_KEY.test(m.module)))
           no(
             "shape",
@@ -1400,6 +1396,8 @@ export function validateDeclaration(d, ctx) {
  */
 export function validateFolder(d, ctx) {
   const { ts, file, locs, serviceDir } = ctx;
+  const id = serviceDir.replace(/^services\//, "");
+  const home = places(id);
   const out = [];
   const at = (path) => {
     for (let p = path; ; p = p.slice(0, Math.max(0, p.lastIndexOf(".")))) {
@@ -1544,8 +1542,12 @@ export function validateFolder(d, ctx) {
   // G23: `workflows: true` runs the service's own engine (`workflows()` in ./workflows.function), and its triggers are
   // written by the generator only
   if (d.workflows === true || isObj(d.workflows)) {
-    needExport("workflows", WORKFLOW_ENGINE, "workflows: true engine");
-    const triggers = posix.join(serviceDir, FILES.workflows);
+    needExport(
+      "workflows",
+      { ...WORKFLOW_ENGINE, file: fixedHandFiles(id).workflows },
+      "workflows: true engine",
+    );
+    const triggers = posix.join(serviceDir, home.workflows);
     const files = ctx
       .list()
       .filter(
@@ -1717,12 +1719,12 @@ export function validateFolder(d, ctx) {
   // G7: every api() export of the folder is generated or listed
   const generated = new Map(endpoints.map((e) => [e.name, e]));
   const listed = new Set((d.handWritten?.endpoints ?? []).map((h) => `${h.file}:${h.export}`));
-  const apiTs = posix.join(serviceDir, "api.ts");
+  const apiTs = posix.join(serviceDir, home.api);
   for (const f of ctx.list()) {
     if (!f.endsWith(".ts") || f.endsWith(".test.ts") || f.endsWith(".d.ts")) continue;
     if (f === apiTs || f.endsWith(`/${DECLARATION_FILE_NAME}`)) continue;
     // the workflow sweeper is written by `workflows: true` (a stale one is an orphan, found by --check)
-    if (f === posix.join(serviceDir, FILES.workflows) && ctx.generatedHeader(ctx.read(f) ?? ""))
+    if (f === posix.join(serviceDir, home.workflows) && ctx.generatedHeader(ctx.read(f) ?? ""))
       continue;
     const base = f.slice(serviceDir.length + 1).replace(/\.ts$/, "");
     for (const x of apiExports(ts, ctx.read(f), f)) {
@@ -1760,21 +1762,21 @@ export function validateFolder(d, ctx) {
 
   // G11: standard erasure needs erasure.ts generated or of the standard shape
   if (d.erasure?.mode === "standard") {
-    const f = posix.join(serviceDir, "erasure.ts");
+    const f = posix.join(serviceDir, home.erasure);
     const text = ctx.read(f);
     if (text !== undefined && !ctx.generatedHeader(text) && !standardErasure(ts, text))
       no(
         "G11",
         "erasure",
-        "erasure.ts is not generated and not the standard shape (it has other exports or passes options to handleTenantErasure)",
+        `${home.erasure} is not generated and not the standard shape (it has other exports or passes options to handleTenantErasure)`,
         'declare erasure: { mode: "hand" }',
       );
   }
-  // G20: cache.ts is written from `idempotency` and holds that keyspace only. A hand-written cache.ts
+  // G20: src/infra/cache.ts is written from `idempotency` and holds that keyspace only. A hand-written cache.ts
   // with another export or another keyspace (a job-input store, a rate-limit counter) would be
   // overwritten silently by the first run; refuse until the keyspace has a home of its own.
   if (d.idempotency !== undefined) {
-    const f = posix.join(serviceDir, "cache.ts");
+    const f = posix.join(serviceDir, home.cache);
     const text = ctx.read(f);
     if (text !== undefined && !ctx.generatedHeader(text)) {
       const others = [...exportsOf(ts, text, "cache.ts").names].filter(
@@ -1800,15 +1802,49 @@ export function validateFolder(d, ctx) {
         );
     }
   }
+  // G25: `edgeProof` registers the secret EdgeWorkerSharedSecret, which the service declares by hand in
+  // src/infra/secrets.ts (with its other secrets; a secret is declared once per service) as `edgeWorkerSharedSecret`
+  if (d.edgeProof === true) {
+    const f = `${serviceDir}/${fixedHandFiles(id).secrets.slice(2)}.ts`;
+    const text = ctx.read(f);
+    const sf =
+      text === undefined ? null : ts.createSourceFile(f, text, ts.ScriptTarget.Latest, true);
+    const declared =
+      sf !== null &&
+      sf.statements.some(
+        (st) =>
+          ts.isVariableStatement(st) &&
+          st.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) &&
+          st.declarationList.declarations.some(
+            (v) =>
+              ts.isIdentifier(v.name) &&
+              v.name.text === "edgeWorkerSharedSecret" &&
+              v.initializer !== undefined &&
+              ts.isCallExpression(v.initializer) &&
+              ts.isIdentifier(v.initializer.expression) &&
+              v.initializer.expression.text === "secret" &&
+              v.initializer.arguments.length === 1 &&
+              ts.isStringLiteralLike(v.initializer.arguments[0]) &&
+              v.initializer.arguments[0].text === "EdgeWorkerSharedSecret",
+          ),
+      );
+    if (!declared)
+      no(
+        "G25",
+        "edgeProof",
+        `edgeProof is true and ${f} does not export \`edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret")\``,
+        'declare it in src/infra/secrets.ts: export const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");',
+      );
+  }
   // G3 reverse: a hand-written support-recorder.ts without impersonationGuard
   if (!(d.middlewares ?? []).includes(IMPERSONATION_TOKEN)) {
-    const f = posix.join(serviceDir, "support-recorder.ts");
+    const f = posix.join(serviceDir, home.supportRecorder);
     const text = ctx.read(f);
     if (text !== undefined && !ctx.generatedHeader(text))
       no(
         "G3",
         "middlewares",
-        `support-recorder.ts exists but middlewares has no ${IMPERSONATION_TOKEN}`,
+        `${home.supportRecorder} exists but middlewares has no ${IMPERSONATION_TOKEN}`,
       );
   }
   return out;

@@ -7,7 +7,7 @@
 //   result has the same file list as the tree it was made from.
 // Boundary: reads git and the phase reports; writes only the --out file (and nothing with --check / --self-test).
 // Runtime: node
-// Governing contract: docs/standards/repo-layout.md section 9 (moves are scripts), ADR 0072
+// Governing contract: apps/docs/src/internal/standards/repo-layout.md section 9 (moves are scripts), ADR 0072
 //
 //   node packages/academorix/cli/bin/academorix.mjs structure pathmap --base <sha> [--phases-dir <dir>] [--phase WB-n=<map.tsv> ...]
 //        [--out packages/academorix/cli/src/config/structure/codemods/move-plans/window-b-pathmap.json] [--check] [--self-test]

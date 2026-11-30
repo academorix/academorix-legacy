@@ -65,7 +65,8 @@ grep -q "accepted ${SHA:0:10} " "$MW" || die "main-watch has not accepted ${SHA:
 grep -q " $head2 DONE" "$BG" || die "no box-green DONE for PR head $head2 in $BG"
 log "GATES OK staging $SHA (PR head ${head2:0:10}, tree ${tree:0:10}, '$msg')"
 fi
-if [ $PROD = 1 ]; then reg=$($G show "$SHA:services/platform/files/scan-gcp.ts" 2>/dev/null | grep -oE '"production-gcp": "[a-z0-9-]+"' | grep -oE '[a-z0-9-]+"$' | tr -d '"'); [ "$reg" = me-central1 ] || die "production-gcp region at $SHA is '$reg', not me-central1 (Doha)"; log "PRODUCTION region check: production-gcp = $reg (Doha) OK"; fi
+scan_gcp=scan-gcp # the file sits at three places over the commits a deploy can name: its own folder, the module layout, the kind suffix
+if [ $PROD = 1 ]; then reg=$( ($G show "$SHA:services/platform/files/src/modules/files/services/$scan_gcp.service.ts" 2>/dev/null || $G show "$SHA:services/platform/files/src/modules/files/services/$scan_gcp.ts" 2>/dev/null || $G show "$SHA:services/platform/files/$scan_gcp.ts" 2>/dev/null) | grep -oE '"production-gcp": "[a-z0-9-]+"' | grep -oE '[a-z0-9-]+"$' | tr -d '"'); [ "$reg" = me-central1 ] || die "production-gcp region at $SHA is '$reg', not me-central1 (Doha)"; log "PRODUCTION region check: production-gcp = $reg (Doha) OK"; fi
 # Backend-match guard (HoE 25 Nov, CTO approved): a frontends deploy or a seed runs only when this env's latest
 # SUCCESSFUL backend rollout (this tool's "ROLLOUT start <sha> -> <env>" followed by "ROLLOUT end <sha> rc=0") is $SHA.
 # 25 Nov 09:28Z: the staging backend failed on secrets but the console and the seed ran against the old backend.

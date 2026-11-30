@@ -5,8 +5,8 @@ import { join } from "node:path";
 import { BASELINE, compareApi } from "../../scripts/api/api-compat.script.mjs";
 import { finding } from "./findings.function.mjs";
 
-const INVENTORY = "apps/e2e/api/inventory.json";
-const CATALOGUE = "docs/api/actions.json";
+const INVENTORY = "apps/e2e/src/__tests__/api/inventory.json";
+const CATALOGUE = "apps/docs/src/internal/api/actions.json";
 
 export async function run({ root }) {
   const baselinePath = join(root, BASELINE);

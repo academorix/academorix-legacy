@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "academorix/runway.schema.json",
   "title": "runway.yaml: the deploy description of one deployable unit",
-  "description": "One file beside every deployable unit (a Stackra member runway, reduced to a subset plus Academorix fields). WHAT the unit is and how it is built, checked and deployed TODAY. No script and no secret value: secrets by NAME only. Read by packages/academorix/cli/src/scripts/check/check-runway.script.mjs and packages/academorix/cli/src/scripts/ci/deploy-plan.script.mjs. Plan: docs/plans/deploy-units-2026-11-16.md.",
+  "description": "One file beside every deployable unit (a Stackra member runway, reduced to a subset plus Academorix fields). WHAT the unit is and how it is built, checked and deployed TODAY. No script and no secret value: secrets by NAME only. Read by packages/academorix/cli/src/scripts/check/check-runway.script.mjs and packages/academorix/cli/src/scripts/ci/deploy-plan.script.mjs. Plan: cbc6fc6270:docs/plans/deploy-units-2026-11-16.md.",
   "type": "object",
   "additionalProperties": false,
   "required": [

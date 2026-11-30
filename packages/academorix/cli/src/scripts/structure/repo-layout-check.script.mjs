@@ -1,17 +1,16 @@
 #!/usr/bin/env node
-// Purpose: report where the tracked files drift from docs/standards/repo-layout.md (ADR 0052).
-// Boundary: reads `git ls-files` only; never writes, moves or edits a file.
-// Runtime: Node 24, no dependencies (`pnpm academorix structure check`, ci.yml step "Repository layout (report only …)").
-// Governing contract: docs/standards/repo-layout.md sections 1, 2, 7 and 9.
+// Purpose: report where the tracked files drift from apps/docs/src/internal/standards/repo-layout.md (ADR 0052); `--strict` is the blocking gate (ACA-2841, Window B).
+// Boundary: reads `git ls-files` and the text of tracked files only; never writes, moves or edits a file.
+// Runtime: Node 24, no dependencies (`pnpm academorix structure check --strict`, the ci.yml step "Repository layout (strict, blocking …)").
+// Governing contract: apps/docs/src/internal/standards/repo-layout.md sections 1 to 7 and 9.
 //
 //   node packages/academorix/cli/bin/academorix.mjs structure check                 a summary per rule, with counts
 //   node packages/academorix/cli/bin/academorix.mjs structure check --json          every finding: [{ rule, path, message }]
-//   node packages/academorix/cli/bin/academorix.mjs structure check --unit apps/console    findings under one path only
+//   node packages/academorix/cli/bin/academorix.mjs structure check --unit apps/academorix/console    findings under one path only
 //   node packages/academorix/cli/bin/academorix.mjs structure check --strict        exit 1 on any finding
 //   node packages/academorix/cli/bin/academorix.mjs structure check --root <dir>    another git checkout (the tests use it)
 //
-// REPORT-ONLY (stage 0 of the reorganising plan): the exit code is 0 whatever it finds, unless
-// --strict is given. The lead decides when CI turns --strict on.
+// Without --strict the exit code is 0 whatever it finds; with --strict any finding exits 1 (the CI step).
 //
 // The rules (RULES below):
 //   banned-folder   a `lib`, `utils` or `helpers` folder inside apps/, packages/ or workers/
@@ -22,13 +21,31 @@
 //   kind-folder     a `<name>.<kind>.ts` file outside the folder of its kind (KINDS below); only files
 //                   that already use the `<name>.<kind>` form are read, nothing is guessed from content
 //   unit-file       a unit misses a section 2 file, has `turbo.json` (rename to `turbo.jsonc`), or has
-//                   a LICENSE while it is not a package
-//   test-location   a `*.test.*` / `*.spec.*` file outside a `__tests__/` folder (fixtures skipped)
+//                   a LICENSE while it is not a package. `tsconfig.json` is asked for when the unit has
+//                   TypeScript of its own (a PHP plugin or a static deck has none); `vitest.config.ts`
+//                   when its tests run on Vitest (a `vitest` call in its package.json scripts), and
+//                   only then: a unit whose tests run on `node --test`, jiti or Playwright has no such file
+//   test-location   a `*.test.*` / `*.spec.*` file outside a `__tests__/` folder (fixtures skipped; the
+//                   e2e unit, apps/e2e, is skipped: its specs sit in the folder of their journey)
+//   service-database  a service whose database is not in the one form: declared in src/database/database.ts beside
+//                   src/database/migrations, re-exported by src/infra/database.ts (core/structure/services-database-form.function.mjs);
+//                   judged by path always, and by the text of the two files and a second `new SQLDatabase(` when
+//                   the caller passes a reader (the command line does)
+//   naming          a folder or file under apps, packages, services or workers that is not lowercase kebab-case
+//                   (framework-required names only through config/structure/layout-rules.config.mjs)
+//   kind-suffix     a code file below a kind folder (actions/, functions/, constants/ …) without its `.<kind>` suffix
+//   layout          an entry at a unit's root or in its src/ that the layout of its kind does not hold: an app root keeps only
+//                   tool config, package docs, public/, __tests__/ and scripts/ (owner rule b); services, packages and workers
+//                   have their own src/ folders (core/structure/layout-units.function.mjs)
+//   product-placement  a unit that is not at <layer>/<product>/<unit> with a product key of .generated/product-map.json
+//                   (packages/figentra/* and packages/integrations/* are shared scopes; apps/e2e stays top-level)
+//   stale-path      a tracked file that names a path a move has taken away (needs the reader: the command line has it)
+//   shim            a temporary shim left at an old path
 //
 // What a unit is (decided from how the repo is laid out on 19 Nov 2026):
 //   - an app: `apps/<name>` with a package.json (a package.json deeper inside an app, such as
-//     apps/console/src-tauri/e2e, is part of that app, not a unit of its own);
-//   - a worker: `workers/<name>` with a package.json (workers/video-analysis is Python today and has
+//     apps/academorix/console/src-tauri/e2e, is part of that app, not a unit of its own);
+//   - a worker: `workers/<name>` with a package.json (workers/vision/video-analysis is Python today and has
 //     none, so it is not read as a unit until it gets one);
 //   - a package: any folder under packages/ with a package.json (the families nest:
 //     packages/<family>/<name>, and deeper);
@@ -41,8 +58,24 @@
 //   tests/, infra/, tools/ and ci/ hold no units here: tests/ and ci/ are root-folder findings, infra/
 //   and tools/ are not units in the standard.
 import { spawnSync } from "node:child_process";
-import { dirname, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { databaseFormFindings } from "../../core/structure/services-database-form.function.mjs";
+import {
+  findUnits,
+  layoutFindings,
+  placementFindings,
+  productKeys,
+  productOfUnits,
+} from "../../core/structure/layout-units.function.mjs";
+import {
+  kindSuffixFindings,
+  namingFindings,
+} from "../../core/structure/layout-naming.function.mjs";
+import { shimFindings, stalePathFindings } from "../../core/structure/stale-paths.function.mjs";
+
+export { findUnits };
 
 /** Rule ids, their summary labels and what each one reports. */
 export const RULES = [
@@ -65,6 +98,25 @@ export const RULES = [
   },
   { id: "unit-file", label: "unit-file", about: "a missing, misnamed or unwanted unit file" },
   { id: "test-location", label: "test-location", about: "a test outside __tests__/" },
+  {
+    id: "service-database",
+    label: "service-database",
+    about: "a database not in src/database/database.ts + the src/infra/database.ts re-export",
+  },
+  { id: "naming", label: "naming", about: "a folder or file that is not lowercase kebab-case" },
+  { id: "kind-suffix", label: "kind-suffix", about: "a file in a kind folder without its .<kind>" },
+  {
+    id: "layout",
+    label: "layout",
+    about: "an entry at a unit's root or in its src/ that its layout does not hold",
+  },
+  {
+    id: "product-placement",
+    label: "product-placement",
+    about: "a unit not at <layer>/<product>/<unit> with a known product",
+  },
+  { id: "stale-path", label: "stale-path", about: "a reference to a path a move has taken away" },
+  { id: "shim", label: "shim", about: "a temporary shim at an old path" },
 ];
 
 /**
@@ -97,16 +149,20 @@ export const ROOT_FOLDERS = [
   "workers",
   "tools",
   "infra",
-  "docs",
   "assets",
   ".agents",
   ".claude",
   ".github",
+  // what a tool reads only at the root
+  ".changeset", // changesets
+  ".generated", // machine-written repo-level files
+  "patches", // pnpm patchedDependencies
 ];
 
 /** Where a root folder outside the list goes, when the standard says so. */
 const ROOT_FOLDER_HINTS = {
   ci: "merges into tools/ci/ (section 8, stage 1)",
+  docs: "goes: every document, the ADRs included, lives in apps/docs/src/internal/ (sections 1 and 8)",
   ".opencode": "is deleted (section 8)",
   tests: "open point (section 10): recommended to become the apps/e2e unit",
 };
@@ -142,13 +198,17 @@ export const ROOT_FILES = [
   ".gitattributes",
   ".npmrc",
   "pnpm-lock.yaml",
+  // what a tool reads only at the root (ACA-2841, section 1)
+  ".mergify.yml", // Mergify
+  ".easignore", // EAS Build
+  ".actrc", // act (local CI)
 ];
 /** `.gitleaks*` (section 1). */
 const ROOT_FILE_PATTERNS = [/^\.gitleaks/];
 
 /** Where a loose root file goes, when the standard says so. */
 const ROOT_FILE_HINTS = {
-  "REMAINING-TASKS.md": "moves to docs/history/ (section 1)",
+  "REMAINING-TASKS.md": "goes: Linear is the work list and git keeps the history (section 1)",
 };
 
 /** Section 2: the files at a unit's top. */
@@ -162,7 +222,11 @@ const UNIT_FILES = [
 ];
 const SERVICE_FILES = ["README.md", "AGENTS.md", "CHANGELOG.md"];
 
+/** The units whose whole job is tests: a spec sits in the folder of its journey, not in `__tests__/` (section 7). */
+export const E2E_UNITS = new Set(["apps/e2e"]);
+
 const BANNED = new Set(["lib", "utils", "helpers"]);
+const TS_FILE = /\.[cm]?tsx?$/;
 const CODE_EXT = /\.(?:[cm]?[jt]sx?)$/;
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const CODE_ROOTS = new Set(["apps", "packages", "workers", "services"]);
@@ -171,28 +235,21 @@ const dirOf = (p) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
 const baseOf = (p) => p.slice(p.lastIndexOf("/") + 1);
 const under = (p, d) => d === "" || p === d || p.startsWith(`${d}/`);
 
-/** The units in a list of tracked paths: [{ path, kind: app|worker|package|service|services }]. */
-export function findUnits(files) {
-  const units = [];
-  for (const f of files) {
-    const parts = f.split("/");
-    const name = parts.at(-1);
-    const dir = parts.slice(0, -1).join("/");
-    if (name === "package.json") {
-      if ((parts[0] === "apps" || parts[0] === "workers") && parts.length === 3)
-        units.push({ path: dir, kind: parts[0] === "apps" ? "app" : "worker" });
-      else if (parts[0] === "packages" && parts.length >= 3)
-        units.push({ path: dir, kind: "package" });
-      else if (f === "services/package.json") units.push({ path: "services", kind: "services" });
-    } else if (name === "encore.service.ts" && parts[0] === "services" && parts.length === 4) {
-      units.push({ path: dir, kind: "service" });
-    }
+/** True when a unit's package.json runs its tests on Vitest (a script calls `vitest`). Unreadable text counts as yes. */
+function runsOnVitest(text) {
+  if (text === null || text === undefined) return true;
+  try {
+    return Object.values(JSON.parse(text).scripts ?? {}).some((s) => /\bvitest\b/.test(String(s)));
+  } catch {
+    return true;
   }
-  return units.sort((a, b) => a.path.localeCompare(b.path));
 }
 
-/** Every finding for a list of tracked paths (repo-relative, forward slashes). */
-export function analyse(files) {
+/**
+ * Every finding for a list of tracked paths (repo-relative, forward slashes). `read(path)` (optional) gives the text
+ * of a tracked file: with it the database files are also held to their exact shape.
+ */
+export function analyse(files, { read = null } = {}) {
   const set = new Set(files);
   const out = [];
   const add = (rule, path, message) => out.push({ rule, path, message });
@@ -265,7 +322,16 @@ export function analyse(files) {
 
   // (c) the files at each unit's top
   const units = findUnits(files);
-  const packageUnits = units.filter((u) => u.kind !== "service");
+  const packageUnits = units.filter((u) => u.kind !== "service" && !u.python);
+  // the unit that owns each TypeScript file: its nearest folder with a package.json (a nested package is its own)
+  const packageDirs = new Set(files.filter((f) => baseOf(f) === "package.json").map(dirOf));
+  const typeScriptOwners = new Set();
+  for (const f of files) {
+    if (!TS_FILE.test(f) || f.endsWith(".d.ts")) continue;
+    let d = dirOf(f);
+    while (d !== "" && !packageDirs.has(d)) d = dirOf(d);
+    typeScriptOwners.add(d);
+  }
   const testedUnits = new Set();
   for (const f of files) {
     if (!TEST_FILE.test(f)) continue;
@@ -273,6 +339,7 @@ export function analyse(files) {
     if (owner) testedUnits.add(owner.path);
   }
   for (const u of units) {
+    if (u.python) continue; // a Python worker follows its language's layout, not section 2
     const has = (name) => set.has(`${u.path}/${name}`);
     const at = (name) => `${u.path}/${name}`;
     if (u.kind === "service") {
@@ -281,11 +348,16 @@ export function analyse(files) {
     } else {
       for (const name of UNIT_FILES) {
         if (has(name)) continue;
+        if (name === "tsconfig.json" && !typeScriptOwners.has(u.path)) continue; // no TypeScript of its own
         if (name === "turbo.jsonc" && has("turbo.json"))
           add("unit-file", at("turbo.json"), "rename to turbo.jsonc");
         else add("unit-file", at(name), `${u.kind} misses ${name} (section 2)`);
       }
-      if (testedUnits.has(u.path) && !has("vitest.config.ts")) {
+      if (
+        testedUnits.has(u.path) &&
+        !has("vitest.config.ts") &&
+        (read === null || runsOnVitest(read(at("package.json"))))
+      ) {
         const other = ["vite.config.ts", "vitest.config.mts", "vitest.config.js"].find(has);
         add(
           "unit-file",
@@ -308,8 +380,29 @@ export function analyse(files) {
     const dirs = dirOf(f).split("/");
     if (dirs.includes("__tests__") || dirs.includes("fixtures") || dirs.includes("__fixtures__"))
       continue;
+    if (E2E_UNITS.has(nearest(packageUnits, f)?.path)) continue; // a journey's spec sits in its journey's folder
     add("test-location", f, "test outside a __tests__/ folder beside its subject");
   }
+
+  // (e) the database of a service: one form (services-database-form.function.mjs)
+  for (const f of databaseFormFindings({
+    services: units.filter((u) => u.kind === "service").map((u) => u.path),
+    files,
+    read,
+  }))
+    add("service-database", f.path, f.message);
+
+  // (f) Window B: names, kind suffixes, layout, placement, stale references, shims (ACA-2841)
+  const keys = productKeys(read);
+  const skipUnits = units.filter((u) => u.python).map((u) => u.path);
+  out.push(
+    ...namingFindings({ files, skipUnits }),
+    ...kindSuffixFindings({ files, units, skipUnits }),
+    ...layoutFindings({ files, units, keys }),
+    ...placementFindings({ units, keys, productOf: productOfUnits(read) }),
+    ...stalePathFindings({ files, read, productOf: productOfUnits(read) }),
+    ...shimFindings({ files, read }),
+  );
 
   return out;
 }
@@ -343,8 +436,12 @@ export function limitTo(findings, unit) {
 }
 
 /** The text summary: one line per rule with its count, and up to `examples` paths under it. */
-export function summary(findings, { examples = 3 } = {}) {
-  const lines = ["Repository layout (report only; docs/standards/repo-layout.md)"];
+export function summary(findings, { examples = 3, strict = false } = {}) {
+  const lines = [
+    strict
+      ? "Repository layout (strict; apps/docs/src/internal/standards/repo-layout.md)"
+      : "Repository layout (report only; apps/docs/src/internal/standards/repo-layout.md)",
+  ];
   const width = Math.max(...RULES.map((r) => r.label.length));
   for (const r of RULES) {
     const mine = findings.filter((f) => f.rule === r.id);
@@ -397,10 +494,21 @@ function main() {
   const root = opts.root
     ? resolve(opts.root)
     : resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
-  let findings = analyse(trackedFiles(root));
+  let findings = analyse(trackedFiles(root), {
+    read: (path) => {
+      try {
+        return readFileSync(join(root, path), "utf8");
+      } catch {
+        return undefined;
+      }
+    },
+  });
   if (opts.unit) findings = limitTo(findings, opts.unit);
-  console.log(opts.json ? JSON.stringify(findings, null, 2) : summary(findings));
-  process.exit(opts.strict && findings.length > 0 ? 1 : 0);
+  // set the exit code and let the stream drain: process.exit() cuts a piped --json at 64 KB
+  process.stdout.write(
+    `${opts.json ? JSON.stringify(findings, null, 2) : summary(findings, { strict: opts.strict })}\n`,
+  );
+  process.exitCode = opts.strict && findings.length > 0 ? 1 : 0;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

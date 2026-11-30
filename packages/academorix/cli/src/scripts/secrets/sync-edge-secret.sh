@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Give our three Workers (landing, academy sites, console) the proof the API checks before it
 # trusts a visitor IP they forward: Worker secret EDGE_WORKER_SHARED_SECRET = the API's secret
-# EdgeWorkerSharedSecret (Infisical /services/backend). See services/lib/rate-limit.ts.
+# EdgeWorkerSharedSecret (Infisical /services/backend). See services/platform/service-kit/rate-limit.ts.
 #
 # A HUMAN runs this. The value flows Infisical -> stdin of the Worker secret command; it is never
 # printed, written to a file, or put on a command line.

@@ -18,7 +18,7 @@
  * baseline only ever shrinks (rerun with `--write`). Each site goes away when its screen moves to
  * the kit or the shared pressable. Comments and tests are not counted.
  *
- * The academy sites (`apps/sites`) are library-free (ui.md "Public academy sites: library-free" and
+ * The academy sites (`apps/sites/sites`) are library-free (ui.md "Public academy sites: library-free" and
  * "navigation as plain links", CTO 27 Nov 2026): no HeroUI, so their shared pressables are three
  * primitive files of their own (`SITE_PRIMITIVES`): `SiteNavLink` (nav-link.tsx) and `ExtLink`
  * (ext.tsx) for links, `SiteButton` (site-button.tsx) for buttons. Inside those files the raw
@@ -37,7 +37,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 
-// PRESSABLES_ROOT stands in for the repository root in the tests (a temp tree with apps/sites/…).
+// PRESSABLES_ROOT stands in for the repository root in the tests (a temp tree with apps/sites/sites/…).
 const repo = resolve(
   process.env.PRESSABLES_ROOT ?? new URL("../../../../../..", import.meta.url).pathname,
 );
@@ -89,9 +89,9 @@ const HINT = {
 
 /** The sites' primitives (repo path → the rules whose raw element the file is): nowhere else. */
 export const SITE_PRIMITIVES = {
-  "apps/sites/components/site/nav-link.tsx": ["anchor"],
-  "apps/sites/components/site/ext.tsx": ["anchor"],
-  "apps/sites/components/site/site-button.tsx": ["button", "on-click"],
+  "apps/sites/sites/src/components/site/nav-link.tsx": ["anchor"],
+  "apps/sites/sites/src/components/site/ext.tsx": ["anchor"],
+  "apps/sites/sites/src/components/site/site-button.tsx": ["button", "on-click"],
 };
 
 /** React Aria render targets (repo path → the rules whose raw element the file is): nowhere else. */
@@ -99,7 +99,7 @@ export const RENDER_TARGETS = {
   // HeroUI `Tabs.Tab` with an `href` (React Aria's tab drawn as an anchor) drops `aria-current`,
   // which ui.md 5g.3 "Current place" requires on the current link tab; `LinkTabAnchor` draws the
   // tab's own anchor with React Aria's props and adds only that attribute.
-  "apps/console/src/components/platform/link-tab-anchor.tsx": ["anchor"],
+  "apps/academorix/console/src/components/platform/link-tab-anchor.tsx": ["anchor"],
 };
 
 function stripComments(src) {

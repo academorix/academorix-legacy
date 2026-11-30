@@ -98,7 +98,7 @@ put(`${kit}/wire.ts`, `${HEADER}export type W = 1;\n`);
 put(`${kit}/stray.ts`, "export {};\n");
 put(`${kit}/migrations/1_init.up.sql`, "create table t ();\n");
 put(
-  "docs/plans/member-standard-maps/care-kit.json",
+  "apps/docs/src/internal/standards/member-standard-maps/care-kit.json",
   JSON.stringify({ keep: ["wire.ts", "encore.service.ts"], moves: [] }),
 );
 const kitRows = Object.fromEntries(checkUnits({ root }).map((r) => [r.unit, r]));
@@ -142,7 +142,7 @@ put("packages/acme/lib/AGENTS.md", PII);
 put("packages/acme/lib/CHANGELOG.md", "# lib\n");
 put(
   "packages/acme/lib/tsconfig.json",
-  JSON.stringify({ extends: "../../../../../tsconfig.base.json" }),
+  JSON.stringify({ extends: "../../../../typescript-config/base.json" }),
 );
 put("packages/acme/lib/src/index.ts", `${HEADER}/** One. */\nexport const one = 1;\n`);
 const pkgRows = Object.fromEntries(checkUnits({ root }).map((r) => [r.unit, r]));

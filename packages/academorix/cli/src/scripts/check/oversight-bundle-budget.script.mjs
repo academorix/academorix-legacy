@@ -7,7 +7,7 @@
 //   node packages/academorix/cli/bin/academorix.mjs check oversight-bundle-budget --lock     set the initial budget to the measured size
 //   node packages/academorix/cli/bin/academorix.mjs check oversight-bundle-budget --ratchet  after an Oversight version bump: initial budget -5%
 //
-// Measures gzip size of the emitted JS and CSS in apps/oversight/dist/assets (source maps,
+// Measures gzip size of the emitted JS and CSS in apps/oversight/oversight/dist/assets (source maps,
 // the service worker and workbox runtime excluded). Three numbers:
 //   - initial: what the first page load downloads, i.e. the entry script, its modulepreloads
 //     and the stylesheets that dist/index.html references. This is the budget users feel.
@@ -94,7 +94,7 @@ const save = (b) => writeFileSync(budgetFile, `${JSON.stringify(b, null, 2)}\n`)
 function measure() {
   // `--dist <dir>` measures another build output (a comparison build); the default is the app's dist.
   const i = process.argv.indexOf("--dist");
-  const dist = i > 0 ? process.argv[i + 1] : join(root, "apps", "oversight", "dist");
+  const dist = i > 0 ? process.argv[i + 1] : join(root, "apps", "oversight", "oversight", "dist");
   const assets = join(dist, "assets");
   if (!existsSync(assets)) {
     console.error(`No build output at ${assets}. Run: pnpm --filter @academorix/oversight build`);
@@ -132,7 +132,9 @@ function main() {
   const BUDGET = effective(STORED, today());
 
   if (process.argv.includes("--ratchet")) {
-    const pkg = JSON.parse(readFileSync(join(root, "apps", "oversight", "package.json"), "utf8"));
+    const pkg = JSON.parse(
+      readFileSync(join(root, "apps", "oversight", "oversight", "package.json"), "utf8"),
+    );
     const next = ratchet(STORED, pkg.version, today());
     if (next === STORED) console.log(`oversight ${pkg.version}: budget unchanged.`);
     else {

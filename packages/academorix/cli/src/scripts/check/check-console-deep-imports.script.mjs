@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Report-only check (ACA-168, ADR 0010 amendment 2026-11-26): console code outside a UI primitive
-// folder (`apps/console/src/components/dashboard/{crud,drawer,bulk,pickers,refine}`) imports the
+// folder (`apps/academorix/console/src/components/dashboard/{crud,drawer,bulk,pickers,refine}`) imports the
 // folder through its `index.ts`, never a file inside it. Files inside a folder import each other
 // directly, and tests import the file they test.
 //
@@ -63,12 +63,12 @@ function* walk(dir, base = dir) {
 
 /** Every deep import in the console's `src/`: [{ file, line, spec, folder }]. */
 export function scan(root) {
-  const src = path.join(root, "apps/console/src");
+  const src = path.join(root, "apps/academorix/console/src");
   const out = [];
   for (const rel of walk(src))
     for (const { spec, line } of importSpecifiers(fs.readFileSync(path.join(src, rel), "utf8"))) {
       const folder = deepTarget(rel, spec);
-      if (folder) out.push({ file: `apps/console/src/${rel}`, line, spec, folder });
+      if (folder) out.push({ file: `apps/academorix/console/src/${rel}`, line, spec, folder });
     }
   return out;
 }

@@ -44,6 +44,7 @@ export function documentOf(map) {
   return {
     version: 1,
     status: placement.status ?? null,
+    folders: placement.folders ?? {},
     products: placement.products,
     units: units.map((u) => {
       const p = placer.ofUnit(u.id);

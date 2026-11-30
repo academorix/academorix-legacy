@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Codemod: a service's inline `endpoints: [...]` -> one `*.action.ts` / `*.query.ts` file per endpoint
-// (docs/plans/encore-declaration-format-2026-11.md, section 4.2).
+// (cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md, section 4.2).
 //
-//   node packages/academorix/cli/bin/academorix.mjs codemod declaration-to-actions academy/structure platform/forms --dry-run
+//   node packages/academorix/cli/bin/academorix.mjs codemod declaration-to-actions academorix/structure platform/forms --dry-run
 //   node packages/academorix/cli/bin/academorix.mjs codemod declaration-to-actions --all --write
 //   node packages/academorix/cli/bin/academorix.mjs codemod declaration-to-actions --all --check
 //
@@ -10,15 +10,15 @@
 //   --dry-run  do everything, including the proof, and write nothing; print the key table and the files
 //   --check    exit 1 when a service still has the inline format (or is refused); 0 when all are split
 //   --write    write the files after the proof
-// Options: --layout folders|root|modules (default folders), --module <name> (the folder name under
-// src/modules/ for --layout modules; default the service's folder name in snake_case),
+// Options: --layout modules|folders|root (default modules: src/modules/<m>/actions|queries), --module <name> (the
+// folder name under src/modules/ for --layout modules; default the service's folder name in snake_case),
 // --root <dir> (the repository root: a scratch copy, the generator's fixtures; default this repository).
 //
 // Per service (idempotent: a service with no `endpoints` property is skipped):
 //   1. the service must generate clean as it is (no findings);
 //   2. each endpoint is printed with the shared printer (lib/gen-service/write-format.mjs) as
 //      `<dir>/<kebab(name)>.<kind>.ts`, refs relative to the new file, a `key` per the rule below;
-//   3. `service.declaration.ts` is EDITED (not reprinted): `endpoints` becomes `order: [...]` in place,
+//   3. `src/service.declaration.ts` is EDITED (not reprinted): `endpoints` becomes `order: [...]` in place,
 //      every comment and the header block stay, `defineAction` / `defineQuery` leave the kit import; a
 //      comment inside an endpoint element (above a property, after it on its line, above the element,
 //      after the last property) is written into that endpoint's file at the same place; a comment in a
@@ -38,13 +38,13 @@
 //   * refs (`handler.file`, `prepare.file`, ..., `typeImports[].from`, `meta.input.file`) are relative to
 //     the declaring file, like an import; the reader re-roots them to `./x`;
 //   * `meta` is a nested object field (`meta: { ... }`), carried over unchanged;
-//   * the service file keeps the name `service.declaration.ts` and gets `order: [names]` (today's order,
+//   * the service file keeps its place (`src/service.declaration.ts`) and gets `order: [names]` (today's order,
 //     so api.ts is unchanged); it takes the place of `endpoints`;
 //   * `doc` stays a property; `name` becomes the export identifier (and the file stem is its kebab-case:
 //     a name that does not round-trip, such as `getIDs`, stops the service);
 //   * keys: the rule of Appendix A (`proposeKey`) with its five corrections (KEY_FIXES below);
-//   * files go to `actions/` and `queries/` at the service root; discovery is recursive, so `--layout root`
-//     and `--layout modules` (src/modules/<m>/actions|queries) read back identically;
+//   * files go to `src/modules/<m>/actions` and `queries` (the services layout); discovery is recursive, so
+//     `--layout folders` (actions/ and queries/ at the service root) and `--layout root` read back identically;
 //   * `key` and `order` stay out of the hashed model: renaming a key makes no generated file stale.
 // Never touches a service outside `--root`; never runs encore, never starts CI.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -54,6 +54,7 @@ import { findDeclarations, generate, oxfmt } from "../../gen/gen-service.script.
 import { canonicalJson, parseDeclaration } from "../../../core/gen/declaration.function.mjs";
 import { emitAll } from "../../../core/gen/emit.function.mjs";
 import { loadTypeScript } from "../../../core/api/handler-facts.function.mjs";
+import { DECLARATION_PATH } from "../../../core/gen/layout.function.mjs";
 import { camel, kebab, walkFolder } from "../../../core/gen/read-service.function.mjs";
 import {
   convertServiceFile,
@@ -70,24 +71,24 @@ const toolsRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../
  * A service with other poor keys is corrected in the review of its own conversion.
  */
 export const KEY_FIXES = {
-  "academy/structure:listCustomAttributes": "custom_attribute.list",
+  "academorix/structure:listCustomAttributes": "custom_attribute.list",
   "platform/forms:listForms": "form.list",
-  "platform/wallet:listPasses": "pass.list",
+  "pay/wallet:listPasses": "pass.list",
   "platform/verification:myCases": "case.list_mine",
-  "platform/onboarding:finishOnboardingLater": "onboarding_run.finish_later",
+  "academorix/onboarding:finishOnboardingLater": "onboarding_run.finish_later",
   // Plural readings that list a collection (lead's review of the rule's output, 17 Nov).
   "platform/webhooks:listEndpoints": "endpoint.list",
   "platform/webhooks:listDeliveries": "delivery.list",
   "platform/webhooks:catalog": "catalog.list",
-  "coaching/wearables:wearableSessions": "wearable_session.list",
-  "coaching/wearables:teamLoad": "team_load.list",
+  "academorix/wearables:wearableSessions": "wearable_session.list",
+  "academorix/wearables:teamLoad": "team_load.list",
   "care/documents:documentQueue": "document_queue.list",
   "care/documents:documentTemplates": "document_template.list",
   "care/documents:documentTemplateVersions": "document_template_version.list",
   "care/documents:signatureRequests": "signature_request.list",
-  "academy/front-desk:dayPassVenues": "day_pass_venue.list",
-  "academy/front-desk:dayPasses": "day_pass.list",
-  "academy/front-desk:approvals": "approval.list",
+  "desk/front-desk:dayPassVenues": "day_pass_venue.list",
+  "desk/front-desk:dayPasses": "day_pass.list",
+  "desk/front-desk:approvals": "approval.list",
 };
 
 export const keyFor = (id, e) => KEY_FIXES[`${id}:${e.name}`] ?? proposeKey(e.name, e.kind);
@@ -101,7 +102,7 @@ export function convertService({
   root = toolsRoot,
   id,
   ts,
-  layout = "folders",
+  layout = "modules",
   module = null,
   write = false,
   format = oxfmt,
@@ -112,10 +113,10 @@ export function convertService({
   const result = { id, status: "refused", messages: [], table: [], files: [], hash: null };
   const refuse = (...m) => ({ ...result, messages: m });
 
-  const declFile = join(dir, "service.declaration.ts");
-  if (!existsSync(declFile)) return refuse(`${serviceDir}/service.declaration.ts does not exist`);
+  const declFile = join(dir, DECLARATION_PATH);
+  if (!existsSync(declFile)) return refuse(`${serviceDir}/${DECLARATION_PATH} does not exist`);
   const declText = readFileSync(declFile, "utf8");
-  const parsed = parseDeclaration(ts, declText, `${serviceDir}/service.declaration.ts`);
+  const parsed = parseDeclaration(ts, declText, `${serviceDir}/${DECLARATION_PATH}`);
   if (!parsed.value) return refuse(...parsed.findings.map((f) => f.message));
   if (!("endpoints" in parsed.value))
     return { ...result, status: "skipped", messages: ["no endpoints property: already split"] };
@@ -174,19 +175,13 @@ export function convertService({
   }
   let svcText;
   try {
-    svcText = format(
-      `${serviceDir}/service.declaration.ts`,
-      convertServiceFile(ts, declText, names),
-    );
+    svcText = format(`${serviceDir}/${DECLARATION_PATH}`, convertServiceFile(ts, declText, names));
   } catch (err) {
     return refuse(err.message);
   }
 
   // 5. the proof, on a virtual folder: the old files, the new ones over them
-  const overlay = new Map([
-    ["service.declaration.ts", svcText],
-    ...printed.map((p) => [p.path, p.text]),
-  ]);
+  const overlay = new Map([[DECLARATION_PATH, svcText], ...printed.map((p) => [p.path, p.text])]);
   const prefix = `${serviceDir}/`;
   const io = {
     read: (rel) => {
@@ -219,7 +214,7 @@ export function convertService({
 
   // 6. write
   const out = { ...result, status: write ? "converted" : "ready", table, hash: old.hash };
-  out.files = [...printed.map((p) => p.path), "service.declaration.ts"];
+  out.files = [...printed.map((p) => p.path), DECLARATION_PATH];
   if (write) {
     for (const p of printed) {
       mkdirSync(dirname(join(dir, p.path)), { recursive: true });
@@ -240,14 +235,14 @@ function main(argv) {
   };
   const valued = new Set(["--layout", "--module", "--root"]);
   const root = value("--root") ? resolve(value("--root")) : toolsRoot;
-  const layout = value("--layout") ?? "folders";
+  const layout = value("--layout") ?? "modules";
   const norm = (s) => s.replace(/^services\//, "").replace(/\/$/, "");
   const positional = argv.filter((a, i) => !a.startsWith("--") && !valued.has(argv[i - 1]));
   const ids = flag("--all") ? findDeclarations(root) : positional.map(norm);
   const modes = ["--dry-run", "--check", "--write"].filter(flag);
-  if (!ids.length || modes.length > 1 || !["folders", "root", "modules"].includes(layout)) {
+  if (!ids.length || modes.length > 1 || !["modules", "folders", "root"].includes(layout)) {
     console.error(
-      "usage: declaration-to-actions.mjs <service>... | --all [--dry-run | --check | --write] [--layout folders|root|modules] [--module <name>] [--root <dir>]",
+      "usage: declaration-to-actions.mjs <service>... | --all [--dry-run | --check | --write] [--layout modules|folders|root] [--module <name>] [--root <dir>]",
     );
     return 2;
   }

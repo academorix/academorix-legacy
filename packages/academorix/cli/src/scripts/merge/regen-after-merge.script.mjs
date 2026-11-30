@@ -5,7 +5,7 @@
 //   pnpm academorix merge regen --check    only the checks (what CI asks): exit 1 if a generated file is stale
 //   pnpm academorix merge regen --list     print the steps this branch has
 //
-// The rule (docs/runbooks/merging-generated-files.md): nobody hand-merges a generated file. Take either side
+// The rule (apps/docs/src/internal/runbooks/merging-generated-files.md): nobody hand-merges a generated file. Take either side
 // (the `generated` merge driver keeps ours), run this, commit what it wrote.
 //
 // A step runs only when its scripts exist on this branch (package.json of the root or of its package), so the
@@ -26,7 +26,7 @@ export const STEPS = [
   { id: "catalog", pkg: null, gen: "catalog:fix", check: "catalog:check" },
   // The public id kinds (id-types.ts) before the generators that read the packages that import them.
   { id: "id-types", pkg: null, gen: "ids:types", check: "ids:types:check" },
-  // The platform tours' seed (services/insights/assistant/generated/platform-tours-seed.ts) is compiled from the
+  // The platform tours' seed (services/academorix/assistant/src/modules/assistant/generated/platform-tours-seed.ts) is compiled from the
   // console and mobile story catalogues and the i18n words; the assistant service imports it, so it comes before
   // the Encore client (Encore parses the service). ACA-1540.
   { id: "tours-seed", pkg: null, gen: "tours:seed:gen", check: "tours:seed:gen:check" },
@@ -41,14 +41,14 @@ export const STEPS = [
   { id: "api-inventory", pkg: null, gen: "api:inventory", check: ["api:inventory", "--check"] },
   { id: "api-catalogue", pkg: null, gen: "api:catalogue", check: "api:catalogue:check" },
   { id: "addon-facts", pkg: null, gen: "addons:facts", check: "addons:facts:check" },
-  // The Data residency page's list (docs/api/residency.json) from the domain's processor registry.
+  // The Data residency page's list (apps/docs/src/internal/api/residency.json) from the domain's processor registry.
   { id: "residency-list", pkg: null, gen: "residency:list", check: "residency:list:check" },
-  // The served legal modules from docs/policies/legal/v1.0.1 (ACA-2547); its check also proves every version
+  // The served legal modules from apps/docs/src/internal/policies/legal/v1.0.1 (ACA-2547); its check also proves every version
   // matches its SHA256SUMS and the archived v1.0 still renders to the modules production served.
   { id: "legal-v1", pkg: null, gen: "legal:gen", check: "legal:check" },
   { id: "events-catalogue", pkg: null, gen: "events:catalogue", check: "events:catalogue:check" },
   { id: "measures", pkg: null, gen: "measures", check: "measures:check" },
-  // The Data residency list (docs/api/residency.json) is the processor registry's projection (ACA-1871).
+  // The Data residency list (apps/docs/src/internal/api/residency.json) is the processor registry's projection (ACA-1871).
   { id: "residency-list", pkg: null, gen: "residency:list", check: "residency:list:check" },
   // The field classification reads the entities and the merged privacy table; the guide anchors read the screens.
   {
@@ -58,6 +58,20 @@ export const STEPS = [
     check: "privacy:field-classes:check",
   },
   { id: "guide-anchors", pkg: null, gen: "guides:gen", check: "guides:check" },
+  // The assistant's help corpora (services/academorix/assistant/src/modules/assistant/generated/): compiled from the locale catalogues,
+  // the Help Centre articles and the marketing pages; their generators sit in services/scripts and each has a --check.
+  {
+    id: "help-corpus",
+    pkg: "@academorix/backend",
+    gen: "help-corpus:gen",
+    check: ["help-corpus:gen", "--check"],
+  },
+  {
+    id: "public-help-corpus",
+    pkg: "@academorix/backend",
+    gen: "public-help-corpus:gen",
+    check: ["public-help-corpus:gen", "--check"],
+  },
   {
     id: "oversight-spec",
     pkg: "@academorix/oversight-api",
@@ -69,6 +83,7 @@ export const STEPS = [
 ];
 
 const PACKAGE_DIRS = {
+  "@academorix/backend": "services",
   "@academorix/oversight-api": "packages/oversight/api",
   "@academorix/i18n": "packages/figentra/i18n",
 };

@@ -2,7 +2,7 @@
 /*
  * The base a push should diff from: the head SHA of the last run of ONE workflow on ONE branch that really deployed.
  *
- * Why (docs/plans/runway-switches-spec-2026-11-17.md section 0.1, "H1"): `github.event.before` is the previous tip of
+ * Why (cbc6fc6270:docs/plans/runway-switches-spec-2026-11-17.md section 0.1, "H1"): `github.event.before` is the previous tip of
  * the branch, not the previous DEPLOY. With affected-only deploys a pending run that a newer run replaced, or a run
  * whose web / docs leg failed, would lose work that "deploy every unit" used to make up. Diffing from the last
  * fully deployed SHA re-reaches whatever was lost, so the plan only ever WIDENS.

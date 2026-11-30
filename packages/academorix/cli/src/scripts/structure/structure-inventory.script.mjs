@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Read-only structure inventory (structure-v2 plan, Phase 0). Writes docs/plans/structure-inventory.md.
+// Read-only structure inventory (structure-v2 plan, Phase 0). Writes apps/docs/src/internal/standards/structure-inventory.md.
 //
 //   node packages/academorix/cli/bin/academorix.mjs structure inventory [--stdout]
 //
@@ -155,4 +155,8 @@ for (const s of services.sort((a, b) => a.path.localeCompare(b.path)))
 L.push("");
 
 if (process.argv.includes("--stdout")) console.log(L.join("\n"));
-else writeFileSync(join(root, "docs/plans/structure-inventory.md"), L.join("\n"));
+else
+  writeFileSync(
+    join(root, "apps/docs/src/internal/standards/structure-inventory.md"),
+    L.join("\n"),
+  );

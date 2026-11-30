@@ -15,11 +15,12 @@ const DIRECT = /\borm\s*\.\s*em\b/g;
 const DECLARES_ENDPOINT =
   /(?:^|\n)\s*(?:export\s+)?(?:const|let)\s+\w+\s*=\s*api(?:\.(?:raw|streamIn|streamOut|streamInOut))?\s*(?:<[^(]*>)?\s*\(/;
 /**
- * The fewest endpoint files the guard may cover. It is the number covered when the floor was set
- * (17 Nov 2026, 63 `api*.ts` files); a rename that drops endpoint files out of the name patterns
- * below makes the count fall under it and fails the run instead of letting the guard pass on less.
+ * The fewest endpoint files the guard may cover. It is the number covered when the floor was last set
+ * (30 Nov 2026, 657 `*.action.ts`, `*.query.ts` and `api*.ts` files after the kind suffix; it was 63 `api*.ts` files on 17 Nov);
+ * a rename that drops endpoint files out of the name patterns below makes the count fall under it and fails the run
+ * instead of letting the guard pass on less.
  */
-export const MIN_COVERED_FILES = 63;
+export const MIN_COVERED_FILES = 650;
 const ALLOW = /guard-queries:\s*global\s+\S/;
 
 /** 1-based line numbers of direct queries in one source file (empty when the file is clean). */

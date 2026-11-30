@@ -6,7 +6,7 @@
 //   node packages/academorix/cli/bin/academorix.mjs check console-budget --lock     set the initial budget to the measured size
 //   node packages/academorix/cli/bin/academorix.mjs check console-budget --ratchet  after a console version bump: initial budget -5%
 //
-// Measures gzip size of the emitted JS and CSS in apps/console/dist/assets (source maps,
+// Measures gzip size of the emitted JS and CSS in apps/academorix/console/dist/assets (source maps,
 // the service worker and workbox runtime excluded). Three numbers:
 //   - initial: what the first page load downloads, i.e. the entry script, its modulepreloads
 //     and the stylesheets that dist/index.html references. This is the budget users feel.
@@ -23,7 +23,7 @@
 // counts English and the largest other language, never the thirteen others. Adding a language
 // does not move the total; a translation that outgrows the largest one does. Which chunk is which
 // language's strings comes from the build itself, never from a file name:
-// apps/console/build/bundle-meta.ts writes every chunk's imports and, when all of a chunk's modules
+// apps/academorix/console/src/build/bundle-meta.plugin.ts writes every chunk's imports and, when all of a chunk's modules
 // are one language's catalogue modules, that language (CHUNK_META below; outside dist/, never
 // deployed). An asset only one language loads is part of that language's download too (CTO ruling,
 // 28 Nov 2026): the Noto Sans SC stylesheet, loaded with zh-Hans only, counts as zh-Hans's, never in
@@ -108,8 +108,8 @@ export function lock(budget, measuredInitialGzip, date) {
 /** The language every key falls back to: every member downloads it with their own language. */
 export const SOURCE_LANGUAGE = "en";
 
-/** The chunk metadata apps/console/build/bundle-meta.ts writes after each build (repo-relative). */
-export const CHUNK_META = "apps/console/node_modules/.cache/console-bundle/chunks.json";
+/** The chunk metadata apps/academorix/console/src/build/bundle-meta.plugin.ts writes after each build (repo-relative). */
+export const CHUNK_META = "apps/academorix/console/node_modules/.cache/console-bundle/chunks.json";
 
 /** `assets/x.js` (the bundle's name) and `x.js` (dist/assets) name the same file. */
 const bare = (file) => file.replace(/^assets\//, "");
@@ -209,7 +209,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const save = (b) => writeFileSync(budgetFile, `${JSON.stringify(b, null, 2)}\n`);
 
 function measure() {
-  const assets = join(root, "apps", "console", "dist", "assets");
+  const assets = join(root, "apps", "academorix", "console", "dist", "assets");
   if (!existsSync(assets)) {
     console.error(`No build output at ${assets}. Run: pnpm --filter @academorix/console build`);
     process.exit(2);
@@ -273,7 +273,9 @@ function main() {
   const BUDGET = effective(STORED, today());
 
   if (process.argv.includes("--ratchet")) {
-    const pkg = JSON.parse(readFileSync(join(root, "apps", "console", "package.json"), "utf8"));
+    const pkg = JSON.parse(
+      readFileSync(join(root, "apps", "academorix", "console", "package.json"), "utf8"),
+    );
     const next = ratchet(STORED, pkg.version, today());
     if (next === STORED) console.log(`console ${pkg.version}: budget unchanged.`);
     else {

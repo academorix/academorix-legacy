@@ -2,7 +2,7 @@
 // Purpose: lists the Encore databases declared under services/ by what the code declares (`new SQLDatabase("name"`), wherever the file sits, so the RLS audit, the restore drill and the structure inventory keep finding every database when a service's files move.
 // Boundary: reads source text only; never connects to a database and never prints a connection value. Resource declarations must stay literal for Encore, so a name is only counted when it is a string literal.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md (section 8, decision 1: silent guards are fixed first)
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md (section 8, decision 1: silent guards are fixed first)
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 

@@ -15,7 +15,7 @@
 # the local process, it has no stdin), never printing it. For staging and prod --apply asks you to
 # type the environment's name; SECRETS_SYNC_CONFIRM=<env> answers it in a script (then it runs unattended: only
 # the owner sets it). Runs on bash 3.2 (macOS) and later.
-# Then: node packages/academorix/cli/bin/academorix.mjs secrets doctor <env>. Owner's page: docs/runbooks/secrets-sync.md
+# Then: node packages/academorix/cli/bin/academorix.mjs secrets doctor <env>. Owner's page: apps/docs/src/internal/runbooks/secrets-sync.md
 set -euo pipefail
 
 env_name="${1:?usage: sync.sh <dev|staging|prod> [--apply] [--only NAME…] [--target T…]}"
@@ -83,7 +83,7 @@ while IFS='|' read -r -u 3 target at inf_env path region min items optional; do
     github)
       GITHUB_REPO="$github_repo" INFISICAL_PATH="$path" bash "$here/sync-to-github.sh" "$inf_env" "$at" "${list[@]}" || failed=1 ;;
     box)
-      echo "by hand: box 1 reads $at, owner-only (docs/runbooks/secrets-sync.md, box proposal); nothing written" ;;
+      echo "by hand: box 1 reads $at, owner-only (apps/docs/src/internal/runbooks/secrets-sync.md, box proposal); nothing written" ;;
     runtime)
       echo "nothing to copy: read from Infisical at run time ($at)" ;;
   esac

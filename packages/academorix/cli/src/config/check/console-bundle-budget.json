@@ -57,7 +57,7 @@
       "date": "2026-10-24",
       "initialGzip": 1373184,
       "totalGzip": 3686400,
-      "note": "Both launch raises reversed (initial 1346 -> 1341 KiB, total 3700 -> 3600 KiB; ACA-383): the console build now drops the mobile.* / ops.* strings no console source references (apps/console/build/catalog-prune.ts). Measured 2026-10-24: board branch initial 1291.0 / total 3385.5 KiB; with PR #744 and the board-clear merges, initial 1283.8 / total 3418.1 KiB (supersedes the 3900 KiB raise above)."
+      "note": "Both launch raises reversed (initial 1346 -> 1341 KiB, total 3700 -> 3600 KiB; ACA-383): the console build now drops the mobile.* / ops.* strings no console source references (apps/academorix/console/src/build/catalog-prune.plugin.ts). Measured 2026-10-24: board branch initial 1291.0 / total 3385.5 KiB; with PR #744 and the board-clear merges, initial 1283.8 / total 3418.1 KiB (supersedes the 3900 KiB raise above)."
     },
     {
       "version": "0.0.1",
@@ -75,14 +75,14 @@
       "version": "0.0.1",
       "date": "2026-11-13",
       "totalGzip": 3993600,
-      "note": "Total 3700 -> 3900 KiB, OWNER DECISION 2026-11-13 (option A: \"proceed with all plan\"): room for the lazy, flag-gated Community (#874) and Website editor (#879) screens plus the merged AI assistant screens; launch measured 3695.9 KiB before them. Initial is NOT raised (1341 KiB; about 1269 measured after fonts became files). Follow-up: the per-service API-client split (docs/plans/console-client-split-2026-11-12.md) ratchets the total back down after launch."
+      "note": "Total 3700 -> 3900 KiB, OWNER DECISION 2026-11-13 (option A: \"proceed with all plan\"): room for the lazy, flag-gated Community (#874) and Website editor (#879) screens plus the merged AI assistant screens; launch measured 3695.9 KiB before them. Initial is NOT raised (1341 KiB; about 1269 measured after fonts became files). Follow-up: the per-service API-client split (cbc6fc6270:docs/plans/console-client-split-2026-11-12.md) ratchets the total back down after launch."
     },
     {
       "version": "0.0.1",
       "date": "2026-11-17",
       "initialGzip": 1433600,
       "totalGzip": 4096000,
-      "note": "TEMPORARY until 2026-12-15, owner approved 17 Nov 2026: initial 1341 -> 1400 KiB, total 3900 -> 4000 KiB (restore 1341 / 3900). The owner approved these temporary limits on 17 Nov 2026 (relayed by the lead). They hold until 15 Dec 2026; the earlier numbers (`temporary.restore`) come back on 15 Dec 2026 unless he says otherwise (then change `until`). Debt recorded: the console API-client split (docs/plans/console-client-split-2026-11-12.md), the HeroUI Pro CSS split (per component, not all of it), and Motion features in oversight (static in the first load). Measured after the Pro-chunk and KPI lazy fixes: see handover/reports/green-base-2026-11-17.md section 9."
+      "note": "TEMPORARY until 2026-12-15, owner approved 17 Nov 2026: initial 1341 -> 1400 KiB, total 3900 -> 4000 KiB (restore 1341 / 3900). The owner approved these temporary limits on 17 Nov 2026 (relayed by the lead). They hold until 15 Dec 2026; the earlier numbers (`temporary.restore`) come back on 15 Dec 2026 unless he says otherwise (then change `until`). Debt recorded: the console API-client split (cbc6fc6270:docs/plans/console-client-split-2026-11-12.md), the HeroUI Pro CSS split (per component, not all of it), and Motion features in oversight (static in the first load). Measured after the Pro-chunk and KPI lazy fixes: see handover/reports/green-base-2026-11-17.md section 9."
     },
     {
       "version": "0.0.1",
@@ -106,6 +106,6 @@
       "initialGzip": 1373184,
       "totalGzip": 3993600
     },
-    "note": "The owner approved these temporary limits on 17 Nov 2026 (relayed by the lead). They hold until 15 Dec 2026; the earlier numbers (`temporary.restore`) come back on 15 Dec 2026 unless he says otherwise (then change `until`). Debt recorded: the console API-client split (docs/plans/console-client-split-2026-11-12.md), the HeroUI Pro CSS split (per component, not all of it), and Motion features in oversight (static in the first load)."
+    "note": "The owner approved these temporary limits on 17 Nov 2026 (relayed by the lead). They hold until 15 Dec 2026; the earlier numbers (`temporary.restore`) come back on 15 Dec 2026 unless he says otherwise (then change `until`). Debt recorded: the console API-client split (cbc6fc6270:docs/plans/console-client-split-2026-11-12.md), the HeroUI Pro CSS split (per component, not all of it), and Motion features in oversight (static in the first load)."
   }
 }

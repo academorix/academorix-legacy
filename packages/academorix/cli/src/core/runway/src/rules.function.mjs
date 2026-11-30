@@ -1,5 +1,5 @@
 // The project-level rules of the runway standard: root file, accounts, region and data class, needs, image pins,
-// managed services and derived triggers (contract: docs/plans/runway-standard-implementation-2026-11-17.md, section 4).
+// managed services and derived triggers (contract: cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md, section 4).
 // Library, not run by hand: check-runway.mjs calls it after its own rules (R1 to R12):
 //
 //   import { runRules } from "../../tools/runway/src/rules.mjs";
@@ -444,7 +444,7 @@ function checkTriggers(abs, u, warn) {
   }
   const mine = new Set(legacy);
   // A folder glob nested with a folder glob of the other side, either way round, is covered, not different
-  // (the desktop shell's `apps/console/src-tauri/**` sits inside the old `apps/console/**`; the old `apps/**`
+  // (the desktop shell's `apps/academorix/console/src-tauri/**` sits inside the old `apps/academorix/console/**`; the old `apps/**`
   // holds the derived `apps/app/**`).
   const nested = (a, b) => a.endsWith("/**") && b.endsWith("/**") && a.startsWith(b.slice(0, -2));
   const covers = (set, g) => set.has(g) || [...set].some((h) => nested(g, h) || nested(h, g));

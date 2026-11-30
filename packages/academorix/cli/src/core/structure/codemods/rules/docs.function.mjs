@@ -11,7 +11,7 @@
 //   dated record files (a date in the path, code files excepted) or the body of an ADR (its header lines only). A dry run
 //   prints every line it would change and writes nothing.
 // Runtime: node
-// Governing contract: docs/standards/repo-layout.md section 8, docs/adr/0072-one-layout-for-every-repo.md
+// Governing contract: apps/docs/src/internal/standards/repo-layout.md section 8, apps/docs/src/internal/adr/0072-one-layout-for-every-repo.md
 //
 //   node packages/academorix/cli/src/core/structure/codemods/rules/docs.function.mjs [--dry-run]     the string pass alone (after the moves, or again: idempotent)
 import { execFileSync } from "node:child_process";
@@ -38,7 +38,8 @@ const escapeRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const CODE = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
 const MD = /\.(md|mdx)$/;
 const DATED = /\d{4}-\d{2}-\d{2}/;
-const ADR = /^docs\/adr\/[^/]+\.md$/;
+/** An ADR file, at its WB-6 home (docs/adr) or at its home since the docs move (ACA-2841, apps/docs/src/internal/adr). */
+const ADR = /^(?:docs\/adr|apps\/docs\/src\/internal\/adr)\/[^/]+\.md$/;
 /** The header lines of an ADR that name where it comes from (the rest of an ADR is a record). */
 const ADR_HEADER =
   /^\s*(?:[-*]\s+)?\**(?:Source|Standard|Refines|Builds on|Supersedes|Superseded by|Related)\**\s*:/;

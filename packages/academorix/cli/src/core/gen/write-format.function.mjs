@@ -1,4 +1,4 @@
-// The printer of the split declaration format (docs/plans/encore-declaration-format-2026-11.md): the
+// The printer of the split declaration format (cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md): the
 // model -> `*.action.ts` / `*.query.ts` files and the service file. One printer for the codemod
 // (codemods/declaration-to-actions.mjs), for the tests and for any later codemod that writes
 // declarations (platform-foundations' `to-declaration`); `read-service.mjs` is its inverse.
@@ -6,7 +6,8 @@
 // The text is not formatted here (the repository's oxfmt is the caller's, like the generator's): pass
 // `format(virtualPath, text)` to get formatted text. Refs are written relative to the file that holds
 // them, like an import ("../custom-attributes" from actions/). A key holding `undefined` is never printed.
-import { camel, kebab, toSpec } from "./read-service.function.mjs";
+import { DECLARATION_DIR, DECLARATION_PATH } from "./layout.function.mjs";
+import { camel, kebab, toSpec, unrootRefs } from "./read-service.function.mjs";
 import { ENDPOINT_FILE_SUFFIX } from "./registry.function.mjs";
 
 export { camel, kebab };
@@ -112,7 +113,7 @@ const FIELD_ORDER = [
 
 /**
  * One model endpoint -> `{ path, text }`: `path` is inside the service folder (`<dir>/<kebab(name)>.<kind>.ts`),
- * `text` the unformatted source. `opts`: `serviceId` ("academy/structure": the depth of the kit import),
+ * `text` the unformatted source. `opts`: `serviceId` ("academorix/structure": the depth of the kit import),
  * `dir` (the folder inside the service, "" for the root; default the `folders` layout), `key` (default:
  * `proposeKey`), `comments` (what `endpointComments` found for this endpoint: they are written back where
  * they were), `format(virtualPath, text)` (formats `text`; the virtual path is `services/<id>/<path>`).
@@ -161,7 +162,7 @@ export function printEndpointFile(model, { serviceId, dir, key, comments, format
   }
   for (const t of c.tail) lines.push(`  ${t}`);
   const depth = serviceId.split("/").length + (d ? d.split("/").length : 0);
-  const kit = `${"../".repeat(depth)}lib/kit/declaration`;
+  const kit = `${"../".repeat(depth)}platform/service-kit/kit/declaration`;
   const above = head.length ? `${head.join("\n")}\n` : "";
   const text = `import { ${fn} } from "${kit}";\n\n${above}export const ${e.name} = ${fn}({\n${lines.join("\n")}\n});\n`;
   const path = `${d ? `${d}/` : ""}${kebab(e.name)}${ENDPOINT_FILE_SUFFIX[e.kind]}`;
@@ -196,13 +197,17 @@ const SERVICE_ORDER = [
  */
 export function printServiceFile(model, { serviceId, order, header, format } = {}) {
   const { endpoints, ...rest } = model;
-  const o = { ...rest, order: order ?? (endpoints ?? []).map((e) => e.name) };
+  // the declaration sits in src/: a reference in it is written from there, like an import
+  const o = unrootRefs(
+    { ...rest, order: order ?? (endpoints ?? []).map((e) => e.name) },
+    DECLARATION_DIR,
+  );
   const keys = [...SERVICE_ORDER, ...Object.keys(o).filter((k) => !SERVICE_ORDER.includes(k))];
   const lines = keys.filter((k) => o[k] !== undefined).map((k) => `  ${k}: ${lit(o[k])},`);
-  const kit = `${"../".repeat(serviceId.split("/").length)}lib/kit/declaration`;
+  const kit = `${"../".repeat(serviceId.split("/").length + 1)}platform/service-kit/kit/declaration`;
   const head = header ? `\n/*\n${header}\n */\n` : "";
   const text = `import { defineService } from "${kit}";\n${head}\nexport const declaration = defineService({\n${lines.join("\n")}\n});\n`;
-  return format ? format(`services/${serviceId}/service.declaration.ts`, text) : text;
+  return format ? format(`services/${serviceId}/${DECLARATION_PATH}`, text) : text;
 }
 
 /** The object literal of `export const declaration = defineService({...})` and its `endpoints` property. */
@@ -382,7 +387,7 @@ export function convertServiceFile(ts, text, order) {
   for (const st of sf.statements) {
     if (
       !ts.isImportDeclaration(st) ||
-      !/lib\/kit\/declaration"$|lib\/kit\/declaration'$/.test(st.moduleSpecifier.getText(sf))
+      !/kit\/declaration"$|kit\/declaration'$/.test(st.moduleSpecifier.getText(sf))
     )
       continue;
     const nb = st.importClause?.namedBindings;

@@ -35,14 +35,57 @@ export const commands = [
   },
   {
     group: "structure",
+    name: "apps",
+    summary:
+      "plan and apply the move of every app to the 19 Nov layout (src/<kind>/, tests in __tests__)",
+    load: () => import("./structure/apps.command.mjs"),
+  },
+  {
+    group: "structure",
+    name: "apps-replay",
+    summary:
+      "replay `structure apps --apply` on a scratch clone of the base commit and prove it equals the committed tree",
+    load: () => import("./structure/apps-replay.command.mjs"),
+  },
+  {
+    group: "structure",
     name: "tools",
     summary: "plan and apply the move of tools/ into the CLI (root scripts become commands)",
     load: () => import("./structure/tools.command.mjs"),
   },
   {
     group: "structure",
+    name: "services",
+    summary:
+      "plan and apply the services layout: src/infra, src/database, src/modules/<module>/<kind>, src/__tests__",
+    load: () => import("./structure/services.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "product-boundaries",
+    summary:
+      "fail on a new cross-product import; the existing ones are the baseline in .generated/",
+    load: () => import("./check/product-boundaries.command.mjs"),
+  },
+  {
+    group: "structure",
+    name: "services-products",
+    summary:
+      "plan and apply the services products pass: services/<product>/<service>, the kind suffix, tests in __tests__/",
+    load: () => import("./structure/services-products.command.mjs"),
+  },
+  {
+    group: "structure",
+    name: "docs",
+    summary:
+      "plan and apply the move of docs/ into apps/docs/src/internal (ADRs included; plans and history deleted)",
+    load: () => import("./structure/docs.command.mjs"),
+  },
+  {
+    group: "structure",
     name: "check",
-    summary: "report where tracked files drift from docs/standards/repo-layout.md",
+    summary:
+      "report where tracked files drift from apps/docs/src/internal/standards/repo-layout.md",
     load: () => import("./structure/check.command.mjs"),
   },
 ];

@@ -6,7 +6,7 @@
 //   node packages/academorix/cli/src/core/runway/src/shadow.function.mjs [--root <dir>] --base <rev> --head <rev> [--ref <branch>]
 //        [--event push|pull_request] [--format text|json|markdown]
 //
-// Per unit (design docs/plans/runway-standard-design-2026-11-17.md, contract section 5 "Shadow"):
+// Per unit (design cbc6fc6270:docs/plans/runway-standard-design-2026-11-17.md, contract section 5 "Shadow"):
 //   real     a workflow in the unit's legacy.deploy.workflows has a path filter for the event
 //            (on.push.paths or on.pull_request.paths) that matches a changed file the way GitHub does:
 //            patterns in order, a later `!` pattern excludes, `*` stops at `/`, `**` does not. A workflow

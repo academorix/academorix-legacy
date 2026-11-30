@@ -3,9 +3,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { DETACH_PENDING } from "../../../../../apps/edge/src/detach.ts";
-import { OWNED } from "../../../../../apps/edge/src/owned.ts";
-import { EDGE_WORKER } from "../../../../../apps/edge/src/table.ts";
+import { DETACH_PENDING } from "../../../../../workers/platform/edge/src/functions/detach.function.ts";
+import { OWNED } from "../../../../../workers/platform/edge/src/functions/owned.function.ts";
+import { EDGE_WORKER } from "../../../../../workers/platform/edge/src/functions/table.function.ts";
 import {
   allPages,
   checkLive,
@@ -161,7 +161,7 @@ test("the verdict: unlisted ambiguity fails, listed waits, stale and foreign lis
     owned: own,
   });
   assert.deepEqual(stale.errors, [
-    "a.example.com is no longer ambiguous: take it out of apps/edge/src/detach.ts",
+    "a.example.com is no longer ambiguous: take it out of workers/platform/edge/src/functions/detach.function.ts",
   ]);
   // The live check does not call a clean host stale (the repository's list is cleaned in its own change).
   assert.deepEqual(

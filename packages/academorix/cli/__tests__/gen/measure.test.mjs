@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   apiCallLines,
   buildMeasures,
+  duplicateKindOf,
   duplicationOf,
   matchingClose,
   percentile,
@@ -84,17 +85,17 @@ const FILES = [
   { path: "services/g/s/db.ts", text: `import { a } from "b";\nconst x = 1;\n` },
   { path: "services/g/t/encore.service.ts", text: `export default new Service("beta");\n` },
   { path: "services/g/t/db.ts", text: `const x = 1;\nconst y = 2;\n` },
-  { path: "services/lib/errors.ts", text: `export const e = f as never;\n` },
-  { path: "services/vite.config.ts", text: `export default {};\n` },
-  { path: "apps/console/package.json", text: "" },
-  { path: "apps/console/src/a.tsx", text: `const a = b as any; const c = d as any;` },
-  { path: "apps/console/src/a.test.tsx", text: `x as any` },
+  { path: "services/platform/service-kit/errors.ts", text: `export const e = f as never;\n` },
+  { path: "services/vitest.config.ts", text: `export default {};\n` },
+  { path: "apps/academorix/console/package.json", text: "" },
+  { path: "apps/academorix/console/src/a.tsx", text: `const a = b as any; const c = d as any;` },
+  { path: "apps/academorix/console/src/a.test.tsx", text: `x as any` },
   { path: "packages/academorix/api/src/x.ts", text: `y as unknown as Z` },
   { path: "apps/orphan/x.ts", text: `y as any` },
 ];
 const doc = buildMeasures({
   files: FILES,
-  packageDirs: ["apps/console", "packages/academorix/api"],
+  packageDirs: ["apps/academorix/console", "packages/academorix/api"],
   inventory: {
     endpoints: [
       { service: "alpha", endpoint: "list", source: "services/g/s/api.ts:1" },
@@ -115,14 +116,14 @@ test("totals count services, source and test lines", () => {
 
 test("casts are counted per service and total, tests and .d.ts skipped", () => {
   assert.deepEqual(doc.services.alpha.casts, { asAny: 1, asNever: 1, asUnknownAs: 1 });
-  assert.deepEqual(doc.unowned["@lib"].casts, { asAny: 0, asNever: 1, asUnknownAs: 0 });
+  assert.deepEqual(doc.unowned["@service-kit"].casts, { asAny: 0, asNever: 1, asUnknownAs: 0 });
   assert.deepEqual(doc.casts.services, { asAny: 1, asNever: 2, asUnknownAs: 1 });
   assert.ok("@(root)" in doc.unowned);
 });
 
 test("workspace casts use the nearest package.json and skip tests", () => {
   assert.deepEqual(doc.casts.workspaces, {
-    "apps/console": { asAny: 2, asNever: 0, asUnknownAs: 0 },
+    "apps/academorix/console": { asAny: 2, asNever: 0, asUnknownAs: 0 },
     "packages/academorix/api": { asAny: 0, asNever: 0, asUnknownAs: 1 },
   });
 });
@@ -167,15 +168,37 @@ test("duplication is reported per kind, including kinds with no files", () => {
   assert.deepEqual(keys, [...keys].sort());
 });
 
+test("the layout's database declaration counts as the db.ts kind", () => {
+  assert.equal(duplicateKindOf("services/g/s/db.ts"), "db.ts");
+  assert.equal(duplicateKindOf("services/g/s/src/database/database.ts"), "db.ts");
+  assert.equal(duplicateKindOf("services/g/s/src/infra/database.ts"), null);
+  assert.equal(duplicateKindOf("services/g/s/src/infra/cache.ts"), "cache.ts");
+  assert.equal(duplicateKindOf("services/g/s/src/modules/m/listeners/erasure.ts"), "erasure.ts");
+  const layout = buildMeasures({
+    files: [
+      { path: "services/g/s/encore.service.ts", text: `export default new Service("alpha");\n` },
+      { path: "services/g/s/src/database/database.ts", text: `const x = 1;\nconst y = 2;\n` },
+      { path: "services/g/t/encore.service.ts", text: `export default new Service("beta");\n` },
+      { path: "services/g/t/src/database/database.ts", text: `const x = 1;\nconst z = 3;\n` },
+    ],
+  });
+  assert.deepEqual(layout.duplication["db.ts"], {
+    files: 2,
+    lines: 4,
+    sharedLines: 4,
+    sharedShare: 100,
+  });
+});
+
 test("output is deterministic whatever the input order", () => {
   const again = buildMeasures({
     files: [...FILES].reverse(),
-    packageDirs: ["packages/academorix/api", "apps/console"],
+    packageDirs: ["packages/academorix/api", "apps/academorix/console"],
     inventory: { endpoints: [] },
   });
   const first = buildMeasures({
     files: FILES,
-    packageDirs: ["apps/console", "packages/academorix/api"],
+    packageDirs: ["apps/academorix/console", "packages/academorix/api"],
     inventory: { endpoints: [] },
   });
   assert.equal(render(again), render(first));

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Console colours come from the theme (ACA-167, docs/standards/ui.md): a hex literal in
-// apps/console/src fails `pnpm --filter @academorix/console lint` unless its file is on the
+// Console colours come from the theme (ACA-167, apps/docs/src/internal/standards/ui.md): a hex literal in
+// apps/academorix/console/src fails `pnpm --filter @academorix/console lint` unless its file is on the
 // allow-list below, which holds only four kinds of file:
 //   - colour-picker defaults (the value a picker shows before one is chosen);
 //   - studio canvas paint (pitch, markers and exports drawn on a canvas, SVG or print page,
@@ -21,7 +21,7 @@ export const KINDS = [
   "social icon",
 ];
 
-/** Path under apps/console/src (a file, or a folder ending in "/") → why it may hold hex. */
+/** Path under apps/academorix/console/src (a file, or a folder ending in "/") → why it may hold hex. */
 export const ALLOW = {
   "components/studio/": "studio canvas paint",
   "components/platform/swatch-picker.tsx": "colour-picker default",
@@ -71,12 +71,12 @@ function* walk(dir, base = dir) {
 
 /** Hex literals outside the allow-list: [{ file, line, hex }]. */
 export function scan(root, allow = ALLOW) {
-  const src = path.join(root, "apps/console/src");
+  const src = path.join(root, "apps/academorix/console/src");
   const out = [];
   for (const rel of walk(src)) {
     if (allowedBy(rel, allow)) continue;
     for (const h of hexLiterals(fs.readFileSync(path.join(src, rel), "utf8")))
-      out.push({ file: `apps/console/src/${rel}`, ...h });
+      out.push({ file: `apps/academorix/console/src/${rel}`, ...h });
   }
   return out;
 }

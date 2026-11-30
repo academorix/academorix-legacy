@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "status": "proposed by the product-boundaries lane, 17 Nov 2026; the owner has not answered the final product list yet",
+  "status": "owner accepted 29 Nov",
   "products": [
     "academorix",
     "platform",
@@ -22,7 +22,7 @@
   ],
   "labels": ["registry", "notify", "billing", "geo", "tamo"],
   "units": {
-    "services/academy/attendance": {
+    "services/academorix/attendance": {
       "product": "academorix",
       "labels": ["os:devices"],
       "note": "gates, access credentials and check-in logs look like Desk's; registers and marks are core (agents confirm)",
@@ -34,11 +34,11 @@
         }
       }
     },
-    "services/academy/calendar-sync": {
+    "services/academorix/calendar-sync": {
       "product": "academorix",
       "labels": ["os:scheduling-calendar"]
     },
-    "services/academy/competition": {
+    "services/competitions/competition": {
       "product": "competitions",
       "labels": ["os:unknown"]
     },
@@ -47,7 +47,7 @@
       "labels": ["os:scheduling-calendar"],
       "note": "venue_models and venue_versions are the 3D plan; bookings and hire are Venue with hire"
     },
-    "services/academy/front-desk": {
+    "services/desk/front-desk": {
       "product": "desk",
       "labels": ["os:tasks-approvals"],
       "carve": {
@@ -58,11 +58,11 @@
         }
       }
     },
-    "services/academy/people": {
+    "services/academorix/people": {
       "product": "academorix",
       "labels": ["os:unknown"]
     },
-    "services/academy/scheduling": {
+    "services/academorix/scheduling": {
       "product": "academorix",
       "labels": ["os:scheduling-calendar"],
       "note": "resources and facility_slots read places from Venue",
@@ -76,7 +76,7 @@
         }
       }
     },
-    "services/academy/structure": {
+    "services/academorix/structure": {
       "product": "academorix",
       "labels": ["os:unknown"],
       "note": "branches, regions and team profiles: the academy's own shape"
@@ -102,7 +102,7 @@
         }
       }
     },
-    "services/coaching/development": {
+    "services/academorix/development": {
       "product": "academorix",
       "labels": ["os:unknown"],
       "note": "the player card, shares and avatars are the Showcase side; Showcase stays in Academorix until Registry exists (lead, 19 Nov, PL-8h), so no Showcase carve is planned",
@@ -114,11 +114,11 @@
         }
       }
     },
-    "services/coaching/studio": {
+    "services/studio/studio": {
       "product": "studio",
       "labels": ["os:unknown"]
     },
-    "services/coaching/studio-sync": {
+    "services/studio/studio-sync": {
       "product": "studio",
       "labels": ["os:unknown"]
     },
@@ -133,15 +133,15 @@
         }
       }
     },
-    "services/coaching/wearables": {
+    "services/academorix/wearables": {
       "product": "academorix",
       "labels": ["os:integrations"]
     },
-    "services/comms/community": {
+    "services/community/community": {
       "product": "community",
       "labels": ["os:unknown"]
     },
-    "services/comms/marketing": {
+    "services/academorix/marketing": {
       "product": "academorix",
       "labels": ["os:marketing", "os:experience"],
       "note": "the site builder tables are the Sites side; website_leads and crm_leads are Academorix's own sales",
@@ -153,25 +153,25 @@
         }
       }
     },
-    "services/comms/messaging": {
+    "services/academorix/messaging": {
       "product": "academorix",
       "labels": ["notify", "os:unknown"]
     },
-    "services/comms/site-sync": {
+    "services/sites/site-sync": {
       "product": "sites",
       "labels": ["os:unknown"]
     },
-    "services/insights/assistant": {
+    "services/academorix/assistant": {
       "product": "academorix",
       "labels": ["tamo", "os:unknown"],
       "note": "its tools read as the caller from every product, by design"
     },
-    "services/insights/reports": {
+    "services/academorix/reports": {
       "product": "academorix",
       "labels": ["os:analytics-reports"]
     },
-    "services/money/commerce": {
-      "product": "academorix",
+    "services/pay/commerce": {
+      "product": "pay",
       "labels": ["billing", "os:pricing"],
       "note": "family billing and shop; the payments seam (stripe.ts) is the pay file rule",
       "carve": {
@@ -183,8 +183,8 @@
         }
       }
     },
-    "services/money/finance": {
-      "product": "academorix",
+    "services/pay/finance": {
+      "product": "pay",
       "labels": ["os:unknown"],
       "note": "pay profiles, pay runs and staff files are the Workforce side",
       "carve": {
@@ -234,8 +234,8 @@
       "product": "platform",
       "labels": ["os:access"]
     },
-    "services/platform/identity": {
-      "product": "platform",
+    "services/id/identity": {
+      "product": "id",
       "labels": ["os:identity", "os:security-center"],
       "note": "sign-in (ADR 0011) stays platform; authority_members and authority_invitations are Oversight's people",
       "carve": {
@@ -260,11 +260,11 @@
       "product": "platform",
       "labels": ["registry", "os:unknown"]
     },
-    "services/platform/onboarding": {
+    "services/academorix/onboarding": {
       "product": "academorix",
       "labels": ["os:support-onboarding"]
     },
-    "services/platform/person-registry": {
+    "services/id/person-registry": {
       "product": "id",
       "labels": ["registry", "os:unknown"],
       "note": "the Academorix ID (Global ID), switched off by personRegistryEnabled; scope is this service only"
@@ -310,20 +310,20 @@
       "labels": ["registry", "os:verification"],
       "note": "identity checks (ADR 0012) stay platform"
     },
-    "services/platform/wallet": {
-      "product": "academorix",
+    "services/pay/wallet": {
+      "product": "pay",
       "labels": ["os:unknown"]
     },
     "services/platform/webhooks": {
       "product": "platform",
       "labels": ["os:webhooks"]
     },
-    "services/platform/website": {
-      "product": "academorix",
+    "services/sites/website": {
+      "product": "sites",
       "labels": ["os:unknown"],
       "note": "Ops website control for academorix.com, not the academies' site builder"
     },
-    "services/lib": {
+    "services/platform/service-kit": {
       "product": "platform",
       "labels": ["os:unknown"]
     },
@@ -422,52 +422,57 @@
       "product": "platform",
       "labels": ["os:unknown"]
     },
-    "apps/console": {
+    "apps/academorix/console": {
       "product": "academorix",
       "labels": ["os:unknown"],
       "shell": true,
       "note": "the academy console; product screens inside it are sliced by file rules"
     },
-    "apps/mobile": {
+    "apps/academorix/mobile": {
       "product": "academorix",
       "labels": ["os:unknown"],
       "shell": true
     },
-    "apps/landing": {
+    "apps/academorix/landing": {
       "product": "academorix",
       "labels": ["os:unknown"],
       "shell": true,
       "note": "academorix.com"
     },
-    "apps/ops": {
+    "apps/academorix/ops": {
       "product": "academorix",
       "labels": ["os:unknown"],
       "shell": true,
       "note": "Ops console for Academorix staff"
     },
-    "apps/docs": {
+    "apps/academorix/docs": {
       "product": "academorix",
       "labels": ["os:unknown"]
     },
-    "apps/cms": {
+    "apps/academorix/cms": {
       "product": "academorix",
       "labels": ["os:unknown"],
       "note": "Sanity studio of the public site"
     },
-    "apps/pitch": {
+    "apps/academorix/pitch": {
       "product": "academorix",
       "labels": ["os:unknown"]
     },
-    "apps/sites": {
+    "apps/sites/sites": {
       "product": "sites",
       "labels": ["os:unknown"],
       "note": "the renderer of academies' sites"
     },
-    "apps/oversight": {
+    "apps/oversight/oversight": {
       "product": "oversight",
       "labels": ["os:unknown"]
     },
-    "workers/video-analysis": {
+    "apps/oversight/oversight-mobile": {
+      "product": "oversight",
+      "labels": ["os:unknown"],
+      "note": "the Oversight phone app; owner placement, Window B 30 Nov 2026"
+    },
+    "workers/vision/video-analysis": {
       "product": "vision",
       "labels": ["os:unknown"]
     },
@@ -475,7 +480,7 @@
       "product": "platform",
       "labels": ["os:unknown"]
     },
-    "apps/edge": {
+    "workers/platform/edge": {
       "product": "platform",
       "labels": ["os:unknown"],
       "note": "the edge Worker that hands each academorix.com host to its app Worker (ACA-2088); landed on the base after the first placement"
@@ -501,6 +506,15 @@
       "product": "platform",
       "labels": ["os:unknown"],
       "note": "the shared logic package of the frontends (frontend-shared step 01); landed on the base after the first placement"
+    },
+    "services/planner/planner": {
+      "product": "planner"
+    },
+    "services/workforce/workforce": {
+      "product": "workforce"
+    },
+    "services/showcase/mediaday": {
+      "product": "showcase"
     }
   },
   "fileRules": [
@@ -550,7 +564,7 @@
       "note": "what the academy website reads: host to academy, staged brand"
     },
     {
-      "unit": "services/platform/identity",
+      "unit": "services/id/identity",
       "match": "^(authority-members|authority-principal-store|authority-principal|dev-authority)(\\.|-)",
       "product": "oversight",
       "note": "officials, invitations and the authority principal"
@@ -585,161 +599,161 @@
       "unit": "services/platform/notifications",
       "match": "^marketing-bridge(\\.|-)",
       "product": "academorix",
-      "note": "second consent layer + hand-off from services/comms/marketing"
+      "note": "second consent layer + hand-off from services/academorix/marketing"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^webhook(\\.|-|$)",
       "product": "pay",
       "note": "the payment webhook file goes with Pay (lead, 19 Nov, PL-8e; PRODUCT-BOUNDARIES.md): its apply() posts to the ledger in one transaction, so it is the first crossing to shrink after the window"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^stripe(\\.|-|$)",
       "product": "pay",
       "note": "the PaymentProvider interface, the Stripe client, webhook signature helpers, customer lookup"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^fake-stripe(\\.|-|$)",
       "product": "pay",
       "note": "the seam's fake and its test"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^api-connect(\\.|-|$)",
       "product": "pay",
       "note": "the Pay module inside commerce behind PaymentProvider (lead, 17 Nov): processor client, Connect, intents, payment attempts, reconcile, Ops payments, payment config"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^connect\\.test\\.ts$",
       "product": "pay",
       "note": "the Pay module inside commerce behind PaymentProvider (lead, 17 Nov): processor client, Connect, intents, payment attempts, reconcile, Ops payments, payment config"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^intents(\\.|-|$)",
       "product": "pay",
       "note": "the Pay module inside commerce behind PaymentProvider (lead, 17 Nov): processor client, Connect, intents, payment attempts, reconcile, Ops payments, payment config"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^payment-attempts(\\.|-|$)",
       "product": "pay",
       "note": "the Pay module inside commerce behind PaymentProvider (lead, 17 Nov): processor client, Connect, intents, payment attempts, reconcile, Ops payments, payment config"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^reconcile(\\.|-|$)",
       "product": "pay",
       "note": "the Pay module inside commerce behind PaymentProvider (lead, 17 Nov): processor client, Connect, intents, payment attempts, reconcile, Ops payments, payment config"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^ops-payments(\\.|-|$)",
       "product": "pay",
       "note": "the Pay module inside commerce behind PaymentProvider (lead, 17 Nov): processor client, Connect, intents, payment attempts, reconcile, Ops payments, payment config"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^payment-config(\\.|-|$)",
       "product": "pay",
       "note": "the Pay module inside commerce behind PaymentProvider (lead, 17 Nov): processor client, Connect, intents, payment attempts, reconcile, Ops payments, payment config"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^(ledger|numbering|issuer|tax-export|tax-policy|tax-policy-rules|vat-status|fx|fx-backfill|snapshot|pdf-text|api-fx|api-zatca)(\\.|-|$)",
       "product": "academorix",
       "labels": ["billing"],
       "note": "generic invoicing and ledger: later Figentra Billing / Invoicing"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^(zatca|pdf)(\\.|/|-|$)",
       "product": "academorix",
       "labels": ["billing"],
       "note": "ZATCA e-invoice and invoice PDF"
     },
     {
-      "unit": "services/money/finance",
+      "unit": "services/pay/finance",
       "match": "^staff-file(\\.|-|$)",
       "product": "workforce",
       "note": "Staff 360 HR file: documents, benefits, experience, achievements, pay and payslips (719 lines + 250-line test)"
     },
     {
-      "unit": "services/money/finance",
+      "unit": "services/pay/finance",
       "match": "^payroll-sessions-read\\.test\\.ts$",
       "product": "workforce",
       "note": "delivered sessions read for payroll"
     },
     {
-      "unit": "services/comms/marketing",
+      "unit": "services/academorix/marketing",
       "match": "^(site|live-publish\\.test)(\\.|-|/)",
       "product": "sites",
       "note": "the site builder: editor, publish, live co-edit, preview, purge, references, sources, v2, demo"
     },
     {
-      "unit": "services/comms/marketing",
+      "unit": "services/academorix/marketing",
       "match": "^migrations/\\d+_site_",
       "product": "sites",
       "note": "site tables"
     },
     {
-      "unit": "services/academy/front-desk",
+      "unit": "services/desk/front-desk",
       "match": "^approvals?(-|\\.)",
       "product": "academorix",
       "note": "the staff approvals inbox: refunds, transfers, documents, playing up, leave, schedule clashes; owners are other services"
     },
     {
-      "unit": "services/academy/front-desk",
+      "unit": "services/desk/front-desk",
       "match": "^approval-notices(\\.|-)",
       "product": "academorix"
     },
     {
-      "unit": "services/academy/structure",
+      "unit": "services/academorix/structure",
       "match": "^(api|wire|wire\\.api|events|demo-data)(\\.test)?\\.ts$",
       "product": "platform",
       "note": "the dead mirror of tenancy's tree: /admin/structure, structure-changed (no publisher, no subscriber), demo seed"
     },
     {
-      "unit": "services/academy/structure",
+      "unit": "services/academorix/structure",
       "match": "^wiring\\.test\\.ts$",
       "product": "platform",
       "note": "asserts the structure-changed topic"
     },
     {
-      "unit": "services/academy/attendance",
+      "unit": "services/academorix/attendance",
       "match": "^credential-rules(\\.|-)",
       "product": "desk",
       "note": "credential lifecycle rules (issued, active, lost, revoked, replaced), check-in window"
     },
     {
-      "unit": "services/academy/attendance",
+      "unit": "services/academorix/attendance",
       "match": "^credentials(\\.|-)",
       "product": "desk",
       "note": "gates, access credentials, the POST /attendance/check-in endpoint (reads sessions, writes the register mark in-process)"
     },
     {
-      "unit": "services/academy/attendance",
+      "unit": "services/academorix/attendance",
       "match": "^migrations/2_credentials\\.",
       "product": "desk",
       "note": "the three desk tables, own migration, no foreign key to registers or marks"
     },
     {
-      "unit": "services/coaching/development",
+      "unit": "services/academorix/development",
       "match": "^(api-avatars|avatars)(\\.|-|/|$)",
       "product": "showcase",
       "note": "stylised avatar (card_avatars)"
     },
     {
-      "unit": "services/coaching/development",
+      "unit": "services/academorix/development",
       "match": "^(api-shares|shares|share-limit)(\\.|-|/|$)",
       "product": "showcase",
       "note": "public share links"
     },
     {
-      "unit": "services/coaching/development",
+      "unit": "services/academorix/development",
       "match": "^match-stats(\\.|-|/|$)",
       "product": "competitions",
       "note": "match stats read-model"
@@ -1003,1004 +1017,1004 @@
       "note": "academy and family mail (core); sign-in/security mail and the frame stay platform"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/lib/(desktop-auth|desktop-browser-sign-in|desktop-session-end|desktop-env|desktop-socket)(\\.test)?(\\.|$)",
       "product": "platform",
       "note": "the desktop app's sign-in hand-off (the session code imports it)"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/auth/desktop-(browser-sign-in|passkey-note)(\\.|$)",
       "product": "platform",
       "note": "desktop sign-in screens are part of the sign-in frame"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^scripts/desktop-(browser-sign-in|session-end|socket)\\.test\\.",
       "product": "platform",
       "note": "tests follow the sign-in hand-off"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/platform/command-center/desktop-shortcuts(\\.|$)",
       "product": "platform",
       "note": "shortcut list the command centre shows"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/(nav|nav-model|nav-tree)(\\.test)?(\\.|$)",
       "product": "platform",
       "note": "navigation registry of the shell (lists every product's routes by href only)"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/athletes/use-allowed(\\.|$)",
       "product": "platform",
       "note": "permission hook (useAllowed), used by every screen"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/analytics/(index|chart-card|charts|kpi-strip|metric-kpi|filter-toggle|format|money-sum|scope)(\\.|$)",
       "product": "platform",
       "note": "generic chart and KPI widgets"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/lib/(modules|api|invite-flow)(\\.test)?(\\.|$)",
       "product": "platform",
       "note": "module flags per route, API client, invite hand-off (the session code imports them)"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/(boot-splash|config-gate|impersonation-banner|password-field)(\\.|$)",
       "product": "platform",
       "note": "boot, config gate, support banner, password field"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/routes/record-redirect(\\.|$)",
       "product": "platform",
       "note": "generic record link redirect"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/lib/signup-ads(\\.|$)",
       "product": "platform",
       "note": "sign-up ad attribution"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/types/(catalog-part|console-i18n)\\.d\\.ts$",
       "product": "platform",
       "note": "i18n catalogue types"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/types/maplibre-worker\\.d\\.ts$",
       "product": "venue",
       "note": "map worker types (venue map)"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/types/qrcode\\.d\\.ts$",
       "product": "platform",
       "note": "qrcode types (security page, desk scan, short links)"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^scripts/(connectors|connectors-registry|help-content|import-fixes|import-mapping|member-defaults|sales-sections|share-preview|onboarding-exits)\\.test\\.",
       "product": "platform",
       "note": "tests of settings, import drawer, help, previews"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/facilities/global-id-links-view(\\.|$)",
       "product": "id",
       "note": "Global ID links page (lives in the facilities folder today)"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/settings/id-formats-card(\\.|$)",
       "product": "id",
       "note": "ID formats settings card"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/(facilities|venue|map)/",
       "product": "venue",
       "note": "facilities, bookings, hires, the venue editor / live / 3D, the venue map"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/branch/(facilities|maintenance)-tab(\\.|$)",
       "product": "venue",
       "note": "branch page tabs that list the branch's facilities and blocks"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/video/",
       "product": "vision",
       "note": "match review, highlight queue, moments, player stats, calibration, skills challenges"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/trials/trial-video(\\.|$)",
       "product": "vision",
       "note": "trial-day video review"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/care/(documents-view|medical-view|kit)(\\.|$)",
       "product": "care",
       "note": "signed documents and the medical profile"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/safety/credentials-view(\\.|$)",
       "product": "workforce",
       "note": "staff credentials (background check, licence, first aid)"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/safety/",
       "product": "care",
       "note": "safeguarding, incidents, emergency, consents, access log, pickup, safety settings"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/analytics/medical-dashboard(\\.|$)",
       "product": "care",
       "note": "medical dashboard widgets"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/athletes/(profile-documents|guardian-documents)(\\.|$)",
       "product": "care",
       "note": "document tabs of the athlete profile (documents service)"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/routes/safety(\\.|$)",
       "product": "care",
       "note": "safety route wiring"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^scripts/emergency-view\\.test\\.",
       "product": "care",
       "note": "test follows emergency-view"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/competition/",
       "product": "competitions",
       "note": "ladders, match live, match reports, history"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/schedule/(matches-view|match-drawer)(\\.|$)",
       "product": "competitions",
       "note": "fixtures list and match drawer inside the schedule"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/community/",
       "product": "community",
       "note": "the private feed, stories, moderation, story drafts"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^scripts/community-playback\\.test\\.",
       "product": "community",
       "note": "test follows playback"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/studio/",
       "product": "studio",
       "note": "boards, plans, drills, curricula, event map, live boards"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/studio/",
       "product": "platform",
       "note": "Dashboard Studio (spec 051 section 7, row 12.27): the widget grid and customiser every dashboard uses, not Coach Studio; one file, read in 19 Nov; it was filed under studio by its folder name"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^scripts/(studio-[a-z0-9-]+|live-board-sync)\\.test\\.",
       "product": "studio",
       "note": "studio tests"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/website/",
       "product": "sites",
       "note": "website editor"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/settings/website-editor(-model)?(\\.test)?(\\.|$)",
       "product": "sites",
       "note": "website editor settings page"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^scripts/website-[a-z0-9-]+\\.test\\.",
       "product": "sites",
       "note": "website tests"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/commerce/(orders-view|order-create|order-detail|returns-view)(\\.|$)",
       "product": "shop",
       "note": "orders and returns"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/settings/(pay-page|pay-model|pay-parts|connect-card|connect-oauth)(\\.|$)",
       "product": "pay",
       "note": "Connect / payments settings"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/onboarding/stripe-gate(\\.|$)",
       "product": "pay",
       "note": "Stripe gate in the onboarding journey"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^scripts/(pay-model|stripe-gate)\\.test\\.",
       "product": "pay",
       "note": "pay tests"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/player-card/",
       "product": "showcase",
       "note": "player card, radar, avatar on the card"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/(avatar-picker|role-avatar)(\\.|$)",
       "product": "showcase",
       "note": "the character avatar and its picker (used by many screens)"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/finance-ops/payroll-view(\\.|$)",
       "product": "workforce",
       "note": "payroll"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/staff/(staff-file-forms|career-timeline)(\\.|$)",
       "product": "workforce",
       "note": "staff file (benefits, documents, experience)"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/front-desk/approvals-view(\\.|$)",
       "product": "academorix",
       "note": "approvals are core (people / front-desk service keeps them)"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/front-desk/",
       "product": "desk",
       "note": "reception, scan, till, kiosk station, visitors"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/attendance/(check-in-view|credentials-panel)(\\.|$)",
       "product": "desk",
       "note": "check-in board and gate credentials"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/analytics/front-desk-dashboard(\\.|$)",
       "product": "desk",
       "note": "front-desk dashboard widgets"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/desktop-menu(-lazy)?(\\.|$)",
       "product": "desk",
       "note": "desktop menu"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/lib/(kiosk-[a-z]+|desk-idle|scanner|use-scanner|use-idle-lock|printing|opening-audio|desktop|desktop-[a-z0-9-]+)(\\.test)?(\\.|$)",
       "product": "desk",
       "note": "kiosk lock, scanner, printing and the desktop shell code"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/onboarding/desktop-welcome(-gate)?(\\.|$)",
       "product": "desk",
       "note": "desktop first-run welcome"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/platform/(desktop-shell-preferences|printer-preferences)(\\.|$)",
       "product": "desk",
       "note": "desktop shell / printer preferences"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/(desktop-assets|desktop-strings)/",
       "product": "desk",
       "note": "desktop assets and strings"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src-tauri/",
       "product": "desk",
       "note": "the Tauri desktop shell (Rust)"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^scripts/(desktop-[a-z0-9-]+|kiosk[a-z-]*|scanner|tauri-config|opening-audio)(\\.test)?\\.",
       "product": "desk",
       "note": "desktop and kiosk scripts and tests"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/routes/(sign-in|sign-up|forgot-password|reset-password|auth-status|desktop-authorize|me-security)(\\.|$)",
       "product": "platform",
       "note": "sign-in, sign-up, reset, security routes"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/(auth|signup|appearance|security|help|operator)/",
       "product": "platform",
       "note": "sign-in frame, sign-up, appearance, second factor, support, operator"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/platform/",
       "product": "platform",
       "note": "layout, notify, empty states, tables, command centre, AI marks, files, records"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/(layout|drawer|crud|refine|pickers|presence|flows|audit|security|tenancy|workspace|help|sandbox|bulk)/",
       "product": "platform",
       "note": "layout primitives, drawers, CRUD, pickers, presence, audit viewer, workspace switcher, page help"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/notifications/",
       "product": "platform",
       "labels": ["notify"],
       "note": "notification inbox, bell, delivery log, templates, channels"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/my-notifications-view(\\.|$)",
       "product": "platform",
       "labels": ["notify"],
       "note": "the member's inbox"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/people/(verification|verified-chip|verification-checks)(\\.|$)",
       "product": "platform",
       "note": "identity verification chips and checks"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/settings/(framework|connectors|forms|branding-editor)/",
       "product": "platform",
       "note": "settings framework, integrations, forms, branding editor"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/settings/(ai-allowances-card|ai-credits-card|ai-page)(\\.|$)",
       "product": "platform",
       "labels": ["tamo"],
       "note": "AI credits settings"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/settings/(kit|registry|registry-help|scope|settings-shell|settings-page-header|last-route|specs|spec-page|legacy-notice|index|users-access-page|custom-roles-card|api-keys-card|domains-card|invites-card|sign-in-history-card|privacy-cards|policies-page|branding-page|branding-area-nav|brand-import-card|reply-to-card|workspace-address-card|organization-page|general-page|tenant-pages|structure-builder|sandbox-card|staff-photos-panel|entity-form-model)(\\.test)?(\\.|$)",
       "product": "platform",
       "note": "settings plumbing and tenancy / iam / branding pages"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/(ui|status|tone-chip|pictogram|spot-illustration|wordmark|datetime|format|labels|filters|reason-dialog|from-to|event-row|install-nudge)(\\.|$)",
       "product": "platform",
       "note": "small shared primitives of the dashboard"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/lib/(i18n|theme|theme-defs|theme-reset|theme-sync|tenancy|console-session|session-check|session-status|access|config|remote-config|identity|error-reporting|sentry-sdk|analytics|network-error|stale-chunk|ui-state|ui-state-model|workspace-[a-z-]+|support-chat|support-session|chatwoot|chatwoot-policy|intercom|intercom-policy|signed-in-hint|return-origin|uae-pass-session|locale-sync-model|web-push|install-prompt|branding-health|logo-handover|logo-slot|auth-branding|brand-import|live|no-shiki|save-file|console-handoff)(\\.test)?(\\.|$)",
       "product": "platform",
       "note": "session, tenancy, theme, i18n, support chat, error reporting, realtime client"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/walkthroughs/",
       "product": "platform",
       "note": "guided tours and the guide player"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^(build|worker)/",
       "product": "platform",
       "note": "i18n catalog build and the host-routing Worker"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^scripts/(check-[a-z-]+|aria-locales|auth-[a-z-]+|boot-splash|catalog-[a-z-]+|command-[a-z-]+|context-menus|density-tokens|custom-host|hosts|same-origin-api|session-[a-z-]+|settings-[a-z-]+|stale-chunk|theme-[a-z-]+|ui-[a-z-]+|web-push|workspace-hint|locale-sync|logo-[a-z-]+|intercom-policy|chatwoot-policy|error-[a-z-]+|errors|polish-baseline|typography-ratchet|radius-codemod|run-node-tests|sub-page-header|success-state|notice-layout|choice-previews|table-[a-z-]+|virtualize|value-diff|record-pager|route-[a-z-]+|palette-grouping|filter-commands|shortcuts|flow-draft|guide-player|walkthroughs|welcome-tour|nav-[a-z-]+|sidebar-auto|scope-combobox|row-actions-visibility|jobs-centre|announcement-translations|encore-binds|brand-[a-z-]+|product-logo|app-icon-card|invite-emails|invite-flow|install-prompt|preferences|return-origin|module-routes|legacy-routes|access-map|sidekick)(\\.test)?\\.",
       "product": "platform",
       "note": "kernel tests and checks (sign-in, theme, settings, layout, help, tours)"
     },
     {
-      "unit": "apps/console",
+      "unit": "apps/academorix/console",
       "match": "^src/components/dashboard/assistant/",
       "product": "academorix",
       "labels": ["tamo"],
       "note": "the Assistant screens (core, tamo label)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/match/(\\[fixtureId\\]/(highlights|video-results|video-summary)|highlights-queue)\\.tsx$",
       "product": "vision",
       "note": "match video results and highlight reels (route files)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/development/skills/",
       "product": "vision",
       "note": "skills challenges from a phone clip (route files)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/(skills|video)/",
       "product": "vision",
       "note": "skills challenge links, clip picker, match moment player"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/facilities/",
       "product": "venue",
       "note": "facility hire and bookings (route file)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/(pay|payment-methods)/",
       "product": "pay",
       "labels": ["processor"],
       "note": "pay by card, add a card (route files; the card sheet is a Stripe client)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/pay-split\\.tsx$",
       "product": "pay",
       "note": "split payment (route file)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^lib/(stripe|stripe-provider|pay-attempt)(\\.|-)",
       "product": "pay",
       "labels": ["processor"],
       "note": "Stripe React Native provider and pay attempt state"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/commerce/(hold-to-pay-button|slide-to-pay-button|slide-to-pay|wallet-pay-button|pay-link-button|pay-offline-note)(\\.|-)",
       "product": "pay",
       "note": "pay buttons and offline note"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/family/payment-method-row\\.",
       "product": "pay",
       "note": "saved card row"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/(orders|return|refund)/",
       "product": "shop",
       "note": "orders, returns, refunds (route files)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/commerce/(order-row|order-timeline)\\.",
       "product": "shop",
       "note": "order list rows and timeline"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/(safety|medical|documents)/",
       "product": "care",
       "note": "safety, medical card, pickup, incidents, signed documents (route files)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/(consent|checklist/\\[athleteId\\])\\.tsx$",
       "product": "care",
       "note": "consent centre (route file)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/checklist/",
       "product": "care",
       "note": "athlete readiness checklist: consents, medical card, pickup, documents (route file)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/staff/(\\(incidents\\)|clearance)/",
       "product": "care",
       "note": "staff incident list and clearance (route files)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/staff/\\(desk\\)/pickup\\.tsx$",
       "product": "care",
       "note": "release at the desk: pickup is care's, the desk only hosts the screen"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/safety/(callout|link-row|qr-scanner)\\.tsx$",
       "product": "platform",
       "labels": ["ui"],
       "note": "generic callout, link row and QR scanner, misfiled under safety (56 files use callout and link-row)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/care/pick-file\\.ts$",
       "product": "platform",
       "labels": ["ui"],
       "note": "generic file picker, misfiled under care (community compose uses it)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/(care|safety)/",
       "product": "care",
       "note": "care components"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/athlete-profile/(consents|documents)-section\\.",
       "product": "care",
       "note": "consent and document sections of the athlete profile"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^lib/pickup-fallback\\.",
       "product": "care",
       "note": "pickup fallback"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/(competition|match)/",
       "product": "competitions",
       "note": "fixtures, ladders, tables, match day (route files)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/(competition/|family/match-day-card\\.)",
       "product": "competitions",
       "note": "match share, family match-day card"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^lib/match-(day|queue-store)(\\.|-)",
       "product": "competitions",
       "note": "match day rules and offline event queue"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/(community|story|stories)/",
       "product": "community",
       "note": "private feed, stories, story drafts (route files)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/(community|story)/",
       "product": "community",
       "note": "feed and story components"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/ui/story-ring",
       "product": "community",
       "note": "story ring"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/settings/community-sounds-row\\.",
       "product": "community",
       "note": "community sounds setting"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^lib/(community-native|community-sound|clip-url|clip-handoff|story-gate)(\\.|-)",
       "product": "community",
       "note": "feed native helpers, signed clip URLs, story gate"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/(studio|my-role)/",
       "product": "studio",
       "note": "tactics boards, plans, event maps, my role (route files)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/studio/",
       "product": "studio",
       "note": "boards, event maps, live boards"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^lib/event-tagging\\.",
       "product": "studio",
       "note": "event map tagging"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/front-desk/",
       "product": "desk",
       "note": "front desk, gate, visitors, credentials (route files)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/staff/\\(desk\\)/",
       "product": "desk",
       "note": "staff desk tab: register, walk-in, payment (route files)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/(front-desk/|staff/desk-personal-gate\\.|settings/shared-desk-settings\\.)",
       "product": "desk",
       "note": "desk entry, desk personal gate, shared desk setting"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^lib/(desk-[a-z-]+|gate-check-in|shared-desk(-policy)?)(\\.|/)",
       "product": "desk",
       "note": "desk board, check-in, gate, shared desk device policy"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^modules/nfc-reader/",
       "product": "desk",
       "note": "native NFC reader module (gate credentials)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/(player-card/|avatar\\.tsx$|s/)",
       "product": "showcase",
       "note": "player card, avatar picker, public share (route files)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/(player-card|share)/",
       "product": "showcase",
       "note": "player card and share sheet"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^lib/(card-photo|card-tiers|default-avatar-set|share)(\\.|-)",
       "product": "showcase",
       "note": "card photo, tiers, default avatar set, share"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^modules/subject-lift/",
       "product": "showcase",
       "note": "native subject lifting for the player-card photo"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/academorix-id/",
       "product": "id",
       "note": "Academorix ID links (route files)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^(app/ai/|components/ai/|components/ui/ai-[a-z-]+\\.|lib/(assistant-context|ui-tools)(\\.|/))",
       "product": "academorix",
       "labels": ["tamo"],
       "note": "the Assistant (Academorix AI) screens and UI tools"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^(app/messages/|components/messages/|lib/(message-delivery|mentions|thread-search|voice)(\\.|/))",
       "product": "academorix",
       "labels": ["notify"],
       "note": "messaging threads (later Figentra Notify)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^(app/notifications/|components/notifications/)",
       "product": "platform",
       "labels": ["notify"],
       "note": "notification inbox, preferences and push primer (later Figentra Notify)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^app/(sign-in|forgot-password|magic-link|phone-sign-in|verify-email|find-academy|have-invite|switch-academy|switch-profile|switch-scope|account-deletion|suspended|support/|security/|help/|notifications/|settings\\.tsx|tours\\.tsx|app-icon-offer\\.tsx|sync-conflicts\\.tsx|coming-soon\\.tsx|\\+native-intent)",
       "product": "platform",
       "note": "sign-in, academy switching, security, help, notifications, settings (route files)"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/(auth|security|appearance|notifications|guides|sync|presence|brand|viz)/",
       "product": "platform",
       "note": "sign-in frame, security notices, appearance, notification inbox, guides, brand and charts"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^lib/(persona|staff|academy-address|join-link|kpi-trend|programme|avatar-page|staff-photo)(\\.|/)",
       "product": "platform",
       "labels": ["ui"],
       "note": "shell and presentation helpers the kernel's screens read: persona, staff tabs, academy address, join link, sport programme visuals, avatar page, staff photo"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/(commerce/(feedback|choice-chip|rows)|coach/(filter-chip|use-now)|onboarding/permission-primer)\\.",
       "product": "platform",
       "labels": ["ui"],
       "note": "generic chips, rows, feedback and clock hook misfiled under commerce and coach"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/(header-toolbar|tab-stack|bottom-toolbar|keyboard-format-bar|compose-accessory)\\.tsx$",
       "product": "platform",
       "labels": ["ui"],
       "note": "toolbars and tab stack"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^(walkthroughs|assets)/",
       "product": "platform",
       "note": "tour stories and shared artwork"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^components/(settings/(user-settings|data-export-row|sandbox-banner|tours-settings)\\.|ui/|impersonation-banner\\.|config-gate\\.|status\\.)",
       "product": "platform",
       "labels": ["ui"],
       "note": "layout primitives and settings rows"
     },
     {
-      "unit": "apps/mobile",
+      "unit": "apps/academorix/mobile",
       "match": "^lib/(session|session-reset|auth-errors|auth-flows|biometric-keys|biometrics|passkey|social-sign-in|magic-link|security|uae-pass|identity|live|api|config|config-store|remote-config|appearance|theme-runtime|theme-store|dark-mode|i18n|typography|motion|motion-tokens|haptics|toast|push|tenancy|support-chat|support-chat-runtime|support-session|use-support-chat|deep-link|deep-link-runtime|error-reporting|error-reporting-host|analytics|connectivity|activity-ping|layout|scroll|list|query|leave-guard|image-cache|media|media-fit|upload-source|first-run|first-run-store|onboarding|welcome-store|tours-store|preferences-reconcile|preferences-sync|settings-ia|validation-messages|app-icon|format|message|modules|route-modules|ui-tools|console-url|open-in-console|mutation-queue|queue-device|queue-guard|queue-runtime|queue-storage|site-url|calendar|picker-options)(\\.|/)",
       "product": "platform",
       "note": "session, sign-in, appearance, i18n, offline queue, config, deep links, error reporting"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(app/\\[locale\\]/pay/|app/api/pay/|components/pay/|lib/pay/|scripts/pay-route\\.test\\.mjs$)",
       "product": "pay",
       "note": "the guardian's invoice pay link /pay/<token> and its card step (Stripe.js in pay-form.tsx)"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^lib/marketing/live-shots/generated/tours-run/pay-|^public/shots/tours-run/pay-",
       "product": "pay",
       "note": "screens of the Pay product page"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(app/\\[locale\\]/oversight/|components/land/sections/oversight/|components/land/kit/oversight\\.tsx$|styles/land/oversight\\.css$|public/shots/oversight/|lib/marketing/live-shots/generated/oversight/)",
       "product": "oversight",
       "note": "the Oversight page, its sections, identity kit and shots"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^lib/marketing/content/(docs|ar|ru|schema)/land/oversight\\.ts$",
       "product": "oversight",
       "note": "words of the Oversight page (docs, ar, ru, schema)"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(components/land/sections/coach-studio/|styles/land/coach-studio\\.css$|public/shots/coach-studio/|lib/marketing/live-shots/generated/coach-studio/)",
       "product": "studio",
       "note": "the Coach Studio page, sections and shots"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^lib/marketing/content/(docs|ar|ru|schema)/land/coach-studio\\.ts$",
       "product": "studio",
       "note": "words of the Coach Studio page"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(lib/marketing/live-shots/generated|public/shots)/home/cap-studio",
       "product": "studio",
       "note": "home capability shots of Studio"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(components/land/sections/home/websites(-client)?\\.tsx$|components/land/sections/addons/own-domain/|styles/land/addons-own-domain\\.css$)",
       "product": "sites",
       "note": "home 'websites' band and the Own-domain add-on page"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(lib/marketing/live-shots/generated|public/shots)/(tours-grow/websites-|home/site-academy)",
       "product": "sites",
       "note": "screens of the Websites page"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(components/land/sections/addons/shop/)",
       "product": "shop",
       "note": "the Shop add-on page"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(lib/marketing/live-shots/generated|public/shots)/(tours-grow/shop-|addons/shop-)",
       "product": "shop",
       "note": "screens of the Shop page and add-on"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(components/land/kit/player-card(-client)?\\.tsx$|styles/land/player-card\\.css$|components/land/sections/addons/showcase-studio/|styles/land/addons-showcase-studio\\.css$)",
       "product": "showcase",
       "note": "the player card on the site and the Showcase studio add-on page"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(components/share/|lib/share/|app/\\[locale\\]/s/|scripts/share-(meta|preview)\\.test\\.mjs$)",
       "product": "showcase",
       "note": "the public share link /s/<token> (card and reel shares)"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^public/shots/addons/ss-crest",
       "product": "showcase"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(components/land/sections/addons/(video-analysis|live-streaming)/)",
       "product": "vision",
       "note": "Video analysis and Live streaming add-on pages"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(lib/marketing/live-shots/generated|public/shots)/addons/video-",
       "product": "vision",
       "note": "video add-on shots"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(components/land/sections/addons/(payroll-wps|workforce|background-check)/)",
       "product": "workforce",
       "note": "Payroll/WPS, Workforce and Background-check add-on pages"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(lib/marketing/live-shots/generated|public/shots)/modules/staff-(credentials|expiry|workforce)",
       "product": "workforce",
       "note": "staff-credentials / workforce shots"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(lib/marketing/live-shots/generated|public/shots)/tours-run/fin-payroll",
       "product": "workforce",
       "note": "payroll shot"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(components/land/sections/(safety|addons/e-signatures)/|app/\\[locale\\]/(safety|documents)/|styles/land/safety\\.css$|public/shots/safety/|lib/marketing/live-shots/generated/safety/)",
       "product": "care",
       "note": "the guardian Safety page and the E-signatures add-on and signing links"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^lib/marketing/content/(docs|ar|ru|schema)/land/safety\\.ts$",
       "product": "care",
       "note": "words of the Safety page"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(lib/marketing/live-shots/generated|public/shots)/home/(cap-medical|safety-|day-pickup|hero-lift-pickup)",
       "product": "care",
       "note": "pickup, medical and safety shots on the home page"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(lib/marketing/live-shots/generated|public/shots)/(modules/front-desk-|home/(cap-front-desk|day-kiosk)|lab/frontdesk-)",
       "product": "desk",
       "note": "Front desk shots"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(lib/marketing/live-shots/generated|public/shots)/tours-run/msg-community",
       "product": "community",
       "note": "community shot"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-pay(-|\\.)",
       "product": "pay",
       "note": "the product's own 'by Academorix' artwork"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-studio(-|\\.)",
       "product": "studio"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-sites(-|\\.)",
       "product": "sites"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-shop(-|\\.)",
       "product": "shop"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-showcase(-|\\.)",
       "product": "showcase"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-oversight(-|\\.)",
       "product": "oversight"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-planner(-|\\.)",
       "product": "planner"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-community(-|\\.)",
       "product": "community"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-desk(-|\\.)",
       "product": "desk"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-video(-|\\.)",
       "product": "vision"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^(components/land/sections/ai/|app/\\[locale\\]/ai/|components/land/help-chat/|app/api/help/|styles/land/ai\\.css$|lib/marketing/content/(docs|ar|ru|schema)/ai\\.ts$|lib/marketing/content/(docs|ar|ru|schema)/land/ai\\.ts$)",
       "product": "academorix",
       "labels": ["tamo"],
       "note": "the Assistant (/ai) page, the public help chat: AI marketing, stays in the core"
     },
     {
-      "unit": "apps/landing",
+      "unit": "apps/academorix/landing",
       "match": "^components/land/sections/addons/(email-sender|sms-sender|whatsapp-number)/",
       "product": "academorix",
       "labels": ["notify"],
       "note": "sender-name add-on pages (messages: notify)"
     },
     {
-      "unit": "apps/ops",
+      "unit": "apps/academorix/ops",
       "match": "^src/screens/payments\\.tsx$",
       "product": "pay",
       "note": "each academy's Stripe Connect state, application fees and open disputes (read-only)"
     },
     {
-      "unit": "apps/ops",
+      "unit": "apps/academorix/ops",
       "match": "^(src/screens/(sign-in|forgot-password|reset-password|access|operators|history|flags|health|jobs|tenants|tenant-detail|subscriptions|invites|support|tickets|verification|ai-spend|ai-feedback|announcements|releases|country-review)\\.tsx|worker/)",
       "product": "platform",
       "note": "the kernel's own Ops screens: sign-in, roster, tenants, plans, support, flags, health, AI spend; the Worker proxy"
     },
     {
-      "unit": "apps/ops",
+      "unit": "apps/academorix/ops",
       "match": "^src/lib/(session|step-up|sign-in|passwordless|idle|qr|access|capabilities|history|flag-values|module-flags|lifecycle|go-live|invites|enrol|founding-offer|review|platform|backend|theme|i18n|choice|confirm|filter|picker)(\\.test)?\\.tsx?$",
       "product": "platform",
       "note": "sign-in, session, second factor, tenant lifecycle, flags; appearance, i18n and form primitives"
     },
     {
-      "unit": "apps/ops",
+      "unit": "apps/academorix/ops",
       "match": "^src/(ui\\.tsx|styles\\.css)$|^src/components/(academy-state|ai-action|ai-mark|auth-frame|boot-splash|confirm-factor|data-region|detail-drawer|founding-offer|growth-chart|idle-lock|kpi-tiles|module-flags|page-actions|password-field|picker|preferences|segment-chart|spot-illustration|step-up-dialog|tone-chip|two-step-setup|wordmark)\\.tsx$",
       "product": "platform",
       "note": "layout primitives and security dialogs"
@@ -2072,37 +2086,37 @@
       "note": "core console screens"
     },
     {
-      "unit": "apps/docs",
+      "unit": "apps/academorix/docs",
       "match": "^content/docs/safety/",
       "product": "care",
       "note": "Help Centre: consents, access log, incidents, raising a concern, who can see what"
     },
     {
-      "unit": "apps/docs",
+      "unit": "apps/academorix/docs",
       "match": "^content/docs/payments-and-invoices/taking-payments\\.mdx$",
       "product": "pay",
       "note": "card payments on the academy's own Stripe account"
     },
     {
-      "unit": "apps/docs",
+      "unit": "apps/academorix/docs",
       "match": "^content/docs/troubleshooting/(signing-in|support-access)\\.mdx$",
       "product": "platform",
       "note": "sign-in and support access"
     },
     {
-      "unit": "apps/cms",
+      "unit": "apps/academorix/cms",
       "match": "^schemaTypes/sections/land/coach-studio\\.ts$",
       "product": "studio",
       "note": "Sanity section types of the Coach Studio page"
     },
     {
-      "unit": "apps/cms",
+      "unit": "apps/academorix/cms",
       "match": "^schemaTypes/sections/land/oversight\\.ts$",
       "product": "oversight",
       "note": "Sanity section types of the Oversight page"
     },
     {
-      "unit": "apps/cms",
+      "unit": "apps/academorix/cms",
       "match": "^schemaTypes/sections/land/safety\\.ts$",
       "product": "care",
       "note": "Sanity section types of the Safety page"
@@ -2114,62 +2128,62 @@
       "note": "match video, job files, skill clips: private video storage, presigned job URLs, purge"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^contracts/community(-fake)?\\.ts$",
       "product": "community",
       "note": "the typed contract the assistant calls to hand an approved story to community (community owns it)"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^site-hosts(\\.|-)",
       "product": "sites",
       "note": "former-apex slug hosts of academy sites (read by marketing site + identity origin guard)"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^stripe-mode(\\.|-)",
       "product": "pay",
       "note": "the one Stripe live/test guard every Stripe caller shares"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^staff-clearance(\\.|-)",
       "product": "care",
       "note": "the vetting gate: tenancy / scheduling ask safety's staffClearance"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^special-terms(\\.|-)",
       "product": "care",
       "note": "special-category vocabulary (health, injury, safeguarding) used by assistant, studio checks, ops assist"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^(billing-pause|vat-period)(\\.|-)",
       "product": "academorix",
       "labels": ["billing"],
       "note": "read-only billing pause (attendance, scheduling, commerce) and VAT-period retention (commerce, finance, tenancy erasure)"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^(coach-scope|relations)(\\.|-)",
       "product": "academorix",
       "note": "conditional permissions own-teams / own-children / coach scope: core people-and-teams relations"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^contracts-(development|goals|shares|wearables|finance|growth|marketing|trials)\\.test\\.ts$",
       "product": "academorix",
       "note": "wire-shape tests of core services"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^seed/(demo-pdf|assets/documents/)",
       "product": "care",
       "note": "fictional sample documents (birth certificate, passport, medical form) uploaded by the demo seed"
     },
     {
-      "unit": "services/lib",
+      "unit": "services/platform/service-kit",
       "match": "^seed/(demo-world|review-world|demo-accounts|portraits|sample-data)(\\.|-|/)",
       "product": "academorix",
       "note": "the demo / review / sample world of the core academy (people, teams, sessions, billing)"
@@ -2267,15 +2281,15 @@
     }
   ],
   "windowOrder": [
-    "services/comms/site-sync",
-    "services/platform/person-registry",
-    "services/coaching/studio-sync",
-    "services/coaching/studio",
-    "services/comms/community",
+    "services/sites/site-sync",
+    "services/id/person-registry",
+    "services/studio/studio-sync",
+    "services/studio/studio",
+    "services/community/community",
     "services/venue/facilities",
-    "services/academy/front-desk",
+    "services/desk/front-desk",
     "services/vision/video-analysis",
-    "services/academy/competition",
+    "services/competitions/competition",
     "packages/oversight/api",
     "packages/venue/venue"
   ],
@@ -2308,7 +2322,7 @@
   },
   "tableRules": [
     {
-      "unit": "services/platform/identity",
+      "unit": "services/id/identity",
       "match": "^authority_(members|invitations)$",
       "product": "oversight"
     },
@@ -2348,47 +2362,47 @@
       "product": "vision"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^returns$",
       "product": "shop"
     },
     {
-      "unit": "services/money/finance",
+      "unit": "services/pay/finance",
       "match": "^(pay_profiles|pay_runs|staff_benefits|staff_documents|staff_experience|staff_achievements|registers)$",
       "product": "workforce"
     },
     {
-      "unit": "services/comms/marketing",
+      "unit": "services/academorix/marketing",
       "match": "^site_",
       "product": "sites"
     },
     {
-      "unit": "services/academy/front-desk",
+      "unit": "services/desk/front-desk",
       "match": "^approvals$",
       "product": "academorix"
     },
     {
-      "unit": "services/academy/scheduling",
+      "unit": "services/academorix/scheduling",
       "match": "^resources$",
       "product": "venue"
     },
     {
-      "unit": "services/academy/structure",
+      "unit": "services/academorix/structure",
       "match": "^structure_(organizations|branches|regions|team_profiles)$",
       "product": "platform"
     },
     {
-      "unit": "services/academy/attendance",
+      "unit": "services/academorix/attendance",
       "match": "^(access_credentials|gates|checkin_logs)$",
       "product": "desk"
     },
     {
-      "unit": "services/coaching/development",
+      "unit": "services/academorix/development",
       "match": "^(card_avatars|card_photos|special_cards|shares|share_tokens)$",
       "product": "showcase"
     },
     {
-      "unit": "services/coaching/development",
+      "unit": "services/academorix/development",
       "match": "^(athlete_match_stats|athlete_season_stats|milestone_awards)$",
       "product": "competitions"
     },
@@ -2418,25 +2432,55 @@
       "product": "academorix"
     },
     {
-      "unit": "services/money/commerce",
+      "unit": "services/pay/commerce",
       "match": "^(stripe_events|provider_refs|connect_accounts|connect_oauth_states|connect_oauth_returns|stripe_customers|payment_methods|payment_intents|payment_attempts|reconciliation_runs|disputes)$",
       "product": "pay"
     }
   ],
   "deployUnits": {
     "_note": "Runway files describe DEPLOY units, not services: services/runway.yaml is ONE unit (the Encore app with all services), so a product key can label only these 14 files. Empty key = platform and core (schema rule P1). Keys are written by packages/academorix/cli/src/scripts/gen/product-keys.script.mjs once the schema takes `product`.",
-    "apps/cms/runway.yaml": "",
-    "apps/console/runway.yaml": "",
-    "apps/console/src-tauri/runway.yaml": "desk",
-    "apps/docs/runway.yaml": "",
-    "apps/landing/runway.yaml": "",
-    "apps/mobile/runway.yaml": "",
-    "apps/ops/runway.yaml": "",
-    "apps/oversight/runway.yaml": "oversight",
-    "apps/pitch/runway.yaml": "",
-    "apps/sites/runway.yaml": "sites",
+    "apps/academorix/cms/runway.yaml": "",
+    "apps/academorix/console/runway.yaml": "",
+    "apps/academorix/console/src-tauri/runway.yaml": "desk",
+    "apps/academorix/docs/runway.yaml": "",
+    "apps/academorix/landing/runway.yaml": "",
+    "apps/academorix/mobile/runway.yaml": "",
+    "apps/academorix/ops/runway.yaml": "",
+    "apps/academorix/pitch/runway.yaml": "",
+    "apps/oversight/oversight/runway.yaml": "oversight",
+    "apps/sites/sites/runway.yaml": "sites",
     "infra/platform/runway.yaml": "",
     "services/runway.yaml": "",
-    "workers/video-analysis/runway.yaml": "vision"
+    "workers/vision/video-analysis/runway.yaml": "vision"
+  },
+  "folders": {
+    "services/academy/attendance": "services/academorix/attendance",
+    "services/academy/calendar-sync": "services/academorix/calendar-sync",
+    "services/academy/competition": "services/competitions/competition",
+    "services/academy/front-desk": "services/desk/front-desk",
+    "services/academy/people": "services/academorix/people",
+    "services/academy/planner": "services/planner/planner",
+    "services/academy/scheduling": "services/academorix/scheduling",
+    "services/academy/structure": "services/academorix/structure",
+    "services/academy/workforce": "services/workforce/workforce",
+    "services/coaching/development": "services/academorix/development",
+    "services/coaching/mediaday": "services/showcase/mediaday",
+    "services/coaching/studio": "services/studio/studio",
+    "services/coaching/studio-sync": "services/studio/studio-sync",
+    "services/coaching/wearables": "services/academorix/wearables",
+    "services/comms/community": "services/community/community",
+    "services/comms/marketing": "services/academorix/marketing",
+    "services/comms/messaging": "services/academorix/messaging",
+    "services/comms/site-sync": "services/sites/site-sync",
+    "services/insights/assistant": "services/academorix/assistant",
+    "services/insights/reports": "services/academorix/reports",
+    "services/lib": "services/platform/service-kit",
+    "services/money/commerce": "services/pay/commerce",
+    "services/money/finance": "services/pay/finance",
+    "services/platform/identity": "services/id/identity",
+    "services/platform/onboarding": "services/academorix/onboarding",
+    "services/platform/person-registry": "services/id/person-registry",
+    "services/platform/wallet": "services/pay/wallet",
+    "services/platform/website": "services/sites/website"
   }
 }

@@ -73,8 +73,8 @@ before(() => {
   }
   for (const app of ["landing", "docs", "sites"])
     writeFileSync(join(repo, "apps", app, "next-env.d.ts"), "// type reference\n");
-  mkdirSync(join(repo, "apps/landing/public/i18n"), { recursive: true });
-  writeFileSync(join(repo, "apps/landing/public/i18n/en.json"), "{}\n");
+  mkdirSync(join(repo, "apps/academorix/landing/public/i18n"), { recursive: true });
+  writeFileSync(join(repo, "apps/academorix/landing/public/i18n/en.json"), "{}\n");
   mkdirSync(join(tmp, "hooks"));
   git("init", "--quiet");
   git("config", "core.hooksPath", join(tmp, "hooks"));
@@ -130,7 +130,10 @@ test("all pass: every step reports rc=0 and the script exits 0", () => {
 });
 
 test("landing over its size budget: the help centre still deploys, rc is non-zero", () => {
-  const { rc, out, calls } = deploy(["staging", "all"], "deploy check-worker-size apps/landing$");
+  const { rc, out, calls } = deploy(
+    ["staging", "all"],
+    "deploy check-worker-size apps/academorix/landing$",
+  );
   assert.equal(rc, 1, out);
   assert.match(out, /== landing: STOPPED — the Worker is over its size budget\./);
   // The landing stops at its own check: no smoke, no upload.
@@ -147,7 +150,10 @@ test("landing over its size budget: the help centre still deploys, rc is non-zer
 });
 
 test("the academy websites are their own step: a landing failure does not reach them", () => {
-  const { rc, out, calls } = deploy(["staging", "sites"], "deploy check-worker-size apps/landing$");
+  const { rc, out, calls } = deploy(
+    ["staging", "sites"],
+    "deploy check-worker-size apps/academorix/landing$",
+  );
   assert.equal(rc, 0, out);
   assert.match(calls, /^sites pnpm exec opennextjs-cloudflare deploy --env staging$/m);
   assert.ok(summary(out, "sites", 0), out);
@@ -185,7 +191,10 @@ test("two failures: both reported, every other step still runs", () => {
 });
 
 test("a failed landing build leaves a clean tree: the next staging sites run deploys", () => {
-  const rewritten = ["apps/landing/next-env.d.ts", "apps/landing/public/i18n/en.json"];
+  const rewritten = [
+    "apps/academorix/landing/next-env.d.ts",
+    "apps/academorix/landing/public/i18n/en.json",
+  ];
   const first = deploy(["staging", "web"], "@academorix/landing build:cf$", {
     STUB_DIRTY: "@academorix/landing build:cf$",
     STUB_DIRTY_FILES: rewritten.map((f) => join(repo, f)).join(" "),
@@ -205,7 +214,7 @@ test("a failed landing build leaves a clean tree: the next staging sites run dep
 test("a failed academy sites build puts its next-env.d.ts back too", () => {
   const { rc, out } = deploy(["staging", "sites"], "@academorix/sites build:cf$", {
     STUB_DIRTY: "@academorix/sites build:cf$",
-    STUB_DIRTY_FILES: join(repo, "apps/sites/next-env.d.ts"),
+    STUB_DIRTY_FILES: join(repo, "apps/sites/sites/next-env.d.ts"),
   });
   assert.equal(rc, 1, out);
   assert.ok(summary(out, "sites", 1), out);

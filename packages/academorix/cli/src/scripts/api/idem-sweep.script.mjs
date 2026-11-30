@@ -24,7 +24,11 @@ const walk = (dir) => {
     if (f === "node_modules" || f.startsWith(".")) continue;
     const p = join(dir, f);
     if (statSync(p).isDirectory()) walk(p);
-    else if (p.endsWith(".ts") && !p.endsWith(".test.ts") && !p.includes("lib/idempotency.ts"))
+    else if (
+      p.endsWith(".ts") &&
+      !p.endsWith(".test.ts") &&
+      !p.includes("platform/service-kit/idempotency.ts")
+    )
       scan(p);
   }
 };

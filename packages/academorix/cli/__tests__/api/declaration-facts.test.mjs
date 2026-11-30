@@ -114,13 +114,13 @@ const one = (files, name = "things") =>
 const D = "services/g/things/";
 const service = (names) => SERVICE_ONLY.replace(/order: \[[^\]]*\],/, orderOf(names));
 const BOTH = {
-  [`${D}service.declaration.ts`]: SERVICE_ONLY,
-  [`${D}actions/create-thing.action.ts`]: ACTION_FILE,
-  [`${D}queries/list-things.query.ts`]: QUERY_FILE,
+  [`${D}src/service.declaration.ts`]: SERVICE_ONLY,
+  [`${D}src/actions/create-thing.action.ts`]: ACTION_FILE,
+  [`${D}src/queries/list-things.query.ts`]: QUERY_FILE,
 };
 
 test("the inline format is read: names, http, permission, idempotency, audit and meta", () => {
-  const s = one({ [`${D}service.declaration.ts`]: INLINE });
+  const s = one({ [`${D}src/service.declaration.ts`]: INLINE });
   assert.equal(s.dir, "services/g/things");
   assert.deepEqual(s.problems, []);
   assert.deepEqual(s.refusals, []);
@@ -129,7 +129,7 @@ test("the inline format is read: names, http, permission, idempotency, audit and
   const list = byName.listThings;
   assert.equal(list.kind, "query");
   assert.equal(list.format, "inline");
-  assert.equal(list.file, `${D}service.declaration.ts`);
+  assert.equal(list.file, `${D}src/service.declaration.ts`);
   assert.ok(Number.isInteger(list.line) && list.line > 0);
   assert.deepEqual([list.method, list.path], ["GET", "/things"]);
   assert.deepEqual(list.permission, { member: true, keys: [], scope: null });
@@ -143,7 +143,7 @@ test("the inline format is read: names, http, permission, idempotency, audit and
 });
 
 test("a defineAction call inside endpoints and `audit: null` are read", () => {
-  const e = one({ [`${D}service.declaration.ts`]: INLINE }).endpoints.find(
+  const e = one({ [`${D}src/service.declaration.ts`]: INLINE }).endpoints.find(
     (x) => x.name === "quietThing",
   );
   assert.equal(e.kind, "action");
@@ -165,12 +165,12 @@ test("the file format is read: the export is the name, `endpoint` is the HTTP sh
   assert.deepEqual([create.method, create.path], ["POST", "/things"]);
   assert.equal(create.audit, "thing.created");
   assert.equal(create.meta.tool.name, "things_create");
-  assert.equal(create.file, `${D}actions/create-thing.action.ts`);
+  assert.equal(create.file, `${D}src/actions/create-thing.action.ts`);
   assert.ok(Number.isInteger(create.line) && create.line > 0);
 });
 
 test("both formats read to the same endpoint facts", () => {
-  const inline = one({ [`${D}service.declaration.ts`]: INLINE }).endpoints;
+  const inline = one({ [`${D}src/service.declaration.ts`]: INLINE }).endpoints;
   const files = one(BOTH).endpoints;
   for (const name of ["createThing", "listThings"]) {
     const a = inline.find((e) => e.name === name);
@@ -184,9 +184,12 @@ test("an endpoint file belongs to the nearest ancestor folder with a service.dec
   const result = readDeclarationsFrom({
     ts,
     files: {
-      [`${D}service.declaration.ts`]: service(["createThing"]),
-      [`${D}actions/create-thing.action.ts`]: ACTION_FILE,
-      [`${D}sub/service.declaration.ts`]: service(["listThings"]).replace('"things"', '"inner"'),
+      [`${D}src/service.declaration.ts`]: service(["createThing"]),
+      [`${D}src/actions/create-thing.action.ts`]: ACTION_FILE,
+      [`${D}sub/src/service.declaration.ts`]: service(["listThings"]).replace(
+        '"things"',
+        '"inner"',
+      ),
       [`${D}sub/src/modules/m/queries/list-things.query.ts`]: QUERY_FILE,
       "services/g/orphan/queries/list-things.query.ts": QUERY_FILE,
     },
@@ -200,10 +203,10 @@ test("an endpoint file belongs to the nearest ancestor folder with a service.dec
 test("files that are not declarations are skipped: tests and api() files", () => {
   const apiFile = `import { api } from "encore.dev/api";\nexport const raw = api({ expose: true, method: "GET", path: "/x" }, async () => ({}));\n`;
   const s = one({
-    [`${D}service.declaration.ts`]: service(["createThing"]),
-    [`${D}actions/create-thing.action.ts`]: ACTION_FILE,
-    [`${D}actions/create-thing.action.test.ts`]: ACTION_FILE,
-    [`${D}actions/raw.action.ts`]: apiFile,
+    [`${D}src/service.declaration.ts`]: service(["createThing"]),
+    [`${D}src/actions/create-thing.action.ts`]: ACTION_FILE,
+    [`${D}src/actions/create-thing.action.test.ts`]: ACTION_FILE,
+    [`${D}src/actions/raw.action.ts`]: apiFile,
   });
   assert.deepEqual(s.problems, []);
   assert.deepEqual(
@@ -216,58 +219,58 @@ test("a service encore-gen refuses is read as nothing, and each refusal keeps it
   const cases = [
     {
       why: "a define call whose kind does not match the file suffix (G13)",
-      files: { [`${D}queries/wrong.query.ts`]: ACTION_FILE },
+      files: { [`${D}src/queries/wrong.query.ts`]: ACTION_FILE },
       order: [],
       rule: "G13",
-      file: `${D}queries/wrong.query.ts`,
+      file: `${D}src/queries/wrong.query.ts`,
     },
     {
       why: "two define calls in one file (G14)",
       files: {
-        [`${D}actions/two.action.ts`]: `${ACTION_FILE}\n${ACTION_FILE.replace("createThing", "other")}`,
+        [`${D}src/actions/two.action.ts`]: `${ACTION_FILE}\n${ACTION_FILE.replace("createThing", "other")}`,
       },
       order: [],
       rule: "G14",
-      file: `${D}actions/two.action.ts`,
+      file: `${D}src/actions/two.action.ts`,
     },
     {
       why: "a define call that is not `export const <name> = ...` (G14)",
       files: {
-        [`${D}actions/not-exported.action.ts`]: ACTION_FILE.replace("export const", "const"),
+        [`${D}src/actions/not-exported.action.ts`]: ACTION_FILE.replace("export const", "const"),
       },
       order: [],
       rule: "G14",
-      file: `${D}actions/not-exported.action.ts`,
+      file: `${D}src/actions/not-exported.action.ts`,
     },
     {
       why: "a field that is not a literal (G8)",
       files: {
-        [`${D}actions/create-thing.action.ts`]: ACTION_FILE.replace(
+        [`${D}src/actions/create-thing.action.ts`]: ACTION_FILE.replace(
           'permission: { key: "things.manage", scope: null },',
           "permission: { key: PERMISSION, scope: null },",
         ),
       },
       order: ["createThing"],
       rule: "G8",
-      file: `${D}actions/create-thing.action.ts`,
+      file: `${D}src/actions/create-thing.action.ts`,
     },
     {
       why: "a non-literal inside meta (G8): the good fields are not kept either",
       files: {
-        [`${D}actions/create-thing.action.ts`]: ACTION_FILE.replace(
+        [`${D}src/actions/create-thing.action.ts`]: ACTION_FILE.replace(
           "live: true,",
           "live: isLive(),",
         ),
       },
       order: ["createThing"],
       rule: "G8",
-      file: `${D}actions/create-thing.action.ts`,
+      file: `${D}src/actions/create-thing.action.ts`,
     },
   ];
   for (const c of cases) {
     const result = readDeclarationsFrom({
       ts,
-      files: { [`${D}service.declaration.ts`]: service(c.order), ...c.files },
+      files: { [`${D}src/service.declaration.ts`]: service(c.order), ...c.files },
     });
     const s = result.services[0];
     assert.deepEqual(s.endpoints, [], c.why);
@@ -283,18 +286,18 @@ test("a service encore-gen refuses is read as nothing, and each refusal keeps it
 
 test("an `order` list that does not match the endpoint files is refused (G16)", () => {
   const s = one({
-    [`${D}service.declaration.ts`]: service(["createThing", "listThings"]),
-    [`${D}actions/create-thing.action.ts`]: ACTION_FILE,
+    [`${D}src/service.declaration.ts`]: service(["createThing", "listThings"]),
+    [`${D}src/actions/create-thing.action.ts`]: ACTION_FILE,
   });
   assert.deepEqual(s.endpoints, []);
   assert.equal(s.refusals[0].rule, "G16");
-  assert.equal(s.refusals[0].path, `${D}service.declaration.ts`);
+  assert.equal(s.refusals[0].path, `${D}src/service.declaration.ts`);
 });
 
 test("a read endpoint with no `permission` is not usable and says so", () => {
   const s = one({
-    [`${D}service.declaration.ts`]: service(["createThing"]),
-    [`${D}actions/create-thing.action.ts`]: ACTION_FILE.replace(
+    [`${D}src/service.declaration.ts`]: service(["createThing"]),
+    [`${D}src/actions/create-thing.action.ts`]: ACTION_FILE.replace(
       '  permission: { key: "things.manage", scope: null },\n',
       "",
     ),
@@ -310,8 +313,8 @@ test("a read endpoint with no `permission` is not usable and says so", () => {
 test("a write with no `audit` field is not usable; `audit: null` is", () => {
   const noAudit = ACTION_FILE.replace('  audit: { action: "thing.created" },\n', "");
   const files = (text) => ({
-    [`${D}service.declaration.ts`]: service(["createThing"]),
-    [`${D}actions/create-thing.action.ts`]: text,
+    [`${D}src/service.declaration.ts`]: service(["createThing"]),
+    [`${D}src/actions/create-thing.action.ts`]: text,
   });
   const s = one(files(noAudit));
   assert.equal(s.endpoints[0].usable, false);
@@ -323,8 +326,8 @@ test("a write with no `audit` field is not usable; `audit: null` is", () => {
 
 test("inline endpoints with endpoint files in one service are refused as mixed (G18)", () => {
   const files = {
-    [`${D}service.declaration.ts`]: INLINE,
-    [`${D}actions/create-thing.action.ts`]: ACTION_FILE,
+    [`${D}src/service.declaration.ts`]: INLINE,
+    [`${D}src/actions/create-thing.action.ts`]: ACTION_FILE,
   };
   const s = one(files);
   assert.deepEqual(s.endpoints, []);
@@ -346,7 +349,7 @@ test("a key declared in two services is indexed once per service name; duplicate
 test("a service folder with no declaration file contributes nothing", () => {
   assert.deepEqual(readDeclarationsFrom({ ts, files: {} }).services, []);
   assert.deepEqual(
-    readDeclarationsFrom({ ts, files: { [`${D}actions/create-thing.action.ts`]: ACTION_FILE } })
+    readDeclarationsFrom({ ts, files: { [`${D}src/actions/create-thing.action.ts`]: ACTION_FILE } })
       .services,
     [],
   );
@@ -378,7 +381,7 @@ function listDeclaredDirs(repo) {
       for (const svc of readdirSync(join(repo, "services", group.name), { withFileTypes: true }))
         if (
           svc.isDirectory() &&
-          existsSync(join(repo, "services", group.name, svc.name, "service.declaration.ts"))
+          existsSync(join(repo, "services", group.name, svc.name, "src/service.declaration.ts"))
         )
           out.push(`services/${group.name}/${svc.name}`);
   return out.sort();

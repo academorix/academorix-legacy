@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Scaffold a workspace package in the shape of docs/standards/package.md (ADR 0010).
+// Scaffold a workspace package in the shape of apps/docs/src/internal/standards/package.md (ADR 0010).
 //
 //   node packages/academorix/cli/bin/academorix.mjs new package <dir> <@academorix/name> "<one-line purpose>" [--testing] [--dry-run]
 //
@@ -68,7 +68,7 @@ const files = {
   "tsconfig.json":
     JSON.stringify(
       {
-        extends: `${up}/tsconfig.base.json`,
+        extends: `${up}/packages/academorix/typescript-config/base.json`,
         // Workspace imports resolve to source, so the Encore backend bundles them (services/README.md):
         // add a "paths" entry here for every @academorix/* package this one imports.
         compilerOptions: { paths: {} },
@@ -79,7 +79,7 @@ const files = {
     ) + "\n",
   "tsdown.config.ts": `import { defineConfig } from "tsdown";
 
-// Structure Wave D (docs/plans/structure-v2.md): builds resolve dist/; dev tools resolve src/ through the
+// Structure Wave D (cbc6fc6270:docs/plans/structure-v2.md): builds resolve dist/; dev tools resolve src/ through the
 // \`academorix-source\` export condition. Unbundled: one output file per source file.
 export default defineConfig({
   entry: [${testing ? '"src/index.ts", "src/testing/index.ts"' : '"src/index.ts"'}],
@@ -94,7 +94,7 @@ export default defineConfig({
   "vitest.config.ts": `import { defineConfig } from "vitest/config";
 
 // Structure Wave D: workspace packages resolve to src/ in tests through the \`academorix-source\` export
-// condition. No \`module\` condition (see services/vite.config.ts): Vitest also hands these to Node.
+// condition. No \`module\` condition (see services/vitest.config.ts): Vitest also hands these to Node.
 export default defineConfig({
   ssr: { resolve: { conditions: ["academorix-source", "node", "development|production"] } },
 });
@@ -106,7 +106,7 @@ export default defineConfig({
       2,
     ) + "\n",
   "README.md": `# ${name}\n\n${purpose}\n\n## Public surface\n\n\`src/index.ts\` re-exports everything callers may use.${testing ? " Test helpers: `" + name + "/testing`." : ""}\n\n## Test\n\n\`\`\`bash\npnpm --filter ${name} test\n\`\`\`\n`,
-  "AGENTS.md": `# ${name} — agent rules\n\nFollow docs/standards/package.md (ADR 0010): logic in \`src/core/\`, types and constants in\n\`src/contracts/\`, the public surface only in \`src/index.ts\`. No imports from \`services/\`, \`apps/\` or another\npackage's \`src/\`; no product literal (brand, locale list, URL) — expose a \`define*()\` factory instead.\n\n## PII\n\n| Data | Where | Notes |\n| --- | --- | --- |\n| none | — | — |\n`,
+  "AGENTS.md": `# ${name} — agent rules\n\nFollow apps/docs/src/internal/standards/package.md (ADR 0010): logic in \`src/core/\`, types and constants in\n\`src/contracts/\`, the public surface only in \`src/index.ts\`. No imports from \`services/\`, \`apps/\` or another\npackage's \`src/\`; no product literal (brand, locale list, URL) — expose a \`define*()\` factory instead.\n\n## PII\n\n| Data | Where | Notes |\n| --- | --- | --- |\n| none | — | — |\n`,
   "src/index.ts": `export * from "#contracts";\n`,
   "src/contracts/index.ts": `/** Types, interfaces and constants of ${name}: no runtime behaviour beyond constants. */\nexport {};\n`,
   "src/core/.gitkeep": "",

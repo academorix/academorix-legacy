@@ -105,17 +105,14 @@ test("fails on a listed file that no longer draws", () => {
 
 test("the repository's apps and shared packages pass with the committed allow-list", () => {
   const dirs = [
-    "apps/landing/app",
-    "apps/landing/components",
-    "apps/landing/lib",
-    "apps/console/src",
-    "apps/mobile/app",
-    "apps/mobile/components",
-    "apps/mobile/lib",
-    "apps/ops/src",
-    "apps/sites/app",
-    "apps/sites/components",
-    "apps/sites/lib",
+    "apps/academorix/landing/src/app",
+    "apps/academorix/landing/src",
+    "apps/academorix/console/src",
+    "apps/academorix/mobile/src/app",
+    "apps/academorix/mobile/src",
+    "apps/academorix/ops/src",
+    "apps/sites/sites/src/app",
+    "apps/sites/sites/src",
     // The shared packages (`pnpm academorix check illustrations`).
     ...["packages/academorix", "packages/figentra", "packages/oversight", "packages/venue"].flatMap(
       (root) => readdirSync(join(repo, root)).map((name) => `${root}/${name}/src`),

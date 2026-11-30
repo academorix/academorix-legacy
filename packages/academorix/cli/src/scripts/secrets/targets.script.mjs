@@ -201,12 +201,12 @@ export function listEncore({ root, run = runCommand }) {
 
 /** `wrangler secret list --name <worker> --format json`: [{ name, type }]. No time is shown. */
 export function listWorker({ root, worker, run = runCommand, wrangler = process.env.WRANGLER }) {
-  const local = join(root, "apps/landing/node_modules/.bin/wrangler");
+  const local = join(root, "apps/academorix/landing/node_modules/.bin/wrangler");
   const [cmd, ...pre] = (wrangler || (existsSync(local) ? local : "pnpm exec wrangler")).split(
     /\s+/,
   );
   const r = run(cmd, [...pre, "secret", "list", "--name", worker, "--format", "json"], {
-    cwd: join(root, "apps/landing"),
+    cwd: join(root, "apps/academorix/landing"),
   });
   if (!r.ok) return { ok: false, reason: r.error };
   try {
@@ -277,7 +277,7 @@ export function listEas({ root, environment, run = runCommand }) {
       "--non-interactive",
     ],
     {
-      cwd: process.env.EAS_PROJECT_DIR || join(root, "apps/mobile"),
+      cwd: process.env.EAS_PROJECT_DIR || join(root, "apps/academorix/mobile"),
     },
   );
   if (!r.ok) return { ok: false, reason: r.error };
@@ -307,6 +307,6 @@ export function listBox() {
   return {
     ok: false,
     reason:
-      "owner-only file on box 1; copied by hand until the run-time read lands (docs/runbooks/secrets-sync.md, box proposal)",
+      "owner-only file on box 1; copied by hand until the run-time read lands (apps/docs/src/internal/runbooks/secrets-sync.md, box proposal)",
   };
 }

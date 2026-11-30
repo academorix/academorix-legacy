@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Inventory of every Encore endpoint -> apps/e2e/api/inventory.json
+// Inventory of every Encore endpoint -> apps/e2e/src/__tests__/api/inventory.json
 //
 //   pnpm academorix api inventory            write it
 //   pnpm academorix api inventory --check    fail if the committed file is stale (CI)
@@ -13,12 +13,17 @@ import { createRequire } from "node:module";
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { byCodePoint, orderMappedRuns, sortLiterals } from "./api-inventory-order.script.mjs";
+import {
+  byCodePoint,
+  orderLiteralMembers,
+  orderMappedRuns,
+  sortLiterals,
+} from "./api-inventory-order.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../..");
 const servicesDir = join(root, "services");
-const target = join(root, "apps/e2e/api/inventory.json");
+const target = join(root, "apps/e2e/src/__tests__/api/inventory.json");
 const check = process.argv.includes("--check");
 const ts = createRequire(join(root, "apps/e2e/package.json"))("typescript");
 
@@ -114,8 +119,13 @@ function schemaOf(type, depth = 0, stack = []) {
       const s = schemaOf(rest[0], depth, stack);
       return nullable ? { ...s, nullable: true } : s;
     }
+    const ordered = orderLiteralMembers(
+      rest,
+      (t) => t.flags & (ts.TypeFlags.StringLiteral | ts.TypeFlags.NumberLiteral),
+      (t) => t.value,
+    );
     return {
-      anyOf: rest.map((t) => schemaOf(t, depth + 1, stack)),
+      anyOf: ordered.map((t) => schemaOf(t, depth + 1, stack)),
       ...(nullable ? { nullable: true } : {}),
     };
   }
@@ -327,7 +337,9 @@ if (check) {
     cur = readFileSync(target, "utf8");
   } catch {}
   if (cur !== out) {
-    console.error("apps/e2e/api/inventory.json is stale: run `pnpm academorix api inventory`.");
+    console.error(
+      "apps/e2e/src/__tests__/api/inventory.json is stale: run `pnpm academorix api inventory`.",
+    );
     process.exit(1);
   }
   console.log("inventory up to date");

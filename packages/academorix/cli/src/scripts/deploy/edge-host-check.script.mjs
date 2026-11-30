@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Latency and error check of every host the edge Worker owns (ACA-2088; runbook docs/runbooks/edge.md).
+// Latency and error check of every host the edge Worker owns (ACA-2088; runbook apps/docs/src/internal/runbooks/edge.md).
 // Runs after each edge deploy (frontends.yml job `edge`), so after every host move.
 //
-// For each owned route (apps/edge/src/owned.ts) it requests the route's probe host:
+// For each owned route (workers/platform/edge/src/functions/owned.function.ts) it requests the route's probe host:
 //   1. waits until an answer carries the edge's X-Academorix-Edge header (route propagation, up to
 //      WAIT seconds), then
 //   2. sends one warm-up request, not judged (a cold isolate or origin connection), then
@@ -17,8 +17,8 @@
 // No credential: plain HTTPS requests to public hosts. Prints host names, statuses and timings only.
 import { fileURLToPath } from "node:url";
 
-import { OWNED } from "../../../../../../apps/edge/src/owned.ts";
-import { ROUTES } from "../../../../../../apps/edge/src/table.ts";
+import { OWNED } from "../../../../../../workers/platform/edge/src/functions/owned.function.ts";
+import { ROUTES } from "../../../../../../workers/platform/edge/src/functions/table.function.ts";
 
 const EDGE_HEADER = "x-academorix-edge";
 

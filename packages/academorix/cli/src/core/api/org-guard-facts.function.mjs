@@ -8,7 +8,7 @@
 // <action> is a key of the organization action table (`ACTIONS` in ORG_ACTIONS_FILE, the table
 // `orgCan` reads). The proof is the one the Ops roster guards get:
 //   1. the guard is awaited in the handler body's FIRST top-level statement (after any `let a;`,
-//      which runs nothing), through the `guard(async () => …)` wrapper of services/lib/errors.ts:
+//      which runs nothing), through the `guard(async () => …)` wrapper of services/platform/service-kit/errors.ts:
 //      `const … = await G(…)`, `await G(…)`, `a = await G(…)`, `return …`, or inside a call that
 //      encloses it there. Under try / catch / finally, if, `?:`, `&&`, `||`, `??`, a loop, switch,
 //      a label or a nested block it is never taken: there it can be skipped or its refusal caught;
@@ -20,23 +20,24 @@
 //      of the action table (an unknown or computed action is not taken).
 // Anything else leaves the write undeclared. Nothing here is a list of exempt endpoints.
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { join } from "node:path";
+import { isFollowedSpecifier, resolveImport } from "./resolve-import.function.mjs";
 
 /**
  * The organization guards, each named with the files that define it.
  *
- *   requireOrgPermission(id, action)  services/platform/tenancy/org-guard.ts: the caller's
+ *   requireOrgPermission(id, action)  services/platform/tenancy/src/modules/org/services/org-guard.service.ts: the caller's
  *                                     organization membership (not_found otherwise) and
  *                                     `orgMayTake` for `action` (argument 1, a string literal);
- *                                     services/platform/identity/org-guard.ts: the same guard,
+ *                                     services/id/identity/src/modules/org/functions/org-guard.function.ts: the same guard,
  *                                     asked of tenancy as the caller (identity keeps no
  *                                     organization table), for an organization's single sign-on
  */
 export const ORG_GUARDS = Object.freeze({
   requireOrgPermission: Object.freeze({
     files: Object.freeze([
-      "services/platform/tenancy/org-guard.ts",
-      "services/platform/identity/org-guard.ts",
+      "services/platform/tenancy/src/modules/org/services/org-guard.service.ts",
+      "services/id/identity/src/modules/org/functions/org-guard.function.ts",
     ]),
     actionArgument: 1,
   }),
@@ -50,7 +51,9 @@ export const ORG_ACTIONS_TABLE = "ACTIONS";
 export const ORG_PERMISSION_PREFIX = "org:";
 
 /** The error wrapper whose callback is the handler's real body (as in handler-facts.mjs). */
-const BODY_WRAPPERS = Object.freeze({ guard: Object.freeze({ file: "services/lib/errors.ts" }) });
+const BODY_WRAPPERS = Object.freeze({
+  guard: Object.freeze({ file: "services/platform/service-kit/errors.ts" }),
+});
 
 const inFile = (path, want) => path === want || path.endsWith(`/${want}`);
 
@@ -73,9 +76,7 @@ export function createOrgGuardReader(ts, { read } = {}) {
   const actionTables = new Map();
 
   function resolveRelative(fromFile, spec) {
-    const base = resolve(dirname(fromFile), spec);
-    for (const c of [`${base}.ts`, join(base, "index.ts")]) if (exists(c)) return c;
-    return null;
+    return resolveImport(fromFile, spec, exists);
   }
 
   function load(file) {
@@ -102,7 +103,7 @@ export function createOrgGuardReader(ts, { read } = {}) {
       } else if (
         ts.isImportDeclaration(st) &&
         ts.isStringLiteral(st.moduleSpecifier) &&
-        st.moduleSpecifier.text.startsWith(".") &&
+        isFollowedSpecifier(st.moduleSpecifier.text) &&
         st.importClause &&
         !st.importClause.isTypeOnly
       ) {

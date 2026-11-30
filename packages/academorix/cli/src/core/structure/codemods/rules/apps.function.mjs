@@ -4,7 +4,7 @@
 //   tool or a developer follows) and the old package name (@academorix/<old>: package.json, pnpm filters, turbo filters,
 //   manifests, changesets), the placement table and the generated product map and measures that name an app, and the formatter.
 // Boundary: whole app folders only (a plan move whose from and to are both apps/<name>); never edits the lockfile (the window runner
-//   regenerates it), third-party skill texts (.agents/skills), records (docs/adr, plans, history, specs, releases, dated files),
+//   regenerates it), third-party skill texts (.agents/skills), records (the ADRs at docs/adr or apps/docs/src/internal/adr, plans, history, specs, releases, dated files),
 //   move plans and rules; a path or a package name only, never a host, worker, cookie, environment or debt-id name; dry run
 //   prints every file and line it would change and writes nothing.
 // Runtime: node
@@ -15,7 +15,10 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { posix, resolve } from "node:path";
 
 const escapeRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-export const isApp = (m) => /^apps\/[^/]+$/.test(m.from) && /^apps\/[^/]+$/.test(m.to);
+/** A whole-unit move: an app or worker folder to its new folder (`apps/<old>` to `apps/<new>`, to `apps/<product>/<name>`, to `workers/<product>/<name>` or to `packages/<scope>/<name>`). */
+export const isApp = (m) =>
+  /^(?:apps|workers)\/[^/]+$/.test(m.from) &&
+  /^(?:apps|workers|packages)\/[^/]+(?:\/[^/]+)?$/.test(m.to);
 
 // Files that name a moved app on purpose, are regenerated, or are not ours to edit.
 const GENERATED = new Set([".generated/product-map.json"]);
@@ -23,14 +26,31 @@ const LIVE_DOCS =
   /^docs\/(standards|runbooks|policies|api|blueprints|integrations|product\/sales)\//;
 // Record homes inside the docs tree (the docs-homes plan, window B WB-6): left alone even under a live home.
 const RECORD_DOCS = /^docs\/(history|product\/design|policies\/legal)\//;
+// The ADRs at their home since the docs move (ACA-2841, no root docs/ folder): records there as under docs/adr.
+const ADR_HOME = /^apps\/docs\/src\/internal\/adr\//;
 /** True for a file the rule leaves alone. */
 const CODEMOD_FILES =
   /^packages\/academorix\/cli\/(?:src\/(?:scripts|core|config)\/(?:structure|codemod)\/codemods\/|__tests__\/(?:structure|codemod)\/)/;
 
+// The apps layout names the old path of every fixup on purpose (it is the text a fixup looks for), so a move never rewrites it.
+const APPS_LAYOUT = "packages/academorix/cli/src/config/structure/apps-layout.json";
+// The products pass names every old path as the `from` of a placement: it is the map of the move, never moved by it.
+const APPS_PRODUCTS = "packages/academorix/cli/src/config/structure/apps-products.json";
+
+/**
+ * The homes of the internal documents once the root docs/ is gone (owner rule a), before and after the products pass places the
+ * help site in its product folder: a path there is judged as the docs/ path it replaced, so a replay never edits a moved record.
+ */
+const INTERNAL_DOCS = ["apps/docs/src/internal/", "apps/academorix/docs/src/internal/"];
+
 export function skipFile(f) {
+  const home = INTERNAL_DOCS.find((h) => f.startsWith(h));
+  if (home) return skipFile(`docs/${f.slice(home.length)}`);
   if (f === "pnpm-lock.yaml" || GENERATED.has(f)) return true; // the lockfile and the product map are made again
+  if (f === APPS_LAYOUT || f === APPS_PRODUCTS) return true; // the fixups and rules of `structure apps` name the old paths on purpose
   if (f.startsWith("tools/scripts/codemods/") || CODEMOD_FILES.test(f)) return true; // plans, rules and their tests name the old paths on purpose
   if (f.startsWith(".agents/skills/")) return true; // third-party skill texts use `apps/web` as a generic example
+  if (ADR_HOME.test(f)) return true; // the architecture decision records are records
   if (f.startsWith("docs/")) {
     if (/\d{4}-\d{2}-\d{2}/.test(f)) return true; // a dated file is a record
     return RECORD_DOCS.test(f) || !(/^docs\/[^/]+\.md$/.test(f) || LIVE_DOCS.test(f)); // adr, plans, history, specs, releases are records
@@ -48,6 +68,8 @@ export function renamesOf(moves, readJson) {
   const renames = moves.filter(isApp).map(({ from, to }) => {
     const oldBase = posix.basename(from);
     const newBase = posix.basename(to);
+    // a package keeps its name when the unit is placed in a product or scope folder (the folder name and the layer may change, the package does not)
+    const sameLayer = posix.dirname(from) === posix.dirname(to);
     let name = null;
     try {
       name = readJson(from)?.name ?? null;
@@ -59,8 +81,8 @@ export function renamesOf(moves, readJson) {
     return {
       oldDir: from,
       newDir: to,
-      oldName: conventional ? name : null,
-      newName: conventional ? `@academorix/${newBase}` : null,
+      oldName: conventional && sameLayer ? name : null,
+      newName: conventional && sameLayer ? `@academorix/${newBase}` : null,
     };
   });
   return { renames, notes };
@@ -71,15 +93,28 @@ function compile(renames) {
   const pairs = [];
   for (const r of renames) {
     // `apps/<old>` as a path: not the tail of another word (`myapps/x`), not a longer name (`apps/web-ui`, `apps/website`).
-    pairs.push([new RegExp(`(?<![\\w@-])${escapeRe(r.oldDir)}(?![\\w-])`, "g"), r.newDir]);
-    // A path built from segments: `path.join(root, "apps", "web")`.
+    // A new folder that starts with the old one (`apps/sites` to `apps/sites/sites`) is not rewritten again: running the rule twice changes nothing.
+    const grown = r.newDir.startsWith(`${r.oldDir}/`) ? r.newDir.slice(r.oldDir.length) : null;
+    pairs.push([
+      new RegExp(
+        `(?<![\\w@-])${escapeRe(r.oldDir)}(?![\\w-])${grown ? `(?!${escapeRe(grown)}(?![\\w-]))` : ""}`,
+        "g",
+      ),
+      r.newDir,
+    ]);
+    // A path built from segments: `path.join(root, "apps", "web")` (a unit placed in a product folder gains the folder's segments).
+    const oldSegs = r.oldDir.split("/");
+    const newSegs = r.newDir.split("/");
     pairs.push([
       // (no back-references: the expressions are joined into one git grep pattern, which numbers the groups together)
       new RegExp(
-        `(["'])apps(["'])(\\s*,\\s*)(["'])${escapeRe(posix.basename(r.oldDir))}(["'])`,
+        `(["'])${escapeRe(oldSegs[0])}(["'])(\\s*,\\s*)(["'])${escapeRe(oldSegs[1])}(["'])${grown ? `(?!\\s*,\\s*["']${escapeRe(newSegs[2])}["'])` : ""}`,
         "g",
       ),
-      `$1apps$2$3$4${posix.basename(r.newDir)}$5`,
+      `$1${newSegs[0]}$2$3$4${newSegs[1]}$5${newSegs
+        .slice(2)
+        .map((seg) => `$3$4${seg}$5`)
+        .join("")}`,
     ]);
     // `@academorix/<old>` as a package name (`@academorix/web#build`, `"@academorix/web":`, `--filter @academorix/web`).
     if (r.oldName)

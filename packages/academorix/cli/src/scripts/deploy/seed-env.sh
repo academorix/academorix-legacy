@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Load the demo world into ANY non-production environment — owner decisions 2026-10-04: local,
 # dev, preview and staging all hold the same full demo world. Production is refused in code
-# (services/lib/seed/policy.ts); this script refuses it too.
+# (services/platform/service-kit/seed/policy.ts); this script refuses it too.
 #
 #   node packages/academorix/cli/bin/academorix.mjs deploy seed-env <local|dev|preview|staging-gcp|staging-aws> [--reset] [--pr <n>] [--no-wait]
 #
@@ -21,7 +21,7 @@
 #   --no-wait   queue the run and stop (CI after every dev deploy: backend.yml); the server runs
 #               one at a time, so a run already in flight is answered instead of doubled
 #
-# Environments (docs/runbooks/review-loop.md):
+# Environments (apps/docs/src/internal/runbooks/review-loop.md):
 #   staging       REFUSED (CTO 24 Nov): Encore Cloud's old environment, awaiting deletion
 #   staging-aws   Encore `staging-aws` (UAE), https://api.academorix.online
 #   staging-gcp   Encore `staging-gcp` (academorix-staging, europe-west1); no fixed address yet:
@@ -39,7 +39,7 @@
 #          line, never in a file. In CI the key comes from the job's SEED_KEY secret instead (same
 #          rules). The run is queued; the script follows it and prints the coverage.
 #
-# Demo accounts and what to test: docs/standards/DEMO-ACCOUNTS.md. Their password is the
+# Demo accounts and what to test: apps/docs/src/internal/standards/DEMO-ACCOUNTS.md. Their password is the
 # DemoAccountPassword secret in Infisical — this script never reads it.
 set -euo pipefail
 set +x

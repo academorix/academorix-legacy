@@ -119,7 +119,7 @@ function sitesRoot(files) {
     mkdirSync(dirname(join(root, name)), { recursive: true });
     writeFileSync(join(root, name), body);
   }
-  const r = spawnSync(process.execPath, [script, join(root, "apps/sites")], {
+  const r = spawnSync(process.execPath, [script, join(root, "apps/sites/sites")], {
     encoding: "utf8",
     env: {
       ...process.env,
@@ -132,13 +132,13 @@ function sitesRoot(files) {
 
 const DAY = 'export const d = new Intl.DateTimeFormat("en-GB", { day: "numeric" }).format(now);\n';
 
-test("sites: Intl is allowed in apps/sites/lib/intl.ts and nowhere else in the sites", () => {
-  assert.equal(sitesRoot({ "apps/sites/lib/intl.ts": DAY }).code, 0);
-  const lib = sitesRoot({ "apps/sites/lib/offers.ts": DAY });
+test("sites: Intl is allowed in apps/sites/sites/src/functions/intl.function.ts and nowhere else in the sites", () => {
+  assert.equal(sitesRoot({ "apps/sites/sites/src/functions/intl.function.ts": DAY }).code, 0);
+  const lib = sitesRoot({ "apps/sites/sites/src/functions/offers.function.ts": DAY });
   assert.equal(lib.code, 1, lib.out);
-  assert.match(lib.out, /apps\/sites\/lib\/offers\.ts: 1 intl site/);
-  const component = sitesRoot({ "apps/sites/components/site/frame.tsx": DAY });
+  assert.match(lib.out, /apps\/sites\/src\/functions\/offers\.ts: 1 intl site/);
+  const component = sitesRoot({ "apps/sites/sites/src/components/site/frame.tsx": DAY });
   assert.equal(component.code, 1, component.out);
   // Only the formatter's own file: an intl.ts in another folder is not it.
-  assert.equal(sitesRoot({ "apps/sites/components/intl.ts": DAY }).code, 1);
+  assert.equal(sitesRoot({ "apps/sites/sites/components/intl.ts": DAY }).code, 1);
 });

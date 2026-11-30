@@ -36,7 +36,7 @@ const SCOPE = [
   ":(exclude)docs/privacy",
   ":(exclude).agents/skills",
   ":(exclude).agents/specs",
-  ":(exclude)apps/e2e/api",
+  ":(exclude)apps/e2e/src/__tests__/api",
   ":(exclude)**/generated/**",
   ":(exclude)packages/academorix/cli",
 ];

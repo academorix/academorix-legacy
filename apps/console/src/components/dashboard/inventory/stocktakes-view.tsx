@@ -5,6 +5,12 @@
  * `counted` movement each. Cancelling moves nothing. The branch comes from the header scope switcher
  * or the picker here; the server re-checks it against the caller's grants. Counting is blind by
  * default; differences read in words and sign, never colour alone; every count box has its label.
+ *
+ * The count sheet is the data-entry table of docs/standards/ui.md 5g.7 (CTO ruling, 30 Nov 2026): a
+ * HeroUI Table, one labelled count box per row, Enter and arrow-down move down the column (Shift+Enter
+ * and arrow-up back up), and a totals row for the lines shown. The table is a react-aria grid, which
+ * would take the arrow keys and typed characters from a box inside a cell, so the sheet's wrapper
+ * handles the keys of its count boxes in the capture phase (`entryKey` in ./stocktake-model).
  */
 import {
   SHOP_STOCKTAKE_STATUSES,
@@ -22,8 +28,8 @@ import {
 } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { useActiveScope, useScopeLabel } from "@academorix/tenancy";
-import { Button, Input, Label, Switch, TextField } from "@heroui/react";
-import { useMemo, useState } from "react";
+import { Button, Input, Label, Switch, Table, TextField } from "@heroui/react";
+import { type KeyboardEvent as ReactKeyboardEvent, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { LifecycleChip } from "@/components/platform";
@@ -36,6 +42,7 @@ import { ConfirmDialog, ResourceTable, useResource, type ResourceColumn } from "
 import { formatDateTime, formatNumber } from "../format";
 import { SelectField } from "../pickers";
 import {
+  entryKey,
   filterLines,
   lineKey,
   openAt,
@@ -44,13 +51,26 @@ import {
   saveBatches,
   savedText,
   sheetSummary,
+  sheetTotals,
   shownVariance,
   sortLines,
   stocktakeLifecycle,
   type Drafts,
+  type SheetTotals,
 } from "./stocktake-model";
 
 const PARAM = "stocktake";
+/** The data attribute that marks a count box and holds its row on the sheet. */
+const ENTRY_ATTR = "data-entry-index";
+
+/** Focuses the count box on row `index` inside `root` and selects its text, ready to type over. */
+function focusEntry(root: HTMLElement | null, index: number) {
+  const box = root?.querySelector(`input[${ENTRY_ATTR}="${index}"]`);
+  if (box instanceof HTMLInputElement) {
+    box.focus();
+    box.select();
+  }
+}
 
 /** The Shop page's Stocktakes tab: the list, or one sheet when `?stocktake=<id>` names it. */
 export function StocktakesTab() {
@@ -342,6 +362,26 @@ function SheetBody({ detail }: { detail: ShopStocktakeDetail }) {
   const pending = pendingCounts(lines, drafts);
   const dirty = pending.counts.length > 0;
   const expectedVisible = showExpected || !isOpen;
+  const posted = st.status === "posted";
+  const totals = sheetTotals(shown, drafts, posted);
+  const sheetRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * The count boxes' keys, before the grid sees them (capture phase): Enter and the up and down
+   * arrows move along the column, typing and the caret keys stay in the box, the rest goes on.
+   */
+  const onEntryKeys = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const box = e.target;
+    if (!(box instanceof HTMLInputElement)) return;
+    const row = box.getAttribute(ENTRY_ATTR);
+    if (row === null) return;
+    const action = entryKey(e, Number(row), shown.length);
+    if (action.kind === "pass") return;
+    e.stopPropagation();
+    if (action.kind === "box") return;
+    e.preventDefault();
+    if (action.kind === "move") focusEntry(sheetRef.current, action.to);
+  };
 
   /** Saves typed counts in batches the server accepts; resolves to the latest version. */
   const save = async (): Promise<number> => {
@@ -452,57 +492,65 @@ function SheetBody({ detail }: { detail: ShopStocktakeDetail }) {
       {isOpen && !showExpected ? (
         <p className="type-small text-muted">{t("console.inventory.stocktake.blindHint")}</p>
       ) : null}
+      {isOpen ? (
+        <p className="type-small text-muted">{t("console.inventory.stocktake.keysHint")}</p>
+      ) : null}
 
-      <div className="overflow-x-auto rounded-surface border border-border bg-surface">
-        <table className="w-full text-start">
-          <caption className="sr-only">{t("console.inventory.stocktake.sheetCaption")}</caption>
-          <thead className="type-small text-muted">
-            <tr className="border-b border-border">
-              <th className="px-4 py-2 text-start font-medium" scope="col">
-                {t("console.inventory.stocktake.col.product")}
-              </th>
-              <th className="px-4 py-2 text-start font-medium" scope="col">
-                {t("console.inventory.stocktake.col.size")}
-              </th>
-              {expectedVisible ? (
-                <th className="px-4 py-2 text-end font-medium" scope="col">
-                  {t("console.inventory.stocktake.col.expected")}
-                </th>
-              ) : null}
-              <th className="px-4 py-2 text-end font-medium" scope="col">
-                {t("console.inventory.stocktake.col.count")}
-              </th>
-              {expectedVisible ? (
-                <th className="px-4 py-2 text-end font-medium" scope="col">
-                  {st.status === "posted"
-                    ? t("console.inventory.stocktake.col.posted")
-                    : t("console.inventory.stocktake.col.difference")}
-                </th>
-              ) : null}
-            </tr>
-          </thead>
-          <tbody>
-            {shown.length === 0 ? (
-              <tr>
-                <td className="px-4 py-6 type-body text-muted" colSpan={5}>
-                  {t("console.inventory.stocktake.noLines")}
-                </td>
-              </tr>
-            ) : (
-              shown.map((l) => (
-                <SheetRow
-                  key={lineKey(l)}
-                  drafts={drafts}
-                  expectedVisible={expectedVisible}
-                  isOpen={isOpen}
-                  line={l}
-                  posted={st.status === "posted"}
-                  onChange={(text) => setDrafts((d) => ({ ...d, [lineKey(l)]: text }))}
-                />
-              ))
-            )}
-          </tbody>
-        </table>
+      {/* The data-entry table (ui.md 5g.7): the wrapper keeps the count boxes' keys from the grid. */}
+      <div ref={sheetRef} onKeyDownCapture={onEntryKeys}>
+        <Table variant="secondary">
+          <Table.ScrollContainer>
+            <Table.Content
+              aria-label={t("console.inventory.stocktake.sheetCaption")}
+              style={{ minWidth: 560 }}
+            >
+              <Table.Header>
+                <Table.Column id="product" isRowHeader>
+                  {t("console.inventory.stocktake.col.product")}
+                </Table.Column>
+                <Table.Column id="size">{t("console.inventory.stocktake.col.size")}</Table.Column>
+                {expectedVisible ? (
+                  <Table.Column className="text-end" id="expected">
+                    {t("console.inventory.stocktake.col.expected")}
+                  </Table.Column>
+                ) : null}
+                <Table.Column className="text-end" id="count">
+                  {t("console.inventory.stocktake.col.count")}
+                </Table.Column>
+                {expectedVisible ? (
+                  <Table.Column className="text-end" id="difference">
+                    {posted
+                      ? t("console.inventory.stocktake.col.posted")
+                      : t("console.inventory.stocktake.col.difference")}
+                  </Table.Column>
+                ) : null}
+              </Table.Header>
+              <Table.Body
+                renderEmptyState={() => (
+                  <p className="px-4 py-6 type-body text-muted">
+                    {t("console.inventory.stocktake.noLines")}
+                  </p>
+                )}
+              >
+                {shown.map((l, index) => (
+                  <SheetRow
+                    key={lineKey(l)}
+                    drafts={drafts}
+                    expectedVisible={expectedVisible}
+                    index={index}
+                    isOpen={isOpen}
+                    line={l}
+                    posted={posted}
+                    onChange={(text) => setDrafts((d) => ({ ...d, [lineKey(l)]: text }))}
+                  />
+                ))}
+                {shown.length > 0 ? (
+                  <TotalsRow expectedVisible={expectedVisible} totals={totals} />
+                ) : null}
+              </Table.Body>
+            </Table.Content>
+          </Table.ScrollContainer>
+        </Table>
       </div>
 
       {isOpen ? (
@@ -566,8 +614,10 @@ function SheetBody({ detail }: { detail: ShopStocktakeDetail }) {
   );
 }
 
+/** One line of the sheet: product (the row header), size, shelf, the count box, the difference. */
 function SheetRow({
   line: l,
+  index,
   drafts,
   isOpen,
   posted,
@@ -575,6 +625,8 @@ function SheetRow({
   onChange,
 }: {
   line: ShopStocktakeLine;
+  /** The row's place among the lines shown: Enter and the arrows move by it. */
+  index: number;
   drafts: Drafts;
   isOpen: boolean;
   posted: boolean;
@@ -588,15 +640,15 @@ function SheetRow({
   const variance = posted ? l.postedDelta : shownVariance(l, drafts);
   const product = l.variant ? `${l.productName} (${l.variant})` : l.productName;
   return (
-    <tr className="border-b border-border last:border-b-0">
-      <th className="px-4 py-2 text-start font-medium type-body" scope="row">
-        {l.productName}
-      </th>
-      <td className="px-4 py-2 type-body">{l.variant ?? "—"}</td>
+    <Table.Row id={key}>
+      <Table.Cell className="font-medium">{l.productName}</Table.Cell>
+      <Table.Cell>{l.variant ?? "—"}</Table.Cell>
       {expectedVisible ? (
-        <td className="px-4 py-2 text-end type-data">{formatNumber(l.expected)}</td>
+        <Table.Cell className="type-data text-end whitespace-nowrap">
+          {formatNumber(l.expected)}
+        </Table.Cell>
       ) : null}
-      <td className="px-4 py-2 text-end">
+      <Table.Cell className="text-end">
         {isOpen ? (
           <TextField
             aria-label={t("console.inventory.stocktake.countFor", { product })}
@@ -605,18 +657,51 @@ function SheetRow({
             value={text}
             onChange={onChange}
           >
-            <Input className="text-end tabular-nums" inputMode="numeric" />
+            <Input
+              autoComplete="off"
+              data-entry-index={index}
+              className="text-end tabular-nums"
+              enterKeyHint="next"
+              inputMode="numeric"
+            />
           </TextField>
         ) : (
           <span className="type-data">{l.counted === null ? "—" : formatNumber(l.counted)}</span>
         )}
-      </td>
+      </Table.Cell>
       {expectedVisible ? (
-        <td className="px-4 py-2 text-end type-small">
+        <Table.Cell className="text-end type-small whitespace-nowrap">
           <VarianceText value={variance} />
-        </td>
+        </Table.Cell>
       ) : null}
-    </tr>
+    </Table.Row>
+  );
+}
+
+/**
+ * The sheet's last row: the lines shown, added up in the same columns. The shelf and the difference
+ * stay hidden with their columns during a blind count; nothing counted yet reads "—", never 0.
+ */
+function TotalsRow({ totals, expectedVisible }: { totals: SheetTotals; expectedVisible: boolean }) {
+  const t = useT();
+  return (
+    <Table.Row className="font-semibold" id="totals">
+      <Table.Cell>{t("console.inventory.stocktake.totals", { count: totals.lines })}</Table.Cell>
+      <Table.Cell>{null}</Table.Cell>
+      {expectedVisible ? (
+        <Table.Cell className="type-data text-end whitespace-nowrap">
+          {formatNumber(totals.expected)}
+        </Table.Cell>
+      ) : null}
+      <Table.Cell className="type-data text-end whitespace-nowrap">
+        {totals.counted === null ? "—" : formatNumber(totals.counted)}
+      </Table.Cell>
+      {expectedVisible ? (
+        <Table.Cell className="text-end type-small whitespace-nowrap">
+          <VarianceText value={totals.difference} />
+        </Table.Cell>
+      ) : null}
+    </Table.Row>
   );
 }
 

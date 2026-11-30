@@ -33,6 +33,8 @@ const allowed = {
     "src/components/dashboard/player-card/attribute-radar.tsx",
     // Data entry and switch matrices: the cells are inputs / toggles, not figures.
     "src/components/dashboard/development/performance-view.tsx",
+    // The Shop's stocktake count sheet: a data-entry table (docs/standards/ui.md 5g.7, ACA-776).
+    "src/components/dashboard/inventory/stocktakes-view.tsx",
     "src/components/dashboard/notifications/settings-page.tsx",
     "src/components/onboarding/personal-journey.tsx",
     "src/components/dashboard/my-notifications-view.tsx",

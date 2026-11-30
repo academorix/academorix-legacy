@@ -1,121 +1,96 @@
-// Ops > Maintenance, break-glass (ACA-2928 w2, CTO ruling 30 Nov). When the API cannot be reached, the
-// normal path (roster `support`, a fresh second factor, a reason, the API's yes) is not available. Only
-// then, and only to turn maintenance ON, the Ops Worker accepts the Cloudflare Access identity alone,
-// and only when that identity is in ONE named Access group of operators:
+// Ops > Maintenance, break-glass (ACA-2928 w2c, CTO ruling 30 Nov; replaces the w2a group check). When the API cannot be
+// reached, the normal path (roster `support`, a fresh second factor, a reason, the API's yes) is not
+// available. Then, and only to turn maintenance ON, a person may use break-glass: a DEDICATED path,
+// `BREAK_GLASS_PATH`, that is its own Cloudflare Access application with an email allow policy (the owner
+// and the named operators; the list is kept in Cloudflare, never in this repository).
 //
-//   - the group is configuration, not a secret: `BREAK_GLASS_ACCESS_GROUP` in wrangler.jsonc `vars`
-//     (a group id or name as the identity provider sends it). Empty or unset = break-glass is OFF;
-//   - membership is read from the verified Access token's claims (`groups`, or `custom.groups` for an
-//     OIDC provider) when the token carries them, else from the Access identity endpoint
-//     (`/cdn-cgi/access/get-identity` on this host, with this request's Access token);
-//   - anything we cannot read answers "unknown", which refuses: never "let it through".
+//   - The Worker verifies `Cf-Access-Jwt-Assertion` against the team's certs
+//     (`https://academorix.cloudflareaccess.com/cdn-cgi/access/certs`, cached, `kid` honoured) and checks
+//     the issuer, expiry, issued-at and that `aud` is THAT application's AUD tag. The Ops application's
+//     token does not open it, and its token does not open the rest of Ops.
+//   - The AUD is configuration, not a secret: `BREAK_GLASS_ACCESS_AUD` in wrangler.jsonc `vars`. Empty
+//     or unset = break-glass is OFF (503 "not configured"). A missing or bad token = 403.
+//   - The Access identity providers of the Academorix account (One-time PIN, Cloudflare account login)
+//     send no groups, so there is no group check and no call to the Access identity endpoint: the
+//     application's email allow policy is the only list.
 //
-// Turning maintenance OFF always needs the API (worker/maintenance.ts refuses it before asking here).
-// The end time (required, at most 8 hours away) is checked for every switch-on before this runs.
+// The end time (required, at most 8 hours away) and OFF needing the API are checked in
+// worker/maintenance.ts (`handleBreakGlass`). Docs: docs/runbooks/incident.md section 5,
+// docs/runbooks/ops-access.md step 7.
+
+import { type AccessDecision, ACCESS_HEADER, verifyAccessToken } from "./access.ts";
+
+/** The dedicated path. Its own Access application covers it (and only it is routed here: exact match). */
+export const BREAK_GLASS_PATH = "/ops-maintenance/break-glass";
+
+/** The Academorix Cloudflare account's Access team (the brief's certs URL); not a secret. */
+export const BREAK_GLASS_TEAM = "academorix.cloudflareaccess.com";
+
+/** How long the API health probe may take before the API counts as away. */
+export const HEALTH_TIMEOUT_MS = 5_000;
 
 /** The Worker's configuration for break-glass (wrangler.jsonc `vars`). */
 export interface BreakGlassEnv {
-  /** The Access group id or name whose members may turn maintenance on while the API is away. */
-  BREAK_GLASS_ACCESS_GROUP?: string;
+  /** The AUD tag of the break-glass Access application. Empty or unset = break-glass off. */
+  BREAK_GLASS_ACCESS_AUD?: string;
 }
 
-/** Whether this person may use break-glass now. */
-export type GroupAnswer = "yes" | "no" | "unknown" | "disabled";
-
-/** What worker/maintenance.ts needs: who Access let in, and a lazy check (only run when needed). */
-export interface BreakGlass {
+/** Who the break-glass application let in. */
+export interface BreakGlassIdentity {
   email: string;
-  /** The configured group, for the journal entry (config, not a secret). */
-  group: string | null;
-  check(): Promise<GroupAnswer>;
 }
 
-/** How long the identity endpoint may take before the answer is "unknown". */
-export const IDENTITY_TIMEOUT_MS = 5_000;
+/** The answer of the break-glass token check: an identity, or a refusal with its stable code. */
+export type BreakGlassDecision =
+  | { ok: true; identity: BreakGlassIdentity }
+  | { ok: false; status: 403 | 503; code: string };
 
-/** The configured group, or null when break-glass is off. */
-export function breakGlassGroup(env: BreakGlassEnv): string | null {
-  const g = (env.BREAK_GLASS_ACCESS_GROUP ?? "").trim();
-  return g || null;
-}
-
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
-
-/**
- * The group ids and names a claim or identity lists: strings, or objects with `id` / `name` (the
- * identity endpoint's shape). Null when there is no list at all (then we must ask elsewhere).
- */
-export function groupsOf(source: unknown): string[] | null {
-  if (!isObject(source)) return null;
-  const custom = isObject(source.custom) ? source.custom : null;
-  const list = Array.isArray(source.groups)
-    ? source.groups
-    : custom && Array.isArray(custom.groups)
-      ? custom.groups
-      : null;
-  if (!list) return null;
-  const out: string[] = [];
-  for (const g of list) {
-    if (typeof g === "string" && g.trim()) out.push(g.trim());
-    else if (isObject(g)) {
-      if (typeof g.id === "string" && g.id.trim()) out.push(g.id.trim());
-      if (typeof g.name === "string" && g.name.trim()) out.push(g.name.trim());
-    }
-  }
-  return out;
+/** The configured AUD, or null when break-glass is off. */
+export function breakGlassAud(env: BreakGlassEnv): string | null {
+  const aud = (env.BREAK_GLASS_ACCESS_AUD ?? "").trim();
+  return aud || null;
 }
 
 /**
- * Is the person Access let in a member of `group`? `tokenGroups` are the verified token's groups
- * (null when the token has none: then the identity endpoint is asked). Pure but for `f`.
+ * Check this request's Access token for the break-glass application. Pure but for the key fetch (`f`)
+ * and the clock (`nowMs`). Never falls back to the Ops application's AUD.
  */
-export async function operatorsGroupAnswer(
+export async function checkBreakGlass(
   req: Request,
-  access: { email: string | null; groups?: string[] | null },
-  group: string | null,
-  f: typeof fetch = fetch,
-): Promise<GroupAnswer> {
-  if (!group) return "disabled";
-  if (!access.email) return "no";
-  if (access.groups) return access.groups.includes(group) ? "yes" : "no";
-  const token = req.headers.get("cf-access-jwt-assertion");
-  if (!token) return "unknown";
-  let identity: unknown;
-  try {
-    const res = await f(new URL("/cdn-cgi/access/get-identity", req.url).toString(), {
-      headers: { cookie: `CF_Authorization=${token}`, accept: "application/json" },
-      signal: AbortSignal.timeout(IDENTITY_TIMEOUT_MS),
-    });
-    if (!res.ok) {
-      await res.body?.cancel().catch(() => undefined);
-      return "unknown";
-    }
-    identity = await res.json();
-  } catch {
-    return "unknown";
-  }
-  if (!isObject(identity)) return "unknown";
-  // The identity must be the same person the verified token names.
-  const email = typeof identity.email === "string" ? identity.email.trim().toLowerCase() : "";
-  if (email !== access.email.trim().toLowerCase()) return "unknown";
-  const groups = groupsOf(identity);
-  if (!groups) return "no";
-  return groups.includes(group) ? "yes" : "no";
-}
-
-/** The break-glass handle for this request (null without an Access identity: nothing to check). */
-export function breakGlassFor(
-  req: Request,
-  access: { email: string | null; groups?: string[] | null },
   env: BreakGlassEnv,
   f: typeof fetch = fetch,
-): BreakGlass | null {
-  if (!access.email) return null;
-  const group = breakGlassGroup(env);
-  return {
-    email: access.email,
-    group,
-    check: () => operatorsGroupAnswer(req, access, group, f),
-  };
+  nowMs: number = Date.now(),
+): Promise<BreakGlassDecision> {
+  const aud = breakGlassAud(env);
+  if (!aud) return { ok: false, status: 503, code: "maintenance_break_glass_not_configured" };
+  const d: AccessDecision = await verifyAccessToken(
+    req.headers.get(ACCESS_HEADER),
+    { team: BREAK_GLASS_TEAM, aud, requireIat: true },
+    f,
+    nowMs,
+  );
+  if (!d.ok)
+    return d.status === 503
+      ? { ok: false, status: 503, code: "maintenance_break_glass_access_unavailable" }
+      : { ok: false, status: 403, code: "maintenance_break_glass_access_refused" };
+  const email = (d.email ?? "").trim();
+  if (!email) return { ok: false, status: 403, code: "maintenance_break_glass_access_refused" };
+  return { ok: true, identity: { email } };
+}
+
+/**
+ * Is the API healthy now? `GET <API_ORIGIN>/health` with a short timeout: a 2xx is healthy; no answer,
+ * a timeout or any other status is not (break-glass is for the API being away).
+ */
+export async function apiHealthy(apiOrigin: string, f: typeof fetch = fetch): Promise<boolean> {
+  try {
+    const res = await f(new URL("/health", apiOrigin).toString(), {
+      method: "GET",
+      signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
+    });
+    await res.body?.cancel().catch(() => undefined);
+    return res.ok;
+  } catch {
+    return false;
+  }
 }

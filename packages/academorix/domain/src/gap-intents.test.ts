@@ -3,7 +3,7 @@
  * @description Purpose: Tests of the gap intent builders and the per-kind channel caps: copy, recipients, dedupe and privacy rules.
  * Boundary: pure; no service or database.
  * Runtime: vitest (node).
- * Governing contract: notification gaps audit 2026-11-11; ACA-2881.
+ * Governing contract: notification gaps audit 2026-11-11; ACA-2881; ACA-2885.
  */
 import { describe, expect, it } from "vitest";
 
@@ -33,6 +33,8 @@ import {
   requirementRequestedIntents,
   returnToPlayIntents,
   roleChangedIntent,
+  safeguardingLeadConfirmIntents,
+  safeguardingLeadExpiredIntents,
   safeguardingLeadNominationIntents,
   subscriptionPaymentFailedIntent,
   transferIntents,
@@ -429,6 +431,64 @@ describe("naming the safeguarding lead (ACA-2881)", () => {
         expect(`${i.title} ${i.body}`).not.toMatch(/case|concern|child|athlete/i);
         expect(i.athleteId ?? null).toBeNull();
       }
+  });
+});
+
+describe("safeguarding lead hardening (ACA-2885)", () => {
+  it("a request that ran out tells the person who asked, once, with no case data", () => {
+    const list = safeguardingLeadExpiredIntents({
+      nominationId: "dsn_1",
+      nominatorUserId: "usr_o",
+      nomineeName: "Reem Haddad",
+      at: AT,
+    });
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      recipientUserId: "usr_o",
+      category: "account",
+      kind: "safeguarding_lead_nomination",
+      dedupeKey: "dsl-nomination:expired:dsn_1:usr_o",
+      data: { change: "expired", nominationId: "dsn_1", forNominee: false },
+    });
+    expect(list[0]?.body).toContain("Reem Haddad");
+    expect(list[0]?.body.length).toBeLessThanOrEqual(90);
+    expect(`${list[0]?.title} ${list[0]?.body}`).not.toMatch(/case|concern|child|athlete/i);
+  });
+
+  it("a confirmation wanted goes to each owner once; confirmed goes to the person refused", () => {
+    const need = safeguardingLeadConfirmIntents({
+      confirmationId: "dgc_1",
+      change: "confirm_needed",
+      subjectName: "Reem Haddad",
+      recipientUserIds: ["usr_o1", "usr_o2", "usr_o1"],
+      forNominee: false,
+      at: AT,
+    });
+    expect(need.map((i) => i.recipientUserId)).toEqual(["usr_o1", "usr_o2"]);
+    expect(need[0]).toMatchObject({
+      dedupeKey: "dsl-confirmation:confirm_needed:dgc_1:usr_o1",
+      data: { change: "confirm_needed", confirmationId: "dgc_1", forNominee: false },
+    });
+    const done = safeguardingLeadConfirmIntents({
+      confirmationId: "dgc_1",
+      change: "confirmed",
+      subjectName: "Reem Haddad",
+      recipientUserIds: ["usr_n"],
+      forNominee: true,
+      at: AT,
+    });
+    expect(done).toHaveLength(1);
+    expect(done[0]?.data).toEqual({
+      change: "confirmed",
+      confirmationId: "dgc_1",
+      forNominee: true,
+    });
+    for (const i of [...need, ...done]) {
+      expect(Object.keys(i.data).sort()).toEqual(["change", "confirmationId", "forNominee"]);
+      expect(i.body.length).toBeLessThanOrEqual(90);
+      expect(`${i.title} ${i.body}`).not.toMatch(/case|concern|child|athlete/i);
+      expect(i.athleteId ?? null).toBeNull();
+    }
   });
 });
 

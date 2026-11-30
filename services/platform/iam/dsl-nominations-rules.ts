@@ -1,29 +1,40 @@
 /**
  * @file dsl-nominations-rules.ts
- * @description The rules of naming the safeguarding lead (ACA-2881), pure so each one is tested
- * on its own. An owner or admin asks ANOTHER active staff member to be the academy's designated
- * safeguarding lead (the restricted `dsl` role); the role is given only when that person accepts.
- * The person asking never gains a safeguarding permission, and the role never travels back to
- * someone it came from:
+ * @description The rules of naming the safeguarding lead (ACA-2881) and of giving the role at all
+ * (ACA-2885 hardening), pure so each one is tested on its own. An owner or admin asks ANOTHER
+ * active staff member to be the academy's designated safeguarding lead (the restricted `dsl`
+ * role); the role is given only when that person accepts. The person asking never gains a
+ * safeguarding permission, and the role never travels back to someone it came from:
  *
  *   self          the nominee is the person asking.
- *   round trip    the nominee is upstream of the person asking: they asked the person asking
- *                 (in any offer, open or closed), or asked someone who asked them, and so on up the
- *                 chain of who asked whom (`isUpstream`). "A asks B, then B asks A" is refused, and
- *                 so is "A asks B, B asks C, C asks A". Also refused: the nominee has an open offer
- *                 of their own out (they are a pending nominator), whoever they asked.
+ *   round trip    the nominee is upstream of the person asking: walking back from the person
+ *                 asking through every link of who handed the role to whom, they are reached
+ *                 (`isUpstream`). A link is an offer (the asker to the person asked, open or
+ *                 closed) or, since ACA-2885, a `dsl` grant given directly (its giver to its
+ *                 holder, revoked or not): so "A asks B, B gives C dsl, C gives A dsl" is refused
+ *                 like "A asks B, B asks A". Also refused: the nominee has an open offer of their
+ *                 own out (they are a pending nominator), whoever they asked.
  *   open offer    the academy already has an open offer: cancel it first (one at a time).
+ *   90 days       (ACA-2885) any `dsl` grant, through iam or through an acceptance, to someone who
+ *                 asked anyone to be the lead or cancelled a request in the last 90 days needs a
+ *                 DIFFERENT academy-wide owner to confirm it first: never the person giving it,
+ *                 the person receiving it, nor whoever asked them (`excludedConfirmers`). A
+ *                 confirmation is for one grantee, one giver and one path, used once, 7 days.
+ *                 Anyone else joining the rota is not affected.
  *
  * The same round-trip rule guards a direct `dsl` grant through iam (`createGrant`, api.ts): a
- * lead who also manages access can't give the role back up the chain either.
+ * lead who also manages access can't give the role back up the chain either. Candidates
+ * (`eligibleCandidates`) are active members of the academy (identity's membership, ACA-2885) who
+ * hold a staff role in force; notices go to academy-wide owners and admins only (`academyWide`).
  *
  * Out of scope (an open owner question): a one-person academy whose owner is the only adult. No
  * path here lets anyone name themself.
  *
- * Purpose: the pure rules (self, round trip, one open offer, expiry, active staff, already a lead).
+ * Purpose: the pure rules (self, round trip, one open offer, expiry, active staff, already a lead,
+ * the 90-day confirmation, candidates, notice recipients).
  * Boundary: no database, client or Encore import, so every rule is tested on its own.
  * Runtime: any (iam service and vitest).
- * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov, option c).
+ * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov, option c); ACA-2885 (hardening).
  */
 
 /** The restricted role a nominee receives on acceptance. */
@@ -46,7 +57,19 @@ export interface NominationFact {
   nominatedBy: string;
   nomineeUserId: string;
   status: NominationStatus;
+  createdAt: Date;
   expiresAt: Date;
+  /** Who accepted, declined or cancelled it (null while open or when it ran out). */
+  decidedBy: string | null;
+  decidedAt: Date | null;
+}
+
+/** A `dsl` grant someone gave someone directly (revoked ones too: history), as the lineage reads it. */
+export interface DslGrantEdge {
+  /** Who gave it (the grant's `created_by`). */
+  givenBy: string;
+  /** Who held it. */
+  subject: string;
 }
 
 /** Why a nomination is refused, or null when it may go ahead. */
@@ -103,20 +126,41 @@ export function isUpstream(
 }
 
 /**
+ * Every link of who handed the role to whom: each offer (the asker to the person asked) and each
+ * `dsl` grant given directly (its giver to its holder). A link from someone to themself is no link.
+ */
+export function lineageLinks(
+  nominations: readonly Pick<NominationFact, "nominatedBy" | "nomineeUserId">[],
+  dslGrants: readonly DslGrantEdge[],
+): Pick<NominationFact, "nominatedBy" | "nomineeUserId">[] {
+  return [
+    ...nominations.map((n) => ({ nominatedBy: n.nominatedBy, nomineeUserId: n.nomineeUserId })),
+    ...dslGrants
+      .filter((g) => g.givenBy !== g.subject)
+      .map((g) => ({ nominatedBy: g.givenBy, nomineeUserId: g.subject })),
+  ];
+}
+
+/**
  * Whether giving the safeguarding lead role to `subject` would send it back up the chain to
- * someone it came from, as `giver`: the subject is upstream of the giver, or has an open offer of
- * their own out. Used by the nomination and by a direct `dsl` grant alike.
+ * someone it came from, as `giver`: the subject is upstream of the giver (through offers and
+ * direct `dsl` grants alike), or has an open offer of their own out. Used by the nomination and by
+ * a direct `dsl` grant alike.
  */
 export function isRoundTrip(input: {
   giver: string;
   subject: string;
   nominations: readonly NominationFact[];
+  dslGrants: readonly DslGrantEdge[];
   now: Date;
 }): boolean {
   const pendingNominator = input.nominations.some(
     (n) => n.nominatedBy === input.subject && isOpen(n, input.now),
   );
-  return pendingNominator || isUpstream(input.subject, input.giver, input.nominations);
+  return (
+    pendingNominator ||
+    isUpstream(input.subject, input.giver, lineageLinks(input.nominations, input.dslGrants))
+  );
 }
 
 /**
@@ -127,6 +171,7 @@ export function nominationRefusal(input: {
   nominator: string;
   nominee: string;
   nominations: readonly NominationFact[];
+  dslGrants: readonly DslGrantEdge[];
   now: Date;
 }): NominationRefusal | null {
   if (input.nominator === input.nominee) return "self";
@@ -135,6 +180,7 @@ export function nominationRefusal(input: {
       giver: input.nominator,
       subject: input.nominee,
       nominations: input.nominations,
+      dslGrants: input.dslGrants,
       now: input.now,
     })
   )
@@ -168,4 +214,251 @@ export function isActiveStaff(grants: readonly GrantFact[], now: Date): boolean 
 /** Already a safeguarding lead: holds the `dsl` role in force. */
 export function holdsDslRole(grants: readonly GrantFact[], now: Date): boolean {
   return grants.some((g) => g.role === DSL_ROLE && inForce(g, now));
+}
+
+// --- ACA-2885: the 90-day confirmation ---------------------------------------------------------
+
+/** How far back asking or cancelling makes a `dsl` grant need another owner's confirmation. */
+export const CONFIRM_WINDOW_DAYS = 90;
+
+/** How long a confirmation request (asked for, or given) stays usable. */
+export const CONFIRMATION_DAYS = 7;
+
+/** When a confirmation request made at `createdAt` ends. */
+export function confirmationExpiresAt(createdAt: Date): Date {
+  return new Date(createdAt.getTime() + CONFIRMATION_DAYS * DAY_MS);
+}
+
+/**
+ * Whether `user` asked anyone to be the safeguarding lead, or cancelled a request, in the last 90
+ * days (strictly inside the window: exactly 90 days ago no longer counts). Any outcome of the
+ * offer they made counts; a cancel counts by who cancelled it.
+ */
+export function recentlyNominatedOrCancelled(
+  user: string,
+  nominations: readonly NominationFact[],
+  now: Date,
+): boolean {
+  const since = now.getTime() - CONFIRM_WINDOW_DAYS * DAY_MS;
+  return nominations.some(
+    (n) =>
+      (n.nominatedBy === user && n.createdAt.getTime() > since) ||
+      (n.status === "cancelled" &&
+        n.decidedBy === user &&
+        n.decidedAt !== null &&
+        n.decidedAt.getTime() > since),
+  );
+}
+
+/** Which way the `dsl` grant is being given. */
+export type ConfirmationVia = "grant" | "nomination";
+
+/** requested: refused, waiting for an owner; confirmed: an owner confirmed it; used: spent. */
+export type ConfirmationStatus = "requested" | "confirmed" | "used";
+
+/** One confirmation request, as the rules read it (public ids). */
+export interface ConfirmationFact {
+  id: string;
+  /** Who would receive the role. */
+  subject: string;
+  /** Who gives it: the `createGrant` caller, or the person who asked (an acceptance). */
+  grantor: string;
+  via: ConfirmationVia;
+  /** The offer being accepted (`via: "nomination"`), else null. */
+  nominationId: string | null;
+  status: ConfirmationStatus;
+  expiresAt: Date;
+  confirmedBy: string | null;
+}
+
+/** True while a request can still be confirmed or used (not spent, not run out). */
+export const confirmationOpen = (c: Pick<ConfirmationFact, "status" | "expiresAt">, now: Date) =>
+  c.status !== "used" && c.expiresAt.getTime() > now.getTime();
+
+/**
+ * Who may never confirm a `dsl` grant to `subject`: the person giving it, the person receiving it,
+ * the person who asked them (the offer being accepted), and anyone who asked them in the window.
+ */
+export function excludedConfirmers(input: {
+  subject: string;
+  grantor: string;
+  nominator: string | null;
+  nominations: readonly NominationFact[];
+  now: Date;
+}): Set<string> {
+  const since = input.now.getTime() - CONFIRM_WINDOW_DAYS * DAY_MS;
+  const out = new Set<string>([input.subject, input.grantor]);
+  if (input.nominator) out.add(input.nominator);
+  for (const n of input.nominations)
+    if (n.nomineeUserId === input.subject && n.createdAt.getTime() > since) out.add(n.nominatedBy);
+  return out;
+}
+
+/** Why `confirmer` may not confirm `c` now, or null. */
+export type ConfirmRefusal = "closed" | "not_owner" | "excluded";
+
+/**
+ * Whether `confirmer` may confirm at all, whatever the request's state: an academy-wide owner now,
+ * and not one of the excluded people.
+ */
+export function confirmerRefusal(input: {
+  confirmer: string;
+  owners: ReadonlySet<string>;
+  excluded: ReadonlySet<string>;
+}): Exclude<ConfirmRefusal, "closed"> | null {
+  if (!input.owners.has(input.confirmer)) return "not_owner";
+  if (input.excluded.has(input.confirmer)) return "excluded";
+  return null;
+}
+
+/**
+ * Checked in this order: the request is still waiting (not confirmed, used or run out); the
+ * confirmer is an academy-wide owner now; the confirmer is not one of the excluded people.
+ */
+export function confirmRefusal(input: {
+  confirmer: string;
+  confirmation: Pick<ConfirmationFact, "status" | "expiresAt">;
+  owners: ReadonlySet<string>;
+  excluded: ReadonlySet<string>;
+  now: Date;
+}): ConfirmRefusal | null {
+  if (input.confirmation.status !== "requested" || !confirmationOpen(input.confirmation, input.now))
+    return "closed";
+  return confirmerRefusal(input);
+}
+
+/**
+ * The confirmation that lets this grant go ahead, or null: confirmed, not spent or run out, for
+ * this grantee, this giver and this path (and this offer), confirmed by someone who is still an
+ * academy-wide owner and is not excluded.
+ */
+export function usableConfirmation(input: {
+  confirmations: readonly ConfirmationFact[];
+  subject: string;
+  grantor: string;
+  via: ConfirmationVia;
+  nominationId: string | null;
+  owners: ReadonlySet<string>;
+  excluded: ReadonlySet<string>;
+  now: Date;
+}): ConfirmationFact | null {
+  return (
+    input.confirmations.find(
+      (c) =>
+        c.status === "confirmed" &&
+        confirmationOpen(c, input.now) &&
+        c.subject === input.subject &&
+        c.grantor === input.grantor &&
+        c.via === input.via &&
+        (input.via !== "nomination" || c.nominationId === input.nominationId) &&
+        c.confirmedBy !== null &&
+        input.owners.has(c.confirmedBy) &&
+        !input.excluded.has(c.confirmedBy),
+    ) ?? null
+  );
+}
+
+/** A request still waiting for an owner for the same grantee, giver and path (reused, not doubled). */
+export function waitingRequest(input: {
+  confirmations: readonly ConfirmationFact[];
+  subject: string;
+  grantor: string;
+  via: ConfirmationVia;
+  nominationId: string | null;
+  now: Date;
+}): ConfirmationFact | null {
+  return (
+    input.confirmations.find(
+      (c) =>
+        c.status === "requested" &&
+        confirmationOpen(c, input.now) &&
+        c.subject === input.subject &&
+        c.grantor === input.grantor &&
+        c.via === input.via &&
+        c.nominationId === input.nominationId,
+    ) ?? null
+  );
+}
+
+/** What the 90-day rule says about one `dsl` grant. */
+export type DslGrantCheck =
+  | { kind: "clear" }
+  | { kind: "confirmed"; confirmationId: string }
+  | { kind: "confirm_required"; waitingId: string | null };
+
+/**
+ * The 90-day rule for one `dsl` grant (the round trip is checked first, on its own): clear when
+ * the grantee neither asked nor cancelled in the window; otherwise a usable confirmation lets it
+ * go, and without one it needs an owner's confirmation (an existing waiting request is reused).
+ */
+export function dslGrantCheck(input: {
+  subject: string;
+  grantor: string;
+  nominator: string | null;
+  via: ConfirmationVia;
+  nominationId: string | null;
+  nominations: readonly NominationFact[];
+  confirmations: readonly ConfirmationFact[];
+  owners: ReadonlySet<string>;
+  now: Date;
+}): DslGrantCheck {
+  if (!recentlyNominatedOrCancelled(input.subject, input.nominations, input.now))
+    return { kind: "clear" };
+  const excluded = excludedConfirmers(input);
+  const ok = usableConfirmation({ ...input, excluded });
+  if (ok) return { kind: "confirmed", confirmationId: ok.id };
+  return { kind: "confirm_required", waitingId: waitingRequest(input)?.id ?? null };
+}
+
+// --- ACA-2885: candidates and notice recipients ------------------------------------------------
+
+/** A grant with its holder and node, as the recipient and owner checks read it. */
+export interface HeldGrantFact extends GrantFact {
+  userId: string;
+  scopePath: string;
+}
+
+/** Distinct holders of one of `roles` on the academy root itself, in force (never a branch). */
+export function academyWide(
+  grants: readonly HeldGrantFact[],
+  roles: readonly string[],
+  rootPath: string,
+  now: Date,
+): string[] {
+  const out = new Set<string>();
+  for (const g of grants)
+    if (g.role && roles.includes(g.role) && g.scopePath === rootPath && inForce(g, now))
+      out.add(g.userId);
+  return [...out];
+}
+
+/**
+ * Who the drawer offers: active members of the academy (identity's answer, `activeMembers`) who
+ * hold a staff role in force, are not the caller, are not a lead already, and would not send the
+ * role back up the chain. A removed member whose grant is still in force is never listed.
+ */
+export function eligibleCandidates(input: {
+  caller: string;
+  grantsByUser: ReadonlyMap<string, readonly GrantFact[]>;
+  activeMembers: ReadonlySet<string>;
+  nominations: readonly NominationFact[];
+  dslGrants: readonly DslGrantEdge[];
+  now: Date;
+}): string[] {
+  return [...input.grantsByUser.entries()]
+    .filter(
+      ([id, grants]) =>
+        input.activeMembers.has(id) &&
+        id !== input.caller &&
+        isActiveStaff(grants, input.now) &&
+        !holdsDslRole(grants, input.now) &&
+        !isRoundTrip({
+          giver: input.caller,
+          subject: id,
+          nominations: input.nominations,
+          dslGrants: input.dslGrants,
+          now: input.now,
+        }),
+    )
+    .map(([id]) => id);
 }

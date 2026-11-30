@@ -1,3 +1,11 @@
+/**
+ * @file error-codes-platform.ts
+ * @description Purpose: the stable error codes of the platform services and the shared guards.
+ * Boundary: data only; spread into ERROR_CODES (error-codes.ts); the console words each code in
+ * the i18n catalogues (`error.code.<code>`).
+ * Runtime: any (services, apps, tests).
+ * Governing contract: backlog K1 (stable error codes).
+ */
 /*
  * Stable error codes: platform services (services/platform/**) and the shared guards in services/lib
  * (backlog K1). Spread into ERROR_CODES (error-codes.ts). Codes are never renamed once a client
@@ -176,6 +184,11 @@ export const PLATFORM_ERROR_CODES = [
   "iam_dsl_nomination_closed",
   "iam_dsl_nomination_expired",
   "iam_dsl_support_session",
+  // the 90-day owner confirmation (ACA-2885)
+  "iam_dsl_confirm_required",
+  "iam_dsl_confirmation_not_found",
+  "iam_dsl_confirmation_closed",
+  "iam_dsl_confirmer_not_allowed",
   // identity
   "identity_academy_can_have_active_keys_revoke",
   "identity_academy_not_found",

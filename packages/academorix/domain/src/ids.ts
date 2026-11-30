@@ -1,6 +1,12 @@
 /**
- * Public, prefixed identifiers. Internal UUIDs never reach a client; every id a
+ * @file ids.ts
+ * @description Public, prefixed identifiers. Internal UUIDs never reach a client; every id a
  * screen sees carries its kind so a mismatched id is rejected before any lookup.
+ *
+ * Purpose: the prefix of every public id kind (ACA-2885 adds `dslConfirmation`, `dgc`).
+ * Boundary: data only; `pnpm ids:types` derives generated/id-types.ts from it.
+ * Runtime: any (services, apps, tests).
+ * Governing contract: ADR on public ids; AGENTS.md rule 10.
  */
 export const ID_PREFIX = {
   tenant: "ten",
@@ -144,6 +150,8 @@ export const ID_PREFIX = {
   customRole: "rol",
   /** IAM: an owner or admin named someone safeguarding lead; it waits for them to accept (ACA-2881). */
   dslNomination: "dsn",
+  /** IAM: a dsl grant waiting for, or holding, another owner's confirmation (the 90-day rule, ACA-2885). */
+  dslConfirmation: "dgc",
   /** Audit: one event on a tenant's hash chain. */
   auditEvent: "aud",
   /** Identity: a user's membership of an academy (tenant). */

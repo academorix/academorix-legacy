@@ -1,13 +1,13 @@
 /**
  * @file routes-safeguarding-lead.ts
  * @description Naming the safeguarding lead (`SafeguardingLeadApi`, safeguarding-lead.ts) over
- * iam's dsl-nominations.ts (ACA-2881). The wire answers already have the contract's shape, so they
+ * iam's dsl-nominations.ts (ACA-2881) and dsl-confirmations.ts (ACA-2885). The wire answers already have the contract's shape, so they
  * are returned as they are; every write passes its idempotency key and the one id it acts on.
  *
  * Purpose: map each contract method to its Encore endpoint.
  * Boundary: no tenant, scope or member is ever sent (the session decides them); no logic here.
  * Runtime: the HTTP adapter (browser, React Native, node).
- * Governing contract: Linear ACA-2881.
+ * Governing contract: Linear ACA-2881, ACA-2885.
  */
 import type { HttpRoutes } from "./routes";
 
@@ -50,5 +50,13 @@ export const SAFEGUARDING_LEAD_ROUTES: HttpRoutes = {
     endpoint: "POST /iam/safeguarding-lead/offer/:nominationId/decline",
     impl: (c) => (i) =>
       c.enc.iam.declineSafeguardingLead(i.nominationId, { idempotencyKey: i.idempotencyKey }),
+  },
+  confirmSafeguardingLeadGrant: {
+    service: "iam",
+    endpoint: "PUT /iam/safeguarding-lead/confirmations/:confirmationId/confirm",
+    impl: (c) => (i) =>
+      c.enc.iam.confirmSafeguardingLeadGrant(i.confirmationId, {
+        idempotencyKey: i.idempotencyKey,
+      }),
   },
 };

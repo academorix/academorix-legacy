@@ -3,18 +3,30 @@
  * @description Pure tests of the safeguarding-lead naming rules (ACA-2881): self refused, the
  * round trip refused in every shape (direct, through a chain, through a pending nominator, after a
  * decline), one open offer at a time, expiry at 7 days, and who counts as active staff or as a
- * lead already. Runs without Encore (no database, no clients).
+ * lead already. ACA-2885: the lineage through direct `dsl` grants, the 90-day confirmation (who
+ * needs one, who may confirm, which confirmation a grant may spend), candidates from active
+ * membership, and notices to academy-wide owners and admins only. Runs without Encore (no database,
+ * no clients).
  *
  * Purpose: pin each rule of dsl-nominations-rules.ts on its own, including mutation-style cases
  * that flip a single fact and expect the opposite answer.
  * Boundary: imports only the pure rules file; never a service, a client or the database.
  * Runtime: vitest (node).
- * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov, option c).
+ * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov, option c); ACA-2885.
  */
 import { describe, expect, it } from "vitest";
 
 import {
+  academyWide,
+  CONFIRM_WINDOW_DAYS,
+  CONFIRMATION_DAYS,
+  confirmationExpiresAt,
+  confirmerRefusal,
+  confirmRefusal,
+  dslGrantCheck,
   effectiveStatus,
+  eligibleCandidates,
+  excludedConfirmers,
   expiresAtFrom,
   holdsDslRole,
   isActiveStaff,
@@ -22,9 +34,16 @@ import {
   isRoundTrip,
   isUpstream,
   LINEAGE_MAX_DEPTH,
+  lineageLinks,
   nominationRefusal,
   NOMINATION_DAYS,
+  recentlyNominatedOrCancelled,
+  usableConfirmation,
+  waitingRequest,
+  type ConfirmationFact,
+  type DslGrantEdge,
   type GrantFact,
+  type HeldGrantFact,
   type NominationFact,
   type NominationStatus,
 } from "./dsl-nominations-rules";
@@ -45,7 +64,10 @@ const offer = (
   nominatedBy: by,
   nomineeUserId: to,
   status,
+  createdAt: new Date(expiresAt.getTime() - 7 * 86_400_000),
   expiresAt,
+  decidedBy: null,
+  decidedAt: null,
 });
 
 const role = (r: string | null, over: Partial<GrantFact> = {}): GrantFact => ({
@@ -78,14 +100,26 @@ describe("expiry", () => {
 describe("self", () => {
   it("nobody can name themself", () => {
     expect(
-      nominationRefusal({ nominator: "usr_a", nominee: "usr_a", nominations: [], now: NOW }),
+      nominationRefusal({
+        nominator: "usr_a",
+        nominee: "usr_a",
+        nominations: [],
+        dslGrants: [],
+        now: NOW,
+      }),
     ).toBe("self");
   });
 
   it("self wins over every other refusal", () => {
     const busy = [offer("usr_a", "usr_b"), offer("usr_a", "usr_c", "accepted")];
     expect(
-      nominationRefusal({ nominator: "usr_a", nominee: "usr_a", nominations: busy, now: NOW }),
+      nominationRefusal({
+        nominator: "usr_a",
+        nominee: "usr_a",
+        nominations: busy,
+        dslGrants: [],
+        now: NOW,
+      }),
     ).toBe("self");
   });
 });
@@ -94,14 +128,26 @@ describe("round trip", () => {
   it("A asks B and B accepts: B can't ask A", () => {
     const n = [offer("usr_a", "usr_b", "accepted")];
     expect(
-      nominationRefusal({ nominator: "usr_b", nominee: "usr_a", nominations: n, now: NOW }),
+      nominationRefusal({
+        nominator: "usr_b",
+        nominee: "usr_a",
+        nominations: n,
+        dslGrants: [],
+        now: NOW,
+      }),
     ).toBe("round_trip");
   });
 
   it("A asks B and it is still open: B can't ask A (A is a pending nominator)", () => {
     const n = [offer("usr_a", "usr_b")];
     expect(
-      nominationRefusal({ nominator: "usr_b", nominee: "usr_a", nominations: n, now: NOW }),
+      nominationRefusal({
+        nominator: "usr_b",
+        nominee: "usr_a",
+        nominations: n,
+        dslGrants: [],
+        now: NOW,
+      }),
     ).toBe("round_trip");
   });
 
@@ -109,7 +155,13 @@ describe("round trip", () => {
     for (const status of ["declined", "cancelled", "expired"] as const) {
       const n = [offer("usr_a", "usr_b", status, EARLIER)];
       expect(
-        nominationRefusal({ nominator: "usr_b", nominee: "usr_a", nominations: n, now: NOW }),
+        nominationRefusal({
+          nominator: "usr_b",
+          nominee: "usr_a",
+          nominations: n,
+          dslGrants: [],
+          now: NOW,
+        }),
         status,
       ).toBe("round_trip");
     }
@@ -119,28 +171,50 @@ describe("round trip", () => {
     const n = [offer("usr_a", "usr_b", "accepted"), offer("usr_b", "usr_c", "accepted")];
     for (const back of ["usr_a", "usr_b"])
       expect(
-        nominationRefusal({ nominator: "usr_c", nominee: back, nominations: n, now: NOW }),
+        nominationRefusal({
+          nominator: "usr_c",
+          nominee: back,
+          nominations: n,
+          dslGrants: [],
+          now: NOW,
+        }),
         back,
       ).toBe("round_trip");
   });
 
   it("someone with an open offer of their own out can't be asked, whoever asked them", () => {
     const n = [offer("usr_a", "usr_b")];
-    expect(isRoundTrip({ giver: "usr_c", subject: "usr_a", nominations: n, now: NOW })).toBe(true);
+    expect(
+      isRoundTrip({ giver: "usr_c", subject: "usr_a", nominations: n, dslGrants: [], now: NOW }),
+    ).toBe(true);
   });
 
   it("an open offer that ran out no longer makes its sender a pending nominator", () => {
     const n = [offer("usr_a", "usr_b", "pending", EARLIER)];
-    expect(isRoundTrip({ giver: "usr_c", subject: "usr_a", nominations: n, now: NOW })).toBe(false);
+    expect(
+      isRoundTrip({ giver: "usr_c", subject: "usr_a", nominations: n, dslGrants: [], now: NOW }),
+    ).toBe(false);
   });
 
   it("downstream is fine: A asked B, and A may ask C; C, unrelated, may ask A", () => {
     const n = [offer("usr_a", "usr_b", "accepted")];
     expect(
-      nominationRefusal({ nominator: "usr_a", nominee: "usr_c", nominations: n, now: NOW }),
+      nominationRefusal({
+        nominator: "usr_a",
+        nominee: "usr_c",
+        nominations: n,
+        dslGrants: [],
+        now: NOW,
+      }),
     ).toBeNull();
     expect(
-      nominationRefusal({ nominator: "usr_c", nominee: "usr_a", nominations: n, now: NOW }),
+      nominationRefusal({
+        nominator: "usr_c",
+        nominee: "usr_a",
+        nominations: n,
+        dslGrants: [],
+        now: NOW,
+      }),
     ).toBeNull();
   });
 
@@ -166,7 +240,13 @@ describe("one open offer at a time", () => {
   it("an open offer elsewhere in the academy refuses a new one", () => {
     const n = [offer("usr_a", "usr_b")];
     expect(
-      nominationRefusal({ nominator: "usr_a", nominee: "usr_c", nominations: n, now: NOW }),
+      nominationRefusal({
+        nominator: "usr_a",
+        nominee: "usr_c",
+        nominations: n,
+        dslGrants: [],
+        now: NOW,
+      }),
     ).toBe("pending_exists");
   });
 
@@ -179,7 +259,13 @@ describe("one open offer at a time", () => {
     ] as const) {
       const n = [offer("usr_a", "usr_b", status, end)];
       expect(
-        nominationRefusal({ nominator: "usr_a", nominee: "usr_c", nominations: n, now: NOW }),
+        nominationRefusal({
+          nominator: "usr_a",
+          nominee: "usr_c",
+          nominations: n,
+          dslGrants: [],
+          now: NOW,
+        }),
         status,
       ).toBeNull();
     }
@@ -187,7 +273,13 @@ describe("one open offer at a time", () => {
 
   it("no history at all: allowed", () => {
     expect(
-      nominationRefusal({ nominator: "usr_a", nominee: "usr_b", nominations: [], now: NOW }),
+      nominationRefusal({
+        nominator: "usr_a",
+        nominee: "usr_b",
+        nominations: [],
+        dslGrants: [],
+        now: NOW,
+      }),
     ).toBeNull();
   });
 });
@@ -214,5 +306,378 @@ describe("active staff and leads", () => {
     expect(holdsDslRole([role("dsl")], NOW)).toBe(true);
     expect(holdsDslRole([role("dsl", { revokedAt: EARLIER })], NOW)).toBe(false);
     expect(holdsDslRole([role("coach")], NOW)).toBe(false);
+  });
+});
+
+// ─────────────────────────────── ACA-2885 hardening ───────────────────────────────
+
+const DAY = 86_400_000;
+const daysAgo = (d: number) => new Date(NOW.getTime() - d * DAY);
+
+/** An offer `by` → `to` made `d` days ago, with its outcome. */
+const made = (
+  by: string,
+  to: string,
+  d: number,
+  status: NominationStatus = "declined",
+  decided: { by: string; daysAgo: number } | null = null,
+): NominationFact => ({
+  id: `dsn_${++seq}`,
+  nominatedBy: by,
+  nomineeUserId: to,
+  status,
+  createdAt: daysAgo(d),
+  expiresAt: new Date(daysAgo(d).getTime() + 7 * DAY),
+  decidedBy: decided?.by ?? null,
+  decidedAt: decided ? daysAgo(decided.daysAgo) : null,
+});
+
+const gave = (givenBy: string, subject: string): DslGrantEdge => ({ givenBy, subject });
+
+describe("lineage through direct dsl grants (chains)", () => {
+  it("three admins: A asks B, B gives C dsl directly, then C can't give it to A", () => {
+    const n = [offer("usr_a", "usr_b", "accepted")];
+    const g = [gave("usr_b", "usr_c")];
+    expect(
+      isRoundTrip({ giver: "usr_c", subject: "usr_a", nominations: n, dslGrants: g, now: NOW }),
+    ).toBe(true);
+    // Mutation: without the direct grant the chain is cut and C may give it to A.
+    expect(
+      isRoundTrip({ giver: "usr_c", subject: "usr_a", nominations: n, dslGrants: [], now: NOW }),
+    ).toBe(false);
+  });
+
+  it("direct grants alone form a chain: X gives Y, Y gives Z, then Z can't give X or Y", () => {
+    const g = [gave("usr_x", "usr_y"), gave("usr_y", "usr_z")];
+    for (const back of ["usr_x", "usr_y"])
+      expect(
+        isRoundTrip({ giver: "usr_z", subject: back, nominations: [], dslGrants: g, now: NOW }),
+        back,
+      ).toBe(true);
+    // Downstream stays fine: X may give it to someone new.
+    expect(
+      isRoundTrip({ giver: "usr_x", subject: "usr_w", nominations: [], dslGrants: g, now: NOW }),
+    ).toBe(false);
+  });
+
+  it("the nomination refusal reads direct grants too", () => {
+    expect(
+      nominationRefusal({
+        nominator: "usr_y",
+        nominee: "usr_x",
+        nominations: [],
+        dslGrants: [gave("usr_x", "usr_y")],
+        now: NOW,
+      }),
+    ).toBe("round_trip");
+  });
+
+  it("a grant someone gave themself is no link (it never makes anyone upstream)", () => {
+    expect(lineageLinks([], [gave("usr_f", "usr_f")])).toEqual([]);
+    expect(
+      isRoundTrip({
+        giver: "usr_f",
+        subject: "usr_b",
+        nominations: [],
+        dslGrants: [gave("usr_f", "usr_f")],
+        now: NOW,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("the 90-day window", () => {
+  it("is 90 days, and a confirmation request lasts 7", () => {
+    expect(CONFIRM_WINDOW_DAYS).toBe(90);
+    expect(CONFIRMATION_DAYS).toBe(7);
+    expect(confirmationExpiresAt(NOW).getTime() - NOW.getTime()).toBe(7 * DAY);
+  });
+
+  it("asking anyone inside the window counts, whatever became of the request", () => {
+    for (const status of ["pending", "accepted", "declined", "cancelled", "expired"] as const)
+      expect(
+        recentlyNominatedOrCancelled("usr_a", [made("usr_a", "usr_b", 89, status)], NOW),
+        status,
+      ).toBe(true);
+  });
+
+  it("boundary: 89.9 days ago counts; exactly 90 days or more does not", () => {
+    expect(recentlyNominatedOrCancelled("usr_a", [made("usr_a", "usr_b", 89.9)], NOW)).toBe(true);
+    expect(recentlyNominatedOrCancelled("usr_a", [made("usr_a", "usr_b", 90)], NOW)).toBe(false);
+    expect(recentlyNominatedOrCancelled("usr_a", [made("usr_a", "usr_b", 91)], NOW)).toBe(false);
+  });
+
+  it("cancelling someone else's request inside the window counts, by who cancelled it", () => {
+    const old = made("usr_o", "usr_b", 200, "cancelled", { by: "usr_c", daysAgo: 10 });
+    expect(recentlyNominatedOrCancelled("usr_c", [old], NOW)).toBe(true);
+    // Mutation: the same cancel 95 days ago no longer counts.
+    const older = made("usr_o", "usr_b", 200, "cancelled", { by: "usr_c", daysAgo: 95 });
+    expect(recentlyNominatedOrCancelled("usr_c", [older], NOW)).toBe(false);
+  });
+
+  it("being asked, declining or accepting is not asking or cancelling", () => {
+    const n = [
+      made("usr_o", "usr_c", 5, "declined", { by: "usr_c", daysAgo: 4 }),
+      made("usr_o", "usr_c", 3, "accepted", { by: "usr_c", daysAgo: 2 }),
+    ];
+    expect(recentlyNominatedOrCancelled("usr_c", n, NOW)).toBe(false);
+  });
+});
+
+/** A confirmation for `subject` given by `grantor` through `via`. */
+const conf = (over: Partial<ConfirmationFact> = {}): ConfirmationFact => ({
+  id: `dgc_${++seq}`,
+  subject: "usr_a",
+  grantor: "usr_g",
+  via: "grant",
+  nominationId: null,
+  status: "confirmed",
+  expiresAt: LATER,
+  confirmedBy: "usr_o2",
+  ...over,
+});
+
+describe("who may confirm", () => {
+  const n = [made("usr_a", "usr_b", 10), made("usr_n", "usr_a", 20), made("usr_q", "usr_a", 120)];
+
+  it("never the grantee, the giver, the person who asked them, or anyone who asked them lately", () => {
+    const ex = excludedConfirmers({
+      subject: "usr_a",
+      grantor: "usr_g",
+      nominator: "usr_k",
+      nominations: n,
+      now: NOW,
+    });
+    for (const id of ["usr_a", "usr_g", "usr_k", "usr_n"]) expect(ex.has(id), id).toBe(true);
+    // Someone who asked them 120 days ago, or an unrelated owner, is not excluded.
+    expect(ex.has("usr_q")).toBe(false);
+    expect(ex.has("usr_o2")).toBe(false);
+  });
+
+  it("the same owner (the giver) is refused; a different academy-wide owner passes", () => {
+    const owners = new Set(["usr_g", "usr_o2"]);
+    const excluded = excludedConfirmers({
+      subject: "usr_a",
+      grantor: "usr_g",
+      nominator: null,
+      nominations: n,
+      now: NOW,
+    });
+    const waiting = conf({ status: "requested", confirmedBy: null });
+    expect(
+      confirmRefusal({ confirmer: "usr_g", confirmation: waiting, owners, excluded, now: NOW }),
+    ).toBe("excluded");
+    expect(
+      confirmRefusal({ confirmer: "usr_a", confirmation: waiting, owners, excluded, now: NOW }),
+    ).toBe("not_owner");
+    expect(
+      confirmRefusal({ confirmer: "usr_o2", confirmation: waiting, owners, excluded, now: NOW }),
+    ).toBeNull();
+    // Mutation: an admin who is not an owner can't confirm.
+    expect(
+      confirmRefusal({
+        confirmer: "usr_o2",
+        confirmation: waiting,
+        owners: new Set(["usr_g"]),
+        excluded,
+        now: NOW,
+      }),
+    ).toBe("not_owner");
+  });
+
+  it("who may confirm at all does not depend on the request's state", () => {
+    const owners = new Set(["usr_o2", "usr_g"]);
+    const excluded = new Set(["usr_g"]);
+    expect(confirmerRefusal({ confirmer: "usr_o2", owners, excluded })).toBeNull();
+    expect(confirmerRefusal({ confirmer: "usr_g", owners, excluded })).toBe("excluded");
+    expect(confirmerRefusal({ confirmer: "usr_x", owners, excluded })).toBe("not_owner");
+  });
+
+  it("only a waiting request can be confirmed: not one confirmed, used or run out", () => {
+    const owners = new Set(["usr_o2"]);
+    const excluded = new Set<string>();
+    for (const c of [
+      conf({ status: "confirmed" }),
+      conf({ status: "used" }),
+      conf({ status: "requested", confirmedBy: null, expiresAt: NOW }),
+    ])
+      expect(
+        confirmRefusal({ confirmer: "usr_o2", confirmation: c, owners, excluded, now: NOW }),
+      ).toBe("closed");
+  });
+});
+
+describe("which confirmation a grant may spend", () => {
+  const base = {
+    subject: "usr_a",
+    grantor: "usr_g",
+    via: "grant" as const,
+    nominationId: null,
+    owners: new Set(["usr_o2"]),
+    excluded: new Set(["usr_a", "usr_g"]),
+    now: NOW,
+  };
+
+  it("a confirmed one for this grantee, giver and path, by an owner still in office", () => {
+    const c = conf();
+    expect(usableConfirmation({ ...base, confirmations: [c] })?.id).toBe(c.id);
+  });
+
+  it("mutations: each fact flipped makes it unusable", () => {
+    for (const [label, c] of [
+      ["another giver", conf({ grantor: "usr_x" })],
+      ["another grantee", conf({ subject: "usr_x" })],
+      ["another path", conf({ via: "nomination", nominationId: "dsn_x" })],
+      ["still waiting", conf({ status: "requested", confirmedBy: null })],
+      ["already used", conf({ status: "used" })],
+      ["run out", conf({ expiresAt: NOW })],
+      ["confirmer no longer an owner", conf({ confirmedBy: "usr_gone" })],
+      ["confirmer excluded", conf({ confirmedBy: "usr_g" })],
+    ] as const)
+      expect(usableConfirmation({ ...base, confirmations: [c] }), label).toBeNull();
+  });
+
+  it("an acceptance spends only the confirmation of the same request", () => {
+    const c = conf({ via: "nomination", nominationId: "dsn_1" });
+    const accept = { ...base, via: "nomination" as const };
+    expect(usableConfirmation({ ...accept, nominationId: "dsn_1", confirmations: [c] })).not.toBe(
+      null,
+    );
+    expect(usableConfirmation({ ...accept, nominationId: "dsn_2", confirmations: [c] })).toBeNull();
+  });
+
+  it("a waiting request is found again rather than doubled", () => {
+    const w = conf({ status: "requested", confirmedBy: null });
+    expect(waitingRequest({ ...base, confirmations: [w] })?.id).toBe(w.id);
+    expect(waitingRequest({ ...base, confirmations: [conf()] })).toBeNull();
+  });
+});
+
+describe("the 90-day check on one dsl grant", () => {
+  const owners = new Set(["usr_o1", "usr_o2"]);
+  const input = {
+    subject: "usr_a",
+    grantor: "usr_g",
+    nominator: null,
+    via: "grant" as const,
+    nominationId: null,
+    owners,
+    now: NOW,
+  };
+
+  it("an ordinary rota addition (no asking or cancelling in 90 days) is clear", () => {
+    expect(
+      dslGrantCheck({ ...input, nominations: [made("usr_a", "usr_b", 100)], confirmations: [] }),
+    ).toEqual({ kind: "clear" });
+    expect(dslGrantCheck({ ...input, nominations: [], confirmations: [] })).toEqual({
+      kind: "clear",
+    });
+  });
+
+  it("a recent nominator needs a confirmation; with a usable one it goes ahead", () => {
+    const n = [made("usr_a", "usr_b", 10)];
+    expect(dslGrantCheck({ ...input, nominations: n, confirmations: [] })).toEqual({
+      kind: "confirm_required",
+      waitingId: null,
+    });
+    const c = conf({ confirmedBy: "usr_o1" });
+    expect(dslGrantCheck({ ...input, nominations: n, confirmations: [c] })).toEqual({
+      kind: "confirmed",
+      confirmationId: c.id,
+    });
+  });
+
+  it("a confirmation by the person who asked the grantee does not count", () => {
+    const n = [made("usr_a", "usr_b", 10), made("usr_o1", "usr_a", 5)];
+    const c = conf({ confirmedBy: "usr_o1" });
+    expect(dslGrantCheck({ ...input, nominations: n, confirmations: [c] }).kind).toBe(
+      "confirm_required",
+    );
+  });
+
+  it("a recent canceller needs one too, and a waiting request is reused", () => {
+    const n = [made("usr_x", "usr_b", 3, "cancelled", { by: "usr_a", daysAgo: 2 })];
+    const w = conf({ status: "requested", confirmedBy: null });
+    expect(dslGrantCheck({ ...input, nominations: n, confirmations: [w] })).toEqual({
+      kind: "confirm_required",
+      waitingId: w.id,
+    });
+  });
+});
+
+/** A held grant for the recipient checks. */
+const held = (userId: string, r: string, scopePath: string, over: Partial<GrantFact> = {}) =>
+  ({ ...role(r, over), userId, scopePath }) satisfies HeldGrantFact;
+
+describe("notices: academy-wide owners and admins only", () => {
+  const ROOT = "t_abc";
+  it("owners and admins on the root, in force; never a branch admin", () => {
+    const grants = [
+      held("usr_owner", "owner", ROOT),
+      held("usr_admin", "admin", ROOT),
+      held("usr_branch", "admin", `${ROOT}.north`),
+      held("usr_gone", "admin", ROOT, { revokedAt: EARLIER }),
+      held("usr_ended", "owner", ROOT, { expiresAt: NOW }),
+      held("usr_coach", "coach", ROOT),
+      held("usr_owner", "admin", ROOT),
+    ];
+    expect(academyWide(grants, ["owner", "admin"], ROOT, NOW).sort()).toEqual([
+      "usr_admin",
+      "usr_owner",
+    ]);
+    // Owners only (who may confirm): the admin is left out.
+    expect(academyWide(grants, ["owner"], ROOT, NOW)).toEqual(["usr_owner"]);
+  });
+
+  it("mutation: a branch path that merely starts with the root's is still a branch", () => {
+    expect(academyWide([held("usr_b", "admin", `${ROOT}x`)], ["admin"], ROOT, NOW)).toEqual([]);
+    expect(academyWide([held("usr_b", "admin", `${ROOT}.x`)], ["admin"], ROOT, NOW)).toEqual([]);
+  });
+});
+
+describe("candidates: active members holding a staff role", () => {
+  const staff = new Map<string, GrantFact[]>([
+    ["usr_me", [role("admin")]],
+    ["usr_coach", [role("coach")]],
+    ["usr_removed", [role("coach")]],
+    ["usr_lead", [role("coach"), role("dsl")]],
+    ["usr_parent", [role("guardian")]],
+    ["usr_upstream", [role("admin")]],
+  ]);
+  const members = new Set(["usr_me", "usr_coach", "usr_lead", "usr_parent", "usr_upstream"]);
+
+  it("a removed member whose grant is still in force is never listed", () => {
+    const ids = eligibleCandidates({
+      caller: "usr_me",
+      grantsByUser: staff,
+      activeMembers: members,
+      nominations: [offer("usr_upstream", "usr_me", "accepted")],
+      dslGrants: [],
+      now: NOW,
+    });
+    expect(ids).toEqual(["usr_coach"]);
+    // Mutation: once identity says they are a member again, they are offered.
+    const back = eligibleCandidates({
+      caller: "usr_me",
+      grantsByUser: staff,
+      activeMembers: new Set([...members, "usr_removed"]),
+      nominations: [offer("usr_upstream", "usr_me", "accepted")],
+      dslGrants: [],
+      now: NOW,
+    });
+    expect(back.sort()).toEqual(["usr_coach", "usr_removed"]);
+  });
+
+  it("never the caller, a lead, a family member or someone upstream", () => {
+    const ids = eligibleCandidates({
+      caller: "usr_me",
+      grantsByUser: staff,
+      activeMembers: new Set([...members, "usr_removed"]),
+      nominations: [],
+      dslGrants: [gave("usr_upstream", "usr_me")],
+      now: NOW,
+    });
+    for (const id of ["usr_me", "usr_lead", "usr_parent", "usr_upstream"])
+      expect(ids, id).not.toContain(id);
   });
 });

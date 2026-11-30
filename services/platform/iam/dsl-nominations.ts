@@ -1,12 +1,13 @@
 /**
  * @file dsl-nominations.ts
- * @description Naming the safeguarding lead (ACA-2881, CTO ruling 30 Nov). The restricted `dsl`
- * role can't be given through `createGrant` by anyone who doesn't hold it, so an academy that has
- * no lead had no way to name one and could not go live. These endpoints are that way, and the
- * only one:
+ * @description Naming the safeguarding lead (ACA-2881, CTO ruling 30 Nov; hardened by ACA-2885). The
+ * restricted `dsl` role can't be given through `createGrant` by anyone who doesn't hold it, so an
+ * academy that has no lead had no way to name one and could not go live. These endpoints are that
+ * way, and the only one:
  *
  *   GET  /iam/safeguarding-lead                                   owners / admins: the open offer,
- *                                                                  whether they may ask, and who
+ *                                                                  whether they may ask, who, and
+ *                                                                  the 90-day confirmations waiting
  *   POST /iam/safeguarding-lead/nominations                       ask ANOTHER active staff member
  *   PUT  /iam/safeguarding-lead/nominations/:id/cancel            the person who asked, or any
  *                                                                  other owner or admin
@@ -15,23 +16,33 @@
  *                                                                  fresh second factor
  *   POST /iam/safeguarding-lead/offer/:id/decline                 the person asked
  *
- * Asking needs `iam.grants.manage` on the academy root, in the member's own session (never a
- * support session). The rules (self, round trip, one open offer at a time) are
- * dsl-nominations-rules.ts. Nothing changes until the person asked accepts: then, and only then,
- * they receive the `dsl` grant on the root (`grant.given`, `iam.grant-changed`), which puts them
- * on safety's lead rota, and the go-live `safeguarding_lead` requirement reads that rota. The
- * person who asked never gains a safeguarding permission. An offer ends after 7 days.
+ * Asking needs `iam.grants.manage` on the academy root, in the member's own session. A support
+ * session is refused on every write here with `iam_dsl_support_session` (ACA-2885), not only hidden
+ * by the console. The rules (self, round trip through offers and direct `dsl` grants, one open
+ * offer at a time, the 90-day confirmation) are dsl-nominations-rules.ts. Nothing changes until the
+ * person asked accepts: then, and only then, they receive the `dsl` grant on the root
+ * (`grant.given`, `iam.grant-changed`), which puts them on safety's lead rota, and the go-live
+ * `safeguarding_lead` requirement reads that rota. If they asked or cancelled a request in the last
+ * 90 days, another academy-wide owner confirms first (dsl-confirmations.ts). The person who asked
+ * never gains a safeguarding permission. An offer ends after 7 days; the hourly sweep closes it and
+ * tells the person who asked (dsl-nomination-sweep.ts).
+ *
+ * Candidates are the academy's ACTIVE members (identity's membership, `activeMembers`) holding a
+ * staff role in force: a removed member whose grant is still in force is never offered. Notices go
+ * to owners and admins on the academy root only, never a branch admin (ACA-2885).
  *
  * Every write takes an idempotency key, is audited with ids and the outcome only (never a case or
- * a child), and tells every owner and admin in-app (`account.safeguarding_lead_nomination`), plus
- * the person asked when it is offered or cancelled. Tenant and member come from AuthData; the
- * table is RLS ENABLE + FORCE (migration 9). Raw SQL on uuids, like staff invites.
+ * a child), and tells the academy-wide owners and admins in-app
+ * (`account.safeguarding_lead_nomination`), plus the person asked when it is offered or cancelled.
+ * Tenant and member come from AuthData; the tables are RLS ENABLE + FORCE (migrations 9, 10). Raw
+ * SQL on uuids, like staff invites; the shared queries are dsl-store.ts.
  *
  * Purpose: the dedicated endpoints that name the safeguarding lead (ask, cancel, answer).
  * Boundary: never through createGrant; never a self path; the asker never gains a safeguarding
  * permission; tenant and member only from AuthData; ids and outcomes only in audit and notices.
  * Runtime: Encore service (iam).
- * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov, option c); services/platform/iam/AGENTS.md.
+ * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov, option c), ACA-2885;
+ * services/platform/iam/AGENTS.md.
  */
 import { safeguardingLeadNominationIntents, type SafeguardingLeadChange } from "@academorix/domain";
 import { resolvePermissions } from "@academorix/iam";
@@ -52,18 +63,46 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { isCustomRole } from "./custom-roles-core";
 import {
+  confirmationUserIds,
+  confirmationWire,
+  guardDslGrant,
+  namesOf,
+  openConfirmations,
+  refuseForConfirmation,
+  refuseSupportSession,
+  spendConfirmation,
+  type DslConfirmationWire,
+  type GuardResult,
+} from "./dsl-confirmations";
+import {
   DSL_ROLE,
   effectiveStatus,
+  eligibleCandidates,
   expiresAtFrom,
   holdsDslRole,
   isActiveStaff,
   isRoundTrip,
   nominationRefusal,
+  recentlyNominatedOrCancelled,
   type GrantFact,
-  type NominationFact,
   type NominationRefusal,
   type NominationStatus,
 } from "./dsl-nominations-rules";
+import {
+  academyNoticeRecipients,
+  closeExpired,
+  COLS,
+  dslGrantEdges,
+  factOf,
+  grantFact,
+  grantsOf,
+  iso,
+  loadRows,
+  lockAcademy,
+  roleGrants,
+  type GrantSqlRow,
+  type NominationRow,
+} from "./dsl-store";
 import { publishGrant } from "./events";
 import { assertStaffLoginRoom } from "./founder";
 import { bumpVersion } from "./grants";
@@ -90,6 +129,11 @@ export interface DslNominationWire {
 export interface DslCandidateWire {
   userId: string;
   name: string;
+  /**
+   * They asked someone to be the lead or cancelled a request in the last 90 days: if they accept,
+   * another academy-wide owner confirms first (ACA-2885).
+   */
+  needsConfirmation: boolean;
 }
 
 /** `GET /iam/safeguarding-lead`: what the requirements centre's drawer shows. */
@@ -100,6 +144,8 @@ export interface SafeguardingLeadWire {
   open: DslNominationWire | null;
   /** Who may be asked now; empty unless `canNominate`. */
   candidates: DslCandidateWire[];
+  /** `dsl` grants waiting for, or holding, another owner's confirmation (the 90-day rule). */
+  confirmations: DslConfirmationWire[];
 }
 
 /** One offer, as the person asked sees it. */
@@ -118,33 +164,9 @@ export const CANDIDATES_MAX = 500;
 /** The member names the console shows; an unknown id reads as a plain word. */
 const FALLBACK_NAME = "Staff member";
 
-interface NominationRow {
-  id: string;
-  nominee_user_id: string;
-  nominated_by: string;
-  status: NominationStatus;
-  created_at: Date;
-  expires_at: Date;
-  decided_at: Date | null;
-}
-
-const COLS = `id::text AS id, nominee_user_id::text AS nominee_user_id,
-  nominated_by::text AS nominated_by, status, created_at, expires_at, decided_at`;
-
-/** A stored row as the rules read it (public ids). */
-const factOf = (r: NominationRow): NominationFact => ({
-  id: toPublicId("dslNomination", r.id),
-  nominatedBy: toPublicId("user", r.nominated_by),
-  nomineeUserId: toPublicId("user", r.nominee_user_id),
-  status: r.status,
-  expiresAt: new Date(r.expires_at),
-});
-
-const iso = (d: Date | null): string | null => (d ? new Date(d).toISOString() : null);
-
 function nominationWire(
   r: NominationRow,
-  names: Map<string, string>,
+  names: ReadonlyMap<string, string>,
   now: Date,
 ): DslNominationWire {
   const f = factOf(r);
@@ -161,7 +183,7 @@ function nominationWire(
   };
 }
 
-function offerWire(r: NominationRow, names: Map<string, string>, now: Date): DslOfferWire {
+function offerWire(r: NominationRow, names: ReadonlyMap<string, string>, now: Date): DslOfferWire {
   const w = nominationWire(r, names, now);
   return {
     id: w.id,
@@ -172,73 +194,6 @@ function offerWire(r: NominationRow, names: Map<string, string>, now: Date): Dsl
     decidedAt: w.decidedAt,
   };
 }
-
-/** Display names for public user ids, from identity (never stored here). */
-async function namesOf(userIds: readonly string[]): Promise<Map<string, string>> {
-  const ids = [...new Set(userIds)];
-  if (ids.length === 0) return new Map();
-  const { users } = await identity.userDirectory({ userIds: ids });
-  return new Map(users.map((u) => [u.userId, u.name]));
-}
-
-/** Every offer of the academy `em` is bound to (RLS), newest first. */
-async function loadRows(em: EntityManager): Promise<NominationRow[]> {
-  return em.execute<NominationRow[]>(
-    `SELECT ${COLS} FROM dsl_nominations ORDER BY created_at DESC, id DESC`,
-  );
-}
-
-/**
- * Every offer of the caller's academy, as the rules read them: `createGrant` (api.ts) applies the
- * same round-trip rule to a direct `dsl` grant.
- */
-export async function academyNominations(a: { tenantID: string }): Promise<NominationFact[]> {
-  return withTenant(await getOrm(), a, async (em) => (await loadRows(em)).map(factOf));
-}
-
-/** Close the offers that ran out (still `pending` in storage) as `expired`, at their end. */
-async function closeExpired(em: EntityManager): Promise<void> {
-  await em.execute(
-    `UPDATE dsl_nominations SET status = 'expired', decided_at = expires_at
-      WHERE status = 'pending' AND expires_at <= now()`,
-  );
-}
-
-/** One academy's offers are written one at a time (transaction-scoped lock). */
-async function lockAcademy(em: EntityManager, tenantUuid: string): Promise<void> {
-  await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
-    `dsl-nominations:${tenantUuid}`,
-  ]);
-}
-
-interface GrantSqlRow {
-  id: string;
-  subject_user_id: string;
-  role: string | null;
-  permission: string | null;
-  scope_path: string;
-  conditions: string[];
-  starts_at: Date | null;
-  expires_at: Date | null;
-  revoked_at: Date | null;
-}
-
-/** A user's grants in the academy `em` is bound to (revoked ones too, for the facts). */
-async function grantsOf(em: EntityManager, userId: string): Promise<GrantSqlRow[]> {
-  return em.execute<GrantSqlRow[]>(
-    `SELECT id::text AS id, subject_user_id::text AS subject_user_id, role, permission,
-            scope_path::text AS scope_path, conditions, starts_at, expires_at, revoked_at
-       FROM grants WHERE subject_user_id = ?::uuid`,
-    [fromPublicId("user", userId)],
-  );
-}
-
-const grantFact = (g: GrantSqlRow): GrantFact => ({
-  role: g.role,
-  startsAt: g.starts_at ? new Date(g.starts_at) : null,
-  expiresAt: g.expires_at ? new Date(g.expires_at) : null,
-  revokedAt: g.revoked_at ? new Date(g.revoked_at) : null,
-});
 
 /**
  * Whether `userId` still holds `iam.grants.manage` on the root. Built-in roles only: a custom role
@@ -259,17 +214,6 @@ function managesAccess(userId: string, grants: readonly GrantSqlRow[], rootPath:
   return resolvePermissions(toIamGrants({ userID: userId, grants: data }), rootPath).has(
     "iam.grants.manage",
   );
-}
-
-/** Every owner and admin of the academy `em` is bound to, with a grant in force. */
-async function ownersAndAdmins(em: EntityManager): Promise<string[]> {
-  const rows = await em.execute<{ user_id: string }[]>(
-    `SELECT DISTINCT subject_user_id::text AS user_id FROM grants
-      WHERE role IN ('owner', 'admin') AND revoked_at IS NULL
-        AND (starts_at IS NULL OR starts_at <= now())
-        AND (expires_at IS NULL OR expires_at > now())`,
-  );
-  return rows.map((r) => toPublicId("user", r.user_id));
 }
 
 /** The refusal for a rule, with its stable code. */
@@ -312,7 +256,10 @@ function closed(status: NominationStatus): never {
   );
 }
 
-/** Tell every owner and admin (and the person asked, for an offer or a cancel). Best effort. */
+/**
+ * Tell the academy-wide owners and admins (and the person asked, for an offer or a cancel). Best
+ * effort. `admins` comes from `academyNoticeRecipients`: never a branch-level admin.
+ */
 async function tellAcademy(
   admins: readonly string[],
   change: SafeguardingLeadChange,
@@ -359,9 +306,10 @@ const mayNominate = (a: AuthData, rootPath: string): boolean =>
   !a.actingFor && can(a, "iam.grants.manage", rootPath);
 
 /**
- * The drawer's answer: the academy's open offer, whether the caller may ask, and who may be asked
- * now (active staff who are not the caller, not already a lead, and not upstream of the caller).
- * Owners and admins (`iam.grants.view` on the root).
+ * The drawer's answer: the academy's open offer, whether the caller may ask, who may be asked now
+ * (active members of the academy holding a staff role in force, who are not the caller, not
+ * already a lead, and not upstream of the caller), and the `dsl` grants waiting for another
+ * owner's confirmation. Owners and admins (`iam.grants.view` on the root).
  */
 export const safeguardingLead = api(
   { expose: true, auth: true, method: "GET", path: "/iam/safeguarding-lead" },
@@ -372,46 +320,55 @@ export const safeguardingLead = api(
       requirePermission(a, "iam.grants.view", root.path);
       const canNominate = mayNominate(a, root.path);
       const now = new Date();
-      const { rows, staff } = await withTenant(await getOrm(), a, async (em) => {
-        const all = await loadRows(em);
-        const grants = canNominate
-          ? await em.execute<GrantSqlRow[]>(
-              `SELECT id::text AS id, subject_user_id::text AS subject_user_id, role, permission,
-                      scope_path::text AS scope_path, conditions, starts_at, expires_at, revoked_at
-                 FROM grants WHERE role IS NOT NULL AND revoked_at IS NULL`,
-            )
-          : [];
-        return { rows: all, staff: grants };
-      });
+      const { rows, staff, dslGrants, confirmations } = await withTenant(
+        await getOrm(),
+        a,
+        async (em) => ({
+          rows: await loadRows(em),
+          staff: canNominate ? await roleGrants(em) : [],
+          dslGrants: await dslGrantEdges(em),
+          confirmations: await openConfirmations(em, a, root.path, now),
+        }),
+      );
       const facts = rows.map(factOf);
       const open = rows.find((r) => effectiveStatus(factOf(r), now) === "pending") ?? null;
-      const byUser = new Map<string, GrantFact[]>();
+      const grantsByUser = new Map<string, GrantFact[]>();
       for (const g of staff) {
         const id = toPublicId("user", g.subject_user_id);
-        const list = byUser.get(id) ?? [];
+        const list = grantsByUser.get(id) ?? [];
         list.push(grantFact(g));
-        byUser.set(id, list);
+        grantsByUser.set(id, list);
       }
-      const eligible = [...byUser.entries()]
-        .filter(
-          ([id, grants]) =>
-            id !== a.userID &&
-            isActiveStaff(grants, now) &&
-            !holdsDslRole(grants, now) &&
-            !isRoundTrip({ giver: a.userID, subject: id, nominations: facts, now }),
-        )
-        .map(([id]) => id)
-        .slice(0, CANDIDATES_MAX);
+      // The membership is identity's: a removed member whose grant is still in force is not one.
+      const staffIds = [...grantsByUser.keys()].slice(0, CANDIDATES_MAX);
+      const { members } =
+        staffIds.length > 0 ? await identity.activeMembers({ userIds: staffIds }) : { members: [] };
+      const memberNames = new Map(members.map((m) => [m.userId, m.name]));
+      const eligible = eligibleCandidates({
+        caller: a.userID,
+        grantsByUser,
+        activeMembers: new Set(memberNames.keys()),
+        nominations: facts,
+        dslGrants,
+        now,
+      });
       const names = await namesOf([
-        ...eligible,
         ...(open ? [factOf(open).nomineeUserId, factOf(open).nominatedBy] : []),
+        ...confirmations.rows.flatMap(confirmationUserIds),
       ]);
       return {
         canNominate,
         open: open ? nominationWire(open, names, now) : null,
         candidates: eligible
-          .map((userId) => ({ userId, name: names.get(userId) ?? FALLBACK_NAME }))
+          .map((userId) => ({
+            userId,
+            name: memberNames.get(userId) ?? FALLBACK_NAME,
+            needsConfirmation: recentlyNominatedOrCancelled(userId, facts, now),
+          }))
           .sort((x, y) => x.name.localeCompare(y.name)),
+        confirmations: confirmations.rows.map((r) =>
+          confirmationWire(r, names, confirmations.canConfirm.get(r.id) ?? false),
+        ),
       };
     }),
 );
@@ -430,11 +387,7 @@ export const nominateSafeguardingLead = api(
       // Authorise before the helper (C-37): a replay never runs the callback.
       const root = await tenancy.rootScope();
       requirePermission(a, "iam.grants.manage", root.path);
-      if (a.actingFor)
-        throw coded.permissionDenied(
-          "iam_dsl_support_session",
-          "The safeguarding lead is named by the academy's own owner or admin, never under support access",
-        );
+      refuseSupportSession(a);
       if (req.nomineeUserId === a.userID) refuse("self");
       return idempotent(
         idempotencyStore,
@@ -467,6 +420,7 @@ export const nominateSafeguardingLead = api(
               nominator: a.userID,
               nominee: req.nomineeUserId,
               nominations: (await loadRows(em)).map(factOf),
+              dslGrants: await dslGrantEdges(em),
               now,
             });
             if (refusal) refuse(refusal);
@@ -493,7 +447,7 @@ export const nominateSafeguardingLead = api(
             }
             const first = inserted[0];
             if (!first) throw new Error("dsl nomination insert returned no row");
-            return { row: first, admins: await ownersAndAdmins(em) };
+            return { row: first, admins: await academyNoticeRecipients(em, root.path, now) };
           });
           const f = factOf(row);
           const names = await namesOf([f.nomineeUserId, f.nominatedBy]);
@@ -511,7 +465,7 @@ export const nominateSafeguardingLead = api(
 
 /**
  * Cancel an open offer: the person who asked, or any other owner or admin (`iam.grants.manage`
- * on the root). An offer already answered or run out can't be cancelled.
+ * on the root), in their own session. An offer already answered or run out can't be cancelled.
  */
 export const cancelSafeguardingLeadNomination = api(
   {
@@ -527,6 +481,7 @@ export const cancelSafeguardingLeadNomination = api(
       // Authorise before the helper (C-37): a replay never runs the callback.
       const root = await tenancy.rootScope();
       requirePermission(a, "iam.grants.manage", root.path);
+      refuseSupportSession(a);
       return idempotent(
         idempotencyStore,
         {
@@ -556,7 +511,7 @@ export const cancelSafeguardingLeadNomination = api(
               if (!cur) throw nominationNotFound();
               closed(effectiveStatus(factOf(cur), now));
             }
-            return { row: first, admins: await ownersAndAdmins(em) };
+            return { row: first, admins: await academyNoticeRecipients(em, root.path, now) };
           });
           const f = factOf(row);
           const names = await namesOf([f.nomineeUserId, f.nominatedBy]);
@@ -611,12 +566,20 @@ async function ownOpenOffer(
   return cur;
 }
 
+/** What the acceptance's transaction ends with: the grant given, or a refusal to commit first. */
+type AcceptOutcome =
+  | { kind: "refused"; guard: Extract<GuardResult, { kind: "refused" }>; nominatedBy: string }
+  | { kind: "done"; row: NominationRow; grantId: string | null; admins: string[] };
+
 /**
- * Accept: the person asked, in their own session, with a second factor proved in the last few
- * minutes (lib/step-up.ts; a support session never has one). They must still be active staff, the
- * person who asked must still manage access, and the role must not travel back up the chain. They
- * receive the `dsl` grant on the academy root (unless they already hold it), which puts them on
- * the safeguarding lead rota.
+ * Accept: the person asked, in their own session (a support session is refused with
+ * `iam_dsl_support_session`), with a second factor proved in the last few minutes
+ * (lib/step-up.ts). They must still be active staff, the person who asked must still manage access,
+ * and the role must not travel back up the chain (offers and direct `dsl` grants). If they asked
+ * someone or cancelled a request in the last 90 days, another academy-wide owner must have
+ * confirmed it (`iam_dsl_confirm_required` until then; dsl-confirmations.ts). They receive the
+ * `dsl` grant on the academy root (unless they already hold it), which puts them on the
+ * safeguarding lead rota.
  */
 export const acceptSafeguardingLead = api(
   {
@@ -629,6 +592,7 @@ export const acceptSafeguardingLead = api(
     guard(async () => {
       const a = tenantCaller();
       const id = fromPublicId("dslNomination", req.nominationId);
+      refuseSupportSession(a);
       requireFreshSecondFactor(a);
       return idempotent(
         idempotencyStore,
@@ -648,7 +612,7 @@ export const acceptSafeguardingLead = api(
           const root = await tenancy.rootScope();
           const tenantUuid = fromPublicId("tenant", a.tenantID);
           const now = new Date();
-          const { row, grantId, admins } = await withTenant(await getOrm(), a, async (em) => {
+          const out = await withTenant(await getOrm(), a, async (em): Promise<AcceptOutcome> => {
             await lockAcademy(em, tenantUuid);
             const cur = await ownOpenOffer(em, a, id, now);
             const f = factOf(cur);
@@ -660,10 +624,34 @@ export const acceptSafeguardingLead = api(
                 "The person who asked can no longer name the safeguarding lead. Ask an owner or admin for a new request.",
               );
             const others = (await loadRows(em)).map(factOf).filter((n) => n.id !== f.id);
-            if (isRoundTrip({ giver: f.nominatedBy, subject: a.userID, nominations: others, now }))
+            const dslGrants = await dslGrantEdges(em);
+            if (
+              isRoundTrip({
+                giver: f.nominatedBy,
+                subject: a.userID,
+                nominations: others,
+                dslGrants,
+                now,
+              })
+            )
               refuse("round_trip");
             let given: string | null = null;
             if (!holdsDslRole(own, now)) {
+              // ACA-2885: asked or cancelled in the last 90 days: another owner confirms first. A
+              // refusal stores (or reuses) the request and commits it; the caller then refuses.
+              const check = await guardDslGrant(em, {
+                tenantUuid,
+                subject: a.userID,
+                grantor: f.nominatedBy,
+                requestedBy: a.userID,
+                nominator: f.nominatedBy,
+                via: "nomination",
+                nominationId: f.id,
+                rootPath: root.path,
+                now,
+              });
+              if (check.kind === "refused")
+                return { kind: "refused", guard: check, nominatedBy: f.nominatedBy };
               await assertStaffLoginRoom(em, DSL_ROLE, a.userID);
               given = newPublicId("grant");
               await em.execute(
@@ -686,6 +674,8 @@ export const acceptSafeguardingLead = api(
                 ],
               );
               await bumpVersion(em, tenantUuid, fromPublicId("user", a.userID));
+              if (check.kind === "confirmed")
+                await spendConfirmation(em, check.confirmationId, given);
             }
             const [done] = await em.execute<NominationRow[]>(
               `UPDATE dsl_nominations
@@ -700,8 +690,26 @@ export const acceptSafeguardingLead = api(
               ],
             );
             if (!done) closed("accepted");
-            return { row: done, grantId: given, admins: await ownersAndAdmins(em) };
+            return {
+              kind: "done",
+              row: done,
+              grantId: given,
+              admins: await academyNoticeRecipients(em, root.path, now),
+            };
           });
+          if (out.kind === "refused")
+            return refuseForConfirmation(
+              a,
+              out.guard,
+              {
+                subject: a.userID,
+                grantor: out.nominatedBy,
+                via: "nomination",
+                rootPath: root.path,
+              },
+              req.idempotencyKey,
+            );
+          const { row, grantId, admins } = out;
           const f = factOf(row);
           const names = await namesOf([f.nomineeUserId, f.nominatedBy]);
           await recordAudit(a, a.tenantID, {
@@ -736,7 +744,10 @@ export const acceptSafeguardingLead = api(
     }),
 );
 
-/** Decline: the person asked. Nothing is given; owners and admins are told so they can ask again. */
+/**
+ * Decline: the person asked, in their own session (never a support session). Nothing is given;
+ * the academy-wide owners and admins are told so they can ask again.
+ */
 export const declineSafeguardingLead = api(
   {
     expose: true,
@@ -748,6 +759,7 @@ export const declineSafeguardingLead = api(
     guard(async () => {
       const a = tenantCaller();
       const id = fromPublicId("dslNomination", req.nominationId);
+      refuseSupportSession(a);
       return idempotent(
         idempotencyStore,
         {
@@ -770,7 +782,7 @@ export const declineSafeguardingLead = api(
               [now, fromPublicId("user", a.userID), id],
             );
             if (!done) closed("declined");
-            return { row: done, admins: await ownersAndAdmins(em) };
+            return { row: done, admins: await academyNoticeRecipients(em, root.path, now) };
           });
           const f = factOf(row);
           const names = await namesOf([f.nomineeUserId, f.nominatedBy]);

@@ -1,9 +1,15 @@
 /**
- * The typed audit action catalog. `defineAuditActions()` is the factory; the
+ * @file actions.ts
+ * @description The typed audit action catalog. `defineAuditActions()` is the factory; the
  * Academorix catalog below is its one definition. An action names what happened
  * (`invoice.refunded`), the kind of record it touches and how long its events
  * are kept — so a writer cannot invent an action string the viewer, the
  * retention sweep or the redaction rules don't know about.
+ *
+ * Purpose: every audit action and target type the services may record.
+ * Boundary: catalog data and its factory only; never writes an event.
+ * Runtime: any (services and the console's audit viewer).
+ * Governing contract: AGENTS.md PII table (audit log row).
  */
 import type { RetentionClass } from "./retention";
 
@@ -47,6 +53,8 @@ export type AuditTargetType =
   | "grant"
   // naming the safeguarding lead (ACA-2881): an offer that waits for the person asked
   | "dsl_nomination"
+  // the 90-day owner confirmation for the safeguarding lead role (ACA-2885)
+  | "dsl_grant_confirmation"
   | "custom_role"
   | "sport"
   | "custom_attribute"
@@ -255,6 +263,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   staff_invite: "Staff invite",
   grant: "Access grant",
   dsl_nomination: "Safeguarding lead request",
+  dsl_grant_confirmation: "Safeguarding lead confirmation",
   sport: "Sport",
   custom_attribute: "Custom field",
   settings: "Settings",
@@ -1026,6 +1035,22 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "Safeguarding lead request cancelled",
     "access",
     "dsl_nomination",
+    "transition",
+    "security",
+  ),
+  // the 90-day rule (ACA-2885): a dsl grant refused until another owner confirms; ids, the rule
+  // and the outcome only (actor, grantee, giver), never a case
+  "dsl_grant.confirmation_required": a(
+    "Safeguarding lead grant needs an owner's confirmation",
+    "access",
+    "dsl_grant_confirmation",
+    "create",
+    "security",
+  ),
+  "dsl_grant.confirmed": a(
+    "Safeguarding lead grant confirmed",
+    "access",
+    "dsl_grant_confirmation",
     "transition",
     "security",
   ),

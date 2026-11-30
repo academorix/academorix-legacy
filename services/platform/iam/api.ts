@@ -1,7 +1,7 @@
 /**
  * @file api.ts
  * @description Purpose: iam's grant endpoints: list, read, give, change and revoke access on scope nodes, the permission check, and the resolve path behind the authHandler.
- * Boundary: grants and decisions only; restricted roles (dsl) are never given by someone who doesn't hold them, and never back up the safeguarding-lead request chain (ACA-2881).
+ * Boundary: grants and decisions only; restricted roles (dsl) are never given by someone who doesn't hold them, never back up the chain of who handed the role to whom (ACA-2881, ACA-2885), and never to someone who asked or cancelled a safeguarding-lead request in the last 90 days unless another academy-wide owner confirmed it (ACA-2885, dsl-confirmations.ts).
  * Runtime: Encore service (iam).
  * Governing contract: services/platform/iam/AGENTS.md; @academorix/iam catalog.
  */
@@ -46,8 +46,14 @@ import {
   type GrantWire,
   type Resolved,
 } from "./grants";
-import { academyNominations } from "./dsl-nominations";
+import {
+  guardDslGrant,
+  refuseForConfirmation,
+  spendConfirmation,
+  type GuardResult,
+} from "./dsl-confirmations";
 import { isRoundTrip } from "./dsl-nominations-rules";
+import { dslFacts, lockAcademy } from "./dsl-store";
 import { publishGrant } from "./events";
 import { customRoleIdOf, isCustomRole } from "./custom-roles-core";
 import { loadCustomRole, refuseAbove } from "./custom-roles";
@@ -189,27 +195,34 @@ export const createGrant = api(
       for (const p of restrictedIn(draft))
         if (!can(a, p as AcademorixPermission, scope.path))
           throw coded.permissionDenied("iam_you_cannot_give", `you can't give ${p}`);
-      // ACA-2881: the safeguarding lead role never travels back up the chain of who asked whom
-      // (dsl-nominations-rules.ts), whether named through a request or given here by a lead.
-      if (
-        restrictedIn(draft).includes("safeguarding.cases.read") &&
-        isRoundTrip({
-          giver: a.userID,
-          subject: req.subjectUserId,
-          nominations: await academyNominations(a),
-          now,
-        })
-      )
-        throw coded.failedPrecondition(
-          "iam_dsl_round_trip",
-          "This person asked you, or someone who asked you, to be the safeguarding lead. Ask someone else.",
-        );
       // Only an active member of this academy can hold a grant; notFound, so no existence leak.
       const { member } = await identity.memberCheck({
         userId: req.subjectUserId,
         tenantId: a.tenantID,
       });
       if (!member) throw coded.notFound("iam_user_not_found", "user not found");
+      // ACA-2881 / ACA-2885: the safeguarding lead role never travels back up the chain of who
+      // handed it to whom (offers and direct dsl grants alike, dsl-nominations-rules.ts), whether
+      // named through a request or given here by a lead; and someone who asked or cancelled a
+      // request in the last 90 days gets it only once another academy-wide owner confirmed it.
+      const givesDsl = restrictedIn(draft).includes("safeguarding.cases.read");
+      const root = givesDsl ? await tenancy.rootScope() : null;
+      if (root) {
+        const facts = await dslFacts(a, req.subjectUserId, root.path, now);
+        if (
+          isRoundTrip({
+            giver: a.userID,
+            subject: req.subjectUserId,
+            nominations: facts.nominations,
+            dslGrants: facts.dslGrants,
+            now,
+          })
+        )
+          throw coded.failedPrecondition(
+            "iam_dsl_round_trip",
+            "This person asked you, or someone who asked you, to be the safeguarding lead. Ask someone else.",
+          );
+      }
       return idempotent(
         idempotencyStore,
         {
@@ -219,7 +232,41 @@ export const createGrant = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above; the 90-day rule is the grant's own business rule.
           const orm = await getOrm();
+          // ACA-2885: inside the helper, so a replay of a grant already given returns it as it was.
+          // A refusal commits the confirmation request (its own transaction), then refuses.
+          let dslCheck: GuardResult = { kind: "clear" };
+          if (root) {
+            const tenantUuid = fromPublicId("tenant", a.tenantID);
+            dslCheck = await withTenant(orm, a, async (em) => {
+              await lockAcademy(em, tenantUuid);
+              return guardDslGrant(em, {
+                tenantUuid,
+                subject: req.subjectUserId,
+                grantor: a.userID,
+                requestedBy: a.userID,
+                nominator: null,
+                via: "grant",
+                nominationId: null,
+                rootPath: root.path,
+                now,
+              });
+            });
+            if (dslCheck.kind === "refused")
+              return refuseForConfirmation(
+                a,
+                dslCheck,
+                {
+                  subject: req.subjectUserId,
+                  grantor: a.userID,
+                  via: "grant",
+                  rootPath: root.path,
+                },
+                req.idempotencyKey,
+              );
+          }
+          const confirmed = dslCheck.kind === "confirmed" ? dslCheck.confirmationId : null;
           const g = await withTenant(orm, a, async (em) => {
             // The academy's plan caps who can sign in to the console (Free: 1 staff login).
             await assertStaffLoginRoom(em, draft.role, req.subjectUserId);
@@ -242,6 +289,8 @@ export const createGrant = api(
               revokedBy: null,
             });
             await em.flush();
+            // ACA-2885: a confirmed dsl grant spends its confirmation here, once, with the grant.
+            if (confirmed) await spendConfirmation(em, confirmed, draft.id);
             await bumpVersion(
               em,
               fromPublicId("tenant", a.tenantID),

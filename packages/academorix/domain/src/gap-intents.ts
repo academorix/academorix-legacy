@@ -1,6 +1,6 @@
 /**
  * @file gap-intents.ts
- * @description Purpose: Pure notification intent builders for the events the gaps audit found telling nobody, plus later additions (ACA-2881 safeguarding lead requests).
+ * @description Purpose: Pure notification intent builders for the events the gaps audit found telling nobody, plus later additions (ACA-2881 safeguarding lead requests; ACA-2885 their expiry and the 90-day owner confirmation).
  * Boundary: builds intents only (copy, recipients passed in, dedupe keys); never sends, never reads data.
  * Runtime: any (services and tests).
  * Governing contract: notification gaps audit 2026-11-11; AGENTS.md PII table (no child or case data in notices).
@@ -750,6 +750,73 @@ export function safeguardingLeadNominationIntents(input: {
       }),
     );
   return out;
+}
+
+/**
+ * A request to be the safeguarding lead ran out after 7 days with no answer (ACA-2885, the hourly
+ * sweep): the person who asked is told once, so they can ask again. The name of the person asked
+ * and a status word only; deduped per request.
+ */
+export function safeguardingLeadExpiredIntents(input: {
+  nominationId: string;
+  /** The person who asked. */
+  nominatorUserId: string;
+  nomineeName: string;
+  at: Iso;
+}): NotificationIntent[] {
+  const who = input.nomineeName.trim() || "the staff member";
+  return [
+    notificationIntent("account", "safeguarding_lead_nomination", {
+      recipientUserId: input.nominatorUserId,
+      dedupeKey: `dsl-nomination:expired:${input.nominationId}:${input.nominatorUserId}`,
+      createdAt: input.at,
+      title: "Safeguarding lead request ran out",
+      body: clip(`No answer from ${who} in 7 days. You can ask again.`),
+      data: { change: "expired", nominationId: input.nominationId, forNominee: false },
+    }),
+  ];
+}
+
+/**
+ * The 90-day rule for the safeguarding lead role (ACA-2885): a `dsl` grant to someone who asked or
+ * cancelled a request lately waits for another academy-wide owner (`confirm_needed`, to the owners
+ * who may confirm it), then the person who was refused hears it was confirmed (`confirmed`) and
+ * tries again. The grantee's name and a status word only; deduped per confirmation and recipient.
+ */
+export function safeguardingLeadConfirmIntents(input: {
+  confirmationId: string;
+  change: "confirm_needed" | "confirmed";
+  /** Who would receive the role. */
+  subjectName: string;
+  /** Resolved server-side, inside the tenant (owners who may confirm, or the person refused). */
+  recipientUserIds: readonly string[];
+  /** True when the recipient answers on their own request page (an acceptance). */
+  forNominee: boolean;
+  at: Iso;
+}): NotificationIntent[] {
+  const who = input.subjectName.trim() || "A staff member";
+  const title =
+    input.change === "confirm_needed"
+      ? "Confirm a safeguarding lead"
+      : "Safeguarding lead confirmed";
+  const body =
+    input.change === "confirm_needed"
+      ? `Another owner must confirm before ${who} gets the safeguarding lead role.`
+      : `An owner confirmed the safeguarding lead role for ${who}. Try again now.`;
+  return unique(input.recipientUserIds).map((recipientUserId) =>
+    notificationIntent("account", "safeguarding_lead_nomination", {
+      recipientUserId,
+      dedupeKey: `dsl-confirmation:${input.change}:${input.confirmationId}:${recipientUserId}`,
+      createdAt: input.at,
+      title,
+      body: clip(body),
+      data: {
+        change: input.change,
+        confirmationId: input.confirmationId,
+        forNominee: input.forNominee,
+      },
+    }),
+  );
 }
 
 /** A transfer to another team was requested or decided: the team name only. */

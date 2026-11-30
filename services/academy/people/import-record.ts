@@ -1,4 +1,4 @@
-import { newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 /*
@@ -9,6 +9,9 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 /**
  * Record athletes a run created, in the run's own batch (made on the first one). Called after each created athlete so a run cut short
  * keeps what it had; a resume of the same import (same `runKey`) appends to the same batch.
+ *
+ * Raw SQL bypasses the entity's public-id mapping, so the batch, tenant and user ids go in as the uuids their columns hold
+ * (`fromPublicId`); `created_ids` stays the athletes' public ids, as `ImportBatchRow.createdIds` reads them.
  */
 export async function recordImportedAthletes(
   em: EntityManager,
@@ -26,6 +29,12 @@ export async function recordImportedAthletes(
        select coalesce(jsonb_agg(distinct v), '[]'::jsonb)
        from jsonb_array_elements(import_batches.created_ids || excluded.created_ids) as t(v)
      )`,
-    [newPublicId("importBatch"), tenantId, runKey, userId, JSON.stringify(athleteIds)],
+    [
+      fromPublicId("importBatch", newPublicId("importBatch")),
+      fromPublicId("tenant", tenantId),
+      runKey,
+      fromPublicId("user", userId),
+      JSON.stringify(athleteIds),
+    ],
   );
 }

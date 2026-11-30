@@ -14,15 +14,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
 
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { EmptyState, StatusChip, PageShell } from "@academorix/console-kit";
 import { Ltr } from "@/components/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { Fact, Facts, PersonAvatar, LoadError, Loading, Panel } from "@/components/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
-import { PageShell } from "@/components/kit-console/page-header";
-import { SubPageHeader } from "@/components/kit-console/sub-page-header";
+import { SubPageHeader } from "@/components/sub-page-header";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";

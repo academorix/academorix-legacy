@@ -20,9 +20,8 @@ import {
 } from "@/components/field-kit";
 import { HandshakeFacts } from "@/components/handshake/handshake-facts";
 import { HandshakeCard } from "@/components/handshake/inspector-handshake";
-import { IconButton } from "@/components/kit-console/icon-button";
+import { IconButton, StatusChip } from "@academorix/console-kit";
 import { Loading, PersonAvatar, QueryState } from "@/components/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice";
 import { StartVisit } from "@/components/presence/start-visit";
 import { IncidentSheet } from "@/components/visit-mode/incident-sheet";

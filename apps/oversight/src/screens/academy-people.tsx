@@ -13,7 +13,7 @@ import { Ltr } from "@/components/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { PersonAvatar, QueryState, usePrivacyText } from "@/components/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { Notice } from "@/components/notice";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";

@@ -28,6 +28,7 @@ import {
 
 import { LocalizedAriaDefaults } from "./components/aria-defaults";
 import { AppShell } from "./components/app-shell";
+import { OversightConsoleKit } from "./components/console-kit-text";
 import { LiveProvider } from "./components/live-feed";
 import { EnvironmentStrip } from "./components/environment-strip";
 import { FailureHost } from "./components/failure-host";
@@ -373,8 +374,10 @@ function Host({ children }: { children: ReactNode }) {
   return (
     <BrandProvider brand={brand}>
       <OversightI18n languages={found?.languages ?? null} profile={session.data?.profile ?? null}>
-        <LocalizedAriaDefaults />
-        {children}
+        <OversightConsoleKit>
+          <LocalizedAriaDefaults />
+          {children}
+        </OversightConsoleKit>
       </OversightI18n>
     </BrandProvider>
   );

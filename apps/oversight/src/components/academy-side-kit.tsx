@@ -12,7 +12,7 @@ import { Outlet, useLocation, useOutletContext } from "react-router";
 
 import { EnvironmentChip, EnvironmentStrip } from "@/components/environment-strip";
 import { Loading, LoadError, OrgTile, PersonAvatar } from "@/components/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { Notice } from "@/components/notice";
 import { OfflineStrip, useOfflineBanner } from "@/components/offline-strip";
 import { Picker } from "@/components/picker";

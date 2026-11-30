@@ -117,13 +117,18 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 12a. **Two modes of the e2e** (`tests/e2e-auth`): MOCK (a stand-in for identity) and LIVE (the sign-in session's
     instance); a report says which assertion ran where and never claims LIVE for the mock. The hybrid build
     (`VITE_OVERSIGHT_MOCK_SERVICES=oversight`) is for those journeys and development only.
-13. **Pages and lists use `src/components/kit-console/`**: local copies of the console's page and
-    list primitives, with the console's names and props, so the later swap to the shared UI kit is
-    mechanical. Every file there starts with "Local copy: to be replaced by the shared UI kit
-    after launch (see apps/console/src/components/<path>)". Never import from `apps/console` and
-    never depend on `@figentra/ui`. Bring a console primitive over only when a screen needs it,
-    under the same name; leave out console-only wiring (Refine, tenancy, the command menu) and
-    say so in the file's head.
+13. **Pages and lists use the shared console kit (`@academorix/console-kit`,
+    `packages/figentra/console-kit`)**: `PageShell`, `PageHeader`, `SubPageHeader` (through the
+    router wrapper `components/sub-page-header.tsx`), `IconButton`, `EmptyState`, the status chips,
+    `InlineHelp` / `LockedReason` / `LabelWithHelp`, `RecordPager` and the list order come from the
+    kit, which speaks through `ConsoleKitProvider` (mounted once in `Host` by
+    `components/console-kit-text.tsx`, words under `oversight.kit.*`). The list parts still in
+    `src/components/kit-console/` are local copies waiting for their move (ACA-1292): every file
+    there starts with "Local copy: to be replaced by the shared UI kit after launch (see
+    apps/console/src/components/<path>)". Never a second copy of a kit part; never import from
+    `apps/console` and never depend on `@figentra/ui`. Bring a console primitive over only when a
+    screen needs it, under the same name; leave out console-only wiring (Refine, tenancy, the
+    command menu) and say so in the file's head.
     - A page in the rail opens with `PageShell` (`list`, or `document` for a form or a text to
       read) and one `PageHeader`; a page with no place in the rail (an academy, a case, a
       request, a shared record, the minister's report) opens with `SubPageHeader`.

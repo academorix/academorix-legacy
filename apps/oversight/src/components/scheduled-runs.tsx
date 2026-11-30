@@ -22,7 +22,7 @@ import { useEffect, useMemo } from "react";
 
 import { Ltr, OfficialLine } from "@/components/case-kit";
 import { Panel, QueryState } from "@/components/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { useReportWords } from "@/components/report-words";

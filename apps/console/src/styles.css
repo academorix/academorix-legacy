@@ -36,6 +36,8 @@
 @import "@academorix/ui/feedback.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
+/* The shared console parts (@academorix/console-kit, ACA-1292). */
+@source "../../../packages/figentra/console-kit/src";
 /* @academorix/web-ui: the parts both apps draw (the lockup, the lock screen). */
 @source "../../../packages/academorix/web-ui/src";
 /* @academorix/tenancy/web — the tenant and scope switchers style with these tokens. */

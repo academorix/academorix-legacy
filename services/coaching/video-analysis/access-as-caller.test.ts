@@ -41,7 +41,7 @@ function clientCalls(body: string): string[] {
 }
 
 /** The functions that check a person: each takes the caller `a` and asks as `a`. */
-const AS_CALLER = [
+const AS_CALLER: readonly string[] = [
   "requireVideoOn",
   "calibrationOn",
   "playerStatsOn",
@@ -50,7 +50,7 @@ const AS_CALLER = [
   "recordFamilyAccessLines",
   "consentedAthletes",
   "familyAthletes",
-] as const;
+];
 
 describe("video access asks every owning service as the caller", () => {
   it("finds each checked function and at least one client call in it", () => {

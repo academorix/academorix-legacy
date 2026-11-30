@@ -1,3 +1,7 @@
+/**
+ * The shared server module gates (module-gate.ts) end to end over a scripted config read, in plain
+ * Vitest, including the academy's answer with its reason (`academyVerdict`, ACA-2889 follow-up).
+ */
 import type { AppEnv, ModuleKey } from "@academorix/api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -35,7 +39,12 @@ class ConfigDown extends Error {
 }
 
 type Answer =
-  | { on: boolean; source: "store" | "defaults"; killSwitch?: "engaged" | "clear" | "unknown" }
+  | {
+      on: boolean;
+      source: "store" | "defaults";
+      killSwitch?: "engaged" | "clear" | "unknown";
+      academyOff?: boolean;
+    }
   | "down";
 
 /** A config read scripted per academy and key; counts the calls. */
@@ -589,5 +598,72 @@ describe("makeModuleGate: forgetTenant", () => {
     gate.forgetTenant("");
     expect(await gate.moduleOnForAcademy("community", A)).toBe(true);
     expect(cfg.calls).toEqual([`${A}:community`]);
+  });
+});
+
+/*
+ * The academy's answer with its reason (ACA-2889 follow-up): `academyVerdict` answers through the
+ * same cache as `moduleOnForAcademy`, and says "academy_off" only for the academy's own stored OFF
+ * the store answered now; an outage, the kill switch or a cold instance never read as that.
+ */
+describe("makeModuleGate: academyVerdict", () => {
+  const ACADEMY_OFF: Answer = { on: false, source: "store", killSwitch: "clear", academyOff: true };
+
+  it("the academy's own stored OFF: academy_off, the same answer moduleOnForAcademy gives", async () => {
+    const cfg = scripted({ [`${A}:messages`]: ACADEMY_OFF });
+    const { gate } = gateFor(cfg.read);
+    expect(await gate.academyVerdict("messages", A)).toEqual({ on: false, reason: "academy_off" });
+    expect(await gate.moduleOnForAcademy("messages", A)).toBe(false);
+    // One read: the second answer came from the cache.
+    expect(cfg.calls).toEqual([`${A}:messages`]);
+  });
+
+  it("a cached answer keeps its reason for 30 seconds, then config is asked again", async () => {
+    const cfg = scripted({ [`${A}:messages`]: ACADEMY_OFF });
+    const { gate } = gateFor(cfg.read);
+    await gate.academyVerdict("messages", A);
+    cfg.set(A, "messages", STORE_ON);
+    expect((await gate.academyVerdict("messages", A)).reason).toBe("academy_off");
+    pastTheCache();
+    expect(await gate.academyVerdict("messages", A)).toEqual({ on: true, reason: "store" });
+  });
+
+  it("the kill switch over the academy's own OFF: kill_switch", async () => {
+    const cfg = scripted({
+      [`${A}:messages`]: { on: false, source: "store", killSwitch: "engaged", academyOff: true },
+    });
+    const { gate } = gateFor(cfg.read);
+    expect(await gate.academyVerdict("messages", A)).toEqual({ on: false, reason: "kill_switch" });
+  });
+
+  it("config down after the academy's own OFF: last_known, never academy_off", async () => {
+    const cfg = scripted({ [`${A}:messages`]: ACADEMY_OFF });
+    const { gate } = gateFor(cfg.read);
+    await gate.academyVerdict("messages", A);
+    cfg.set(A, "messages", "down");
+    pastTheCache();
+    expect(await gate.academyVerdict("messages", A)).toEqual({ on: false, reason: "last_known" });
+  });
+
+  it("config serving defaults on a cold gate: kill_switch (fails closed), never academy_off", async () => {
+    const cfg = scripted({ [`${A}:messages`]: { ...DEFAULTS, academyOff: true } });
+    const { gate } = gateFor(cfg.read);
+    expect(await gate.academyVerdict("messages", A)).toEqual({ on: false, reason: "kill_switch" });
+  });
+
+  it("per academy: A's academy_off is never B's answer", async () => {
+    const cfg = scripted({ [`${A}:messages`]: ACADEMY_OFF, [`${B}:messages`]: STORE_ON });
+    const { gate } = gateFor(cfg.read);
+    expect((await gate.academyVerdict("messages", A)).reason).toBe("academy_off");
+    expect(await gate.academyVerdict("messages", B)).toEqual({ on: true, reason: "store" });
+  });
+
+  it("a core module: core, without a read", async () => {
+    const cfg = scripted();
+    const { gate } = gateFor(cfg.read);
+    const [core] = coreModules();
+    if (!core) throw new Error("the map has no core module");
+    expect(await gate.academyVerdict(core, A)).toEqual({ on: true, reason: "core" });
+    expect(cfg.calls).toEqual([]);
   });
 });

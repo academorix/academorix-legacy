@@ -1,3 +1,8 @@
+/**
+ * config's internal (operator and service) endpoints: flag overrides, release policy, platform
+ * status, attestations, and the module answer the shared gates read (`moduleFlag`, with the kill
+ * switch and `academyOff`).
+ */
 import {
   ATTESTATION_KEYS,
   ATTESTATIONS,
@@ -784,6 +789,10 @@ export const platformCapabilityText = api(
  * module's global layer as stored: "engaged" for a stored global OFF, "clear" otherwise, "unknown"
  * with the store unreadable; the shared server gate refuses every academy while it is engaged
  * and fails closed while it is unknown (services/lib/flag-answer.ts, CTO ruling 30 Nov).
+ * `academyOff` is true only when the store was read and the academy layer holds a stored OFF for
+ * the module: the gate's reason "academy_off", which alone sends messaging's automatic reply to a
+ * family who writes while the academy has messaging off (ACA-2889 follow-up). Never true for a
+ * catalogue default, the business type or the kill switch.
  */
 export const moduleFlag = api(
   { expose: false, auth: true, method: "POST", path: "/internal/config/module" },
@@ -793,6 +802,7 @@ export const moduleFlag = api(
     on: boolean;
     source: "store" | "defaults";
     killSwitch: "engaged" | "clear" | "unknown";
+    academyOff: boolean;
   }> =>
     guard(async () => {
       if (FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE]?.kind !== "module")
@@ -813,7 +823,13 @@ export const moduleFlag = api(
       const on = flagOn && a.tenantID ? await typeLetsIn(a.tenantID, req.key) : flagOn;
       // A store answer carries the global layer it read; a defaults answer knows nothing of it.
       const killSwitch = killSwitchOf(source === "store" ? seen.global : null, req.key);
-      return { on, source, killSwitch };
+      // The academy's own stored OFF (the tenant layer as read), only from a store answer.
+      const tenantLayer = source === "store" ? (seen.tenant ?? null) : null;
+      const academyOff =
+        tenantLayer !== null &&
+        Object.hasOwn(tenantLayer, req.key) &&
+        tenantLayer[req.key] === false;
+      return { on, source, killSwitch, academyOff };
     }),
 );
 

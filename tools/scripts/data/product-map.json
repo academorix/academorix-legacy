@@ -33,7 +33,7 @@
    "files": 2384,
    "source": 1754,
    "tests": 513,
-   "lines": 426473,
+   "lines": 426382,
    "database": null,
    "tables": []
   },
@@ -110,10 +110,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 743,
-   "source": 450,
+   "files": 738,
+   "source": 445,
    "tests": 110,
-   "lines": 121499,
+   "lines": 120786,
    "database": null,
    "tables": []
   },
@@ -124,10 +124,10 @@
    "product": null,
    "labels": [],
    "shell": false,
-   "files": 90,
-   "source": 69,
-   "tests": 11,
-   "lines": 7922,
+   "files": 96,
+   "source": 73,
+   "tests": 13,
+   "lines": 8782,
    "database": null,
    "tables": []
   },
@@ -543,10 +543,10 @@
    "product": null,
    "labels": [],
    "shell": false,
-   "files": 10,
-   "source": 5,
-   "tests": 1,
-   "lines": 195,
+   "files": 19,
+   "source": 13,
+   "tests": 2,
+   "lines": 1292,
    "database": null,
    "tables": []
   },
@@ -2021,10 +2021,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 200,
-   "source": 94,
-   "tests": 74,
-   "lines": 41204,
+   "files": 203,
+   "source": 95,
+   "tests": 76,
+   "lines": 42401,
    "database": "notifications",
    "tables": [
     "academy_defaults",
@@ -2174,7 +2174,7 @@
    "files": 146,
    "source": 75,
    "tests": 55,
-   "lines": 24882,
+   "lines": 24886,
    "database": "support",
    "tables": [
     "account_grants",
@@ -2381,10 +2381,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 256,
+   "files": 260,
    "source": 0,
-   "tests": 232,
-   "lines": 70930,
+   "tests": 236,
+   "lines": 71486,
    "database": null,
    "tables": []
   },
@@ -2458,10 +2458,10 @@
     "lines": 5602
    },
    "oversight": {
-    "files": 1223,
-    "source": 752,
+    "files": 1218,
+    "source": 747,
     "tests": 230,
-    "lines": 250240
+    "lines": 249527
    },
    "pay": {
     "files": 100,
@@ -2476,10 +2476,10 @@
     "lines": 0
    },
    "platform": {
-    "files": 4557,
-    "source": 2406,
-    "tests": 1253,
-    "lines": 637460
+    "files": 4564,
+    "source": 2407,
+    "tests": 1259,
+    "lines": 639126
    },
    "shop": {
     "files": 69,
@@ -2506,10 +2506,10 @@
     "lines": 62722
    },
    "unplaced": {
-    "files": 475,
-    "source": 273,
-    "tests": 108,
-    "lines": 59203
+    "files": 490,
+    "source": 285,
+    "tests": 111,
+    "lines": 61160
    },
    "venue": {
     "files": 350,
@@ -2538,10 +2538,10 @@
     "lines": 160385
    },
    "notify": {
-    "files": 418,
-    "source": 247,
-    "tests": 119,
-    "lines": 89510
+    "files": 421,
+    "source": 248,
+    "tests": 121,
+    "lines": 90707
    },
    "os:access": {
     "files": 108,
@@ -2637,7 +2637,7 @@
     "files": 171,
     "source": 91,
     "tests": 60,
-    "lines": 27480
+    "lines": 27484
    },
    "os:tasks-approvals": {
     "files": 59,
@@ -2652,10 +2652,10 @@
     "lines": 76012
    },
    "os:unknown": {
-    "files": 13710,
-    "source": 7109,
-    "tests": 2678,
-    "lines": 2001287
+    "files": 13712,
+    "source": 7105,
+    "tests": 2684,
+    "lines": 2002236
    },
    "os:verification": {
     "files": 52,
@@ -2768,8 +2768,8 @@
     "sites": 3120
    },
    "unplaced": {
-    "links": 70,
-    "sites": 71
+    "links": 73,
+    "sites": 75
    },
    "academorix": {
     "links": 431,
@@ -3160,12 +3160,12 @@
   },
   "unplaced": {
    "oversight": {
-    "links": 24,
-    "sites": 26
+    "links": 25,
+    "sites": 27
    },
    "platform": {
-    "links": 160,
-    "sites": 248
+    "links": 163,
+    "sites": 252
    },
    "academorix": {
     "links": 36,
@@ -3198,8 +3198,8 @@
     "sites": 496
    },
    "unplaced": {
-    "links": 5,
-    "sites": 5
+    "links": 133,
+    "sites": 133
    },
    "academorix": {
     "links": 4,
@@ -37704,9 +37704,9 @@
   },
   {
    "path": "services/platform/notifications/channels.ts",
-   "line": 16,
+   "line": 23,
    "lines": [
-    16
+    23
    ],
    "from": "services/platform/notifications",
    "to": "services/lib",
@@ -37836,9 +37836,9 @@
   },
   {
    "path": "services/platform/notifications/core.ts",
-   "line": 320,
+   "line": 323,
    "lines": [
-    320
+    323
    ],
    "from": "services/platform/notifications",
    "to": "services/insights/assistant",
@@ -37862,10 +37862,10 @@
   },
   {
    "path": "services/platform/notifications/core.ts",
-   "line": 1154,
+   "line": 1157,
    "lines": [
-    1154,
-    1175
+    1157,
+    1178
    ],
    "from": "services/platform/notifications",
    "to": "services/money/commerce",
@@ -130669,9 +130669,9 @@
   },
   {
    "path": "services/platform/notifications/copy.ts",
-   "line": 10,
+   "line": 11,
    "lines": [
-    10
+    11
    ],
    "from": "services/platform/notifications",
    "to": "services/platform/notifications",
@@ -130867,9 +130867,9 @@
   },
   {
    "path": "services/platform/notifications/fanout.ts",
-   "line": 37,
+   "line": 46,
    "lines": [
-    37
+    46
    ],
    "from": "services/platform/notifications",
    "to": "services/platform/notifications",
@@ -133819,10 +133819,10 @@
     "apps/oversight",
     "packages/academorix/oversight-api"
    ],
-   "linksOut": 9,
-   "sitesOut": 9,
-   "linksIn": 24,
-   "sitesIn": 26,
+   "linksOut": 137,
+   "sitesOut": 137,
+   "linksIn": 25,
+   "sitesIn": 27,
    "shellIn": 0,
    "kernelOut": 23,
    "worst": [

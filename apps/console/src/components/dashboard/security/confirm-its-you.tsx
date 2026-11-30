@@ -6,7 +6,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { CodeField } from "@/components/platform/code-field";
+import { addPasskeyBreadcrumb } from "@/lib/error-reporting";
 import { useT } from "@/lib/i18n";
+import { consolePasskeyApp } from "@/lib/passkey-failure";
 
 import { confirmFactorsOf } from "./confirm-its-you-model";
 
@@ -65,7 +67,8 @@ function ConfirmSteps({
   const t = useT();
   const qc = useQueryClient();
   const security = useMySecurity();
-  const actions = useUnlockActions();
+  // The same passkey report and breadcrumb as the console's lock screen (ACA-2765).
+  const actions = useUnlockActions({ app: consolePasskeyApp(), breadcrumb: addPasskeyBreadcrumb });
   const [cantUse, setCantUse] = useState(false);
   const factors = confirmFactorsOf(security.data, passkeysUsableHere());
 

@@ -544,7 +544,9 @@ function WebSignInPage() {
       if (refused) setError(refused);
       else if (isPasskeyCancel(name)) setNotice(t("auth.realm.authority.passkeyNotUsed"));
       else if (isNetworkFailure(e)) setError(t("auth.error.network"));
-      else setError(t(`auth.passkey.error.${name}`));
+      // A real failure: one plain sentence from the one shared map (ACA-2765).
+      else
+        setError(t(passkeyFailureCopyKey(passkeyFailureLine(name, "sign_in"), { otherWay: true })));
     } finally {
       setBusy(null);
     }

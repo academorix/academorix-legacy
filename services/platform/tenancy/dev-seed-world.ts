@@ -15,6 +15,7 @@ import {
 import type { AuthData } from "../../lib/auth-data";
 import { breathe } from "../../lib/seed/breathe";
 import { authAs, grant } from "../../lib/synthetic-auth";
+import { ownConsentAnswers, type OwnConsentAnswer } from "./dev-seed-consents";
 import { getOrm } from "./orm";
 import {
   DEMO_RESOURCES,
@@ -33,12 +34,14 @@ import {
  *                                               (safety staff, calendar-sync links, scheduling,
  *                                               people, development, competition, reports)
  *   commerce.upsertPlan                         → membership plans
- *   people.createAthlete (guardians, consents,  → athlete-registered (commerce membership + first
+ *   people.createAthlete (guardians,            → athlete-registered (commerce membership + first
  *     enrollment, membership)                     invoice, safety, development, competition,
  *                                               reports, scheduling guardian links),
  *                                               enrollment-changed (rosters → roster-changed →
  *                                               safety), guardian-linked (iam guardian role),
  *                                               athlete-updated
+ *   people.setConsents, as each guardian        → the Consent Centre's own decisions (staff never
+ *     (after the family claims the link)          record a guardian's consent, ACA-2584)
  *   scheduling.createSessions (upcoming events) → session-changed (notifications, reports,
  *                                               finance, calendar-sync), trial-session-changed
  *
@@ -378,9 +381,12 @@ export async function seedDemoWorld(opts: {
     };
   };
 
-  // 5. Athletes with guardians, consents, placement and first membership → athlete-registered.
+  // 5. Athletes with guardians, placement and first membership → athlete-registered. No consents:
+  //    staff never record a guardian's (ACA-2584); each guardian answers themself in 5b.
   if (opts.part === "foundation") return out;
   const athleteIds = new Map<string, string>();
+  /** The guardians' own answers for the athletes made on this run (5b records them). */
+  const answers: OwnConsentAnswer[] = [];
   for (let cursor: string | undefined; ;) {
     const page = await people.listAthletes({ status: "all", limit: 100, cursor }, as);
     for (const r of page.items)
@@ -433,7 +439,6 @@ export async function seedDemoWorld(opts: {
             ...guardianIdentity(g.userId),
             relationship: g.relationship,
             isPrimary: g.isPrimary,
-            consents: { ...g.consents },
             custodyNote: g.custodyNote,
             canPickUp: g.canPickUp,
             communication: {
@@ -452,6 +457,7 @@ export async function seedDemoWorld(opts: {
         as,
       );
       out.athletes++;
+      answers.push(...ownConsentAnswers(created.athlete.id, x.dateOfBirth, links, userIds));
       if (loginUserId) {
         await people.linkAthleteLogin({ athleteId: created.athlete.id, userId: loginUserId }, as);
         out.athleteLogins++;
@@ -477,6 +483,25 @@ export async function seedDemoWorld(opts: {
         );
     } catch (e) {
       fail(`family invite ${userId}`, e);
+    }
+  }
+
+  // 5b. Each guardian's own consent answers, given by the guardian on their now active link
+  //     (ACA-2584, CTO ruling FIG-88; dev-seed-consents.ts). Only for athletes made on this run: a
+  //     rerun finds the athlete and its answers already there and records nothing again.
+  for (const ans of answers) {
+    const guardian = { authData: authAs({ tenantID: tenantId, userID: ans.userId, grants: [] }) };
+    try {
+      await people.setConsents(
+        {
+          idempotencyKey: key("consents", ans.athleteId, ans.userId),
+          athleteId: ans.athleteId,
+          consents: ans.consents,
+        },
+        guardian,
+      );
+    } catch (e) {
+      fail(`consents ${ans.athleteId}`, e);
     }
   }
 

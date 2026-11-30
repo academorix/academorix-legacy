@@ -4,6 +4,13 @@
  * `details.fields[{ field: "code", message: <code> }]`, so a client can translate it
  * (`error.code.<code>` in the i18n catalogue) whatever the English wording. Codes are
  * snake_case, never renamed, and added here before a service throws them (`services/lib/errors.ts`).
+ *
+ * Changes (every rename of a code is recorded here, newest first):
+ * - 30 Nov 2026, ACA-2630 (CTO Idris accepted the rename): `sso_step_up_required` became
+ *   `sso_reauth_required`, the Oversight contract's own reason word, so server and client name a
+ *   stale single sign-on confirmation alike. No client read the old code and no endpoint threw it
+ *   (0 hits in services, packages, apps and docs; `services/oversight` has no named-record route
+ *   yet, ACA-2880), so the never-rename rule was not broken in practice.
  */
 import { ACADEMY_CARE_ERROR_CODES } from "./error-codes-academy-care";
 import { OVERSIGHT_ERROR_CODES } from "./error-codes-oversight";

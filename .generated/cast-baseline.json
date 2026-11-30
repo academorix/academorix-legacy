@@ -62,6 +62,36 @@
     "any": 0
    }
   },
+  "apps/e2e": {
+   "never": 3,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 4,
+    "unknownAs": 15,
+    "any": 21
+   }
+  },
+  "apps/oversight/oversight": {
+   "never": 4,
+   "unknownAs": 2,
+   "any": 0,
+   "tests": {
+    "never": 35,
+    "unknownAs": 76,
+    "any": 0
+   }
+  },
+  "apps/oversight/oversight-mobile": {
+   "never": 0,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 0,
+    "unknownAs": 3,
+    "any": 0
+   }
+  },
   "apps/sites/sites": {
    "never": 0,
    "unknownAs": 7,
@@ -85,6 +115,16 @@
   "packages/academorix/brand": {
    "never": 0,
    "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 0,
+    "unknownAs": 0,
+    "any": 0
+   }
+  },
+  "packages/academorix/cli": {
+   "never": 14,
+   "unknownAs": 1,
    "any": 0,
    "tests": {
     "never": 0,
@@ -119,6 +159,16 @@
    "tests": {
     "never": 0,
     "unknownAs": 1,
+    "any": 0
+   }
+  },
+  "packages/academorix/iam": {
+   "never": 0,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 1,
+    "unknownAs": 7,
     "any": 0
    }
   },
@@ -212,6 +262,16 @@
     "any": 0
    }
   },
+  "packages/figentra/logic": {
+   "never": 0,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 3,
+    "unknownAs": 4,
+    "any": 0
+   }
+  },
   "packages/figentra/pdf": {
    "never": 1,
    "unknownAs": 0,
@@ -262,13 +322,73 @@
     "any": 0
    }
   },
-  "services/academy": {
-   "never": 886,
-   "unknownAs": 9,
+  "packages/integrations/shopify": {
+   "never": 0,
+   "unknownAs": 0,
    "any": 0,
    "tests": {
-    "never": 167,
-    "unknownAs": 4,
+    "never": 0,
+    "unknownAs": 0,
+    "any": 0
+   }
+  },
+  "packages/oversight/api": {
+   "never": 28,
+   "unknownAs": 22,
+   "any": 0,
+   "tests": {
+    "never": 76,
+    "unknownAs": 18,
+    "any": 0
+   }
+  },
+  "packages/platform/console-kit": {
+   "never": 0,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 0,
+    "unknownAs": 0,
+    "any": 0
+   }
+  },
+  "packages/platform/ui": {
+   "never": 0,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 1,
+    "unknownAs": 9,
+    "any": 0
+   }
+  },
+  "packages/platform/web-ui": {
+   "never": 0,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 0,
+    "unknownAs": 0,
+    "any": 0
+   }
+  },
+  "packages/venue/venue": {
+   "never": 1,
+   "unknownAs": 3,
+   "any": 0,
+   "tests": {
+    "never": 3,
+    "unknownAs": 7,
+    "any": 0
+   }
+  },
+  "services/academorix": {
+   "never": 1168,
+   "unknownAs": 17,
+   "any": 0,
+   "tests": {
+    "never": 212,
+    "unknownAs": 25,
     "any": 0
    }
   },
@@ -282,33 +402,73 @@
     "any": 0
    }
   },
-  "services/coaching": {
-   "never": 699,
-   "unknownAs": 30,
+  "services/community": {
+   "never": 114,
+   "unknownAs": 1,
    "any": 0,
    "tests": {
-    "never": 93,
-    "unknownAs": 3,
+    "never": 33,
+    "unknownAs": 0,
     "any": 0
    }
   },
-  "services/comms": {
-   "never": 234,
-   "unknownAs": 5,
+  "services/competitions": {
+   "never": 103,
+   "unknownAs": 0,
    "any": 0,
    "tests": {
-    "never": 86,
-    "unknownAs": 12,
+    "never": 8,
+    "unknownAs": 0,
     "any": 0
    }
   },
-  "services/academorix": {
-   "never": 92,
-   "unknownAs": 4,
+  "services/desk": {
+   "never": 34,
+   "unknownAs": 3,
    "any": 0,
    "tests": {
-    "never": 34,
-    "unknownAs": 10,
+    "never": 4,
+    "unknownAs": 1,
+    "any": 0
+   }
+  },
+  "services/id": {
+   "never": 9,
+   "unknownAs": 3,
+   "any": 0,
+   "tests": {
+    "never": 7,
+    "unknownAs": 9,
+    "any": 0
+   }
+  },
+  "services/pay": {
+   "never": 416,
+   "unknownAs": 9,
+   "any": 0,
+   "tests": {
+    "never": 47,
+    "unknownAs": 1,
+    "any": 0
+   }
+  },
+  "services/planner": {
+   "never": 14,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 2,
+    "unknownAs": 0,
+    "any": 0
+   }
+  },
+  "services/platform": {
+   "never": 479,
+   "unknownAs": 8,
+   "any": 0,
+   "tests": {
+    "never": 185,
+    "unknownAs": 8,
     "any": 0
    }
   },
@@ -322,26 +482,6 @@
     "any": 0
    }
   },
-  "services/pay": {
-   "never": 404,
-   "unknownAs": 9,
-   "any": 0,
-   "tests": {
-    "never": 41,
-    "unknownAs": 1,
-    "any": 0
-   }
-  },
-  "services/platform": {
-   "never": 524,
-   "unknownAs": 13,
-   "any": 0,
-   "tests": {
-    "never": 215,
-    "unknownAs": 19,
-    "any": 0
-   }
-  },
   "services/scripts": {
    "never": 0,
    "unknownAs": 0,
@@ -349,6 +489,66 @@
    "tests": {
     "never": 0,
     "unknownAs": 0,
+    "any": 0
+   }
+  },
+  "services/showcase": {
+   "never": 28,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 0,
+    "unknownAs": 0,
+    "any": 0
+   }
+  },
+  "services/sites": {
+   "never": 22,
+   "unknownAs": 2,
+   "any": 0,
+   "tests": {
+    "never": 17,
+    "unknownAs": 2,
+    "any": 0
+   }
+  },
+  "services/studio": {
+   "never": 71,
+   "unknownAs": 26,
+   "any": 0,
+   "tests": {
+    "never": 14,
+    "unknownAs": 2,
+    "any": 0
+   }
+  },
+  "services/venue": {
+   "never": 33,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 10,
+    "unknownAs": 0,
+    "any": 0
+   }
+  },
+  "services/vision": {
+   "never": 256,
+   "unknownAs": 1,
+   "any": 0,
+   "tests": {
+    "never": 56,
+    "unknownAs": 0,
+    "any": 0
+   }
+  },
+  "services/workforce": {
+   "never": 92,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 41,
+    "unknownAs": 1,
     "any": 0
    }
   }

@@ -4,11 +4,15 @@
 //   pnpm academorix check casts            compare the code with the baseline and report (never fails)
 //   pnpm academorix gen casts-baseline    rewrite the baseline; refuses to raise any number
 //   pnpm academorix gen casts-baseline --allow-rise   rewrite it even where a number went up
+//   pnpm academorix gen casts-baseline --check        fail when the file would change; writes nothing
+//   pnpm academorix gen casts-baseline --rekey <commit> [--from <path>]
+//                                          the baseline at <commit> (at --from, else the same path) with each
+//                                          workspace's numbers moved to where its files are now; no number rises
 //   pnpm academorix check casts --totals   print the totals per kind (source and tests)
 //
 // Counts `as never`, `as unknown as` and `as any` in .ts and .tsx files, per workspace folder:
 // one entry per product folder directly under services/ (services/care, ...) and one for the shared code (services/platform/service-kit), one per
-// folder directly under apps/, one per package folder under packages/<scope>/<name>.
+// app (apps/<product>/<app>, and apps/e2e, the one app that sits at the top of apps/), one per package folder under packages/<scope>/<name>.
 // Test files (`.test.` or `.spec.` in the name) are counted apart, in `tests`, so a cast that
 // only a test needs does not hide one in shipped code.
 //
@@ -18,9 +22,11 @@
 // The baseline may only go down: a cast removed lowers the number (`cast-count-fell`, run with
 // --write to lock it in), a cast added is a `cast-count-rose` warning. Report-only: this check
 // never marks a finding blocking. The baseline file holds counts and a note, never a date.
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { TOP_LEVEL_UNITS } from "../../../config/structure/layout-rules.config.mjs";
 import { finding, report } from "../../check/functions/findings.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -56,7 +62,9 @@ export function workspaceOf(path) {
   if (p[0] === "services" && p[1] === "platform" && p[2] === "service-kit" && p.length > 3)
     return "services/platform/service-kit";
   if (p[0] === "services" && p.length > 2) return `services/${p[1]}`;
-  if (p[0] === "apps" && p.length > 2) return `apps/${p[1]}`;
+  // an app sits at apps/<product>/<app>; the e2e unit stays at the top of apps/
+  if (p[0] === "apps" && TOP_LEVEL_UNITS.has(`apps/${p[1]}`) && p.length > 2) return `apps/${p[1]}`;
+  if (p[0] === "apps" && p.length > 3) return `apps/${p[1]}/${p[2]}`;
   if (p[0] === "packages" && p.length > 3) return `packages/${p[1]}/${p[2]}`;
   return null;
 }
@@ -211,6 +219,95 @@ export function buildBaseline({ previous, current, allowRise = false }) {
 
 export const render = (doc) => JSON.stringify(doc, null, 1) + "\n";
 
+const CELLS = CAST_KINDS.flatMap(({ key }) => [key, `tests.${key}`]);
+const put = (row, cell, value) => {
+  if (cell.startsWith("tests.")) row.tests[cell.slice(6)] = value;
+  else row[cell] = value;
+};
+
+/** The baseline key a path of the old tree counted under: the longest key that is a folder above it. */
+function keyOf(path, keys) {
+  let best = null;
+  for (const k of keys) if (path.startsWith(`${k}/`) && (!best || k.length > best.length)) best = k;
+  return best;
+}
+
+/**
+ * The baseline re-keyed for files that moved (ACA-2841, CTO ruling 30 Nov: re-key the paths, no new casts). Each number of the old
+ * baseline is split over the workspaces its files sit in now, in proportion to each file's own count in the old tree (`counts`, by
+ * old path), with the largest remainders rounding, so every old number is kept whole: nothing rises and nothing is dropped. A number
+ * whose files hold no cast of that kind any more follows the files of the workspace by their number. A file the old tree did not count
+ * (it sat outside every workspace, as tests/e2e and tools/ did) brings its own casts into the workspace it sits in now: they are the
+ * same casts, newly counted. `moves` maps an old path to its path now (`null`: gone; absent: unmoved). A workspace whose files all stayed
+ * keeps its key and numbers.
+ */
+export function rekeyBaseline({ baseline, counts, moves }) {
+  const before = baseline?.workspaces ?? {};
+  const keys = Object.keys(before);
+  /** old key -> new key -> { files, cells: { cell: weight } } */
+  const flows = new Map();
+  /** new key -> the casts of the files that moved in from outside every old workspace */
+  const arrived = new Map();
+  for (const [path, c] of Object.entries(counts)) {
+    const from = keyOf(path, keys);
+    const now = Object.hasOwn(moves, path) ? moves[path] : path;
+    const to = now ? workspaceOf(now) : null;
+    if (!to) continue;
+    if (!from) {
+      if (now === path) continue; // never counted and never moved: not part of this baseline
+      if (!arrived.has(to)) arrived.set(to, {});
+      for (const { key } of CAST_KINDS) {
+        const cell = isTestFile(path) ? `tests.${key}` : key;
+        arrived.get(to)[cell] = (arrived.get(to)[cell] ?? 0) + (c[key] ?? 0);
+      }
+      continue;
+    }
+    if (!flows.has(from)) flows.set(from, new Map());
+    const into = flows.get(from);
+    if (!into.has(to)) into.set(to, { files: 0, cells: {} });
+    const slot = into.get(to);
+    slot.files += 1;
+    for (const { key } of CAST_KINDS) {
+      const cell = isTestFile(path) ? `tests.${key}` : key;
+      slot.cells[cell] = (slot.cells[cell] ?? 0) + (c[key] ?? 0);
+    }
+  }
+  const out = {};
+  const rowOf = (ws) => (out[ws] ??= { ...zero(), tests: zero() });
+  for (const [from, row] of Object.entries(before)) {
+    const into = flows.get(from);
+    if (!into || into.size === 0) {
+      const keep = rowOf(from);
+      for (const cell of CELLS) put(keep, cell, pick(keep, cell) + pick(row, cell));
+      continue;
+    }
+    const targets = [...into.keys()].sort(byCodePoint);
+    for (const cell of CELLS) {
+      const value = pick(row, cell);
+      let weights = targets.map((t) => into.get(t).cells[cell] ?? 0);
+      if (weights.every((w) => w === 0)) weights = targets.map((t) => into.get(t).files);
+      const sum = weights.reduce((a, b) => a + b, 0);
+      const exact = weights.map((w) => (value * w) / sum);
+      const share = exact.map(Math.floor);
+      let left = value - share.reduce((a, b) => a + b, 0);
+      const order = exact
+        .map((x, i) => [x - Math.floor(x), weights[i], i])
+        .sort((a, b) => b[0] - a[0] || b[1] - a[1] || a[2] - b[2]);
+      for (const [, , i] of order) if (left-- > 0) share[i] += 1;
+      targets.forEach((t, i) => {
+        const r = rowOf(t);
+        put(r, cell, pick(r, cell) + share[i]);
+      });
+    }
+  }
+  for (const [ws, cells] of arrived) {
+    const r = rowOf(ws);
+    for (const cell of CELLS) put(r, cell, pick(r, cell) + (cells[cell] ?? 0));
+  }
+  const workspaces = Object.fromEntries(Object.entries(out).sort(([a], [b]) => byCodePoint(a, b)));
+  return { note: NOTE, version: BASELINE_VERSION, workspaces };
+}
+
 /** Totals per kind over all workspaces: { source: {...}, tests: {...} }. */
 export function totals(workspaces) {
   const source = zero();
@@ -248,6 +345,46 @@ export function countFromDisk(repoRoot = root) {
   return countWorkspaces(listFiles(repoRoot), (p) => readFileSync(join(repoRoot, p), "utf8"));
 }
 
+/** Per-file counts of the counted files of the old tree at `commit` (read from git objects, nothing checked out), by old path. */
+export function countsAt(commit, repoRoot = root) {
+  const git = (args, input) =>
+    execFileSync("git", args, { cwd: repoRoot, input, maxBuffer: 1 << 30 });
+  const files = git(["ls-tree", "-r", "--name-only", commit])
+    .toString("utf8")
+    .split("\n")
+    .filter((f) => f && isCounted(f));
+  const out = {};
+  for (let i = 0; i < files.length; i += 400) {
+    const chunk = files.slice(i, i + 400);
+    const blob = git(["cat-file", "--batch"], chunk.map((f) => `${commit}:${f}`).join("\n") + "\n");
+    let at = 0;
+    for (const f of chunk) {
+      const nl = blob.indexOf(10, at);
+      const size = Number(blob.subarray(at, nl).toString("utf8").split(" ")[2]);
+      out[f] = countCasts(blob.subarray(nl + 1, nl + 1 + size).toString("utf8"));
+      at = nl + 1 + size + 1;
+    }
+  }
+  return out;
+}
+
+/** Where each .ts / .tsx file of `commit` is now (git's rename detection against the work tree's HEAD): `{ old: new | null }`. */
+export function movesSince(commit, repoRoot = root) {
+  const out = {};
+  const listed = execFileSync(
+    "git",
+    ["diff", "-M40%", "-l50000", "--name-status", commit, "HEAD", "--", "*.ts", "*.tsx"],
+    { cwd: repoRoot, encoding: "utf8", maxBuffer: 1 << 30 },
+  );
+  for (const line of listed.split("\n")) {
+    const [status, from, to] = line.split("\t");
+    if (!status) continue;
+    if (status.startsWith("R")) out[from] = to;
+    else if (status === "D") out[from] = null;
+  }
+  return out;
+}
+
 export function readBaseline(repoRoot = root) {
   const target = join(repoRoot, BASELINE_PATH);
   return existsSync(target) ? JSON.parse(readFileSync(target, "utf8")) : null;
@@ -255,9 +392,30 @@ export function readBaseline(repoRoot = root) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2);
+  const valueOf = (flag) => {
+    const i = argv.indexOf(flag);
+    return i >= 0 ? argv[i + 1] : undefined;
+  };
   const current = countFromDisk();
   const previous = readBaseline();
-  if (argv.includes("--totals")) {
+  const rekey = valueOf("--rekey");
+  if (rekey) {
+    const from = valueOf("--from") ?? BASELINE_PATH;
+    const old = JSON.parse(
+      execFileSync("git", ["show", `${rekey}:${from}`], { cwd: root, encoding: "utf8" }),
+    );
+    const doc = rekeyBaseline({
+      baseline: old,
+      counts: countsAt(rekey),
+      moves: movesSince(rekey),
+    });
+    const target = join(root, BASELINE_PATH);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, render(doc));
+    console.log(
+      `wrote ${BASELINE_PATH}: ${rekey}:${from} re-keyed to ${Object.keys(doc.workspaces).length} workspaces`,
+    );
+  } else if (argv.includes("--totals")) {
     console.log(JSON.stringify(totals(current), null, 1));
   } else if (argv.includes("--write")) {
     try {
@@ -267,6 +425,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         allowRise: argv.includes("--allow-rise"),
       });
       const target = join(root, BASELINE_PATH);
+      if (argv.includes("--check")) {
+        const same = existsSync(target) && readFileSync(target, "utf8") === render(doc);
+        if (!same)
+          console.error(
+            `${BASELINE_PATH} is not current: run \`pnpm academorix gen casts-baseline\` (casts fell).`,
+          );
+        process.exit(same ? 0 : 1);
+      }
       mkdirSync(dirname(target), { recursive: true });
       writeFileSync(target, render(doc));
       const t = totals(current);

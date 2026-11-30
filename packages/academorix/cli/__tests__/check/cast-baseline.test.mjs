@@ -10,6 +10,7 @@ import {
   isCounted,
   isTestFile,
   readBaseline,
+  rekeyBaseline,
   render,
   stripComments,
   totals,
@@ -49,6 +50,8 @@ test("workspace names: services group, apps folder, package folder", () => {
   assert.equal(workspaceOf("services/platform/service-kit/c.ts"), "services/platform/service-kit");
   assert.equal(workspaceOf("services/encore.app"), null);
   assert.equal(workspaceOf("apps/academorix/console/src/j.tsx"), "apps/academorix/console");
+  assert.equal(workspaceOf("apps/e2e/src/__tests__/a.spec.ts"), "apps/e2e");
+  assert.equal(workspaceOf("apps/academorix/x.ts"), null);
   assert.equal(workspaceOf("packages/academorix/domain/src/l.ts"), "packages/academorix/domain");
   assert.equal(workspaceOf("packages/academorix/x.ts"), null);
   assert.equal(workspaceOf("tools/scripts/n.ts"), null);
@@ -149,7 +152,7 @@ test("a rise warns, a fall is info and fixable, a new workspace is info", () => 
   assert.match(fell.fix, /pnpm academorix check casts/);
   assert.match(fell.message, /baseline 5, now 1/);
   const fresh = list.find((f) => f.rule === "workspace-new");
-  assert.match(fresh.message, /apps\/console/);
+  assert.match(fresh.message, /apps\/academorix\/console/);
   assert.ok(list.every((f) => f.check === "casts" && f.blocking === false));
   assert.equal(list.length, 3);
 });
@@ -194,4 +197,66 @@ test("the committed baseline, when there is one, is well formed", () => {
       assert.ok(Number.isInteger(row.tests[k]) && row.tests[k] >= 0);
     }
   assert.ok(BASELINE_PATH.endsWith("cast-baseline.json"));
+});
+
+const row = (never, unknownAs = 0, tests = {}) => ({
+  never,
+  unknownAs,
+  any: 0,
+  tests: { never: 0, unknownAs: 0, any: 0, ...tests },
+});
+
+test("re-key: a workspace's numbers follow its files, split by their own counts, every number kept whole", () => {
+  const baseline = {
+    workspaces: {
+      "services/academy": row(10, 1, { never: 3 }),
+      "apps/console": row(4),
+      "packages/figentra/db": row(2),
+    },
+  };
+  const counts = {
+    "services/academy/people/a.ts": { never: 6, unknownAs: 1, any: 0 },
+    "services/academy/front-desk/b.ts": { never: 3, unknownAs: 0, any: 0 },
+    "services/academy/front-desk/b.test.ts": { never: 2, unknownAs: 0, any: 0 },
+    "apps/console/src/c.tsx": { never: 5, unknownAs: 0, any: 0 },
+    "packages/figentra/db/src/d.ts": { never: 2, unknownAs: 0, any: 0 },
+  };
+  const moves = {
+    "services/academy/people/a.ts": "services/academorix/people/src/a.ts",
+    "services/academy/front-desk/b.ts": "services/desk/front-desk/src/b.ts",
+    "services/academy/front-desk/b.test.ts": "services/desk/front-desk/src/__tests__/b.test.ts",
+    "apps/console/src/c.tsx": "apps/academorix/console/src/c.tsx",
+  };
+  const doc = rekeyBaseline({ baseline, counts, moves });
+  assert.deepEqual(Object.keys(doc.workspaces), [
+    "apps/academorix/console",
+    "packages/figentra/db",
+    "services/academorix",
+    "services/desk",
+  ]);
+  // 10 split 6:3 -> 6.67 / 3.33 -> 7 / 3; the one unknown-as goes where its file went; the test casts all went to desk
+  assert.deepEqual(doc.workspaces["services/academorix"], row(7, 1));
+  assert.deepEqual(doc.workspaces["services/desk"], row(3, 0, { never: 3 }));
+  assert.deepEqual(doc.workspaces["apps/academorix/console"], row(4));
+  assert.deepEqual(doc.workspaces["packages/figentra/db"], row(2));
+  const sum = (w) => Object.values(w).reduce((n, r) => n + r.never + r.tests.never, 0);
+  assert.equal(sum(doc.workspaces), sum(baseline.workspaces));
+});
+
+test("re-key: a file the old tree did not count brings its own casts to where it sits now; a gone file brings nothing", () => {
+  const baseline = { workspaces: { "services/care": row(1) } };
+  const counts = {
+    "tests/e2e/api/a.spec.ts": { never: 2, unknownAs: 1, any: 0 },
+    "tools/scripts/n.ts": { never: 5, unknownAs: 0, any: 0 },
+    "services/care/safety/s.ts": { never: 1, unknownAs: 0, any: 0 },
+    "services/care/safety/gone.ts": { never: 4, unknownAs: 0, any: 0 },
+  };
+  const moves = {
+    "tests/e2e/api/a.spec.ts": "apps/e2e/src/__tests__/api/a.spec.ts",
+    "services/care/safety/gone.ts": null,
+  };
+  const doc = rekeyBaseline({ baseline, counts, moves });
+  assert.deepEqual(doc.workspaces["apps/e2e"], row(0, 0, { never: 2, unknownAs: 1 }));
+  assert.deepEqual(doc.workspaces["services/care"], row(1));
+  assert.ok(!Object.keys(doc.workspaces).some((k) => k.startsWith("tools")));
 });

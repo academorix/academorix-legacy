@@ -9,6 +9,7 @@ import {
   IntegrationsHero,
   IntegrationsReach,
 } from "./directory";
+import { IntegrationsAppsBlock, IntegrationsHubBlock, IntegrationsRequestBlock } from "./hub";
 import { IntegrationsClose, IntegrationsNext, IntegrationsWords } from "./parts";
 
 export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
@@ -19,6 +20,9 @@ export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   integrationsReach: IntegrationsReach,
   integrationsNext: IntegrationsNext,
   integrationsClose: IntegrationsClose,
+  integrationsHub: IntegrationsHubBlock,
+  integrationsApps: IntegrationsAppsBlock,
+  integrationsRequest: IntegrationsRequestBlock,
   integrationHero: IntegrationHero,
   integrationBody: IntegrationBody,
   integrationAlike: IntegrationAlike,

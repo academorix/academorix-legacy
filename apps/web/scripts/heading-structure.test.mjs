@@ -49,6 +49,8 @@ const PAGE_OPENING_NOT_HERO = {
   appsStoreHome: "the Apps store home is one section, its title is the page h1 (ACA-2603)",
   appsLanding:
     "the landing's Apps page is one section, its intro's title is the page h1 (ACA-2608)",
+  integrationsHub:
+    "the integrations hub opens /integrations, its hero's title is the page h1 (ACA-2609)",
 };
 
 /**
@@ -84,6 +86,10 @@ const ALT_EMPTY = {
     why: "staff photo beside the staff name",
   },
   "components/land/sections/home/face.tsx": { n: 2, why: "a face beside the person's name" },
+  "components/land/sections/integrations/hub.tsx": {
+    n: 2,
+    why: "the 3D A in the hub's disc (light and dark files) inside the drawing the directory spells out",
+  },
   "components/land/sections/home/persona-cards.tsx": { n: 1, why: "portrait beside the lead text" },
   "components/land/sections/platform/parts.tsx": {
     n: 1,

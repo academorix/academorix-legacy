@@ -5,6 +5,14 @@ Status: **DRAFT. Not signed. Nothing in this pack is sent anywhere or switched o
 recommendations"): one pack holding everything the owner signs before Academorix AI runs on real
 academy data in production. Counsel reviews it first; then the owner signs each part.
 
+**Amendment, 30 Nov 2026 (ACA-2872 r6 and r7, owner-approved).** The in-product notice and the consent
+descriptions this pack quotes ("Amazon Bedrock ... in the EU (Sweden), if Academorix switches to it", and
+"running the GLM-5 model") no longer say that: they name no model and drop the "if Academorix switches to
+it" clause, everything else word for word (`docs/policies/ai-consent-texts.md`; versions
+`AI_NOTICE_VERSION` and `AI_CONSENT_TEXT_VERSION` 2026-11-30.1). The rows and questions below are kept as
+the record of what the pack asked on 26 Nov, including the check asked of counsel after B6 whether the "if
+Academorix switches to it" wording is adequate: the clause has been removed.
+
 The pack does not replace the documents it names. Each part says which file is the source text,
 what that text now contains, what the reviewer is asked to check, and carries its own sign-off
 block. Where this pack and a source file differ, the source file is the text being signed and this

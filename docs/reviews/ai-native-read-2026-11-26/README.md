@@ -8,6 +8,17 @@ Read `docs/reviews/lang-native-read/README.md` first. It explains the flags and 
 
 Consent text is privacy-critical. This sheet is for the **language** only. Counsel reads the English meaning in the counsel pack (ACA-1444, `docs/reviews/ai-privacy-notice-2026-11-26/` and `docs/reviews/ai-inference-counsel-2026-11-26/`). Nothing here is legal advice.
 
+## Amendment, 30 Nov 2026 (ACA-2872 r6 and r7, owner-approved)
+
+Three part B rows were generated from the wording that was live on 26 Nov and are kept as the record of
+what was read: `console.assistant.notice.to` (r6, 30 Nov), `mobile.safety.consentKind.ai.description` and `mobile.safety.consentKind.ai.descriptionSelf` (r7, 30 Nov). The live text no longer names a model ("running the GLM-5 model", "بنموذج GLM-5",
+"модель GLM-5") and no longer says "if Academorix switches to it" ("إذا انتقلت Academorix إليه",
+"если Academorix перейдёт на него"). Nothing else in those texts changed. The new English, Arabic and
+Russian are in `docs/policies/ai-consent-texts.md` (A1 and "A2 and A2a, model-neutral"), marked DRAFT for
+native read; a reader checks those, not the three rows. Do not regenerate the sheet to "fix" the rows: that
+would erase what was sent for reading. `AI_NOTICE_VERSION` is 2026-11-30.1 and `AI_CONSENT_TEXT_VERSION` is
+2026-11-30.1.
+
 ## What is on the sheet
 
 `sheet.csv`, 86 rows. English, Arabic and Russian side by side, with where each text shows. Two sets of reader columns, one per language.

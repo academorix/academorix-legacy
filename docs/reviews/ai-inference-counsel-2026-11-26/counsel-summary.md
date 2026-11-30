@@ -8,6 +8,7 @@
 | What we need back | A short answer to each of the six decisions below, and any change you require. |
 | By when | TO SET |
 | Full text | `docs/policies/dpia-ai-us-inference-addendum-2026-11-25.md` |
+| Amendment, 30 Nov 2026 (ACA-2872 r7) | Decision 2 below quotes "Bedrock ... if Academorix switches to it". The words people accept now name no model and no longer say that (`docs/policies/ai-consent-texts.md`; both versions 2026-11-30.1). Kept below as the record of what was asked. |
 | Proposed public wording | `docs/reviews/ai-privacy-notice-2026-11-26/` (ACA-1444) |
 
 ## The situation in five lines

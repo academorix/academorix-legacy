@@ -22,6 +22,20 @@ on in production, and the processing outside the hosting region that follows.
 The legal entity is "Figentra Technologies FZ-LLC". Licence details are added when the new certificate
 arrives (ACA-2113). Counsel confirms the controller and processor roles (FIG-81).
 
+**Amendment, 30 Nov 2026 (ACA-2872 r7, owner-approved).** The wording people accept no longer names a
+model and no longer says "if Academorix switches to it": the academy notice
+(`console.assistant.notice.to`, `AI_NOTICE_VERSION` 2026-11-30.1, r6), the guardian's and the adult
+athlete's AI consent (`mobile.safety.consentKind.ai.description` and `.descriptionSelf`,
+`AI_CONSENT_TEXT_VERSION` 2026-11-30.1, r7) and the Bedrock row of `docs/policies/sub-processors.md`.
+Every processor, place, hosting and no-training statement in them is word for word the same; only the
+model clause and the "if Academorix switches to it" clause were removed (old and new text:
+`docs/policies/ai-consent-texts.md`, A1 and "A2 and A2a, model-neutral"). This addendum is the dated
+record of 25 and 26 Nov and is not rewritten. Where it names the model (the rows of 12 and 26 Nov in
+section 1, the table in section 2, the provider tables in section 6) or quotes the old words (section 8,
+"The wording people accepted no longer matches the default provider"), read that as the state on those
+dates. The new versions re-ask academies (decision D3) and guardians through the existing mechanism;
+whether earlier yes answers stay valid is still the question for counsel in section 11.
+
 ## 1. The decisions this addendum records
 
 | Date | Who | Decision | Source |

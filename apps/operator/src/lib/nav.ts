@@ -50,9 +50,22 @@ export interface NavItem {
    * the sidebar shows it read-only with a lock (Website > Approvals needs `website`).
    */
   readOnlyWithout?: string;
-  /** The sidebar counts something waiting on this item (`approvals`: changes for a second operator). */
-  badge?: "approvals";
+  /**
+   * The sidebar counts something waiting on this item: `approvals` (changes for a second operator),
+   * `leads` (academies not paying yet), `support` (support access open now), `requirements` (what
+   * academies sent that waits for a review). The numbers come from the operator reads
+   * (`lib/rail-counts.ts`); no count is shown until its read is in.
+   */
+  badge?: NavBadge;
+  /**
+   * "About this page" (board OpsRail page header): the shared-catalogue text that says what the
+   * page is for. Website pages keep theirs in their own bundles (`about`), so they leave it out.
+   */
+  aboutKey?: AcademorixMessageKey;
 }
+
+/** What a sidebar item counts (see `NavItem.badge`). */
+export type NavBadge = "approvals" | "leads" | "support" | "requirements";
 
 export interface NavSection {
   id: string;
@@ -73,20 +86,49 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   {
     id: "overview",
     labelKey: "ops.section.overview",
-    items: [{ id: "dashboard", to: "/", labelKey: "ops.nav.dashboard", icon: "dashboard" }],
+    items: [
+      {
+        id: "dashboard",
+        to: "/",
+        labelKey: "ops.nav.dashboard",
+        icon: "dashboard",
+        aboutKey: "ops.about.dashboard",
+      },
+    ],
   },
   {
     id: "academies",
     labelKey: "ops.section.academies",
     items: [
-      { id: "tenants", to: "/tenants", labelKey: "ops.nav.tenants", icon: "tenants" },
-      { id: "leads", to: "/leads", labelKey: "ops.nav.leads", icon: "leads" },
-      { id: "salesPath", to: "/sales-path", labelKey: "ops.nav.salesPath", icon: "path" },
+      {
+        id: "tenants",
+        to: "/tenants",
+        labelKey: "ops.nav.tenants",
+        icon: "tenants",
+        aboutKey: "ops.desc.tenants",
+      },
+      {
+        id: "leads",
+        to: "/leads",
+        labelKey: "ops.nav.leads",
+        icon: "leads",
+        badge: "leads",
+        aboutKey: "ops.leads.note",
+      },
+      {
+        id: "salesPath",
+        to: "/sales-path",
+        labelKey: "ops.nav.salesPath",
+        icon: "path",
+        aboutKey: "ops.salesPath.note",
+      },
       {
         id: "requirements",
         to: "/requirements",
         labelKey: "ops.nav.requirements",
         icon: "requirements",
+        badge: "requirements",
+        aboutKey: "ops.requirements.note",
       },
       {
         id: "invites",
@@ -94,6 +136,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         labelKey: "ops.nav.invites",
         icon: "invites",
         cap: "support",
+        aboutKey: "ops.invites.note",
       },
     ],
   },
@@ -106,13 +149,32 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         to: "/subscriptions",
         labelKey: "ops.nav.subscriptions",
         icon: "subscriptions",
+        aboutKey: "ops.subs.note",
       },
-      { id: "prices", to: "/prices", labelKey: "ops.nav.prices", icon: "prices" },
-      { id: "calculator", to: "/calculator", labelKey: "ops.nav.calculator", icon: "prices" },
+      {
+        id: "prices",
+        to: "/prices",
+        labelKey: "ops.nav.prices",
+        icon: "prices",
+        aboutKey: "ops.prices.note",
+      },
+      {
+        id: "calculator",
+        to: "/calculator",
+        labelKey: "ops.nav.calculator",
+        icon: "prices",
+        aboutKey: "ops.calculator.note",
+      },
       // Proposals (R1-32c, ACA-1015): every operator reads; roster `billing` writes and moves them
       // (the screen hides the controls, the server refuses).
       { id: "proposals", to: "/proposals", labelKey: "ops.nav.proposals", icon: "prices" },
-      { id: "payments", to: "/payments", labelKey: "ops.nav.payments", icon: "payments" },
+      {
+        id: "payments",
+        to: "/payments",
+        labelKey: "ops.nav.payments",
+        icon: "payments",
+        aboutKey: "ops.pay.note",
+      },
     ],
   },
   {
@@ -190,6 +252,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         crumbKey: "ops.words.title",
         icon: "words",
         cap: "website_content",
+        aboutKey: "ops.words.description",
       },
       {
         id: "templates",
@@ -198,6 +261,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         crumbKey: "ops.templates.title",
         icon: "templates",
         cap: "website_content",
+        aboutKey: "ops.templates.description",
       },
       {
         id: "policies",
@@ -206,6 +270,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         crumbKey: "ops.policies.title",
         icon: "policies",
         cap: "website_content",
+        aboutKey: "ops.policies.description",
       },
       {
         id: "websiteActivity",
@@ -221,7 +286,13 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     items: [
       // Every operator reads the flags and the release policy; changing them needs
       // `platform_config` / `releases` (the screens hide the controls, the server refuses).
-      { id: "flags", to: "/flags", labelKey: "ops.nav.flags", icon: "flags" },
+      {
+        id: "flags",
+        to: "/flags",
+        labelKey: "ops.nav.flags",
+        icon: "flags",
+        aboutKey: "ops.desc.flags",
+      },
       // Platform settings: every operator reads the values and the change history; changing one
       // needs `platform_config` (the screen hides the controls, the server refuses anyway).
       {
@@ -229,6 +300,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         to: "/settings",
         labelKey: "ops.nav.platformSettings",
         icon: "settings",
+        aboutKey: "ops.desc.platformSettings",
       },
       // Step-up policy (R1-108c): every operator reads which changes ask for a fresh second
       // factor; `platform_config` changes the optional ones (the screen disables the switches,
@@ -247,6 +319,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         to: "/starter-policies",
         labelKey: "ops.nav.starterPolicies",
         icon: "policies",
+        aboutKey: "ops.desc.starterPolicies",
       },
       // The platform's default notification wording: every operator reads; writing needs
       // `platform_config` (the screen hides the controls, the server refuses anyway).
@@ -255,11 +328,24 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         to: "/notification-copy",
         labelKey: "ops.nav.notificationCopy",
         icon: "copy",
+        aboutKey: "ops.desc.notificationCopy",
       },
-      { id: "releases", to: "/releases", labelKey: "ops.nav.releases", icon: "releases" },
+      {
+        id: "releases",
+        to: "/releases",
+        labelKey: "ops.nav.releases",
+        icon: "releases",
+        aboutKey: "ops.releases.note",
+      },
       // Tours (stories, What's new, the welcome tour): every operator reads, `platform_config` changes
       // (the screens hide the controls, the server refuses).
-      { id: "tours", to: "/tours", labelKey: "ops.nav.tours", icon: "tours" },
+      {
+        id: "tours",
+        to: "/tours",
+        labelKey: "ops.nav.tours",
+        icon: "tours",
+        aboutKey: "ops.tours.note",
+      },
       {
         id: "announcements",
         to: "/announcements",
@@ -267,15 +353,34 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         icon: "announcements",
         // The screen is the form that sets the platform status: `platform_config` only.
         cap: "platform_config",
+        aboutKey: "ops.desc.announce",
       },
       // Change history: flags, platform settings, releases and status for every operator; its
       // operator-trail source needs `roster` (the screen offers only what the server allows).
-      { id: "history", to: "/history", labelKey: "ops.nav.history", icon: "history" },
-      { id: "health", to: "/health", labelKey: "ops.nav.health", icon: "health" },
+      {
+        id: "history",
+        to: "/history",
+        labelKey: "ops.nav.history",
+        icon: "history",
+        aboutKey: "ops.history.note",
+      },
+      {
+        id: "health",
+        to: "/health",
+        labelKey: "ops.nav.health",
+        icon: "health",
+        aboutKey: "ops.desc.health",
+      },
       // Incidents (R1-108d, ACA-1054): every operator reads platform incidents; `support`
       // declares them and posts updates (the screen hides the controls, the server refuses).
       { id: "incidents", to: "/incidents", labelKey: "ops.nav.incidents", icon: "health" },
-      { id: "jobs", to: "/jobs", labelKey: "ops.nav.jobs", icon: "jobs" },
+      {
+        id: "jobs",
+        to: "/jobs",
+        labelKey: "ops.nav.jobs",
+        icon: "jobs",
+        aboutKey: "ops.jobs.note",
+      },
     ],
   },
   {
@@ -284,10 +389,34 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     items: [
       // The Ops assistant (ACA-1048): every operator may ask; it suggests only what their roster
       // allows, and nothing runs until they confirm a card.
-      { id: "aiAssistant", to: "/ai/assistant", labelKey: "ops.nav.aiAssistant", icon: "ai" },
-      { id: "aiSpend", to: "/ai/spend", labelKey: "ops.nav.aiSpend", icon: "ai" },
-      { id: "aiFeedback", to: "/ai/feedback", labelKey: "ops.nav.aiFeedback", icon: "ai" },
-      { id: "videoRuns", to: "/ai/video-runs", labelKey: "ops.nav.videoRuns", icon: "ai" },
+      {
+        id: "aiAssistant",
+        to: "/ai/assistant",
+        labelKey: "ops.nav.aiAssistant",
+        icon: "ai",
+        aboutKey: "ops.ai.assistant.desc",
+      },
+      {
+        id: "aiSpend",
+        to: "/ai/spend",
+        labelKey: "ops.nav.aiSpend",
+        icon: "ai",
+        aboutKey: "ops.ai.spend.desc",
+      },
+      {
+        id: "aiFeedback",
+        to: "/ai/feedback",
+        labelKey: "ops.nav.aiFeedback",
+        icon: "ai",
+        aboutKey: "ops.ai.feedback.desc",
+      },
+      {
+        id: "videoRuns",
+        to: "/ai/video-runs",
+        labelKey: "ops.nav.videoRuns",
+        icon: "ai",
+        aboutKey: "ops.video.runs.desc",
+      },
     ],
   },
   {
@@ -300,13 +429,22 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         labelKey: "ops.nav.tickets",
         icon: "tickets",
         cap: "support",
+        aboutKey: "ops.desc.tickets",
       },
-      { id: "support", to: "/support", labelKey: "ops.nav.support", icon: "support" },
+      {
+        id: "support",
+        to: "/support",
+        labelKey: "ops.nav.support",
+        icon: "support",
+        badge: "support",
+        aboutKey: "ops.support.note",
+      },
       {
         id: "verification",
         to: "/verification",
         labelKey: "ops.nav.verification",
         icon: "verification",
+        aboutKey: "ops.desc.verify",
       },
     ],
   },
@@ -320,6 +458,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         labelKey: "ops.nav.operators",
         icon: "operators",
         cap: "roster",
+        aboutKey: "ops.operators.note",
       },
       // Operator second-factor recovery (ACA-2707): `platform_config` decides another operator's
       // request (the server answers not_found to anyone else).
@@ -372,6 +511,23 @@ export function locate(pathname: string): Located | null {
         best = { section, item, detail: true };
     }
   return best;
+}
+
+/**
+ * Who may open a page, for "About this page": every operator (`all`), operators with a roster
+ * capability (`cap`), or every operator reading while changes need one this operator lacks
+ * (`readOnly`). Presentation only: the server answers every request on its own.
+ */
+export type AboutAccess =
+  | { kind: "all" }
+  | { kind: "cap"; cap: string }
+  | { kind: "readOnly"; cap: string };
+
+export function aboutAccess(item: NavItem, caps: readonly string[]): AboutAccess {
+  if (item.cap) return { kind: "cap", cap: item.cap };
+  if (item.readOnlyWithout && !caps.includes(item.readOnlyWithout))
+    return { kind: "readOnly", cap: item.readOnlyWithout };
+  return { kind: "all" };
 }
 
 /** Whether the sidebar shows this item read-only (visible, with a lock) to an operator with these capabilities. */

@@ -33,16 +33,18 @@ import {
   Input,
   Label,
   Link as HeroLink,
+  Tabs,
   TextArea,
   TextField,
 } from "@heroui/react";
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 
 import { BillingLabel, LifecycleChip } from "@/components/academy-state";
 import { DataRegionName } from "@/components/data-region";
 import { AiAction } from "@/components/ai-action";
 import { AiMark } from "@/components/ai-mark";
+import { CountChip } from "@/components/count-chip";
 import { OpsDialogFrame, OpsReasonField } from "@/components/ops-dialog";
 import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
@@ -52,6 +54,7 @@ import { AcademyAddOnsSection } from "@/components/academy-add-ons";
 import { ModuleFlags } from "@/components/module-flags";
 import { SafeguardingLeadConfirmations } from "@/components/safeguarding-lead-confirmations";
 import { TypeModules } from "@/components/type-modules";
+import { ACADEMY_TABS, academyTabOf, memberCount, withAcademyTab } from "@/lib/academy-tabs";
 import { canDo } from "@/lib/capabilities";
 import { creditAmountMinor } from "@/lib/credit-amount";
 import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/lib/go-live";
@@ -80,6 +83,10 @@ import { CountryReview, hasCountryMismatch } from "./country-review";
  * ACA-2501), open support access, flag overrides and the operator trail — and the account
  * actions, each with a reason the server audits. No member or athlete
  * data: that needs a Support Grant, which this page can only REQUEST from the owners.
+ *
+ * Board OpsAcademy: the plan and the region sit beside the lifecycle in the header, "Change plan" is
+ * a header button, and the page is six tabs (Overview, Subscription, Payments, Members, Switches,
+ * Activity) whose choice lives in the address (`?tab=`, `lib/academy-tabs.ts`).
  */
 
 type Kind =
@@ -100,6 +107,10 @@ export function TenantDetailScreen() {
   // What this operator is offered (presentation; the server checks the roster on every write).
   const caps = useSupportSession().data?.capabilities;
   const health = useOperatorAcademyAiHealth();
+  const [params, setParams] = useSearchParams();
+  const tab = academyTabOf(params.get("tab"));
+  const chooseTab = (next: string) =>
+    setParams(new URLSearchParams(withAcademyTab(params.toString(), next)), { replace: true });
   const [open, setOpen] = useState<{ kind: Kind; owner?: OperatorOwner } | null>(null);
   // The server's answer to "Mark live" in this visit, for the notice (marked now, or live
   // already). Whether the academy is live comes from the academy itself (`tenant.live`), which
@@ -148,7 +159,8 @@ export function TenantDetailScreen() {
                   onAction={(key) => setOpen({ kind: String(key) as Kind })}
                 >
                   {/* Only the actions the server would accept for this academy (lib/lifecycle.ts). */}
-                  {(["trial", "plan", "credit", "coupon", "accessRequest"] as const)
+                  {/* "Change plan" is its own header button (board OpsAcademy). */}
+                  {(["trial", "credit", "coupon", "accessRequest"] as const)
                     .filter((k) => canDo(caps, k) && (k === "accessRequest" || can[k]))
                     .map((k) => (
                       <Dropdown.Item key={k} id={k} textValue={t(`ops.detail.action.${k}`)}>
@@ -158,6 +170,11 @@ export function TenantDetailScreen() {
                 </Dropdown.Menu>
               </Dropdown.Popover>
             </Dropdown>
+            {can.plan && canDo(caps, "plan") ? (
+              <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "plan" })}>
+                {t("ops.detail.action.plan")}
+              </Button>
+            ) : null}
             {can.markLive && !live && canDo(caps, "live") ? (
               <Button size="sm" variant="primary" onPress={() => setOpen({ kind: "live" })}>
                 {t("ops.detail.action.live")}
@@ -174,7 +191,15 @@ export function TenantDetailScreen() {
             ) : null}
           </>
         }
-        badge={<LifecycleChip lifecycle={lifecycle} size="md" />}
+        badge={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <LifecycleChip lifecycle={lifecycle} size="md" />
+            {isAcademyPlanId(a.plan) ? <TagChip>{planName(a.plan)}</TagChip> : null}
+            <TagChip>
+              <DataRegionName id={a.dataRegion} />
+            </TagChip>
+          </span>
+        }
         description={t("ops.desc.tenantDetail", { slug: a.slug })}
         title={a.name}
       />
@@ -204,241 +229,266 @@ export function TenantDetailScreen() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Section title={t("ops.detail.overview")}>
-          <Facts
-            items={[
-              { label: t("ops.tenants.col.slug"), value: <span dir="ltr">{a.slug}</span> },
-              {
-                label: t("ops.lifecycle.label"),
-                value: (
-                  <span className="inline-flex flex-wrap items-center gap-2">
-                    <LifecycleChip lifecycle={lifecycle} />
-                    {lifecycle === "live" && a.liveAt ? (
-                      <span className="text-muted">{date(a.liveAt)}</span>
-                    ) : null}
-                  </span>
-                ),
-              },
-              { label: t("ops.tenants.col.country"), value: a.country ?? "—" },
-              { label: t("ops.tenants.col.region"), value: <DataRegionName id={a.dataRegion} /> },
-              { label: t("ops.tenants.col.created"), value: date(a.createdAt) },
-              { label: t("ops.detail.dpa.label"), value: <DpaAccepted dpa={d.dpa} /> },
-            ]}
-          />
-        </Section>
+      <Tabs selectedKey={tab} onSelectionChange={(k) => chooseTab(String(k))}>
+        <Tabs.ListContainer className="overflow-x-auto">
+          <Tabs.List aria-label={t("ops.detail.tabs")}>
+            {ACADEMY_TABS.map((tabId) => (
+              <Tabs.Tab key={tabId} id={tabId}>
+                {t(`ops.detail.tab.${tabId}`)}
+                {tabId === "members" ? (
+                  // The count is part of the tab's name ("Members 23"), read out with it.
+                  <CountChip className="ms-1" n={format.number(memberCount(d.owners, d.staff))} />
+                ) : null}
+                <Tabs.Indicator />
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
+        </Tabs.ListContainer>
 
-        <Section title={t("ops.detail.plan")}>
-          <Facts
-            items={[
-              { label: t("ops.tenants.col.plan"), value: planName(a.plan) },
-              {
-                label: t("ops.billing.label"),
-                value: <BillingLabel billing={billingOf(a, d.subscription)} />,
-              },
-              {
-                label: t("ops.subs.col.trialEnds"),
-                value: a.planStatus === "trialing" ? date(a.trialEndsAt) : "—",
-              },
-              {
-                label: t("ops.subs.col.billing"),
-                value: <code dir="ltr">{d.subscription?.billingStatus ?? "—"}</code>,
-              },
-              {
-                label: t("ops.subs.col.interval"),
-                value:
-                  d.subscription?.interval === "month"
-                    ? t("ops.subs.interval.month")
-                    : d.subscription?.interval === "year"
-                      ? t("ops.subs.interval.year")
-                      : "—",
-              },
-              { label: t("ops.subs.col.renews"), value: date(d.subscription?.currentPeriodEnd) },
-            ]}
-          />
-          {hasCountryMismatch(d.subscription) ? (
-            <CountryReview name={a.name} note={d.subscription.reviewNote} tenantId={a.id} />
-          ) : null}
-        </Section>
-
-        <Section
-          actions={
-            <AiAction
-              action={t("ops.ai.assist.health")}
-              isPending={health.isPending}
-              onPress={() => health.mutate(id)}
-            />
-          }
-          title={t("ops.detail.usage")}
-        >
-          {health.data ? (
-            <div
-              aria-live="polite"
-              className="mb-3 space-y-1 rounded-surface border border-separator p-3"
+        <Tabs.Panel className="space-y-4 pt-4" id="overview">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Section title={t("ops.detail.overview")}>
+              <Facts
+                items={[
+                  { label: t("ops.tenants.col.slug"), value: <span dir="ltr">{a.slug}</span> },
+                  {
+                    label: t("ops.lifecycle.label"),
+                    value: (
+                      <span className="inline-flex flex-wrap items-center gap-2">
+                        <LifecycleChip lifecycle={lifecycle} />
+                        {lifecycle === "live" && a.liveAt ? (
+                          <span className="text-muted">{date(a.liveAt)}</span>
+                        ) : null}
+                      </span>
+                    ),
+                  },
+                  { label: t("ops.tenants.col.country"), value: a.country ?? "—" },
+                  {
+                    label: t("ops.tenants.col.region"),
+                    value: <DataRegionName id={a.dataRegion} />,
+                  },
+                  { label: t("ops.tenants.col.created"), value: date(a.createdAt) },
+                  { label: t("ops.detail.dpa.label"), value: <DpaAccepted dpa={d.dpa} /> },
+                ]}
+              />
+            </Section>
+            <Section
+              actions={
+                <AiAction
+                  action={t("ops.ai.assist.health")}
+                  isPending={health.isPending}
+                  onPress={() => health.mutate(id)}
+                />
+              }
+              title={t("ops.detail.usage")}
             >
-              <p className="flex items-center gap-2 text-xs text-muted">
-                <AiMark height={12} width={12} />
-                {t("ops.ai.assist.healthLabel")}
-              </p>
-              <p className="whitespace-pre-wrap text-sm" dir="auto">
-                {health.data.summary}
-              </p>
-            </div>
-          ) : null}
-          <ActionError error={health.error} />
-          <Facts
-            items={(["athletes", "branches", "staffLogins"] as const).map((k) => ({
-              label: t(`ops.tenants.col.${k}`),
-              value: <span className="tabular-nums">{ratio(a.usage[k], a.limits[k])}</span>,
-            }))}
-          />
-        </Section>
-
-        <Section title={t("ops.detail.pay")}>
-          {d.payments?.available ? (
+              {health.data ? (
+                <div
+                  aria-live="polite"
+                  className="mb-3 space-y-1 rounded-surface border border-separator p-3"
+                >
+                  <p className="flex items-center gap-2 text-xs text-muted">
+                    <AiMark height={12} width={12} />
+                    {t("ops.ai.assist.healthLabel")}
+                  </p>
+                  <p className="whitespace-pre-wrap text-sm" dir="auto">
+                    {health.data.summary}
+                  </p>
+                </div>
+              ) : null}
+              <ActionError error={health.error} />
+              <Facts
+                items={(["athletes", "branches", "staffLogins"] as const).map((k) => ({
+                  label: t(`ops.tenants.col.${k}`),
+                  value: <span className="tabular-nums">{ratio(a.usage[k], a.limits[k])}</span>,
+                }))}
+              />
+            </Section>
+          </div>
+        </Tabs.Panel>
+        <Tabs.Panel className="space-y-4 pt-4" id="subscription">
+          <Section title={t("ops.detail.plan")}>
             <Facts
               items={[
+                { label: t("ops.tenants.col.plan"), value: planName(a.plan) },
                 {
-                  label: t("ops.pay.col.connect"),
-                  value: t(`ops.pay.state.${d.payments.connectState}`),
+                  label: t("ops.billing.label"),
+                  value: <BillingLabel billing={billingOf(a, d.subscription)} />,
                 },
                 {
-                  label: t("ops.pay.col.charges"),
-                  value: d.payments.chargesEnabled ? t("ops.pay.yes") : t("ops.pay.no"),
+                  label: t("ops.subs.col.trialEnds"),
+                  value: a.planStatus === "trialing" ? date(a.trialEndsAt) : "—",
                 },
                 {
-                  label: t("ops.pay.col.payouts"),
-                  value: d.payments.payoutsEnabled ? t("ops.pay.yes") : t("ops.pay.no"),
+                  label: t("ops.subs.col.billing"),
+                  value: <code dir="ltr">{d.subscription?.billingStatus ?? "—"}</code>,
                 },
                 {
-                  label: t("ops.pay.col.requirements"),
-                  value: format.number(d.payments.currentlyDueCount),
+                  label: t("ops.subs.col.interval"),
+                  value:
+                    d.subscription?.interval === "month"
+                      ? t("ops.subs.interval.month")
+                      : d.subscription?.interval === "year"
+                        ? t("ops.subs.interval.year")
+                        : "—",
                 },
-                {
-                  label: t("ops.pay.col.disputes"),
-                  value: format.number(d.payments.openDisputes),
-                },
+                { label: t("ops.subs.col.renews"), value: date(d.subscription?.currentPeriodEnd) },
               ]}
             />
-          ) : (
-            <p className="text-sm text-muted">{t("ops.pay.unavailable")}</p>
-          )}
-        </Section>
-      </div>
-
-      <FoundingOfferSection detail={d} />
-
-      <StackingSection detail={d} />
-      <AcademyAddOnsSection detail={d} />
-      <SafeguardingLeadConfirmations canAct={canDo(caps, "safeguardingLead")} tenantId={a.id} />
-
-      <LiveMoney detail={d} />
-
-      <Section title={t("ops.detail.owners")}>
-        {d.owners.length === 0 ? (
-          <Empty>{t("ops.detail.noOwners")}</Empty>
-        ) : (
-          <ul className="divide-y divide-separator">
-            {d.owners.map((o) => (
-              <li key={o.userId} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <div>
-                  <p className="text-sm font-medium">{o.name}</p>
-                  <p className="text-xs text-muted" dir="ltr">
-                    {o.emailMasked}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <EmailVerifiedChip verified={o.emailVerified} />
-                  {o.emailVerified ? null : (
-                    <Button
-                      aria-label={t("ops.detail.action.ownerEmailOf", { name: o.name })}
-                      size="sm"
-                      variant="secondary"
-                      onPress={() => setOpen({ kind: "ownerEmail", owner: o })}
-                    >
-                      {t("ops.detail.action.ownerEmail")}
-                    </Button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      <Section title={t("ops.detail.staff")}>
-        {d.staff.length === 0 ? (
-          <Empty>{t("ops.detail.noStaff")}</Empty>
-        ) : (
-          <ul className="divide-y divide-separator">
-            {d.staff.map((m) => (
-              <li
-                key={`${m.userId}:${m.role}`}
-                className="flex flex-wrap items-center justify-between gap-2 py-2"
-              >
-                <div>
-                  <p className="text-sm font-medium">{m.name}</p>
-                  <p className="text-xs text-muted" dir="ltr">
-                    {m.emailMasked}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <TagChip>{t(`ops.detail.role.${m.role}`)}</TagChip>
-                  <EmailVerifiedChip verified={m.emailVerified} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Section title={t("ops.detail.grants")}>
-          {d.grants.length === 0 ? (
-            <p className="text-sm text-muted">{t("ops.detail.noGrants")}</p>
-          ) : (
-            <ul className="space-y-2 text-sm">
-              {d.grants.map((g) => (
-                <li key={g.id}>
-                  <p className="font-medium">
-                    {t("ops.detail.grantBy", {
-                      name: g.grantorName,
-                      until: format.date(g.expiresAt),
-                    })}
-                  </p>
-                  <p className="text-muted">{g.reason}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
-        <Section title={t("ops.detail.modules")}>
-          <ModuleFlags canEdit={canDo(caps, "flags")} flags={d.flags} tenantId={d.tenant.id} />
-          <p className="text-xs text-muted">{t("ops.detail.modulesHint")}</p>
-        </Section>
-        <Section title={t("ops.typeModules.title")}>
-          <TypeModules
-            canEdit={canDo(caps, "flags")}
-            tenantId={d.tenant.id}
-            typeModules={d.typeModules}
-          />
-        </Section>
-        <Section title={t("ops.detail.flags")}>
-          {d.flags.length === 0 ? (
-            <p className="text-sm text-muted">{t("ops.detail.noFlags")}</p>
-          ) : (
-            <Facts
-              items={d.flags.map((f) => ({
-                label: f.key,
-                value: <code dir="ltr">{String(f.value)}</code>,
-              }))}
-            />
-          )}
-          <p className="text-xs text-muted">{t("ops.detail.flagsHint")}</p>
-        </Section>
-      </div>
-
-      <TrailSection detail={d} />
+            {hasCountryMismatch(d.subscription) ? (
+              <CountryReview name={a.name} note={d.subscription.reviewNote} tenantId={a.id} />
+            ) : null}
+          </Section>
+          <FoundingOfferSection detail={d} />
+          <StackingSection detail={d} />
+          <AcademyAddOnsSection detail={d} />
+        </Tabs.Panel>
+        <Tabs.Panel className="space-y-4 pt-4" id="payments">
+          <Section title={t("ops.detail.pay")}>
+            {d.payments?.available ? (
+              <Facts
+                items={[
+                  {
+                    label: t("ops.pay.col.connect"),
+                    value: t(`ops.pay.state.${d.payments.connectState}`),
+                  },
+                  {
+                    label: t("ops.pay.col.charges"),
+                    value: d.payments.chargesEnabled ? t("ops.pay.yes") : t("ops.pay.no"),
+                  },
+                  {
+                    label: t("ops.pay.col.payouts"),
+                    value: d.payments.payoutsEnabled ? t("ops.pay.yes") : t("ops.pay.no"),
+                  },
+                  {
+                    label: t("ops.pay.col.requirements"),
+                    value: format.number(d.payments.currentlyDueCount),
+                  },
+                  {
+                    label: t("ops.pay.col.disputes"),
+                    value: format.number(d.payments.openDisputes),
+                  },
+                ]}
+              />
+            ) : (
+              <p className="text-sm text-muted">{t("ops.pay.unavailable")}</p>
+            )}
+          </Section>
+          <LiveMoney detail={d} />
+        </Tabs.Panel>
+        <Tabs.Panel className="space-y-4 pt-4" id="members">
+          <Section title={t("ops.detail.owners")}>
+            {d.owners.length === 0 ? (
+              <Empty>{t("ops.detail.noOwners")}</Empty>
+            ) : (
+              <ul className="divide-y divide-separator">
+                {d.owners.map((o) => (
+                  <li
+                    key={o.userId}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2"
+                  >
+                    <div>
+                      <p className="text-sm font-medium">{o.name}</p>
+                      <p className="text-xs text-muted" dir="ltr">
+                        {o.emailMasked}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <EmailVerifiedChip verified={o.emailVerified} />
+                      {o.emailVerified ? null : (
+                        <Button
+                          aria-label={t("ops.detail.action.ownerEmailOf", { name: o.name })}
+                          size="sm"
+                          variant="secondary"
+                          onPress={() => setOpen({ kind: "ownerEmail", owner: o })}
+                        >
+                          {t("ops.detail.action.ownerEmail")}
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+          <Section title={t("ops.detail.staff")}>
+            {d.staff.length === 0 ? (
+              <Empty>{t("ops.detail.noStaff")}</Empty>
+            ) : (
+              <ul className="divide-y divide-separator">
+                {d.staff.map((m) => (
+                  <li
+                    key={`${m.userId}:${m.role}`}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2"
+                  >
+                    <div>
+                      <p className="text-sm font-medium">{m.name}</p>
+                      <p className="text-xs text-muted" dir="ltr">
+                        {m.emailMasked}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <TagChip>{t(`ops.detail.role.${m.role}`)}</TagChip>
+                      <EmailVerifiedChip verified={m.emailVerified} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+          <SafeguardingLeadConfirmations canAct={canDo(caps, "safeguardingLead")} tenantId={a.id} />
+          <Section title={t("ops.detail.grants")}>
+            {d.grants.length === 0 ? (
+              <p className="text-sm text-muted">{t("ops.detail.noGrants")}</p>
+            ) : (
+              <ul className="space-y-2 text-sm">
+                {d.grants.map((g) => (
+                  <li key={g.id}>
+                    <p className="font-medium">
+                      {t("ops.detail.grantBy", {
+                        name: g.grantorName,
+                        until: format.date(g.expiresAt),
+                      })}
+                    </p>
+                    <p className="text-muted">{g.reason}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+        </Tabs.Panel>
+        <Tabs.Panel className="space-y-4 pt-4" id="switches">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Section title={t("ops.detail.modules")}>
+              <ModuleFlags canEdit={canDo(caps, "flags")} flags={d.flags} tenantId={d.tenant.id} />
+              <p className="text-xs text-muted">{t("ops.detail.modulesHint")}</p>
+            </Section>
+            <Section title={t("ops.typeModules.title")}>
+              <TypeModules
+                canEdit={canDo(caps, "flags")}
+                tenantId={d.tenant.id}
+                typeModules={d.typeModules}
+              />
+            </Section>
+            <Section title={t("ops.detail.flags")}>
+              {d.flags.length === 0 ? (
+                <p className="text-sm text-muted">{t("ops.detail.noFlags")}</p>
+              ) : (
+                <Facts
+                  items={d.flags.map((f) => ({
+                    label: f.key,
+                    value: <code dir="ltr">{String(f.value)}</code>,
+                  }))}
+                />
+              )}
+              <p className="text-xs text-muted">{t("ops.detail.flagsHint")}</p>
+            </Section>
+          </div>
+        </Tabs.Panel>
+        <Tabs.Panel className="space-y-4 pt-4" id="activity">
+          <TrailSection detail={d} />
+        </Tabs.Panel>
+      </Tabs>
 
       <ActionDialog detail={d} open={open} onClose={() => setOpen(null)} onLive={setLive} />
     </div>

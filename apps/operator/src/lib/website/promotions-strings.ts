@@ -9,6 +9,8 @@ export const promotionsStrings = defineStrings(
   {
     // ---- The list ------------------------------------------------------------------------------
     what: "Promotions",
+    about:
+      "Announcement bars, pricing callouts and page banners on academorix.com. Every change needs a second operator.",
     description:
       "Announcement bars, pricing callouts and page banners on academorix.com. Every change needs a second operator.",
     newPromotion: "New promotion",
@@ -376,6 +378,8 @@ export const promotionsStrings = defineStrings(
   {
     // ---- القائمة -------------------------------------------------------------------------------
     what: "العروض",
+    about:
+      "أشرطة الإعلان وتنبيهات الأسعار ولافتات الصفحات على academorix.com. كل تغيير يحتاج إلى مشغّل ثانٍ.",
     description:
       "أشرطة الإعلان وتنبيهات الأسعار ولافتات الصفحات على academorix.com. كل تغيير يحتاج إلى مشغّل ثانٍ.",
     newPromotion: "عرض جديد",

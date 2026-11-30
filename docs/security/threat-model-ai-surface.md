@@ -251,9 +251,12 @@ write their own copy.
     - an unread, L3 or L4 risk (every catalogue row has a risk: read from its permission, declared in `meta.risk`,
       or L4 with `riskSource: "unknown"` when neither says, refused as unread whatever its level; ACA-2720);
     - `sensitive`;
-    - care/medical, care/safety, care/documents, comms/messaging, comms/marketing, platform/audit, platform/identity
-      and platform/support;
-    - payroll and bank details, identity documents, documents and their file URLs, signatures, consents, message
+    - care/medical, care/safety, care/documents, comms/messaging, comms/marketing, platform/audit, platform/identity,
+      platform/support and platform/ocr (an OCR job holds what was read from a passport, an ID card or a visa, in
+      full, under generic keys such as `fields[].value`, so no name check can see it; its `ocr.getJob` read is also
+      marked `sensitive`; ACA-2721 D8);
+    - payroll and bank details, identity documents (OCR, a machine-readable zone and Textract too, as a word or a
+      camelCase part), documents and their file URLs, signatures, consents, message
       sends, exports, video frames, secrets, deletes and pickup, wherever they live (by key, name or path:
       `people.verifyDocument`, `tenancy.entityDocumentUrl`, `people.setConsents`, `people.messageLeads` are
       refused although their services are not on the never list);
@@ -272,9 +275,15 @@ write their own copy.
     medical or custody note, a document, a CSV or a WPS code is never a tool (`argument_line`, reads too):
     `people.upsertGuardianLink` (`consents`, `canPickUp`, `custodyNote`), `people.createAthlete`
     (`athlete.medicalNotes`, `guardians[].consents`), `people.submitRegistration` (`child.medicalNotes`,
-    `marketingConsent`), `people.createLead` and `people.updateLead` (`marketingConsent`) among 17 rows.
+    `marketingConsent`), `people.createLead` and `people.updateLead` (`marketingConsent`) among 17 rows. It fails
+    closed on an argument whose names it can't read (`open`, ACA-2721 D9): an open map (`additionalProperties` a
+    schema or `true`), an untyped value (`{}`), a list of untyped rows, or a schema deeper than it reads. The model
+    would pick those keys at call time, so an academy's custom fields (`people.enrollAthlete` `customAttributes`,
+    `people.setEnrollmentCustomAttributes` `values`, where staff can define `allergies` or `photo_consent`), the
+    planner's untyped `plot` and `evidence`, a venue draft's `model` and seven more are refused: 27 rows in all.
     `toolInputRefusal` runs it before `channelWriteRefusal`, in the manifest, the tool table, the committed-manifest
-    check and the runtime.
+    check and the runtime. At call time `checkGeneratedArgs` also checks every key the model sent, at any depth,
+    against the same lines (`argumentValueLines`), so a key no schema names never reaches an endpoint.
   - `minimiseChildren`.
   - The chat agent's closed tool list (`agent/tools.test.ts`).
   - `generatedToolRefusal` (`agent/tools/generated.ts`, ACA-2721): the same lines over every generated tool again
@@ -284,7 +293,8 @@ write their own copy.
   `security/red-team.test.ts`, `agent/tools.test.ts`, `security/generated-tools.test.ts` (the denylist test over the
   generated tools: it fails on any L3 or L4 row, any sensitive row, the named services, every never-pattern, a
   channel write, an argument across a line (a guardian link's consents and pickup flag, an athlete's medical notes, a
-  lead's marketing consent), and a person's name where it sits (a tagged child, a pickup person, a visitor, a staff
+  lead's marketing consent) or whose keys can't be read (a custom-fields map, an untyped plan), an OCR row (an
+  identity document's `fields[].value`), and a person's name where it sits (a tagged child, a pickup person, a visitor, a staff
   search hit, a report's group label and table cells), each shown on a planted row); `evals/generated-tools.test.ts`
   plants those people in every case's answer and at the real paths (a report grouped by athlete included), and fails
   if any reaches the model.

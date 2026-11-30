@@ -41,7 +41,12 @@ only with the person's single-use approval token, re-checked inside the write an
   people outside the app with free text the model would write (`channel_text`: a note, body, subject, title …),
   and any row with an input argument named for a never line or a medical, safeguarding or custody fact
   (`argument_line`: `consents`, `canPickUp`, `medicalNotes`, `custodyNote`, `marketingConsent`, `documents`, a `csv`
-  …; 17 rows, the two Studio board saves among them because their `frames` read as video frames: fail closed).
+  …; 17 rows, the two Studio board saves among them because their `frames` read as video frames: fail closed), or
+  whose argument names can't be read (an open map, an untyped value, a list of untyped rows: an academy's custom
+  fields could take `allergies` or `photo_consent` under any key; 10 more rows, 27 in all; ACA-2721 D9). The runtime
+  also checks every key the model sends against the same lines at call time. platform/ocr is a never-tool service
+  (an OCR job returns what it read from a passport or an ID card, unmasked, under `fields[].value`; ACA-2721 D8), and
+  OCR, MRZ and Textract are identity-document words wherever they live. 404 generated tools after fix round 3.
   `pnpm ai:tool-table` turns those rows into `services/insights/assistant/generated/tool-table.ts`, checking each again
   against the catalogue; any row that would cross a line stops the generation.
 - **Output allow-lists (decision 3):** derived per tool from its endpoint's answer schema (`outputAllowList`): no special,

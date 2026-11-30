@@ -24,7 +24,12 @@ android/
 # IDE and editor
 .DS_Store
 .idea/
-.vscode/
+# Shared VS Code files are committed (Stackra template rule); everything else in .vscode/ stays local.
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
 *.swp
 *.swo
 *~

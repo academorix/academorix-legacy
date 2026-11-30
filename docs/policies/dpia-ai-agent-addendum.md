@@ -27,6 +27,12 @@ UAE-based, and AI processing outside the UAE is a recorded exception to the owne
 - In the code: `inference_geo` is "us" (`services/platform/ai/inference-geo.ts`). Only the value
   "global" changes it. Bedrock is behind the operator flag `ai.provider.bedrock` (off). An academy
   stored as "bedrock" runs on the Claude API (`provider-policy.ts`).
+  **Fact, 30 Nov 2026 (ACA-2872, legal v1.0.2):** since 26 Nov 2026 (ACA-2391) Amazon Bedrock in
+  eu-north-1 (Stockholm) is the default AI provider in production. The Claude API (United States) is
+  used when an academy chooses it, for web searches, and, for an academy that has not chosen a
+  provider, as the automatic fallback when Bedrock is unavailable (`services/platform/ai/fallback.ts`,
+  switch `ai.fallback.crossProvider`, on). Legal v1.0.2 (Privacy §8 and §10, DPA Annex C) discloses
+  both. The lines above record the state on 11 and 19 Nov.
   **DRAFT amendment, 19 Nov 2026 (AI-D13), NOT SIGNED: awaiting the owner.** In code the flag
   `ai.provider.bedrock` and the check of the AI notice version are removed. Bedrock is now usable only
   while `bedrock` is on the Ops list `ai.provider.allowed` (default `anthropic` only), so the lines of
@@ -79,9 +85,12 @@ redaction in section 2; and storage does not move.
 
 - **Where processing happens. There are exactly two AI providers.**
   - **The Anthropic Claude API, directly**, through the AI SDK, with no gateway in between, and
-    `inference_geo` "us": the United States. This is the provider in use.
+    `inference_geo` "us": the United States. This was the provider in use until 26 Nov 2026; since then
+    it is the second provider (when an academy chooses it, for web searches, and as the automatic
+    fallback when Bedrock is unavailable; ACA-2391, legal v1.0.2).
   - **Amazon Bedrock running Z.ai GLM-5 only** (`zai.glm-5`), hosted by AWS, **in eu-north-1
-    (Stockholm, EU) only**, and only while the operator flag `ai.provider.bedrock` is on. It is off.
+    (Stockholm, EU) only**, and only while the operator flag `ai.provider.bedrock` is on. Since 26 Nov
+    2026 it is on in production and Bedrock is the default provider (ACA-2391, legal v1.0.2).
     No other Bedrock model and no other Bedrock region is used. It runs **in-region only**: GLM-5 has
     no Geo or Global cross-region inference on Bedrock, so a request is processed in Stockholm and
     nowhere else (AWS model card, https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.md).

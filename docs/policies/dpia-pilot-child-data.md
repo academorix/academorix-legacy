@@ -96,12 +96,14 @@ the hosting line (6.11).
 - **Staging** is a separate project with EU backups and fictional data only (runbook §1). Nobody restores production
   into staging.
 
-**US AI inference addendum.** When an academy turns AI on, the minimum data each request needs goes to the Claude API
-with `inference_geo` "us" (`services/platform/ai/inference-geo.ts`). Controls: the academy switch and the accepted AI
+**US AI inference addendum.** When an academy turns AI on, the minimum data each request needs goes to Amazon Bedrock in
+Stockholm (`eu-north-1`), the production default since 26 Nov 2026 (ACA-2391), or to the Claude API with
+`inference_geo` "us" (`services/platform/ai/inference-geo.ts`) when the academy chooses it, for web searches, or as the
+automatic fallback when Bedrock is unavailable (`services/platform/ai/fallback.ts`); legal v1.0.2 discloses both. Controls: the academy switch and the accepted AI
 notice (`ai.noticeAccepted`), the platform kill switch (fails closed), the child's AI consent read per call, no AI for
 athletes under 18 as users, never medical, safeguarding, incident or message text, redaction before the call, no
 training on customer data. Open: Anthropic's retention for API inputs and outputs (zero data retention requested; AI
-addendum §1). Bedrock GLM-5 in Stockholm is off (`ai.provider.bedrock`).
+addendum §1).
 
 ## 7. Retention
 

@@ -13,10 +13,10 @@ import {
 } from "@academorix/domain";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { development, files } from "~encore/clients";
+import { development, facilities, files } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
   calibrationOn,
@@ -62,6 +62,7 @@ import {
 import { runnerFor } from "./runner";
 import { choiceGates } from "./runner-choice";
 import { mayLeaveVideoAnalysis } from "./sample-result";
+import { cameraIdOf, copyUnderWay } from "./session-video";
 import { sharedByNames } from "./shared-by";
 import type {
   VideoCalibrationPointWire,
@@ -217,6 +218,12 @@ export const requestMatchUpload = api(
       const { m } = await coachedMatch(a, req.id);
       if (m.videoState !== "none")
         throw APIError.failedPrecondition("This match already has its video");
+      // The session's recording is being filed as this match's video (Cameras 2): the upload waits for it.
+      if (copyUnderWay(m))
+        throw coded.failedPrecondition(
+          "video_match_session_copy_under_way",
+          "The session's recording is being filed as this match's video",
+        );
       // Ids only are stored; the part links are signed after, while the upload is pending.
       const stored = await once(a, "requestMatchUpload", req.idempotencyKey, async () => {
         const up = await files.requestVideoUpload(
@@ -875,6 +882,22 @@ export const setMatchCalibration = api(
             idempotencyKey: req.idempotencyKey,
           });
         });
+        // A session's recording (Cameras 2): the marks are the camera's own picture, so its pitch share follows them
+        // (the cameras list says how much of the pitch it sees). Best effort: the calibration stands either way.
+        const cameraId = m.source === "session_recording" ? cameraIdOf(m) : null;
+        if (cameraId)
+          await facilities
+            .recordCameraPitch(
+              {
+                cameraId,
+                sportKey: m.sportKey,
+                points,
+                lengthM: pitch.lengthM,
+                widthM: pitch.widthM,
+              },
+              { authData: a },
+            )
+            .catch(() => warn("video: the camera's pitch share was not updated"));
         return calibrationView(a, m, fixture.venue);
       });
     }),

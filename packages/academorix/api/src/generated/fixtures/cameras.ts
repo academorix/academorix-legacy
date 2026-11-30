@@ -23,6 +23,93 @@ export const addRecorderCamerasFixture: Res<facilities.ServiceClient, "addRecord
   ],
 };
 
+/** `POST /facilities/cameras/:cameraId/stream/add` (facilities.addStreamCamera) */
+export const addStreamCameraFixture: Res<facilities.ServiceClient, "addStreamCamera"> = {
+  id: "id",
+  name: "name",
+  venueId: "venueId",
+  spaceId: null,
+  connection: "own_stream",
+  setup: "waiting",
+  draftUntil: null,
+  connected: null,
+  firstPictureAt: null,
+  keyTail: null,
+  keyShownAt: null,
+  version: 1,
+};
+
+/** `GET /facilities/cameras/overview` (facilities.camerasOverview) */
+export const camerasOverviewFixture: Res<facilities.ServiceClient, "camerasOverview"> = {
+  canAdd: false,
+  streamsAvailable: false,
+  cameras: 1,
+  recordingNow: 1,
+  nextRecording: null,
+  footageMinutesThisMonth: 1,
+  resetsAt: "resetsAt",
+  offline: [
+    {
+      cameraId: "cameraId",
+      name: "name",
+      since: null,
+      teamName: null,
+      stillRecording: ["stillRecording"],
+    },
+  ],
+  health: [
+    {
+      cameraId: "cameraId",
+      name: "name",
+      venueId: "venueId",
+      venueName: "venueName",
+      spaceName: "spaceName",
+      connection: "connection",
+      recorderName: null,
+      recorderOnline: null,
+      state: "recording",
+      since: null,
+      now: null,
+      next: null,
+    },
+  ],
+  venuesWithoutCamera: [
+    {
+      venueId: "venueId",
+      name: "name",
+    },
+  ],
+  nextSessions: [
+    {
+      sessionId: "sessionId",
+      teamName: null,
+      startsAt: "startsAt",
+      spaceName: "spaceName",
+      cameras: [
+        {
+          name: "name",
+          connection: "connection",
+        },
+      ],
+      withConsent: null,
+      athletes: null,
+      cameraOffline: false,
+    },
+  ],
+  analysisConsent: null,
+  checkedAt: "checkedAt",
+};
+
+/** `POST /facilities/phone-codes/:codeId/cancel` (facilities.cancelPhoneCode) */
+export const cancelPhoneCodeFixture: Res<facilities.ServiceClient, "cancelPhoneCode"> = {
+  codeId: "codeId",
+  venueId: "venueId",
+  state: "waiting",
+  expiresAt: "expiresAt",
+  secondsLeft: 1,
+  cameraId: null,
+};
+
 /** `POST /facilities/recorder-codes/:codeId/cancel` (facilities.cancelRecorderCode) */
 export const cancelRecorderCodeFixture: Res<facilities.ServiceClient, "cancelRecorderCode"> = {
   codeId: "codeId",
@@ -31,6 +118,18 @@ export const cancelRecorderCodeFixture: Res<facilities.ServiceClient, "cancelRec
   expiresAt: "expiresAt",
   secondsLeft: 1,
   recorderId: null,
+};
+
+/** `POST /facilities/venues/:venueId/phone-codes` (facilities.createPhoneCode) */
+export const createPhoneCodeFixture: Res<facilities.ServiceClient, "createPhoneCode"> = {
+  code: "code",
+  venueName: "venueName",
+  codeId: "codeId",
+  venueId: "venueId",
+  state: "waiting",
+  expiresAt: "expiresAt",
+  secondsLeft: 1,
+  cameraId: null,
 };
 
 /** `POST /facilities/venues/:venueId/recorder-codes` (facilities.createRecorderCode) */
@@ -43,6 +142,22 @@ export const createRecorderCodeFixture: Res<facilities.ServiceClient, "createRec
   expiresAt: "expiresAt",
   secondsLeft: 1,
   recorderId: null,
+};
+
+/** `POST /facilities/venues/:venueId/stream-cameras` (facilities.createStreamCamera) */
+export const createStreamCameraFixture: Res<facilities.ServiceClient, "createStreamCamera"> = {
+  id: "id",
+  name: "name",
+  venueId: "venueId",
+  spaceId: null,
+  connection: "own_stream",
+  setup: "waiting",
+  draftUntil: null,
+  connected: null,
+  firstPictureAt: null,
+  keyTail: null,
+  keyShownAt: null,
+  version: 1,
 };
 
 /** `POST /facilities/live-views/:viewId/end` (facilities.endLiveView) */
@@ -90,6 +205,16 @@ export const openLiveViewFixture: Res<facilities.ServiceClient, "openLiveView"> 
   ],
 };
 
+/** `GET /facilities/phone-codes/:codeId` (facilities.phoneCode) */
+export const phoneCodeFixture: Res<facilities.ServiceClient, "phoneCode"> = {
+  codeId: "codeId",
+  venueId: "venueId",
+  state: "waiting",
+  expiresAt: "expiresAt",
+  secondsLeft: 1,
+  cameraId: null,
+};
+
 /** `GET /facilities/recorder-codes/:codeId` (facilities.recorderCode) */
 export const recorderCodeFixture: Res<facilities.ServiceClient, "recorderCode"> = {
   codeId: "codeId",
@@ -130,6 +255,31 @@ export const setSessionRecordingFixture: Res<facilities.ServiceClient, "setSessi
   recordingOn: false,
 };
 
+/** `POST /facilities/cameras/:cameraId/stream-key` (facilities.showStreamKey) */
+export const showStreamKeyFixture: Res<facilities.ServiceClient, "showStreamKey"> = {
+  cameraId: "cameraId",
+  rtmps: null,
+  srt: null,
+  keyTail: "keyTail",
+  shownAt: "shownAt",
+};
+
+/** `GET /facilities/cameras/:cameraId/stream` (facilities.streamCamera) */
+export const streamCameraFixture: Res<facilities.ServiceClient, "streamCamera"> = {
+  id: "id",
+  name: "name",
+  venueId: "venueId",
+  spaceId: null,
+  connection: "own_stream",
+  setup: "waiting",
+  draftUntil: null,
+  connected: null,
+  firstPictureAt: null,
+  keyTail: null,
+  keyShownAt: null,
+  version: 1,
+};
+
 /** `POST /facilities/recorders/:recorderId/unpair` (facilities.unpairRecorder) */
 export const unpairRecorderFixture: Res<facilities.ServiceClient, "unpairRecorder"> = {
   unpaired: false,
@@ -168,6 +318,7 @@ export const venueCamerasFixture: Res<facilities.ServiceClient, "venueCameras"> 
       now: null,
       next: null,
       lastRecording: null,
+      pitchShare: null,
       version: 1,
     },
   ],
@@ -203,15 +354,23 @@ export const venueCamerasFixture: Res<facilities.ServiceClient, "venueCameras"> 
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const camerasFixtures = {
   "facilities.addRecorderCameras": { method: "POST", path: "/facilities/recorders/:recorderId/cameras", response: addRecorderCamerasFixture },
+  "facilities.addStreamCamera": { method: "POST", path: "/facilities/cameras/:cameraId/stream/add", response: addStreamCameraFixture },
+  "facilities.camerasOverview": { method: "GET", path: "/facilities/cameras/overview", response: camerasOverviewFixture },
+  "facilities.cancelPhoneCode": { method: "POST", path: "/facilities/phone-codes/:codeId/cancel", response: cancelPhoneCodeFixture },
   "facilities.cancelRecorderCode": { method: "POST", path: "/facilities/recorder-codes/:codeId/cancel", response: cancelRecorderCodeFixture },
+  "facilities.createPhoneCode": { method: "POST", path: "/facilities/venues/:venueId/phone-codes", response: createPhoneCodeFixture },
   "facilities.createRecorderCode": { method: "POST", path: "/facilities/venues/:venueId/recorder-codes", response: createRecorderCodeFixture },
+  "facilities.createStreamCamera": { method: "POST", path: "/facilities/venues/:venueId/stream-cameras", response: createStreamCameraFixture },
   "facilities.endLiveView": { method: "POST", path: "/facilities/live-views/:viewId/end", response: endLiveViewFixture },
   "facilities.liveViewCameras": { method: "GET", path: "/facilities/live-views", response: liveViewCamerasFixture },
   "facilities.openLiveView": { method: "POST", path: "/facilities/cameras/:cameraId/live-view", response: openLiveViewFixture },
+  "facilities.phoneCode": { method: "GET", path: "/facilities/phone-codes/:codeId", response: phoneCodeFixture },
   "facilities.recorderCode": { method: "GET", path: "/facilities/recorder-codes/:codeId", response: recorderCodeFixture },
   "facilities.removeVenueCamera": { method: "POST", path: "/facilities/cameras/:cameraId/remove", response: removeVenueCameraFixture },
   "facilities.renewLiveView": { method: "POST", path: "/facilities/live-views/:viewId/renew", response: renewLiveViewFixture },
   "facilities.setSessionRecording": { method: "PUT", path: "/facilities/sessions/:eventId/recording", response: setSessionRecordingFixture },
+  "facilities.showStreamKey": { method: "POST", path: "/facilities/cameras/:cameraId/stream-key", response: showStreamKeyFixture },
+  "facilities.streamCamera": { method: "GET", path: "/facilities/cameras/:cameraId/stream", response: streamCameraFixture },
   "facilities.unpairRecorder": { method: "POST", path: "/facilities/recorders/:recorderId/unpair", response: unpairRecorderFixture },
   "facilities.updateVenueCamera": { method: "PUT", path: "/facilities/cameras/:cameraId", response: updateVenueCameraFixture },
   "facilities.venueCameras": { method: "GET", path: "/facilities/venues/:venueId/cameras", response: venueCamerasFixture },

@@ -131,7 +131,8 @@ export function PairRecorder({
   );
 }
 
-function CodeBoxes({ code, expired }: { code: string; expired: boolean }) {
+/** A one-time code as six boxes (three, a dash, three), read out whole by a screen reader. Also the phone dialog's. */
+export function CodeBoxes({ code, expired }: { code: string; expired: boolean }) {
   const t = useT();
   const symbols = codeSymbols(code);
   return (

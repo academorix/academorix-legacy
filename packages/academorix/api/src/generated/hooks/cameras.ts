@@ -4,11 +4,11 @@
 
 import type { AcademorixClient } from "../../client";
 import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
-import { recorderCodeWaiting } from "../../cameras";
+import { phoneCodeWaiting, recorderCodeWaiting, streamCameraWaiting } from "../../cameras";
 import { endpointSpecs } from "../query-keys";
 
 /*
- * cameras: hooks for 13 registry endpoint(s). Tenant and scope are never parameters
+ * cameras: hooks for 21 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -19,13 +19,33 @@ const E = endpointSpecs.cameras;
 export const useAddRecorderCamerasMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.addRecorderCameras, (api, input: In<"addRecorderCameras">) => api.addRecorderCameras(input), options);
 
+/** `POST /facilities/cameras/:cameraId/stream/add` (facilities.addStreamCamera); the idempotency key is added here. Refreshes: streamCameras, venueCameras, camerasOverview, audit. */
+export const useAddStreamCameraMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.addStreamCamera, (api, input: In<"addStreamCamera">) => api.addStreamCamera(input), options);
+
+/** `GET /facilities/cameras/overview` (facilities.camerasOverview). Idle while `enabled` is false. */
+export const useCamerasOverview = (enabled = true) =>
+  useEndpointQuery(E.camerasOverview, {}, (api) => api.camerasOverview(), { enabled, refetchInterval: 30000 });
+
+/** `POST /facilities/phone-codes/:codeId/cancel` (facilities.cancelPhoneCode); the idempotency key is added here. Refreshes: phoneCodes, audit. */
+export const useCancelPhoneCodeMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.cancelPhoneCode, (api, input: In<"cancelPhoneCode">) => api.cancelPhoneCode(input), options);
+
 /** `POST /facilities/recorder-codes/:codeId/cancel` (facilities.cancelRecorderCode); the idempotency key is added here. Refreshes: recorderCodes, audit. */
 export const useCancelRecorderCodeMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.cancelRecorderCode, (api, input: In<"cancelRecorderCode">) => api.cancelRecorderCode(input), options);
 
+/** `POST /facilities/venues/:venueId/phone-codes` (facilities.createPhoneCode); the idempotency key is added here. Refreshes: phoneCodes, audit. */
+export const useCreatePhoneCodeMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createPhoneCode, (api, input: In<"createPhoneCode">) => api.createPhoneCode(input), options);
+
 /** `POST /facilities/venues/:venueId/recorder-codes` (facilities.createRecorderCode); the idempotency key is added here. Refreshes: recorderCodes, audit. */
 export const useCreateRecorderCodeMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.createRecorderCode, (api, input: In<"createRecorderCode">) => api.createRecorderCode(input), options);
+
+/** `POST /facilities/venues/:venueId/stream-cameras` (facilities.createStreamCamera); the idempotency key is added here. Refreshes: streamCameras, venueCameras, camerasOverview, audit. */
+export const useCreateStreamCameraMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createStreamCamera, (api, input: In<"createStreamCamera">) => api.createStreamCamera(input), options);
 
 /** `POST /facilities/live-views/:viewId/end` (facilities.endLiveView); the idempotency key is added here. Refreshes: liveViews, audit. */
 export const useEndLiveViewMutation = (options?: EndpointMutationOptions) =>
@@ -38,6 +58,10 @@ export const useLiveViewCameras = (enabled = true) =>
 /** `POST /facilities/cameras/:cameraId/live-view` (facilities.openLiveView); the idempotency key is added here. Refreshes: liveViews, audit. */
 export const useOpenLiveViewMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.openLiveView, (api, input: In<"openLiveView">) => api.openLiveView(input), options);
+
+/** `GET /facilities/phone-codes/:codeId` (facilities.phoneCode). Pass null (or undefined) until ready. Idle while `enabled` is false. Polls every 2000 ms while phoneCodeWaiting(data). */
+export const usePhoneCode = (codeId: In<"phoneCode"> | null | undefined, enabled = true) =>
+  useEndpointQuery(E.phoneCode, { codeId }, (api) => api.phoneCode(codeId as In<"phoneCode">), { enabled: codeId != null && enabled, refetchInterval: (data) => (phoneCodeWaiting(data) ? 2000 : false) });
 
 /** `GET /facilities/recorder-codes/:codeId` (facilities.recorderCode). Pass null (or undefined) until ready. Idle while `enabled` is false. Polls every 2000 ms while recorderCodeWaiting(data). */
 export const useRecorderCode = (codeId: In<"recorderCode"> | null | undefined, enabled = true) =>
@@ -54,6 +78,14 @@ export const useRenewLiveViewMutation = (options?: EndpointMutationOptions) =>
 /** `PUT /facilities/sessions/:eventId/recording` (facilities.setSessionRecording); the idempotency key is added here. Refreshes: venueCameras, audit. */
 export const useSetSessionRecordingMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.setSessionRecording, (api, input: In<"setSessionRecording">) => api.setSessionRecording(input), options);
+
+/** `POST /facilities/cameras/:cameraId/stream-key` (facilities.showStreamKey); the idempotency key is added here. Refreshes: streamCameras, audit. */
+export const useShowStreamKeyMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.showStreamKey, (api, input: In<"showStreamKey">) => api.showStreamKey(input), options);
+
+/** `GET /facilities/cameras/:cameraId/stream` (facilities.streamCamera). Pass null (or undefined) until ready. Idle while `enabled` is false. Polls every 3000 ms while streamCameraWaiting(data). */
+export const useStreamCamera = (cameraId: In<"streamCamera"> | null | undefined, enabled = true) =>
+  useEndpointQuery(E.streamCamera, { cameraId }, (api) => api.streamCamera(cameraId as In<"streamCamera">), { enabled: cameraId != null && enabled, refetchInterval: (data) => (streamCameraWaiting(data) ? 3000 : false) });
 
 /** `POST /facilities/recorders/:recorderId/unpair` (facilities.unpairRecorder); the idempotency key is added here. Refreshes: venueCameras, recorderCodes, audit. */
 export const useUnpairRecorderMutation = (options?: EndpointMutationOptions) =>

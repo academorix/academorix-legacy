@@ -42,6 +42,40 @@
   developer's machine, and none in any cloud environment (staging and production names refuse it whatever their type). No picture, name, check-in or consent answer
   is stored; the audit holds ids, the way and a reason word.
 
+- Cameras that stream themselves (ACA-2830, `stream-*.ts`, `phone-device.ts`, `cameras-overview.ts`; DPIA addendum
+  section 8; behind `venue.cameras.available` + `venue.cameras`, off everywhere). An own-stream camera or a phone has one
+  live input at the streaming provider (`stream-provider*.ts`: Cloudflare Stream live inputs when the `CloudflareStream`
+  secret is set, the fake only under `encore test` or on a developer's machine, else none and the way is not offered).
+  The provider holds the only copy of a key: never store, log, audit or return one outside `showStreamKey` (one person
+  with `cameras.manage`, once; a repeat of the request is refused, never answered from a replay store) and a phone's
+  answer while it records. Every address goes through `safeIngest` (RTMPS on 443, SRT with a passphrase), never around it.
+  "Make a new key" switches the old input off at once and retires it (`camera_stream_retired`) until its recordings age
+  out; it never deletes recordings. A draft (`draft_until`) never records and is removed with its input after a day.
+- The gate for these cameras is `stream-gate.ts` only: the cron every minute plus `stream-events.ts` (a withdrawn video
+  consent, a check-in, a register mark run it at once). It arms only through `streamArmAction` on `gateNow`'s decision, and
+  stops by switching the input off; a refused stop leaves the row armed so the next tick tries again. Every arm is written
+  ahead (`camera_stream_arm_intents`): commit the marker in its own transaction before `provider.arm`, delete it only in
+  the transaction that writes the arm into the input row; only a step holding the input's row lock writes or deletes one,
+  and a step that finds one under the lock sends a stop first (no foreign key on that table, so the insert never waits on
+  the step's own lock). The marker is written through its own small pool (`arm-intent-orm.ts`, with an acquire timeout),
+  never through `getOrm()`: never take a second connection from the gate's pool while a step holds an input's lock, or a
+  burst of urgent runs queued on that lock fills the pool and the lock holder waits forever. A phone records only
+  the session a coach pressed Record for (`phone-device.ts`, `X-Camera-Credential`, its key in `recorder_keys` as
+  `phone_credential`); removing it drops the credential at once. Nothing here stores a name, a check-in or a consent
+  answer: counts and hold words only. Tenant erasure deletes every input at the provider before the rows (`erasure.ts`).
+
+- A session's recording becomes its match video (ACA-2831, `session-videos.ts`, `camera-pitch.ts`; DPIA addendum
+  section 9; behind the same two switches). The cron (`facilities-session-videos`, every five minutes) decides each
+  recorded session of the last 30 days once it has settled (`sessionVideoReadiness`): picks one camera
+  (`pickSessionSource`: most of the session recorded, then most of the pitch seen) and asks video-analysis'
+  `fileSessionVideo` as the person who switched recording on (a server-built caller, no grants, tenant from our rows).
+  Never file anything else than what the consent gate let a camera record, never hand a provider download address to
+  anything but that call (`downloadLink`, 15 minutes, kept nowhere), and keep the decision in `camera_session_videos`
+  (one row per session; a final state is never taken again; retries back off and stop at the 30-day line). While the
+  switches are off nothing is filed. A camera's pitch marks come only from `recordCameraPitch` (video-analysis, as the
+  coach who calibrated a match video of this camera); the share is the domain's `cameraPitchShare`, null when the marks
+  can't say, and the list shows it as "sees N% of the pitch".
+
 ## PII
 
 | Data                              | Table                                  | Class    | Notes                                                   |
@@ -56,6 +90,8 @@
 | Retention runs | `hire_contact_retention_runs` | internal | one row per run (time, dry or not, counts); no tenant id, no person. The job's FIRST run is a dry run that only counts (the backlog included) and logs the counts; nothing is ever cleared before a dry run is recorded (the backfill follows the dry run). Each clearing run writes one `hire.contacts_cleared` audit line per academy where it cleared something (actor: the system), carrying the counts of quotes, bookings and series cleared, never a value; a dry run writes none |
 | Venue version note | `venue_versions.note` | personal | a manager's short remark about a published version (free text, kept to 160 characters); `cleanVersionNote` refuses an email address or a phone number, but that guard is best effort, so the field is classed `personal` (`field-classes.ts`); read only in the `facilities.manage` version list, never on the live wire or in an audit value |
 | Coach live views | `camera_live_views`, `camera_live_inputs`, `venue_recorders.live_venue_url` | internal | the coach's user id, camera, session, ways, times, a reason word and the venue ticket as SHA-256 only; a provider reference per camera (the ingest address is read from the provider for the box and never stored, logged or audited); the coach who opened a view is the only one who renews or ends it; rows go 30 days after a view opened |
+| Cameras that stream themselves | `camera_stream_inputs`, `camera_stream_windows`, `camera_stream_retired`, `camera_stream_arm_intents`, `camera_phone_codes`, `venue_cameras.draft_until`, `recorder_keys` (`phone_code`, `phone_credential`) | internal | the provider's reference per camera and a key's last four characters only (the provider holds the only copy of a key; it is shown once to `cameras.manage` and never stored, logged or audited); who last saw a key and when; recording windows (camera, session, times, a count of who was checked in, a hold word); a phone's code and credential as SHA-256 only; the recordings themselves stay at the streaming provider, signed URLs only, purged after 30 days |
+| Session videos and pitch marks (ACA-2831) | `camera_session_videos`, `venue_cameras.pitch_*` | internal | per recorded session: the camera and source chosen, how many files, the match id it became, a state and reason word, attempts and times; per camera: landmark keys with shares of the frame, the sport, the pitch size, the share of the pitch it sees, who marked it (a coach's user id) and when; never a picture, a name, a check-in or a consent answer; `cameras.view` sees the share; deleted with the academy |
 | Venue recorder facts | `venue_recorders`, `venue_recorder_codes`, `recorder_found_cameras`, `venue_cameras`, `camera_session_recording`, `camera_arm_leases`, `camera_recordings`, `recorder_keys` (global) | internal | ids, times, counts and the academy's own words (camera, recorder names); camera make / model and a hash of its ONVIF address; the code and the credential as SHA-256 only; never a person, a check-in or a consent answer; `cameras.view` reads; the recordings themselves are `venue_recording` file slots (special care: children on video, sealed, purged after 30 days) |
 - Satellite imagery key (E2, `map-imagery.ts`): `GET /facilities/map/imagery` hands a signed-in person with `facilities.view` the Esri basemap style address (key included) only when the request's Origin / Referer is an Academorix host (https `*.academorix.com` / `.online`) or http localhost; any other host gets `available: false`. The key is the Encore secret `EsriApiKey` read through `readAppSecret`; it is a public, referrer-restricted Basemaps-only ArcGIS key, never logged, audited or kept by the client (`gcTime: 0`).
 - Custom-domain imagery proxy (ACA-1914, `map-imagery-proxy.ts`, pure rules in `map-imagery-core.ts`): on an academy's own console domain the key never reaches the browser. The custom-host Worker sets `X-Academorix-Custom-Host` (dropping any visitor-sent value); the host counts only when tenancy `customHostTenant` maps it to the caller's ACTIVE academy, else `venueImagery` says `available: false` and the proxies answer `not_found` (unverified host and another academy's domain alike). Then `venueImagery` answers the same-origin `…/api/facilities/map/imagery/style`, and `GET /facilities/map/imagery/style`, `/tiles/:source/:z/:x/:y`, `/sprite/:id/:file`, `/glyphs/:fontstack/:range` (raw, `auth: true`, `facilities.view`) fetch from Esri server-side with the key as `token` and a Referer on an Academorix host. Upstreams come only from Esri's own style and must be https `*.arcgis.com` (anything else refused); the style's sources, sprites and glyphs are rewritten to the proxy routes and checked for any key or `token=` before it goes out; no upstream header is passed on but the content type. In-process cache keyed by coordinates, kept no longer than Esri's Cache-Control / Expires (24 h cap), no prefetch. Per-academy limit `IMAGERY_PROXY_MAX_PER_MINUTE` (shared-cache counter `map-imagery-limit.ts`, academy id hashed), 429 + Retry-After over it. "Powered by Esri" stays on the map. Academorix hosts keep the direct key, unchanged.

@@ -11,14 +11,14 @@
  "summary": {
   "services": 45,
   "servicesWithClasses": 9,
-  "entities": 408,
-  "fields": 4801,
-  "classed": 944,
+  "entities": 414,
+  "fields": 4885,
+  "classed": 1028,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 859,
+   "internal": 943,
    "personal": 44,
    "special": 29,
    "secret": 6
@@ -408,6 +408,24 @@
      "missing": [],
      "unknown": []
     },
+    "PhoneCodeRow": {
+     "table": "camera_phone_codes",
+     "fields": {
+      "cameraId": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "expiresAt": "internal",
+      "id": "internal",
+      "revokedAt": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "tenantId": "internal",
+      "usedAt": "internal",
+      "venueId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
     "ProfileRow": {
      "table": "facility_profiles",
      "fields": {
@@ -511,6 +529,102 @@
      "missing": [],
      "unknown": []
     },
+    "SessionVideoRow": {
+     "table": "camera_session_videos",
+     "fields": {
+      "attempts": "internal",
+      "cameraId": "internal",
+      "createdAt": "internal",
+      "decidedAt": "internal",
+      "eventId": "internal",
+      "files": "internal",
+      "id": "internal",
+      "matchId": "internal",
+      "nextTryAt": "internal",
+      "pitchShare": "internal",
+      "reason": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "source": "internal",
+      "state": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "StreamArmIntentRow": {
+     "table": "camera_stream_arm_intents",
+     "fields": {
+      "cameraId": "internal",
+      "eventId": "internal",
+      "id": "internal",
+      "inputRef": "internal",
+      "tenantId": "internal",
+      "writtenAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "StreamInputRow": {
+     "table": "camera_stream_inputs",
+     "fields": {
+      "armedAt": "internal",
+      "armedEventId": "internal",
+      "cameraId": "internal",
+      "checkedAt": "internal",
+      "connected": "internal",
+      "createdAt": "internal",
+      "disabledAt": "internal",
+      "firstPictureAt": "internal",
+      "id": "internal",
+      "inputRef": "internal",
+      "keyShownAt": "internal",
+      "keyShownBy": "internal",
+      "keyTail": "internal",
+      "provider": "internal",
+      "recordAt": "internal",
+      "recordEventId": "internal",
+      "stopOwedAt": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "StreamRetiredRow": {
+     "table": "camera_stream_retired",
+     "fields": {
+      "cameraId": "internal",
+      "id": "internal",
+      "inputRef": "internal",
+      "provider": "internal",
+      "reason": "internal",
+      "retiredAt": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "StreamWindowRow": {
+     "table": "camera_stream_windows",
+     "fields": {
+      "armedAt": "internal",
+      "cameraId": "internal",
+      "checkedIn": "internal",
+      "eventId": "internal",
+      "id": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "stopReason": "internal",
+      "stoppedAt": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
     "VenueCameraRow": {
      "table": "venue_cameras",
      "fields": {
@@ -518,11 +632,19 @@
       "createdAt": "internal",
       "createdBy": "internal",
       "deviceKey": "internal",
+      "draftUntil": "internal",
       "id": "internal",
       "lastPictureAt": "internal",
       "name": "internal",
       "offlineSince": "internal",
       "picture": "internal",
+      "pitchLengthM": "internal",
+      "pitchMarkedAt": "internal",
+      "pitchMarkedBy": "internal",
+      "pitchMarks": "internal",
+      "pitchShare": "internal",
+      "pitchSport": "internal",
+      "pitchWidthM": "internal",
       "recorderId": "internal",
       "removedAt": "internal",
       "removedBy": "internal",
@@ -1153,6 +1275,7 @@
      "fields": {
       "approvedAt": "internal",
       "approvedBy": "internal",
+      "copyStartedAt": "internal",
       "createdAt": "internal",
       "createdBy": "internal",
       "durationS": "internal",
@@ -1163,6 +1286,9 @@
       "pitchLengthM": "internal",
       "pitchWidthM": "internal",
       "retentionUntil": "internal",
+      "source": "internal",
+      "sourceCameraId": "internal",
+      "sourceEventId": "internal",
       "sportKey": "internal",
       "startsAt": "internal",
       "status": "internal",

@@ -335,14 +335,26 @@ export const VenueCameraRow = defineEntity({
     id: publicIdPk("venueCamera"),
     ...scopedColumns(),
     venueId: publicIdRef("resource"),
-    spaceId: publicIdRef("resource"),
+    /** Null only for a phone camera not named yet in the console (a draft). */
+    spaceId: publicIdRef("resource").nullable(),
     name: p.text(),
     connection: p.text(),
+    /** An own-stream or phone camera is a draft until "Add the camera"; it is removed at this time if not. */
+    draftUntil: ts().nullable(),
     recorderId: publicIdRef("venueRecorder").nullable(),
     deviceKey: p.text().nullable(),
     picture: p.boolean().nullable(),
     lastPictureAt: ts().nullable(),
     offlineSince: ts().nullable(),
+    /** The sport's landmarks marked on this camera's picture (keys and shares of the frame only), ACA-2831. */
+    pitchMarks: p.json<CameraPitchMark[] | null>().nullable(),
+    pitchSport: p.text().nullable(),
+    pitchLengthM: p.double().$type<number>().runtimeType("number").nullable(),
+    pitchWidthM: p.double().$type<number>().runtimeType("number").nullable(),
+    /** How much of the pitch the marks say the camera sees (0 to 1), or null when they can't say. */
+    pitchShare: p.double().$type<number>().runtimeType("number").nullable(),
+    pitchMarkedAt: ts().nullable(),
+    pitchMarkedBy: publicIdRef("user").nullable(),
     removedAt: ts().nullable(),
     removedBy: publicIdRef("user").nullable(),
     version: p.integer(),
@@ -351,6 +363,13 @@ export const VenueCameraRow = defineEntity({
     updatedAt: ts(),
   },
 });
+
+/** One landmark of the sport marked on a camera's picture (u, v: shares of the frame). */
+export interface CameraPitchMark {
+  landmark: string;
+  u: number;
+  v: number;
+}
 
 /** A session's recording switch: without it on, nothing records the session. */
 export const SessionRecordingRow = defineEntity({
@@ -459,6 +478,141 @@ export const LiveInputRow = defineEntity({
   },
 });
 
+/** A one-time code that pairs a phone camera with one venue (ACA-2830); its SHA-256 sits in recorder_keys. */
+export const PhoneCodeRow = defineEntity({
+  name: "PhoneCodeRow",
+  tableName: "camera_phone_codes",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("phoneCameraCode"),
+    ...scopedColumns(),
+    venueId: publicIdRef("resource"),
+    expiresAt: ts(),
+    usedAt: ts().nullable(),
+    cameraId: publicIdRef("venueCamera").nullable(),
+    revokedAt: ts().nullable(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+  },
+});
+
+/**
+ * The live input of a camera that streams itself (ACA-2830): the provider's reference, never its key (the provider
+ * holds the only copy; `keyTail` is its last four characters), the connection the provider last reported, and what
+ * the consent gate last did to it.
+ */
+export const StreamInputRow = defineEntity({
+  name: "StreamInputRow",
+  tableName: "camera_stream_inputs",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("cameraStreamInput"),
+    ...tenantColumns(),
+    cameraId: publicIdRef("venueCamera"),
+    provider: p.text(),
+    inputRef: p.text(),
+    keyTail: p.text().nullable(),
+    keyShownAt: ts().nullable(),
+    keyShownBy: publicIdRef("user").nullable(),
+    connected: p.boolean().nullable(),
+    checkedAt: ts().nullable(),
+    firstPictureAt: ts().nullable(),
+    armedEventId: publicIdRef("event").nullable(),
+    armedAt: ts().nullable(),
+    disabledAt: ts().nullable(),
+    /** An arm the provider may have taken while the rows did not (its answer and its undo failed): a stop is owed. */
+    stopOwedAt: ts().nullable(),
+    recordEventId: publicIdRef("event").nullable(),
+    recordAt: ts().nullable(),
+    version: p.integer(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** One window a streaming camera recorded a session, from the gate's arm to its stop (counts only). */
+export const StreamWindowRow = defineEntity({
+  name: "StreamWindowRow",
+  tableName: "camera_stream_windows",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("cameraStreamWindow"),
+    ...scopedColumns(),
+    cameraId: publicIdRef("venueCamera"),
+    eventId: publicIdRef("event"),
+    armedAt: ts(),
+    stoppedAt: ts().nullable(),
+    stopReason: p.text().nullable(),
+    checkedIn: p.integer(),
+  },
+});
+
+/**
+ * Where filing one recorded session as its match video stands (ACA-2831): the camera and recording chosen, the match
+ * it became, or why not and when it is tried again. Ids, words, times and counts only.
+ */
+export const SessionVideoRow = defineEntity({
+  name: "SessionVideoRow",
+  tableName: "camera_session_videos",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("cameraSessionVideo"),
+    ...scopedColumns(),
+    eventId: publicIdRef("event"),
+    state: p.text(),
+    reason: p.text().nullable(),
+    cameraId: publicIdRef("venueCamera").nullable(),
+    source: p.text().nullable(),
+    files: p.integer(),
+    pitchShare: p.double().$type<number>().runtimeType("number").nullable(),
+    matchId: publicIdRef("videoMatch").nullable(),
+    attempts: p.integer(),
+    nextTryAt: ts().nullable(),
+    decidedAt: ts().nullable(),
+    version: p.integer(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** A live input no camera uses any more, switched off and kept until its recordings reach the 30-day rule. */
+export const StreamRetiredRow = defineEntity({
+  name: "StreamRetiredRow",
+  tableName: "camera_stream_retired",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("cameraStreamInput"),
+    ...tenantColumns(),
+    cameraId: publicIdRef("venueCamera"),
+    provider: p.text(),
+    inputRef: p.text(),
+    retiredAt: ts(),
+    reason: p.text(),
+  },
+});
+
+/**
+ * The write-ahead marker of an arm in flight (DPIA addendum section 8, S2): written and committed in its own
+ * transaction before the provider is asked to record, and deleted in the transaction that writes the arm into the
+ * input's row. Only a step holding the input's row lock writes or deletes one, so a step that holds the lock and still
+ * finds one knows the arm behind it never reached the rows: the provider may be recording, and a stop is owed first.
+ * Ids and times only.
+ */
+export const StreamArmIntentRow = defineEntity({
+  name: "StreamArmIntentRow",
+  tableName: "camera_stream_arm_intents",
+  filters: tenantFilters(),
+  properties: {
+    /** The input's own id: one arm in flight per input. */
+    id: publicIdPk("cameraStreamInput"),
+    ...tenantColumns(),
+    cameraId: publicIdRef("venueCamera"),
+    inputRef: p.text(),
+    eventId: publicIdRef("event"),
+    writtenAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   ProfileRow,
   BlockRow,
@@ -478,6 +632,12 @@ export const ENTITIES = [
   RecordingRow,
   LiveViewRow,
   LiveInputRow,
+  PhoneCodeRow,
+  StreamInputRow,
+  StreamWindowRow,
+  StreamRetiredRow,
+  StreamArmIntentRow,
+  SessionVideoRow,
 ];
 export type Profile = InferEntity<typeof ProfileRow>;
 export type Block = InferEntity<typeof BlockRow>;
@@ -495,3 +655,9 @@ export type VenueCameraRecord = InferEntity<typeof VenueCameraRow>;
 export type RecordingRecord = InferEntity<typeof RecordingRow>;
 export type LiveViewRecord = InferEntity<typeof LiveViewRow>;
 export type LiveInputRecord = InferEntity<typeof LiveInputRow>;
+export type PhoneCodeRecord = InferEntity<typeof PhoneCodeRow>;
+export type StreamInputRecord = InferEntity<typeof StreamInputRow>;
+export type StreamWindowRecord = InferEntity<typeof StreamWindowRow>;
+export type StreamRetiredRecord = InferEntity<typeof StreamRetiredRow>;
+export type StreamArmIntentRecord = InferEntity<typeof StreamArmIntentRow>;
+export type SessionVideoRecord = InferEntity<typeof SessionVideoRow>;

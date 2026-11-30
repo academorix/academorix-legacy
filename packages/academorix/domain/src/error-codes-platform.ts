@@ -951,6 +951,13 @@ export const PLATFORM_ERROR_CODES = [
   "files_recording_doesnt_match_declared",
   "files_recording_is_too_large",
   "files_recording_not_uploaded_yet",
+  // a session's recording filed as its match video (ACA-2831, session-video.ts)
+  "files_session_video_empty",
+  "files_session_video_files_count",
+  "files_session_video_not_joinable",
+  "files_session_video_source_missing",
+  "files_session_video_too_large",
+  "files_video_copy_needs_doha_store",
   "files_result_is_not_json",
   "files_result_too_large",
   "files_sizebytes_must_be_positive_whole_number",

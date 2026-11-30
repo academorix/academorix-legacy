@@ -40,6 +40,14 @@ export const VideoMatchRow = defineEntity({
     pitchWidthM: num().fieldName("pitch_width_m").nullable(),
     uploadedAt: ts().nullable(),
     retentionUntil: ts().nullable(),
+    /** upload (a coach's file) or session_recording (a recorded session's video, Cameras 2, ACA-2831). */
+    source: p.text().default("upload"),
+    /** The camera whose recording it is (facilities' id), while a copy is claimed and once filed. */
+    sourceCameraId: publicIdRef("venueCamera").nullable(),
+    /** The recorded session (scheduling's event), likewise. */
+    sourceEventId: publicIdRef("event").nullable(),
+    /** A copy of the session's recording is under way since then (a coach's upload waits). */
+    copyStartedAt: ts().nullable(),
     createdBy: publicIdRef("user"),
     createdAt: ts(),
     approvedBy: publicIdRef("user").nullable(),

@@ -163,6 +163,15 @@ describe("the coach console", () => {
     expect(consoleRoleCanOpen("medical", "/people/guardians")).toBe(false);
   });
 
+  it("opens the Vision home (ACA-2830) to the roles that read camera health, and no other", () => {
+    expect(consoleAreaFor("/vision")?.id).toBe("vision");
+    for (const role of CONSOLE_ROLE_KEYS)
+      expect([role, consoleRoleCanOpen(role, "/vision")]).toEqual([
+        role,
+        role === "owner" || role === "admin" || role === "branch_manager",
+      ]);
+  });
+
   it("lets the desk roles open the invoice list to take a payment, and nothing else of finance", () => {
     for (const role of ["front_desk", "branch_manager", "finance", "owner", "admin"])
       expect([role, consoleRoleCanOpen(role, "/finance/invoices")]).toEqual([role, true]);

@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: an in-memory GCS (JSON API, resumable sessions, object metadata and bytes, delete, list, V4 signed PUTs checked against their signature) and a fake runtime identity, for the Doha video store's tests.
+// Purpose: an in-memory GCS (JSON API, resumable sessions with pinned or open size and chunked PUTs, object metadata and bytes, delete, list, V4 signed PUTs checked against their signature) and a fake runtime identity, for the Doha video store's tests.
 // Boundary: tests only; no network, no real bucket, no real token; holds made-up bytes counts, never video.
 // Runtime: vitest (plain or encore test)
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
@@ -29,7 +29,10 @@ export function fakeGcsIdentity(): GcsIdentity & { signed: string[] } {
 interface Session {
   id: string;
   name: string;
+  /** The pinned size, or -1 for a session whose size comes with its last chunk. */
   size: number;
+  /** Bytes the server sent itself in chunks (a copy). */
+  chunks?: Uint8Array[];
   mime: string;
   received: number;
   origin: string | null;
@@ -77,6 +80,11 @@ export class FakeGcs {
     const base = `/storage/v1/b/${this.bucket}`;
     const upBase = `/upload${base}/o`;
     if (u.pathname === upBase && method === "POST") return this.start(u, headers, init.body);
+    if (u.pathname === upBase && method === "PUT") return this.chunk(u, headers, init.body);
+    if (u.pathname === upBase && method === "DELETE") {
+      const cancelled = this.sessions.delete(u.searchParams.get("upload_id") ?? "");
+      return cancelled ? new Response(null, { status: 499 }) : gcsError(404, "notFound");
+    }
     if (u.pathname === base && method === "GET")
       return json(200, { location: this.location, locationType: this.locationType });
     if (u.pathname === `${base}/o` && method === "GET") return this.list(u);
@@ -107,7 +115,8 @@ export class FakeGcs {
     if (u.searchParams.get("ifGenerationMatch") === "0" && this.objects.has(name))
       return gcsError(412, "conditionNotMet");
     const meta = JSON.parse(String(body ?? "{}")) as { name?: string; contentType?: string };
-    const size = Number(h["x-upload-content-length"]);
+    const pinned = h["x-upload-content-length"];
+    const size = pinned === undefined ? -1 : Number(pinned);
     if (meta.name !== name || !Number.isSafeInteger(size)) return gcsError(400, "invalid");
     const id = `fake-session-${++this.seq}`;
     this.sessions.set(id, {
@@ -122,6 +131,36 @@ export class FakeGcs {
       `https://storage.googleapis.com/upload/storage/v1/b/${this.bucket}/o?uploadType=resumable` +
       `&name=${encodeURIComponent(name)}&upload_id=${id}`;
     return new Response(null, { status: 200, headers: { location } });
+  }
+
+  /**
+   * A chunk the server sends itself (`Content-Range: bytes a-b/total`, or `/*` while the total is unknown): in order,
+   * every chunk but the last a multiple of 256 KiB, the total equal to a pinned size. 308 while incomplete, 200 when
+   * the object is created (create only).
+   */
+  private chunk(u: URL, h: Record<string, string>, body: unknown): Response {
+    const s = this.sessions.get(u.searchParams.get("upload_id") ?? "");
+    if (!s) return gcsError(404, "notFound");
+    const bytes = body instanceof Uint8Array ? body : new Uint8Array(0);
+    const m = /^bytes (\d+)-(\d+)\/(\d+|\*)$/.exec(h["content-range"] ?? "");
+    if (!m) return gcsError(400, "invalid");
+    const from = Number(m[1]);
+    const to = Number(m[2]);
+    const total = m[3] === "*" ? null : Number(m[3]);
+    if (from !== s.received || to - from + 1 !== bytes.length) return gcsError(400, "invalid");
+    if (total === null && bytes.length % (256 * 1024) !== 0) return gcsError(400, "invalid");
+    if (total !== null && s.size >= 0 && total !== s.size) return gcsError(400, "invalid");
+    (s.chunks ??= []).push(bytes);
+    s.received += bytes.length;
+    if (total === null || s.received < total) return new Response(null, { status: 308 });
+    this.sessions.delete(s.id);
+    if (this.objects.has(s.name)) return gcsError(412, "conditionNotMet");
+    this.objects.set(s.name, {
+      size: s.received,
+      contentType: s.mime,
+      bytes: Buffer.concat(s.chunks),
+    });
+    return json(200, { name: s.name, size: String(s.received) });
   }
 
   private list(u: URL): Response {

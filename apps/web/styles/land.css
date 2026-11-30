@@ -502,8 +502,10 @@ html[data-head="hide"] {
      cross-fades the main content only, 160 ms (2 x --motion-instant). The old page fades out where it
      was seen, the new one in at its top; nothing slides or scales. The top stack and the stuck bar are
      captured on their own while a transition runs, above the fading page, and swap at once; the rest
-     of the page (the root) swaps at once too. Reduced motion starts no transition (page-nav.tsx), and
-     the tokens are 0 ms there anyway. Browsers without View Transitions swap the page. */
+     of the page (the root) swaps at once too. The footer leaves with the old page (`PageExit`,
+     ACA-2943): from a footer link it is what is seen, and it fades out with `ld-page-out` over the new
+     page. Reduced motion starts no transition (page-nav.tsx), and the tokens are 0 ms there anyway.
+     Browsers without View Transitions swap the page. */
   html:active-view-transition .ld-stack {
     view-transition-name: ld-top;
   }

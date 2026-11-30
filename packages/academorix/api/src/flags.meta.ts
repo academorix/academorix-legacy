@@ -387,6 +387,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "a guardian helps a minor back into their own login (sessions ended, passkeys removed, a new sign-in invite to the account's own address or verified number): on in development and staging, off in production until the family app's flow has its board (ACA-2786 item 3) and the staging run; then a kept kill switch",
     removal: "services/academy/people/README.md (A guardian helps a minor back into their login)",
   },
+  "identity.accountMerge": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "merge duplicate accounts with proof of both (or two operators and a 72-hour wait), every service's rows moved: on in development and staging, off in production until the account and Ops screens have their board (ACA-2786) and the staging run; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Duplicate accounts, link and merge)",
+  },
   "identity.ownershipTransfer": {
     owner: "platform",
     expires: "2027-03-31",

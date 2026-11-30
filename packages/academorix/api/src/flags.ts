@@ -911,6 +911,26 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Duplicate accounts, link and merge (ACA-2777, `services/platform/identity/account-merge*.ts`,
+   * `services/platform/support/account-merge.ts`): a person signed in to account A proves account B (a sign-in to B in
+   * the same flow, with B's second step) and merges B into A, choosing the primary address; or, for someone who can't
+   * prove one, two operators holding `support` ask and approve, both accounts are told and it runs 72 hours later
+   * unless stopped. Memberships, grants, guardian links, passkeys, linked identities and every service's rows move
+   * (`account-merged`); B is closed and its address is A's alias for 90 days. Refused for operators and officials, SSO,
+   * mid-recovery or deletion, two different national identities. A kill switch read per request by identity: off, or
+   * a store that cannot be read, and every route answers not_found (a merge can still be stopped). On in development
+   * and staging; OFF in production until the account and Ops screens have their board (ACA-2786) and the staging run;
+   * then a Platform Operator turns it on. Never in an all-on list. Global only.
+   */
+  "identity.accountMerge": {
+    label: "Merge duplicate accounts",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Ownership transfer (ACA-2774, `services/platform/iam/ownership-transfer.ts`,
    * `services/platform/tenancy/org-ownership-transfer.ts`): an owner offers an academy or an organization to an admin
    * with a verified address, who accepts from their own session; both confirm with a strong step-up; the offer lapses

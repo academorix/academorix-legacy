@@ -405,6 +405,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_your_role_cannot_invite_trialists",
   "people_your_role_cannot_manage_guardians",
   "people_your_role_cannot_request_transfers",
+  "people_your_role_cannot_retry_kit_put_backs",
   "people_your_role_cannot_review_documents",
   "people_your_role_cannot_review_registrations",
   "people_your_role_cannot_schedule_trials",

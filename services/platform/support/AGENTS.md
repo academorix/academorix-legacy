@@ -7,7 +7,7 @@
   `OpsBootstrapOperators` secret, once, on a roster that is empty and was never used; a request with no caller is
   always refused. Capabilities (none implies another; `authority.ts` names what each
   carries): `support` (academy notes, suspend / reinstate, go-live, owner email, access request,
-  tickets, entering a Support Grant, academy invites, dead-letter retry), `platform_config` (global,
+  tickets, entering a Support Grant, academy invites, dead-letter retry, registration kit put-back retry), `platform_config` (global,
   per-academy and per-user flag writes, the platform banner, platform-scope settings), `billing`
   (plan, trial, credit, founding offer, unpaid hold, billing-country review), `releases`
   (minimum / force-update versions), `roster`, `verification_review` (the verification review

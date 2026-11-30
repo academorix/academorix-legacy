@@ -674,6 +674,17 @@ export interface RegistrationKitLineWire {
   reversedAt: string | null;
 }
 
+/**
+ * The answer of the registration kit put-back retry (ACA-1912 follow-up, 30 Nov): how many of the
+ * registration's dead-lettered put-back rows this call put back on the relay's queue (0 when asked
+ * again), and how many of its rows are queued or retrying now. Ids and counts only.
+ */
+export interface RegistrationKitPutBackRetryWire {
+  registrationId: string;
+  requeued: number;
+  open: number;
+}
+
 export interface RegistrationOptionsWire {
   academyName: string;
   programmes: {

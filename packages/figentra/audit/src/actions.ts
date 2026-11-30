@@ -1404,6 +1404,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "trial_booking.saved": a("Trial booked / recorded", "enrollment", "trial_booking", "update"),
   "registration.submitted": a("Registration requested", "enrollment", "registration", "create"),
   "registration.decided": a("Registration decided", "enrollment", "registration", "transition"),
+  // A dead-lettered registration kit put-back put back on people's relay queue by an academy admin
+  // or a platform operator (ACA-1912 follow-up, academy/people/crm/registration-kit-retry.ts,
+  // platform/support/ops-jobs.ts): ids and the re-queued count only
+  "registration.kit_put_back_retried": a(
+    "Registration kit put-back retried",
+    "enrollment",
+    "registration",
+    "update",
+  ),
   "waitlist_entry.saved": a("Waitlist changed", "enrollment", "waitlist_entry", "update"),
   "offer.sent": a("Place offered", "enrollment", "offer", "create"),
   "offer.decided": a("Offer answered / withdrawn", "enrollment", "offer", "transition"),

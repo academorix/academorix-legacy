@@ -89,6 +89,18 @@ change) dead-letters the row and raises the `people.kit_reversal_dead_letter` al
 Academies are found through `registration_kit_outbox_due_tenants()` (tenant ids only); done rows go
 after 30 days.
 
+Follow-ups (ACA-1912, 30 Nov, migration 26): a hand-out arms a guard row (phase `hand_out_guard`)
+and marks `registrations.kit_state` attempted before commerce takes stock, and removes the guard
+once commerce answered (staging its own put-back if the request closed meanwhile); a hand-out that
+died in between leaves the guard, which the relay runs after a 15-minute hold (it puts the kit
+back if the request is closed, and finishes without calling commerce if it is still open). A
+decline or withdrawal stages no row when `kit_state` is `none` (no hand-out was ever started).
+A dead letter is re-queued by `POST /people/registrations/:id/kit/put-backs/retry`
+(`workflows.manage`) or, for a platform operator, the Support Service's
+`POST /support/operator/jobs/kit-put-backs/:registrationId/retry` (internal
+`opsRetryRegistrationKitPutBack`, which finds the academy through
+`registration_kit_outbox_tenant_of()`).
+
 ## Read models (interim)
 
 `team_refs` (structure owns teams, seasons, age rules, windows; commerce owns plans) and

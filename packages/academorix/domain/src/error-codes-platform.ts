@@ -230,6 +230,10 @@ export const PLATFORM_ERROR_CODES = [
   "identity_key_cannot_have_more_access",
   "identity_member_no_longer_belongs",
   "identity_member_not_found",
+  // ACA-2773: removing someone and leaving an academy (identity/academy-removal-rule.ts)
+  "identity_remove_yourself_by_leaving",
+  "identity_only_owner_removes_owner",
+  "identity_sole_owner_cannot_leave",
   "identity_no_account_with_that_email",
   "identity_no_active_tenant_switch_tenant_first",
   "identity_not_address_of_demo_world",

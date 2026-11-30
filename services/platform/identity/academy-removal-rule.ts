@@ -1,0 +1,189 @@
+/**
+ * The pure rules of ending someone's access to an academy (ACA-2773): who may remove whom, who may
+ * leave, what happens to each of the person's sessions, and the notice an academy's owners get when
+ * the person's API keys stop. No I/O: `academy-removal.ts` reads the facts and applies the answer,
+ * and `academy-removal-rule.test.ts` pins every branch.
+ *
+ * The causes of an ended membership:
+ *   - `removed`        an owner or admin removed the person ("Remove from academy");
+ *   - `left`           the person left the academy themself ("Leave this academy");
+ *   - `deprovisioned`  the organization's directory took the person away (SCIM `active:false`,
+ *                      SCIM DELETE, or the last mapped single sign-on group removed) and they hold no
+ *                      grant the academy gave directly.
+ */
+
+import { notificationIntent, type NotificationIntent } from "@academorix/domain";
+
+/** Why a membership ended; also the `memberships.end_cause` column (migration 49). */
+export type EndCause = "removed" | "left" | "deprovisioned";
+
+/** Every cause, in the order the migration's CHECK lists them. */
+export const END_CAUSES: readonly EndCause[] = ["removed", "left", "deprovisioned"];
+
+/** The membership status an ended membership takes: `left` for a person who left, else `removed`. */
+export function endedStatusOf(cause: EndCause): "removed" | "left" {
+  return cause === "left" ? "left" : "removed";
+}
+
+/** The audit action recorded for each cause (packages/figentra/audit actions.ts). */
+export function auditActionOf(
+  cause: EndCause,
+): "academy_member.removed" | "academy_member.left" | "academy_member.deprovisioned" {
+  if (cause === "left") return "academy_member.left";
+  if (cause === "deprovisioned") return "academy_member.deprovisioned";
+  return "academy_member.removed";
+}
+
+/** The stable codes of the refusals below (`@academorix/domain` error-codes-platform.ts). */
+export type RemovalRefusalCode =
+  | "identity_remove_yourself_by_leaving"
+  | "identity_only_owner_removes_owner"
+  | "identity_sole_owner_cannot_leave";
+
+/** A refusal: its stable code and the words the apps show (`error.code.<code>` translates them). */
+export interface RemovalRefusal {
+  kind: "failed_precondition" | "permission_denied";
+  code: RemovalRefusalCode;
+  message: string;
+}
+
+/** The facts "Remove from academy" is judged on, all read by the server. */
+export interface RemovalFacts {
+  /** The member asking (`usr_…`, from AuthData). */
+  actorUserId: string;
+  /** The person to remove (`usr_…`). */
+  targetUserId: string;
+  /** Who holds an active `owner` grant on the academy root right now (iam.rootOwners). */
+  owners: readonly string[];
+}
+
+/**
+ * Whether "Remove from academy" is refused, or null when it may go ahead. The caller has already
+ * checked `iam.grants.manage` on the academy root and a fresh second factor.
+ *
+ *   - nobody removes themself here: leaving is its own action, with its own sole-owner rule;
+ *   - only an owner removes an owner (an admin can't take the academy away from its owner);
+ *   - the academy's last owner is never removed.
+ */
+export function removalRefusal(f: RemovalFacts): RemovalRefusal | null {
+  if (f.actorUserId === f.targetUserId)
+    return {
+      kind: "failed_precondition",
+      code: "identity_remove_yourself_by_leaving",
+      message: "to take yourself out of this academy, use Leave this academy",
+    };
+  const targetIsOwner = f.owners.includes(f.targetUserId);
+  if (!targetIsOwner) return null;
+  if (!f.owners.includes(f.actorUserId))
+    return {
+      kind: "permission_denied",
+      code: "identity_only_owner_removes_owner",
+      message: "only an owner can remove an owner",
+    };
+  if (f.owners.filter((o) => o !== f.targetUserId).length === 0) return soleOwnerRefusal();
+  return null;
+}
+
+/** The facts "Leave this academy" is judged on. */
+export interface LeaveFacts {
+  /** The member leaving (`usr_…`, from AuthData). */
+  userId: string;
+  /** Who holds an active `owner` grant on the academy root right now (iam.rootOwners). */
+  owners: readonly string[];
+}
+
+/** Whether "Leave this academy" is refused, or null: the academy's only owner can't leave it. */
+export function leaveRefusal(f: LeaveFacts): RemovalRefusal | null {
+  if (!f.owners.includes(f.userId)) return null;
+  return f.owners.some((o) => o !== f.userId) ? null : soleOwnerRefusal();
+}
+
+function soleOwnerRefusal(): RemovalRefusal {
+  return {
+    kind: "failed_precondition",
+    code: "identity_sole_owner_cannot_leave",
+    message: "the academy's only owner can't leave it; make someone else an owner first",
+  };
+}
+
+/** One of the person's live sessions, as far as the plan needs it. */
+export interface SessionFacts {
+  id: string;
+  /** `ten_…` or null. */
+  activeTenantId: string | null;
+  /** A support Impersonation Session (spec 046). */
+  impersonated: boolean;
+  /** Bound to a realm's host (`realmKind` set) or signed in on a custom domain (`customHost`). */
+  hostBound: boolean;
+}
+
+/** What happens to the person's sessions: ended outright, or moved to their default academy. */
+export interface SessionPlan {
+  end: string[];
+  move: string[];
+  /** The academy the moved sessions now point at (`ten_…`), or null when nothing moves. */
+  moveTo: string | null;
+}
+
+/**
+ * Every session whose active academy is the one the person lost access to is dealt with; any
+ * other session is left alone (it already points elsewhere, and every request re-checks the
+ * membership anyway).
+ *
+ *   - A support session or one bound to that academy's host ends: neither can sensibly move.
+ *   - Otherwise, when the person still belongs to another academy, the session moves to their
+ *     default academy (`defaultTenantId`: the oldest active membership) so they keep working there.
+ *   - When they belong nowhere else, the session ends.
+ */
+export function planSessions(
+  tenantId: string,
+  sessions: readonly SessionFacts[],
+  defaultTenantId: string | null,
+): SessionPlan {
+  const end: string[] = [];
+  const move: string[] = [];
+  const target = defaultTenantId && defaultTenantId !== tenantId ? defaultTenantId : null;
+  for (const s of sessions) {
+    if (s.activeTenantId !== tenantId) continue;
+    if (s.impersonated || s.hostBound || !target) end.push(s.id);
+    else move.push(s.id);
+  }
+  return { end, move, moveTo: move.length ? target : null };
+}
+
+/**
+ * The notice the academy's owners get when keys stop because their creator lost access (in-app
+ * and email, the `account.access_changed` kind). It names no person and no key: the count, and
+ * where to look (Settings → Integrations & API lists the revoked keys). The removed person is never
+ * told about their own keys here, and an owner who is the person is skipped.
+ */
+export function apiKeysRevokedIntents(input: {
+  /** The academy's owners (`usr_…`). */
+  owners: readonly string[];
+  /** The person whose keys were revoked (`usr_…`): never a recipient. */
+  creatorUserId: string;
+  /** How many keys this change revoked; nothing is sent for zero. */
+  revoked: number;
+  /** One notice per removal: the membership id and when it ended. */
+  dedupeKey: string;
+  at: string;
+}): NotificationIntent[] {
+  if (input.revoked <= 0) return [];
+  const one = input.revoked === 1;
+  const title = one ? "An API key was revoked" : `${input.revoked} API keys were revoked`;
+  const body = one
+    ? "It stopped working: the person who made it no longer has access to the academy."
+    : "They stopped working: the person who made them no longer has access to the academy.";
+  return [...new Set(input.owners)]
+    .filter((o) => o !== input.creatorUserId)
+    .map((recipientUserId) =>
+      notificationIntent("account", "access_changed", {
+        recipientUserId,
+        dedupeKey: `api-keys-revoked:${input.dedupeKey}`,
+        createdAt: input.at,
+        title,
+        body,
+        data: { summary: one ? "1 API key revoked" : `${input.revoked} API keys revoked` },
+      }),
+    );
+}

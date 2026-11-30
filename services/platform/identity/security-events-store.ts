@@ -76,6 +76,9 @@ export const SECURITY_ACTIONS = [
   "authority.member.changed",
   "authority.member.removed",
   "realm_host.session_ended",
+  // ACA-2773: a person's access to an academy ended (removed, left or deprovisioned): the cause and
+  // counts only (sessions ended / moved, grants, invites and API keys revoked).
+  "academy_access.ended",
 ] as const;
 export type SecurityAction = (typeof SECURITY_ACTIONS)[number];
 

@@ -338,6 +338,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "desktop sign-in through the browser: on in development and staging, off in production until the desktop app is signed (ACA-761) and the cutover; then a kept kill switch",
     removal: "services/platform/identity/README.md (Desktop sign-in)",
   },
+  "identity.academyRemoval": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "remove from academy and leave an academy: on in development and staging, off in production until the console's removal confirm and leave screens exist (design-first, ACA-2786); then a kept kill switch",
+    removal: "services/platform/identity/README.md (Removing someone ends their access)",
+  },
   "collaboration.liveBoards": {
     owner: "coaching",
     permanent: true,

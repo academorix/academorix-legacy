@@ -34,6 +34,12 @@ export const MembershipRow = defineEntity({
     /** When the academy's Security Policy first required a second factor of this member. */
     factorGraceStartedAt: p.datetime().columnType("timestamptz").nullable(),
     createdAt: p.datetime().columnType("timestamptz"),
+    /** ACA-2773 (migration 49): when the membership ended (removed, left or deprovisioned). */
+    endedAt: p.datetime().columnType("timestamptz").nullable(),
+    /** Who ended it (`usr_…`); for a directory deprovisioning, the person themself. */
+    endedBy: p.text().nullable(),
+    /** removed | left | deprovisioned (academy-removal-rule.ts). */
+    endCause: p.text().nullable(),
   },
   uniques: [{ properties: ["tenantId", "userId"], name: "memberships_tenant_user_key" }],
 });

@@ -779,6 +779,24 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * "Remove from academy" and "Leave this academy" (`services/platform/identity/academy-removal.ts`, ACA-2773): an
+   * owner or admin removes a person, or a member leaves, and the membership, every grant, every session in that
+   * academy, the person's API keys and pending invites end at once. A kill switch read per request by the identity
+   * service: off, or a store that cannot be read, and the two endpoints answer not_found. The directory path (SCIM
+   * `active:false`, SCIM DELETE, the last single sign-on group removed) is the security fix itself and never waits
+   * for it. On in development and staging; OFF in production until the console's removal confirm and leave screens
+   * exist (their boards are design-first, ACA-2786) and a Platform Operator turns it on. Global only: no academy or
+   * user can switch it.
+   */
+  "identity.academyRemoval": {
+    label: "Remove from academy and leave an academy",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
    * every environment from launch (owner decision 2026-11-14); a Platform Operator can turn it off
    * for one academy. With it off, boards open single-editor.

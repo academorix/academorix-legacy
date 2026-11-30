@@ -1060,6 +1060,23 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "staff_transfer.cancelled": a("Staff transfer cancelled", "structure", "staff", "transition"),
   "staff_transfer.completed": a("Staff transfer completed", "structure", "staff", "transition"),
   "branch.archived": a("Branch archived", "structure", "branch", "transition"),
+  // ACA-2773: a person's access to the academy ended (identity/academy-removal.ts): an owner or admin
+  // removed them, they left, or the organization's directory deprovisioned them. The user id only.
+  "academy_member.removed": a(
+    "Removed from the academy",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "academy_member.left": a("Left the academy", "access", "user", "transition", "security"),
+  "academy_member.deprovisioned": a(
+    "Removed by the organization's directory",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
   "staff_invite.created": a("Staff invited", "access", "staff_invite", "create", "security"),
   "staff_invite.revoked": a(
     "Staff invite revoked",

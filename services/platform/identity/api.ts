@@ -273,7 +273,13 @@ export const addMembership = api(
         });
         if (existing) {
           existing.personas = [...new Set([...existing.personas, ...req.personas])];
-          if (!pending) existing.status = "active";
+          if (!pending) {
+            existing.status = "active";
+            // ACA-2773: a person invited back after a removal starts afresh (migration 49).
+            existing.endedAt = null;
+            existing.endedBy = null;
+            existing.endCause = null;
+          }
           // Cleared, not stamped: the next check that finds the policy applying starts a fresh one.
           if (restartGrace) existing.factorGraceStartedAt = null;
           await em.flush();
@@ -288,6 +294,9 @@ export const addMembership = api(
           status: pending ? "pending" : "active",
           lastActiveAt: null,
           createdAt: new Date(),
+          endedAt: null,
+          endedBy: null,
+          endCause: null,
         });
         await em.flush();
         return { id: row.id, active: !pending };

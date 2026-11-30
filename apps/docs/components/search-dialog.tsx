@@ -23,10 +23,12 @@ import { useMemo, useState } from "react";
 import { CHROME, fill } from "@/lib/chrome-copy";
 import { guideVisual } from "@/lib/guides";
 import { groupByProduct, type GroupHead } from "@/lib/search-groups";
+import { SHELL } from "@/lib/shell-copy";
 
 import { GuideFrame } from "./guide-frame";
 import { LineIcon } from "./line-icons";
 import { ProductMark } from "./product-mark";
+import { SearchEmpty } from "./search-empty";
 import { useSearchStart } from "./search-start";
 import { useHelpLang } from "./use-help-lang";
 
@@ -69,8 +71,11 @@ function ResultItem({ item, onClick }: { item: SearchItemType; onClick: () => vo
  * The help centre search (⌘K / Ctrl K): Fumadocs' built-in static search. The index is one JSON
  * file written at build (`/api/search`, app/api/search/route.ts) and searched in the browser,
  * filtered to the page's language and, with Fumadocs' `TagsList`, to one product (Help canvas v3
- * search board: "All products" first, text-only pills). Results are grouped by product, each group
- * headed by its name and page count (lib/search-groups.ts); with nothing typed the dialog shows
+ * search board: "All products" first, then one pill per product tab with its mark; ACA-2692). When
+ * nothing matches, the board's §3 says so in the reader's language and, with a product chosen,
+ * names it and offers "Search all products" (components/search-empty.tsx). Results are grouped by
+ * product, each group headed by its name and page count (lib/search-groups.ts); with nothing typed
+ * the dialog shows
  * "Start here by role" and "Popular" (lib/start-lists.ts, the 404's lists, through
  * components/search-start.tsx). No search service; no query leaves the browser, and the footer says
  * so. The product tags arrive as Fumadocs' own `tags` dialog option (`RootProvider search.options`,
@@ -130,6 +135,7 @@ export default function HelpSearchDialog({
               tabIndex={0}
               value={t.value}
             >
+              <ProductMark product={t.value} />
               {t.name}
             </TagsListItem>
           ))}
@@ -172,6 +178,15 @@ export default function HelpSearchDialog({
           </div>
         ) : null}
         <SearchDialogList
+          Empty={() => (
+            <SearchEmpty
+              contact={SHELL[lang].header.contact}
+              product={tags.find((t) => t.value === tag)}
+              q={search.search}
+              words={words}
+              onSearchAll={() => setTag(undefined)}
+            />
+          )}
           Item={({ item, onClick }) => {
             const head = grouped?.heads.get(item.id);
             return (

@@ -33,7 +33,6 @@ export interface HelpCopy {
   searchPlaceholder: string;
   searchTitle: string;
   searchEmpty: string;
-  searchNoResults: string;
   fallbackNotice: string;
   landing: string;
   status: string;
@@ -101,7 +100,6 @@ export const COPY: Record<Lang, HelpCopy> = {
     searchPlaceholder: "Search the Help Centre",
     searchTitle: "Search",
     searchEmpty: "Type a few words to search every article.",
-    searchNoResults: "No articles match. Try other words, or browse the sections.",
     fallbackNotice: "",
     landing: "academorix.com",
     status: "System status",
@@ -181,7 +179,6 @@ export const COPY: Record<Lang, HelpCopy> = {
     searchPlaceholder: "البحث في مركز المساعدة",
     searchTitle: "بحث",
     searchEmpty: "اكتب بضع كلمات للبحث في جميع المقالات.",
-    searchNoResults: "لا توجد مقالات مطابقة. جرّب كلمات أخرى، أو تصفّح الأقسام.",
     fallbackNotice: "هذه المقالة غير متوفرة بالعربية بعد، لذلك تظهر بالإنجليزية.",
     landing: "academorix.com",
     status: "حالة النظام",
@@ -270,7 +267,6 @@ export const COPY: Record<Lang, HelpCopy> = {
     searchPlaceholder: "Искать в Справочном центре",
     searchTitle: "Поиск",
     searchEmpty: "Введите несколько слов, чтобы искать по всем статьям.",
-    searchNoResults: "Подходящих статей нет. Попробуйте другие слова или откройте раздел.",
     fallbackNotice: "Эта статья ещё не переведена на русский язык, поэтому показана на английском.",
     landing: "academorix.com",
     status: "Состояние системы",

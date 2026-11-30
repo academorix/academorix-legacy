@@ -62,6 +62,17 @@ export function helpFolders(lang: Lang): HelpFolder[] {
   return out;
 }
 
+/**
+ * The search's product filters (ACA-2692): one per product tab of `lang`'s menu, its folder and its
+ * tab name, in the menu's order. The dialog and the `/search` page both read it; every page's
+ * `product` is its folder (lib/frontmatter.ts), the tag the search index carries (app/api/search).
+ */
+export function searchTags(lang: Lang): { name: string; value: string }[] {
+  return helpFolders(lang).flatMap((f) =>
+    f.path.includes("/") ? [] : [{ name: f.title, value: f.path }],
+  );
+}
+
 /** The folder at `path` (`start` or `start/privacy`) in `lang`'s menu, if there is one. */
 export function helpFolder(path: string, lang: Lang): HelpFolder | undefined {
   return helpFolders(lang).find((f) => f.path === path);

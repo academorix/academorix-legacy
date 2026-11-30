@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { SearchPage } from "@/components/search-page";
+import { searchTags } from "@/lib/catalog";
 import { COPY } from "@/lib/copy";
 import { isLang, LANGS } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
@@ -36,9 +37,9 @@ export default async function Search({ params }: Props) {
         copy={{
           searchPlaceholder: copy.searchPlaceholder,
           searchEmpty: copy.searchEmpty,
-          searchNoResults: copy.searchNoResults,
         }}
         lang={lang}
+        tags={searchTags(lang)}
       />
     </DocsPage>
   );

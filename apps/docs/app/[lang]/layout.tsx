@@ -15,12 +15,12 @@ import HelpSearchDialog from "@/components/search-dialog";
 import { SearchStartProvider } from "@/components/search-start";
 import { SidebarBanner } from "@/components/sidebar-banner";
 import { COPY, UI_TRANSLATIONS } from "@/lib/copy";
-import { i18n, isLang, LANG_META, LANGS, langPath, type Lang } from "@/lib/i18n";
+import { i18n, isLang, LANG_META, LANGS, langPath } from "@/lib/i18n";
 import { SHELL } from "@/lib/shell-copy";
 import { SITE_URL, STATUS_URL, SUPPORT_URL } from "@/lib/site";
 import { shareImage } from "@/lib/seo";
 import { startLists } from "@/lib/start-lists";
-import { helpFolders, helpTree } from "@/lib/catalog";
+import { helpTree, searchTags } from "@/lib/catalog";
 import { productOfPath } from "@/lib/help-nav";
 import { DEFAULT_THEME } from "@/lib/theme";
 
@@ -30,13 +30,6 @@ export function generateStaticParams() {
 }
 
 export const dynamicParams = false;
-
-/** The search dialog's product filters: one tag per product folder of `lang`'s menu (its tab name). */
-function searchTags(lang: Lang): { name: string; value: string }[] {
-  return helpFolders(lang).flatMap((f) =>
-    f.path.includes("/") ? [] : [{ name: f.title, value: f.path }],
-  );
-}
 
 type Props = { children: ReactNode; params: Promise<{ lang: string }> };
 

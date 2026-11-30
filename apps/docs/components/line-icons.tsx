@@ -25,6 +25,8 @@ export const LINE_ICONS = {
   chevronDown: "M6 9l6 6 6-6",
   chevronEnd: "M9 6l6 6-6 6",
   search: "M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16 16l5 5",
+  /** "Search all products" (HelpSearch §3): every tab. */
+  grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   external: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
   chat: "M4 5h16v11H9l-5 4z",
   send: "M4 12L20 4l-5 16-3.5-6.5zM11.5 13.5L20 4",

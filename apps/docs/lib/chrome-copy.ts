@@ -66,6 +66,15 @@ export interface ChromeCopy {
     popular: string;
     /** A product group's count; `{n}` results, `{product}` its name (the group's accessible name). */
     groupLabel: string;
+    /** Nothing matches (HelpSearch §3, ACA-2692); `{q}` the words typed. */
+    none: string;
+    /** Nothing in the chosen product matches; `{product}` its name, `{q}` the words typed. */
+    noneIn: string;
+    noneHint: string;
+    /** After the hint when one product is chosen; `{product}` its name. */
+    onlyIn: string;
+    /** Clears the product filter and searches every tab. */
+    searchAll: string;
   };
   notFound: {
     eyebrow: string;
@@ -181,6 +190,11 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       startByRole: "Start here by role",
       popular: "Popular",
       groupLabel: "{product}, results: {n}",
+      none: "Nothing matches “{q}”",
+      noneIn: "Nothing in {product} matches “{q}”",
+      noneHint: "Check the spelling or try fewer words.",
+      onlyIn: "You searched {product} only.",
+      searchAll: "Search all products",
     },
     notFound: {
       eyebrow: "Error 404",
@@ -290,6 +304,11 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       startByRole: "ابدأ من هنا حسب دورك",
       popular: "الأكثر زيارة",
       groupLabel: "{product}، عدد النتائج: {n}",
+      none: "لا شيء يطابق «{q}»",
+      noneIn: "لا شيء في {product} يطابق «{q}»",
+      noneHint: "تحقّق من الإملاء أو جرّب كلمات أقل.",
+      onlyIn: "بحثت في {product} فقط.",
+      searchAll: "البحث في كل المنتجات",
     },
     notFound: {
       eyebrow: "خطأ 404",
@@ -404,6 +423,11 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       startByRole: "Начните со своей роли",
       popular: "Популярное",
       groupLabel: "{product}, результатов: {n}",
+      none: "Ничего не найдено по запросу «{q}»",
+      noneIn: "В разделе {product} ничего не найдено по запросу «{q}»",
+      noneHint: "Проверьте написание или используйте меньше слов.",
+      onlyIn: "Поиск шёл только в разделе {product}.",
+      searchAll: "Искать во всех продуктах",
     },
     notFound: {
       eyebrow: "Ошибка 404",

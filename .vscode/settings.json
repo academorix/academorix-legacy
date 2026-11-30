@@ -135,19 +135,19 @@
   // ── Explorer: nest companion files under the file they belong to ────────────────────────────────
   "explorer.fileNesting.enabled": true,
   "explorer.fileNesting.expand": false,
+  // Stackra core's five root groups: the root shows the folders plus package.json, .oxlintrc.jsonc,
+  // lefthook.yml, AGENTS.md and README.md. Academorix adds its own root files to those groups.
   "explorer.fileNesting.patterns": {
-    // Workspace, toolchain, lint, format and spelling configs under the root manifest.
-    // Academorix adds its own root configs (npm, hooks, scanners, act, EAS, git, Mergify, runway).
-    "package.json": "pnpm-workspace.yaml, pnpm-lock.yaml, turbo.jsonc, knip.jsonc, mise.toml, .node-version, .oxlintrc.jsonc, .oxfmtrc.jsonc, .markdownlint.yaml, cspell.config.yaml, .editorconfig, renovate.json5, .npmrc, lefthook.yml, .commitlintrc.yaml, osv-scanner.toml, .actrc, .easignore, .gitattributes, .gitignore, .gitleaks.toml, .gitleaksignore, .mergify.yml, runway.yaml",
-    // Git hooks with the commit and secret rules they run.
-    "lefthook.yml": ".commitlintrc.yaml, .gitleaks.toml",
-    ".gitignore": ".gitattributes",
+    // Workspace, package manager and toolchain.
+    "package.json": "pnpm-workspace.yaml, pnpm-lock.yaml, .pnpmfile.mjs, turbo.jsonc, knip.jsonc, .npmrc, mise.toml, .node-version, runway.yaml",
+    // Lint, format, editor, git and scanner rules.
+    ".oxlintrc.jsonc": ".oxfmtrc.jsonc, .editorconfig, .markdownlint.yaml, .gitattributes, .gitignore, .gitmodules, .gitleaks.toml, .gitleaksignore, osv-scanner.toml, .easignore",
+    // Git hooks with the commit, spelling and merge rules around them.
+    "lefthook.yml": ".commitlintrc.yaml, cspell.config.yaml, .actrc, .mergify.yml",
+    // Agent guides and their MCP configs.
+    "AGENTS.md": "CLAUDE.md, .mcp.yaml, .mcp.json, opencode.jsonc, llms.txt",
     // The policies a reader opens from the README.
-    // Academorix adds the agent guides and llms.txt.
-    "README.md": "CONTRIBUTING.md, SECURITY.md, LICENSE, NOTICE, AGENTS.md, CLAUDE.md, llms.txt",
-    // Claude Code's entry imports AGENTS.md; .mcp.yaml stays top-level, where agents look for it.
-    "AGENTS.md": "CLAUDE.md",
-    "runway.yaml": "stackra.lock.yaml"
+    "README.md": "CONTRIBUTING.md, SECURITY.md, LICENSE, NOTICE, TRADEMARKS.md"
   },
 
   // ── Search and watching: skip generated output, build output and caches ─────────────────────────

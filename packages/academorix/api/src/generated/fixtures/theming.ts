@@ -17,6 +17,34 @@ export const myAppearanceFixture: Res<identity.ServiceClient, "myAppearance"> = 
   appearance: null,
 };
 
+/** `PATCH /identity/me/appearance` (identity.saveMyAppearance) */
+export const saveMyAppearanceFixture: Res<identity.ServiceClient, "saveMyAppearance"> = {
+  appearance: null,
+};
+
+/** `DELETE /tenancy/theme/draft` (tenancy.discardThemeDraft) */
+export const discardThemeDraftFixture: Res<tenancy.ServiceClient, "discardThemeDraft"> = {
+  draft: null,
+  baseVersion: 1,
+  canEdit: false,
+  stale: false,
+};
+
+/** `PATCH /tenancy/theme` (tenancy.saveTenantTheme) */
+export const saveTenantThemeFixture: Res<tenancy.ServiceClient, "saveTenantTheme"> = {
+  tenantId: "tenantId",
+  theme: null,
+  canEdit: false,
+};
+
+/** `PATCH /tenancy/theme/draft` (tenancy.stageThemeDraft) */
+export const stageThemeDraftFixture: Res<tenancy.ServiceClient, "stageThemeDraft"> = {
+  draft: null,
+  baseVersion: 1,
+  canEdit: false,
+  stale: false,
+};
+
 /** `GET /tenancy/theme` (tenancy.tenantTheme) */
 export const tenantThemeFixture: Res<tenancy.ServiceClient, "tenantTheme"> = {
   tenantId: "tenantId",
@@ -35,6 +63,10 @@ export const themeDraftFixture: Res<tenancy.ServiceClient, "themeDraft"> = {
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const themingFixtures = {
   "identity.myAppearance": { method: "GET", path: "/identity/me/appearance", response: myAppearanceFixture },
+  "identity.saveMyAppearance": { method: "PATCH", path: "/identity/me/appearance", response: saveMyAppearanceFixture },
+  "tenancy.discardThemeDraft": { method: "DELETE", path: "/tenancy/theme/draft", response: discardThemeDraftFixture },
+  "tenancy.saveTenantTheme": { method: "PATCH", path: "/tenancy/theme", response: saveTenantThemeFixture },
+  "tenancy.stageThemeDraft": { method: "PATCH", path: "/tenancy/theme/draft", response: stageThemeDraftFixture },
   "tenancy.tenantTheme": { method: "GET", path: "/tenancy/theme", response: tenantThemeFixture },
   "tenancy.themeDraft": { method: "GET", path: "/tenancy/theme/draft", response: themeDraftFixture },
 } as const;

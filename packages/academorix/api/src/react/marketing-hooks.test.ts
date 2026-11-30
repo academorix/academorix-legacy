@@ -35,8 +35,19 @@ describe("generated marketing hooks", () => {
 
   it("every write refreshes the whole marketing root", () => {
     const writes = Object.values(E).filter((s) => s.method !== "GET");
-    expect(writes.length).toBe(26);
+    expect(writes.length).toBe(29);
     for (const w of writes) expect(invalidationKeys(w)).toEqual([["marketing"]]);
+  });
+
+  it("the teams page writes are generated and put the whole page they answer into the cache", () => {
+    const gen = readFileSync(new URL("../generated/hooks/marketing.ts", import.meta.url), "utf8");
+    for (const name of ["StageSiteTeams", "DiscardSiteTeams", "PublishSiteTeams"])
+      expect(gen).toMatch(new RegExp(`use${name}Mutation = <C = unknown>`));
+    for (const w of [E.stageSiteTeams, E.discardSiteTeams, E.publishSiteTeams])
+      expect(invalidationKeys(w)).toEqual([["marketing"]]);
+    const hand = readFileSync(new URL("./site-teams.tsx", import.meta.url), "utf8");
+    expect(hand).not.toContain("useMutation(");
+    expect(hand).toContain("setQueryData(siteTeamKeys.page, view)");
   });
 
   it("marketingKeys.all reaches every key, generated or hand-written", () => {

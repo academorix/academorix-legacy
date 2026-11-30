@@ -49,7 +49,7 @@ describe("generated audit, access and settings hooks", () => {
   });
 
   it("the hand files keep what carries a scope, each with a reason", () => {
-    for (const file of ["audit.tsx", "access.tsx", "settings-fw.tsx", "site-teams.tsx"])
+    for (const file of ["audit.tsx", "access.tsx", "settings-fw.tsx"])
       expect(read(file)).toContain("Stays here, with its reason");
   });
 });

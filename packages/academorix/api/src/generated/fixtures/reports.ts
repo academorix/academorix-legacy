@@ -292,6 +292,11 @@ export const enrollmentStatsFixture: Res<reports.ServiceClient, "enrollmentStats
   ],
 };
 
+/** `POST /reports/export` (reports.exportReport) */
+export const exportReportFixture: Res<reports.ServiceClient, "exportReport"> = {
+  jobId: "jobId",
+};
+
 /** `GET /reports/analytics/finance` (reports.financeStats) */
 export const financeStatsFixture: Res<reports.ServiceClient, "financeStats"> = {
   asOf: "asOf",
@@ -579,6 +584,7 @@ export const reportsFixtures = {
   "reports.attendanceStats": { method: "GET", path: "/reports/analytics/attendance", response: attendanceStatsFixture },
   "reports.engagementStats": { method: "GET", path: "/reports/analytics/engagement", response: engagementStatsFixture },
   "reports.enrollmentStats": { method: "GET", path: "/reports/analytics/enrollment", response: enrollmentStatsFixture },
+  "reports.exportReport": { method: "POST", path: "/reports/export", response: exportReportFixture },
   "reports.financeStats": { method: "GET", path: "/reports/analytics/finance", response: financeStatsFixture },
   "reports.ownerSnapshot": { method: "GET", path: "/reports/snapshot", response: ownerSnapshotFixture },
   "reports.removeSavedReport": { method: "DELETE", path: "/reports/saved/:id", response: removeSavedReportFixture },

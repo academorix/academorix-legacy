@@ -64,6 +64,24 @@ takes no idempotency key for, a POST that reads (a preview, a report definition)
 two client arguments, a client method that composes several endpoints, and an audited export or a
 download taken on a press. `ci/scripts/query-keys-baseline.json` is lowered to the sites that remain.
 
+**Fix round (30 Nov 2026, the verify's "incomplete" defect):** every site that needed no new rule moved
+(142 hand-written `useQuery` / `useMutation` sites in 48 files at the start, 129 in 44 after, five of them the
+runtime helpers themselves). The
+generator already had the options the earlier notes said were missing, so these were registry entries
+and hook entries only: the four theming writes (the answer and the optimistic appearance ride the typed
+`onSuccess` / `onMutate`), the tenant switch (its cache reset is the typed `onSuccess`, extracted as
+`resetAcademyReads` and tested), the Teams page writes, the notification jobs read (the caller's poll
+through `extra`) and the optimistic mark-read, the sample email, the venue draft from text (a
+resource with no read: it refreshes nothing; it also pays the baseline's `_owed` note), the pay run and
+report exports (the job follow rides `onSuccess`), an open message thread (a `sensitive` read with the
+socket-driven poll), the wallet pass issue (`gcTime: 0` as an option) and the avatar season's tenant
+context (it now shares the generated read's cache entry, which the hand-written key no longer did).
+What is left needs a ruling: see "Held for a ruling" in the build report of the fix round, in five
+groups: target-scope parameters, POST reads, writes the server takes no key for, reads of two client
+arguments, composite client methods, and the few runtime options a hook still lacks (an `onSettled`
+callback, a refresh decided by the answer, a GET asked on a press, `networkMode` and `initialData`
+on a read, `retry` on a cursor list).
+
 ## Problem
 
 One API is described four times, by hand, and the copies drift:

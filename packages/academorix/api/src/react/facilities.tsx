@@ -1,7 +1,6 @@
 import type { Id, IsoDate } from "@academorix/domain";
-import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
-import type { AcademorixClient } from "../client";
 import type { FacilityBookingDraft, FacilityBookingQuery, HireSeriesDraft } from "../facilities";
 import { endpointKeys } from "../generated/query-keys";
 import {
@@ -12,7 +11,6 @@ import {
   useVenueModelFor,
   useVenueVersionsFor,
 } from "../generated/hooks/facilities";
-import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 
 /*
@@ -34,8 +32,6 @@ import { useApi } from "./api-context";
  *     not special-category data.
  *   - `useVenueLive`: polls every 5 s while the tab shows, keeps the last state and runs offline
  *     (`networkMode: "always"`), options a generated read does not take.
- *   - `useDraftVenueFromText`: metered once per key and changes nothing on the server, so it
- *     declares no invalidation.
  */
 
 export {
@@ -112,13 +108,6 @@ export const facilityKeys = {
   imagery: ["facilities", "map", "imagery"] as const,
 };
 
-type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
-  a: infer A,
-  ...r: never[]
-) => unknown
-  ? A
-  : never;
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 /** Live check while a booking drawer is open (no write). */
 export const useFacilityBookingPreview = (draft: FacilityBookingDraft | null) => {
   const api = useApi();
@@ -178,15 +167,8 @@ export const useVenueLive = (
     placeholderData: (prev) => (prev && prev.venueId === venueId ? prev : undefined),
   });
 };
-/** The Assistant drafts a venue from a description (E5). Saves nothing: the editor applies the draft itself. */
-export const useDraftVenueFromText = () => {
-  const api = useApi();
-  return useMutation({
-    // A draft changes nothing on the server (it is metered once per key), so no query is refetched.
-    mutationFn: (input: WithoutKey<Arg<"draftVenueFromText">>) =>
-      api.draftVenueFromText({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
-  });
-};
+/**
+ * The Assistant drafts a venue from a description (E5). Saves nothing: the editor applies the draft
+ * itself. A generated write over a resource with no read, so no query is refetched; metered once per key.
+ */
+export { useDraftVenueFromTextMutation as useDraftVenueFromText } from "../generated/hooks/venueDraft";

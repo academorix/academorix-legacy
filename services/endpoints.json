@@ -5919,6 +5919,42 @@
     "path": "/tenancy/theme/draft",
     "resource": "theming"
   },
+  "tenancy.saveTenantTheme": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/tenancy/theme",
+    "resource": "theming",
+    "invalidates": ["theming", "tenantContext"],
+    "idempotent": true
+  },
+  "identity.saveMyAppearance": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/identity/me/appearance",
+    "resource": "theming",
+    "invalidates": ["theming"],
+    "idempotent": true
+  },
+  "tenancy.stageThemeDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/tenancy/theme/draft",
+    "resource": "theming",
+    "invalidates": ["theming"],
+    "idempotent": true
+  },
+  "tenancy.discardThemeDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/tenancy/theme/draft",
+    "resource": "theming",
+    "invalidates": ["theming"],
+    "idempotent": true
+  },
   "activity.resolveRecordRef": {
     "expose": true,
     "auth": true,
@@ -8897,5 +8933,92 @@
     "resource": "support",
     "invalidates": ["support"],
     "idempotent": true
+  },
+  "marketing.stageSiteTeams": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/teams",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.discardSiteTeams": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/teams/discard",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.publishSiteTeams": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/teams/publish",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "notifications.backgroundJobs": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/jobs",
+    "resource": "notifications"
+  },
+  "notifications.markNotifications": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/mark",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.sendEmailBrandingTest": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/admin/email-branding/test-send",
+    "resource": "emailBrandingTest",
+    "invalidates": ["emailBrandingTest"],
+    "idempotent": true
+  },
+  "facilities.draftVenueFromText": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/venues/:venueId/draft-from-text",
+    "resource": "venueDraft",
+    "invalidates": ["venueDraft"],
+    "idempotent": true
+  },
+  "finance.exportPayRun": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/pay-runs/:id/export",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "reports.exportReport": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/reports/export",
+    "resource": "reportExports",
+    "invalidates": ["reportExports"],
+    "idempotent": true
+  },
+  "messaging.messageThread": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/messages/threads/:threadId",
+    "resource": "messages",
+    "sensitive": true
   }
 }

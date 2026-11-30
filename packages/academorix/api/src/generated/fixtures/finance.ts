@@ -379,6 +379,11 @@ export const expensesFixture: Res<finance.ServiceClient, "expenses"> = {
   ],
 };
 
+/** `POST /finance/pay-runs/:id/export` (finance.exportPayRun) */
+export const exportPayRunFixture: Res<finance.ServiceClient, "exportPayRun"> = {
+  jobId: "jobId",
+};
+
 /** `GET /finance/overview` (finance.financeOverview) */
 export const financeOverviewFixture: Res<finance.ServiceClient, "financeOverview"> = {
   report: {
@@ -1491,6 +1496,7 @@ export const financeFixtures = {
   "finance.budgets": { method: "GET", path: "/finance/budgets", response: budgetsFixture },
   "finance.decideExpenses": { method: "POST", path: "/finance/expenses/decide", response: decideExpensesFixture },
   "finance.expenses": { method: "GET", path: "/finance/expenses", response: expensesFixture },
+  "finance.exportPayRun": { method: "POST", path: "/finance/pay-runs/:id/export", response: exportPayRunFixture },
   "finance.financeOverview": { method: "GET", path: "/finance/overview", response: financeOverviewFixture },
   "finance.financeSetup": { method: "GET", path: "/finance/setup", response: financeSetupFixture },
   "finance.markPayRunPaid": { method: "PUT", path: "/finance/pay-runs/:id/paid", response: markPayRunPaidFixture },

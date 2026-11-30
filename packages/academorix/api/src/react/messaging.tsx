@@ -8,6 +8,7 @@ import { endpointKeys } from "../generated/query-keys";
 import {
   useMessageContactsFor,
   useMessageSearchFor,
+  useMessageThreadFor,
   useReportMessageMutation,
 } from "../generated/hooks/messaging";
 import type { MessagingEvent } from "../http/messaging-stream";
@@ -25,14 +26,15 @@ import { usePresenceRoom, useRealtime } from "./collaboration";
  * `markDelivered` (the sender's bubble moves from sent to delivered); fetching the inbox or a
  * thread acknowledges on the server by itself.
  *
- * Generated (ACA-183): the contacts and message search reads and twelve writes come from
+ * Generated (ACA-183): the contacts, message search and thread reads and twelve writes come from
  * `generated/hooks/messaging.ts` (`pnpm gen:hooks`; resource "messages" in services/endpoints.json,
  * the "messaging" domain of hooks.config.json). A write refreshes messages, the notification inbox
  * and the audit log. This file keeps the names and arguments screens import.
  *
  * Stays here, with its reason:
- *   - `useMessageInbox`, `useMessageThread`: they follow the messaging stream and poll only while
- *     the socket is down, a switch a generated read cannot take.
+ *   - `useMessageInbox`: the list filters by `scope` ("mine" or "oversight"), a view of the caller's
+ *     own, which the tenant-and-scope rule keeps out of a generated parameter. `useMessageThread` is
+ *     the generated read, which takes the poll while the socket is down (never kept: `sensitive`).
  *   - `useThreadPreview`: a POST read (who will be in the thread), which the registry counts as a write.
  *   - `useMarkDelivered`: advisory and takes no idempotency key, so it is not a registry write.
  *   - `useReportMessage`: the generated write plus a refresh of safety's reads.
@@ -117,7 +119,7 @@ type InboxFolder = "all" | "unread" | "pinned" | "archived";
 export const messagingKeys = {
   inbox: (scope: "mine" | "oversight" = "mine", folder: InboxFolder = "all", q = "") =>
     ["messages", "inbox", scope, folder, q] as const,
-  thread: (id: string) => ["messages", "thread", id] as const,
+  thread: (id: string) => endpointKeys.messaging.messageThreadFor(id),
   contacts: (q: string) => endpointKeys.messaging.messageContactsFor(q ? { q } : {}),
   preview: (ids: readonly string[], group = false) =>
     ["messages", "preview", group ? "group" : "direct", [...ids].sort().join(",")] as const,
@@ -148,22 +150,18 @@ export const useMessageInbox = (
   });
 };
 
-/** Opening a thread marks it read; a reply in it arrives over the stream. */
+/**
+ * Opening a thread marks it read; a reply in it arrives over the stream. The generated read is
+ * never kept once unused (a thread, often with a minor, is not kept once no screen shows it); it
+ * polls only while the stream is down.
+ */
 export const useMessageThread = (id: Id<"thread"> | null | undefined) => {
-  const api = useApi();
   const qc = useQueryClient();
   const live = useMessagingStream((e) => {
     if (id && (!e || e.threadId === id))
       void qc.invalidateQueries({ queryKey: messagingKeys.thread(id) });
   });
-  return useQuery({
-    queryKey: messagingKeys.thread(id ?? ""),
-    queryFn: () => api.messageThread(id!),
-    enabled: !!id,
-    // A thread (often with a minor) is not kept once no screen shows it.
-    gcTime: 0,
-    refetchInterval: live ? false : FALLBACK_POLL_MS,
-  });
+  return useMessageThreadFor(id, { refetchInterval: live ? false : FALLBACK_POLL_MS });
 };
 
 /** Who will be in the thread (the automatic guardian copy) before sending. */

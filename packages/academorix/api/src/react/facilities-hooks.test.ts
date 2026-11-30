@@ -49,8 +49,17 @@ describe("generated facilities hooks", () => {
       expect(key[0]).toBe("facilities");
   });
 
-  it("the hand file keeps the previews, the imagery, the live poll and the draft, each with a reason", () => {
+  it("the hand file keeps the previews, the imagery and the live poll, each with a reason", () => {
     expect(src).toContain("Stays here, with its reason");
     expect(src.match(/useQuery\(/g)?.length).toBe(4);
+    expect(src).not.toContain("useMutation(");
+  });
+
+  it("the venue draft from text is a generated write that refreshes nothing it did not change", () => {
+    const draft = endpointSpecs.venueDraft.draftVenueFromText;
+    // a resource with no read: the Assistant's draft is metered once per key and saves nothing
+    expect(invalidationKeys(draft)).toEqual([["venueDraft"]]);
+    expect(Object.values(endpointSpecs.venueDraft)).toEqual([draft]);
+    expect(src).toContain("useDraftVenueFromTextMutation as useDraftVenueFromText");
   });
 });

@@ -36,12 +36,36 @@ describe("generated notifications hooks", () => {
 
   it("every write refreshes notifications; a send also announcements; an RSVP the schedule", () => {
     const writes = Object.values(E).filter((s) => s.method !== "GET");
-    expect(writes.length).toBe(10);
-    for (const w of writes) expect(invalidationKeys(w)[0]).toEqual(["notifications"]);
+    expect(writes.length).toBe(12);
+    for (const w of writes.filter((s) => s !== E.sendEmailBrandingTest))
+      expect(invalidationKeys(w)[0]).toEqual(["notifications"]);
     expect(invalidationKeys(E.sendAnnouncement)).toContainEqual(["announcements"]);
     expect(invalidationKeys(E.actOnNotification)).toEqual(
       expect.arrayContaining([["events"], ["event"], ["family"]]),
     );
+  });
+
+  it("the sample email to yourself changes no cached read: its resource has no read", () => {
+    expect(E.sendEmailBrandingTest.resource).toBe("emailBrandingTest");
+    expect(invalidationKeys(E.sendEmailBrandingTest)).toEqual([["emailBrandingTest"]]);
+    expect(Object.values(E).filter((s) => s.resource === "emailBrandingTest")).toEqual([
+      E.sendEmailBrandingTest,
+    ]);
+  });
+
+  it("the jobs poll is the generated read: its key sits under notifications and takes the caller's interval", () => {
+    expect(endpointKey(E.backgroundJobsFor, {})).toEqual(["notifications", "jobs", {}]);
+    expect(notificationKeys.jobs).toEqual(endpointKey(E.backgroundJobsFor, {}));
+    expect(notificationKeys.jobs[0]).toBe(notificationKeys.all[0]);
+    expect(gen).toContain("useBackgroundJobsFor = (enabled = true, extra:");
+    expect(src).not.toMatch(/useQuery\(\{\s*queryKey: notificationKeys\.jobs/);
+  });
+
+  it("marking read is the generated write with the optimistic marker, not a hand-written mutation", () => {
+    expect(gen).toContain("useMarkNotificationsMutation");
+    expect(gen).toMatch(/useMarkNotificationsMutation = <C = unknown>/);
+    expect(src).toContain("useMarkNotificationsMutation(");
+    expect(src).not.toContain("useNotificationWrite");
   });
 
   it("the counts poll every minute and the audience options stay fresh for five", () => {

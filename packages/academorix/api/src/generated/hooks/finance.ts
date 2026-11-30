@@ -3,11 +3,11 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, type WriteVariables, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
- * finance: hooks for 27 registry endpoint(s). Tenant and scope are never parameters
+ * finance: hooks for 28 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -38,6 +38,10 @@ export const useDecideExpensesMutation = (options?: EndpointMutationOptions) =>
 /** `GET /finance/expenses` (finance.expenses). Idle while `enabled` is false. */
 export const useExpenses = (params?: In<"adminExpenses">, enabled = true) =>
   useEndpointQuery<NonNullable<In<"adminExpenses">>, Out<"adminExpenses">>(E.expenses, params ?? {}, (api, p) => api.adminExpenses(p), { enabled });
+
+/** `POST /finance/pay-runs/:id/export` (finance.exportPayRun); the idempotency key is added here. Refreshes: finance, commerce. Takes the screen's own `onSuccess`. */
+export const useExportPayRunMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"exportPayRun">, WriteVariables<In<"exportPayRun">>, C>) =>
+  useEndpointMutation<In<"exportPayRun">, Out<"exportPayRun">, WriteVariables<In<"exportPayRun">>, C>(E.exportPayRun, (api, input) => api.exportPayRun(input), options);
 
 /** `GET /finance/overview` (finance.financeOverview). Idle while `enabled` is false. */
 export const useFinanceOverview = (params: In<"financeOverview">, enabled = true) =>

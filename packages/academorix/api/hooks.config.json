@@ -1862,8 +1862,7 @@
         "identity.switchTenant": {
           "op": "action",
           "tenantHint": true,
-          "hooks": [],
-          "why": "react/tenancy.tsx's useSwitchTenant resets every academy read (not an invalidation: nothing from the previous academy may show while the next one loads) and writes the new snapshot."
+          "hooks": [{ "name": "useSwitchTenantMutation", "callbacks": true }]
         },
         "tenancy.saveScopeNode": {
           "hooks": [
@@ -3825,8 +3824,11 @@
       }
     },
     "reports": {
-      "resources": ["reports"],
+      "resources": ["reports", "reportExports"],
       "endpoints": {
+        "reports.exportReport": {
+          "hooks": [{ "name": "useExportReportMutation", "callbacks": true }]
+        },
         "reports.reportCatalog": {
           "hooks": [
             {
@@ -4363,6 +4365,15 @@
             }
           ]
         },
+        "marketing.stageSiteTeams": {
+          "hooks": [{ "name": "useStageSiteTeamsMutation", "callbacks": true }]
+        },
+        "marketing.discardSiteTeams": {
+          "hooks": [{ "name": "useDiscardSiteTeamsMutation", "callbacks": true }]
+        },
+        "marketing.publishSiteTeams": {
+          "hooks": [{ "name": "usePublishSiteTeamsMutation", "callbacks": true }]
+        },
         "marketing.campaignResults": {
           "hooks": [
             {
@@ -4520,6 +4531,15 @@
     "finance": {
       "resources": ["finance"],
       "endpoints": {
+        "finance.exportPayRun": {
+          "hooks": [
+            {
+              "name": "useExportPayRunMutation",
+              "callbacks": true,
+              "legacyInvalidates": ["commerce"]
+            }
+          ]
+        },
         "finance.financeSetup": {
           "hooks": [
             {
@@ -5823,8 +5843,24 @@
       }
     },
     "notifications": {
-      "resources": ["notifications"],
+      "resources": ["notifications", "emailBrandingTest"],
       "endpoints": {
+        "notifications.backgroundJobs": {
+          "hooks": [
+            {
+              "name": "useBackgroundJobsFor",
+              "gate": true,
+              "extra": true,
+              "key": ["notifications", "jobs"]
+            }
+          ]
+        },
+        "notifications.markNotifications": {
+          "hooks": [{ "name": "useMarkNotificationsMutation", "callbacks": true }]
+        },
+        "notifications.sendEmailBrandingTest": {
+          "hooks": [{ "name": "useSendEmailBrandingTestMutation" }]
+        },
         "notifications.notifications": {
           "hooks": [
             {
@@ -5976,6 +6012,16 @@
     "messaging": {
       "resources": ["messages"],
       "endpoints": {
+        "messaging.messageThread": {
+          "hooks": [
+            {
+              "name": "useMessageThreadFor",
+              "nullable": true,
+              "extra": true,
+              "key": ["messages", "thread"]
+            }
+          ]
+        },
         "messaging.messageContacts": {
           "hooks": [
             {
@@ -6115,6 +6161,18 @@
               "key": ["theming", "draft"]
             }
           ]
+        },
+        "tenancy.saveTenantTheme": {
+          "hooks": [{ "name": "useSaveTenantThemeMutation", "callbacks": true }]
+        },
+        "identity.saveMyAppearance": {
+          "hooks": [{ "name": "useSaveMyAppearanceMutation", "callbacks": true }]
+        },
+        "tenancy.stageThemeDraft": {
+          "hooks": [{ "name": "useStageThemeDraftMutation", "callbacks": true }]
+        },
+        "tenancy.discardThemeDraft": {
+          "hooks": [{ "name": "useDiscardThemeDraftMutation", "callbacks": true }]
         }
       }
     },
@@ -6191,6 +6249,14 @@
               "call": "setActivityReaction"
             }
           ]
+        }
+      }
+    },
+    "venueDraft": {
+      "resources": ["venueDraft"],
+      "endpoints": {
+        "facilities.draftVenueFromText": {
+          "hooks": [{ "name": "useDraftVenueFromTextMutation" }]
         }
       }
     },

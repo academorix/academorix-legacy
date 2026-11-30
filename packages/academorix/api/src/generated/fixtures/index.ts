@@ -64,6 +64,7 @@ export * from "./tenancy";
 export * from "./theming";
 export * from "./trial-video";
 export * from "./trials";
+export * from "./venueDraft";
 export * from "./verification";
 export * from "./video";
 export * from "./wallet-passes";

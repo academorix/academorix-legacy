@@ -2057,6 +2057,54 @@ export const createShortLinkFixture: Res<marketing.ServiceClient, "createShortLi
   scans: 1,
 };
 
+/** `POST /marketing/site/teams/discard` (marketing.discardSiteTeams) */
+export const discardSiteTeamsFixture: Res<marketing.ServiceClient, "discardSiteTeams"> = {
+  teams: [
+    {
+      teamId: "teamId",
+      name: "name",
+      sportKey: "sportKey",
+      ageGroup: "ageGroup",
+      minAge: null,
+      maxAge: null,
+      branchName: null,
+      chosen: false,
+      coach: null,
+      published: {
+        onSite: false,
+        showCoach: false,
+        showTimetable: false,
+        showResults: false,
+      },
+      switches: {
+        onSite: false,
+        showCoach: false,
+        showTimetable: false,
+        showResults: false,
+      },
+      live: {
+        onSite: false,
+        showCoach: false,
+        showTimetable: false,
+        showResults: false,
+      },
+      next: {
+        onSite: false,
+        showCoach: false,
+        showTimetable: false,
+        showResults: false,
+      },
+      changed: false,
+      resultsLocked: false,
+      editable: false,
+    },
+  ],
+  shown: 1,
+  total: 1,
+  changes: 1,
+  canEdit: false,
+};
+
 /** `POST /marketing/imports` (marketing.importContacts) */
 export const importContactsFixture: Res<marketing.ServiceClient, "importContacts"> = {
   id: "id",
@@ -2745,6 +2793,54 @@ export const publishSiteFixture: Res<marketing.ServiceClient, "publishSite"> = {
   version: 1,
   updatedAt: null,
   publishedAt: null,
+  canEdit: false,
+};
+
+/** `POST /marketing/site/teams/publish` (marketing.publishSiteTeams) */
+export const publishSiteTeamsFixture: Res<marketing.ServiceClient, "publishSiteTeams"> = {
+  teams: [
+    {
+      teamId: "teamId",
+      name: "name",
+      sportKey: "sportKey",
+      ageGroup: "ageGroup",
+      minAge: null,
+      maxAge: null,
+      branchName: null,
+      chosen: false,
+      coach: null,
+      published: {
+        onSite: false,
+        showCoach: false,
+        showTimetable: false,
+        showResults: false,
+      },
+      switches: {
+        onSite: false,
+        showCoach: false,
+        showTimetable: false,
+        showResults: false,
+      },
+      live: {
+        onSite: false,
+        showCoach: false,
+        showTimetable: false,
+        showResults: false,
+      },
+      next: {
+        onSite: false,
+        showCoach: false,
+        showTimetable: false,
+        showResults: false,
+      },
+      changed: false,
+      resultsLocked: false,
+      editable: false,
+    },
+  ],
+  shown: 1,
+  total: 1,
+  changes: 1,
   canEdit: false,
 };
 
@@ -3911,6 +4007,54 @@ export const siteTeamsFixture: Res<marketing.ServiceClient, "siteTeams"> = {
   canEdit: false,
 };
 
+/** `PUT /marketing/site/teams` (marketing.stageSiteTeams) */
+export const stageSiteTeamsFixture: Res<marketing.ServiceClient, "stageSiteTeams"> = {
+  teams: [
+    {
+      teamId: "teamId",
+      name: "name",
+      sportKey: "sportKey",
+      ageGroup: "ageGroup",
+      minAge: null,
+      maxAge: null,
+      branchName: null,
+      chosen: false,
+      coach: null,
+      published: {
+        onSite: false,
+        showCoach: false,
+        showTimetable: false,
+        showResults: false,
+      },
+      switches: {
+        onSite: false,
+        showCoach: false,
+        showTimetable: false,
+        showResults: false,
+      },
+      live: {
+        onSite: false,
+        showCoach: false,
+        showTimetable: false,
+        showResults: false,
+      },
+      next: {
+        onSite: false,
+        showCoach: false,
+        showTimetable: false,
+        showResults: false,
+      },
+      changed: false,
+      resultsLocked: false,
+      editable: false,
+    },
+  ],
+  shown: 1,
+  total: 1,
+  changes: 1,
+  canEdit: false,
+};
+
 /** `POST /marketing/campaigns/:campaignId/test-send` (marketing.testSendCampaign) */
 export const testSendCampaignFixture: Res<marketing.ServiceClient, "testSendCampaign"> = {
   results: [
@@ -4796,6 +4940,7 @@ export const marketingFixtures = {
   "marketing.createCampaign": { method: "POST", path: "/marketing/campaigns", response: createCampaignFixture },
   "marketing.createMarketingTemplate": { method: "POST", path: "/marketing/templates", response: createMarketingTemplateFixture },
   "marketing.createShortLink": { method: "POST", path: "/marketing/short-links", response: createShortLinkFixture },
+  "marketing.discardSiteTeams": { method: "POST", path: "/marketing/site/teams/discard", response: discardSiteTeamsFixture },
   "marketing.importContacts": { method: "POST", path: "/marketing/imports", response: importContactsFixture },
   "marketing.inAppCampaigns": { method: "GET", path: "/marketing/in-app", response: inAppCampaignsFixture },
   "marketing.inAppResults": { method: "GET", path: "/marketing/campaigns/:campaignId/in-app-results", response: inAppResultsFixture },
@@ -4809,6 +4954,7 @@ export const marketingFixtures = {
   "marketing.myReferral": { method: "GET", path: "/me/referral", response: myReferralFixture },
   "marketing.personMarketingConsent": { method: "GET", path: "/marketing/consent/:userId", response: personMarketingConsentFixture },
   "marketing.publishSite": { method: "PUT", path: "/marketing/site/publish", response: publishSiteFixture },
+  "marketing.publishSiteTeams": { method: "POST", path: "/marketing/site/teams/publish", response: publishSiteTeamsFixture },
   "marketing.recordInAppEvent": { method: "POST", path: "/me/marketing/in-app/:sendId/events", response: recordInAppEventFixture },
   "marketing.recordMarketingConsent": { method: "POST", path: "/marketing/consent", response: recordMarketingConsentFixture },
   "marketing.referrals": { method: "GET", path: "/marketing/referrals", response: referralsFixture },
@@ -4821,6 +4967,7 @@ export const marketingFixtures = {
   "marketing.siteEditor": { method: "GET", path: "/marketing/site", response: siteEditorFixture },
   "marketing.siteOfferChoices": { method: "GET", path: "/marketing/site/offers", response: siteOfferChoicesFixture },
   "marketing.siteTeams": { method: "GET", path: "/marketing/site/teams", response: siteTeamsFixture },
+  "marketing.stageSiteTeams": { method: "PUT", path: "/marketing/site/teams", response: stageSiteTeamsFixture },
   "marketing.testSendCampaign": { method: "POST", path: "/marketing/campaigns/:campaignId/test-send", response: testSendCampaignFixture },
   "marketing.updateAudience": { method: "PATCH", path: "/marketing/audiences/:audienceId", response: updateAudienceFixture },
   "marketing.updateAutomation": { method: "PATCH", path: "/marketing/automations/:automationId", response: updateAutomationFixture },

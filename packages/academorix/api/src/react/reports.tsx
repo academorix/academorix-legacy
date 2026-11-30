@@ -25,8 +25,9 @@ import { endpointKeys } from "../generated/query-keys";
  *   - `useReport`: a POST read (the report definition is the body), which the registry counts as a
  *     write; it keeps the previous result while filters change.
  *   - `useDevelopmentStats`: its endpoint is the goals domain's (`development.teamGoals`).
- *   - `useExportReport`, `useExportTermReview`: an audited export taken on a press; the report
- *     export is a background job, so it also follows the job in the notification centre.
+ *   - `useExportTermReview`: an audited export taken on a press, which answers the file (or the
+ *     review to print) at once. `useExportReport` is the generated write; the report export is a
+ *     background job, so it also follows the job in the notification centre.
  */
 
 export const reportKeys = {
@@ -46,6 +47,8 @@ export const reportKeys = {
   analytics: (kind: string, q?: AnalyticsQuery) =>
     ["reports", "analytics", kind, q?.branchScopeId ?? null, q?.teamId ?? null] as const,
 };
+
+import { useExportReportMutation } from "../generated/hooks/reports";
 
 export {
   useAnalyticsOverview,
@@ -133,12 +136,11 @@ export const useDevelopmentStats = (q?: AnalyticsQuery, enabled = true) => {
  * notification centre, where it runs and then offers the file.
  */
 export const useExportReport = () => {
-  const api = useApi();
   const follow = useFollowJobs();
-  return useMutation({
-    mutationFn: (input: RunReportInput & { idempotencyKey?: string }) =>
-      api.exportReport({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
-    onSuccess: () => follow(),
+  return useExportReportMutation({
+    onSuccess: () => {
+      void follow();
+    },
   });
 };
 

@@ -3,11 +3,11 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, type EndpointQueryOptions, type WriteVariables, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
- * notifications: hooks for 18 registry endpoint(s). Tenant and scope are never parameters
+ * notifications: hooks for 21 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -31,6 +31,10 @@ export const useAdminDeliveryLog = (params?: In<"adminDeliveryLog">) =>
 export const useAdminNotificationSettings = () =>
   useEndpointQuery(E.adminNotificationSettings, {}, (api) => api.adminNotificationSettings());
 
+/** `GET /notifications/jobs` (notifications.backgroundJobs). Idle while `enabled` is false. */
+export const useBackgroundJobsFor = (enabled = true, extra: Pick<EndpointQueryOptions<Out<"backgroundJobs">>, "refetchInterval"> = {}) =>
+  useEndpointQuery(E.backgroundJobsFor, {}, (api) => api.backgroundJobs(), { enabled, ...extra });
+
 /** `POST /notifications/jobs/:id/discard` (notifications.discardBackgroundJob); the idempotency key is added here. Refreshes: notifications. */
 export const useDiscardBackgroundJobMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.discardBackgroundJob, (api, input: In<"discardBackgroundJob">) => api.discardBackgroundJob(input), options);
@@ -38,6 +42,10 @@ export const useDiscardBackgroundJobMutation = (options?: EndpointMutationOption
 /** `GET /notifications/admin/email-branding/preview` (notifications.emailBrandingPreview). */
 export const useEmailBrandingPreviewFor = (params: In<"emailBrandingPreview">) =>
   useEndpointQuery<In<"emailBrandingPreview">, Out<"emailBrandingPreview">>(E.emailBrandingPreviewFor, params, (api, p) => api.emailBrandingPreview(p), { keepPrevious: true });
+
+/** `POST /notifications/mark` (notifications.markNotifications); the idempotency key is added here. Refreshes: notifications. Takes the screen's own `onSuccess`. */
+export const useMarkNotificationsMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"markNotifications">, WriteVariables<In<"markNotifications">>, C>) =>
+  useEndpointMutation<In<"markNotifications">, Out<"markNotifications">, WriteVariables<In<"markNotifications">>, C>(E.markNotifications, (api, input) => api.markNotifications(input), options);
 
 /** `GET /notifications/counts` (notifications.notificationCounts). Idle while `enabled` is false. */
 export const useNotificationCounts = (enabled = true) =>
@@ -70,6 +78,10 @@ export const useSaveNotificationTemplateCopyMutation = (options?: EndpointMutati
 /** `POST /notifications/admin/announcements` (notifications.sendAnnouncement); the idempotency key is added here. Refreshes: notifications, announcements. */
 export const useSendAnnouncementMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.sendAnnouncement, (api, input: In<"sendAnnouncement">) => api.sendAnnouncement(input), options);
+
+/** `POST /notifications/admin/email-branding/test-send` (notifications.sendEmailBrandingTest); the idempotency key is added here. Refreshes: emailBrandingTest. */
+export const useSendEmailBrandingTestMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.sendEmailBrandingTest, (api, input: In<"sendEmailBrandingTest">) => api.sendEmailBrandingTest(input), options);
 
 /** `GET /notifications/admin/templates/:key/:locale` (notifications.templateCopy). Pass null (or undefined) until ready. */
 export const useNotificationTemplateCopyFor = (params: NonNullable<In<"notificationTemplateCopy">> | null | undefined) =>

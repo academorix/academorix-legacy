@@ -24,7 +24,8 @@ describe("generated reports hooks", () => {
 
   it("reportKeys.all reaches every read, generated or hand-written", () => {
     const all = reportKeys.all();
-    for (const s of Object.values(E)) expect(endpointKey(s, {})[0]).toBe(all[0]);
+    for (const s of Object.values(E).filter((s) => s.method === "GET"))
+      expect(endpointKey(s, {})[0]).toBe(all[0]);
     for (const key of [reportKeys.digest("sch_1"), reportKeys.analytics("development")])
       expect(key[0]).toBe(all[0]);
   });
@@ -33,6 +34,16 @@ describe("generated reports hooks", () => {
     for (const w of [E.saveReport, E.removeSavedReport, E.saveReportSchedule]) {
       expect(invalidationKeys(w)).toEqual([["reports"], ["audit"]]);
     }
+  });
+
+  it("the report export is a generated write over a resource with no read: it refreshes nothing it did not change", () => {
+    expect(invalidationKeys(E.exportReport)).toEqual([["reportExports"]]);
+    expect(Object.values(E).filter((s) => s.resource === "reportExports")).toEqual([
+      E.exportReport,
+    ]);
+    // the screen adds only the job it follows in the notification centre
+    expect(src).toContain("useExportReportMutation({");
+    expect(src).not.toContain("api.exportReport");
   });
 
   it("the hand file keeps only the reads that cannot be generated, each with a reason", () => {

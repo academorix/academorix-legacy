@@ -11,11 +11,12 @@ import type {
 } from "../notifications";
 import { endpointKeys } from "../generated/query-keys";
 import {
+  useBackgroundJobsFor,
   useEmailBrandingPreviewFor,
+  useMarkNotificationsMutation,
   useNotificationTemplateCopyFor,
 } from "../generated/hooks/notifications";
 import { useApi } from "./api-context";
-import { useIdempotentWrite } from "./idempotent-write";
 import { countsAfterRead, markReadInInbox } from "./notifications-optimistic";
 import { optimisticUpdate } from "./optimistic";
 
@@ -32,13 +33,11 @@ import { optimisticUpdate } from "./optimistic";
  * names and arguments screens import.
  *
  * Stays here, with its reason:
- *   - `useMarkNotifications`: answers at once (inbox rows and the badge) and restores them on a failure.
- *   - `useBackgroundJobs`, `useJob`, `useFollowJobs`: the poll is decided from the answer (2 s while
- *     a job runs) and a finished job refreshes what it made.
+ *   - `useBackgroundJobs`, `useJob`, `useFollowJobs`: a finished job refreshes what it made (an
+ *     effect over the generated read, which takes the poll decided from the answer: 2 s while a
+ *     job runs).
  *   - `useJobFileDownload`: a signed link asked on press, a read taken as a mutation.
  *   - `useAudiencePreview`: a POST read (the audience is the body), which the registry counts as a write.
- *   - `useSendEmailBrandingTest`: a write that changes nothing on screen, so it declares no
- *     invalidation.
  */
 
 export {
@@ -73,7 +72,7 @@ export const notificationKeys = {
   all: ["notifications"] as const,
   inbox: (q?: NotificationQuery) => endpointKeys.notifications.notifications(q ?? {}),
   counts: endpointKeys.notifications.notificationCounts(),
-  jobs: ["notifications", "jobs"] as const,
+  jobs: endpointKeys.notifications.backgroundJobsFor(),
   preferences: endpointKeys.notifications.notificationPreferences(),
   adminSettings: endpointKeys.notifications.adminNotificationSettings(),
   audienceOptions: endpointKeys.notifications.adminAudienceOptions(),
@@ -95,14 +94,9 @@ export const notificationKeys = {
  * export refreshes every open read (its rows can land on any list: athletes, teams, invoices …).
  */
 export const useBackgroundJobs = (enabled = true) => {
-  const api = useApi();
   const qc = useQueryClient();
-  const q = useQuery({
-    queryKey: notificationKeys.jobs,
-    queryFn: () => api.backgroundJobs(),
-    enabled,
-    refetchInterval: (query) =>
-      query.state.data?.items.some((j) => j.status === "running") ? 2_000 : 60_000,
+  const q = useBackgroundJobsFor(enabled, {
+    refetchInterval: (data) => (data?.items.some((j) => j.status === "running") ? 2_000 : 60_000),
   });
   const running = useRef<ReadonlyMap<string, BackgroundJobKind>>(new Map());
   const items = q.data?.items;
@@ -162,19 +156,10 @@ export const useAudiencePreview = (a: AnnouncementAudience | null) => {
 };
 
 // --- writes ------------------------------------------------------------------
-type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (a: infer A) => unknown
-  ? A
-  : never;
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 
-/** A notification write: the optimistic patch (if any) rides along; the refresh is the authority. */
-function useNotificationWrite<K extends keyof AcademorixClient>(
-  method: K,
-  roots: string[],
-  optimistic?: ReturnType<typeof optimisticUpdate<WithoutKey<Arg<K>>>>,
-) {
-  return useIdempotentWrite(method, { roots, ...(optimistic ? { options: optimistic } : {}) });
-}
+type MarkInput = Omit<Parameters<AcademorixClient["markNotifications"]>[0], "idempotencyKey"> & {
+  idempotencyKey?: string;
+};
 
 /**
  * Marking read answers at once (inbox rows + bell badge); anything else waits for the server.
@@ -182,10 +167,8 @@ function useNotificationWrite<K extends keyof AcademorixClient>(
  */
 export const useMarkNotifications = () => {
   const qc = useQueryClient();
-  return useNotificationWrite(
-    "markNotifications",
-    ["notifications"],
-    optimisticUpdate(qc, [["notifications"]], (input: WithoutKey<Arg<"markNotifications">>) => {
+  return useMarkNotificationsMutation(
+    optimisticUpdate(qc, [["notifications"]], (input: MarkInput) => {
       if (input.action !== "read" || input.ids === "all") return false;
       const ids = new Set(input.ids);
       const readAt = new Date().toISOString();
@@ -202,5 +185,6 @@ export const useMarkNotifications = () => {
     }),
   );
 };
+
 /** #65: the sample email to the caller's own address; nothing on screen changes. */
-export const useSendEmailBrandingTest = () => useNotificationWrite("sendEmailBrandingTest", []);
+export { useSendEmailBrandingTestMutation as useSendEmailBrandingTest } from "../generated/hooks/notifications";

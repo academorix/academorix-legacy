@@ -3,18 +3,22 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, type WriteVariables, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
  * tenancy: hooks for 16 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
- * No hook for identity.switchTenant: react/tenancy.tsx's useSwitchTenant resets every academy read (not an invalidation: nothing from the previous academy may show while the next one loads) and writes the new snapshot.
  * No hook for tenancy.setScopeLevels: react/tenancy.tsx's useSetScopeLevels refreshes the structure only when the change was applied (a dry run changes nothing).
  */
 
 type In<K extends keyof AcademorixClient> = AcademorixClient[K] extends (input: infer A) => unknown ? A : never;
+type Out<K extends keyof AcademorixClient> = AcademorixClient[K] extends (...args: never[]) => Promise<infer R> ? R : never;
 const E = endpointSpecs.tenancy;
+
+/** `POST /identity/switch-tenant` (identity.switchTenant); the idempotency key is added here. Refreshes: tenancy. Takes the screen's own `onSuccess`. */
+export const useSwitchTenantMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"switchTenant">, WriteVariables<In<"switchTenant">>, C>) =>
+  useEndpointMutation<In<"switchTenant">, Out<"switchTenant">, WriteVariables<In<"switchTenant">>, C>(E.switchTenant, (api, input) => api.switchTenant(input), options);
 
 /** `POST /tenancy/staff/:staffId/assignments` (tenancy.assignStaff); the idempotency key is added here. Refreshes: staffAssignments, admin. */
 export const useAssignStaffMutation = (options?: EndpointMutationOptions) =>

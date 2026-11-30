@@ -3575,6 +3575,15 @@ export const endpointSpecs = {
       params: ["branchId", "status"],
       key: ["finance", "expenses"],
     },
+    /** `POST /finance/pay-runs/:id/export` (finance.exportPayRun) */
+    exportPayRun: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: ["id", "format"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
     /** `GET /finance/overview` (finance.financeOverview) */
     financeOverview: {
       resource: "finance",
@@ -4629,6 +4638,14 @@ export const endpointSpecs = {
       invalidates: ["marketing"],
       idempotent: true,
     },
+    /** `POST /marketing/site/teams/discard` (marketing.discardSiteTeams) */
+    discardSiteTeams: {
+      resource: "marketing",
+      op: "action",
+      method: "POST",
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
     /** `POST /marketing/imports` (marketing.importContacts) */
     importContacts: {
       resource: "marketing",
@@ -4734,6 +4751,14 @@ export const endpointSpecs = {
       invalidates: ["marketing"],
       idempotent: true,
     },
+    /** `POST /marketing/site/teams/publish` (marketing.publishSiteTeams) */
+    publishSiteTeams: {
+      resource: "marketing",
+      op: "action",
+      method: "POST",
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
     /** `POST /me/marketing/in-app/:sendId/events` (marketing.recordInAppEvent) */
     recordInAppEvent: {
       resource: "marketing",
@@ -4833,6 +4858,15 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       key: ["marketing", "site-teams"],
+    },
+    /** `PUT /marketing/site/teams` (marketing.stageSiteTeams) */
+    stageSiteTeams: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["changes"],
+      invalidates: ["marketing"],
+      idempotent: true,
     },
     /** `POST /marketing/campaigns/:campaignId/test-send` (marketing.testSendCampaign) */
     testSendCampaign: {
@@ -5155,6 +5189,15 @@ export const endpointSpecs = {
       params: ["q"],
       key: ["messages", "contacts"],
     },
+    /** `GET /messages/threads/:threadId` (messaging.messageThread) */
+    messageThreadFor: {
+      resource: "messages",
+      op: "get",
+      method: "GET",
+      params: ["threadId"],
+      sensitive: true,
+      key: ["messages", "thread"],
+    },
     /** `PUT /messages/threads/:threadId/mute` (messaging.muteThread) */
     muteThread: {
       resource: "messages",
@@ -5277,6 +5320,13 @@ export const endpointSpecs = {
       method: "GET",
       key: ["notifications", "notificationSettings"],
     },
+    /** `GET /notifications/jobs` (notifications.backgroundJobs) */
+    backgroundJobsFor: {
+      resource: "notifications",
+      op: "list",
+      method: "GET",
+      key: ["notifications", "jobs"],
+    },
     /** `POST /notifications/jobs/:id/discard` (notifications.discardBackgroundJob) */
     discardBackgroundJob: {
       resource: "notifications",
@@ -5293,6 +5343,15 @@ export const endpointSpecs = {
       method: "GET",
       params: ["locale", "template"],
       key: ["notifications", "emailBrandingPreview"],
+    },
+    /** `POST /notifications/mark` (notifications.markNotifications) */
+    markNotifications: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["action", "ids"],
+      invalidates: ["notifications"],
+      idempotent: true,
     },
     /** `GET /notifications/counts` (notifications.notificationCounts) */
     notificationCounts: {
@@ -5359,6 +5418,15 @@ export const endpointSpecs = {
       method: "POST",
       params: ["audience", "body", "channels", "pinned", "sendAt", "title", "translations"],
       invalidates: ["notifications", "announcements"],
+      idempotent: true,
+    },
+    /** `POST /notifications/admin/email-branding/test-send` (notifications.sendEmailBrandingTest) */
+    sendEmailBrandingTest: {
+      resource: "emailBrandingTest",
+      op: "action",
+      method: "POST",
+      params: ["locale", "template"],
+      invalidates: ["emailBrandingTest"],
       idempotent: true,
     },
     /** `GET /notifications/admin/templates/:key/:locale` (notifications.templateCopy) */
@@ -6325,6 +6393,15 @@ export const endpointSpecs = {
       method: "GET",
       params: ["branchScopeId", "teamId"],
       key: ["reports", "enrollmentStats"],
+    },
+    /** `POST /reports/export` (reports.exportReport) */
+    exportReport: {
+      resource: "reportExports",
+      op: "action",
+      method: "POST",
+      params: ["filters", "groupBy", "key"],
+      invalidates: ["reportExports"],
+      idempotent: true,
     },
     /** `GET /reports/analytics/finance` (reports.financeStats) */
     financeStats: {
@@ -8012,6 +8089,15 @@ export const endpointSpecs = {
     },
   },
   tenancy: {
+    /** `POST /identity/switch-tenant` (identity.switchTenant) */
+    switchTenant: {
+      resource: "tenancy",
+      op: "action",
+      method: "POST",
+      params: ["tenantId"],
+      invalidates: ["tenancy"],
+      idempotent: true,
+    },
     /** `POST /tenancy/staff/:staffId/assignments` (tenancy.assignStaff) */
     assignStaff: {
       resource: "staffAssignments",
@@ -8140,6 +8226,41 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       key: ["theming", "appearance"],
+    },
+    /** `PATCH /identity/me/appearance` (identity.saveMyAppearance) */
+    saveMyAppearance: {
+      resource: "theming",
+      op: "action",
+      method: "PATCH",
+      params: ["mode", "preset", "textSize"],
+      invalidates: ["theming"],
+      idempotent: true,
+    },
+    /** `DELETE /tenancy/theme/draft` (tenancy.discardThemeDraft) */
+    discardThemeDraft: {
+      resource: "theming",
+      op: "delete",
+      method: "DELETE",
+      invalidates: ["theming"],
+      idempotent: true,
+    },
+    /** `PATCH /tenancy/theme` (tenancy.saveTenantTheme) */
+    saveTenantTheme: {
+      resource: "theming",
+      op: "action",
+      method: "PATCH",
+      params: ["theme"],
+      invalidates: ["theming", "tenantContext", "tenant"],
+      idempotent: true,
+    },
+    /** `PATCH /tenancy/theme/draft` (tenancy.stageThemeDraft) */
+    stageThemeDraft: {
+      resource: "theming",
+      op: "action",
+      method: "PATCH",
+      params: ["baseVersion", "theme"],
+      invalidates: ["theming"],
+      idempotent: true,
     },
     /** `GET /tenancy/theme` (tenancy.tenantTheme) */
     tenantTheme: {
@@ -8277,6 +8398,17 @@ export const endpointSpecs = {
       resource: "trials",
       op: "list",
       method: "GET",
+    },
+  },
+  venueDraft: {
+    /** `POST /facilities/venues/:venueId/draft-from-text` (facilities.draftVenueFromText) */
+    draftVenueFromText: {
+      resource: "venueDraft",
+      op: "action",
+      method: "POST",
+      params: ["venueId"],
+      invalidates: ["venueDraft"],
+      idempotent: true,
     },
   },
   verification: {
@@ -10556,12 +10688,14 @@ export const endpointKeys = {
   },
   messaging: {
     messageContactsFor: (params: object = {}) => endpointKey(endpointSpecs.messaging.messageContactsFor, params),
+    messageThreadFor: (threadId: unknown) => endpointKey(endpointSpecs.messaging.messageThreadFor, { threadId }),
     messageSearchFor: (params: object = {}) => endpointKey(endpointSpecs.messaging.messageSearchFor, params),
   },
   notifications: {
     adminAudienceOptions: () => endpointKey(endpointSpecs.notifications.adminAudienceOptions),
     adminDeliveryLog: (params: object = {}) => endpointKey(endpointSpecs.notifications.adminDeliveryLog, params),
     adminNotificationSettings: () => endpointKey(endpointSpecs.notifications.adminNotificationSettings),
+    backgroundJobsFor: () => endpointKey(endpointSpecs.notifications.backgroundJobsFor),
     emailBrandingPreviewFor: (params: object = {}) => endpointKey(endpointSpecs.notifications.emailBrandingPreviewFor, params),
     notificationCounts: () => endpointKey(endpointSpecs.notifications.notificationCounts),
     notificationPreferences: () => endpointKey(endpointSpecs.notifications.notificationPreferences),
@@ -10783,6 +10917,8 @@ export const endpointKeys = {
   },
   trials: {
     trialBoard: () => endpointKey(endpointSpecs.trials.trialBoard),
+  },
+  venueDraft: {
   },
   verification: {
     decidedRequirements: (params: object = {}) => endpointKey(endpointSpecs.verification.decidedRequirements, params),

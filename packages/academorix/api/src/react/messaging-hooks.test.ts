@@ -16,7 +16,7 @@ const src = readFileSync(new URL("./messaging.tsx", import.meta.url), "utf8");
 describe("generated messaging hooks", () => {
   it("the reads sit under the messages root, each under its own name", () => {
     const reads = Object.values(E).filter((s) => s.method === "GET");
-    expect(reads.length).toBe(2);
+    expect(reads.length).toBe(3);
     const prefixes = reads.map((s) => JSON.stringify(endpointKey(s, {}).slice(0, 2)));
     expect(new Set(prefixes).size).toBe(prefixes.length);
     for (const s of reads) expect(endpointKey(s, {})[0]).toBe("messages");
@@ -36,8 +36,21 @@ describe("generated messaging hooks", () => {
     expect(messagingKeys.thread("thr_1")[0]).toBe("messages");
   });
 
-  it("the hand file keeps the stream-driven reads and says why", () => {
+  it("an open thread is never kept once unused and keeps its key under messages", () => {
+    expect(E.messageThreadFor.sensitive).toBe(true);
+    expect(endpointKey(E.messageThreadFor, { threadId: "thr_1" })).toEqual([
+      "messages",
+      "thread",
+      { threadId: "thr_1" },
+    ]);
+    // the stream's refetch of one thread reaches the generated read
+    expect(messagingKeys.thread("thr_1")).toEqual(
+      endpointKey(E.messageThreadFor, { threadId: "thr_1" }),
+    );
+  });
+
+  it("the hand file keeps the stream-driven inbox and says why", () => {
     expect(src).toContain("Stays here, with its reason");
-    expect(src.match(/useQuery\(/g)?.length).toBe(3);
+    expect(src.match(/useQuery\(/g)?.length).toBe(2);
   });
 });

@@ -3,11 +3,11 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { type EndpointMutationOptions, type EndpointQueryOptions, useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, type EndpointQueryOptions, type WriteVariables, useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
- * marketing: hooks for 50 registry endpoint(s). Tenant and scope are never parameters
+ * marketing: hooks for 53 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -79,6 +79,10 @@ export const useCreateMarketingTemplateMutation = (options?: EndpointMutationOpt
 export const useCreateShortLinkMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.createShortLink, (api, input: In<"createShortLink">) => api.createShortLink(input), options);
 
+/** `POST /marketing/site/teams/discard` (marketing.discardSiteTeams); the idempotency key is added here. Refreshes: marketing. Takes the screen's own `onSuccess`. */
+export const useDiscardSiteTeamsMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"discardSiteTeams">, WriteVariables<In<"discardSiteTeams">>, C>) =>
+  useEndpointMutation<In<"discardSiteTeams">, Out<"discardSiteTeams">, WriteVariables<In<"discardSiteTeams">>, C>(E.discardSiteTeams, (api, input) => api.discardSiteTeams(input), options);
+
 /** `POST /marketing/imports` (marketing.importContacts); the idempotency key is added here. Refreshes: marketing. */
 export const useImportContactsMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.importContacts, (api, input: In<"importContacts">) => api.importContacts(input), options);
@@ -135,6 +139,10 @@ export const usePersonMarketingConsent = (userId: In<"personMarketingConsent"> |
 export const usePublishSiteMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.publishSite, (api, input: In<"publishSite">) => api.publishSite(input), options);
 
+/** `POST /marketing/site/teams/publish` (marketing.publishSiteTeams); the idempotency key is added here. Refreshes: marketing. Takes the screen's own `onSuccess`. */
+export const usePublishSiteTeamsMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"publishSiteTeams">, WriteVariables<In<"publishSiteTeams">>, C>) =>
+  useEndpointMutation<In<"publishSiteTeams">, Out<"publishSiteTeams">, WriteVariables<In<"publishSiteTeams">>, C>(E.publishSiteTeams, (api, input) => api.publishSiteTeams(input), options);
+
 /** `POST /me/marketing/in-app/:sendId/events` (marketing.recordInAppEvent); the idempotency key is added here. Refreshes: marketing. */
 export const useRecordInAppEventMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.recordInAppEvent, (api, input: In<"recordInAppEvent">) => api.recordInAppEvent(input), options);
@@ -186,6 +194,10 @@ export const useSiteOfferChoices = (enabled = true) =>
 /** `GET /marketing/site/teams` (marketing.siteTeams). Idle while `enabled` is false. */
 export const useSiteTeams = (enabled = true) =>
   useEndpointQuery(E.siteTeams, {}, (api) => api.siteTeams(), { enabled, retry: false, refetchOnWindowFocus: false });
+
+/** `PUT /marketing/site/teams` (marketing.stageSiteTeams); the idempotency key is added here. Refreshes: marketing. Takes the screen's own `onSuccess`. */
+export const useStageSiteTeamsMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"stageSiteTeams">, WriteVariables<In<"stageSiteTeams">>, C>) =>
+  useEndpointMutation<In<"stageSiteTeams">, Out<"stageSiteTeams">, WriteVariables<In<"stageSiteTeams">>, C>(E.stageSiteTeams, (api, input) => api.stageSiteTeams(input), options);
 
 /** `POST /marketing/campaigns/:campaignId/test-send` (marketing.testSendCampaign); the idempotency key is added here. Refreshes: marketing. */
 export const useTestSendCampaignMutation = (options?: EndpointMutationOptions) =>

@@ -107,6 +107,115 @@ export const messageContactsFixture: Res<messaging.ServiceClient, "messageContac
   ],
 };
 
+/** `GET /messages/threads/:threadId` (messaging.messageThread) */
+export const messageThreadFixture: Res<messaging.ServiceClient, "messageThread"> = {
+  messages: [
+    {
+      id: "id",
+      threadId: "threadId",
+      sender: {
+        userId: "userId",
+        name: "name",
+        kind: "kind",
+      },
+      mine: false,
+      body: "body",
+      attachments: [
+        {
+          id: "id",
+          name: "name",
+          mime: "mime",
+          sizeBytes: 1,
+          sha256: null,
+          storage: "storage",
+          url: null,
+          uploadedBy: "uploadedBy",
+          uploadedAt: "uploadedAt",
+          durationSeconds: null,
+        },
+      ],
+      mentions: ["mentions"],
+      sentAt: "sentAt",
+      replyTo: null,
+      reactions: [
+        {
+          emoji: "emoji",
+          count: 1,
+          mine: false,
+          names: ["names"],
+        },
+      ],
+      edited: false,
+      editedAt: null,
+      canEdit: false,
+      revisions: [
+        {
+          body: "body",
+          at: "at",
+        },
+      ],
+      links: [
+        {
+          url: "url",
+          host: "host",
+          title: "title",
+          description: null,
+          siteName: null,
+          imageFileId: null,
+        },
+      ],
+      receipts: [
+        {
+          userId: "userId",
+          name: "name",
+          deliveredAt: null,
+          readAt: null,
+        },
+      ],
+      receiptSummary: null,
+      delivery: null,
+      canHide: false,
+      canReport: false,
+      reportedByMe: false,
+      reportCount: 1,
+    },
+  ],
+  notice: null,
+  id: "id",
+  kind: "kind",
+  subject: "subject",
+  audience: null,
+  members: [
+    {
+      userId: "userId",
+      name: "name",
+      kind: "kind",
+      copied: false,
+      detail: "detail",
+      avatar: null,
+    },
+  ],
+  athletes: [
+    {
+      id: "id",
+      name: "name",
+    },
+  ],
+  lastMessage: null,
+  unread: 1,
+  involvesMinor: false,
+  postBlocked: null,
+  canReplyPrivately: false,
+  replyToThreadId: null,
+  retainUntil: "retainUntil",
+  oversight: false,
+  muted: false,
+  mutedUntil: null,
+  canMute: false,
+  pinned: false,
+  archived: false,
+};
+
 /** `PUT /messages/threads/:threadId/mute` (messaging.muteThread) */
 export const muteThreadFixture: Res<messaging.ServiceClient, "muteThread"> = {
   muted: false,
@@ -664,6 +773,7 @@ export const messagingFixtures = {
   "messaging.editMessage": { method: "PATCH", path: "/messages/:messageId", response: editMessageFixture },
   "messaging.hideMessage": { method: "PUT", path: "/messages/:messageId/hide", response: hideMessageFixture },
   "messaging.messageContacts": { method: "GET", path: "/messages/contacts", response: messageContactsFixture },
+  "messaging.messageThread": { method: "GET", path: "/messages/threads/:threadId", response: messageThreadFixture },
   "messaging.muteThread": { method: "PUT", path: "/messages/threads/:threadId/mute", response: muteThreadFixture },
   "messaging.pinThread": { method: "PUT", path: "/messages/threads/:threadId/pin", response: pinThreadFixture },
   "messaging.reactToMessage": { method: "PUT", path: "/messages/:messageId/reactions", response: reactToMessageFixture },

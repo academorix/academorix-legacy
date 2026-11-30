@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 1046,
+  "withResource": 1060,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -30319,8 +30319,10 @@
    "audit": [
     "venue.draft_suggested"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "venueDraft",
+   "invalidates": [
+    "venueDraft"
+   ],
    "app": null,
    "live": false,
    "sensitive": true,
@@ -35159,8 +35161,10 @@
    "risk": "L4",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "finance",
+   "invalidates": [
+    "finance"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -44279,8 +44283,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "theming",
+   "invalidates": [
+    "theming"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -47474,8 +47480,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -50939,8 +50947,10 @@
    "audit": [
     "site.teams_published"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -54527,8 +54537,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -57534,7 +57546,7 @@
    "audit": [
     "record.viewed"
    ],
-   "resource": null,
+   "resource": "messages",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -58685,7 +58697,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "notifications",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -59434,8 +59446,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notifications",
+   "invalidates": [
+    "notifications"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -60812,8 +60826,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "emailBrandingTest",
+   "invalidates": [
+    "emailBrandingTest"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -70649,8 +70665,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "reportExports",
+   "invalidates": [
+    "reportExports"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -92412,8 +92430,10 @@
    "audit": [
     "settings.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "theming",
+   "invalidates": [
+    "theming"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -97865,8 +97885,11 @@
    "audit": [
     "settings.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "theming",
+   "invalidates": [
+    "theming",
+    "tenantContext"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -100073,8 +100096,10 @@
    "audit": [
     "settings.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "theming",
+   "invalidates": [
+    "theming"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,

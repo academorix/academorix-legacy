@@ -3,11 +3,11 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, type WriteVariables, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
- * reports: hooks for 16 registry endpoint(s). Tenant and scope are never parameters
+ * reports: hooks for 17 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -38,6 +38,10 @@ export const useEngagementStats = (enabled = true) =>
 /** `GET /reports/analytics/enrollment` (reports.enrollmentStats). Idle while `enabled` is false. */
 export const useEnrollmentStats = (params?: In<"enrollmentStats">, enabled = true) =>
   useEndpointQuery<NonNullable<In<"enrollmentStats">>, Out<"enrollmentStats">>(E.enrollmentStats, params ?? {}, (api, p) => api.enrollmentStats(p), { enabled, keepPrevious: true, staleTime: 60000 });
+
+/** `POST /reports/export` (reports.exportReport); the idempotency key is added here. Refreshes: reportExports. Takes the screen's own `onSuccess`. */
+export const useExportReportMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"exportReport">, WriteVariables<In<"exportReport">>, C>) =>
+  useEndpointMutation<In<"exportReport">, Out<"exportReport">, WriteVariables<In<"exportReport">>, C>(E.exportReport, (api, input) => api.exportReport(input), options);
 
 /** `GET /reports/analytics/finance` (reports.financeStats). Idle while `enabled` is false. */
 export const useFinanceStats = (params?: In<"financeStats">, enabled = true) =>

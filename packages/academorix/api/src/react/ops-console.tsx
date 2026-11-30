@@ -16,6 +16,12 @@ import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
  * `useOperatorTickets({ status }?)` reads one page; `useInfiniteOperatorTickets` page by page
  * (`{ academy }` for one academy's, the workbench). `useInfiniteOperatorTenantRequests({ id })`
  * pages one academy's request log (ACA-2445).
+ *
+ * Stays here, with its reason: the operator's own endpoints are not in the endpoint registry (they
+ * are the roster's, not the academy API's), so a hook here runs over a spec of its own. Of those,
+ * `useIssueAcademyInvite` (an answer that holds a code, dropped at once), `useOperatorErasureConfirmation`
+ * and `useOperatorRequestedFile` (a signed link asked on press, each ask on the trail) are
+ * mutations over a client call with no idempotency key and `gcTime: 0`.
  */
 
 export {

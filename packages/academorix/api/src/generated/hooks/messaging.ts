@@ -3,11 +3,11 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, type EndpointQueryOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
- * messaging: hooks for 14 registry endpoint(s). Tenant and scope are never parameters
+ * messaging: hooks for 15 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -30,6 +30,10 @@ export const useHideMessageMutation = (options?: EndpointMutationOptions) =>
 /** `GET /messages/contacts` (messaging.messageContacts). Idle while `enabled` is false. */
 export const useMessageContactsFor = (params?: In<"messageContacts">, enabled = true) =>
   useEndpointQuery<NonNullable<In<"messageContacts">>, Out<"messageContacts">>(E.messageContactsFor, params ?? {}, (api, p) => api.messageContacts(p), { enabled, keepPrevious: true });
+
+/** `GET /messages/threads/:threadId` (messaging.messageThread). Never cached (gcTime 0). Pass null (or undefined) until ready. */
+export const useMessageThreadFor = (threadId: In<"messageThread"> | null | undefined, extra: Pick<EndpointQueryOptions<Out<"messageThread">>, "refetchInterval"> = {}) =>
+  useEndpointQuery(E.messageThreadFor, { threadId }, (api) => api.messageThread(threadId as In<"messageThread">), { enabled: threadId != null, ...extra });
 
 /** `PUT /messages/threads/:threadId/mute` (messaging.muteThread); the idempotency key is added here. Refreshes: messages, notifications, audit. */
 export const useMuteThreadMutation = (options?: EndpointMutationOptions) =>

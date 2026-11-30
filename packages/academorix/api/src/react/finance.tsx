@@ -11,7 +11,11 @@ import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 import { useFollowJobs } from "./notifications";
 
-import { useBudgetsFor, usePayrollPreviewFor } from "../generated/hooks/finance";
+import {
+  useBudgetsFor,
+  useExportPayRunMutation,
+  usePayrollPreviewFor,
+} from "../generated/hooks/finance";
 import { endpointKeys } from "../generated/query-keys";
 
 /*
@@ -26,8 +30,9 @@ import { endpointKeys } from "../generated/query-keys";
  * Stays here, with its reason:
  *   - `useRemovePayAdjustment`: a second client method on the registry's one adjust endpoint
  *     (`finance.adjustPayRun` is the add; the registry holds an endpoint once).
- *   - `useExportPayRun`, `useExportLedgerJournal`: an export queued on a press; the run export
- *     also follows its job in the notification centre and refreshes the run when it finishes.
+ *   - `useExportLedgerJournal`: a read (`GET /finance/ledger/export`) taken on a press, so a
+ *     mutation, with no key. `useExportPayRun` is the generated write; it also follows its job in
+ *     the notification centre.
  */
 
 export const financeKeys = {
@@ -113,14 +118,14 @@ export const useRemovePayAdjustment = () => {
 /**
  * Queues the bank CSV / WPS SIF (row 20.14): answers the job at once; the worker moves the run
  * to exported and the notification centre offers the file (the member's alone, kept one day).
- * The run's reads refresh again when the job finishes.
+ * The run's reads refresh again when the job finishes. The generated write; what the screen adds
+ * is following the job.
  */
 export const useExportPayRun = () => {
-  const api = useApi();
   const follow = useFollowJobs();
-  return useFinanceMutation(async (input: { runId: PayRunId; format: PayrollExportFormat }) => {
-    const queued = await api.exportPayRun({ ...input, idempotencyKey: newIdempotencyKey() });
-    void follow();
-    return queued;
+  return useExportPayRunMutation({
+    onSuccess: () => {
+      void follow();
+    },
   });
 };

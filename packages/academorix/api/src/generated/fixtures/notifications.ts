@@ -154,6 +154,28 @@ export const adminNotificationSettingsFixture: Res<notifications.ServiceClient, 
   canEdit: false,
 };
 
+/** `GET /notifications/jobs` (notifications.backgroundJobs) */
+export const backgroundJobsFixture: Res<notifications.ServiceClient, "backgroundJobs"> = {
+  items: [
+    {
+      id: "id",
+      kind: "sample_data",
+      label: "label",
+      status: "running",
+      done: 1,
+      total: null,
+      step: null,
+      link: null,
+      fileId: null,
+      error: null,
+      startedAt: "startedAt",
+      finishedAt: null,
+      attempts: 1,
+      retryable: false,
+    },
+  ],
+};
+
 /** `POST /notifications/jobs/:id/discard` (notifications.discardBackgroundJob) */
 export const discardBackgroundJobFixture: Res<notifications.ServiceClient, "discardBackgroundJob"> = {
   id: "id",
@@ -178,6 +200,11 @@ export const emailBrandingPreviewFixture: Res<notifications.ServiceClient, "emai
   locale: "locale",
   subject: "subject",
   html: "html",
+};
+
+/** `POST /notifications/mark` (notifications.markNotifications) */
+export const markNotificationsFixture: Res<notifications.ServiceClient, "markNotifications"> = {
+  updated: 1,
 };
 
 /** `GET /notifications/counts` (notifications.notificationCounts) */
@@ -349,6 +376,13 @@ export const sendAnnouncementFixture: Res<notifications.ServiceClient, "sendAnno
   sendAt: "sendAt",
 };
 
+/** `POST /notifications/admin/email-branding/test-send` (notifications.sendEmailBrandingTest) */
+export const sendEmailBrandingTestFixture: Res<notifications.ServiceClient, "sendEmailBrandingTest"> = {
+  channel: "channel",
+  status: "sent",
+  note: null,
+};
+
 /** `GET /notifications/admin/templates/:key/:locale` (notifications.templateCopy) */
 export const templateCopyFixture: Res<notifications.ServiceClient, "templateCopy"> = {
   key: "key",
@@ -478,8 +512,10 @@ export const notificationsFixtures = {
   "notifications.adminAudienceOptions": { method: "GET", path: "/notifications/admin/audience/options", response: adminAudienceOptionsFixture },
   "notifications.adminDeliveryLog": { method: "GET", path: "/notifications/admin/deliveries", response: adminDeliveryLogFixture },
   "notifications.adminNotificationSettings": { method: "GET", path: "/notifications/admin/settings", response: adminNotificationSettingsFixture },
+  "notifications.backgroundJobs": { method: "GET", path: "/notifications/jobs", response: backgroundJobsFixture },
   "notifications.discardBackgroundJob": { method: "POST", path: "/notifications/jobs/:id/discard", response: discardBackgroundJobFixture },
   "notifications.emailBrandingPreview": { method: "GET", path: "/notifications/admin/email-branding/preview", response: emailBrandingPreviewFixture },
+  "notifications.markNotifications": { method: "POST", path: "/notifications/mark", response: markNotificationsFixture },
   "notifications.notificationCounts": { method: "GET", path: "/notifications/counts", response: notificationCountsFixture },
   "notifications.notificationPreferences": { method: "GET", path: "/notifications/preferences", response: notificationPreferencesFixture },
   "notifications.notifications": { method: "GET", path: "/notifications", response: notificationsFixture },
@@ -488,6 +524,7 @@ export const notificationsFixtures = {
   "notifications.retryDelivery": { method: "POST", path: "/notifications/admin/deliveries/:id/retry", response: retryDeliveryFixture },
   "notifications.saveTemplateCopy": { method: "PUT", path: "/notifications/admin/templates/:key/:locale", response: saveTemplateCopyFixture },
   "notifications.sendAnnouncement": { method: "POST", path: "/notifications/admin/announcements", response: sendAnnouncementFixture },
+  "notifications.sendEmailBrandingTest": { method: "POST", path: "/notifications/admin/email-branding/test-send", response: sendEmailBrandingTestFixture },
   "notifications.templateCopy": { method: "GET", path: "/notifications/admin/templates/:key/:locale", response: templateCopyFixture },
   "notifications.testNotificationChannel": { method: "POST", path: "/notifications/admin/test-send", response: testNotificationChannelFixture },
   "notifications.updateNotificationDefaults": { method: "PATCH", path: "/notifications/admin/settings", response: updateNotificationDefaultsFixture },

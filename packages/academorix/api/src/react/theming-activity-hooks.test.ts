@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { endpointKey, invalidationKeys } from "../endpoint-registry";
 import { endpointSpecs } from "../generated/query-keys";
 import { activityKeys, recordKeys } from "./activity";
-import { themingKeys } from "./theming";
+import { appearanceAfter, themingKeys } from "./theming";
 
 /*
  * ACA-183: the theming reads, and the activity lookups, QR and comment writes, are generated. The
@@ -26,6 +26,45 @@ describe("generated theming and activity hooks", () => {
     expect(gen).toContain("staleTime: 60000");
     expect(gen).toContain("staleTime: 300000");
     expect(gen).toContain("refetchOnWindowFocus: false");
+  });
+
+  it("the four theming writes are generated: they refresh theming, the theme also the tenancy snapshot", () => {
+    const E = endpointSpecs.theming;
+    expect(invalidationKeys(E.saveTenantTheme)).toEqual(
+      expect.arrayContaining([["theming"], ["tenant"]]),
+    );
+    for (const w of [E.saveMyAppearance, E.stageThemeDraft, E.discardThemeDraft])
+      expect(invalidationKeys(w)).toEqual([["theming"]]);
+    const gen = read("../generated/hooks/theming.ts");
+    for (const name of [
+      "SaveTenantTheme",
+      "SaveMyAppearance",
+      "StageThemeDraft",
+      "DiscardThemeDraft",
+    ])
+      expect(gen).toMatch(new RegExp(`use${name}Mutation = <C = unknown>`));
+    // what the screen adds (the answer in the cache, the optimistic appearance) rides the typed callbacks
+    expect(read("theming.tsx")).not.toContain("useMutation(");
+  });
+
+  it("the appearance shown at once is what was there with the fields the person changed", () => {
+    const prev = { mode: "dark", preset: "club", textSize: "lg", updatedAt: "2026-11-30" };
+    expect(appearanceAfter(prev, { mode: "light" })).toEqual({ ...prev, mode: "light" });
+    expect(appearanceAfter(prev, { preset: "academy", textSize: "md" })).toEqual({
+      ...prev,
+      preset: "academy",
+      textSize: "md",
+    });
+    // nothing saved yet: the defaults, with only what was changed on top
+    expect(appearanceAfter(null, { mode: "dark" })).toEqual({
+      mode: "dark",
+      preset: "academy",
+      textSize: "md",
+      updatedAt: "",
+    });
+    expect(appearanceAfter(undefined, undefined)).toEqual(appearanceAfter(null, {}));
+    // an empty field does not wipe the stored one
+    expect(appearanceAfter(prev, { mode: "" })).toEqual(prev);
   });
 
   it("a comment write refreshes every thread and the audit log; a QR write the records", () => {

@@ -1,24 +1,25 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 import type { MemberConfig } from "../config";
-import { withIdempotencyKey } from "../endpoint-registry";
 import { endpointKeys } from "../generated/query-keys";
-import { newIdempotencyKey } from "../idempotency";
 import {
   selectAcademyTheme,
   selectAppearance,
   withAcademyTheme,
   type BrandImportProposalWire,
-  type ThemeDraftView,
   type TenantThemeInputWire,
-  type TenantThemeView,
   type UserAppearanceWire,
 } from "../theming";
 import type { EndpointSpec } from "../endpoint-registry";
-import { useApi } from "./api-context";
 import { configKeys, useLoadedMemberConfig } from "./config";
 import { useEndpointMutation } from "./endpoint-hooks";
 import { optimisticUpdate } from "./optimistic";
+import {
+  useDiscardThemeDraftMutation,
+  useSaveMyAppearanceMutation,
+  useSaveTenantThemeMutation,
+  useStageThemeDraftMutation,
+} from "../generated/hooks/theming";
 
 /*
  * Spec 043 hooks: the academy theme and the member's appearance.
@@ -27,12 +28,14 @@ import { optimisticUpdate } from "./optimistic";
  * are selectors over Member Config for painting.
  *
  * Generated (ACA-183): the three reads (the academy theme, the member's appearance and the
- * Website editor's staged brand) come from `generated/hooks/theming.ts` (`pnpm gen:hooks`;
- * resource "theming" in services/endpoints.json, the "theming" domain of hooks.config.json).
+ * Website editor's staged brand) and the four writes (save the academy theme, save the member's
+ * appearance, stage and discard the brand draft) come from `generated/hooks/theming.ts`
+ * (`pnpm gen:hooks`; resource "theming" in services/endpoints.json, the "theming" domain of
+ * hooks.config.json). A write here adds only what its screen needs through the typed callbacks:
+ * the answer put into the cache or the Member Config at once, the optimistic appearance.
  *
- * Stays here, with its reason: every write puts its answer into the cache or the Member Config at
- * once (`setQueryData`, an optimistic appearance), which a generated write, a plain refresh, cannot;
- * the two brand imports declare no invalidation (nothing is saved).
+ * Stays here, with its reason: the two brand imports declare no invalidation (nothing is saved),
+ * so they run over a spec of their own.
  */
 
 export const themingKeys = {
@@ -56,21 +59,15 @@ export function useMemberAppearance() {
 
 /** Save or reset (`theme: null`) the academy theme. Owners / admins. */
 export const useSaveTenantTheme = () => {
-  const api = useApi();
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { theme: TenantThemeInputWire | null; idempotencyKey?: string }) =>
-      api.saveTenantTheme({
-        theme: input.theme,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
-    onSuccess: (view: TenantThemeView) => {
+  return useSaveTenantThemeMutation({
+    onSuccess: (view) => {
       qc.setQueryData(themingKeys.tenant, view);
-      // The tenancy snapshot carries the logo / brand colour the switchers show.
-      void qc.invalidateQueries({ queryKey: ["tenant"] });
-      // The Member Config carries the academy theme too (spec 042). Nothing refetches it (its
-      // query is read-only, `useLoadedMemberConfig`), so an invalidation alone leaves the shell
-      // on the old theme until a reload: write the saved theme into the cached config now.
+      // The tenancy snapshot carries the logo / brand colour the switchers show (the write
+      // refreshes it). The Member Config carries the academy theme too (spec 042). Nothing
+      // refetches it (its query is read-only, `useLoadedMemberConfig`), so an invalidation alone
+      // leaves the shell on the old theme until a reload: write the saved theme into the cached
+      // config now.
       qc.setQueryData<MemberConfig>(configKeys.member, (m) => withAcademyTheme(m, view.theme));
       void qc.invalidateQueries({ queryKey: configKeys.member });
     },
@@ -114,40 +111,49 @@ const brandImportLogo: EndpointSpec = {
   method: "POST",
 };
 
+const DEFAULT_APPEARANCE: UserAppearanceWire = {
+  mode: "system",
+  preset: "academy",
+  textSize: "md",
+  updatedAt: "",
+};
+
+type AppearanceInput = { mode?: string; preset?: string; textSize?: string };
+
+/** Pure: the appearance on screen once `input` is saved (the fields the person changed, over what was there). */
+export function appearanceAfter(
+  prev: UserAppearanceWire | null | undefined,
+  input: AppearanceInput | void,
+): UserAppearanceWire {
+  return {
+    ...(prev ?? DEFAULT_APPEARANCE),
+    ...(input?.mode ? { mode: input.mode } : {}),
+    ...(input?.preset ? { preset: input.preset } : {}),
+    ...(input?.textSize ? { textSize: input.textSize } : {}),
+  };
+}
+
 /** Save the member's appearance; the cache updates at once so the UI never waits. */
 export const useSaveMyAppearance = () => {
-  const api = useApi();
   const qc = useQueryClient();
-  type Input = { mode?: string; preset?: string; textSize?: string; idempotencyKey?: string };
-  return useMutation({
-    mutationFn: (input: Input) =>
-      api.saveMyAppearance({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
-    ...optimisticUpdate(qc, [themingKeys.appearance, configKeys.member], (input: Input) => {
-      const prev = qc.getQueryData<{ appearance: UserAppearanceWire | null }>(
-        themingKeys.appearance,
-      );
-      const prevConfig = qc.getQueryData<MemberConfig>(configKeys.member);
-      const appearance = {
-        ...(prev?.appearance ?? {
-          mode: "system",
-          preset: "academy",
-          textSize: "md",
-          updatedAt: "",
-        }),
-        ...(input.mode ? { mode: input.mode } : {}),
-        ...(input.preset ? { preset: input.preset } : {}),
-        ...(input.textSize ? { textSize: input.textSize } : {}),
-      };
-      qc.setQueryData(themingKeys.appearance, { appearance });
-      if (prevConfig)
-        qc.setQueryData<MemberConfig>(configKeys.member, { ...prevConfig, appearance });
-    }),
+  return useSaveMyAppearanceMutation({
+    ...optimisticUpdate(
+      qc,
+      [themingKeys.appearance, configKeys.member],
+      (input: AppearanceInput | void) => {
+        const prev = qc.getQueryData<{ appearance: UserAppearanceWire | null }>(
+          themingKeys.appearance,
+        );
+        const prevConfig = qc.getQueryData<MemberConfig>(configKeys.member);
+        const appearance = appearanceAfter(prev?.appearance, input);
+        qc.setQueryData(themingKeys.appearance, { appearance });
+        if (prevConfig)
+          qc.setQueryData<MemberConfig>(configKeys.member, { ...prevConfig, appearance });
+      },
+    ),
     onSuccess: (r) => {
       qc.setQueryData(themingKeys.appearance, r);
-      void qc.invalidateQueries({ queryKey: ["config", "member"] });
+      void qc.invalidateQueries({ queryKey: configKeys.member });
     },
   });
 };
@@ -158,25 +164,16 @@ export const useSaveMyAppearance = () => {
  * `aborted` = the Branding page saved in between: reload the draft.
  */
 export const useStageThemeDraft = () => {
-  const api = useApi();
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: {
-      theme: TenantThemeInputWire;
-      baseVersion: number;
-      idempotencyKey?: string;
-    }) => api.stageThemeDraft(withIdempotencyKey(input)),
-    onSuccess: (view: ThemeDraftView) => qc.setQueryData(themingKeys.draft, view),
+  return useStageThemeDraftMutation({
+    onSuccess: (view) => qc.setQueryData(themingKeys.draft, view),
   });
 };
 
 /** Discard the staged brand (the published one applies again in the editor). */
 export const useDiscardThemeDraft = () => {
-  const api = useApi();
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { idempotencyKey?: string } = {}) =>
-      api.discardThemeDraft(withIdempotencyKey(input)),
-    onSuccess: (view: ThemeDraftView) => qc.setQueryData(themingKeys.draft, view),
+  return useDiscardThemeDraftMutation({
+    onSuccess: (view) => qc.setQueryData(themingKeys.draft, view),
   });
 };

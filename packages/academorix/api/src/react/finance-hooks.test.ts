@@ -24,8 +24,15 @@ describe("generated finance hooks", () => {
 
   it("every write refreshes finance and commerce", () => {
     const writes = Object.values(E).filter((s) => s.method !== "GET");
-    expect(writes.length).toBe(17);
+    expect(writes.length).toBe(18);
     for (const w of writes) expect(invalidationKeys(w)).toEqual([["finance"], ["commerce"]]);
+  });
+
+  it("the pay run export is the generated write: it refreshes finance and commerce, and the screen follows its job", () => {
+    expect(invalidationKeys(E.exportPayRun)).toEqual([["finance"], ["commerce"]]);
+    const hand = readFileSync(new URL("./finance.tsx", import.meta.url), "utf8");
+    expect(hand).toContain("useExportPayRunMutation({");
+    expect(hand).not.toContain("api.exportPayRun");
   });
 
   it("financeKeys are the generated keys, so the hand-written writes reach every read", () => {

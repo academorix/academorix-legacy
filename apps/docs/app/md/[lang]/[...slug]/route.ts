@@ -4,6 +4,7 @@ import { DEV_ROOT } from "@/lib/developers";
 import { developerMarkdown } from "@/lib/developers-markdown";
 import { isLang } from "@/lib/i18n";
 import { markdownOf } from "@/lib/markdown";
+import { pageNoindex } from "@/lib/page-facts";
 import { source } from "@/lib/source";
 
 /**
@@ -38,7 +39,11 @@ export async function GET(
     description: page.data.description,
     text: `/${slug[0]}` === DEV_ROOT ? developerMarkdown(processed, lang) : processed,
   });
+  // A by-invitation product's Markdown stays out of search engines like its page (ACA-2691).
   return new Response(body, {
-    headers: { "Content-Type": "text/markdown; charset=utf-8" },
+    headers: {
+      "Content-Type": "text/markdown; charset=utf-8",
+      ...(pageNoindex(page.data, slug) ? { "X-Robots-Tag": "noindex" } : {}),
+    },
   });
 }

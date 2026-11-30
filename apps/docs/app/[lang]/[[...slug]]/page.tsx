@@ -12,7 +12,7 @@ import { ReadingProgress } from "@/components/reading-progress";
 import { ReviewBanner } from "@/components/review-banner";
 import { StatusBadge, UpdatedBadge } from "@/components/status-badge";
 import { COPY } from "@/lib/copy";
-import { pageFacts } from "@/lib/page-facts";
+import { pageFacts, pageNoindex } from "@/lib/page-facts";
 import { blocksProduction, parseStanding } from "@/lib/publish-gate";
 import { absoluteUrl, BUILD_DAY, INDEXABLE } from "@/lib/site";
 import { readingMinutes } from "@/lib/reading";
@@ -75,6 +75,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: sectionTitle(lang, path),
       description: folderLine(lang, path),
       translatedIn: [...LANGS],
+      noindex: pageNoindex(null, slug),
     });
   }
   if (!page) notFound();
@@ -85,6 +86,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: slug?.length ? page.data.title : undefined,
     description: page.data.description,
     translatedIn: writtenIn(slug),
+    noindex: pageNoindex(page.data, slug),
+    updated: slug?.length ? page.data.updated : undefined,
   });
 }
 

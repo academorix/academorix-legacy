@@ -1,5 +1,5 @@
 import type { Lang } from "./i18n";
-import { pageStatus, permissionFact, type PermissionFact } from "./products.ts";
+import { keptOutOfSearch, pageStatus, permissionFact, type PermissionFact } from "./products.ts";
 import { STATUS_WORDS, type BadgeKind } from "./status-words.ts";
 
 export { STATUS_WORDS, type BadgeKind };
@@ -33,4 +33,17 @@ export function pageFacts(
     noindex: status.noindex,
     needs: permissionFact(data.permission),
   };
+}
+
+/**
+ * Whether a help address stays out of search engines (the "Beta, by invitation" badge's promise,
+ * lib/products.ts `keptOutOfSearch`): an article of a by-invitation product (its frontmatter
+ * `product`), or any page under that product's folder (its tab and its sections, which have no
+ * frontmatter). The page metadata, the sitemap and the Markdown route all ask this one question.
+ */
+export function pageNoindex(
+  data: { product: string } | null | undefined,
+  slug: readonly string[] | undefined,
+): boolean {
+  return keptOutOfSearch(data?.product ?? "") || keptOutOfSearch(slug?.[0] ?? "");
 }

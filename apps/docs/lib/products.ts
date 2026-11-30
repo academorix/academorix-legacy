@@ -75,6 +75,16 @@ export function pageStatus(product: string, status: string): PageStatus | null {
   return { kind: module && !module.pilot ? "academy" : "live", noindex: false };
 }
 
+/**
+ * Whether a product's pages stay out of search engines. The Help canvas v3 "states" board promises
+ * it under the "Beta, by invitation" badge ("These pages are not in search engines"), so every page
+ * of a by-invitation product (Oversight), its tab and its sections are `noindex`, left out of the
+ * sitemap and served as Markdown with `X-Robots-Tag: noindex` (ACA-2691).
+ */
+export function keptOutOfSearch(product: string): boolean {
+  return isProduct(product) && PRODUCT_STAGES[product] === "invitation";
+}
+
 export interface PermissionFact {
   key: string;
   /** The iam catalogue's label, word for word. The catalogue is English only. */

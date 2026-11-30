@@ -525,10 +525,9 @@ const BASE: NavigationDoc = {
         ...links(COACHING_AND_THE_APP.slice(2, 3)),
         ...links(MONEY_AND_GROWTH.slice(2)),
         ...links(COACHING_AND_THE_APP.slice(3)),
-        ...links(PLATFORM_AND_SCALE.filter((i) => !SCALE_HREFS.has(i.href))).flatMap((i) =>
-          // The integrations directory follows the Apps page it belongs to.
-          i.href === "/product/apps" ? [i, { title: "Integrations", href: "/integrations" }] : [i],
-        ),
+        // One integrations entry everywhere (ACA-2608, CTO 30 Nov): "Apps and integrations" →
+        // /product/apps. The /integrations directory is reached from that page's quiet link.
+        ...links(PLATFORM_AND_SCALE.filter((i) => !SCALE_HREFS.has(i.href))),
       ],
       extra: [
         { title: "Pricing", href: "/pricing" },
@@ -618,7 +617,7 @@ const PHONE_GROUPS: {
       "/pricing",
       "/enterprise",
       "/product/branches",
-      "/integrations",
+      "/product/apps",
       DOWNLOAD_HREF,
     ],
   },

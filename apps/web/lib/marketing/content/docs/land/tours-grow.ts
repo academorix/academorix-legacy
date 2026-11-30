@@ -1496,7 +1496,8 @@ const APPS: PageDoc = {
           ],
         },
       ],
-      link: { label: "Browse all integrations", href: "/integrations" },
+      // The page's one link to the public directory (ACA-2608, CTO 30 Nov).
+      link: { label: "Browse every integration", href: "/integrations" },
     },
     {
       _type: "growSplit",
@@ -1624,12 +1625,18 @@ const APPS: PageDoc = {
       ],
     },
     { _type: "growNext", _key: "next" },
-    closing(
-      "Apps and add-ons",
-      "One store. One bill.",
-      "One bill.",
-      "Start with the plan that fits today, and add only what you use. Every connection to your own Stripe, Unifonic or Twilio account is free.",
-    ),
+    // The "Open the Apps store" band (ACA-2608, CTO 30 Nov): the store inside the console, through
+    // `console:` so a build without the console's address sends it to the demo request.
+    {
+      ...closing(
+        "The Apps store",
+        "Every app, with its price and permissions",
+        "price and permissions",
+        "The store is in your console. Every app shows what it costs a month and what it reads before anyone adds it. Connections to your own Stripe, Unifonic or Twilio account are free.",
+      ),
+      primary: { label: "Open the Apps store", href: "console:/apps", variant: "primary" },
+      secondary: { ...DEMO, variant: "secondary" },
+    },
   ],
 };
 

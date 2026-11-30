@@ -697,6 +697,13 @@ export const STRINGS: Record<string, string> = {
   Freshdesk: "Freshdesk",
   "Tawk.to": "Tawk.to",
   "Browse all integrations": "Все интеграции",
+  // ACA-2608: the page's one link to the directory, and the "Open the Apps store" band.
+  "Browse every integration": "Все интеграции",
+  "The Apps store": "Магазин Apps",
+  "Every app, with its price and permissions": "Каждое приложение — с ценой и разрешениями",
+  "The store is in your console. Every app shows what it costs a month and what it reads before anyone adds it. Connections to your own Stripe, Unifonic or Twilio account are free.":
+    "Магазин — в вашей консоли. Каждое приложение показывает, сколько оно стоит в месяц и что читает, ещё до того, как его кто-то добавит. Подключить собственный аккаунт Stripe, Unifonic или Twilio бесплатно.",
+  "Open the Apps store": "Открыть магазин Apps",
   "Upgrade governance": "Управление обновлениями",
   "You stay in charge of every change": "Каждое изменение остаётся за вами",
   "The price comes first": "Сначала цена",
@@ -1218,6 +1225,7 @@ export const MARKS: Record<string, string> = {
   "Your own tools can listen, and ask": "и спрашивать",
   "Twelve things the store takes care of": "заботится магазин",
   "One store. One bill.": "Один счёт.",
+  "Every app, with its price and permissions": "с ценой и разрешениями",
   "Leave the spreadsheet. Keep every row.": "не теряя ни одной строки",
   "Start with the file you already have": "уже есть",
   "Kit sorted before the first session": "до первого занятия",

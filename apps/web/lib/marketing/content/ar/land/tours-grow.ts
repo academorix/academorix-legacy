@@ -682,6 +682,13 @@ export const STRINGS: Record<string, string> = {
   Freshdesk: "Freshdesk",
   "Tawk.to": "Tawk.to",
   "Browse all integrations": "تصفح كل التكاملات",
+  // ACA-2608: the page's one link to the directory, and the "Open the Apps store" band.
+  "Browse every integration": "تصفح كل التكاملات",
+  "The Apps store": "متجر Apps",
+  "Every app, with its price and permissions": "كل تطبيق بسعره وصلاحياته",
+  "The store is in your console. Every app shows what it costs a month and what it reads before anyone adds it. Connections to your own Stripe, Unifonic or Twilio account are free.":
+    "المتجر داخل لوحة التحكم. يعرض كل تطبيق تكلفته في الشهر وما يقرؤه قبل أن يضيفه أحد. ربط حسابك الخاص في Stripe أو Unifonic أو Twilio مجاني.",
+  "Open the Apps store": "افتح متجر Apps",
   "Upgrade governance": "حوكمة الترقية",
   "You stay in charge of every change": "أنت المسؤول عن كل تغيير",
   "The price comes first": "السعر أولاً",
@@ -1192,6 +1199,7 @@ export const MARKS: Record<string, string> = {
   "Your own tools can listen, and ask": "وتسأل",
   "Twelve things the store takes care of": "يتولاها المتجر",
   "One store. One bill.": "فاتورة واحدة.",
+  "Every app, with its price and permissions": "بسعره وصلاحياته",
   "Leave the spreadsheet. Keep every row.": "واحتفظ بكل صف",
   "Start with the file you already have": "الذي لديك",
   "Kit sorted before the first session": "قبل الجلسة الأولى",

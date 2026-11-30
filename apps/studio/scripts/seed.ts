@@ -337,6 +337,11 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // Until this is imported the landing serves the snapshot contact page (a dataset page with a
   // section it cannot draw is not served). Diff page-contact first: `--replace` discards Studio edits.
   "change-2026-11-30-contact-no-ask-band.ndjson": ["page-contact"],
+  // ACA-2608 (CTO, 30 Nov 2026): one integrations entry everywhere. The footer drops its injected
+  // "Integrations" item (the phone footer picks "Apps and integrations" instead), and /product/apps
+  // carries the "Open the Apps store" band and one quiet "Browse every integration" link to
+  // /integrations. Diff page-product-apps and navigation-en first: `--replace` discards Studio edits.
+  "change-2026-11-30-apps-one-integrations-entry.ndjson": ["page-product-apps", "navigation-en"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

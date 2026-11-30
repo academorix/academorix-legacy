@@ -11,6 +11,10 @@
  * and arrow-up back up), and a totals row for the lines shown. The table is a react-aria grid, which
  * would take the arrow keys and typed characters from a box inside a cell, so the sheet's wrapper
  * handles the keys of its count boxes in the capture phase (`entryKey` in ./stocktake-model).
+ *
+ * Only the sheet's table (in SheetBody) and its rows (SheetRow, TotalsRow) sit between the
+ * check-platform data-entry markers; the rest of this file keeps the console's table rule, so the
+ * stocktake list stays a ResourceTable (scripts/check-platform.mjs, ACA-776 follow-up).
  */
 import {
   SHOP_STOCKTAKE_STATUSES,
@@ -498,6 +502,7 @@ function SheetBody({ detail }: { detail: ShopStocktakeDetail }) {
 
       {/* The data-entry table (ui.md 5g.7): the wrapper keeps the count boxes' keys from the grid. */}
       <div ref={sheetRef} onKeyDownCapture={onEntryKeys}>
+        {/* check-platform: data-entry-table begin */}
         <Table variant="secondary">
           <Table.ScrollContainer>
             <Table.Content
@@ -551,6 +556,7 @@ function SheetBody({ detail }: { detail: ShopStocktakeDetail }) {
             </Table.Content>
           </Table.ScrollContainer>
         </Table>
+        {/* check-platform: data-entry-table end */}
       </div>
 
       {isOpen ? (
@@ -614,6 +620,7 @@ function SheetBody({ detail }: { detail: ShopStocktakeDetail }) {
   );
 }
 
+/* check-platform: data-entry-table begin */
 /** One line of the sheet: product (the row header), size, shelf, the count box, the difference. */
 function SheetRow({
   line: l,
@@ -704,6 +711,7 @@ function TotalsRow({ totals, expectedVisible }: { totals: SheetTotals; expectedV
     </Table.Row>
   );
 }
+/* check-platform: data-entry-table end */
 
 /** The difference in words and sign, never colour alone. */
 function VarianceText({ value }: { value: number | null }) {

@@ -3057,6 +3057,11 @@ or a `SummaryTable`; it is this pattern.
   nothing entered yet reads "—", never 0. Differences read in words and sign ("3 short"), never colour alone.
 - **MUST** Light and dark from the table and field tokens only; the page states (loading, error, no access) are
   the page's own, around the table.
+- **MUST** The console's platform check exempts the table, never its file: the file is listed under `dataEntry` in
+  `apps/console/scripts/check-platform.mjs`, and only the `Table` and its row components sit between
+  `{/* check-platform: data-entry-table begin */}` and `{/* check-platform: data-entry-table end */}` (a plain
+  `/* … */` pair around row components). A HeroUI `Table` outside that region, a raw `<table>` anywhere, an unpaired
+  marker or a marker in an unlisted file still fails `pnpm --filter @academorix/console lint`.
 - Example: the Shop's stocktake count sheet (`apps/console/src/components/dashboard/inventory/stocktakes-view.tsx`;
   the key rule and the totals are `entryKey` and `sheetTotals` in `stocktake-model.ts`, tested on their own).
 

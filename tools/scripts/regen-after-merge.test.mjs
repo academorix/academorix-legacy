@@ -76,6 +76,7 @@ const FULL_CHECKS_GENERATED = [
   "addons:facts:check",
   "guides:check",
   "legal:check",
+  "product:map:check",
 ];
 const FULL_CHECKS_OTHER = [
   "repo:check",

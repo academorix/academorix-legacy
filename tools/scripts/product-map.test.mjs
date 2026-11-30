@@ -13,6 +13,7 @@ import {
   makeLocator,
   makePlacer,
 } from "./lib/product-map.mjs";
+import { mapIsCurrent, render } from "./product-map.mjs";
 import {
   addPathEntries,
   applyMapping,
@@ -306,4 +307,41 @@ test("a moved package is named in the services tsconfig paths, before the wildca
   const once = addPathEntries(text, entries);
   assert.ok(once.indexOf('"@academorix/venue":') < once.indexOf('"@academorix/*"'));
   assert.equal(addPathEntries(once, entries), once);
+});
+
+test("--check: a missing, stale or hand-edited map fails, the regenerated one passes", () => {
+  const dir = mkdtempSync(join(tmpdir(), "pmap-check-"));
+  try {
+    const target = join(dir, "product-map.json");
+    const doc = {
+      version: 1,
+      units: [{ id: "apps/console", product: "academorix" }],
+      crossings: [],
+    };
+    assert.equal(mapIsCurrent(target, doc), false, "missing");
+    // stale: a unit the tree no longer has is still listed
+    writeFileSync(
+      target,
+      render({ ...doc, units: [...doc.units, { id: "apps/gone", product: null }] }),
+    );
+    assert.equal(mapIsCurrent(target, doc), false, "stale");
+    // the same data in another layout is not the generator's output either
+    writeFileSync(target, JSON.stringify(doc));
+    assert.equal(mapIsCurrent(target, doc), false, "hand-edited");
+    writeFileSync(target, render(doc));
+    assert.equal(mapIsCurrent(target, doc), true, "regenerated");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the CI gate runs the drift check: product:map:check in full-checks' static checks", () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+  const { scripts } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  assert.equal(scripts["product:map"], "node tools/scripts/product-map.mjs");
+  assert.equal(scripts["product:map:check"], "node tools/scripts/product-map.mjs --check");
+  const sh = readFileSync(join(root, "tools/scripts/full-checks.sh"), "utf8");
+  const start = sh.indexOf("static_checks() {");
+  const statics = sh.slice(start, sh.indexOf("\n}", start));
+  assert.match(statics, /^ {2}run "product:map:check" pnpm product:map:check$/m);
 });

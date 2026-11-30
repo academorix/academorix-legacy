@@ -16,7 +16,7 @@
   },
   "exposedWritesWithPermission": 662,
   "exposedWritesWithGuardOnly": 165,
-  "exposedWritesWithAudit": 494,
+  "exposedWritesWithAudit": 495,
   "exposedWritesIdempotent": 837,
   "withRisk": 1110,
   "withResource": 331,
@@ -1685,8 +1685,8 @@
    },
    "input": {
     "type": "PlatformGenerateRequest",
-    "fields": 6,
-    "hash": "0fca682b26ac"
+    "fields": 7,
+    "hash": "9afef893bb62"
    },
    "output": {
     "type": "PlatformGenerateResult",
@@ -88209,7 +88209,9 @@
    "roleGates": [],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "support_ticket.ai_triaged"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,

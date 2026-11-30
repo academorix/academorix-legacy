@@ -146,7 +146,11 @@ message, `unavailable` when the provider fails.
   (`platform-generate.ts`: operator assist, the public help chat) run on the Claude API outside
   this decision, so they never carry athlete data: a capability not declared in
   `platform-rule.ts` `PLATFORM_NO_ATHLETE_DATA`, or a text holding an athlete or person record id,
-  is refused with `ai_platform_athlete_data`. Bedrock's
+  is refused with `ai_platform_athlete_data`. Support text (ACA-2896, `PLATFORM_PEOPLE_TEXT`: ticket
+  triage and the Ops assistant) runs on Bedrock while Bedrock is allowed; with Bedrock off it runs on
+  the Claude API only when support removed people's details first (`redacted`, flag
+  `support.ai.redaction`, checked by `platformRedacted`), else it is refused with
+  `ai_platform_people_text_needs_bedrock`. Bedrock's
   models and Region are locked to allow-lists (`bedrock-policy.ts`, data in
   `@academorix/api` `bedrock-offers.ts`; anything else is refused before any call). What each
   provider can do: `provider-features.ts` (web search and prompt caching are the Claude API's;

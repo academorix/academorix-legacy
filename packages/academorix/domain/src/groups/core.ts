@@ -7,6 +7,7 @@ export * from "../sport-illustrations";
 export * from "../custom-attributes";
 export * from "../tenancy";
 export * from "../people";
+export * from "../people-redaction";
 export * from "../entities";
 export * from "../requirements";
 export * from "../legal-acceptance";

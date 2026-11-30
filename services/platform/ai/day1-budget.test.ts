@@ -282,6 +282,8 @@ describe("public help chat daily cap (ai.publicHelp.dailyCapCredits)", () => {
             capability: "operator.ticket-triage",
             system: "Triage.",
             prompt: "A ticket",
+            // ACA-2896: support text runs on the Claude API (Bedrock off here) only redacted.
+            redacted: true,
           },
           platformAuth(),
         ),

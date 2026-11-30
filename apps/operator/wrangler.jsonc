@@ -24,14 +24,15 @@
   // ACA-2141: ACCESS_MODE "enforce" = the Worker verifies the Cloudflare Access token (worker/access.ts); the
   // AUD tag and team domain (CF_ACCESS_AUD_OPS, CF_ACCESS_TEAM_DOMAIN) are Worker secrets synced from
   // Infisical (tools/scripts/secrets/sync-to-worker.sh operator <env> [wrangler-env]). Missing = 503, never open.
-  // ACA-2928 w2: BREAK_GLASS_ACCESS_GROUP = the Cloudflare Access group (id or name, as the identity
-  // provider sends it) whose members may turn maintenance ON from Ops while the API is unreachable
-  // (worker/break-glass.ts). Configuration, not a secret. Empty = break-glass off. wrangler does not
+  // ACA-2928 w2c: BREAK_GLASS_ACCESS_AUD = the AUD tag of the maintenance break-glass Cloudflare Access
+  // application (its own application on the path /ops-maintenance/break-glass, email allow policy kept in
+  // Cloudflare: docs/runbooks/ops-access.md step 7). The Worker verifies that path's token against it
+  // (worker/break-glass.ts). Configuration, not a secret. Empty = break-glass off (503). wrangler does not
   // inherit `vars`: every env repeats it.
   "vars": {
     "API_ORIGIN": "https://api.academorix.com",
     "ACCESS_MODE": "enforce",
-    "BREAK_GLASS_ACCESS_GROUP": "",
+    "BREAK_GLASS_ACCESS_AUD": "",
   },
   "routes": [{ "pattern": "ops.academorix.com", "custom_domain": true }],
   // ACA-2928: the maintenance switch, the SAME KV namespace as the edge Worker's MAINTENANCE in this
@@ -50,7 +51,7 @@
       "vars": {
         "API_ORIGIN": "https://staging.api.academorix.com",
         "ACCESS_MODE": "enforce",
-        "BREAK_GLASS_ACCESS_GROUP": "",
+        "BREAK_GLASS_ACCESS_AUD": "",
       },
       "routes": [{ "pattern": "staging.ops.academorix.com", "custom_domain": true }],
       // ACA-2928: the staging edge's MAINTENANCE namespace (wrangler does not inherit it). PLACEHOLDER id.

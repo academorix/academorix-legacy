@@ -9,8 +9,6 @@
 // The AUD tag and team domain are not passwords; they are synced from Infisical as Worker secrets
 // (`tools/scripts/secrets/sync-to-worker.sh operator ...`) and never kept in the repository.
 
-import { groupsOf } from "./break-glass.ts";
-
 export interface AccessEnv {
   /** "enforce" (default when unset) or "off" (dev only; no public address). */
   ACCESS_MODE?: string;
@@ -23,11 +21,7 @@ export interface AccessEnv {
 }
 
 export type AccessDecision =
-  /**
-   * `groups`: the group ids / names the verified token lists (ACA-2928 break-glass, worker/break-glass.ts),
-   * present only when the token carries a `groups` claim; otherwise the identity endpoint is asked.
-   */
-  | { ok: true; email: string | null; groups?: string[] }
+  | { ok: true; email: string | null }
   | { ok: false; status: 403 | 503; reason: string };
 
 export const ACCESS_HEADER = "cf-access-jwt-assertion";
@@ -117,13 +111,42 @@ export async function checkAccess(
   const aud = audienceFor(new URL(req.url).hostname, env);
   if (!aud || !TEAM_DOMAIN.test(team))
     return { ok: false, status: 503, reason: "access check not configured" };
+  return verifyAccessToken(req.headers.get(ACCESS_HEADER), { team, aud }, f, nowMs);
+}
 
-  const token = req.headers.get(ACCESS_HEADER);
+/** What a token must match: the team that signed it (`<team>.cloudflareaccess.com`) and one application's AUD. */
+export interface AccessExpectation {
+  team: string;
+  aud: string;
+  /** ACA-2928 break-glass: also require an `iat` that is a number and not in the future. */
+  requireIat?: boolean;
+}
+
+/**
+ * Verify one Access token (`Cf-Access-Jwt-Assertion`): RS256 against the team's certs (cached, `kid`
+ * honoured, an unknown `kid` refetched at most once a minute), then issuer, audience, expiry, not-before
+ * and, when asked, issued-at. Shared by the Ops check above and the maintenance break-glass application
+ * (worker/break-glass.ts), which has its own AUD. Pure but for the key fetch (`f`) and the clock (`nowMs`).
+ */
+export async function verifyAccessToken(
+  token: string | null,
+  expect: AccessExpectation,
+  f: typeof fetch = fetch,
+  nowMs: number = Date.now(),
+): Promise<AccessDecision> {
+  const { team, aud } = expect;
   if (!token) return { ok: false, status: 403, reason: "no access token" };
   const parts = token.split(".");
   if (parts.length !== 3) return { ok: false, status: 403, reason: "malformed token" };
   let header: { alg?: string; kid?: string };
-  let claims: { iss?: string; aud?: string | string[]; exp?: number; nbf?: number; email?: string };
+  let claims: {
+    iss?: string;
+    aud?: string | string[];
+    exp?: number;
+    nbf?: number;
+    iat?: number;
+    email?: string;
+  };
   try {
     header = json(parts[0]!) as typeof header;
     claims = json(parts[1]!) as typeof claims;
@@ -162,12 +185,9 @@ export async function checkAccess(
     return { ok: false, status: 403, reason: "expired" };
   if (typeof claims.nbf === "number" && claims.nbf - LEEWAY_SECONDS > now)
     return { ok: false, status: 403, reason: "not yet valid" };
-  const groups = groupsOf(claims);
-  return {
-    ok: true,
-    email: typeof claims.email === "string" ? claims.email : null,
-    ...(groups ? { groups } : {}),
-  };
+  if (expect.requireIat && (typeof claims.iat !== "number" || claims.iat - LEEWAY_SECONDS > now))
+    return { ok: false, status: 403, reason: "bad issued-at" };
+  return { ok: true, email: typeof claims.email === "string" ? claims.email : null };
 }
 
 /** The refusal a client sees: no reason, no detail, never cached. */

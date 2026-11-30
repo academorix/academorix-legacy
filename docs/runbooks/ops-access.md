@@ -306,3 +306,63 @@ grant, which opens an audited Impersonation Session), never with an academy acco
 organization that requires single sign-on refuses a guest holding an owner, admin or settings-managing role at
 grant time and at every sign-in (`ORGANIZATION_GUEST_ROLE_REFUSED`, which points here), so such an account
 can't sign in at all; ask the academy for a support grant instead.
+
+## Step 7. Maintenance break-glass application (ACA-2928)
+
+**Who does it.** The CTO (Idris), in the **Academorix** Cloudflare account, through the Cloudflare API with the
+bodies below (the repository does not manage Access in code; agents make no Cloudflare writes). The owner then
+signs in once on staging (`docs/runbooks/incident.md` section 5, "Setting up break-glass").
+
+**What it is.** Turning maintenance mode ON from Ops while the API is down (`docs/runbooks/incident.md` section 5)
+is its own Access application on one path of the two Ops hosts. It is the most specific match on that path, so it
+wins over `Academorix Ops` there and only there. Its policy is an email allow list: the owner and the named
+operators, typed into Cloudflare only (this page holds no address). The Academorix account's login methods
+(One-time PIN, Cloudflare account login) send no groups, so the list is by email, not by group. The Ops Worker
+checks the token against `https://academorix.cloudflareaccess.com/cdn-cgi/access/certs` and this application's
+AUD tag (`BREAK_GLASS_ACCESS_AUD`, `apps/operator/wrangler.jsonc` `vars`); empty = break-glass off.
+
+1. The policy (`{account_id}` = the Academorix account's id; one `include` line per allowed address):
+
+   `POST https://api.cloudflare.com/client/v4/accounts/{account_id}/access/policies`
+
+   ```json
+   {
+     "name": "Ops maintenance break-glass",
+     "decision": "allow",
+     "include": [{ "email": { "email": "<allowed address 1>" } }, { "email": { "email": "<allowed address 2>" } }],
+     "session_duration": "1h"
+   }
+   ```
+
+   Keep `result.id` as `BREAK_GLASS_POLICY_ID`. No *Everyone*, no *Emails ending in*, no **Bypass**, no service
+   token.
+
+2. The application:
+
+   `POST https://api.cloudflare.com/client/v4/accounts/{account_id}/access/apps`
+
+   ```json
+   {
+     "name": "Academorix Ops maintenance break-glass",
+     "type": "self_hosted",
+     "domain": "ops.academorix.com/ops-maintenance/break-glass",
+     "destinations": [
+       { "type": "public", "uri": "ops.academorix.com/ops-maintenance/break-glass" },
+       { "type": "public", "uri": "staging.ops.academorix.com/ops-maintenance/break-glass" }
+     ],
+     "session_duration": "1h",
+     "app_launcher_visible": false,
+     "http_only_cookie_attribute": true,
+     "same_site_cookie_attribute": "lax",
+     "policies": [{ "id": "<BREAK_GLASS_POLICY_ID>", "precedence": 1 }]
+   }
+   ```
+
+   `result.aud` is the AUD tag. It is configuration, not a secret: it goes into `BREAK_GLASS_ACCESS_AUD` for
+   staging first, then production (`incident.md` section 5, steps 2 and 4).
+
+3. Check: `GET .../access/apps/{app_id}` lists both destinations and only `BREAK_GLASS_POLICY_ID`. Then the owner's
+   sign-in on staging (`incident.md` section 5, step 3).
+
+Removing someone (6.2) includes this policy: take their address off it the same day. The quarterly review (6.4)
+lists its addresses' count with the break-glass list's.

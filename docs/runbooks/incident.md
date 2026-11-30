@@ -133,18 +133,43 @@ Maintenance** (`ops.academorix.com/maintenance`): an end time at most 8 hours aw
 characters), "Confirm it's you". It ends by itself at the end time; "Turn off maintenance" ends it
 sooner. It is in the operator trail (Ops > Change history, `maintenance.*`).
 
-**Break-glass (the API is down).** Without the API there is no roster, step-up or trail, so the Ops
-Worker accepts only **turning it ON**, with the end time still required (at most 8 hours away), and
-only for a person Cloudflare Access let in who is in the Access group of operators named by
-`BREAK_GLASS_ACCESS_GROUP` in `apps/operator/wrangler.jsonc` `vars` (the group id or name as the
-identity provider sends it; configuration, not a secret). It is read from the Access token's `groups`
-claim, or from the Access identity endpoint; when it cannot be read the answer is no. **Empty = break-glass
-is off** (the shipped default): set the group in each environment's `vars` and redeploy the operator
-Worker through CI to turn it on. The switch is written unaudited and journalled; the trail row
-(`maintenance.break_glass_on`, with the person and the group) is added when the API answers again.
-**Turning it OFF always needs the API** (the normal path, refused while the API is down): once the API
-answers again, turn it off in Ops as usual, or it ends by itself at its end time. An automatic switch-on
-is separate and still ends by itself at the first healthy check.
+**Break-glass (the API is down).** Without the API there is no roster, step-up or trail, so the normal
+switch writes nothing (`maintenance_api_unreachable`). Break-glass is its **own Cloudflare Access
+application** on the path `/ops-maintenance/break-glass` of the Ops hosts, with an email allow policy (the
+owner and the named operators, kept in Cloudflare only, never in this repository;
+`docs/runbooks/ops-access.md` step 7). The Ops Worker checks that path's Access token against the team's
+certs (`https://academorix.cloudflareaccess.com/cdn-cgi/access/certs`), its issuer, expiry and issued-at,
+and that its audience is that application's AUD tag: `BREAK_GLASS_ACCESS_AUD` in
+`apps/operator/wrangler.jsonc` `vars` (configuration, not a secret). The Ops application's token does not
+open it, and its token opens nothing else in Ops. **Empty AUD = break-glass is off** (the shipped default:
+`503 maintenance_break_glass_not_configured`); a missing or bad token answers `403`. It accepts only
+**turning it ON**, only while `API_ORIGIN/health` is not healthy (otherwise `409
+maintenance_break_glass_api_reachable`: use the normal switch), with the end time still required (at most
+8 hours away). In Ops > Maintenance the page sends an ON refused with `maintenance_api_unreachable` once
+more to the break-glass path by itself; `maintenance_break_glass_sign_in_needed` means: open
+`https://<ops host>/ops-maintenance/break-glass` in the browser, sign in there (it answers the switch state
+and the address you signed in with), go back to Ops > Maintenance and press again. The switch is written
+unaudited and journalled; the trail row (`maintenance.break_glass_on`, "(break-glass)", with the address)
+is added when the API answers again. **Turning it OFF always needs the API** (the normal path, refused
+while the API is down; the break-glass path refuses OFF too): once the API answers again, turn it off in
+Ops as usual, or it ends by itself at its end time. An automatic switch-on is separate and still ends by
+itself at the first healthy check.
+
+**Setting up break-glass (once; staging first).**
+
+1. **CTO (Idris)**: create the policy and the application with the bodies in `docs/runbooks/ops-access.md`
+   step 7, in the Academorix Cloudflare account (agents make no Cloudflare writes), and pass the
+   application's AUD tag (not a secret) to the build lane.
+2. **Build lane**: put the AUD tag in `env.staging.vars.BREAK_GLASS_ACCESS_AUD` in
+   `apps/operator/wrangler.jsonc`; Lukas lands it and the operator Worker deploys to staging through CI
+   (`frontends.yml`).
+3. **Owner** (agents never sign in): sign in once through the break-glass path on staging. Open
+   `https://staging.ops.academorix.com/ops-maintenance/break-glass`, sign in with an allowed address: the
+   answer is the switch state with `breakGlass.email` = your address. In a private window, an address that
+   is not on the list must get Access's block page. Then open `https://staging.ops.academorix.com` and
+   check Ops still opens (Access may ask once more: two applications share the host).
+4. **Production**: the same AUD tag in the top-level `vars` (one application covers both hosts), through
+   the normal lane; the production deploy goes through the GitHub Environment approval (the owner).
 
 **Automatic.** The edge Worker's cron checks `API_ORIGIN/health` every minute (5 s timeout). After 3
 failed checks in a row it turns maintenance on; the first healthy check turns it off. A manual "on"

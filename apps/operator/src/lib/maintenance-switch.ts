@@ -62,3 +62,16 @@ export function nextSwitch(
   const until = untilIso(form.until, now);
   return until ? { on: true, until, reason } : null;
 }
+
+/** ACA-2928 w2c: break-glass, the Worker path that is its own Cloudflare Access application. */
+export const BREAK_GLASS_PATH = "/ops-maintenance/break-glass";
+
+/** Not signed in through the break-glass path yet: Access answered with its sign-in redirect. */
+export const BREAK_GLASS_SIGN_IN_NEEDED = "maintenance_break_glass_sign_in_needed";
+
+/**
+ * Whether a refused switch goes once more to break-glass: only an ON the Worker refused because the API
+ * cannot be reached. Everything else (OFF, step-up, roster, a bad reason) stands as refused.
+ */
+export const tryBreakGlass = (body: { on: boolean }, code: string): boolean =>
+  body.on && code === "maintenance_api_unreachable";

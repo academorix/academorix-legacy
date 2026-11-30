@@ -54,7 +54,7 @@ describe("the journal", () => {
         on: true,
         at: at(0),
         by: "op@academorix.com",
-        group: " ops-bg ",
+        group: "ops-bg (w2a field, dropped since w2c)",
         until: at(1),
       },
       { kind: "other", on: true, at: at(0) },
@@ -72,7 +72,6 @@ describe("the journal", () => {
         at: at(0),
         by: "op@academorix.com",
         until: at(1),
-        group: "ops-bg",
       },
     ]);
   });
@@ -107,9 +106,8 @@ describe("the journal", () => {
         on: true,
         at: at(0),
         by: "op@academorix.com",
-        group: "ops-bg",
       }),
-    ).toBe(`manual on at ${at(0)} by op@academorix.com (break-glass, Access group ops-bg)`);
+    ).toBe(`manual on at ${at(0)} by op@academorix.com (break-glass)`);
     expect(journalBody({ kind: "auto", on: true, at: at(0), streak: 3 })).toBe(
       `auto on at ${at(0)} after 3 failed checks`,
     );

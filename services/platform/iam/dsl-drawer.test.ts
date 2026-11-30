@@ -20,7 +20,7 @@
  * Governing contract: Linear ACA-2886; skill security-tenancy-isolation-test.
  */
 import { fromPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { iam, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -253,13 +253,21 @@ describe("safeguarding lead drawer (ACA-2886)", () => {
       // The deputy is untouched by a change of lead.
       expect(s.current.deputy?.userId).toBe(dep.userId);
       expect(await dslGrants(C.tenantId, dep.userId)).toHaveLength(1);
-      // The rota follows the grants (safety's read of the role).
-      const cover = await safety.staffCover(
-        { userIds: [first.userId, second.userId] },
-        { authData: C.owner },
+      // The rota follows the grants (safety's read of the role). Safety learns the change from
+      // iam's grant-changed, which encore test delivers asynchronously and late under load (the
+      // late-delivery note in consent-ruling.test.ts, ACA-2630), so the read waits for it with the
+      // same timeout and interval as that test's hand-over waits. The expected value is unchanged.
+      await vi.waitFor(
+        async () => {
+          const cover = await safety.staffCover(
+            { userIds: [first.userId, second.userId] },
+            { authData: C.owner },
+          );
+          const onRota = new Map(cover.staff.map((x) => [x.userId, x.safeguardingLead]));
+          expect(onRota.get(second.userId)).toBe(true);
+        },
+        { timeout: 30_000, interval: 500 },
       );
-      const onRota = new Map(cover.staff.map((x) => [x.userId, x.safeguardingLead]));
-      expect(onRota.get(second.userId)).toBe(true);
     });
 
     it("a declined or cancelled change leaves the lead exactly as they were", async () => {

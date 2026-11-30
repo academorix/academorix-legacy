@@ -183,6 +183,11 @@ export {
   type EmailLocale,
   type FullCopy,
 } from "./i18n";
+export {
+  accountRecoveryNotice,
+  type AccountRecoveryNoticeStage,
+  type AccountRecoveryNoticeWords,
+} from "./account-recovery-notice";
 export { Blocks } from "./components/blocks";
 export { EVENT_NOTICE_KINDS, type EventNoticeKind } from "./emails/event-notice";
 export {

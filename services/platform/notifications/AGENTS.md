@@ -45,11 +45,16 @@
   check is made on SMS; WhatsApp never carries the child-safety kinds today (`TEXT_POLICY`), so
   there the check is a backstop, while opted-in attendance texts do go by WhatsApp and are exempt
   there too. A digest is metered unless every notice in it is on the list (`quota-safety.test.ts`).
-  Of the account security kinds only `access_changed` is emitted as a notice today, and its one
-  producer is the staff credential-expiry reminder (care/safety `internal.ts`, 30 / 14 / 7 / 0 days
-  before a background check, licence or first-aid certificate lapses): that reminder is therefore
-  free and unblocked by text, worded "Your access changed. Open the app for details." Identity
-  mails the new sign-in and password notices itself and never texts them.
+  Of the account security kinds `access_changed` is emitted as a notice by one producer, the staff
+  credential-expiry reminder (care/safety `internal.ts`, 30 / 14 / 7 / 0 days before a background
+  check, licence or first-aid certificate lapses): that reminder is therefore free and unblocked by
+  text, worded "Your access changed. Open the app for details." Identity mails the new sign-in and
+  password notices itself and never texts them. Identity also emits a member's own recovery notices
+  (ACA-2768, `account.member_recovery_requested` / `_completed`): `TEXT_POLICY` "always" (SMS every
+  time, not steered by the matrix, still only where the academy runs SMS and to a verified number),
+  words in fifteen languages (`accountRecoveryNotice`, `text-copy.ts`), and the request's own
+  "This wasn't me" page as a secure short link (`memberRecoveryTextLink`: only the sign-in host's
+  `/recover/cancel#t=…`, lapsing with the notice). Not in the template catalogue: no academy wording.
 
 - Match Day alerts (`match-notices.ts`) follow competition's `match-events` (ids only); who gets
   what is the pure `matchIntents` in `@academorix/domain`. Goal / full-time alerts need

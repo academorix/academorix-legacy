@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 
 import { fromPublicId, uuidv7 } from "@academorix/db";
+import type { NotificationIntent } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, settings, support, tenancy } from "~encore/clients";
 
@@ -24,6 +25,8 @@ import { sha256 } from "./verify-email-code";
  *   - "This wasn't me" from another device (no session) ends every session;
  *   - refused for operators and Oversight officials (and an account with no second step);
  *   - no account enumeration: the start step answers the same for every address;
+ *   - (fix round 1, D1) the devices and verified number get the email's own link, so the member
+ *     stops it from a notice alone when the mail is gone;
  * and the rules around them: the code works only in the asking browser and only five times; the
  * wait is 72 hours and an academy can only lengthen it; nothing completes before the wait; a sign-in
  * that proves a factor stops the request; a UAE PASS identity verified before the request shortens it
@@ -137,6 +140,32 @@ const linkFor = (to: string, stage: string): string => {
   return url.split("#t=")[1] ?? "";
 };
 
+/** The notices handed to the notifications service, with the academy each went to. */
+const notices: { tenantId: string; intent: NotificationIntent }[] = [];
+
+/** The token in the newest `kind` notice to `userId` (the devices and number carry the link). */
+const noticeLinkFor = (
+  userId: string,
+  kind: "member_recovery_requested" | "member_recovery_completed",
+): { token: string; tenantId: string; channels: string[] } | null => {
+  const hit = notices
+    .filter(
+      (x) =>
+        x.intent.recipientUserId === userId &&
+        x.intent.category === "account" &&
+        x.intent.kind === kind,
+    )
+    .at(-1);
+  const i = hit?.intent;
+  if (!hit || !i || i.category !== "account") return null;
+  if (i.kind !== "member_recovery_requested" && i.kind !== "member_recovery_completed") return null;
+  return {
+    token: i.data.link.split("#t=")[1] ?? "",
+    tenantId: hit.tenantId,
+    channels: [...(i.channels ?? [])],
+  };
+};
+
 /** A browser: its verifier, and the challenge it sends. */
 function browser() {
   const verifier = randomBytes(32).toString("base64url");
@@ -174,6 +203,7 @@ describe("identity: a member's self-serve recovery after losing every factor (AC
   let A: Academy;
   const realMail = memberRecoveryPorts.mail;
   const realFlag = memberRecoveryPorts.flag;
+  const realNotify = memberRecoveryPorts.notify;
 
   beforeAll(async () => {
     A = await provision("mr-a");
@@ -182,6 +212,7 @@ describe("identity: a member's self-serve recovery after losing every factor (AC
   afterEach(() => {
     memberRecoveryPorts.mail = realMail;
     memberRecoveryPorts.flag = realFlag;
+    memberRecoveryPorts.notify = realNotify;
   });
 
   const capture = () => {
@@ -189,6 +220,10 @@ describe("identity: a member's self-serve recovery after losing every factor (AC
     memberRecoveryPorts.mail = async (m) => {
       sent.push(m);
       await realMail(m);
+    };
+    memberRecoveryPorts.notify = async (intents, tenantId) => {
+      for (const intent of intents) notices.push({ tenantId, intent });
+      await realNotify(intents, tenantId);
     };
   };
 
@@ -403,6 +438,51 @@ describe("identity: a member's self-serve recovery after losing every factor (AC
       await identity.runMemberRecovery();
       await getAuth().api.signInEmail({ body: { email: m.email, password } });
       const out = await identity.cancelMemberRecovery({ token: linkFor(m.email, "completed") });
+      expect(out).toEqual({ outcome: "closed", sessionsEnded: 1 });
+      expect(await statusOf(m.uuid)).toBe("closed");
+    });
+
+    it("the mail is gone: the devices' and number's notice alone stops the request", async () => {
+      // The person holding the mailbox opened the request and deleted the mail; the member's phone
+      // got the notice (inbox, push and a text every time) with the email's own link.
+      capture();
+      const m = await member(A, "coach", "mrdevice");
+      await withFactors(m.uuid);
+      await getAuth().api.signInEmail({ body: { email: m.email, password } });
+      await openRequest(m);
+      const notice = noticeLinkFor(m.userId, "member_recovery_requested");
+      expect(notice?.tenantId).toBe(A.tenantId);
+      expect(notice?.channels).toEqual(["in_app", "push", "sms"]);
+      expect(notice?.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      expect(notice?.token).toBe(linkFor(m.email, "requested"));
+      // The old notice kind, whose words sent the member back to the email, is gone.
+      expect(
+        notices.some(
+          (x) => x.intent.recipientUserId === m.userId && x.intent.kind === "access_changed",
+        ),
+      ).toBe(false);
+      const out = await identity.cancelMemberRecovery({ token: notice?.token ?? "" });
+      expect(out).toEqual({ outcome: "cancelled", sessionsEnded: 2 });
+      expect(await statusOf(m.uuid)).toBe("cancelled");
+      expect(await counts(m.uuid)).toMatchObject({ sessions: 0, passkeys: 1, totp: 1 });
+      await endWait(m.uuid);
+      await identity.runMemberRecovery();
+      expect(await statusOf(m.uuid)).toBe("cancelled");
+    });
+
+    it("the completion's notice carries the close link: it closes set-up and ends every session", async () => {
+      capture();
+      const m = await member(A, "coach", "mrdevclose");
+      await withFactors(m.uuid);
+      await openRequest(m);
+      await endWait(m.uuid);
+      await identity.runMemberRecovery();
+      const notice = noticeLinkFor(m.userId, "member_recovery_completed");
+      expect(notice?.channels).toEqual(["in_app", "push", "sms"]);
+      expect(notice?.token).toBe(linkFor(m.email, "completed"));
+      // Whoever signed in after the clearing (by the mailbox) is signed out by the notice's link.
+      await getAuth().api.signInEmail({ body: { email: m.email, password } });
+      const out = await identity.cancelMemberRecovery({ token: notice?.token ?? "" });
       expect(out).toEqual({ outcome: "closed", sessionsEnded: 1 });
       expect(await statusOf(m.uuid)).toBe("closed");
     });

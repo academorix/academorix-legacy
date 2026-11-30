@@ -37,11 +37,15 @@ type Channels = readonly NotificationChannel[];
 const I: Channels = ["in_app"];
 const IP: Channels = ["in_app", "push"];
 const IE: Channels = ["in_app", "email"];
+const IPS: Channels = ["in_app", "push", "sms"];
 
 /** The cap, for the kinds added by the gaps audit only (see above). */
 export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channels>>> = {
   // "No safeguarding lead" (owner review 2026-11-15): in-app and email, never a push.
   "account.no_safeguarding_lead": IE,
+  // ACA-2768: a member's recovery, to their devices and number (the account mailer sends the email).
+  "account.member_recovery_requested": IPS,
+  "account.member_recovery_completed": IPS,
   "schedule.private_session_update": IP,
   "schedule.booking_confirmed": IP,
   "schedule.booking_cancelled": IP,
@@ -130,6 +134,9 @@ export function kindChannels(i: Pick<NotificationIntent, "category" | "kind">): 
  *   opt_in    the member's matrix decides (the academy's defaults first); off by default (cost)
  *   academy   the academy's own switch decides (family invites, NS11): no member matrix, since
  *             the person has no account yet
+ *   always    a member's own account-recovery notices (ACA-2768): SMS every time, whether or not
+ *             push reaches them, and no matrix cell can turn it off (the text may be the only
+ *             channel the person holding the mailbox doesn't); WhatsApp never
  *   consent   marketing: the consent ledger in both layers (unchanged)
  *
  * Whatever the rule, every text send still needs the channel configured (`channelAvailable`),
@@ -141,7 +148,7 @@ export function kindChannels(i: Pick<NotificationIntent, "category" | "kind">): 
  */
 
 export type TextChannel = "sms" | "whatsapp";
-export type TextRule = "never" | "fallback" | "opt_in" | "academy" | "consent";
+export type TextRule = "never" | "fallback" | "opt_in" | "academy" | "consent" | "always";
 export interface TextPolicy {
   sms: TextRule;
   whatsapp: TextRule;
@@ -152,6 +159,7 @@ const OPT_IN: TextPolicy = { sms: "opt_in", whatsapp: "opt_in" };
 const NONE: TextPolicy = { sms: "never", whatsapp: "never" };
 const ACADEMY: TextPolicy = { sms: "academy", whatsapp: "academy" };
 const CONSENT: TextPolicy = { sms: "consent", whatsapp: "consent" };
+const ALWAYS_SMS: TextPolicy = { sms: "always", whatsapp: "never" };
 
 export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   // Everyday family notices: opt-in (WhatsApp template `academy_update`; SMS off by default).
@@ -278,6 +286,8 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "account.new_sign_in": SAFETY, // security sign-in alert
   "account.password_changed": SAFETY,
   "account.access_changed": SAFETY,
+  "account.member_recovery_requested": ALWAYS_SMS, // ACA-2768: the member's number, every time
+  "account.member_recovery_completed": ALWAYS_SMS,
   "account.trial_reminder": NONE,
   "account.subscription_unpaid": NONE,
   "account.provider_paused": NONE,
@@ -373,6 +383,8 @@ export const NON_SUPPRESSIBLE_KINDS = [
   "account.new_sign_in",
   "account.password_changed",
   "account.access_changed",
+  "account.member_recovery_requested",
+  "account.member_recovery_completed",
   "account.role_changed",
   "account.file_quarantined",
   "account.organization_member_changed",

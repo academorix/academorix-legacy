@@ -667,10 +667,12 @@ for the reset itself; the set-up after it is the existing enrolment flow.
 
 A member who has lost every second factor (passkey, authenticator app and backup codes) gets back in by
 themself, after a wait. Operators never use this path (they recover in Ops, ACA-2707), nor do Oversight officials
-(their authority's admin or single sign-on). Behind the platform flag `identity.memberRecovery` (on in development
-and staging, off in production until the waiting and cancel pages have their boards, ACA-2786 item 2, and the
-staging run; a kept kill switch afterwards). Code: `member-recovery.ts`, rules and threat model in
-`member-recovery-rule.ts`, migration 51.
+(their authority's admin or single sign-on). Behind the platform flag `identity.memberRecovery`: on in development
+only, OFF in staging and production until the cancel page every "This wasn't me" link opens (`/recover/cancel#t=…`)
+and the waiting page exist (design-first, ACA-2786 item 2). Without that page the links would be dead, and staging
+holds real pilot accounts, so the entry stays dark there too; staging (with its Playwright run) and then production
+follow once it lands, and the flag stays as a kill switch. Code: `member-recovery.ts`, the devices' notice in
+`member-recovery-notice.ts`, rules and threat model in `member-recovery-rule.ts`, migration 51.
 
 - **Entry.** "Can't use any of these?" on the console's second step, and "I lost my phone or passkey" on "Can't
   sign in?" (board AuthRecovery), open two steps built from the sign-in's own parts (`recovery-steps.tsx`): the
@@ -698,27 +700,37 @@ staging run; a kept kill switch afterwards). Code: `member-recovery.ts`, rules a
   once, keeping that one session (`memberRecoveryAfterSignIn`, called from Better Auth's session hook). An identity
   linked during the wait shortens nothing. Nafath shortens it the same way once its broker (ACA-2781) records a
   verified identity.
-- **During the wait.** The account's address gets the request mail with "This wasn't me"; the member's devices and,
-  where an academy runs SMS, their verified number get `account.access_changed` in every academy they belong to;
-  every such academy's owners get `staff.member_recovery_requested` (the member's id only). A sign-in that proves
-  a factor stops the request (the member found their phone) and says so by mail.
+- **During the wait.** The account's address gets the request mail with "This wasn't me". The member's devices and,
+  where an academy runs SMS, their verified number get `account.member_recovery_requested` in every academy they
+  belong to (`member-recovery-notice.ts`): the SAME "This wasn't me" link as the mail (the notice opens it; the
+  text carries it as a secure short link), and words in the member's language (fifteen) that say how to stop it
+  without the email: that link, or a sign-in with their own passkey or authenticator app. The text goes every time
+  (`TEXT_POLICY` "always"), not only when push can't reach them, and is never metered or held by quiet hours. Every
+  such academy's owners get `staff.member_recovery_requested` (the member's id only). A sign-in that proves a
+  factor stops the request (the member found their phone) and says so by mail.
 - **After the wait.** The job `identity-member-recovery` (every ten minutes) re-checks the account (an operator or
   official now is refused, recorded) and, in one transaction, clears the factors, the lockout and every session
   (`resetOperatorFactorIn`) and opens a 24-hour set-up window. `GET /identity/me/security` answers `resetSetupUntil`
   and `enrolmentDue`, and the auth handler withholds academy access until a new factor is set up, exactly as after an
   academy's reset (`factorEnrolmentDue`; the later window counts). The completion mail carries a sign-in button and a
-  "This wasn't me" link that closes the window and ends every session. A window that passes unused is closed by the
-  job. Off (or an unreadable flag): nothing completes or is shortened; cancelling and stopping keep working.
+  "This wasn't me" link that closes the window and ends every session; the devices and number get
+  `account.member_recovery_completed` with the same close link and an "if this wasn't you" line. A window that
+  passes unused is closed by the job. Off (or an unreadable flag): nothing completes or is shortened; cancelling and stopping keep working.
 - **Recorded.** `member_recovery.code_sent`, `.requested`, `.shortened`, `.cancelled`, `.stopped`, `.completed`,
   `.closed` and `.refused` (ids, counts and words; never an address, code or token), and one email per step.
 
 ### Threat model
 
-In model: whoever holds or phishes the mailbox, or nobody at all, removing a second step at once or before the wait;
+In model: whoever holds or phishes the mailbox, or nobody at all, removing a second step at once or before the wait
+(the case that matters most: the mail and its link are then in their hands, so the devices' and number's notices
+carry the link themselves and never send the member back to the email);
 the wait shortened by an academy, a setting out of range, an identity linked after the request or an SOP1 one; the
 real member not told, or unable to stop it from another device; the code used from another browser or guessed;
 operators and officials using this path; account enumeration from the start step (answer, timing, limits); a status
-or cancel token guessed or replayed; the feature on with no switch. Out of model: a hostile database administrator;
+or cancel token guessed or replayed; the feature on with no switch, or on where its link's page doesn't exist
+(staging stays off until it does). The notices' link is a credential for one request: it travels in the member's own
+inbox row, push payload and text (a secure short link that lapses a day after the wait or set-up window), never in a
+log, a security event, an audit row or analytics. Out of model: a hostile database administrator;
 a member's device compromised together with the mailbox and the phone that receives the notices; an access JWT minted
 before the clearing (it lives to its own short expiry; ACA-2783).
 
@@ -735,7 +747,9 @@ before the clearing (it lives to its own short expiry; ACA-2783).
 
 No redirect and no form post: the console calls the typed endpoints from the sign-in page and lands back on its first
 step with one neutral line saying when the second step can be removed. The emailed "This wasn't me" link opens
-`/recover/cancel#t=…` on the sign-in host (the token in the fragment, never sent to a server by the browser); that
-page posts the token and is design-first (ACA-2786), as is the waiting page. After completion the member signs in as
+`/recover/cancel#t=…` on the sign-in host (the token in the fragment, never sent to a server by the browser); the
+devices' notice opens the same path (`memberRecoveryNoticeLink`) and the text's secure short link resolves to the
+same URL. That page posts the token and is design-first (ACA-2786), as is the waiting page: the flag stays off
+outside development until both exist. After completion the member signs in as
 usual (password, sign-in link or code) and lands on set-up. One Playwright run on staging (outside the box) covers the
 console steps and, once its page exists, the cancel link.

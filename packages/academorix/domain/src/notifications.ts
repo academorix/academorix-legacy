@@ -638,6 +638,15 @@ export interface NotificationPayloads {
     password_changed: { at: Iso };
     access_changed: { summary: string };
     /**
+     * ACA-2768: a member's self-serve recovery, to the member alone (their devices and verified
+     * number). `requested`: someone proved the mailbox and asked to remove the second step;
+     * `completed`: it was removed. `link` is the email's own "This wasn't me" page with the request's
+     * token in its fragment (a credential for that one request: the inbox, the push and the text
+     * carry it, never a log); `expiresAt` bounds the text's secure short link.
+     */
+    member_recovery_requested: { link: string; expiresAt: Iso };
+    member_recovery_completed: { link: string; expiresAt: Iso };
+    /**
      * The academy's trial (`trialDays` long, 15 by default) reached a notice offset (Legal v2.2
      * T11: 7 and 1 days before its end, the end, and 30, 60, 83, 89 days after; to
      * `settings.billing.manage` holders). `stage` says which (`trialNoticeStage`); `exportUntil`
@@ -850,6 +859,9 @@ const ACCOUNT_SECURITY_KINDS: readonly string[] = [
   "new_sign_in",
   "password_changed",
   "access_changed",
+  // ACA-2768: a member's self-serve recovery, told to their own devices and number.
+  "member_recovery_requested",
+  "member_recovery_completed",
 ];
 
 /**
@@ -1253,9 +1265,11 @@ export function shouldDeliver(
     const forced = mandatory && MANDATORY_CHANNELS.includes(channel);
     // Marketing: the consent ledger (checked above) is the switch, not the preferences matrix;
     // an `academy`-rule kind: the academy's switch (checked above).
+    // An `always`-rule kind (a member's own recovery notices): every time, whatever the matrix.
     const enabled =
       intent.category === "marketing" ||
       rule === "academy" ||
+      rule === "always" ||
       channelEnabled(prefs, intent.category, channel, intent.athleteId);
     if (!enabled && !forced) {
       return { channel, action: "skip", reason: child?.paused ? "child_paused" : "muted" };
@@ -1430,6 +1444,22 @@ type LinkBuilder = (data: Record<string, unknown>) => DeepLink | null;
 const jobLink = (v: unknown) =>
   typeof v === "string" && /^\/(?!\/)[\w\-/?=&.]*$/.test(v) ? v : "/";
 const s = (v: unknown) => (typeof v === "string" ? encodeURIComponent(v) : "");
+
+/** The recovery page's path, a 256-bit token in its fragment (member-recovery.ts `recoveryLink`). */
+const RECOVERY_LINK = /^https?:\/\/[^/?#\s]+(\/recover\/cancel#t=[A-Za-z0-9_-]{43})$/;
+
+/**
+ * ACA-2768: where a member's recovery notice opens. The "This wasn't me" page on the sign-in host
+ * (path and fragment: the token stays in the fragment, never sent to a server by the browser); any
+ * other value opens Sign-in and security instead, so a notice can never send the app elsewhere.
+ */
+export function memberRecoveryNoticeLink(link: unknown): DeepLink {
+  const m = typeof link === "string" ? RECOVERY_LINK.exec(link) : null;
+  const path = m?.[1];
+  return path
+    ? { mobile: path, console: path }
+    : { mobile: "/settings", console: "/settings/security" };
+}
 
 /** Deep-link routing table: `category.kind` → app routes. Keep in step with the apps' routers. */
 export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, LinkBuilder>> = {
@@ -1663,6 +1693,9 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.new_sign_in": () => ({ mobile: "/settings", console: "/settings/security" }),
   "account.password_changed": () => ({ mobile: "/settings", console: "/settings/security" }),
   "account.access_changed": () => ({ mobile: "/settings", console: "/settings/users" }),
+  // ACA-2768: the notice opens the email's own "This wasn't me" page (cancel / close the recovery).
+  "account.member_recovery_requested": (d) => memberRecoveryNoticeLink(d.link),
+  "account.member_recovery_completed": (d) => memberRecoveryNoticeLink(d.link),
   "account.trial_reminder": () => ({ mobile: "/settings", console: "/settings/plan" }),
   "account.subscription_unpaid": () => ({ mobile: "/settings", console: "/settings/plan" }),
   "account.ai_credits_low": () => ({ mobile: "/settings", console: "/settings/ai" }),
@@ -1940,6 +1973,8 @@ export const NEEDS_YOU: {
     new_sign_in: false,
     password_changed: false,
     access_changed: true, // a credential lapses: renew it
+    member_recovery_requested: true, // stop it if it wasn't you
+    member_recovery_completed: true, // set up a new second step (or close it if it wasn't you)
     trial_reminder: { deadline: "trialEndsAt" },
     subscription_unpaid: true,
     provider_paused: true,

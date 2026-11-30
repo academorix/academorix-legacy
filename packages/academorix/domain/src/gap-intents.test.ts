@@ -420,6 +420,9 @@ const ADDED_KINDS = [
   "staff.staff_photo_approved",
   "staff.staff_photo_rejected",
   "staff.member_recovery_requested",
+  // ACA-2768 fix round 1: a member's own recovery notices (in-app, push and their number).
+  "account.member_recovery_requested",
+  "account.member_recovery_completed",
   "account.trial_ended",
   "account.subscription_payment_failed",
   "account.operator_action",

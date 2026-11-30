@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 
 import { toPublicId, uuidv7 } from "@academorix/db";
-import { notificationIntent, staffIntents } from "@academorix/domain";
+import { staffIntents, type NotificationIntent } from "@academorix/domain";
 import { normalizeEmail } from "@academorix/identity";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -43,6 +43,10 @@ import {
   type MemberRecoveryEnd,
   type MemberRecoveryView,
 } from "./member-recovery-rule";
+import {
+  memberRecoveryDeviceNotice,
+  type MemberRecoveryDeviceStage,
+} from "./member-recovery-notice";
 import { activeMembershipsOf } from "./membership-store";
 import { resetOperatorFactorIn, type OperatorFactorResetResult } from "./operator-factor-reset";
 import { platformInteger } from "./platform-settings";
@@ -78,13 +82,17 @@ import { codeHash, sha256, verifyEmailCode, type EmailCodeRow } from "./verify-e
  * A sign-in that proves a factor during the wait stops the request (the member found their phone).
  *
  * Every step is a security event (`member_recovery.*`, ids and words only) and an email to the
- * account's address; the request and its completion are also pushed to the member's devices and,
- * where an academy runs SMS, their verified number (`account.access_changed`), and the owners of
- * every academy the member belongs to see a notice (`staff.member_recovery_requested`).
+ * account's address. The request and its completion also reach the member's devices and, where an
+ * academy runs SMS, their verified number every time (`account.member_recovery_requested` /
+ * `_completed`, member-recovery-notice.ts): in their language, with the SAME "This wasn't me" link
+ * as the email and the words to stop it without the email (that link, or a sign-in with their own
+ * passkey or authenticator app). The owners of every academy the member belongs to see a notice
+ * (`staff.member_recovery_requested`).
  *
  * Behind the platform flag `identity.memberRecovery` (a kill switch read per request): off, or a
  * store that cannot be read, and start / verify answer not_found, no request completes or is
- * shortened. Cancelling and stopping keep working: they only ever protect the account.
+ * shortened. Cancelling and stopping keep working: they only ever protect the account. On in
+ * development only until the cancel page that the links open exists (ACA-2786 item 2).
  */
 
 const ACCOUNT_REALM: { kind: string; id: string | null } = { kind: "account", id: null };
@@ -169,13 +177,23 @@ async function readMemberRecoveryFlag(): Promise<boolean> {
 /** One account email (the mailer swallows delivery failures; a step never fails on email). */
 type Mail = typeof sendAuthEmail;
 
+/** Hand one academy's notices to the notifications service (best effort; never throws). */
+type Notify = (intents: NotificationIntent[], tenantId: string) => Promise<void>;
+
+const sendNotices: Notify = (intents, tenantId) =>
+  sendIntents((r, o) => notifications.emitIntents(r, o), intents, "member recovery", {
+    tenantId,
+  });
+
 /**
- * What the routes reach outside their own rules. Tests replace `flag` (in this process only) and
- * `mail` (to read the code and the links); nothing else is swapped.
+ * What the routes reach outside their own rules. Tests replace `flag` (in this process only),
+ * `mail` (to read the code and the links) and `notify` (to read the devices' notices); nothing else
+ * is swapped.
  */
-export const memberRecoveryPorts: { flag: () => Promise<boolean>; mail: Mail } = {
+export const memberRecoveryPorts: { flag: () => Promise<boolean>; mail: Mail; notify: Notify } = {
   flag: readMemberRecoveryFlag,
   mail: sendAuthEmail,
+  notify: sendNotices,
 };
 
 // --- facts about the account ---------------------------------------------------------------------
@@ -255,17 +273,20 @@ interface Person {
   id: string;
   email: string;
   firstName: string | null;
+  /** The account's saved language: the devices' notices are written in it. */
+  locale: string | null;
 }
 
 async function personOf(userUuid: string): Promise<Person | null> {
-  const row = await db.queryRow<{ email: string; name: string }>`
-    SELECT email, name FROM "user" WHERE id = ${userUuid}`;
+  const row = await db.queryRow<{ email: string; name: string; locale: string | null }>`
+    SELECT email, name, "locale" FROM "user" WHERE id = ${userUuid}`;
   if (!row) return null;
   return {
     uuid: userUuid,
     id: toPublicId("user", userUuid),
     email: row.email,
     firstName: row.name.trim().split(/\s+/)[0] || null,
+    locale: row.locale,
   };
 }
 
@@ -288,26 +309,19 @@ async function mailPerson(
   });
 }
 
-const DEVICE_COPY: Record<"requested" | "completed", { title: string; body: string }> = {
-  requested: {
-    title: "Account recovery requested",
-    body: "Someone asked to remove your second step. If it wasn't you, use the link in the email we sent to stop it.",
-  },
-  completed: {
-    title: "Second step removed",
-    body: "Your account recovery finished. Sign in and set up a new second step.",
-  },
-};
-
 /**
- * Tell the member's devices and numbers: an `account.access_changed` notice in every academy they
- * are active in, on the inbox, push and, where the academy runs SMS, their verified number (the
- * email goes separately, from the account mailer). Best effort, after the step committed.
+ * Tell the member's devices and number: an `account.member_recovery_requested` / `_completed` notice
+ * in every academy they are active in, on the inbox, push and, where the academy runs SMS, a text to
+ * their verified number every time (the email goes separately, from the account mailer). Each carries
+ * `link`, the email's own "This wasn't me" link, so the member can stop it without the mailbox
+ * (member-recovery-notice.ts). Best effort, after the step committed.
  */
 async function tellDevices(
   p: Person,
-  stage: "requested" | "completed",
+  stage: MemberRecoveryDeviceStage,
   requestId: string,
+  link: string,
+  until: Date,
 ): Promise<void> {
   let tenants: string[] = [];
   try {
@@ -318,24 +332,16 @@ async function tellDevices(
     });
     return;
   }
-  const at = new Date().toISOString();
-  for (const tenantId of tenants)
-    await sendIntents(
-      (r, o) => notifications.emitIntents(r, o),
-      [
-        notificationIntent("account", "access_changed", {
-          dedupeKey: `account.member_recovery:${requestId}:${stage}:${p.id}`,
-          recipientUserId: p.id,
-          title: DEVICE_COPY[stage].title,
-          body: DEVICE_COPY[stage].body,
-          createdAt: at,
-          channels: ["in_app", "push", "sms"],
-          data: { summary: `member_recovery_${stage}` },
-        }),
-      ],
-      "member recovery",
-      { tenantId },
-    );
+  const notice = memberRecoveryDeviceNotice({
+    stage,
+    requestId,
+    userId: p.id,
+    link,
+    until,
+    locale: p.locale,
+    at: new Date(),
+  });
+  for (const tenantId of tenants) await memberRecoveryPorts.notify([notice], tenantId);
 }
 
 /**
@@ -597,14 +603,9 @@ export const verifyMemberRecovery = api(
           realm: ACCOUNT_REALM,
           details: { request: row.id, waitHours: row.wait_hours },
         });
-        await mailPerson(
-          p,
-          "requested",
-          new Date(row.wait_until),
-          recoveryLink(cancelToken),
-          `requested:${row.id}`,
-        );
-        await tellDevices(p, "requested", row.id);
+        const link = recoveryLink(cancelToken);
+        await mailPerson(p, "requested", new Date(row.wait_until), link, `requested:${row.id}`);
+        await tellDevices(p, "requested", row.id, link, new Date(row.wait_until));
         await tellOwners(p, row.id);
       }
       return { ...viewOf(row), statusToken };
@@ -771,14 +772,10 @@ export async function completeMemberRecovery(
   forgetFactorAnswers(userId);
   const p = await personOf(row.user_id);
   if (p) {
-    await mailPerson(
-      p,
-      "completed",
-      enrolUntil ?? enrolUntilAfter(Date.now()),
-      recoveryLink(closeToken),
-      `completed:${row.id}`,
-    );
-    await tellDevices(p, "completed", row.id);
+    const until = enrolUntil ?? enrolUntilAfter(Date.now());
+    const link = recoveryLink(closeToken);
+    await mailPerson(p, "completed", until, link, `completed:${row.id}`);
+    await tellDevices(p, "completed", row.id, link, until);
   }
   return true;
 }

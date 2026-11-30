@@ -7,7 +7,18 @@
  *
  * An academy's own SMS / WhatsApp wording (2.47) still wins, but its `{{defaultTitle}}` /
  * `{{defaultBody}}` slots are filled with these kind-only words (core.ts `textNotice`).
+ *
+ * A member's own account-recovery texts (ACA-2768) are the one exception to "three languages": they
+ * may be the only channel the person holding the mailbox doesn't, so they are written in all fifteen
+ * (`accountRecoveryNotice` in @academorix/emails, the same words as the devices' notice) and say how
+ * to stop it without the email; core.ts appends the request's own "This wasn't me" short link.
  */
+
+import {
+  accountRecoveryNotice,
+  emailLocale,
+  type AccountRecoveryNoticeStage,
+} from "@academorix/emails";
 
 export type TextLocale = "en" | "ar" | "ru";
 
@@ -149,11 +160,24 @@ const FALLBACK: Line = {
 export const textLocale = (l: string | null | undefined): TextLocale =>
   l === "ar" ? "ar" : l === "ru" ? "ru" : "en";
 
+/** The recovery kinds and the stage of `accountRecoveryNotice` each one speaks for. */
+const RECOVERY_STAGE: Readonly<Record<string, AccountRecoveryNoticeStage>> = {
+  "account.member_recovery_requested": "requested",
+  "account.member_recovery_completed": "completed",
+};
+
+/** Is this a member's own account-recovery notice (ACA-2768)? */
+export const isMemberRecoveryNotice = (n: { category: string; kind: string }): boolean =>
+  Object.prototype.hasOwnProperty.call(RECOVERY_STAGE, `${n.category}.${n.kind}`);
+
 /** The kind-only line an SMS / WhatsApp message carries for this kind. */
 export function textNotice(
   n: { category: string; kind: string },
   locale: string | null | undefined,
 ): string {
+  const key = `${n.category}.${n.kind}`;
+  if (Object.prototype.hasOwnProperty.call(RECOVERY_STAGE, key))
+    return accountRecoveryNotice(RECOVERY_STAGE[key] ?? "requested", emailLocale(locale)).text;
   const l = textLocale(locale);
   return (KIND[`${n.category}.${n.kind}`] ?? CATEGORY[n.category] ?? FALLBACK)[l];
 }
@@ -275,3 +299,38 @@ export function pushNotice(
 /** An SMS names its academy first (WhatsApp's template carries it as its own parameter). */
 export const smsText = (academyName: string, line: string): string =>
   academyName ? `${academyName}: ${line}` : line;
+
+/** The recovery page's path after the sign-in host: a 256-bit token in the fragment. */
+const RECOVERY_PATH = /^\/recover\/cancel#t=[A-Za-z0-9_-]{43}$/;
+/** A recovery text's short link never outlives this (the longest wait, 720 hours, plus two days). */
+const RECOVERY_LINK_MAX_MS = 32 * 86_400_000;
+
+/**
+ * ACA-2768: what a member's recovery text links to (a secure short link, core.ts `messageText`):
+ * the notice's own "This wasn't me" page, only on this environment's sign-in host (`authUrl`), and
+ * until the notice's `expiresAt` (at most 32 days on, never in the past). Null for anything else, so
+ * a notice can't make the shortener point a text at another page or host.
+ */
+export function memberRecoveryTextLink(
+  data: unknown,
+  authUrl: string,
+  now: Date,
+): { target: string; expiresAt: Date } | null {
+  if (typeof data !== "object" || data === null) return null;
+  const link = "link" in data ? data.link : null;
+  const expires = "expiresAt" in data ? data.expiresAt : null;
+  if (typeof link !== "string" || typeof expires !== "string") return null;
+  let origin: string;
+  try {
+    origin = new URL(authUrl).origin;
+  } catch {
+    return null;
+  }
+  if (!link.startsWith(origin) || !RECOVERY_PATH.test(link.slice(origin.length))) return null;
+  const at = Date.parse(expires);
+  if (!Number.isFinite(at) || at <= now.getTime()) return null;
+  return {
+    target: link,
+    expiresAt: new Date(Math.min(at, now.getTime() + RECOVERY_LINK_MAX_MS)),
+  };
+}

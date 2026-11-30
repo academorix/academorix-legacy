@@ -2,7 +2,7 @@ import type { OperatorGrant } from "@academorix/api";
 import { useOperatorGrants } from "@academorix/api/react";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
 import { ListScreen } from "@/components/list-screen";
@@ -75,6 +75,8 @@ function grantColumns({
  * gave operators, soonest expiry first. Read-only here: entering a grant and its activity trail
  * stay in the console's operator view, where every request is recorded and audited.
  *
+ * An academy page's "Start support session" (ACA-2634) lands here searched on the academy's name.
+ *
  * Board OpsSupport (ACA-2638 client part): the figures say how many grants are open now and when
  * the next one ends, and a grant ending within the hour says so in words. The sessions list, "Start
  * a session" from Ops, the academy preview and the log export need server reads (left on ACA-2638).
@@ -82,7 +84,9 @@ function grantColumns({
 export function SupportScreen() {
   const { t, format } = useI18n();
   const q = useOperatorGrants();
-  const [search, setSearch] = useState("");
+  // An academy page's "Start support session" opens this list on its own name (`?q=`, ACA-2634).
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(() => params.get("q") ?? "");
   const shown = (q.data ?? []).filter((g) =>
     matchesText(search, g.tenantName, g.impersonatedName, g.grantorName, g.reason),
   );

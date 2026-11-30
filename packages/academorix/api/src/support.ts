@@ -222,6 +222,68 @@ export interface OperatorTenantDetail {
   dpa: OperatorDpaAcceptance | null;
   /** The academy's business type and the modules added to it (ACA-2583); null when tenancy could not say. */
   typeModules: OperatorTypeModules | null;
+  /**
+   * ACA-2634 (board OpsAcademy tiles): AI credits and text messages used this month. Absent on older
+   * answers; each tile is null when its service could not say.
+   */
+  usageCounters?: OperatorUsageCounters;
+  /**
+   * ACA-2634 (board OpsAcademy Subscription card and Recent payments): the price the academy pays,
+   * its held price and card, and its own subscription invoices. Null when billing could not say;
+   * absent on older answers.
+   */
+  billing?: OperatorBillingCard | null;
+}
+
+/**
+ * The academy page's usage tiles (ACA-2634). Counts only, never a member or a message.
+ * `aiCredits`: credits this month in the unit that applies (`allowance` null = unlimited).
+ * `texts`: SMS sent on Academorix's own account this month that count toward the plan's allowance
+ * (`limit` null = unlimited); `ownAccount` = the academy sends on its own provider account (its own
+ * bill, never limited). Both reset at `resetsAt` (00:00 UTC on the 1st).
+ */
+export interface OperatorUsageCounters {
+  aiCredits: {
+    tokenPriced: boolean;
+    used: number;
+    allowance: number | null;
+    remaining: number | null;
+    resetsAt: Iso;
+  } | null;
+  texts: { used: number; limit: number | null; ownAccount: boolean; resetsAt: Iso } | null;
+}
+
+/**
+ * The academy's Academorix subscription on the ops console (ACA-2634). Money in integer minor
+ * units (show with `formatMoney`). `price.heldListMinor` is the list price in force when the
+ * academy keeps an older, different price (held until `heldUntil`, a `YYYY-MM-DD` day, when set).
+ * A card is its brand word, last four and expiry only.
+ */
+export interface OperatorBillingCard {
+  configured: boolean;
+  price: {
+    amountMinor: number;
+    currency: string;
+    interval: "month" | "year";
+    heldListMinor: number | null;
+    heldUntil: string | null;
+  } | null;
+  card: { brand: string; last4: string; expMonth: number; expYear: number } | null;
+  /** Newest first, drafts left out; null when Stripe could not be read. */
+  invoices: readonly OperatorInvoice[] | null;
+}
+
+/** One of the academy's own Academorix subscription invoices (Stripe's number, status, amounts). */
+export interface OperatorInvoice {
+  id: string;
+  number: string | null;
+  /** paid · open · uncollectible · void */
+  status: string;
+  amountDue: { amountMinor: number; currency: string };
+  amountPaid: { amountMinor: number; currency: string };
+  createdAt: Iso;
+  /** Stripe's hosted invoice page (https); null when there is none. */
+  hostedUrl: string | null;
 }
 
 /**

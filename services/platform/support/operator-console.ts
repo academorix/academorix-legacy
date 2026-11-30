@@ -16,7 +16,7 @@ import { newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
-import { commerce, config, iam, identity, notifications, tenancy } from "~encore/clients";
+import { ai, commerce, config, iam, identity, notifications, tenancy } from "~encore/clients";
 
 import { SWITCH_ONLY_WRITE, switchOnlyWrite, tierWriteRefusal } from "../ai/provider-switch";
 import type { AuthData } from "../../lib/auth-data";
@@ -28,6 +28,11 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { OperatorTenantLogRow, SupportGrantRow } from "./entities";
 import { leadlessAcademies, liveStates, paymentsOf, tenantWire } from "./operator";
+import {
+  usageCountersOf,
+  type AiCreditsSource,
+  type MessagingSource,
+} from "./operator-academy-usage";
 import { getOrm } from "./orm";
 import { capabilitiesOf, operatorWith } from "./authority";
 import { requireOperatorFlag, validReason } from "./policy";
@@ -42,6 +47,7 @@ import type {
   OperatorLeadWire,
   OperatorLogEntryWire,
   OperatorOwnerWire,
+  OperatorBillingCardWire,
   OperatorStaffWire,
   OperatorTenantDetailWire,
   OperatorTenantPaymentsWire,
@@ -123,6 +129,11 @@ async function recordAction(
 
 /** The operator's reason under the live platform rule (`ops.reason.*`; 10–500 by default). */
 const reasonOf = (r: string | undefined) => operatorReason(r);
+
+/** Call options that read another service as the academy (synthetic auth; tenant from the server). */
+const asAcademy = (tenantId: string) => ({
+  authData: authAs({ tenantID: tenantId, name: "Academorix ops" }),
+});
 
 async function ownersOf(tenantId: string): Promise<OperatorOwnerWire[]> {
   const { userIds } = await iam.rootOwners({
@@ -238,6 +249,9 @@ export const operatorTenant = api(
         offer,
         dpa,
         typeModules,
+        aiCredits,
+        messaging,
+        billing,
       ] = await Promise.all([
         settled(tenancy.opsSubscriptions({ ids: [t.id], limit: 1 }), { subscriptions: [] }, "subs"),
         settled(paymentsOf([t]), [], "payments"),
@@ -278,6 +292,19 @@ export const operatorTenant = api(
         dpaOf(t.dpa),
         // The business type and the modules added to it (ACA-2583).
         settled(tenancy.typeModules({ tenantId: t.id }), { academy: null }, "typeModules"),
+        // ACA-2634: AI credits and text messages this month, read as the academy (counts only),
+        // and the Academorix subscription's price, card and invoices from billing.
+        settled<AiCreditsSource | null>(ai.opsAcademyCredits(asAcademy(t.id)), null, "aiCredits"),
+        settled<MessagingSource | null>(
+          notifications.opsMessagingUsage(asAcademy(t.id)),
+          null,
+          "messaging",
+        ),
+        settled<OperatorBillingCardWire | null>(
+          tenancy.opsBillingCard({ id: t.id }),
+          null,
+          "billing",
+        ),
       ]);
       info("support: operator opened an academy", { operator: a.userID, tenant: t.id });
       const state = live.get(t.id) ?? null;
@@ -317,6 +344,8 @@ export const operatorTenant = api(
         typeModules: typeModules.academy
           ? typeModulesWire(typeModules.academy.businessType, typeModules.academy.added)
           : null,
+        usageCounters: usageCountersOf(aiCredits, messaging, new Date()),
+        billing,
       };
     }),
 );

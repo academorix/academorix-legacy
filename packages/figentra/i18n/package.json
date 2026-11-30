@@ -32,35 +32,35 @@
       "types": "./dist/core/check/check.d.mts",
       "default": "./dist/core/check/check.mjs"
     },
-    "./src/core/definitions": {
+    "./definitions": {
       "academorix-source": "./src/core/definitions/index.ts",
       "types": "./dist/core/definitions/index.d.mts",
       "default": "./dist/core/definitions/index.mjs"
     },
-    "./src/core/definitions/locales": {
+    "./definitions/locales": {
       "academorix-source": "./src/core/definitions/locales.ts",
       "types": "./dist/core/definitions/locales.d.mts",
       "default": "./dist/core/definitions/locales.mjs"
     },
-    "./assets/lang/en.json": "./assets/lang/en.json",
-    "./assets/lang/ar.json": "./assets/lang/ar.json",
-    "./assets/lang/hi.json": "./assets/lang/hi.json",
-    "./assets/lang/ur.json": "./assets/lang/ur.json",
-    "./assets/lang/bn.json": "./assets/lang/bn.json",
-    "./assets/lang/ml.json": "./assets/lang/ml.json",
-    "./assets/lang/fil.json": "./assets/lang/fil.json",
-    "./assets/lang/fa.json": "./assets/lang/fa.json",
-    "./assets/lang/ru.json": "./assets/lang/ru.json",
-    "./assets/lang/zh-Hans.json": "./assets/lang/zh-Hans.json",
-    "./assets/lang/fr.json": "./assets/lang/fr.json",
-    "./assets/lang/es.json": "./assets/lang/es.json",
-    "./assets/lang/pt-BR.json": "./assets/lang/pt-BR.json",
-    "./assets/lang/de.json": "./assets/lang/de.json",
-    "./assets/lang/tr.json": "./assets/lang/tr.json",
-    "./assets/lang/en/oversight.json": "./assets/lang/en/oversight.json",
-    "./assets/lang/ar/oversight.json": "./assets/lang/ar/oversight.json",
-    "./assets/lang/oversight-coverage.json": "./assets/lang/oversight-coverage.json",
-    "./assets/lang/*/oversight.json": "./assets/lang/*/oversight.json"
+    "./locales/en.json": "./assets/lang/en.json",
+    "./locales/ar.json": "./assets/lang/ar.json",
+    "./locales/hi.json": "./assets/lang/hi.json",
+    "./locales/ur.json": "./assets/lang/ur.json",
+    "./locales/bn.json": "./assets/lang/bn.json",
+    "./locales/ml.json": "./assets/lang/ml.json",
+    "./locales/fil.json": "./assets/lang/fil.json",
+    "./locales/fa.json": "./assets/lang/fa.json",
+    "./locales/ru.json": "./assets/lang/ru.json",
+    "./locales/zh-Hans.json": "./assets/lang/zh-Hans.json",
+    "./locales/fr.json": "./assets/lang/fr.json",
+    "./locales/es.json": "./assets/lang/es.json",
+    "./locales/pt-BR.json": "./assets/lang/pt-BR.json",
+    "./locales/de.json": "./assets/lang/de.json",
+    "./locales/tr.json": "./assets/lang/tr.json",
+    "./locales/en/oversight.json": "./assets/lang/en/oversight.json",
+    "./locales/ar/oversight.json": "./assets/lang/ar/oversight.json",
+    "./locales/oversight-coverage.json": "./assets/lang/oversight-coverage.json",
+    "./locales/*/oversight.json": "./assets/lang/*/oversight.json"
   },
   "scripts": {
     "build": "tsdown",

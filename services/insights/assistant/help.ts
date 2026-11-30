@@ -21,6 +21,15 @@ export const wantsHelp = (flagOn: boolean, question: string): boolean =>
 export const helpLocale = (locale: string): HelpLocale =>
   (HELP_LOCALES as readonly string[]).includes(locale) ? (locale as HelpLocale) : "en";
 
+/**
+ * A language's whole help corpus (English when the locale has none). The owner desk's
+ * `help_search` tool (agent/tools/owner-desk.ts, ai-day1) scores its sections itself and keeps
+ * only the best few (owner-desk-rule.ts `helpFacts`), so it never reaches a prompt whole.
+ */
+export function helpCorpus(locale: string): string {
+  return HELP_CORPUS[helpLocale(locale)];
+}
+
 const indexes = new Map<HelpLocale, HelpIndex>();
 
 /** A language's help index (built from the generated corpus on first use, then kept). */

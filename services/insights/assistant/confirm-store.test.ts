@@ -68,6 +68,14 @@ function memStore(o: { full?: boolean; failReads?: boolean; failTake?: boolean }
   return { store, rows, calls, opts: o };
 }
 
+/**
+ * ACA-2754 (ai-day1): an MCP or channel token confirms only after the person's press in
+ * Academorix. The store round trip below is about the cache, so its MCP tokens are pressed first.
+ */
+function press(m: ReturnType<typeof memStore>) {
+  for (const [k, v] of m.rows) m.rows.set(k, { ...v, pressedBy: "in_app_press" });
+}
+
 describe("issue: a full strict cluster gives a clear, retryable error", () => {
   it("stores the confirmation for 15 minutes and hands back the token", async () => {
     const m = memStore();
@@ -101,6 +109,7 @@ describe("consume: issue → consume works, once", () => {
     const m = memStore();
     const b = binding();
     await issueIn(m.store, who, "tok_a", b, NOW);
+    press(m);
     const o = await consumeIn(m.store, who, "tok_a", b, clock(NOW + 60_000));
     expect(o.kind).toBe("confirmed");
     const write = o.kind === "confirmed" ? o.write : null;
@@ -128,10 +137,22 @@ describe("consume: issue → consume works, once", () => {
     const m = memStore();
     const b = binding();
     await issueIn(m.store, who, "tok_a", b, NOW);
+    press(m);
     const other = binding({ args: '[["athleteId","ath_2"],["sessionId","evt_1"]]' });
     expect(await consumeIn(m.store, who, "tok_a", other, clock())).toEqual({ kind: "mismatch" });
     expect(m.rows.size).toBe(1);
     expect(m.calls).not.toContain("getAndDelete");
+    expect((await consumeIn(m.store, who, "tok_a", b, clock())).kind).toBe("confirmed");
+  });
+
+  it("an MCP token nobody has pressed stays waiting, and is not taken (ACA-2754)", async () => {
+    const m = memStore();
+    const b = binding();
+    await issueIn(m.store, who, "tok_a", b, NOW);
+    expect(await consumeIn(m.store, who, "tok_a", b, clock())).toEqual({ kind: "waiting" });
+    expect(m.rows.size).toBe(1);
+    expect(m.calls).not.toContain("getAndDelete");
+    press(m);
     expect((await consumeIn(m.store, who, "tok_a", b, clock())).kind).toBe("confirmed");
   });
 
@@ -174,6 +195,7 @@ describe("consume: a missing token and a failed read are told apart", () => {
   it("a failed read is unavailable, never missing", async () => {
     const m = memStore();
     await issueIn(m.store, who, "tok_a", binding(), NOW);
+    press(m);
     m.opts.failReads = true;
     const o = await consumeIn(m.store, who, "tok_a", binding(), clock());
     expect(o.kind).toBe("unavailable");
@@ -186,6 +208,7 @@ describe("consume: a missing token and a failed read are told apart", () => {
   it("a failed take (after a good read) is unavailable too", async () => {
     const m = memStore();
     await issueIn(m.store, who, "tok_a", binding(), NOW);
+    press(m);
     m.opts.failTake = true;
     expect((await consumeIn(m.store, who, "tok_a", binding(), clock())).kind).toBe("unavailable");
     m.opts.failTake = false;
@@ -207,6 +230,7 @@ describe("consume: a missing token and a failed read are told apart", () => {
     const m = memStore();
     const b = binding();
     await issueIn(m.store, who, "tok_a", b, NOW);
+    press(m);
     const [x, y] = await Promise.all([
       consumeIn(m.store, who, "tok_a", b, clock()),
       consumeIn(m.store, who, "tok_a", b, clock()),

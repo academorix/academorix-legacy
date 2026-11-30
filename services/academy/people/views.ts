@@ -310,6 +310,7 @@ export function linkDomain(
     consentLog,
     order: l.order,
     custodyNote: l.custodyNote ?? null,
+    parentalAuthority: l.parentalAuthority,
     canPickUp: l.canPickUp,
     communication: {
       channels: l.communication.channels as GuardianLink["communication"]["channels"],
@@ -326,6 +327,12 @@ export function guardianUserWire(g: GuardianEntity | undefined, userId: string) 
     phone: g?.phone ?? null,
     email: g?.email ?? "",
   };
+}
+
+/** A family's view of a link: no custody note and no parental-authority record (staff only). */
+function withoutCustody(g: GuardianViewWire): GuardianViewWire {
+  const { parentalAuthority: _staffOnly, ...rest } = g;
+  return { ...rest, custodyNote: null };
 }
 
 export function guardianViews(b: Bundle, athleteId: string): GuardianViewWire[] {
@@ -810,7 +817,7 @@ export function viewerParts(
     guardians: self
       ? selfGuardianViews(b, athleteId)
       : guardianViews(b, athleteId).map((g) =>
-          kind === "staff" || kind === "coach" ? g : { ...g, custodyNote: null },
+          kind === "staff" || kind === "coach" ? g : withoutCustody(g),
         ),
     consents: consentSummary(b, athleteId, { withoutWho: self }),
     documents: self ? [] : documentViews(b, athleteId, v),

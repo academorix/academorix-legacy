@@ -29,6 +29,7 @@ import { AI_BRIEF_STOP_PATH, aiBriefStopPending } from "./ai-brief-stop";
 import { OAUTH_AUTHORIZE_PATH, oauthConnectPending } from "./oauth-authorize";
 import { CHAT_LINK_PATH, chatLinkPending } from "./chat-link";
 import { invokeShell, isDesktop } from "./desktop-env";
+import { reportPasskeyFailure } from "./passkey-failure";
 import {
   endDesktopSession,
   resumePendingEnd,
@@ -99,8 +100,12 @@ export type ConsoleStatus = "loading" | "signed_out" | "ready";
 export type SignInResult =
   | { ok: true }
   | { ok: false; reason: "no_console"; name: string }
-  /** The password was right; the account has two-step verification on (spec 044, 6.4). */
-  | { ok: false; reason: "two_factor" }
+  /**
+   * The password was right; the account has two-step verification on (spec 044, 6.4). A device the
+   * account trusted already skipped this (ACA-2770); `rememberDays` is how long the box "Don't ask
+   * again on this device" may offer (0: no box).
+   */
+  | { ok: false; reason: "two_factor"; rememberDays: number }
   | { ok: false; reason: "cancelled" }
   /** The passkey ceremony failed; `errorName` is the WebAuthn DOMException name. */
   | { ok: false; reason: "passkey"; errorName: PasskeyErrorName }
@@ -370,7 +375,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   /** A sign-in step finished: either the session exists now, or a second factor is due. */
   const finish = useCallback(
     async (outcome: SignInOutcome): Promise<SignInResult> => {
-      if (outcome.status === "two_factor_required") return { ok: false, reason: "two_factor" };
+      if (outcome.status === "two_factor_required")
+        return { ok: false, reason: "two_factor", rememberDays: outcome.rememberDays ?? 0 };
       if (outcome.status !== "signed_in")
         return { ok: false, reason: "error", message: "Sign-in failed. Try again." };
       const who = await api.me();
@@ -434,6 +440,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         // A closed, cancelled or timed-out passkey prompt is a cancel, not an error (ui.md 5g.8);
         // any other failed ceremony says why in plain words (spec 044, 4.3).
         if (input.method === "passkey") {
+          // Reported value-free whatever it was (ACA-2765), a closed prompt too.
+          reportPasskeyFailure(e, "sign_in");
           const errorName = passkeyErrorName(e);
           return isPasskeyCancel(errorName)
             ? { ok: false, reason: "cancelled" }

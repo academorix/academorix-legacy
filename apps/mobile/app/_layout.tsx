@@ -467,6 +467,10 @@ function RootStack() {
           />
           <Stack.Screen name="security/passkeys" options={{ title: t("auth.security.passkeys") }} />
           <Stack.Screen
+            name="security/backup-codes"
+            options={{ title: t("auth.security.backupCodes") }}
+          />
+          <Stack.Screen
             name="security/identity-checks"
             options={{ title: t("console.verification.mine.title") }}
           />

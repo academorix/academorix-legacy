@@ -20,18 +20,24 @@ import { useI18n } from "@/lib/i18n";
  *   - required, not enrolled, inside the grace period → a banner with "Set up now";
  *   - required, not enrolled, grace over (`enrolmentDue`) → every page sends the person to
  *     Sign-in & security (/me/security, spec 044's enrolment flows) until they enrol. The
- *     server has already removed their academy access (identity/factor-enforcement.ts).
+ *     server has already removed their academy access (identity/factor-enforcement.ts);
+ *   - an owner or admin reset their second step (`resetSetupUntil`, ACA-2767) → the same: the
+ *     server answers `enrolmentDue` while the reset's 7-day window is open (and removes academy
+ *     access), so their next sign-in goes to set-up first in every app.
+ * ACA-2764: "enrolled" means a passkey or an app AND unused backup codes (`backupCodesNeeded`
+ * from the server); a factor with no codes left is sent to the page's backup-codes card.
  */
 
 export const SECURITY_PATH = "/me/security";
 
-const enrolled = (s: { passkeys: number; totp: boolean }) => s.passkeys > 0 || s.totp;
+const enrolled = (s: { passkeys: number; totp: boolean; backupCodesNeeded?: boolean }) =>
+  (s.passkeys > 0 || s.totp) && s.backupCodesNeeded !== true;
 
 /** Redirects to /me/security while enrolment is due; renders `children` otherwise. */
 export function FactorGate({ children }: { children: ReactNode }) {
   const s = useMySecurity().data;
   const { pathname } = useLocation();
-  if (s?.enrolmentDue && !enrolled(s) && pathname !== SECURITY_PATH)
+  if (s && (s.enrolmentDue || s.resetSetupUntil) && !enrolled(s) && pathname !== SECURITY_PATH)
     return <Navigate replace to={SECURITY_PATH} />;
   return children;
 }

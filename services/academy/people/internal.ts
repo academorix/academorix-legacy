@@ -1056,9 +1056,11 @@ export const payerAllowed = api(
         const link = await em.findOne(GuardianLinkRow, {
           userId: req.userId as never,
           athleteId: req.athleteId as never,
-          status: { $in: ["active", "pending_claim", "pending_confirmation"] },
+          status: { $in: ["active", "pending_claim", "pending_confirmation", "former"] },
         });
-        if (link) return { guardian: true, self: false };
+        // ACA-2775: a former guardian pays only when the adult athlete shares payments with them.
+        if (link && (link.status !== "former" || link.shared.includes("payments")))
+          return { guardian: true, self: false };
         const self = await em.findOne(
           AthleteRow,
           { id: req.athleteId as never, userId: req.userId as never },

@@ -345,10 +345,109 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "operator kill switch for passwordless Ops sign-in, on from day 1 (owner rule 20 Nov: all features on)",
   },
+  "identity.desktopBrowserSignIn": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "desktop sign-in through the browser: on in development and staging, off in production until the desktop app is signed (ACA-761) and the cutover; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Desktop sign-in)",
+  },
+  "identity.academyRemoval": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "remove from academy and leave an academy: on in development and staging, off in production until the console's removal confirm and leave screens exist (design-first, ACA-2786) and identity.tokenRevocationCheck (ACA-2919) is on in production (CTO FIG-88, 30 Nov); then a kept kill switch",
+    removal: "services/platform/identity/README.md (Removing someone ends their access)",
+  },
+  "identity.staffFactorReset": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "owner or admin resets a staff member's second step: on in development and staging, off in production until the console drawer has its board (ACA-2786 item 2) and the staging run; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Staff second-step reset)",
+  },
+  "identity.memberRecovery": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "member self-serve recovery: on in development only; off in staging and production until the cancel page its links open and the waiting page exist (ACA-2786 item 2), then staging (its Playwright run) and production; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Member self-serve recovery)",
+  },
+  "identity.accountChanges": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "change email and password, and a proposed staff email: on in development and staging, off in production until the change-email boards exist (ACA-2786 item 2) and the staging run; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Change email, password and sign-in history)",
+  },
+  "identity.trustedDevices": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "trusted devices by realm policy: on in development and staging, off in production until the box and the list have passed their staging run; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Trusted devices)",
+  },
+  "identity.athleteOwnLogin": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "an athlete's own login (13+ by the academy's rule, a guardian's yes for a minor) and the 18th-birthday handover: on in development and staging, off in production until the handover notices and screens have their board (ACA-2786) and the staging run; then a kept kill switch",
+    removal: "services/academy/people/README.md (Own login and the 18th-birthday handover)",
+  },
+  "identity.guardianLoginHelp": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "a guardian helps a minor back into their own login (sessions ended, passkeys removed, a new sign-in invite to the account's own address or verified number): on in development and staging, off in production until the family app's flow has its board (ACA-2786 item 3) and the staging run; then a kept kill switch",
+    removal: "services/academy/people/README.md (A guardian helps a minor back into their login)",
+  },
+  "identity.accountMerge": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "merge duplicate accounts with proof of both (or two operators and a 72-hour wait), every service's rows moved: on in development and staging, off in production until the account and Ops screens have their board (ACA-2786) and the staging run; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Duplicate accounts, link and merge)",
+  },
+  "identity.ownershipTransfer": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "ownership transfer of an academy or organization: on in development and staging, off in production until the console's offer and accept screens have their board (ACA-2786 item 2) and the staging run; then a kept kill switch",
+    removal: "services/platform/iam/README.md (Ownership transfer)",
+  },
+  "identity.refreshRotation": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "rotating refresh tokens for the bearer apps: on in development and staging, off in production until the phone app that uses them ships and passes its staging run; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Session tokens hardened)",
+  },
+  "identity.sessionRotation": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "session token rotation on step-up, academy switch and role change: on in development and staging, off in production until its staging run (with the console and app builds that keep the new token); then a kept kill switch",
+    removal: "services/platform/identity/README.md (Step-up everywhere)",
+  },
+  "identity.sessionIdleExpiry": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "members' sessions end when idle (24 h web / desktop, 14 days phone): on in development and staging, off in production until its staging run; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Session tokens hardened)",
+  },
   "identity.emailStepUpForEnrolled": {
     owner: "platform",
     expires: "2027-01-31",
+    reason:
+      "ACA-2901 f3/f4 step-up by emailed code for enrolled members: on in development and staging; OFF in production, and turned on there only after identity.tokenRevocationCheck (ACA-2919) is on in production (CTO FIG-88, 30 Nov)",
     removal: "ACA-2901",
+  },
+  "identity.tokenRevocationCheck": {
+    owner: "platform",
+    permanent: true,
+    reason:
+      "ACA-2919 revoked-before check, a kept kill switch: on in development and staging; OFF in production until the test track's adversarial verify of ACA-2919 passes, then ON. Once on it goes off only through the Ops incident pause (60 minutes, then on again by itself). identity.emailStepUpForEnrolled (ACA-2901 f3/f4) and identity.academyRemoval (ACA-2773) go on in production only after this one is on (CTO FIG-88, 30 Nov)",
   },
   "collaboration.liveBoards": {
     owner: "coaching",

@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 
+import type { PasskeyFailureReport } from "../passkey-failure";
 import { useApi } from "./api-context";
 
 /*
@@ -36,12 +37,13 @@ export const usePasskeyStepUpOptions = () => {
 };
 
 /**
- * Report a passkey ceremony that failed in the browser (`{ code }`: its error name only, ACA-2707).
- * Fire and forget: no idempotency key (it changes nothing) and no cache to refresh.
+ * Report a passkey ceremony that failed in the browser (ACA-2765: the ceremony, the error name and
+ * the app; nothing else). Fire and forget: no idempotency key (it changes nothing) and no cache to
+ * refresh.
  */
 export const useReportPasskeyFailure = () => {
   const api = useApi();
   return useMutation({
-    mutationFn: (input: { code: string }) => api.reportPasskeyFailure(input),
+    mutationFn: (input: PasskeyFailureReport) => api.reportPasskeyFailure(input),
   });
 };

@@ -61,6 +61,17 @@ export function opsSlackMessage(
 export async function postOpsEvent(m: AuditRecordedV1): Promise<void> {
   const msg = opsSlackMessage(m, appMeta().environment.name);
   if (!msg) return;
+  await postOpsSlack(msg, m.action);
+}
+
+/**
+ * Posts one line to an Ops channel when the webhook is set (also the revoked-before check's pause,
+ * ACA-2919: ops-revocation-check.ts). `what` names it in the log only. Never throws.
+ */
+export async function postOpsSlack(
+  msg: { channel: OpsChannel; text: string },
+  what: string,
+): Promise<void> {
   const url = slackOpsWebhook();
   if (!url) return;
   // shortcut: a failed post is logged, not retried (redelivery could double-post an alert);
@@ -72,8 +83,8 @@ export async function postOpsEvent(m: AuditRecordedV1): Promise<void> {
       signal: AbortSignal.timeout(5000),
       body: JSON.stringify(msg),
     });
-    if (!r.ok) warn("ops slack post failed", { action: m.action, status: r.status });
+    if (!r.ok) warn("ops slack post failed", { action: what, status: r.status });
   } catch (e) {
-    warn("ops slack post failed", { action: m.action, error: String(e) });
+    warn("ops slack post failed", { action: what, error: String(e) });
   }
 }

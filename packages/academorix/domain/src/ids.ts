@@ -180,6 +180,8 @@ export const ID_PREFIX = {
   grant: "grt",
   /** IAM: an academy-defined role (ADR 0032). */
   customRole: "rol",
+  /** IAM / tenancy: an offer to hand an academy or an organization to a new owner (ACA-2774). */
+  ownershipTransfer: "otr",
   /** IAM: an owner or admin named someone safeguarding lead; it waits for them to accept (ACA-2881). */
   dslNomination: "dsn",
   /** IAM: a dsl grant waiting for, or holding, another owner's confirmation (the 90-day rule, ACA-2885). */

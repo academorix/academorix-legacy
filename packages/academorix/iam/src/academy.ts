@@ -203,6 +203,14 @@ export { CONSOLE_RESOURCE_POLICIES, consoleAccessMessages } from "./console-reso
 export { ACADEMORIX_PERMISSIONS, type AcademorixPermission } from "./permissions";
 export { PERMISSION_RISK, permissionRisk, type PermissionWithRisk } from "./permission-risk";
 export {
+  isOwnerOnlyPermission,
+  isRoleBoundPermission,
+  isRoleOnlyPermission,
+  OWNER_ONLY_PERMISSIONS,
+  ROLE_ONLY_HOLDERS,
+  ROLE_ONLY_PERMISSIONS,
+} from "./role-only";
+export {
   aboveCeiling,
   API_KEY_GROUPS,
   apiKeyCeiling,

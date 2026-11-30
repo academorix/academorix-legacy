@@ -6,7 +6,9 @@ import { useNavigate } from "react-router";
 
 import { CodeField } from "@/components/platform/code-field";
 import { useConsoleSession } from "@/lib/console-session";
+import { addPasskeyBreadcrumb } from "@/lib/error-reporting";
 import { useI18n } from "@/lib/i18n";
+import { consolePasskeyApp } from "@/lib/passkey-failure";
 import { sessionLock } from "@/lib/session-lock";
 
 /*
@@ -15,7 +17,9 @@ import { sessionLock } from "@/lib/session-lock";
  * of the shell and routes, so nothing of the page is behind it; it reads only `me` and the
  * member's factors (both open to a locked session). Unlocking is a step-up on this session: a
  * passkey (only from a press, never by itself), an authenticator or backup code, or the emailed
- * code, which "Use another way" always offers; the server answers whether it may unlock (ACA-2901).
+ * code when the server's unlock answer allows it (`emailCodeUnlock`: always for a passkey-only
+ * member, the lock screen's escape; CTO ruling 30 Nov, ACA-2901 vs ACA-2765). "Sign out" is
+ * always there.
  * The check-in station's PIN lock is a different lock and stays as it is.
  */
 export function ConsoleLockScreen() {
@@ -24,8 +28,10 @@ export function ConsoleLockScreen() {
   const navigate = useNavigate();
   const { me, signOut } = useConsoleSession();
   const security = useMySecurity();
-  const actions = useUnlockActions();
-  const factors = security.data ? unlockFactorsOf(security.data) : null;
+  const actions = useUnlockActions({ app: consolePasskeyApp(), breadcrumb: addPasskeyBreadcrumb });
+  // The server's UNLOCK answer (CTO ruling 30 Nov): a passkey-only member always has the emailed
+  // code here; a member with an app or an operator only as the server says. Never decided here.
+  const factors = security.data ? unlockFactorsOf(security.data, undefined, "unlock") : null;
   const academy = me?.memberships.find((m) => m.tenant.id === me.activeTenantId)?.tenant.name ?? "";
   return (
     <LockScreen

@@ -16,8 +16,12 @@ export interface EmailUnlockedEmailProps {
   surface: "idle_lock" | "step_up";
   /** Pre-formatted ("3 Oct 2026, 09:14 UTC"). */
   at: string;
-  /** The signed, single-use "This wasn't me" link (console `/security/wasnt-me?token=…`). */
-  wasntMeUrl: string;
+  /**
+   * The signed, single-use "This wasn't me" link (console `/security/wasnt-me?token=…`). Absent
+   * while `identity.emailStepUpForEnrolled` is off (the lock screen's escape of a passkey-only
+   * member, CTO ruling 30 Nov): the mail then only points to Sign-in & security.
+   */
+  wasntMeUrl?: string | null;
   /** Console → Sign-in & security. */
   reviewUrl: string;
   locale?: EmailLocale;
@@ -313,10 +317,18 @@ export default function EmailUnlockedEmail(p: EmailUnlockedEmailProps) {
           [t.when, p.at],
         ]}
       />
-      <Cta href={p.wasntMeUrl}>{t.cta}</Cta>
-      <Note>
-        {t.ctaNote} <InlineLink href={p.reviewUrl}>{t.review}</InlineLink>
-      </Note>
+      {p.wasntMeUrl ? (
+        <>
+          <Cta href={p.wasntMeUrl}>{t.cta}</Cta>
+          <Note>
+            {t.ctaNote} <InlineLink href={p.reviewUrl}>{t.review}</InlineLink>
+          </Note>
+        </>
+      ) : (
+        <Note>
+          <InlineLink href={p.reviewUrl}>{t.review}</InlineLink>
+        </Note>
+      )}
     </Layout>
   );
 }

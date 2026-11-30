@@ -1095,6 +1095,115 @@
             }
           ]
         },
+        "identity.resetStaffSecondStep": {
+          "hooks": [
+            {
+              "name": "useResetStaffSecondStepMutation",
+              "call": "resetStaffSecondStep"
+            }
+          ]
+        },
+        "identity.changeMyPassword": {
+          "hooks": [
+            {
+              "name": "useChangeMyPasswordMutation",
+              "call": "changeMyPassword"
+            }
+          ]
+        },
+        "identity.myEmailChange": {
+          "hooks": [
+            {
+              "name": "useMyEmailChange",
+              "call": "myEmailChange",
+              "key": ["security", "emailChange"],
+              "gate": true
+            }
+          ]
+        },
+        "identity.changeMyEmail": {
+          "hooks": [
+            {
+              "name": "useChangeMyEmailMutation",
+              "call": "changeMyEmail"
+            }
+          ]
+        },
+        "identity.confirmMyEmail": {
+          "hooks": [
+            {
+              "name": "useConfirmMyEmailMutation",
+              "call": "confirmMyEmail"
+            }
+          ]
+        },
+        "identity.cancelMyEmailChange": {
+          "hooks": [
+            {
+              "name": "useCancelMyEmailChangeMutation",
+              "call": "cancelMyEmailChange"
+            }
+          ]
+        },
+        "identity.undoEmailChange": {
+          "hooks": [
+            {
+              "name": "useUndoEmailChangeMutation",
+              "call": "undoEmailChange"
+            }
+          ]
+        },
+        "identity.proposeStaffEmail": {
+          "hooks": [
+            {
+              "name": "useProposeStaffEmailMutation",
+              "call": "proposeStaffEmail"
+            }
+          ]
+        },
+        "identity.staffEmailProposal": {
+          "hooks": [
+            {
+              "name": "useStaffEmailProposal",
+              "call": "staffEmailProposal",
+              "key": ["security", "staffEmailProposal"],
+              "nullable": true
+            }
+          ]
+        },
+        "identity.withdrawStaffEmailProposal": {
+          "hooks": [
+            {
+              "name": "useWithdrawStaffEmailProposalMutation",
+              "call": "withdrawStaffEmailProposal"
+            }
+          ]
+        },
+        "identity.myTrustedDevices": {
+          "hooks": [
+            {
+              "name": "useMyTrustedDevices",
+              "call": "myTrustedDevices",
+              "key": ["security", "trustedDevices"]
+            }
+          ]
+        },
+        "identity.forgetMyTrustedDevice": {
+          "hooks": [
+            {
+              "name": "useForgetMyTrustedDeviceMutation",
+              "call": "forgetMyTrustedDevice"
+            }
+          ]
+        },
+        "identity.forgetMyTrustedDevices": {
+          "hooks": [
+            {
+              "name": "useForgetMyTrustedDevicesMutation",
+              "call": "forgetMyTrustedDevices"
+            }
+          ]
+        },
         "identity.academySignIns": {
           "hooks": [
             {

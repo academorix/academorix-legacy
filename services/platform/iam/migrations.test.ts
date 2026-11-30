@@ -19,6 +19,7 @@ describe("iam migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {
     const s = await rlsState(await getOrm());
     // job_inputs: queued jobs' input (ACA-2467, migration 8)
+    // ownership_transfers: an academy's ownership offers (ACA-2774, migration 12)
     // dsl_nominations: requests to be the safeguarding lead (ACA-2881, migration 9)
     // dsl_grant_confirmations: the 90-day owner confirmations (ACA-2885, migration 10)
     for (const t of [
@@ -27,6 +28,7 @@ describe("iam migrations", () => {
       "staff_invites",
       "team_coach_sync",
       "job_inputs",
+      "ownership_transfers",
       "dsl_nominations",
       "dsl_grant_confirmations",
     ])

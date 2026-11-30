@@ -767,6 +767,238 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Desktop sign-in through the system browser (`services/platform/identity/desktop-sign-in.ts`, ACA-2854): the
+   * desktop app opens the console's `/desktop/authorize` page with a PKCE (S256) challenge, the browser mints a
+   * one-time code for this environment's callback (`academorix-staging://` on staging, `academorix://` in
+   * production), and the app exchanges it for a session of its own. A kill switch read per request by the identity
+   * service: off, or a store that cannot be read, and the mint and the exchange answer not_found as if they did not
+   * exist (signing out of the app always works). On in development and staging; OFF in production until the desktop
+   * app is signed (ACA-761) and the cutover, when a Platform Operator turns it on. Global only: no academy or user can
+   * switch it.
+   */
+  "identity.desktopBrowserSignIn": {
+    label: "Desktop sign-in through the browser",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * "Remove from academy" and "Leave this academy" (`services/platform/identity/academy-removal.ts`, ACA-2773): an
+   * owner or admin removes a person, or a member leaves, and the membership, every grant, every session in that
+   * academy, the person's API keys and pending invites end at once. A kill switch read per request by the identity
+   * service: off, or a store that cannot be read, and the two endpoints answer not_found. The directory path (SCIM
+   * `active:false`, SCIM DELETE, the last single sign-on group removed) is the security fix itself and never waits
+   * for it. On in development and staging; OFF in production until the console's removal confirm and leave screens
+   * exist (their boards are design-first, ACA-2786) and a Platform Operator turns it on. Global only: no academy or
+   * user can switch it.
+   */
+  "identity.academyRemoval": {
+    label: "Remove from academy and leave an academy",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * An academy owner or admin resets a staff member's second step (ACA-2767,
+   * `services/platform/identity/staff-factor-reset.ts`): Staff detail, Security, "Reset second step". A kill switch
+   * read per request by the identity service: off, or a store that cannot be read, and the endpoint answers not_found
+   * as if it did not exist. On in development and staging; OFF in production until the console drawer has its board
+   * (ACA-2786 item 2) and the reset has passed its staging run, when a Platform Operator turns it on. Global only: no
+   * academy or user can switch it.
+   */
+  "identity.staffFactorReset": {
+    label: "Owners and admins reset a staff member's second step",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * A member who lost every second factor recovers by themself after a wait (ACA-2768,
+   * `services/platform/identity/member-recovery.ts`): "Can't use any of these?" on the second step
+   * emails a code that works in the asking browser, the request waits 72 hours (longer where an
+   * academy says so), every address and device is told with a "This wasn't me" link, then the factors
+   * are cleared and set-up is due for 24 hours. A kill switch read per request by the identity
+   * service: off, or a store that cannot be read, and the start and code routes answer not_found as if
+   * they did not exist and no request completes or is shortened (cancelling and stopping still work).
+   * On in development only. OFF in staging AND production until the cancel page those links open
+   * (`/recover/cancel#t=…`, design-first: ACA-2786 item 2) and the waiting page exist: without it
+   * every "This wasn't me" link would be dead, and staging holds real pilot accounts. Then staging
+   * first (its Playwright run), and production when a Platform Operator turns it on. Global only: no
+   * academy or user can switch it.
+   */
+  "identity.memberRecovery": {
+    label: "Members recover a lost second step after a wait",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Change email, change password and an owner's or admin's proposed address (ACA-2771,
+   * `services/platform/identity/email-change.ts`, `email-change-proposal.ts`, `password-change.ts`): a code to the new
+   * address and a 7-day undo for the old one; the current password (or a step-up) for a new password. A kill switch read
+   * per request by the identity service: off, or a store that cannot be read, and those endpoints answer not_found as if
+   * they did not exist; the undo link always works (a change already made is never stranded). On in development and
+   * staging; OFF in production until the change-email boards exist (ACA-2786 item 2) and the flows have passed their
+   * staging run, when a Platform Operator turns it on. Never in an all-on list. Global only: no academy or user can
+   * switch it.
+   */
+  "identity.accountChanges": {
+    label: "Change email and password; owners and admins propose a staff member's email",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * "Don't ask again on this device" (ACA-2770, `services/platform/identity/trusted-devices.ts`,
+   * `trusted-device-plugin.ts`): a device the member trusted right after a sign-in with the authenticator app skips the
+   * second step of their next password sign-in there, never a step-up, for up to the realm policy's days
+   * (`security.trustedDevice.days`: off, 7, 14 or 30; an academy may only shorten it); never for operators, officials or
+   * a role an academy marks "always ask". A kill switch read per request by the identity service: off, or a store that
+   * cannot be read, and no device is trusted or used (the box is not offered; the trust and sign-in routes answer
+   * not_found); the list and "Forget" keep working. On in development and staging; OFF in production until the staging
+   * run of the box and the list; then a Platform Operator turns it on. Never in an all-on list. Global only: no academy
+   * or user can switch it.
+   */
+  "identity.trustedDevices": {
+    label: "Don't ask again on this device: trusted devices by realm policy",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * An athlete's own login and the 18th-birthday handover (ACA-2775, `services/academy/people/own-login-invites.ts`,
+   * `services/academy/people/handover.ts`): staff or a guardian invites an athlete to their own login from the academy's
+   * minimum age (13 to 18; adults always), a minor's invite waits for a guardian's yes, and the accept asks the date of
+   * birth on the record; the daily handover job tells the athlete and guardians 30 days before the 18th birthday and on
+   * the day makes the athlete the owner of their consents (safety) and their guardians former guardians (no default
+   * access), ending the guardian copy on their threads (messaging); the athlete may give a former guardian payments or
+   * everything back. A kill switch read per request and per job run by people and safety: off, or a store that cannot
+   * be read, and the endpoints answer not_found, the job does nothing and consents keep their guardian decider. On in
+   * development and staging; OFF in production until the handover notices and screens have their board (ACA-2786) and the
+   * staging run; then a Platform Operator turns it on. Never in an all-on list. Global only.
+   */
+  "identity.athleteOwnLogin": {
+    label: "Athlete's own login and the 18th-birthday handover",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * A guardian helps a minor back into their own login (ACA-2776, `services/academy/people/own-login-help.ts`,
+   * `services/platform/identity/athlete-login-help.ts`): an active guardian with parental authority, after a fresh
+   * step-up, ends the athlete's sessions, may remove their passkeys and sends a new sign-in invite to the address or
+   * verified number the athlete's own account already holds (typed to confirm, never a new one). Refused from 18 and
+   * after the handover; every co-guardian is told, the athlete is told on next sign-in, audited and in the family's
+   * access log. A kill switch read per request by people and identity: off, or a store that cannot be read, and the
+   * endpoint answers not_found. On in development and staging; OFF in production until the family app's flow has its
+   * board (ACA-2786 item 3) and the staging run; then a Platform Operator turns it on. Never in an all-on list.
+   * Global only.
+   */
+  "identity.guardianLoginHelp": {
+    label: "A guardian helps a minor back into their own login",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Duplicate accounts, link and merge (ACA-2777, `services/platform/identity/account-merge*.ts`,
+   * `services/platform/support/account-merge.ts`): a person signed in to account A proves account B (a sign-in to B in
+   * the same flow, with B's second step) and merges B into A, choosing the primary address; or, for someone who can't
+   * prove one, two operators holding `support` ask and approve, both accounts are told and it runs 72 hours later
+   * unless stopped. Memberships, grants, guardian links, passkeys, linked identities and every service's rows move
+   * (`account-merged`); B is closed and its address is A's alias for 90 days. Refused for operators and officials, SSO,
+   * mid-recovery or deletion, two different national identities. A kill switch read per request by identity: off, or
+   * a store that cannot be read, and every route answers not_found (a merge can still be stopped). On in development
+   * and staging; OFF in production until the account and Ops screens have their board (ACA-2786) and the staging run;
+   * then a Platform Operator turns it on. Never in an all-on list. Global only.
+   */
+  "identity.accountMerge": {
+    label: "Merge duplicate accounts",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Ownership transfer (ACA-2774, `services/platform/iam/ownership-transfer.ts`,
+   * `services/platform/tenancy/org-ownership-transfer.ts`): an owner offers an academy or an organization to an admin
+   * with a verified address, who accepts from their own session; both confirm with a strong step-up; the offer lapses
+   * after 7 days. A kill switch read per request by iam and tenancy: off, or a store that cannot be read, and every
+   * ownership endpoint answers not_found (the owner role stays guarded on every grant path whatever the flag says). On in
+   * development and staging; OFF in production until the console's offer and accept screens have their board
+   * (ACA-2786 item 2) and the staging run; then a Platform Operator turns it on. Never in an all-on list. Global only.
+   */
+  "identity.ownershipTransfer": {
+    label: "Ownership transfer: an owner hands an academy or organization to an admin",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Session tokens hardened (ACA-2783, `services/platform/identity/refresh-tokens.ts`): the phone and desktop apps trade
+   * their session token for a ten-minute access JWT and a single-use rotating refresh token (`/identity/tokens/start`).
+   * A kill switch read by the identity service (30 s cache): off, or a store that cannot be read, and the start is
+   * refused, so the app keeps its session token exactly as an older app does. A family already started keeps working
+   * when it is switched off (nobody is signed out). On in development and staging; OFF in production until the phone
+   * app that uses it has shipped and passed its staging run. Global only.
+   */
+  "identity.refreshRotation": {
+    label: "Rotating refresh tokens for the phone and desktop apps",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Session token rotation (ACA-2769, `services/platform/identity/session-rotation.ts`): a step-up and
+   * an academy switch replace the session's token in the same answer, and a role given or taken marks
+   * the member's sessions so the old token can only be swapped. Off, or a store that cannot be read,
+   * and no token is replaced (the step-up and the switch work as before). On in development and
+   * staging; OFF in production until its staging run. Global only.
+   */
+  "identity.sessionRotation": {
+    label: "Session tokens are replaced on step-up, academy switch and role change",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Idle expiry for members' own sessions (ACA-2783, `services/platform/identity/session-idle.ts`): 24 hours without a
+   * request on the web and in the desktop app, 14 days on the phone, or sooner when an academy's session lifetime is
+   * shorter. Off, or a store that cannot be read, and no session is ended for idleness (activity is still recorded). On
+   * in development and staging; OFF in production until its staging run. Global only.
+   */
+  "identity.sessionIdleExpiry": {
+    label: "Members' sessions end when idle",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * The emailed step-up code for a member who HAS a passkey or an authenticator app (ACA-2901, CTO
    * 30 Nov: the owner was locked out of staging by an idle lock that offered nothing but a
    * passkey). On: `POST /identity/me/step-up/code` sends, and `POST /identity/me/step-up` accepts,
@@ -774,11 +1006,34 @@ export const CAPABILITY_FLAGS = {
    * and every "Confirm it's you" always have a way out. The proof is still stamped `email_code`,
    * which no strong-factor action, realm or operator surface accepts; an operator and an
    * authority principal stay refused whatever it says. Off (production until the CTO decides):
-   * the 16 Nov rule, an enrolled member confirms with the enrolled factor or a backup code.
-   * Global only.
+   * the 16 Nov rule, an enrolled member confirms with the enrolled factor or a backup code. The
+   * lock screen's escape is NOT behind this flag (CTO ruling 30 Nov): a member whose only factor is
+   * a passkey may always unlock their own locked session with the emailed code (audited,
+   * rate-limited, always told; "This wasn't me" in the notice only while this flag is on). Global
+   * only.
    */
   "identity.emailStepUpForEnrolled": {
     label: "Code by email for members with a passkey or app",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The revoked-before check (ACA-2919, `services/platform/identity/token-revocation.ts`): the authHandler refuses
+   * every credential issued before the member's stamp (This wasn't me, Sign out everywhere, a reset, a removal ...)
+   * and every JWT whose session ended, within 5 s. Read by the identity service every 5 s; a store that can't be read
+   * keeps the last good reading, or runs the check (fails closed). On in development and staging. OFF in production
+   * (HIGH) until the test track's adversarial verify of ACA-2919 passes, when a Platform Operator turns it ON.
+   * Once on, it never goes off through the flag store (a plain "off" is refused): turning it off is the Ops incident
+   * pause (operator with platform_config, a fresh second factor and a reason; audited; academy owners and Ops told),
+   * which turns it back on by itself after 60 minutes. The stamps are written whatever it says. ACA-2901 f3/f4
+   * (`identity.emailStepUpForEnrolled`) and ACA-2773 (`identity.academyRemoval`) go on in production only after this
+   * one is on. Global only: no academy or user can switch it.
+   */
+  "identity.tokenRevocationCheck": {
+    label: "Ended sessions stop working at once (revoked-before check)",
     kind: "capability",
     type: "boolean",
     default: { development: true, staging: true, production: false },

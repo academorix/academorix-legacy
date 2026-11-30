@@ -356,8 +356,16 @@ export const HTTP_ROUTES: HttpRoutes = {
   },
   reportPasskeyFailure: {
     service: "identity",
-    endpoint: "POST /identity/me/step-up/passkey/failed",
-    impl: (c) => (input) => wire(c.enc.identity.reportPasskeyFailure({ code: input.code })),
+    endpoint: "POST /identity/passkey/client-failed",
+    // ACA-2765: the three value-free facts only; never a credential id, an email or a message.
+    impl: (c) => (input) =>
+      wire(
+        c.enc.identity.reportPasskeyClientFailure({
+          ceremony: input.ceremony,
+          name: input.name,
+          app: input.app,
+        }),
+      ),
   },
   // Operator recovery (ACA-2707): the requester's own side; the Ops side is in routes-support.ts.
   myOperatorRecovery: {
@@ -370,6 +378,12 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /identity/me/operator-recovery",
     impl: (c) => (input) =>
       wire(c.enc.identity.requestOperatorRecovery({ idempotencyKey: input.idempotencyKey })),
+  },
+  cancelMyOperatorRecovery: {
+    service: "identity",
+    endpoint: "POST /identity/me/operator-recovery/cancel",
+    impl: (c) => (input) =>
+      wire(c.enc.identity.cancelMyOperatorRecovery({ idempotencyKey: input.idempotencyKey })),
   },
   saveMyProfile: {
     service: "identity",
@@ -460,6 +474,27 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "identity",
     endpoint: "POST /identity/password/reset",
     impl: (c) => (input) => wire(c.enc.identity.resetPassword(input)),
+  },
+  // A member's self-serve recovery (ACA-2768): public, the person can't sign in.
+  startMemberRecovery: {
+    service: "identity",
+    endpoint: "POST /identity/recovery/start",
+    impl: (c) => (input) => wire(c.enc.identity.startMemberRecovery(input)),
+  },
+  verifyMemberRecovery: {
+    service: "identity",
+    endpoint: "POST /identity/recovery/verify",
+    impl: (c) => (input) => wire(c.enc.identity.verifyMemberRecovery(input)),
+  },
+  memberRecoveryStatus: {
+    service: "identity",
+    endpoint: "POST /identity/recovery/status",
+    impl: (c) => (input) => wire(c.enc.identity.memberRecoveryStatus(input)),
+  },
+  cancelMemberRecovery: {
+    service: "identity",
+    endpoint: "POST /identity/recovery/cancel",
+    impl: (c) => (input) => wire(c.enc.identity.cancelMemberRecovery(input)),
   },
   signupOutbox: {
     service: "identity",
@@ -731,6 +766,116 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "identity",
     endpoint: "GET /identity/security/sign-ins",
     impl: (c) => (q) => wire(c.enc.identity.academySignIns({ ...q })),
+  },
+  resetStaffSecondStep: {
+    service: "identity",
+    endpoint: "POST /identity/staff/:userId/second-step/reset",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.resetStaffSecondStep(i.userId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  // --- account changes (ACA-2771, services/platform/identity/{password-change,email-change*}.ts) ---
+  changeMyPassword: {
+    service: "identity",
+    endpoint: "POST /identity/me/password",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.changeMyPassword({
+          idempotencyKey: i.idempotencyKey,
+          ...(i.currentPassword !== undefined ? { currentPassword: i.currentPassword } : {}),
+          newPassword: i.newPassword,
+          ...(i.signOutOtherDevices !== undefined
+            ? { signOutOtherDevices: i.signOutOtherDevices }
+            : {}),
+        }),
+      ),
+  },
+  myEmailChange: {
+    service: "identity",
+    endpoint: "GET /identity/me/email/change",
+    impl: (c) => () => wire(c.enc.identity.myEmailChange()),
+  },
+  changeMyEmail: {
+    service: "identity",
+    endpoint: "POST /identity/me/email/change",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.changeMyEmail({ idempotencyKey: i.idempotencyKey, newEmail: i.newEmail }),
+      ),
+  },
+  confirmMyEmail: {
+    service: "identity",
+    endpoint: "POST /identity/me/email/confirm",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.confirmMyEmail({ idempotencyKey: i.idempotencyKey, code: i.code })),
+  },
+  cancelMyEmailChange: {
+    service: "identity",
+    endpoint: "DELETE /identity/me/email/change",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.cancelMyEmailChange({ idempotencyKey: i.idempotencyKey })),
+  },
+  undoEmailChange: {
+    service: "identity",
+    endpoint: "POST /identity/email/undo",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.undoEmailChange({ idempotencyKey: i.idempotencyKey, token: i.token })),
+  },
+  proposeStaffEmail: {
+    service: "identity",
+    endpoint: "POST /identity/staff/:userId/email/propose",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.proposeStaffEmail(i.userId, {
+          idempotencyKey: i.idempotencyKey,
+          newEmail: i.newEmail,
+        }),
+      ),
+  },
+  staffEmailProposal: {
+    service: "identity",
+    endpoint: "GET /identity/staff/:userId/email/proposal",
+    impl: (c) => (userId) => wire(c.enc.identity.staffEmailProposal(userId)),
+  },
+  withdrawStaffEmailProposal: {
+    service: "identity",
+    endpoint: "DELETE /identity/staff/:userId/email/proposal",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.withdrawStaffEmailProposal(i.userId, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
+  // --- trusted devices (ACA-2770, services/platform/identity/trusted-devices.ts) -----------------
+  trustThisDevice: {
+    service: "identity",
+    endpoint: "POST /identity/me/trusted-devices",
+    impl: (c) => (i) => wire(c.enc.identity.trustThisDevice({ idempotencyKey: i.idempotencyKey })),
+  },
+  myTrustedDevices: {
+    service: "identity",
+    endpoint: "GET /identity/me/trusted-devices",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.myTrustedDevices(
+          i?.deviceToken !== undefined ? { deviceToken: i.deviceToken } : {},
+        ),
+      ),
+  },
+  forgetMyTrustedDevice: {
+    service: "identity",
+    endpoint: "DELETE /identity/me/trusted-devices/:id",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.forgetMyTrustedDevice(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  forgetMyTrustedDevices: {
+    service: "identity",
+    endpoint: "DELETE /identity/me/trusted-devices",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.forgetMyTrustedDevices({ idempotencyKey: i.idempotencyKey })),
   },
   // --- account + business entities (services/platform/tenancy/account.ts) ------------------------
   account: {

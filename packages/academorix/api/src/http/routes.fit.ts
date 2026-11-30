@@ -90,13 +90,21 @@ export const ROUTE_FITS = {
     fits<Serves<Wire<"identity", "passkeyStepUpVerify">, Out<"confirmSecondFactorWithPasskey">>>(
       true,
     ),
-  // ACA-2707: the passkey ceremony report and operator recovery.
+  // ACA-2765: the value-free passkey failure report; ACA-2707: operator recovery.
   reportPasskeyFailure:
-    fits<Serves<Wire<"identity", "reportPasskeyFailure">, Out<"reportPasskeyFailure">>>(true),
+    fits<Serves<Wire<"identity", "reportPasskeyClientFailure">, Out<"reportPasskeyFailure">>>(true),
   myOperatorRecovery:
     fits<Serves<Wire<"identity", "myOperatorRecovery">, Out<"myOperatorRecovery">>>(true),
   requestOperatorRecovery:
     fits<Serves<Wire<"identity", "requestOperatorRecovery">, Out<"requestOperatorRecovery">>>(true),
+  startMemberRecovery:
+    fits<Serves<Wire<"identity", "startMemberRecovery">, Out<"startMemberRecovery">>>(true),
+  verifyMemberRecovery:
+    fits<Serves<Wire<"identity", "verifyMemberRecovery">, Out<"verifyMemberRecovery">>>(true),
+  memberRecoveryStatus:
+    fits<Serves<Wire<"identity", "memberRecoveryStatus">, Out<"memberRecoveryStatus">>>(true),
+  cancelMemberRecovery:
+    fits<Serves<Wire<"identity", "cancelMemberRecovery">, Out<"cancelMemberRecovery">>>(true),
   operatorRecoveryRequests:
     fits<
       Serves<
@@ -106,6 +114,24 @@ export const ROUTE_FITS = {
     >(true),
   decideOperatorRecovery:
     fits<Serves<Wire<"support", "decideOperatorRecovery">, Out<"decideOperatorRecovery">>>(true),
+  // ACA-2707 wave 0: withdrawing a recovery request and "Reset second step" (two operators).
+  cancelMyOperatorRecovery:
+    fits<Serves<Wire<"identity", "cancelMyOperatorRecovery">, Out<"cancelMyOperatorRecovery">>>(
+      true,
+    ),
+  resetOperatorFactor:
+    fits<Serves<Wire<"support", "resetOperatorFactor">, Out<"resetOperatorFactor">>>(true),
+  operatorFactorResets:
+    fits<
+      Serves<
+        Wire<"support", "operatorFactorResets">["requests"][number],
+        ElementOf<Out<"operatorFactorResets">>
+      >
+    >(true),
+  decideOperatorFactorReset:
+    fits<Serves<Wire<"support", "decideOperatorFactorReset">, Out<"decideOperatorFactorReset">>>(
+      true,
+    ),
   switchTenant: fits<Fits<Out<"switchTenant">, Wire<"identity", "switchTenant">>>(true),
   requestAccountDeletion:
     fits<Fits<Out<"requestAccountDeletion">, Wire<"identity", "requestDeletion">>>(true),
@@ -490,6 +516,31 @@ export const ROUTE_SERVES = {
     fits<Serves<Wire<"tenancy", "startPolicyFromStarter">, Out<"startPolicyFromStarter">>>(true),
   publishPolicy: fits<Serves<Wire<"tenancy", "publishPolicy">, Out<"publishPolicy">>>(true),
   academySignIns: fits<Serves<Wire<"identity", "academySignIns">, Out<"academySignIns">>>(true),
+  resetStaffSecondStep:
+    fits<Serves<Wire<"identity", "resetStaffSecondStep">, Out<"resetStaffSecondStep">>>(true),
+  changeMyPassword:
+    fits<Serves<Wire<"identity", "changeMyPassword">, Out<"changeMyPassword">>>(true),
+  myEmailChange: fits<Serves<Wire<"identity", "myEmailChange">, Out<"myEmailChange">>>(true),
+  changeMyEmail: fits<Serves<Wire<"identity", "changeMyEmail">, Out<"changeMyEmail">>>(true),
+  confirmMyEmail: fits<Serves<Wire<"identity", "confirmMyEmail">, Out<"confirmMyEmail">>>(true),
+  cancelMyEmailChange:
+    fits<Serves<Wire<"identity", "cancelMyEmailChange">, Out<"cancelMyEmailChange">>>(true),
+  undoEmailChange: fits<Serves<Wire<"identity", "undoEmailChange">, Out<"undoEmailChange">>>(true),
+  proposeStaffEmail:
+    fits<Serves<Wire<"identity", "proposeStaffEmail">, Out<"proposeStaffEmail">>>(true),
+  staffEmailProposal:
+    fits<Serves<Wire<"identity", "staffEmailProposal">, Out<"staffEmailProposal">>>(true),
+  withdrawStaffEmailProposal:
+    fits<Serves<Wire<"identity", "withdrawStaffEmailProposal">, Out<"withdrawStaffEmailProposal">>>(
+      true,
+    ),
+  trustThisDevice: fits<Serves<Wire<"identity", "trustThisDevice">, Out<"trustThisDevice">>>(true),
+  myTrustedDevices:
+    fits<Serves<Wire<"identity", "myTrustedDevices">, Out<"myTrustedDevices">>>(true),
+  forgetMyTrustedDevice:
+    fits<Serves<Wire<"identity", "forgetMyTrustedDevice">, Out<"forgetMyTrustedDevice">>>(true),
+  forgetMyTrustedDevices:
+    fits<Serves<Wire<"identity", "forgetMyTrustedDevices">, Out<"forgetMyTrustedDevices">>>(true),
   verificationBadges: fits<Serves<Wire<"verification", "badges">, Out<"verificationBadges">>>(true),
   submitOcrJob: fits<Serves<Wire<"ocr", "submitJob">, Out<"submitOcrJob">>>(true),
   ocrJob: fits<Serves<Wire<"ocr", "getJob">, Out<"ocrJob">>>(true),

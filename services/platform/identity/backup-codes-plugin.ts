@@ -3,7 +3,8 @@ import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { expireCookie, setSessionCookie } from "better-auth/cookies";
 
-import { enrolAllowed, regenerateAllowed } from "./backup-code-rule";
+import { recordAccountChange } from "./account-change";
+import { enrolAllowed, firstEnrolmentProved, regenerateAllowed } from "./backup-code-rule";
 import {
   consumeBackupCode,
   factorCodesLocked,
@@ -12,8 +13,9 @@ import {
   resetFactorFailures,
 } from "./backup-codes";
 import { db } from "./db";
-import { sendAuthEmail } from "./mailer";
+import { operatorInviteOpen, requestSessionRows } from "./member-factor-guard";
 import { noteTotpTurningOn, settleFactorOn, usableRecoveryFor } from "./operator-recovery-store";
+import { forgetOperatorEnrolment } from "./operator-session";
 import { sessionRows } from "./operator-sign-in";
 import { recordSecurityEvent } from "./security-events-store";
 
@@ -25,7 +27,11 @@ import { recordSecurityEvent } from "./security-events-store";
  *
  *   /two-factor/generate-backup-codes   ten new codes, only for a session that proved a second
  *                                        factor (authenticator, backup code or passkey) in the last
- *                                        few minutes; a password alone is not enough
+ *                                        few minutes; a password alone is not enough. ACA-2764:
+ *                                        every account with a passkey or an app may; the new set
+ *                                        voids every earlier code, the person gets the
+ *                                        backup_codes_regenerated email and it is recorded as
+ *                                        `backup_codes.regenerated` (a count, never a code)
  *   /two-factor/view-backup-codes       never (server-only in Better Auth 1.7; listed so a release
  *                                        that exposes it is closed): codes are shown once
  *   /two-factor/verify-backup-code      the sign-in's second step (after a password, in the
@@ -39,6 +45,10 @@ import { recordSecurityEvent } from "./security-events-store";
  *        codes), or the next sign-in after an approved operator recovery. A magic link, a
  *        password, the emailed code or any other proof of the mailbox alone never enrols a factor
  *        on an account that has one (threat model A: someone holding the inbox).
+ *        An account with NO factor adds its first one only from a session with a fresh standard
+ *        proof (the code emailed to the member's own address counts), or an operator inside the
+ *        roster's invite window, or after an approved recovery (ACA-2769 D1): a stolen session
+ *        alone never plants a passkey or an authenticator it could then step up with.
  *        The answer of `/two-factor/enable` carries ten codes, PENDING: the authenticator is not
  *        on yet (Better Auth stores it unverified), so they prove nothing and the account's saved
  *        codes stay. Its first code (`/two-factor/verify-totp`) turns it on and makes them the
@@ -135,6 +145,13 @@ const secondFactorRequired = () =>
   new APIError("FORBIDDEN", {
     code: "SECOND_FACTOR_REQUIRED",
     message: "confirm it's you first with your authenticator, a backup code or your passkey",
+  });
+
+/** The same refusal for an account with no factor yet: the emailed code is its way to confirm. */
+const firstFactorConfirmRequired = () =>
+  new APIError("FORBIDDEN", {
+    code: "SECOND_FACTOR_REQUIRED",
+    message: "confirm it's you first with the code we email you",
   });
 
 const invalidChallenge = () =>
@@ -251,15 +268,28 @@ async function verifyBackupCodeAtSignIn(ctx: GenericEndpointContext) {
   });
 }
 
-/** Issue codes after an enrolment and say so (ids only; the codes go only into the answer). */
-async function issueAfterEnrol(userUuid: string, via: string): Promise<string[]> {
-  const codes = await issueBackupCodes(userUuid);
-  await recordSecurityEvent({
-    action: "backup_codes.issued",
-    actorId: toPublicId("user", userUuid),
-    details: { via, count: codes.length },
-  });
-  return codes;
+/**
+ * ACA-2772: what turning a factor on leaves behind, told through the one account-event table
+ * (account-change.ts): the authenticator app turned on (THIS request turned it on: `settleFactorOn`
+ * answered), and an approved operator recovery finished (the factor that spent it). A passkey's own
+ * "added" is told by security-hooks.ts. Keys: the recovery requests spent, or the account and the
+ * minute (an authenticator is turned on once between two turn-offs).
+ */
+async function tellFactorOn(userUuid: string, factor: "totp" | "passkey", recovered: string[]) {
+  if (factor === "totp")
+    await recordAccountChange({
+      event: "totp.enabled",
+      userUuid,
+      dedupe: `totp-on:${Math.floor(Date.now() / 60_000)}`,
+      details: { via: "two-factor.verify-totp" },
+    });
+  if (recovered.length > 0)
+    await recordAccountChange({
+      event: "recovery.finished",
+      userUuid,
+      dedupe: `recovered:${[...recovered].sort().join(",")}`,
+      details: { via: factor === "totp" ? "enrol_totp" : "enrol_passkey", count: recovered.length },
+    });
 }
 
 export function backupCodesPlugin() {
@@ -292,22 +322,28 @@ export function backupCodesPlugin() {
                 code: "NO_SECOND_FACTOR",
                 message: "turn on a passkey or an authenticator app first",
               });
+            // 22d r6: every session the request names (cookie and Bearer) must have proved a factor.
             const now = Date.now();
             if (!sessions.every((x) => regenerateAllowed({ ...x, now })))
               throw secondFactorRequired();
-            const codes = await issueAfterEnrol(s.userId, "regenerate");
-            const user = await db.queryRow<{ email: string; name: string; locale: string | null }>`
-              SELECT email, name, locale FROM "user" WHERE id = ${s.userId}`;
-            if (user)
-              await sendAuthEmail({
-                kind: "factor_added",
-                to: user.email,
-                factor: "backup_codes",
-                at: new Date(),
-                firstName: user.name.trim().split(/\s+/)[0] || null,
-                dedupe: `backup-codes:${s.userId}:${Date.now()}`,
-                locale: user.locale,
-              });
+            // ACA-2764: the new set replaces every earlier code (used, unused or pending) in one
+            // transaction. Its security event stays; the email comes from the account-change table.
+            const codes = await issueBackupCodes(s.userId);
+            forgetOperatorEnrolment(s.userId);
+            await recordSecurityEvent({
+              action: "backup_codes.regenerated",
+              actorId: toPublicId("user", s.userId),
+              details: { count: codes.length },
+            });
+            // ACA-2772: the event (`backup_codes.issued`, via regenerate), the audit lines, the
+            // security email and the operator trail. Each regeneration is its own change (new codes
+            // every time), keyed by when it was made. Never a code: they go only into the answer.
+            await recordAccountChange({
+              event: "backup_codes.regenerated",
+              userUuid: s.userId,
+              dedupe: `regenerate:${s.id}:${Date.now()}`,
+              details: { via: "regenerate", count: codes.length },
+            });
             return ctx.json({ status: true, backupCodes: codes });
           }),
         },
@@ -334,27 +370,42 @@ export function backupCodesPlugin() {
           }),
         },
         {
+          // ACA-2769 (the ACA-2437 review): EVERY session the request names is judged, the cookie
+          // and a Bearer header alike, since the bearer plugin swaps the header's session in after
+          // the hooks and the registration routes act on that one.
           matcher: (ctx) => ENROL_PATHS.includes(ctx.path ?? ""),
           handler: createAuthMiddleware(async (ctx) => {
-            // Every session the request names, cookie and Bearer (none: Better Auth answers "no
-            // session" itself).
-            for (const s of await requestSessions(ctx)) {
+            const sessions = await requestSessionRows(ctx);
+            // None: Better Auth answers "no session" itself.
+            for (const s of sessions) {
               if (s.impersonationId) throw secondFactorRequired();
+              const now = Date.now();
               const f = await enrolledFactors(s.userId);
               const hasFactor = f.passkeys > 0 || f.totp;
-              const recovery = hasFactor ? await usableRecoveryFor(s.userId, s.createdAt) : null;
-              const allowed = enrolAllowed({
-                hasFactor,
-                session: s,
-                recovery: !!recovery,
-                now: Date.now(),
-              });
-              if (!allowed) throw secondFactorRequired();
+              const recovery = !!(await usableRecoveryFor(s.userId, s.createdAt));
+              // ACA-2769 D1: a first factor needs a fresh standard proof; an operator, who never
+              // gets the emailed code, rides the roster's invite window (read only when needed).
+              const invited =
+                !hasFactor && !recovery && !firstEnrolmentProved({ ...s, now })
+                  ? await operatorInviteOpen(s.userId, now)
+                  : false;
+              const allowed = enrolAllowed({ hasFactor, session: s, recovery, invited, now });
+              if (!allowed) throw hasFactor ? secondFactorRequired() : firstFactorConfirmRequired();
             }
           }),
         },
       ],
       after: [
+        {
+          // ACA-2764: a factor removed or two-step turned off may leave an operator below the
+          // enrolment floor; forget this process's cached answer so the next request re-counts.
+          matcher: (ctx) =>
+            ctx.path === "/passkey/delete-passkey" || ctx.path === "/two-factor/disable",
+          handler: createAuthMiddleware(async (ctx) => {
+            const userUuid = await answeredUserOf(ctx);
+            if (userUuid) forgetOperatorEnrolment(userUuid);
+          }),
+        },
         {
           // Starting an authenticator set-up turns nothing on (Better Auth stores the secret
           // unverified), so its codes are PENDING: shown now, saved before the first code, usable
@@ -385,6 +436,9 @@ export function backupCodesPlugin() {
             const userUuid = await answeredUserOf(ctx);
             if (!userUuid) return;
             const settled = await settleFactorOn(userUuid, "totp");
+            forgetOperatorEnrolment(userUuid);
+            // A settlement means THIS request turned the authenticator on (ACA-2772: told once).
+            if (settled) await tellFactorOn(userUuid, "totp", settled.recovered);
             if (!settled?.codes) return; // nothing enrolled, or the set-up's codes were shown already
             return ctx.json({ ...returned, backupCodes: settled.codes });
           }),
@@ -400,6 +454,8 @@ export function backupCodesPlugin() {
             const userUuid = await answeredUserOf(ctx);
             if (!userUuid) return;
             const settled = await settleFactorOn(userUuid, "passkey");
+            forgetOperatorEnrolment(userUuid);
+            if (settled) await tellFactorOn(userUuid, "passkey", settled.recovered);
             if (!settled?.codes) return;
             return ctx.json({ ...returned, backupCodes: settled.codes });
           }),

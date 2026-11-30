@@ -935,4 +935,24 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "workforce_presence_signature_invalid",
   "workforce_presence_proof_invalid",
   "workforce_presence_proof_required",
+  // an athlete's own login and the 18th-birthday handover (people own-login-invites.ts, handover.ts;
+  // safety core.ts; ACA-2775)
+  "people_own_login_unavailable",
+  "people_own_login_not_allowed",
+  "people_own_login_athlete_not_active",
+  "people_own_login_not_a_guardian",
+  "people_own_login_guardian_own_act",
+  "people_share_area_invalid",
+  "people_share_after_handover",
+  "safety_adult_decides_consents",
+  // a guardian helps a minor back into their own login (people own-login-help.ts, safety
+  // login-help-access.ts; ACA-2776)
+  "people_login_help_unavailable",
+  "people_login_help_not_found",
+  "people_login_help_athlete_not_active",
+  "people_login_help_adult",
+  "people_login_help_no_parental_authority",
+  "people_login_help_no_login",
+  "people_login_help_invalid_target",
+  "safety_login_help_not_found",
 ] as const;

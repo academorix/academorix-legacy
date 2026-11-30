@@ -22,6 +22,7 @@ export const FAMILY_CONSENT_OPEN_ROUTES: readonly string[] = [
   "/security/required",
   "/security/passkeys",
   "/security/two-factor",
+  "/security/backup-codes",
   "/suspended",
   "/sign-in",
   "/welcome",

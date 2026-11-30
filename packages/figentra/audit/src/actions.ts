@@ -53,6 +53,8 @@ export type AuditTargetType =
   | "team"
   | "staff_invite"
   | "grant"
+  // ACA-2774: an offer to hand an academy or an organization to a new owner (iam, tenancy)
+  | "ownership_transfer"
   // naming the safeguarding lead (ACA-2881): an offer that waits for the person asked
   | "dsl_nomination"
   // the 90-day owner confirmation for the safeguarding lead role (ACA-2885)
@@ -301,6 +303,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   team: "Team",
   staff_invite: "Staff invite",
   grant: "Access grant",
+  ownership_transfer: "Ownership transfer",
   dsl_nomination: "Safeguarding lead request",
   dsl_grant_confirmation: "Safeguarding lead confirmation",
   sport: "Sport",
@@ -519,6 +522,65 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "athlete.updated": a("Athlete updated", "athletes", "athlete", "update"),
   "athlete.status_changed": a("Athlete status changed", "athletes", "athlete", "transition"),
   "athlete_login.unlinked": a("Athlete's own login unlinked", "athletes", "athlete", "delete"),
+  // ACA-2775: an athlete's own login (13+ by the academy's rule) and the 18th-birthday handover
+  // (services/academy/people/own-login-invites.ts, handover.ts); ids, counts and codes only.
+  "athlete_login.invited": a(
+    "Athlete invited to their own login",
+    "athletes",
+    "family_invite",
+    "create",
+    "security",
+  ),
+  "athlete_login.approved": a(
+    "Guardian approved an athlete's own login",
+    "athletes",
+    "family_invite",
+    "transition",
+    "security",
+  ),
+  "athlete_login.refused": a(
+    "Guardian refused an athlete's own login",
+    "athletes",
+    "family_invite",
+    "transition",
+    "security",
+  ),
+  "athlete_login.linked": a(
+    "Athlete's own login linked",
+    "athletes",
+    "athlete",
+    "transition",
+    "security",
+  ),
+  "athlete.handover_notice": a(
+    "Athlete and guardians told about the 18th-birthday handover",
+    "athletes",
+    "athlete",
+    "transition",
+  ),
+  "athlete.handed_over": a(
+    "Athlete took over their own account at 18",
+    "athletes",
+    "athlete",
+    "transition",
+    "security",
+  ),
+  "guardian_link.shared": a(
+    "Athlete changed what a former guardian sees",
+    "athletes",
+    "guardian_link",
+    "update",
+    "security",
+  ),
+  // ACA-2776: a guardian helped a minor back into their own login (services/academy/people/
+  // own-login-help.ts): sessions ended, passkeys removed, a new sign-in invite. Ids and counts only.
+  "athlete_login.helped": a(
+    "Guardian helped an athlete back into their own login",
+    "athletes",
+    "athlete",
+    "update",
+    "security",
+  ),
   // A member's account erased: their contact details cleared from the academy's people records
   // (services/academy/people/member-erasure.ts); ids and counts only.
   "people_member.erased": a("Member's contact details erased", "athletes", "user", "delete"),
@@ -528,6 +590,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "communication",
     "user",
     "delete",
+    "safeguarding",
+  ),
+  // ACA-2775: an athlete took over at 18; the guardian copy on their threads ended (messaging
+  // handover.ts). Ids and counts only; the messages stay (evidence).
+  "messaging_guardian_copy.ended": a(
+    "Guardian copy ended on an adult athlete's threads",
+    "communication",
+    "athlete",
+    "transition",
     "safeguarding",
   ),
   "safety_member.erased": a(
@@ -1134,6 +1205,23 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "staff_transfer.cancelled": a("Staff transfer cancelled", "structure", "staff", "transition"),
   "staff_transfer.completed": a("Staff transfer completed", "structure", "staff", "transition"),
   "branch.archived": a("Branch archived", "structure", "branch", "transition"),
+  // ACA-2773: a person's access to the academy ended (identity/academy-removal.ts): an owner or admin
+  // removed them, they left, or the organization's directory deprovisioned them. The user id only.
+  "academy_member.removed": a(
+    "Removed from the academy",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "academy_member.left": a("Left the academy", "access", "user", "transition", "security"),
+  "academy_member.deprovisioned": a(
+    "Removed by the organization's directory",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
   "staff_invite.created": a("Staff invited", "access", "staff_invite", "create", "security"),
   "staff_invite.revoked": a(
     "Staff invite revoked",
@@ -1161,6 +1249,30 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "grant.given": a("Access given", "access", "grant", "create", "security"),
   "grant.changed": a("Access changed", "access", "grant", "update", "security"),
   "grant.revoked": a("Access revoked", "access", "grant", "transition", "security"),
+  // ACA-2774: an ownership transfer of the academy (iam) or of its organization (tenancy, one line in
+  // each of its academies; the label says which): ids and words only, never a name or address
+  "ownership.offered": a("Ownership offered", "access", "ownership_transfer", "create", "security"),
+  "ownership.accepted": a(
+    "Ownership handed over",
+    "access",
+    "ownership_transfer",
+    "transition",
+    "security",
+  ),
+  "ownership.declined": a(
+    "Ownership offer declined",
+    "access",
+    "ownership_transfer",
+    "transition",
+    "security",
+  ),
+  "ownership.cancelled": a(
+    "Ownership offer withdrawn",
+    "access",
+    "ownership_transfer",
+    "transition",
+    "security",
+  ),
   // ACA-2894: a grant of owner rank refused (not an owner over the node); ids, the rule, the outcome
   "grant.refused": a("Access refused", "access", "grant", "transition", "security"),
   // naming the safeguarding lead (ACA-2881): who asked whom (ids), and the outcome; never a case
@@ -3261,6 +3373,130 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "access",
     "user",
     "create",
+    "security",
+  ),
+  // An academy owner or admin reset a staff member's second step (ACA-2767,
+  // services/platform/identity/staff-factor-reset.ts): the member's id, what was removed (counts) and
+  // the reason the owner or admin typed; never a factor, code or key.
+  "member.factor_reset": a(
+    "Staff member's second step reset",
+    "access",
+    "user",
+    "update",
+    "security",
+  ),
+  // An academy owner or admin proposed a staff member's new sign-in address, or withdrew it (ACA-2771,
+  // services/platform/identity/email-change-proposal.ts): the member's id and when it lapses; never
+  // an address. The address changes only when the member confirms it (`account.email_changed`).
+  "member.email_change_proposed": a(
+    "Staff member's new sign-in email proposed",
+    "access",
+    "user",
+    "create",
+    "security",
+  ),
+  "member.email_change_withdrawn": a(
+    "Proposed sign-in email withdrawn",
+    "access",
+    "user",
+    "delete",
+    "security",
+  ),
+  // ACA-2772: a change to a member's own account (identity account-events.ts), written for every
+  // academy the account is an active member of. Ids and the event word only: never an address, a
+  // credential id, a code, a device or a place.
+  "account.password_changed": a("Account password changed", "access", "user", "update", "security"),
+  "account.sign_in_failed": a(
+    "Wrong password at sign-in",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "account.sign_in_locked": a(
+    "Password sign-in paused after wrong tries",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "account.new_country": a(
+    "Signed in from a new country",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "account.factor_added": a("Second step added", "access", "user", "create", "security"),
+  "account.factor_removed": a("Second step removed", "access", "user", "delete", "security"),
+  "account.backup_codes_regenerated": a(
+    "Backup codes made again",
+    "access",
+    "user",
+    "update",
+    "security",
+  ),
+  "account.email_changed": a(
+    "Account email address changed",
+    "access",
+    "user",
+    "update",
+    "security",
+  ),
+  "account.session_revoked": a(
+    "Account session signed out",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "account.recovery_started": a(
+    "Account recovery started",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "account.recovery_finished": a(
+    "Account recovery completed",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  // ACA-2777: duplicate accounts merged (identity account-merge*.ts): an Ops-assisted merge asked for
+  // or stopped, on each of the two accounts; a merge done, on the kept account (its academies) and on
+  // the merged one (`account.merged_away`, the academies it was in). The other account's id and the
+  // merge's id only: never an address, a ticket or an operator's reason.
+  "account.merge_requested": a(
+    "Account merge requested by support",
+    "access",
+    "user",
+    "create",
+    "security",
+  ),
+  "account.merge_cancelled": a("Account merge stopped", "access", "user", "transition", "security"),
+  "account.merged": a(
+    "Another account merged into this one",
+    "access",
+    "user",
+    "update",
+    "security",
+  ),
+  "account.merged_away": a(
+    "Account merged into another and closed",
+    "access",
+    "user",
+    "delete",
+    "security",
+  ),
+  // ACA-2777: each service's own part of a merge, in each academy (services/lib/account-merge.ts):
+  // the kept account as the target, the merged account's id and row counts only.
+  "member.records_merged": a(
+    "Member's records moved to their kept account",
+    "access",
+    "user",
+    "update",
     "security",
   ),
   "support_session.requested": a(

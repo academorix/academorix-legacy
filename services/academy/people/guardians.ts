@@ -103,6 +103,11 @@ interface UpsertGuardianLinkRequest {
   isPrimary?: boolean;
   order?: number;
   custodyNote?: string | null;
+  /**
+   * The academy's custody record (ACA-2776): false when this guardian holds no parental authority,
+   * so they can't help the child back into their own login. Staff only; unchanged when absent.
+   */
+  parentalAuthority?: boolean;
   canPickUp?: boolean;
   communication?: { channels: string[]; language: string };
   /**
@@ -165,7 +170,11 @@ export async function saveGuardianLinkAs(
       userId: g.userId as never,
     });
     const beforeInner2 = prev
-      ? { relationship: prev.relationship, isPrimary: prev.isPrimary }
+      ? {
+          relationship: prev.relationship,
+          isPrimary: prev.isPrimary,
+          parentalAuthority: prev.parentalAuthority,
+        }
       : null;
     if (prev && req.isPrimary === false && prev.isPrimary) {
       const links = await em.find(GuardianLinkRow, { athleteId: athlete.id as never });
@@ -183,6 +192,8 @@ export async function saveGuardianLinkAs(
       isPrimary: req.isPrimary === false ? undefined : req.isPrimary,
       order: req.order,
       custodyNote: req.custodyNote === undefined ? undefined : req.custodyNote?.trim() || null,
+      parentalAuthority:
+        typeof req.parentalAuthority === "boolean" ? req.parentalAuthority : undefined,
       canPickUp: req.canPickUp,
       communication: req.communication as CommunicationPrefs | undefined,
     });
@@ -223,6 +234,16 @@ export async function saveGuardianLinkAs(
       },
       ...(req.custodyNote !== undefined
         ? [{ field: "custodyNote", after: req.custodyNote, class: "pii" }]
+        : []),
+      ...(typeof req.parentalAuthority === "boolean"
+        ? [
+            {
+              field: "parentalAuthority",
+              before: before?.parentalAuthority,
+              after: req.parentalAuthority,
+              class: "pii",
+            },
+          ]
         : []),
     ],
     idempotencyKey: req.idempotencyKey,

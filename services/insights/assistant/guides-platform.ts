@@ -21,6 +21,7 @@ import { idempotent } from "../../lib/idempotency";
 import { requireOperatorStepUp, validOperatorReason } from "../../lib/operator-authority";
 import {
   OPERATOR_FACTOR_REQUIRED,
+  OPERATOR_ENROLMENT_INCOMPLETE,
   OPERATOR_SESSION_EXPIRED,
   OPERATOR_SESSION_LOCKED,
   operatorFactorPresent,
@@ -242,6 +243,8 @@ export async function operatorToRead(): Promise<PlatformOperator> {
     throw coded.permissionDenied("operator_session_locked", OPERATOR_SESSION_LOCKED);
   if (block === "expired")
     throw coded.permissionDenied("operator_session_expired", OPERATOR_SESSION_EXPIRED);
+  if (block === "enrol")
+    throw coded.permissionDenied("operator_enrolment_incomplete", OPERATOR_ENROLMENT_INCOMPLETE);
   const { capabilities } = await support.operatorCapabilities({ userId: a.userID });
   return { auth: a, userId: a.userID, canEdit: capabilities.includes(TOURS_CAPABILITY) };
 }

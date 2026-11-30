@@ -179,6 +179,34 @@ const stripePlugin = (plugins: ExpoConfig["plugins"]): NonNullable<ExpoConfig["p
       : p,
   );
 
+/**
+ * The passkey relying party of each environment's API (ACA-2766), the same rp id as
+ * services/lib/env-config.ts `passkeyRpId` (pinned there by services/lib/passkey-rp-id.test.ts).
+ * iOS lets the app use a passkey only for a domain in its `webcredentials:` entitlement, so a
+ * build lists only the relying party of the API it talks to: a production build never claims a
+ * staging relying party and the reverse. The Encore Cloud `staging` environment still shares
+ * production's rp id (academorix.com) until the owner picks staging's own suffix (ACA-2790 step 3).
+ */
+export const PASSKEY_RP_BY_API: Readonly<Record<string, string>> = {
+  "https://api.academorix.com": "academorix.com",
+  "https://staging.api.academorix.com": "academorix.com",
+  "https://api.academorix.online": "academorix.online",
+};
+
+/**
+ * `associatedDomains` for a build: app.json's list with every `webcredentials:` entry replaced by
+ * the relying party of `apiUrl` (EXPO_PUBLIC_API_URL, set per EAS environment). A build whose API
+ * is not one of ours (a local Encore, unset) keeps app.json's list unchanged. Pure.
+ */
+export function passkeyAssociatedDomains(
+  domains: readonly string[] | undefined,
+  apiUrl: string | undefined,
+): string[] | undefined {
+  const rp = apiUrl ? PASSKEY_RP_BY_API[apiUrl.trim().replace(/\/+$/, "")] : undefined;
+  if (!domains || !rp) return domains ? [...domains] : domains;
+  return [...domains.filter((d) => !d.startsWith("webcredentials:")), `webcredentials:${rp}`];
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const app = config as ExpoConfig;
   // A function plugin is applied directly: ExpoConfig["plugins"] only types string entries.
@@ -188,6 +216,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       plugins: [...stripePlugin(app.plugins), ...sentryPlugin, ...googleSignIn()],
       ios: {
         ...app.ios,
+        associatedDomains: passkeyAssociatedDomains(
+          app.ios?.associatedDomains,
+          process.env.EXPO_PUBLIC_API_URL,
+        ),
         // NFC Tag Reading is off on iOS until the App ID has the capability (needs an Apple Admin);
         // the gate screen falls back to QR. Set ACADEMORIX_IOS_NFC=1 in the EAS env to turn it on.
         entitlements: {

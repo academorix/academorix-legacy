@@ -439,6 +439,14 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "event-notice",
   },
   {
+    key: "account.ownership_transfer",
+    category: "account",
+    name: "Ownership offer",
+    description: "An academy or organization offered to you; your offer declined or withdrawn",
+    channels: ["in_app", "email"],
+    emailTemplate: "event-notice",
+  },
+  {
     key: "account.organization_break_glass",
     category: "account",
     name: "Break-glass sign-in",
@@ -582,6 +590,15 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     category: "staff",
     name: "Staff photo not approved",
     description: "The staff member: their photo was not approved; the reason is on their profile",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "staff.member_recovery_requested",
+    category: "staff",
+    name: "Account recovery requested",
+    description:
+      "The academy's owners: a member asked to recover their sign-in (ACA-2768). The member's id only",
     channels: ["in_app", "push"],
     emailTemplate: null,
   },
@@ -773,6 +790,10 @@ export const STAFF_TEMPLATE_COPY: EmailCopy<
       title: "لم تُعتمد صورتك",
       body: "لم تُعتمد صورتك الرسمية. افتح ملفك لمعرفة السبب وإضافة صورة أخرى.",
     },
+    member_recovery_requested: {
+      title: "طلب استعادة حساب",
+      body: "طلب أحد أعضاء أكاديميتك استعادة تسجيل دخوله. تُزال خطوة التحقق الثانية لديه بعد مدة الانتظار.",
+    },
   },
   ru: {
     approval_requested: { title: "Нужно одобрение", body: "Запрос ожидает вашего решения." },
@@ -833,6 +854,10 @@ export const STAFF_TEMPLATE_COPY: EmailCopy<
     staff_photo_rejected: {
       title: "Фото не одобрено",
       body: "Ваше официальное фото не одобрено. Откройте профиль, чтобы узнать причину и добавить другое.",
+    },
+    member_recovery_requested: {
+      title: "Запрос на восстановление",
+      body: "Участник вашей академии запросил восстановление входа. Его второй шаг будет удалён после периода ожидания.",
     },
   },
 };

@@ -119,9 +119,9 @@ export function hasFreshStrongSecondFactor(a: FreshCaller, now = Date.now()): bo
 }
 
 /**
- * `requireFresh(a, "strong", { enrolled: ask })`: closing the academy (tenancy/erasure.ts) and
- * resetting someone else's second step. No ownership-transfer endpoint exists yet: when one is
- * built it must ask for a `strong` act too.
+ * `requireFresh(a, "strong", { enrolled: ask })`: closing the academy (tenancy/erasure.ts),
+ * resetting someone else's second step, and an ownership transfer's offer and accept (ACA-2774:
+ * iam ownership-transfer.ts, tenancy org-ownership-transfer.ts).
  */
 export async function requireFreshStrongSecondFactor(
   a: FreshCaller,

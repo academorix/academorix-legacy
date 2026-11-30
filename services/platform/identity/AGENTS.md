@@ -44,8 +44,8 @@
   a second factor for a realm (`realmFactorProved`, realm-policy.ts: a realm that requires one stays due), and is
   refused at send and confirm while `realmFactorDue` is set and to an authority principal
   (`step_up_authenticator_required`). Closing the academy does not accept it (`requireFreshStrongSecondFactor`,
-  lib/step-up.ts); no ownership-transfer endpoint exists yet, and when one is built it must call
-  `requireFreshStrongSecondFactor` too.
+  lib/step-up.ts), and neither does an ownership transfer (ACA-2774: iam ownership-transfer.ts and
+  tenancy org-ownership-transfer.ts call it on the offer and on the accept).
 - **Sign-in by realm** (`docs/plans/signin-by-realm-2026-11-16.md`). A session minted on a realm's
   own host (custom-host-sign-in.ts) names its realm. One bound to an authority is an **authority
   principal** (`AuthData.principal = "authority"`, `authority`): no tenant, grants or scope, never

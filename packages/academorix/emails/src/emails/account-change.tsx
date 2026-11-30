@@ -26,6 +26,10 @@ export const ACCOUNT_CHANGES = [
   "recovery_started",
   "recovery_finished",
   "new_country",
+  // ACA-2774: an ownership transfer, on the account that offered it, handed it over or received it
+  "ownership_offered",
+  "ownership_handed_over",
+  "ownership_received",
 ] as const;
 export type AccountChange = (typeof ACCOUNT_CHANGES)[number];
 
@@ -94,6 +98,11 @@ const table: FullCopy<Words> = {
       recovery_started: "Recovery of your account was started",
       recovery_finished: "Recovery of your account was completed",
       new_country: "Your account was signed in from a new country",
+      ownership_offered:
+        "Your account offered ownership of an academy or organization to someone else",
+      ownership_handed_over:
+        "Your account handed ownership of an academy or organization to someone else",
+      ownership_received: "Your account became the owner of an academy or organization",
     },
     preview: (line) => `${line} just now.`,
     eyebrow: "Security",
@@ -128,6 +137,9 @@ const table: FullCopy<Words> = {
       recovery_started: "بدأت استعادة حسابك",
       recovery_finished: "اكتملت استعادة حسابك",
       new_country: "سُجّل الدخول إلى حسابك من بلد جديد",
+      ownership_offered: "عرض حسابك ملكية أكاديمية أو مؤسسة على شخص آخر",
+      ownership_handed_over: "سلّم حسابك ملكية أكاديمية أو مؤسسة إلى شخص آخر",
+      ownership_received: "أصبح حسابك مالكاً لأكاديمية أو مؤسسة",
     },
     preview: (line) => `${line} قبل قليل.`,
     eyebrow: "الأمان",
@@ -162,6 +174,11 @@ const table: FullCopy<Words> = {
       recovery_started: "Начато восстановление вашей учётной записи",
       recovery_finished: "Восстановление вашей учётной записи завершено",
       new_country: "В вашу учётную запись выполнен вход из новой страны",
+      ownership_offered:
+        "С вашей учётной записи предложено передать владение академией или организацией другому человеку",
+      ownership_handed_over:
+        "С вашей учётной записи владение академией или организацией передано другому человеку",
+      ownership_received: "Ваша учётная запись стала владельцем академии или организации",
     },
     preview: (line) => `${line} — только что.`,
     eyebrow: "Безопасность",
@@ -197,6 +214,9 @@ const table: FullCopy<Words> = {
       recovery_started: "आपके खाते की रिकवरी शुरू हुई",
       recovery_finished: "आपके खाते की रिकवरी पूरी हुई",
       new_country: "आपके खाते में एक नए देश से साइन इन किया गया",
+      ownership_offered: "आपके खाते से किसी और को एक अकादमी या संगठन का स्वामित्व सौंपने की पेशकश की गई",
+      ownership_handed_over: "आपके खाते से एक अकादमी या संगठन का स्वामित्व किसी और को सौंप दिया गया",
+      ownership_received: "आपका खाता एक अकादमी या संगठन का स्वामी बन गया",
     },
     preview: (line) => `${line} — अभी-अभी।`,
     eyebrow: "सुरक्षा",
@@ -231,6 +251,10 @@ const table: FullCopy<Words> = {
       recovery_started: "آپ کے اکاؤنٹ کی بحالی شروع ہوئی",
       recovery_finished: "آپ کے اکاؤنٹ کی بحالی مکمل ہوئی",
       new_country: "آپ کے اکاؤنٹ میں ایک نئے ملک سے سائن ان کیا گیا",
+      ownership_offered: "آپ کے اکاؤنٹ سے کسی اور کو ایک اکیڈمی یا تنظیم کی ملکیت کی پیشکش کی گئی",
+      ownership_handed_over:
+        "آپ کے اکاؤنٹ سے ایک اکیڈمی یا تنظیم کی ملکیت کسی اور کو منتقل کر دی گئی",
+      ownership_received: "آپ کا اکاؤنٹ ایک اکیڈمی یا تنظیم کا مالک بن گیا",
     },
     preview: (line) => `${line} — ابھی ابھی۔`,
     eyebrow: "سیکیورٹی",
@@ -265,6 +289,11 @@ const table: FullCopy<Words> = {
       recovery_started: "আপনার অ্যাকাউন্ট পুনরুদ্ধার শুরু হয়েছে",
       recovery_finished: "আপনার অ্যাকাউন্ট পুনরুদ্ধার সম্পন্ন হয়েছে",
       new_country: "একটি নতুন দেশ থেকে আপনার অ্যাকাউন্টে সাইন ইন করা হয়েছে",
+      ownership_offered:
+        "আপনার অ্যাকাউন্ট থেকে অন্য কাউকে একটি একাডেমি বা প্রতিষ্ঠানের মালিকানার প্রস্তাব দেওয়া হয়েছে",
+      ownership_handed_over:
+        "আপনার অ্যাকাউন্ট থেকে একটি একাডেমি বা প্রতিষ্ঠানের মালিকানা অন্য কাউকে হস্তান্তর করা হয়েছে",
+      ownership_received: "আপনার অ্যাকাউন্ট একটি একাডেমি বা প্রতিষ্ঠানের মালিক হয়েছে",
     },
     preview: (line) => `${line} — এইমাত্র।`,
     eyebrow: "নিরাপত্তা",
@@ -299,6 +328,11 @@ const table: FullCopy<Words> = {
       recovery_started: "നിങ്ങളുടെ അക്കൗണ്ടിന്റെ വീണ്ടെടുക്കൽ ആരംഭിച്ചു",
       recovery_finished: "നിങ്ങളുടെ അക്കൗണ്ടിന്റെ വീണ്ടെടുക്കൽ പൂർത്തിയായി",
       new_country: "ഒരു പുതിയ രാജ്യത്തുനിന്ന് നിങ്ങളുടെ അക്കൗണ്ടിൽ സൈൻ ഇൻ ചെയ്തു",
+      ownership_offered:
+        "നിങ്ങളുടെ അക്കൗണ്ടിൽനിന്ന് ഒരു അക്കാദമിയുടെയോ സ്ഥാപനത്തിന്റെയോ ഉടമസ്ഥാവകാശം മറ്റൊരാൾക്ക് വാഗ്ദാനം ചെയ്തു",
+      ownership_handed_over:
+        "നിങ്ങളുടെ അക്കൗണ്ടിൽനിന്ന് ഒരു അക്കാദമിയുടെയോ സ്ഥാപനത്തിന്റെയോ ഉടമസ്ഥാവകാശം മറ്റൊരാൾക്ക് കൈമാറി",
+      ownership_received: "നിങ്ങളുടെ അക്കൗണ്ട് ഒരു അക്കാദമിയുടെയോ സ്ഥാപനത്തിന്റെയോ ഉടമയായി",
     },
     preview: (line) => `${line} — ഇപ്പോൾ.`,
     eyebrow: "സുരക്ഷ",
@@ -333,6 +367,11 @@ const table: FullCopy<Words> = {
       recovery_started: "Sinimulan ang pag-recover ng iyong account",
       recovery_finished: "Natapos ang pag-recover ng iyong account",
       new_country: "Nag-sign in sa iyong account mula sa bagong bansa",
+      ownership_offered:
+        "Mula sa iyong account, inalok sa ibang tao ang pagmamay-ari ng isang academy o organisasyon",
+      ownership_handed_over:
+        "Mula sa iyong account, naipasa sa ibang tao ang pagmamay-ari ng isang academy o organisasyon",
+      ownership_received: "Naging may-ari ng isang academy o organisasyon ang iyong account",
     },
     preview: (line) => `${line} ngayon lang.`,
     eyebrow: "Seguridad",
@@ -369,6 +408,9 @@ const table: FullCopy<Words> = {
       recovery_started: "بازیابی حساب شما آغاز شد",
       recovery_finished: "بازیابی حساب شما کامل شد",
       new_country: "از کشوری تازه به حساب شما وارد شدند",
+      ownership_offered: "از حساب شما مالکیت یک آکادمی یا سازمان به شخص دیگری پیشنهاد شد",
+      ownership_handed_over: "از حساب شما مالکیت یک آکادمی یا سازمان به شخص دیگری واگذار شد",
+      ownership_received: "حساب شما مالک یک آکادمی یا سازمان شد",
     },
     preview: (line) => `${line} — همین حالا.`,
     eyebrow: "امنیت",
@@ -403,6 +445,9 @@ const table: FullCopy<Words> = {
       recovery_started: "你的账户恢复已开始",
       recovery_finished: "你的账户恢复已完成",
       new_country: "有人从新的国家或地区登录了你的账户",
+      ownership_offered: "你的账户向他人提出转让一个学院或组织的所有权",
+      ownership_handed_over: "你的账户已将一个学院或组织的所有权转让给他人",
+      ownership_received: "你的账户已成为一个学院或组织的所有者",
     },
     preview: (line) => `刚刚，${line}。`,
     eyebrow: "安全",
@@ -436,6 +481,12 @@ const table: FullCopy<Words> = {
       recovery_started: "La récupération de votre compte a commencé",
       recovery_finished: "La récupération de votre compte est terminée",
       new_country: "Une connexion à votre compte a eu lieu depuis un nouveau pays",
+      ownership_offered:
+        "Votre compte a proposé de transférer la propriété d'une académie ou d'une organisation à quelqu'un d'autre",
+      ownership_handed_over:
+        "Votre compte a transféré la propriété d'une académie ou d'une organisation à quelqu'un d'autre",
+      ownership_received:
+        "Votre compte est devenu propriétaire d'une académie ou d'une organisation",
     },
     preview: (line) => `${line} à l’instant.`,
     eyebrow: "Sécurité",
@@ -472,6 +523,11 @@ const table: FullCopy<Words> = {
       recovery_started: "Se inició la recuperación de tu cuenta",
       recovery_finished: "Se completó la recuperación de tu cuenta",
       new_country: "Se inició sesión en tu cuenta desde un país nuevo",
+      ownership_offered:
+        "Desde tu cuenta se ofreció la propiedad de una academia u organización a otra persona",
+      ownership_handed_over:
+        "Desde tu cuenta se transfirió la propiedad de una academia u organización a otra persona",
+      ownership_received: "Tu cuenta pasó a ser propietaria de una academia u organización",
     },
     preview: (line) => `${line} hace un momento.`,
     eyebrow: "Seguridad",
@@ -506,6 +562,11 @@ const table: FullCopy<Words> = {
       recovery_started: "A recuperação da sua conta foi iniciada",
       recovery_finished: "A recuperação da sua conta foi concluída",
       new_country: "Sua conta foi acessada a partir de um novo país",
+      ownership_offered:
+        "Sua conta ofereceu a propriedade de uma academia ou organização a outra pessoa",
+      ownership_handed_over:
+        "Sua conta transferiu a propriedade de uma academia ou organização para outra pessoa",
+      ownership_received: "Sua conta se tornou proprietária de uma academia ou organização",
     },
     preview: (line) => `${line} agora há pouco.`,
     eyebrow: "Segurança",
@@ -540,6 +601,11 @@ const table: FullCopy<Words> = {
       recovery_started: "Die Wiederherstellung Ihres Kontos wurde gestartet",
       recovery_finished: "Die Wiederherstellung Ihres Kontos ist abgeschlossen",
       new_country: "Anmeldung bei Ihrem Konto aus einem neuen Land",
+      ownership_offered:
+        "Über Ihr Konto wurde jemand anderem die Inhaberschaft einer Akademie oder Organisation angeboten",
+      ownership_handed_over:
+        "Über Ihr Konto wurde die Inhaberschaft einer Akademie oder Organisation an jemand anderen übergeben",
+      ownership_received: "Ihr Konto ist Inhaber einer Akademie oder Organisation geworden",
     },
     preview: (line) => `${line} – gerade eben.`,
     eyebrow: "Sicherheit",
@@ -576,6 +642,11 @@ const table: FullCopy<Words> = {
       recovery_started: "Hesabınızın kurtarılması başlatıldı",
       recovery_finished: "Hesabınızın kurtarılması tamamlandı",
       new_country: "Hesabınıza yeni bir ülkeden giriş yapıldı",
+      ownership_offered:
+        "Hesabınızdan bir akademinin veya kuruluşun sahipliği başka birine teklif edildi",
+      ownership_handed_over:
+        "Hesabınızdan bir akademinin veya kuruluşun sahipliği başka birine devredildi",
+      ownership_received: "Hesabınız bir akademinin veya kuruluşun sahibi oldu",
     },
     preview: (line) => `${line} — az önce.`,
     eyebrow: "Güvenlik",

@@ -131,6 +131,11 @@ export const SECURITY_ACTIONS = [
   // ACA-2773: a person's access to an academy ended (removed, left or deprovisioned): the cause and
   // counts only (sessions ended / moved, grants, invites and API keys revoked).
   "academy_access.ended",
+  // ACA-2774: an ownership transfer on the accounts it touches (ownership-change.ts): offered by this
+  // account, handed over from it, received by it. The transfer's id only.
+  "ownership.offered",
+  "ownership.handed_over",
+  "ownership.received",
 ] as const;
 export type SecurityAction = (typeof SECURITY_ACTIONS)[number];
 

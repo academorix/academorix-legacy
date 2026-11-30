@@ -179,6 +179,36 @@ export const ACCOUNT_EVENTS = {
     by: { security: "caller", audit: "dispatcher" },
     wiredIn: ["backup-codes-plugin.ts"],
   },
+  // ACA-2774: an ownership transfer, on the accounts it touches (ownership-change.ts, called by iam
+  // ownership-transfer.ts and tenancy org-ownership-transfer.ts). The audit line is the caller's, in
+  // the academy the ownership belongs to (every academy of an organization).
+  "ownership.offered": {
+    email: change("ownership_offered"),
+    push: false,
+    security: "ownership.offered",
+    audit: "ownership.offered",
+    trail: false,
+    by: { security: "dispatcher", audit: "caller" },
+    wiredIn: ["ownership-change.ts"],
+  },
+  "ownership.handed_over": {
+    email: change("ownership_handed_over"),
+    push: true,
+    security: "ownership.handed_over",
+    audit: "ownership.accepted",
+    trail: false,
+    by: { security: "dispatcher", audit: "caller" },
+    wiredIn: ["ownership-change.ts"],
+  },
+  "ownership.received": {
+    email: change("ownership_received"),
+    push: true,
+    security: "ownership.received",
+    audit: "ownership.accepted",
+    trail: false,
+    by: { security: "dispatcher", audit: "caller" },
+    wiredIn: ["ownership-change.ts"],
+  },
 } as const satisfies Record<string, AccountEventSpec>;
 
 export type AccountEventKey = keyof typeof ACCOUNT_EVENTS;

@@ -1,9 +1,10 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { emptyAudience, META_AGE_MIN, type MarketingContent } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { config, marketing, people, tenancy } from "~encore/clients";
+import { config, marketing, people } from "~encore/clients";
 
 import { buildTestWorld, letters, type TestWorld } from "../../academy/people/testing";
+import { getOrm as tenancyOrm } from "../../platform/tenancy/orm";
 import { gateTestOperator, idem, outcomeOf } from "../../lib/testing";
 import { onBoostAthleteUpdated, onBoostConsentChanged } from "./boost-consent";
 import { stopSpending, syncTenantBoosts } from "./boost-core";
@@ -135,18 +136,30 @@ const madeOnMeta = (kind: "campaign" | "adset" | "adcreative" | "ad") =>
 const connectionOf = async (w: TestWorld) =>
   withTenant(await getOrm(), { tenantID: w.tenantId }, (em) => loadMetaConnection(em));
 
+/**
+ * The Ads connector is off sale (Coming, CTO 28 Nov): tenancy refuses any new start of it
+ * (`tenancy_add_on_not_launched`, add-on-sale-rule.ts), while an academy that already held it keeps
+ * it (app-gate.ts `heldWhileComing`). This academy is such a holder: an operator's grant stretch
+ * from before it went off sale, written as tenancy's table holds it (as tenancy's add-ons.test.ts
+ * seeds a holder).
+ */
+async function holdAdsConnector(tenantId: string): Promise<void> {
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  await withTenant(await tenancyOrm(), { tenantID: tenantId }, (em) =>
+    em.execute(
+      `INSERT INTO tenant_add_ons (tenant_id, add_on, source, active_since, created_by)
+       VALUES (?::uuid, 'ads_connector', 'operator', ?, ?)`,
+      [fromPublicId("tenant", tenantId), since, newPublicId("user")],
+    ),
+  );
+}
+
 beforeAll(async () => {
   fake = createFakeMetaGraph();
   setMetaAdsFetchForTests(fake.fetch);
   A = await buildTestWorld("mtc");
   B = await buildTestWorld("mtd");
-  for (const w of [A, B])
-    await tenancy.startAddOn({
-      tenantId: w.tenantId,
-      addOn: "ads_connector",
-      source: "operator",
-      by: newPublicId("user"),
-    });
+  for (const w of [A, B]) await holdAdsConnector(w.tenantId);
   await setFlag(A.tenantId, "marketing.metaAds", true);
   await connectMeta(A);
   // A guardian who opted in to email: the own-channel campaign has someone to reach.

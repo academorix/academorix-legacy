@@ -853,10 +853,13 @@ describe("permissions (1.4)", () => {
   });
 
   it("reports aggregate by month and channel and export CSV without personal data", async () => {
-    const r = await marketing.marketingReport({}, { authData: W.owner });
+    // The campaigns above were scheduled at DAYTIME(): tomorrow 08:00 UTC once that hour has passed,
+    // which on a month's last day is next month. The range runs to that month so it holds them.
+    const period = { to: DAYTIME().toISOString().slice(0, 7) };
+    const r = await marketing.marketingReport(period, { authData: W.owner });
     expect(r.rows.some((x) => x.channel === "in_app" && x.delivered >= 2)).toBe(true);
     // Row 20.14: the request answers a job; its worker builds the file for the starter.
-    const queued = await marketing.marketingReportCsv({}, { authData: W.owner });
+    const queued = await marketing.marketingReportCsv(period, { authData: W.owner });
     const csv = await runExportJob(W.owner, queued.jobId, () =>
       marketing.runMarketingJob({ jobId: queued.jobId }, { authData: W.owner }),
     );

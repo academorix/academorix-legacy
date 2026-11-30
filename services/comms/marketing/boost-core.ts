@@ -311,8 +311,11 @@ export async function moveBoost(
 ): Promise<boolean> {
   const cols = Object.entries(set).filter(([k]) => BOOST_SETTABLE.includes(k));
   const assignments = cols.map(([k]) => `${k} = ${CAST[k] ?? "?"}`);
+  // The optional columns are joined before the statement, never in a template nested inside it:
+  // isolation.test.ts reads each SQL literal whole to check that it binds `tenant_id = ?`.
+  const optional = assignments.map((s) => s + ", ").join("");
   const rows = await em.execute<{ version: number }[]>(
-    `UPDATE boosts SET state = ?, ${assignments.length ? `${assignments.join(", ")}, ` : ""}
+    `UPDATE boosts SET state = ?, ${optional}
             updated_at = now(), version = version + 1
       WHERE tenant_id = ?::uuid AND id = ?::uuid AND state = ANY(?::text[])
         ${version === null ? "" : "AND version = ?"}

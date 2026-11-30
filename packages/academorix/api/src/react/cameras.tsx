@@ -13,10 +13,21 @@
  * Cameras that stream themselves (ACA-2830): a new own-stream camera is polled every 3 seconds while it waits for its
  * first picture, a phone code every 2 seconds while it waits for the phone, and the Vision home's overview every 30
  * seconds. `useShowStreamKey` answers the addresses and key once: keep them in the dialog's state only (never in the
- * query cache, storage or a log). The phone's hooks (`usePairPhone`, `useCheckPhoneState`, `usePhoneRecord`) send its
- * credential, never a session; the Record screen asks `useCheckPhoneState` again every `pollSeconds` the server says
- * (a POST read: the credential travels in a header, never in a URL).
+ * query cache, storage or a log); its answer is dropped from the mutation cache as soon as nothing reads it.
+ *
+ * The phone's own hooks (`usePairPhone`, `useCheckPhoneState`, `usePhoneRecord`) are written here, not generated:
+ * they carry no session and no idempotency key, so they sit outside the generated cameras group. Pairing answers the
+ * credential once, and a replay record would keep it, so a retry pairs again with a new code instead (a code works
+ * once). Checking the state is a POST read, so the credential travels in a header, never in a URL. Record and Stop say
+ * what the phone should be doing (`on`), so pressing either twice changes nothing. Each answer is dropped from the
+ * mutation cache as soon as nothing reads it: it carries the camera's credential or, while it records, its ingest key.
  */
+
+import { useMutation } from "@tanstack/react-query";
+
+import type { PhonePairView, PhoneStateView } from "../cameras";
+import { useApi } from "./api-context";
+import { useIdempotentWrite } from "./idempotent-write";
 
 export {
   useAddRecorderCamerasMutation as useAddRecorderCameras,
@@ -25,11 +36,7 @@ export {
   useCancelPhoneCodeMutation as useCancelPhoneCode,
   useCreatePhoneCodeMutation as useCreatePhoneCode,
   useCreateStreamCameraMutation as useCreateStreamCamera,
-  usePairPhoneMutation as usePairPhone,
   usePhoneCode,
-  usePhoneRecordMutation as usePhoneRecord,
-  usePhoneStateMutation as useCheckPhoneState,
-  useShowStreamKeyMutation as useShowStreamKey,
   useStreamCamera,
   useCancelRecorderCodeMutation as useCancelRecorderCode,
   useCreateRecorderCodeMutation as useCreateRecorderCode,
@@ -44,3 +51,58 @@ export {
   useUpdateVenueCameraMutation as useUpdateVenueCamera,
   useVenueCameras,
 } from "../generated/hooks/cameras";
+
+/**
+ * Show an own-stream camera's addresses and key once (`replace: true` makes a new key and switches the old one off).
+ * Adds an idempotency key, refreshes the stream cameras and the audit log when it settles, and keeps the answer in
+ * the mutation cache only while the dialog reads it (`gcTime: 0`).
+ *
+ * @returns The mutation; `mutateAsync({ cameraId, replace })` answers the addresses and key.
+ */
+export function useShowStreamKey() {
+  return useIdempotentWrite("showStreamKey", { roots: ["streamCameras", "audit"], gcTime: 0 });
+}
+
+/**
+ * The phone pairs with a one-time code typed on it (no session, no idempotency key: see the file comment).
+ *
+ * @returns The mutation; `mutateAsync({ code, name? })` answers the phone's credential, for the secure store only.
+ */
+export function usePairPhone() {
+  const api = useApi();
+  return useMutation<PhonePairView, Error, { code: string; name?: string }>({
+    mutationFn: (input) => api.pairPhone(input),
+    retry: false,
+    gcTime: 0,
+  });
+}
+
+/**
+ * The phone asks what to show: its camera, the session now, the line under Record and, only while it records, where
+ * to send its picture. The Record screen calls it again every `pollSeconds` of the last answer.
+ *
+ * @returns The mutation; `mutateAsync({ credential })` answers the phone's state.
+ */
+export function useCheckPhoneState() {
+  const api = useApi();
+  return useMutation<PhoneStateView, Error, { credential: string }>({
+    mutationFn: (input) => api.phoneState(input),
+    retry: false,
+    gcTime: 0,
+  });
+}
+
+/**
+ * A coach presses Record (`on: true`) or Stop (`on: false`) on the phone; the consent gate decides at once whether it
+ * records.
+ *
+ * @returns The mutation; `mutateAsync({ credential, on })` answers the phone's state after the press.
+ */
+export function usePhoneRecord() {
+  const api = useApi();
+  return useMutation<PhoneStateView, Error, { credential: string; on: boolean }>({
+    mutationFn: (input) => api.phoneRecord(input),
+    retry: false,
+    gcTime: 0,
+  });
+}

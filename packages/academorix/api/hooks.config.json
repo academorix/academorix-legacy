@@ -343,8 +343,7 @@
         "liveViews",
         "streamCameras",
         "phoneCodes",
-        "camerasOverview",
-        "phoneCamera"
+        "camerasOverview"
       ],
       "legacyInvalidates": ["audit"],
       "endpoints": {
@@ -437,15 +436,6 @@
               "refetchInterval": 30000
             }
           ]
-        },
-        "facilities.pairPhone": {
-          "hooks": [{ "name": "usePairPhoneMutation", "call": "pairPhone" }]
-        },
-        "facilities.phoneState": {
-          "hooks": [{ "name": "usePhoneStateMutation", "call": "phoneState" }]
-        },
-        "facilities.phoneRecord": {
-          "hooks": [{ "name": "usePhoneRecordMutation", "call": "phoneRecord" }]
         },
         "facilities.liveViewCameras": {
           "hooks": [

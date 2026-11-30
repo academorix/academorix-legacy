@@ -24,12 +24,18 @@ export interface AgentProfile {
   owner: boolean;
   /** Phase 4: finance or front desk: overdue and unusual invoices, payment reminders. */
   finance: boolean;
+  /**
+   * The role tool set (ACA-2722): the front desk — today's sessions, trials, the check-in list,
+   * booking a trial and registering a lead.
+   */
+  frontdesk: boolean;
 }
 
 const FAMILY = new Set(["guardian", "parent_guardian"]);
 const COACH = new Set(["head_coach", "coach"]);
 const OWNER = new Set(["owner", "admin", "branch_manager"]);
 const FINANCE = new Set(["finance", "front_desk"]);
+const FRONT_DESK = new Set(["front_desk"]);
 
 /** No audience at all (tests and the minors rule start from it). */
 export const NO_PROFILE: AgentProfile = {
@@ -39,6 +45,7 @@ export const NO_PROFILE: AgentProfile = {
   coach: false,
   owner: false,
   finance: false,
+  frontdesk: false,
 };
 
 /**
@@ -58,6 +65,7 @@ export function profileOf(
     coach: has(COACH),
     owner: has(OWNER),
     finance: has(FINANCE),
+    frontdesk: has(FRONT_DESK),
   };
 }
 

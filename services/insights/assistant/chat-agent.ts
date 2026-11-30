@@ -35,6 +35,7 @@ import {
   PERSONA_FLAG,
   PERSONA_KEYS,
   personasOn,
+  ROLE_SET_FLAG,
   type PersonaKey,
 } from "./agent/tools/names";
 import {
@@ -319,6 +320,14 @@ export async function draftAcademyNameFor(a: Caller): Promise<string | null> {
 }
 
 /**
+ * `ai.tools.roleSet` for the caller (ACA-2722): the hand-written role tool set. Off in every
+ * environment; read on every question, so turning it off removes the tools at once. A failed
+ * read is off.
+ */
+export const roleSetOn = (a: Caller): Promise<boolean> =>
+  flagOn(a, ROLE_SET_FLAG).catch(() => false);
+
+/**
  * Writes on the person's behalf (book / cancel behind the approval card): a family member,
  * `ai.agent.writeTools` on, and their AI permissions allow it (Read only removes it; flag off =
  * allowed). The approval itself always stays server-side.
@@ -334,7 +343,9 @@ async function agentWrites(
   return (
     (profile.coach && personas.coach) ||
     (profile.athlete && personas.athlete) ||
-    (profile.finance && personas.finance)
+    (profile.finance && personas.finance) ||
+    // The role tool set's front desk writes (book_trial, register_lead; ACA-2722).
+    (profile.frontdesk && personas.frontdesk && (await roleSetOn(a)))
   );
 }
 
@@ -587,6 +598,7 @@ export function agentSession(
       : [];
     const video = await videoSummariesOn(a);
     const videoAsk = await videoAskOn(a);
+    const roleSet = await roleSetOn(a);
     let last = { id: "", model: "" };
     const model = remoteModel({
       open: () => openStep(a),
@@ -605,7 +617,7 @@ export function agentSession(
     // decided above; this only removes, page tools first, then the core set (agent/tool-cap.ts).
     const offeredTools = toolsForSources(
       [
-        ...toolsFor(a, profile, writes, { studio, video, videoAsk, allowed, personas }),
+        ...toolsFor(a, profile, writes, { studio, video, videoAsk, allowed, personas, roleSet }),
         ...ui,
         ...guide,
       ],
@@ -1012,6 +1024,7 @@ export function agentSession(
               writesAllowedWith(chatTurnSources({ attachments })) &&
               (await agentWrites(a, profile, personas)),
             personas: personasOn(personas),
+            roleSet: await roleSetOn(a),
             help,
             studio: await studioOn(a),
             drafts,

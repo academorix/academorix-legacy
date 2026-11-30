@@ -88,8 +88,13 @@ export interface StoreKit {
   factText: (fact: StoreFact) => string;
   /** The card's fact chip for every plan (one chip when every plan says the same). */
   factsOf: (app: StoreAppEntry) => ReactNode;
-  /** The store app card; `foot` is the Install hand-off of a priced add-on. */
+  /**
+   * The store app card; `foot` is the Install hand-off of a priced add-on. A card of an app with a
+   * page links to it (the whole card, or its name when the card carries an Install).
+   */
   card: (app: StoreAppEntry, status: StoreStatus, foot?: ReactNode) => ReactNode;
+  /** The address of an app's page (ACA-2605), or null: the app has no page yet. */
+  appHref: (id: string) => string | null;
   /** The catalogue id of a shelf entry. */
   idOf: (entry: StoreEntry) => string;
   /**
@@ -106,6 +111,7 @@ export function makeStoreKit({
   env,
   ctx,
   locale,
+  appHref = () => null,
 }: {
   section: AppsStoreHomeSection;
   /** Every app as the store's pages draw it (`storePageApps`). */
@@ -114,6 +120,8 @@ export function makeStoreKit({
   env: StoreAt["env"];
   ctx: PriceContext;
   locale: string;
+  /** The address of an app's page (`appPageHref`); without it no card links anywhere. */
+  appHref?: (id: string) => string | null;
 }): StoreKit {
   const lang = locale === "ar" ? "ar" : "en";
   const cardWords = section.cards;
@@ -193,6 +201,8 @@ export function makeStoreKit({
       by={app.icon.kind === "app" ? cardWords.by : undefined}
       facts={factsOf(app)}
       foot={foot}
+      href={appHref(app.id) ?? undefined}
+      more={fill(section.appPage.see, { name: appName(app) })}
       name={appName(app)}
       status={status === "live" ? undefined : statusOf(status)}
       tagline={app.tagline[lang]}
@@ -262,6 +272,7 @@ export function makeStoreKit({
     factText,
     factsOf,
     card,
+    appHref,
     idOf,
     search,
   };

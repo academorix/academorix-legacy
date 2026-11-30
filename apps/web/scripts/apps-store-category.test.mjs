@@ -428,7 +428,10 @@ describe("the page draws the board from the store's one kit and frame", () => {
     assert.match(page, /const env = storeEnv\(\{/);
     assert.match(page, /ACADEMORIX_APP_ENV: process\.env\.ACADEMORIX_APP_ENV/);
     assert.match(page, /NEXT_PUBLIC_APP_ENV: process\.env\.NEXT_PUBLIC_APP_ENV/);
-    assert.match(page, /makeStoreKit\(\{ section, apps: pageApps, env, ctx, locale \}\)/);
+    assert.match(
+      page,
+      /makeStoreKit\(\{ section, apps: pageApps, env, ctx, locale(, appHref)? \}\)/,
+    );
     assert.match(page, /const listed = storeListedApps\(pageApps, env\);/);
     // the kit's facts read one availability, so a Coming app never shows a price
     assert.match(kit, /availability: storeAvailabilityIn\(app, env\)/);

@@ -32,7 +32,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { AoCrest } from "../addons/brand/crest";
-import { Chip, Eyebrow } from "../../kit/base";
+import { Chip, Eyebrow, MoreLabel } from "../../kit/base";
 import { Roll } from "../../kit/motion";
 
 /* ---------------------------------------------------------------------------------- facts */
@@ -131,6 +131,10 @@ export function WorksWith({
  * The store app card (ui.md "Store app card and spotlight"): the tile or the partner's mark, the
  * name and its maker, a status chip only when the app is not Live, one line, the fact chip for the
  * chosen plan and the works-with line. Never a rating, a "popular" label or an install count.
+ *
+ * With `href` (the app's page, ACA-2605) the whole card is one link with "See <app>" (`more`) at its
+ * foot; a card that carries an Install (`foot`) keeps the Install as its own link and its name links
+ * to the page instead, so no link sits inside another.
  */
 export function StoreCard({
   tile,
@@ -141,6 +145,8 @@ export function StoreCard({
   facts,
   worksWith,
   foot,
+  href,
+  more,
 }: {
   tile: ReactNode;
   name: string;
@@ -151,13 +157,27 @@ export function StoreCard({
   worksWith?: ReactNode;
   /** The Install hand-off of a priced add-on (ACA-2606), per plan. */
   foot?: ReactNode;
+  /** The app's page, when it has one. */
+  href?: string;
+  /** Inside a card that is a link: "See <app>". */
+  more?: string;
 }) {
-  return (
-    <article className="as-card">
+  const whole = href !== undefined && !foot;
+  const body = (
+    <>
       <div className="as-card-top">
         {tile}
         <div className="as-card-name">
-          <h3 className="as-card-t">{name}</h3>
+          <h3 className="as-card-t">
+            {href && foot ? (
+              // states: a HeroUI Link, which carries its own hover, press and focus ring
+              <Link className="as-card-name-link" href={href}>
+                {name}
+              </Link>
+            ) : (
+              name
+            )}
+          </h3>
           {by ? <p className="as-card-by">{by}</p> : null}
         </div>
         {status ? <span className="as-card-st">{status}</span> : null}
@@ -166,8 +186,17 @@ export function StoreCard({
       {facts ? <div className="as-card-facts">{facts}</div> : null}
       {worksWith}
       {foot ? <div className="as-card-foot">{foot}</div> : null}
-    </article>
+      {whole && more ? <MoreLabel className="as-card-more">{more}</MoreLabel> : null}
+    </>
   );
+  if (whole)
+    return (
+      // states: a HeroUI Link; the card's hover and focus ring are .as-card-link's (apps-store.css)
+      <Link className="as-card as-card-link" href={href}>
+        {body}
+      </Link>
+    );
+  return <article className="as-card">{body}</article>;
 }
 
 /* --------------------------------------------------------------------------- category card */
@@ -485,6 +514,8 @@ export function StoreRowCard({
   tagline,
   facts,
   worksWith,
+  href,
+  more,
 }: {
   tile: ReactNode;
   name: string;
@@ -492,9 +523,13 @@ export function StoreRowCard({
   tagline: string;
   facts?: ReactNode;
   worksWith?: ReactNode;
+  /** The app's page (ACA-2605): the whole row card is then one link. */
+  href?: string;
+  /** Inside a row card that is a link: "See <app>". */
+  more?: string;
 }) {
-  return (
-    <article className="as-card as-row">
+  const body = (
+    <>
       {tile}
       <div className="as-row-body">
         <div className="as-row-top">
@@ -504,9 +539,18 @@ export function StoreRowCard({
         <p className="as-card-line">{tagline}</p>
         {facts ? <div className="as-card-facts">{facts}</div> : null}
         {worksWith}
+        {href && more ? <MoreLabel className="as-card-more">{more}</MoreLabel> : null}
       </div>
-    </article>
+    </>
   );
+  if (href)
+    return (
+      // states: a HeroUI Link; the card's hover and focus ring are .as-card-link's (apps-store.css)
+      <Link className="as-card as-row as-card-link" href={href}>
+        {body}
+      </Link>
+    );
+  return <article className="as-card as-row">{body}</article>;
 }
 
 /** Each rule icon of the category page's rules panel (ui.md: soft square, 18 px icon). */

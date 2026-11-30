@@ -1,0 +1,472 @@
+/**
+ * The Apps store's app page (ACA-2605; board AppsStoreApp, example Own domain), an install and
+ * money touch point (HIGH). Threat model, and the test that holds each line:
+ *
+ *   T1  a price the store invents or computes (a partial month, a total, a guess for a contract):
+ *       every amount on the page is the price book's key for the plan, drawn by the one money
+ *       function; a contract is words, never an amount; no date or proration code in the page;
+ *   T2  a hand-off that carries more than the app id (a tenant, a price, a plan, a query string):
+ *       the Add button's address is exactly `<console>/apps/<id>`, built by `storeInstallHref`;
+ *   T3  a Coming app that can be bought: no price card, no price by plan, no button on any plan,
+ *       whether the Ops record or the app's pilot switch where the page is served makes it Coming
+ *       (Payroll, Live streaming, the Branded app and the Ads connector in production);
+ *   T4  an add-on no plan prices (a contract on every plan): no page, no card, no related card;
+ *   T5  a refusal that still shows a button: a connection, a plan that includes the app, a plan that
+ *       does not sell it, an app the console's drawer cannot add, or a build with no console origin
+ *       draw no button;
+ *   T6  tenant data on a public page: the page reads no session and no tenant (source check).
+ *
+ * Run: `pnpm --filter @academorix/web test`.
+ */
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import "../../../tools/scripts/ts-resolve.mjs";
+
+const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+const {
+  RELATED_MAX,
+  appInstallHref,
+  appShots,
+  captureUrl,
+  displayAmount,
+  generatedShots,
+  permissionWord,
+  planRows,
+  priceCardPlan,
+  relatedApps,
+  storeAppName,
+  storeAppPage,
+} = await import("../lib/apps-store/app-page.ts");
+const { storePageApps } = await import("../lib/apps-store/catalogue.ts");
+const { storeFactSourceIn, storeListedApps } = await import("../lib/apps-store/category.ts");
+const { addOnChipKey } = await import("../lib/marketing/content/docs/land/addons-prices.ts");
+const { slugOfAddOn } = await import("../lib/marketing/content/apps-store.ts");
+const { DOCS } = await import("../lib/marketing/content/docs/land/apps-store.ts");
+const { codePriceTable } = await import("../lib/marketing/prices/book.ts");
+const { priceText } = await import("../lib/marketing/prices/money.ts");
+const { resolveText } = await import("../lib/marketing/prices/resolve.ts");
+const { price } = await import("../lib/marketing/prices/tokens.ts");
+const { PHOTOS } = await import("../lib/marketing/photos.ts");
+const { ADD_ONS } = await import("../../../packages/academorix/domain/src/pricing-catalogue.ts");
+const { ACADEMY_PLAN_IDS } =
+  await import("../../../packages/academorix/domain/src/academy-plans.ts");
+const catalogueFile = (
+  await import("../lib/apps-store/catalogue.generated.json", { with: { type: "json" } })
+).default;
+
+const home = DOCS[0].sections.find((s) => s._type === "appsStoreHome");
+const ctx = { currency: "AED", table: codePriceTable(new Date("2026-12-01T00:00:00Z")) };
+const CONSOLE = "https://console.academorix.com";
+/** Where the store is open with every pilot switch at its catalogue default. */
+const STAGING = "staging";
+const ENVS = ["development", "staging", "production"];
+
+/** The page's own build where it is served, with an Ops record when given. */
+function page(id, record = null, env = STAGING) {
+  return storeAppPage({ apps: storePageApps(record), id, env, consoleOrigin: CONSOLE });
+}
+
+/** The apps the store lists where it is served. */
+const listedIn = (env = STAGING, record = null) => storeListedApps(storePageApps(record), env);
+
+/** An app of the catalogue, by id. */
+const appOf = (id) => storePageApps(null).find((a) => a.id === id);
+
+/** An Ops record that says Coming for one add-on with a landing page. */
+function comingRecord(addOnId) {
+  return new Map([[addOnChipKey(slugOfAddOn(addOnId)), "coming"]]);
+}
+
+describe("the app page's route and words", () => {
+  it("/app/<id> on the store host, 404 outside the store's words, closed in production", () => {
+    const dir = join(WEB, "app/[locale]/(apps-store)/store/app/[id]");
+    const src = readFileSync(join(dir, "page.tsx"), "utf8");
+    assert.match(src, /storeOpen\(process\.env\.NEXT_PUBLIC_APP_ENV\)/);
+    assert.match(src, /appPage\.items\.find\(\(i\) => i\.app === id\)/);
+    assert.match(src, /notFound\(\)/);
+    assert.ok(existsSync(join(dir, "opengraph-image.tsx")));
+  });
+
+  it("every app with words is a catalogue app the store lists; Own domain is the board's example", () => {
+    const ids = home.appPage.items.map((i) => i.app);
+    assert.ok(ids.includes("own-domain"));
+    for (const env of ENVS) for (const id of ids) assert.ok(page(id, null, env), `${id} ${env}`);
+  });
+
+  it("the route's name for an app is the catalogue's, per language; an unknown id has none", () => {
+    assert.equal(storeAppName("own-domain", "en"), appOf("own-domain").name.en);
+    assert.equal(storeAppName("own-domain", "ar"), appOf("own-domain").name.ar);
+    assert.equal(storeAppName("own-domain", "ru"), appOf("own-domain").name.en);
+    assert.equal(storeAppName("zoom", "en"), null);
+  });
+
+  it("an app's words fill every part, with a named adult on the poster and no ranking word", () => {
+    for (const w of home.appPage.items) {
+      assert.ok(w.lede && w.removed, w.app);
+      assert.equal(w.facts.length, 2, w.app);
+      assert.equal(w.does.length, 3, w.app);
+      assert.ok(w.questions.length > 0, w.app);
+      if (w.poster) {
+        const meta = PHOTOS[w.poster.photo];
+        assert.ok(meta?.person, `${w.app}: the poster is a named adult of the photo library`);
+      }
+    }
+    const words = JSON.stringify(home.appPage).toLowerCase();
+    for (const bad of [
+      "popular",
+      "most used",
+      "top rated",
+      "rating",
+      "best seller",
+      "installs",
+      "stars",
+    ])
+      assert.ok(!words.includes(bad), bad);
+  });
+
+  it("the shared words carry their tokens, every place a processor can be and every permission", () => {
+    const p = home.appPage;
+    for (const [line, pattern] of Object.entries(p.price.per)) {
+      assert.match(pattern, /\{plan\}/, line);
+      assert.doesNotMatch(pattern, /\{price\}/, `${line}: the amount is drawn on its own`);
+    }
+    assert.match(p.price.addNamed, /\{name\}/);
+    assert.match(p.price.includedOn, /\{plans\}/);
+    assert.match(p.gallery.position, /\{index\}.*\{count\}/);
+    assert.deepEqual(Object.keys(p.processing.where).sort(), [
+      "academy",
+      "cell",
+      "device",
+      "eu",
+      "global",
+      "saudi",
+      "uae",
+      "unconfirmed",
+      "us",
+    ]);
+    for (const app of storePageApps(null)) {
+      const word = permissionWord(app.requirements.permission);
+      assert.ok(word, `${app.id}: ${app.requirements.permission} has its words`);
+      assert.ok(p.before[word]);
+    }
+  });
+});
+
+describe("T1: prices are the price book's, displayed and never computed", () => {
+  it("Own domain on each plan: the price book's amount, or the plan's fact", () => {
+    const m = page("own-domain");
+    assert.equal(m.app.status, "live");
+    for (const plan of ACADEMY_PLAN_IDS) {
+      const line = m.priceCard.plans.find((p) => p.plan === plan);
+      const on = ADD_ONS.own_domain.perPlan[plan];
+      if (on.kind === "price") {
+        assert.equal(line.price.amount, `addon.own_domain.${plan}`);
+        assert.equal(resolveText(price(line.price.amount), ctx), priceText(on.amount.AED, "AED"));
+        // the code and the figure never part at a line end (a no-break space)
+        assert.equal(resolveText(price(line.price.amount), ctx), "AED\u00a029.00");
+      } else {
+        assert.equal(line.price, null, plan);
+        assert.equal(line.install, null, plan);
+        assert.equal(line.fact?.kind, "includedOn", plan);
+      }
+    }
+    assert.deepEqual(m.priceCard.includedOn, ["business", "enterprise"]);
+  });
+
+  it("every amount on a price card is the price book's, AED with two decimals, in every environment", () => {
+    let amounts = 0;
+    for (const env of ENVS)
+      for (const app of listedIn(env)) {
+        const m = page(app.entry.id, null, env);
+        if (app.status === "coming") {
+          assert.equal(m.priceCard, null, `${app.entry.id} ${env}`);
+          continue;
+        }
+        for (const line of m.priceCard.plans) {
+          if (!line.price) continue;
+          // The key names the price book's add-on, the plan and whether it is the unit price.
+          const key = /^addon\.([a-z_]+)\.([a-z]+)(\.unit)?$/.exec(line.price.amount);
+          assert.ok(key, `${app.entry.id}: ${line.price.amount} is a price-book key`);
+          const [, addOn, plan, unit] = key;
+          assert.equal(plan, line.plan, `${app.entry.id}: the key is the plan's own`);
+          const on = ADD_ONS[addOn].perPlan[plan];
+          assert.equal(on.kind, "price", `${app.entry.id} ${line.plan}`);
+          const minor = unit ? on.perUnit.AED : on.amount.AED;
+          const shown = resolveText(price(line.price.amount), ctx);
+          assert.equal(shown, priceText(minor, "AED"), `${app.entry.id} ${line.plan} ${env}`);
+          assert.match(shown, /^AED\u00a0[\d,]+\.\d{2}$/, `${app.entry.id} ${line.plan}`);
+          amounts += 1;
+        }
+      }
+    assert.ok(amounts > 0);
+  });
+
+  it("price by plan is each plan's offer: a price line, included, or a contract with no amount", () => {
+    for (const app of listedIn()) {
+      if (app.status === "coming") {
+        assert.equal(planRows(app.source), null, app.entry.id);
+        continue;
+      }
+      for (const row of planRows(app.source)) {
+        const offer = app.source.availability.offers.find((o) => o.plan === row.plan);
+        if (!offer) assert.equal(row.kind, "notSold", `${app.entry.id} ${row.plan}`);
+        else if (offer.offer === "price") {
+          assert.equal(row.kind, "price");
+          assert.equal(row.parts.line, offer.line);
+          assert.equal(row.parts.price, offer.price?.key);
+        } else assert.equal(row.kind, offer.offer, `${app.entry.id} ${row.plan}`);
+      }
+    }
+  });
+
+  it("the amount in the display face is the flat price, else the unit price, never a sum", () => {
+    assert.equal(displayAmount({ line: "month", price: "a" }), "a");
+    assert.equal(displayAmount({ line: "check", unit: "u" }), "u");
+    assert.equal(displayAmount({ line: "monthSetup", price: "a", setup: "s" }), "a");
+    assert.equal(displayAmount({ line: "month" }), null);
+  });
+
+  it("no date, proration or partial-month arithmetic in the page or its facts", () => {
+    for (const file of [
+      "lib/apps-store/app-page.ts",
+      "components/land/sections/apps-store/app-page.tsx",
+      "components/land/sections/apps-store/app-gallery.tsx",
+    ]) {
+      const src = readFileSync(join(WEB, file), "utf8");
+      assert.doesNotMatch(src, /new Date|Date\.now|daysIn|prorat/i, file);
+      assert.doesNotMatch(src, /firstPartialMonth|firstInvoiceDate|amountMinor\s*\*/, file);
+    }
+  });
+});
+
+describe("T2: the hand-off carries the app id only", () => {
+  it("Add to your academy opens <console>/apps/own-domain, nothing more", () => {
+    const m = page("own-domain");
+    const hrefs = m.priceCard.plans.map((p) => p.install).filter(Boolean);
+    assert.ok(hrefs.length > 0);
+    for (const href of hrefs) {
+      assert.equal(href, `${CONSOLE}/apps/own-domain`);
+      const url = new URL(href);
+      assert.equal(url.search, "");
+      assert.equal(url.hash, "");
+    }
+  });
+
+  it("the page draws the button from the model's address and never builds one itself", () => {
+    const src = readFileSync(join(WEB, "components/land/sections/apps-store/app-page.tsx"), "utf8");
+    assert.match(src, /href=\{line\.install\}/);
+    assert.doesNotMatch(src, /\/apps\/\$\{/);
+  });
+});
+
+describe("T3: a Coming app gets no install card and no price", () => {
+  it("Own domain turned Coming by the Ops record: no price card, no price by plan, no button", () => {
+    const m = page("own-domain", comingRecord("own_domain"));
+    assert.equal(m.app.status, "coming");
+    assert.equal(m.priceCard, null);
+    assert.equal(m.planRows, null);
+    for (const plan of ACADEMY_PLAN_IDS)
+      assert.equal(appInstallHref(m.app.entry, m.app.source, plan, CONSOLE), null, plan);
+  });
+
+  it("every Coming app of the catalogue in every environment, whatever its offers", () => {
+    for (const env of ENVS) {
+      const coming = listedIn(env).filter((a) => a.status === "coming");
+      assert.ok(coming.length > 0, env);
+      for (const a of coming) {
+        for (const plan of ACADEMY_PLAN_IDS) {
+          const line = priceCardPlan(a.entry, a.source, plan, CONSOLE);
+          assert.equal(line.price, null, `${a.entry.id} ${plan} ${env}`);
+          assert.equal(line.install, null, `${a.entry.id} ${plan} ${env}`);
+          assert.equal(line.fact, null, `${a.entry.id} ${plan} ${env}`);
+        }
+        const m = page(a.entry.id, null, env);
+        assert.equal(m.priceCard, null, `${a.entry.id} ${env}`);
+        assert.equal(m.planRows, null, `${a.entry.id} ${env}`);
+      }
+    }
+  });
+
+  it("an app its pilot switch holds back in production is Coming there: no card, no price", () => {
+    for (const id of ["payroll", "live-streaming", "branded-app", "ads-connector"]) {
+      const prod = page(id, null, "production");
+      assert.equal(prod.app.status, "coming", id);
+      assert.equal(prod.priceCard, null, id);
+      assert.equal(prod.planRows, null, id);
+      const staged = page(id, null, STAGING);
+      assert.notEqual(staged.app.status, "coming", `${id}: its switch is on in staging`);
+      assert.ok(staged.planRows, id);
+    }
+  });
+
+  it("the page draws the status chip in the card's place and no plan rows for a Coming app", () => {
+    const src = readFileSync(join(WEB, "components/land/sections/apps-store/app-page.tsx"), "utf8");
+    assert.match(src, /as-ap-card-coming">\{kit\.statusOf\(status\)\}/);
+    assert.match(src, /model\.planRows \?/);
+  });
+});
+
+describe("T4: an add-on no plan prices has no page", () => {
+  it("the own SMS sender add-ons (a contract on every plan) answer no page and no related card", () => {
+    for (const id of ["sms-sender-ae", "sms-sender-sa"]) {
+      for (const env of ENVS) {
+        const at = appOf(id).availability[env];
+        assert.ok(at.status === "coming" || at.offers.every((o) => o.offer === "contract"), id);
+        assert.equal(page(id, null, env), null, `${id} ${env}`);
+      }
+    }
+    const listed = listedIn();
+    for (const a of listed) {
+      const related = relatedApps(listed, a.entry.category, a.entry.id).map((r) => r.entry.id);
+      assert.ok(!related.includes("sms-sender-ae") && !related.includes("sms-sender-sa"));
+    }
+  });
+
+  it("an id the catalogue does not know has no page", () => {
+    assert.equal(page("zoom"), null);
+    assert.equal(page("own-domain/../stripe"), null);
+  });
+});
+
+describe("T5: refusals draw no button", () => {
+  it("a connection, a plan that includes it, a plan that does not sell it, a build with no console", () => {
+    const stripe = appOf("stripe");
+    for (const plan of ACADEMY_PLAN_IDS)
+      assert.equal(appInstallHref(stripe, storeFactSourceIn(stripe, STAGING), plan, CONSOLE), null);
+    const own = appOf("own-domain");
+    const ownSource = storeFactSourceIn(own, STAGING);
+    assert.equal(appInstallHref(own, ownSource, "business", CONSOLE), null);
+    assert.equal(appInstallHref(own, ownSource, "pro", CONSOLE), `${CONSOLE}/apps/own-domain`);
+    assert.equal(appInstallHref(own, ownSource, "pro", ""), null);
+    const branded = appOf("branded-app");
+    for (const plan of ACADEMY_PLAN_IDS)
+      if (ADD_ONS.branded_app.perPlan[plan].kind === "not_sold")
+        assert.equal(
+          appInstallHref(branded, storeFactSourceIn(branded, STAGING), plan, CONSOLE),
+          null,
+          plan,
+        );
+  });
+
+  it("an app the console's drawer cannot add (install false) gets no button on any plan", () => {
+    const own = appOf("own-domain");
+    const at = own.availability[STAGING];
+    assert.equal(at.status, "live");
+    const held = { ...storeFactSourceIn(own, STAGING), availability: { ...at, install: false } };
+    for (const plan of ACADEMY_PLAN_IDS) {
+      assert.equal(appInstallHref(own, held, plan, CONSOLE), null, plan);
+      assert.equal(priceCardPlan(own, held, plan, CONSOLE).install, null, plan);
+    }
+  });
+
+  it("the button shows only where the domain says the store may show an Install", async () => {
+    const { installOffer, storeShowsInstall } =
+      await import("../../../packages/academorix/domain/src/app-install.ts");
+    for (const env of ENVS)
+      for (const a of listedIn(env)) {
+        if (a.entry.ref.kind !== "addOn") continue;
+        for (const plan of ACADEMY_PLAN_IDS) {
+          const href = appInstallHref(a.entry, a.source, plan, CONSOLE);
+          if (href === null) continue;
+          assert.ok(storeShowsInstall(a.status, installOffer(a.entry.ref.id, plan)), a.entry.id);
+          assert.equal(href, `${CONSOLE}/apps/${a.entry.id}`);
+        }
+      }
+  });
+});
+
+describe("T6: a public page with no session or tenant", () => {
+  it("the page and its facts read no session, tenant or cookie", () => {
+    for (const file of [
+      "lib/apps-store/app-page.ts",
+      "components/land/sections/apps-store/app-page.tsx",
+      "app/[locale]/(apps-store)/store/app/[id]/page.tsx",
+    ]) {
+      const src = readFileSync(join(WEB, file), "utf8");
+      assert.doesNotMatch(src, /cookies\(|headers\(|getSession|useTenant|tenantId|X-Tenant/, file);
+    }
+  });
+});
+
+describe("related apps and the gallery", () => {
+  it("related apps are the category's other listed apps, in the store's order, three at most", () => {
+    const m = page("own-domain");
+    assert.ok(m.related.length <= RELATED_MAX);
+    for (const r of m.related) {
+      assert.equal(r.entry.category, "brand");
+      assert.notEqual(r.entry.id, "own-domain");
+    }
+  });
+
+  it("the screenshots are the catalogue's, per language and theme, only once captured", () => {
+    const shot = (captured) => ({
+      id: "store-domains",
+      caption: { en: "Domains.", ar: "النطاقات." },
+      alt: { en: "The domains page.", ar: "صفحة النطاقات." },
+      captures: ["en", "ar"].flatMap((lang) =>
+        ["light", "dark"].map((mode) => ({
+          lang,
+          mode,
+          file: `apps/docs/public/shots/${lang}/${mode}/store-domains.png`,
+          captured: captured.includes(`${lang}/${mode}`),
+        })),
+      ),
+    });
+    const help = "https://help.academorix.com";
+    assert.deepEqual(appShots([shot([])], "en", help), []);
+    const en = appShots([shot(["en/light", "en/dark", "ar/light"])], "en", help);
+    assert.equal(en[0].light, `${help}/shots/en/light/store-domains.png`);
+    assert.equal(en[0].dark, `${help}/shots/en/dark/store-domains.png`);
+    assert.equal(en[0].caption, "Domains.");
+    const ar = appShots([shot(["en/light", "ar/light"])], "ar", help);
+    assert.equal(ar[0].light, `${help}/shots/ar/light/store-domains.png`);
+    assert.equal(ar[0].dark, ar[0].light, "a mode not captured yet borrows the other");
+    assert.equal(ar[0].alt, "صفحة النطاقات.");
+    assert.equal(appShots([shot(["en/light"])], "ru", help)[0].caption, "Domains.");
+    assert.equal(captureUrl("apps/web/public/x.png", help), null);
+    assert.equal(captureUrl("apps/docs/public/shots/en/light/../../x.png", help), null);
+  });
+
+  it("Own domain's screenshots come from the generated catalogue, four captures each", () => {
+    const shots = generatedShots(catalogueFile.entries, "own-domain");
+    assert.deepEqual(
+      shots.map((s) => s.id),
+      ["store-domains"],
+    );
+    assert.equal(shots[0].captures.length, 4);
+    assert.deepEqual(generatedShots(catalogueFile.entries, "nope"), []);
+  });
+
+  it("a poster plays only with a video file, and the gallery's buttons are named", () => {
+    const src = readFileSync(join(WEB, "components/land/sections/apps-store/app-page.tsx"), "utf8");
+    assert.match(src, /poster\.video \?/);
+    const gal = readFileSync(
+      join(WEB, "components/land/sections/apps-store/app-gallery.tsx"),
+      "utf8",
+    );
+    assert.match(gal, /aria-label=\{previous\}/);
+    assert.match(gal, /aria-label=\{next\}/);
+    assert.match(gal, /prefers-reduced-motion: reduce/);
+  });
+});
+
+describe("store cards link to the app page", () => {
+  it("only an app with words has a page; a card with an Install links its name, never nests links", async () => {
+    const { appPageHref } = await import("../lib/apps-store/app-page.ts");
+    const href = appPageHref(home.appPage.items, "", "https://apps.academorix.com");
+    assert.equal(href("own-domain"), "https://apps.academorix.com/app/own-domain");
+    assert.equal(href("stripe"), null);
+    assert.equal(
+      appPageHref(home.appPage.items, "/ar", null)("own-domain"),
+      "/ar/store/app/own-domain",
+    );
+    const parts = readFileSync(join(WEB, "components/land/sections/apps-store/parts.tsx"), "utf8");
+    assert.match(parts, /const whole = href !== undefined && !foot;/);
+    assert.match(parts, /as-card-name-link/);
+  });
+});

@@ -36,6 +36,7 @@ import { fill } from "@/lib/marketing/copy";
 import { priceTable } from "@/lib/marketing/prices/book";
 import { defaultCurrencyFor } from "@/lib/marketing/prices/currency";
 import type { PriceContext } from "@/lib/marketing/prices/resolve";
+import { appPageHref } from "@/lib/apps-store/app-page";
 import { storePageApps } from "@/lib/apps-store/catalogue";
 import {
   OUR_ACCOUNT,
@@ -100,10 +101,12 @@ export async function AppsStoreCategory({
   });
   const ctx: PriceContext = { currency: defaultCurrencyFor(locale), table: priceTable(catalogue) };
   const pageApps = storePageApps(record);
-  const kit = makeStoreKit({ section, apps: pageApps, env, ctx, locale });
   const page = section.categoryPage;
   const prefix = locale === DEFAULT_LOCALE ? "" : `/${locale}`;
   const origin = storeOrigin(process.env.NEXT_PUBLIC_APPS_STORE_URL);
+  // A card links to its app's page where one exists (ACA-2605).
+  const appHref = appPageHref(section.appPage.items, prefix, origin);
+  const kit = makeStoreKit({ section, apps: pageApps, env, ctx, locale, appHref });
   const home = storeUrl("/", prefix, origin);
   const categoryHref = storeCategoryHref(prefix, origin);
   const category = words.category;
@@ -181,6 +184,8 @@ export async function AppsStoreCategory({
     <li key={a.entry.id}>
       <StoreRowCard
         facts={kit.factsOf(a.entry)}
+        href={appHref(a.entry.id) ?? undefined}
+        more={fill(section.appPage.see, { name: kit.appName(a.entry) })}
         name={kit.appName(a.entry)}
         status={a.status === "live" ? undefined : kit.statusOf(a.status)}
         tagline={a.entry.tagline[locale === "ar" ? "ar" : "en"]}

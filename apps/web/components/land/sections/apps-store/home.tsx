@@ -62,6 +62,7 @@ import {
   storeShelves,
   storeSpotlights,
 } from "@/lib/marketing/content/apps-store";
+import { appPageHref } from "@/lib/apps-store/app-page";
 import { storePageApps } from "@/lib/apps-store/catalogue";
 import type { StoreAppEntry } from "@/lib/apps-store/catalogue-model";
 import { storeListedApps } from "@/lib/apps-store/category";
@@ -127,7 +128,9 @@ export async function AppsStoreHome({
   const cardWords = section.cards;
   const requestHref = section.request.action.href;
 
-  const kit = makeStoreKit({ section, apps, env, ctx, locale });
+  // A card links to its app's page where one exists (ACA-2605).
+  const appHref = appPageHref(section.appPage.items, prefix, origin);
+  const kit = makeStoreKit({ section, apps, env, ctx, locale, appHref });
   const { statusOf, planName, plans, factSource, appStatus, appName, tileOf, partnersOf } = kit;
   const { factText, card, idOf } = kit;
 

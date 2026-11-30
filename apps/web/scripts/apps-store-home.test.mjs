@@ -215,7 +215,7 @@ describe("in production, an app its pilot switch holds back is Coming on the hom
     );
     assert.match(code, /const env = storeEnv\(\{/);
     assert.match(code, /storeShelves\(record, \{ env \}\)/);
-    assert.match(code, /makeStoreKit\(\{ section, apps, env, ctx, locale \}\)/);
+    assert.match(code, /makeStoreKit\(\{ section, apps, env, ctx, locale(, appHref)? \}\)/);
     assert.match(kit, /availability: storeAvailabilityIn\(app, env\)/);
     assert.match(code, /ACADEMORIX_APP_ENV: process\.env\.ACADEMORIX_APP_ENV/);
     assert.match(code, /NEXT_PUBLIC_APP_ENV: process\.env\.NEXT_PUBLIC_APP_ENV/);

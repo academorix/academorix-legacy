@@ -2,7 +2,8 @@
    AppsStoreCategory, canvas v94; docs/standards/ui.md "Apps store patterns"): the app icon tile, the
    store's header, the ink band's picture and its sample panel, the category, app and spotlight cards
    with their fragments, the partner chips, the request slab's layout, the footer, and the category
-   page (breadcrumb, banner, filter row, card stages, row cards and rules). Tokens only; logical properties; the
+   page (breadcrumb, banner, filter row, card stages, row cards and rules) and the app page (ACA-2605:
+   head, price card, gallery, reads and changes, side cards). Tokens only; logical properties; the
    one plan choice shows only the chosen plan's prices (`data-store-plan` / `data-plan`). Every rule
    inside @layer components. */
 @layer components {
@@ -1174,6 +1175,519 @@
     .as-ct-more,
     .as-ct-rules {
       grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* ── a store card that links to its app's page (ACA-2605) ── */
+  .as-card-link {
+    color: var(--foreground);
+    text-decoration: none;
+    transition: border-color 160ms ease;
+  }
+  .as-card-link:hover {
+    border-color: var(--mark);
+    text-decoration: none;
+  }
+  .as-card-link:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .as-card-more {
+    margin-block-start: auto;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .as-card-name-link {
+    color: inherit;
+    font: inherit;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .as-card-link {
+      transition: none;
+    }
+  }
+
+  /* ── the app page (ACA-2605, board AppsStoreApp): head and price card, gallery, two columns ── */
+  .as-ap-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+    align-items: start;
+    gap: 48px;
+    padding-block-start: 24px;
+    padding-inline: var(--ld-gutter);
+  }
+  .as-ap-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 28px;
+    min-width: 0;
+  }
+  .as-ap-tile {
+    flex: none;
+    line-height: 0;
+  }
+  .as-ap-words {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .as-ap-words .ld-h1 {
+    margin: 0;
+  }
+  .as-ap-by {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .as-ap-lede {
+    max-width: 60ch;
+    margin: 0;
+    color: color-mix(in oklab, var(--foreground) 80%, transparent);
+    font-size: 19px;
+    line-height: 1.5;
+  }
+  .as-ap-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .as-ap-buy {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .as-ap-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+    border: 1px solid var(--separator);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  .as-ap-card-coming {
+    align-items: flex-start;
+  }
+  .as-ap-amount {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    margin: 0;
+  }
+  .as-ap-figure {
+    font: italic 900 44px/1 var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .as-ap-per {
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .as-ap-fact {
+    font: 600 17px/1.35 var(--font-sans);
+  }
+  .as-ap-who,
+  .as-ap-note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .as-ap-who strong {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+
+  /* the gallery: one frame and a part of the next, a lime bar before each caption */
+  .as-ap-band {
+    margin-block-start: 40px;
+    padding-inline: var(--ld-gutter);
+  }
+  .as-ap-gal-list {
+    display: grid;
+    grid-auto-columns: minmax(0, 46%);
+    grid-auto-flow: column;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    list-style: none;
+    scroll-snap-type: inline mandatory;
+    scrollbar-width: thin;
+  }
+  .as-ap-gal-item {
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+  .as-ap-gal-fig {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+  }
+  .as-ap-gal-frame {
+    position: relative;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+  }
+  .as-ap-gal-cap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .as-ap-gal-cap::before {
+    content: "";
+    flex: none;
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--mark);
+    transform: skewX(-10deg);
+  }
+  .as-ap-gal-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-block-start: 16px;
+  }
+  .as-ap-gal-pos {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .as-ap-gal-nav {
+    display: inline-flex;
+    flex: none;
+    gap: 8px;
+  }
+  .as-ap-poster {
+    position: absolute;
+    inset: 0;
+  }
+  .as-ap-poster-photo,
+  .as-ap-poster-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .as-ap-play {
+    position: absolute;
+    inset-block-end: 20px;
+    inset-inline-start: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding-block: 8px;
+    padding-inline: 8px 20px;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--foreground);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .as-ap-play-dot {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    background: var(--foreground);
+    color: var(--background);
+  }
+  .as-ap-play-dot svg {
+    width: 14px;
+    height: 14px;
+  }
+  .as-ap-stage {
+    position: absolute;
+    inset: 0;
+    height: auto;
+  }
+  .as-ap-shot {
+    position: absolute;
+    inset: 0;
+  }
+  .as-ap-shot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+  .as-ap-shot-dark {
+    display: none;
+  }
+  :is(.dark, [data-theme="dark"]) .as-ap-shot-dark {
+    display: block;
+  }
+  :is(.dark, [data-theme="dark"]) .as-ap-shot-light {
+    display: none;
+  }
+
+  /* the two columns: the parts at the start, the side cards at the end */
+  .as-ap-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+    align-items: start;
+    gap: 48px;
+    margin-block-start: 56px;
+    padding-inline: var(--ld-gutter);
+  }
+  .as-ap-main,
+  .as-ap-side {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .as-ap-main {
+    gap: 48px;
+  }
+  .as-ap-side {
+    gap: 16px;
+  }
+  .as-ap-part {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .as-ap-h {
+    margin: 0;
+    font: 700 24px/1.25 var(--font-sans);
+    letter-spacing: -0.01em;
+  }
+  .as-ap-does {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .as-ap-do {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px;
+    border: 1px solid var(--separator);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  .as-ap-do .as-rule-t {
+    margin: 0;
+  }
+  .as-ap-do .as-rule-p {
+    margin: 0;
+  }
+  .as-ap-access {
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid var(--separator);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  .as-ap-access-row {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    padding: 16px 18px;
+  }
+  .as-ap-access-row + .as-ap-access-row {
+    border-block-start: 1px solid var(--separator);
+  }
+  .as-ap-access-row dt,
+  .as-ap-access-row dd {
+    margin: 0;
+  }
+  .as-ap-access-row dd {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .as-ap-access-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding-inline: 10px;
+    border-radius: 999px;
+    background: var(--surface-secondary);
+    color: var(--foreground);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .as-ap-access-chip svg {
+    width: 14px;
+    height: 14px;
+  }
+  [data-access="changes"] .as-ap-access-chip {
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+  .as-ap-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0;
+    padding: 16px 18px;
+    border: 1px solid var(--separator);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .as-ap-notice svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-block-start: 2px;
+    color: var(--muted);
+  }
+  .as-ap-side-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    border: 1px solid var(--separator);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  .as-ap-side-t {
+    margin: 0;
+    font: 600 17px/1.3 var(--font-sans);
+  }
+  .as-ap-side-note,
+  .as-ap-side-p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .as-ap-side-note {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .as-ap-plans {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+  }
+  .as-ap-plan {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 10px;
+    border-radius: var(--radius);
+    font-size: 14px;
+  }
+  .as-ap-plan + .as-ap-plan {
+    border-block-start: 1px solid var(--separator);
+  }
+  .as-ap-plan dt,
+  .as-ap-plan dd {
+    margin: 0;
+  }
+  .as-ap-plan dd {
+    font-weight: 600;
+    text-align: end;
+  }
+  /* the chosen plan's row: the soft accent and a bolder name (never colour alone) */
+  :root:not([data-store-plan]) .as-ap-plan[data-row="pro"],
+  :root[data-store-plan="starter"] .as-ap-plan[data-row="starter"],
+  :root[data-store-plan="pro"] .as-ap-plan[data-row="pro"],
+  :root[data-store-plan="business"] .as-ap-plan[data-row="business"],
+  :root[data-store-plan="enterprise"] .as-ap-plan[data-row="enterprise"] {
+    border-color: transparent;
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    font-weight: 600;
+  }
+  .as-ap-partners {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .as-ap-before {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+  }
+  .as-ap-before li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .as-ap-before svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-block-start: 2px;
+    color: var(--muted);
+  }
+  .as-ap-related {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-block-start: 72px;
+    padding-inline: var(--ld-gutter);
+  }
+  .as-ap-related-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .as-ap-related-head > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  @media (max-width: 1023px) {
+    .as-ap-top,
+    .as-ap-body {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+  }
+  @media (max-width: 899px) {
+    .as-ap-does {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .as-ap-gal-list {
+      grid-auto-columns: minmax(0, 86%);
+    }
+  }
+  @media (max-width: 599px) {
+    .as-ap-head {
+      flex-direction: column;
+      gap: 16px;
+    }
+    .as-ap-figure {
+      font-size: 36px;
+    }
+    .as-ap-access-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+    .as-ap-card {
+      padding: 20px;
     }
   }
 }

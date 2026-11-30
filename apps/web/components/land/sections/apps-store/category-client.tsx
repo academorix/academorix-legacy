@@ -92,19 +92,23 @@ export function CategoryCrumbs({
   home,
   homeName,
   name,
+  parent,
 }: {
   /** The breadcrumb's name for a screen reader. */
   label: string;
   /** The store home's address and its name ("Apps"). */
   home: string;
   homeName: string;
-  /** The category's name: the page itself. */
+  /** The page itself: the category's name, or the app's (ACA-2605). */
   name: string;
+  /** Between the store and the page: an app page's category, with its page. */
+  parent?: { name: string; href: string };
 }) {
   return (
     <nav aria-label={label} className="ld-wrap as-crumbs">
       <Breadcrumbs>
         <Breadcrumbs.Item href={home}>{homeName}</Breadcrumbs.Item>
+        {parent ? <Breadcrumbs.Item href={parent.href}>{parent.name}</Breadcrumbs.Item> : null}
         <Breadcrumbs.Item>{name}</Breadcrumbs.Item>
       </Breadcrumbs>
     </nav>

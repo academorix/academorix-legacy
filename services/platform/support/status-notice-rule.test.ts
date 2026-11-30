@@ -13,6 +13,7 @@ import {
   uaeTime,
   validApproval,
   type CheckedNotice,
+  type RenderedNotice,
   type StatusNoticeRequest,
 } from "./status-notice-rule";
 
@@ -290,5 +291,89 @@ describe("one send per text per incident, and the preview is what is sent", () =
     expect(validApproval("  ")).toBeNull();
     expect(validApproval("x".repeat(201))).toBeNull();
     expect(validApproval(undefined)).toBeNull();
+  });
+});
+
+describe("{date} is always the real date, never the templates' example (r2)", () => {
+  // The placeholder table's example (status-page-templates.md); "Sunday" was its old, wrong weekday.
+  const EXAMPLE = { en: "Monday 7 December 2026", ar: "الاثنين 7 ديسمبر 2026" };
+  const OLD_EXAMPLE = { en: "Sunday 7 December 2026", ar: "الأحد 7 ديسمبر 2026" };
+  const HOUR = 3600 * 1000;
+  const DAY = 24 * HOUR;
+  const words = (r: RenderedNotice) =>
+    [r.subject.en, r.subject.ar, r.text.en, r.text.ar].join("\n");
+  const scheduled = (startsAt: number) =>
+    renderNotice(
+      ok2(
+        {
+          kind: "maintenance",
+          ref: "maintenance/2",
+          text: "scheduled",
+          affected: "signIn",
+          startsAt: new Date(startsAt).toISOString(),
+          endsAt: new Date(startsAt + 2 * HOUR).toISOString(),
+          allAcademies: true,
+        },
+        startsAt - DAY,
+      ),
+    );
+  function ok2(r: StatusNoticeRequest, from: number): CheckedNotice {
+    const c = checkNotice(r, from);
+    if (!c.ok) throw new Error(`${c.code}: ${c.message}`);
+    return c.value;
+  }
+
+  it("names the window's own day and date, for every day of a year, at both ends of the UAE day", () => {
+    const first = Date.parse("2026-11-01T00:00:00Z");
+    let examples = 0;
+    for (let d = 0; d < 366; d++)
+      // 04:00, 23:59 and 00:01 (the next day) in the UAE.
+      for (const utc of [0, 19 * HOUR + 59 * 60_000, 20 * HOUR + 60_000]) {
+        const start = first + d * DAY + utc;
+        const all = words(scheduled(start));
+        const real = uaeDate(start);
+        expect(all).toContain(real.en);
+        expect(all).toContain(real.ar);
+        const isExample = real.en === EXAMPLE.en;
+        if (isExample) examples++;
+        expect(all.includes(EXAMPLE.en), new Date(start).toISOString()).toBe(isExample);
+        expect(all.includes(EXAMPLE.ar), new Date(start).toISOString()).toBe(isExample);
+        expect(all).not.toContain(OLD_EXAMPLE.en);
+        expect(all).not.toContain(OLD_EXAMPLE.ar);
+      }
+    // 7 December 2026 in the UAE runs from 6 Dec 20:00 to 7 Dec 20:00 UTC: 6 Dec 20:01, 7 Dec 00:00
+    // and 7 Dec 19:59 UTC are the three tries that fall on it.
+    expect(examples).toBe(3);
+  });
+
+  it("is the example only on 7 December 2026 in the UAE, which is a Monday", () => {
+    expect(uaeDate(Date.parse("2026-12-06T20:00:00Z"))).toEqual(EXAMPLE);
+    expect(uaeDate(Date.parse("2026-12-07T19:59:00Z"))).toEqual(EXAMPLE);
+    expect(uaeDate(Date.parse("2026-12-06T19:59:00Z")).en).toBe("Sunday 6 December 2026");
+    expect(uaeDate(Date.parse("2026-12-07T20:00:00Z")).en).toBe("Tuesday 8 December 2026");
+    expect(words(scheduled(Date.parse("2026-12-06T21:00:00Z")))).toContain(EXAMPLE.en);
+    expect(words(scheduled(Date.parse("2027-12-06T21:00:00Z")))).not.toContain("7 December 2026");
+  });
+
+  it("the texts without {date} carry no date, so never the example, even on that day", () => {
+    const onTheDay = Date.parse("2026-12-07T08:00:00Z");
+    const texts: StatusNoticeRequest[] = [
+      ...(["investigating", "identified", "monitoring"] as const).map((text) =>
+        incident({ text, nextUpdateAt: new Date(onTheDay + HOUR).toISOString() }),
+      ),
+      incident({ text: "resolved", normalSince: new Date(onTheDay - HOUR).toISOString() }),
+      {
+        kind: "maintenance",
+        ref: "maintenance/2",
+        text: "completed",
+        affected: "all",
+        allAcademies: true,
+      },
+    ];
+    for (const r of texts) {
+      const all = words(renderNotice(ok2(r, onTheDay)));
+      expect(all, r.text).not.toContain("December");
+      expect(all, r.text).not.toContain("ديسمبر");
+    }
   });
 });

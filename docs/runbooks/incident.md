@@ -203,13 +203,33 @@ Stack token anywhere, no client token) and keeps one small answer in KV (the `MA
 maintenance is on (`Cache-Control: public, max-age=30`). Code: `apps/edge/src/status-feed.ts`,
 `apps/edge/src/status.ts`; the reader side is `status-file.ts` in `@academorix/domain`.
 
-- A report is open from its newest update until that update is the approved **Resolved** or
-  **Maintenance complete** text (`status-page-templates.md`, English or Arabic). Post those texts as they
-  are: a resolve with other words leaves the banner up until the report has been quiet for 24 hours.
+- A report is open from its newest update until that update's **title** starts with a closing
+  template's prefix (CTO ruling, r2): `Resolved:` or `تم حل` (section 4), `Maintenance complete` or
+  `اكتملت الصيانة` (section 6), read after the `Academorix: ` lead and Better Stack's maintenance
+  prefixes. So close a report with the template's title as it is (`Academorix: Resolved: the problem
+  with …`). The update's text, or the word anywhere else in a title, does not close it: a report closed
+  in other words stays up until it has been quiet for 24 hours (the backstop).
 - An incident with no update for 24 hours, maintenance under way with none for 24 hours, and maintenance
   to come older than 14 days are not shown.
 - If the feed cannot be read for 15 minutes, the file says `operational`: the banner never shows on a guess.
 - Staging reads the production feed until a staging status page exists (no staging page today).
+- **Staging-only override** (to see a banner on staging without posting on the public page): put a key
+  `status:override` in the staging `MAINTENANCE` namespace. It wins over the feed while it stands and is
+  read at most every 30 seconds per isolate. The production edge never reads it (`EDGE_ENV` must be
+  `staging`; `apps/edge/src/status.test.ts` proves production ignores it).
+
+  ```bash
+  cd apps/edge
+  pnpm exec wrangler kv key put --namespace-id <staging id> status:override \
+    '{"state":"incident","title":"Staging test","until":"2026-12-01T12:00:00Z"}'
+  # maintenance: {"state":"maintenance","phase":"planned"}  (phase planned | running, default running)
+  # force no banner over a live incident: {"state":"operational"}
+  # a new dismiss key after you closed the banner: add "ref":"test2"
+  pnpm exec wrangler kv key delete --namespace-id <staging id> status:override   # end it
+  ```
+
+  `until` (optional) ends it by itself; anything unreadable or an `until` in the past is ignored. The
+  file's `id` is `override/<ref>` (default `override/staging`), so it is easy to tell apart.
 - Check it: `curl -s https://staging.console.academorix.com/_status.json` (the edge answers with
   `X-Academorix-Edge: status`).
 
@@ -224,7 +244,8 @@ phone app's banner need a board first (ACA-2938, "board needed"). The data and t
    maintenance (its status page reference, e.g. `maintenance/1140656`), the text (Investigating,
    Identified, Monitoring, Resolved; Scheduled maintenance, Maintenance completed), the service (the
    annex's approved names only) and its times (UAE time is written for you), and all academies or the
-   ones named.
+   ones named. `{date}` is always the window's real day and date (UAE time, each language's
+   words), never the templates' example (`Monday 7 December 2026`).
 2. **Preview.** The server fills the approved texts, English then Arabic, and says how many academies
    it reaches. Nothing is sent.
 3. Get the owner's approval of this email (each send needs one until an email template is approved), then

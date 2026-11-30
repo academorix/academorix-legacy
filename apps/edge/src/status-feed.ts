@@ -5,9 +5,10 @@
 // The feed carries every update of every status report and maintenance, newest first, with no
 // "resolved" field: Better Stack puts the report title on each item (maintenance titles start with
 // "Maintenance:", or "Scheduled maintenance:" while it is still to come) and the update's own words in
-// the description. So a report is read from its newest update, and it is closed when that update is the
-// approved "Resolved" or "Maintenance complete" text (docs/runbooks/status-page-templates.md, English
-// and Arabic), or when it has gone quiet for longer than a report ever stays open without an update.
+// the description. So a report is read from its newest update, and it is closed when that update's
+// TITLE starts with a closing template's prefix ("Resolved:" / "تم حل", "Maintenance complete" /
+// "اكتملت الصيانة"; docs/runbooks/status-page-templates.md; CTO ruling, ACA-2938 r2), or, as the
+// backstop, when it has gone quiet for 24 hours.
 //
 // What leaves this file: the state (operational, incident, maintenance), the maintenance phase, the
 // report's title as posted on the public page (no Better Stack prefix), its first update's time, a link
@@ -181,23 +182,47 @@ export function cleanTitle(title: string): string {
   return t.length > TITLE_MAX ? `${t.slice(0, TITLE_MAX - 1).trimEnd()}…` : t;
 }
 
+/** The lead every template title starts with: "{product}: " (this edge serves Academorix only). */
+const PRODUCT_LEAD = /^\s*academorix\s*:\s*/i;
+
 /**
- * The approved closing words (status-page-templates.md sections 4 and 6), English and Arabic, plus
- * the plain forms Better Stack's own resolve uses. Narrow on purpose: "We will post here when the
- * work is complete" (the scheduled-maintenance text) must not read as closed.
+ * A title with its leads taken off: Better Stack's maintenance prefixes and the template's
+ * "{product}: ", in any order (Better Stack can repeat a prefix already in the title).
  */
-const CLOSED: readonly RegExp[] = [
-  /\b(?:is|has been|was|been) (?:now )?resolved\b/i,
-  /(?:^|:\s*)resolved\s*:/i,
-  /^\s*resolved\b/i,
-  /\bmaintenance (?:is|has been|was) (?:now )?complete(?:d)?\b/i,
-  /\bmaintenance complete(?:d)?\b/i,
-  /تم حل/,
-  /اكتملت الصيانة/,
+export function titleBody(title: string): string {
+  let t = title;
+  for (let i = 0; i < 4; i++) {
+    const next = t
+      .replace(PLANNED_PREFIX, "")
+      .replace(RUNNING_PREFIX, "")
+      .replace(PRODUCT_LEAD, "");
+    if (next === t) break;
+    t = next;
+  }
+  return t.trim();
+}
+
+/**
+ * The closing templates' title prefixes (CTO ruling, ACA-2938 r2). Every status post comes from the
+ * approved templates (docs/runbooks/status-page-templates.md), so a report is closed when its newest
+ * post's TITLE starts with one of these, read after its leads (titleBody):
+ *   - section 4, Resolved: "Resolved:" / "تم حل";
+ *   - section 6, Maintenance completed: "Maintenance complete" / "اكتملت الصيانة".
+ * Nothing else closes a report: not the update's text, not the word inside a title. A report closed in
+ * other words stays up until it has been quiet for 24 hours (INCIDENT_QUIET_MS and RUNNING_QUIET_MS,
+ * the backstop).
+ */
+export const CLOSING_PREFIXES: readonly RegExp[] = [
+  /^resolved\s*:/i,
+  /^تم حل/,
+  /^maintenance complete(?:d)?\b/i,
+  /^اكتملت الصيانة/,
 ];
 
-export const closes = (item: FeedItem): boolean =>
-  CLOSED.some((re) => re.test(item.title) || re.test(item.text));
+export const closes = (item: FeedItem): boolean => {
+  const t = titleBody(item.title);
+  return CLOSING_PREFIXES.some((re) => re.test(t));
+};
 
 /** The report an item belongs to: its link on the status page without the update's anchor. */
 function reportKey(item: FeedItem): string | null {

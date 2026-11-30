@@ -58,3 +58,30 @@ describe("the send's keys and bounds", () => {
     expect(wordsOk({ ...words, subject: { ...words.subject, en: "x".repeat(2001) } })).toBe(false);
   });
 });
+
+describe("the email adds no words of its own (r2)", () => {
+  it("holds exactly the support service's words: no date, so never the templates' example", () => {
+    const real = {
+      subject: {
+        en: "Academorix: Scheduled maintenance on Tuesday 15 December 2026",
+        ar: "Academorix: صيانة مجدولة يوم الثلاثاء 15 ديسمبر 2026",
+      },
+      text: {
+        en: "Academorix: We will carry out planned maintenance on Tuesday 15 December 2026, from 01:00 to 03:00 UAE time.",
+        ar: "Academorix: سنُجري صيانة مخططًا لها يوم الثلاثاء 15 ديسمبر 2026، من الساعة 01:00 حتى الساعة 03:00 بتوقيت الإمارات.",
+      },
+    };
+    for (const locale of ["en", "ar", null]) {
+      const m = statusNoticeMail(real, locale);
+      const all = `${m.subject}\n${m.html}\n${m.text}`;
+      for (const example of [
+        "Monday 7 December 2026",
+        "الاثنين 7 ديسمبر 2026",
+        "7 December",
+        "7 ديسمبر",
+      ])
+        expect(all).not.toContain(example);
+      expect(m.text).toBe(`${real.text.en}\n\n${real.text.ar}`);
+    }
+  });
+});

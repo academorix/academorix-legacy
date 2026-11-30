@@ -1,7 +1,8 @@
-// ACA-2938: the status file. The feed parser (incident, maintenance to come and under way, resolved,
-// maintenance complete in English and Arabic, empty, malformed, quiet reports, links off the status
-// page), the cron (writes only a change or a heartbeat, keeps the last answer on a bad feed), and the
-// route: served on the switched hosts only, from KV, with the API down and while maintenance is on.
+// ACA-2938: the status file. The feed parser (incident, maintenance to come and under way, closed by
+// the title's template prefix in English and Arabic (r2), the 24-hour backstop, empty, malformed, links
+// off the status page), the cron (writes only a change or a heartbeat, keeps the last answer on a bad
+// feed), the route (served on the switched hosts only, from KV, with the API down and while maintenance
+// is on), and the staging-only override that production never reads (r2).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,17 +16,21 @@ import {
   INCIDENT_QUIET_MS,
   parseStatusFeed,
   readFeed,
+  RUNNING_QUIET_MS,
   type StatusFile,
 } from "./status-feed.ts";
 import {
   DEFAULT_FEED_URL,
   feedUrl,
   HEARTBEAT_MS,
+  parseOverride,
+  readOverride,
   resetStatusCache,
   runStatusCron,
   STALE_MS,
   STATUS_FILE_PATH,
   STATUS_KEY,
+  STATUS_OVERRIDE_KEY,
   STATUS_URL,
 } from "./status.ts";
 
@@ -67,7 +72,7 @@ const investigating = item({
   text: "Academorix: We are investigating a problem with sign-in. Some people may be affected right now. We will post an update by 20:30 UAE time.",
 });
 const resolved = item({
-  title: "Academorix: We are investigating a problem with sign-in",
+  title: "Academorix: Resolved: the problem with sign-in",
   path: "incident/77",
   at: NOW - 2 * MIN,
   hash: "b2",
@@ -121,54 +126,120 @@ test("scheduled maintenance is planned, and the scheduled text's 'when the work 
   const f = parse(
     rss(
       item({
-        title: "Scheduled maintenance: Academorix: Scheduled maintenance on Sunday 7 December 2026",
+        title: "Scheduled maintenance: Academorix: Scheduled maintenance on Monday 7 December 2026",
         path: "maintenance/5",
         at: NOW - 60 * MIN,
         category: "Maintenance",
-        text: "Academorix: We will carry out planned maintenance on Sunday 7 December 2026, from 01:00 to 03:00 UAE time. During this time, sign-in will not be available. We will post here when the work is complete.",
+        text: "Academorix: We will carry out planned maintenance on Monday 7 December 2026, from 01:00 to 03:00 UAE time. During this time, sign-in will not be available. We will post here when the work is complete.",
       }),
     ),
   )!;
   assert.equal(f.state, "maintenance");
   assert.equal(f.phase, "planned");
-  assert.equal(f.title, "Academorix: Scheduled maintenance on Sunday 7 December 2026");
+  assert.equal(f.title, "Academorix: Scheduled maintenance on Monday 7 December 2026");
 });
 
-test("a resolved incident and completed maintenance are operational (English and Arabic)", () => {
+test("an incident closes when its newest post's title starts with Resolved: or تم حل (r2)", () => {
   assert.equal(parse(rss(resolved, investigating))!.state, "operational");
-  const done = (text: string, title = "Maintenance: Academorix: Scheduled maintenance") =>
+  const closedBy = (title: string) =>
+    parse(rss(investigating, item({ title, path: "incident/77", at: NOW - MIN, hash: "r" })))!
+      .state;
+  for (const title of [
+    "Academorix: Resolved: the problem with sign-in",
+    "Academorix: تم حل المشكلة في تسجيل الدخول",
+    "Resolved: the problem with sign-in",
+    "تم حل المشكلة في تسجيل الدخول",
+    "  academorix :  resolved: sign-in",
+  ])
+    assert.equal(closedBy(title), "operational", title);
+});
+
+test("maintenance closes when its newest post's title is the completed template's (English and Arabic)", () => {
+  const done = (title: string) =>
     parse(
       rss(
-        item({ title, path: "maintenance/5", at: NOW - 30 * MIN, category: "Maintenance" }),
         item({
-          title,
+          title: "Maintenance: Academorix: Scheduled maintenance on Monday 7 December 2026",
           path: "maintenance/5",
-          at: NOW - MIN,
-          hash: "z",
+          at: NOW - 30 * MIN,
           category: "Maintenance",
-          text,
+        }),
+        item({ title, path: "maintenance/5", at: NOW - MIN, hash: "z", category: "Maintenance" }),
+      ),
+    )!.state;
+  assert.equal(done("Maintenance: Academorix: Maintenance complete"), "operational");
+  assert.equal(done("Maintenance: Maintenance: Academorix: اكتملت الصيانة"), "operational");
+  assert.equal(done("Academorix: Maintenance completed"), "operational");
+  assert.equal(
+    done("Maintenance: Academorix: Scheduled maintenance on Monday 7 December 2026"),
+    "maintenance",
+  );
+});
+
+test("nothing but the title's prefix closes: not the update's text, not the word inside a title", () => {
+  const after = (title: string, text = "") =>
+    parse(rss(investigating, item({ title, path: "incident/77", at: NOW - MIN, hash: "s", text })))!
+      .state;
+  // The approved resolve TEXT under the report's unchanged title stays open (until the backstop).
+  assert.equal(
+    after(
+      "Academorix: We are investigating a problem with sign-in",
+      "Academorix: The problem with sign-in is resolved. Everything has worked normally since 19:55 UAE time. / Academorix: تم حل المشكلة في تسجيل الدخول",
+    ),
+    "incident",
+  );
+  for (const title of [
+    "Academorix: Not yet resolved: sign-in",
+    "Academorix: Sign-in is resolved",
+    "Academorix: We are investigating; تم حل جزء منها",
+    "Academorix: Resolved sign-in",
+    "Other product: Resolved: sign-in",
+  ])
+    assert.equal(after(title), "incident", title);
+  const maintenanceText = parse(
+    rss(
+      item({
+        title: "Maintenance: Upgrade",
+        path: "maintenance/6",
+        at: NOW - MIN,
+        category: "Maintenance",
+        text: "Academorix: The planned maintenance is complete, and you can use sign-in again. / Academorix: اكتملت الصيانة المجدولة",
+      }),
+    ),
+  )!;
+  assert.equal(maintenanceText.state, "maintenance");
+});
+
+test("the 24-hour backstop: a report its title did not close goes after a quiet day", () => {
+  assert.equal(INCIDENT_QUIET_MS, 24 * 3600 * 1000);
+  assert.equal(RUNNING_QUIET_MS, 24 * 3600 * 1000);
+  const incidentAged = (age: number) =>
+    parse(
+      rss(
+        item({
+          title: "Academorix: We are investigating a problem with payments",
+          path: "incident/12",
+          at: NOW - age,
+          text: "Academorix: The problem with payments is resolved.",
         }),
       ),
     )!.state;
-  assert.equal(
-    done("Academorix: The planned maintenance is complete, and you can use sign-in again."),
-    "operational",
-  );
-  assert.equal(done("Academorix: اكتملت الصيانة المجدولة"), "operational");
-  assert.equal(done("", "Maintenance: Academorix: Maintenance complete"), "operational");
-  assert.equal(
+  assert.equal(incidentAged(23 * 60 * MIN), "incident");
+  assert.equal(incidentAged(INCIDENT_QUIET_MS - MIN), "incident");
+  assert.equal(incidentAged(INCIDENT_QUIET_MS + MIN), "operational");
+  const runningAged = (age: number) =>
     parse(
       rss(
         item({
-          title: "Sign-in",
-          path: "incident/9",
-          at: NOW - MIN,
-          text: "Academorix: تم حل المشكلة في تسجيل الدخول",
+          title: "Maintenance: Upgrade",
+          path: "maintenance/7",
+          at: NOW - age,
+          category: "Maintenance",
         }),
       ),
-    )!.state,
-    "operational",
-  );
+    )!.state;
+  assert.equal(runningAged(RUNNING_QUIET_MS - MIN), "maintenance");
+  assert.equal(runningAged(RUNNING_QUIET_MS + MIN), "operational");
 });
 
 test("the newest update decides, whatever order the feed lists them in", () => {
@@ -262,9 +333,11 @@ function memoryKv(seed: Record<string, string> = {}) {
   const kv = {
     reads: 0,
     writes: 0,
+    gets: [] as string[],
     data,
     async get(key: string) {
       kv.reads++;
+      kv.gets.push(key);
       return data.get(key) ?? null;
     },
     async put(key: string, value: string) {
@@ -471,6 +544,118 @@ test("a stale answer, no answer and no binding are served as operational (no ban
     await handle(get("staging.console.academorix.com"), { EDGE_ENV: "staging" })
   ).json();
   assert.equal(unbound.state, "operational");
+});
+
+// ---- the staging-only override (r2) ------------------------------------------------------------
+
+const atNow = (t: { after: (fn: () => void) => void }, now = NOW + MIN) => {
+  const realNow = Date.now;
+  Date.now = () => now;
+  t.after(() => {
+    Date.now = realNow;
+  });
+};
+const served = async (host: string, env: Env) => {
+  const res = await handle(get(host), env);
+  assert.equal(res.status, 200, host);
+  assert.equal(res.headers.get(EDGE_HEADER), "status");
+  return client.parseStatusFile(await res.json());
+};
+
+test("staging: the override forces the state over the feed's answer, until it is deleted", async (t) => {
+  atNow(t);
+  const kv = await seeded(); // the feed says: incident/77
+  const env: Env = { EDGE_ENV: "staging", MAINTENANCE: kv, CONSOLE: down() };
+  const host = "staging.console.academorix.com";
+  const set = (v: unknown) => {
+    kv.data.set(STATUS_OVERRIDE_KEY, JSON.stringify(v));
+    resetStatusCache();
+  };
+
+  set({ state: "maintenance", phase: "planned", title: "Staging test", ref: "t1" });
+  const planned = await served(host, env);
+  assert.equal(planned?.state, "maintenance");
+  assert.equal(planned?.phase, "planned");
+  assert.equal(planned?.title, "Staging test");
+  assert.equal(planned?.id, "override/t1");
+  assert.equal(planned?.url, STATUS_URL);
+  assert.equal(client.statusBanner(planned, null)?.kind, "maintenancePlanned");
+
+  set({ state: "maintenance" });
+  const running = await served(host, env);
+  assert.equal(running?.phase, "running");
+  assert.equal(running?.id, "override/staging");
+  assert.equal(client.statusBanner(running, null)?.kind, "maintenanceRunning");
+
+  set({ state: "operational" });
+  assert.equal((await served(host, env))?.state, "operational");
+
+  set({ state: "incident", until: new Date(NOW + 3600_000).toISOString() });
+  assert.equal(client.statusBanner(await served(host, env), null)?.kind, "incident");
+
+  kv.data.delete(STATUS_OVERRIDE_KEY);
+  resetStatusCache();
+  const back = await served(host, env);
+  assert.equal(back?.state, "incident");
+  assert.equal(back?.id, "incident/77");
+});
+
+test("staging: an override that ran out or cannot be read is ignored", () => {
+  const now = NOW;
+  const later = new Date(now + 3600_000).toISOString();
+  assert.equal(parseOverride(null, now), null);
+  assert.equal(parseOverride("", now), null);
+  for (const bad of [
+    "not json",
+    "[]",
+    "null",
+    '"incident"',
+    JSON.stringify({ state: "down" }),
+    JSON.stringify({ state: "incident", until: new Date(now - 1).toISOString() }),
+    JSON.stringify({ state: "incident", until: new Date(now).toISOString() }),
+    JSON.stringify({ state: "incident", until: "tomorrow-ish" }),
+    JSON.stringify({ state: "incident", until: 123 }),
+  ])
+    assert.equal(parseOverride(bad, now), null, bad);
+  const ok = parseOverride(
+    JSON.stringify({
+      state: "incident",
+      until: later,
+      ref: "../bad ref",
+      title: `Maintenance: ${"x".repeat(300)}`,
+      phase: "planned",
+    }),
+    now,
+  )!;
+  assert.equal(ok.state, "incident");
+  assert.equal(ok.phase, null);
+  assert.equal(ok.id, "override/staging");
+  assert.equal(ok.title?.length, 140);
+  assert.equal(ok.checkedAt, new Date(now).toISOString());
+  // What the edge serves, the client reads unchanged.
+  assert.deepEqual(client.parseStatusFile(JSON.parse(JSON.stringify(ok))), ok);
+});
+
+test("production ignores the override: the key is never read, the feed's answer is served", async (t) => {
+  atNow(t);
+  const kv = await seeded(); // the feed says: incident/77
+  kv.data.set(
+    STATUS_OVERRIDE_KEY,
+    JSON.stringify({ state: "maintenance", phase: "running", title: "Must not show", ref: "prod" }),
+  );
+  kv.gets.length = 0;
+  resetStatusCache();
+  const env: Env = { EDGE_ENV: "production", MAINTENANCE: kv, CONSOLE: down(), OPS: down() };
+  for (const host of ["console.academorix.com", "ops.academorix.com"]) {
+    const body = await served(host, env);
+    assert.equal(body?.state, "incident", host);
+    assert.equal(body?.id, "incident/77", host);
+    assert.notEqual(body?.title, "Must not show");
+  }
+  // Nor anywhere that is not exactly staging.
+  for (const EDGE_ENV of ["production", undefined, "", "Staging", "staging "])
+    assert.equal(await readOverride({ EDGE_ENV, MAINTENANCE: kv }, NOW), null, String(EDGE_ENV));
+  assert.ok(!kv.gets.includes(STATUS_OVERRIDE_KEY), "production read the override key");
 });
 
 test("the client copy of the status file's path and status page match the edge's", () => {

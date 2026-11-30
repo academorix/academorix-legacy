@@ -230,7 +230,12 @@ export const uaeTime = (t: number) => ({
   ar: `${uaeClock(t)} بتوقيت الإمارات`,
 });
 
-/** `{date}`: "Sunday 7 December 2026" / "الأحد 7 ديسمبر 2026". */
+/**
+ * `{date}`: the REAL day and date it names, in UAE time, in each language's words; the templates'
+ * example is "Monday 7 December 2026" / "الاثنين 7 ديسمبر 2026". It is always computed from the date
+ * (the maintenance window's start), never copied from the example (CTO ruling, ACA-2938 r2;
+ * status-notice-rule.test.ts checks every day of a year).
+ */
 export const uaeDate = (t: number) => {
   const d = uae(t);
   const day = d.getUTCDate();

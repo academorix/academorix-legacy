@@ -15,7 +15,10 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { posix, resolve } from "node:path";
 
 const escapeRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-export const isApp = (m) => /^apps\/[^/]+$/.test(m.from) && /^apps\/[^/]+$/.test(m.to);
+/** A whole-unit move: an app or worker folder to its new folder (`apps/<old>` to `apps/<new>`, to `apps/<product>/<name>`, to `workers/<product>/<name>` or to `packages/<scope>/<name>`). */
+export const isApp = (m) =>
+  /^(?:apps|workers)\/[^/]+$/.test(m.from) &&
+  /^(?:apps|workers|packages)\/[^/]+(?:\/[^/]+)?$/.test(m.to);
 
 // Files that name a moved app on purpose, are regenerated, or are not ours to edit.
 const GENERATED = new Set([".generated/product-map.json"]);
@@ -30,7 +33,11 @@ const CODEMOD_FILES =
 // The apps layout names the old path of every fixup on purpose (it is the text a fixup looks for), so a move never rewrites it.
 const APPS_LAYOUT = "packages/academorix/cli/src/config/structure/apps-layout.json";
 
+/** The home of the internal documents once the root docs/ is gone (owner rule a): a path there is judged as the docs/ path it replaced. */
+const INTERNAL_DOCS = "apps/docs/src/internal/";
+
 export function skipFile(f) {
+  if (f.startsWith(INTERNAL_DOCS)) return skipFile(`docs/${f.slice(INTERNAL_DOCS.length)}`);
   if (f === "pnpm-lock.yaml" || GENERATED.has(f)) return true; // the lockfile and the product map are made again
   if (f === APPS_LAYOUT) return true; // the fixups and rules of `structure apps` name the old paths on purpose
   if (f.startsWith("tools/scripts/codemods/") || CODEMOD_FILES.test(f)) return true; // plans, rules and their tests name the old paths on purpose
@@ -52,6 +59,8 @@ export function renamesOf(moves, readJson) {
   const renames = moves.filter(isApp).map(({ from, to }) => {
     const oldBase = posix.basename(from);
     const newBase = posix.basename(to);
+    // a package keeps its name when the unit is placed in a product or scope folder (the folder name and the layer may change, the package does not)
+    const sameLayer = posix.dirname(from) === posix.dirname(to);
     let name = null;
     try {
       name = readJson(from)?.name ?? null;
@@ -63,8 +72,8 @@ export function renamesOf(moves, readJson) {
     return {
       oldDir: from,
       newDir: to,
-      oldName: conventional ? name : null,
-      newName: conventional ? `@academorix/${newBase}` : null,
+      oldName: conventional && sameLayer ? name : null,
+      newName: conventional && sameLayer ? `@academorix/${newBase}` : null,
     };
   });
   return { renames, notes };
@@ -75,15 +84,28 @@ function compile(renames) {
   const pairs = [];
   for (const r of renames) {
     // `apps/<old>` as a path: not the tail of another word (`myapps/x`), not a longer name (`apps/web-ui`, `apps/website`).
-    pairs.push([new RegExp(`(?<![\\w@-])${escapeRe(r.oldDir)}(?![\\w-])`, "g"), r.newDir]);
-    // A path built from segments: `path.join(root, "apps", "web")`.
+    // A new folder that starts with the old one (`apps/sites` to `apps/sites/sites`) is not rewritten again: running the rule twice changes nothing.
+    const grown = r.newDir.startsWith(`${r.oldDir}/`) ? r.newDir.slice(r.oldDir.length) : null;
+    pairs.push([
+      new RegExp(
+        `(?<![\\w@-])${escapeRe(r.oldDir)}(?![\\w-])${grown ? `(?!${escapeRe(grown)}(?![\\w-]))` : ""}`,
+        "g",
+      ),
+      r.newDir,
+    ]);
+    // A path built from segments: `path.join(root, "apps", "web")` (a unit placed in a product folder gains the folder's segments).
+    const oldSegs = r.oldDir.split("/");
+    const newSegs = r.newDir.split("/");
     pairs.push([
       // (no back-references: the expressions are joined into one git grep pattern, which numbers the groups together)
       new RegExp(
-        `(["'])apps(["'])(\\s*,\\s*)(["'])${escapeRe(posix.basename(r.oldDir))}(["'])`,
+        `(["'])${escapeRe(oldSegs[0])}(["'])(\\s*,\\s*)(["'])${escapeRe(oldSegs[1])}(["'])${grown ? `(?!\\s*,\\s*["']${escapeRe(newSegs[2])}["'])` : ""}`,
         "g",
       ),
-      `$1apps$2$3$4${posix.basename(r.newDir)}$5`,
+      `$1${newSegs[0]}$2$3$4${newSegs[1]}$5${newSegs
+        .slice(2)
+        .map((seg) => `$3$4${seg}$5`)
+        .join("")}`,
     ]);
     // `@academorix/<old>` as a package name (`@academorix/web#build`, `"@academorix/web":`, `--filter @academorix/web`).
     if (r.oldName)

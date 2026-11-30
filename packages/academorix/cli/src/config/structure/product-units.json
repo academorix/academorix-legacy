@@ -467,6 +467,11 @@
       "product": "oversight",
       "labels": ["os:unknown"]
     },
+    "apps/oversight-mobile": {
+      "product": "oversight",
+      "labels": ["os:unknown"],
+      "note": "the Oversight phone app; owner placement, Window B 30 Nov 2026"
+    },
     "workers/video-analysis": {
       "product": "vision",
       "labels": ["os:unknown"]

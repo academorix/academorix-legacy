@@ -568,6 +568,29 @@ function candidates(repoRoot, patterns) {
 }
 
 /**
+ * Applies configured fixups (`{ file, from, to }`: exact text, applied once, idempotent) and records the outcome in `report`
+ * (`fixups` counts the files changed, `unmatchedFixups` lists a fixup whose text is gone and whose result is not there either);
+ * every file written is added to `touched`.
+ */
+export function runFixups(repoRoot, fixups = [], report, touched) {
+  for (const fx of fixups) {
+    if (fx.to.includes(fx.from))
+      throw new Error(`fixup in ${fx.file}: "to" contains "from", so it would apply twice`);
+    const p = join(repoRoot, fx.file);
+    if (!existsSync(p)) {
+      report.unmatchedFixups.push(`${fx.file}: file missing`);
+      continue;
+    }
+    const text = readFileSync(p, "utf8");
+    if (text.includes(fx.from)) {
+      writeFileSync(p, text.split(fx.from).join(fx.to));
+      touched.add(p);
+      report.fixups += 1;
+    } else if (!text.includes(fx.to)) report.unmatchedFixups.push(`${fx.file}: ${fx.from}`);
+  }
+}
+
+/**
  * Applies the pending moves of one app and every rewrite they need; returns a report.
  * @param {{ repoRoot: string, name: string, config: object, moves: {from: string, to: string}[], format?: boolean }} opts
  */
@@ -785,21 +808,7 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
     report.strings += 1;
   }
   // configured fixups (package.json globs, test includes, lint roots): exact text, applied once
-  for (const fx of config.fixups ?? []) {
-    if (fx.to.includes(fx.from))
-      throw new Error(`fixup in ${fx.file}: "to" contains "from", so it would apply twice`);
-    const p = join(repoRoot, fx.file);
-    if (!existsSync(p)) {
-      report.unmatchedFixups.push(`${fx.file}: file missing`);
-      continue;
-    }
-    const text = readFileSync(p, "utf8");
-    if (text.includes(fx.from)) {
-      writeFileSync(p, text.split(fx.from).join(fx.to));
-      touched.add(p);
-      report.fixups += 1;
-    } else if (!text.includes(fx.to)) report.unmatchedFixups.push(`${fx.file}: ${fx.from}`);
-  }
+  runFixups(repoRoot, config.fixups, report, touched);
   // generated files a move makes stale (a baseline that now counts files it did not scan): rebuilt by their own tool
   for (const step of config.regenerate ?? []) {
     if (!runRegeneration(repoRoot, step, true)) continue;

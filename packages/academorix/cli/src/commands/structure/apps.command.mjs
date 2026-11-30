@@ -14,6 +14,10 @@ import {
   pendingRegenerations,
 } from "../../core/structure/functions/apps-apply.function.mjs";
 import { buildAppsPlan } from "../../core/structure/functions/apps-plan.function.mjs";
+import {
+  applyProducts,
+  pendingProducts,
+} from "../../core/structure/functions/apps-products.function.mjs";
 import { planFile, runStructure, structureOptions } from "../../core/structure-plan.function.mjs";
 
 const layoutFile = join(
@@ -34,10 +38,13 @@ export function pendingCount(repoRoot, plan, layout, only) {
   let n = 0;
   for (const [name, entry] of Object.entries(plan.apps)) {
     if (only && name !== only) continue;
+    if (!existsSync(join(repoRoot, "apps", name))) continue; // placed in its product folder by the products pass
     n += pendingMoves(repoRoot, name, entry.moves).length;
     n += pendingFixups(repoRoot, layout.apps[name]?.fixups).length;
     n += pendingRegenerations(repoRoot, layout.apps[name]?.regenerate).length;
   }
+  // the products pass (apps-products.json): the units go to their product folders after the layout above
+  if (!only) n += pendingProducts(repoRoot);
   return n;
 }
 
@@ -75,6 +82,7 @@ export default defineCommand({
       apply: (plan) => {
         for (const [name, entry] of Object.entries(plan.apps)) {
           if (only && name !== only) continue;
+          if (!existsSync(join(ctx.repoRoot, "apps", name))) continue; // placed in its product folder by the products pass
           const r = applyApp({
             repoRoot: ctx.repoRoot,
             name,
@@ -94,6 +102,12 @@ export default defineCommand({
             ["fixup that no longer fits", r.unmatchedFixups],
           ];
           for (const [label, items] of lists) for (const i of items) ctx.io.err(`  ${label}: ${i}`);
+        }
+        // the products pass (apps-products.json): every unit moves to its product folder after the layout above
+        if (!only) {
+          const p = applyProducts(ctx.repoRoot);
+          ctx.io.out(`products pass: ${p.moved} unit(s) placed, ${p.fixups} fixup(s)`);
+          for (const i of p.unmatchedFixups) ctx.io.err(`  fixup that no longer fits: ${i}`);
         }
       },
       summarize: (plan) =>

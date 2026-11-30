@@ -4,9 +4,9 @@
 // Runtime: node
 // Governing contract: docs/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { isAbsolute, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 
 /** What the tip owns besides the apps themselves: the CLI that does the move, its guide and structure tests, the committed plan, and the layout standard the check reads. */
 export const OVERLAY = [
@@ -58,6 +58,25 @@ export function authoredPaths(repoRoot, ref) {
       return `apps/${name}/${file}`;
     }),
   );
+}
+
+/** The committed products configuration (placements of units into product folders). */
+export const PRODUCTS_FILE = "packages/academorix/cli/src/config/structure/apps-products.json";
+
+/**
+ * Where a path of the base layout is at `ref`: the unit placements of the products pass (`apps/cms` to `apps/academorix/cms`) map it,
+ * a path that no placement covers stays where it is.
+ */
+export function placedPath(repoRoot, ref, path) {
+  let text;
+  try {
+    text = git(repoRoot, "show", `${ref}:${PRODUCTS_FILE}`);
+  } catch {
+    return path;
+  }
+  for (const m of JSON.parse(text).placements ?? [])
+    if (path === m.from || path.startsWith(`${m.from}/`)) return m.to + path.slice(m.from.length);
+  return path;
 }
 
 /**
@@ -151,9 +170,18 @@ export function replayApps({
     git(dir, "checkout", "--quiet", "--detach", base);
     // the tip's CLI, its structure tests and the plan are laid over the base, so the replay runs what the tip would run;
     // the hand-written unit files the layout names (`authored`) come from the tip too
-    for (const path of [...overlay, ...authoredPaths(repoRoot, tip)]) {
+    for (const path of overlay) {
       if (holds(dir, base, path)) git(dir, "rm", "-rq", "--", path);
       if (holds(dir, tip, path)) git(dir, "checkout", tip, "--", path);
+    }
+    // an authored file is laid at the old place of its unit (the products pass moves it with the unit), from where the tip keeps it
+    for (const path of authoredPaths(repoRoot, tip)) {
+      const kept = placedPath(repoRoot, tip, path);
+      if (holds(dir, base, path)) git(dir, "rm", "-rq", "--", path);
+      if (!holds(dir, tip, kept)) continue;
+      mkdirSync(dirname(join(dir, path)), { recursive: true });
+      writeFileSync(join(dir, path), git(repoRoot, "show", `${tip}:${kept}`));
+      git(dir, "add", "--", path);
     }
     install(dir);
     const run = apply(dir) ?? { code: 0, output: "" };

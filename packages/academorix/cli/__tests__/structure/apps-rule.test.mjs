@@ -106,11 +106,52 @@ test("running the rewrite twice changes nothing more", () => {
   assert.equal(rewriteText(once, renames), once);
 });
 
-test("only whole app folders are app moves", () => {
+test("only whole unit folders are unit moves", () => {
   assert.equal(isApp({ from: "apps/web", to: "apps/landing" }), true);
+  assert.equal(isApp({ from: "apps/web", to: "apps/academorix/landing" }), true);
+  assert.equal(isApp({ from: "apps/edge", to: "workers/platform/edge" }), true);
+  assert.equal(isApp({ from: "apps/shopify-app", to: "packages/integrations/shopify" }), true);
+  assert.equal(
+    isApp({ from: "workers/video-analysis", to: "workers/vision/video-analysis" }),
+    true,
+  );
   assert.equal(isApp({ from: "apps/web/lib", to: "apps/landing/lib" }), false);
   assert.equal(isApp({ from: "services/a/b", to: "services/c/b" }), false);
-  assert.equal(isApp({ from: "apps/web", to: "packages/x/web" }), false);
+  assert.equal(isApp({ from: "apps/web", to: "services/x/web" }), false);
+});
+
+test("a unit placed in a product folder keeps its package name and gains the folder everywhere", () => {
+  const { renames: placed } = renamesOf(
+    [{ from: "apps/edge", to: "workers/platform/edge" }],
+    () => ({ name: "@academorix/edge" }),
+  );
+  assert.equal(placed[0].oldName, null);
+  assert.equal(
+    rewriteText("paths: apps/edge/** and --filter @academorix/edge", placed),
+    "paths: workers/platform/edge/** and --filter @academorix/edge",
+  );
+  assert.equal(
+    rewriteText('join(root, "apps", "edge", "src")', placed),
+    'join(root, "workers", "platform", "edge", "src")',
+  );
+  // a longer name is another unit
+  assert.equal(rewriteText("apps/edge-kit/x", placed), "apps/edge-kit/x");
+});
+
+test("a folder placed inside its old one is not rewritten twice", () => {
+  const { renames: grown } = renamesOf([{ from: "apps/sites", to: "apps/sites/sites" }], () => ({
+    name: "@academorix/sites",
+  }));
+  const once = rewriteText('apps/sites/src/x.ts and join(r, "apps", "sites")', grown);
+  assert.equal(once, 'apps/sites/sites/src/x.ts and join(r, "apps", "sites", "sites")');
+  assert.equal(rewriteText(once, grown), once);
+});
+
+test("the internal documents under the docs app are records like the docs/ they replaced", () => {
+  assert.equal(skipFile("apps/docs/src/internal/adr/0001-x.md"), true);
+  assert.equal(skipFile("apps/docs/src/internal/history/launch-2026-10/x.md"), true);
+  assert.equal(skipFile("apps/docs/src/internal/standards/ui.md"), false);
+  assert.equal(skipFile("apps/docs/src/internal/runbooks/edge.md"), false);
 });
 
 test("the files the rule leaves alone", () => {

@@ -165,6 +165,8 @@ export interface MemberChange {
  * Why a membership change is refused, or null when it is allowed.
  *
  *   - anyone may leave (remove themselves), except the last owner;
+ *   - the owner role is never given by an add or a change: it moves only through an ownership
+ *     transfer the new owner accepts (ACA-2774, ownership-transfer.ts);
  *   - an owner may add, change or remove anyone, but never leave the organization ownerless;
  *   - an admin manages viewers only (add a viewer, remove a viewer) — never promotes;
  *   - a viewer manages nobody.
@@ -173,6 +175,8 @@ export function memberChangeProblem(c: MemberChange): string | null {
   const losesOwner = c.current === "owner" && c.next !== "owner";
   if (losesOwner && c.owners <= 1)
     return "an organization needs at least one owner — make someone else owner first";
+  if (c.next === "owner" && c.current !== "owner")
+    return "the owner role moves only through an ownership transfer: offer it to an admin";
   if (c.self && c.next === null) return null;
   if (c.actor === "owner") return null;
   if (c.actor === "admin") {

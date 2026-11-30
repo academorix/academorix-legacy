@@ -431,6 +431,7 @@ const ADDED_KINDS = [
   "account.invite_accepted",
   "account.invite_expiring",
   "account.organization_member_changed",
+  "account.ownership_transfer",
   "account.organization_break_glass",
   "account.organization_domain_lapsed",
   "account.requirement_requested",

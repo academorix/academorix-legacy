@@ -714,6 +714,15 @@ export interface NotificationPayloads {
     /** Someone was added to or removed from the organization. */
     organization_member_changed: { change: "added" | "removed"; role?: string };
     /**
+     * ACA-2774: an offer to hand over an academy or an organization: offered (to the person offered
+     * it), declined (to the owner who offered it), cancelled (to the person it was offered to). Words
+     * only, never a name. The handover itself is told by a security mail to both (identity).
+     */
+    ownership_transfer: {
+      stage: "offered" | "declined" | "cancelled";
+      of: "academy" | "organization";
+    };
+    /**
      * An owner signed in with the break-glass passkey while the organization requires its single
      * sign-on: to its other owners and admins. The way only, never who or where.
      */
@@ -1988,6 +1997,7 @@ export const NEEDS_YOU: {
     invite_accepted: false,
     invite_expiring: { deadline: "expiresAt" },
     organization_member_changed: false,
+    ownership_transfer: false,
     organization_break_glass: false,
     organization_domain_lapsed: true, // re-prove the record, or move the people off the domain
     requirement_requested: true, // send the document the academy was asked for

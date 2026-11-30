@@ -142,6 +142,8 @@ export const ID_PREFIX = {
   grant: "grt",
   /** IAM: an academy-defined role (ADR 0032). */
   customRole: "rol",
+  /** IAM / tenancy: an offer to hand an academy or an organization to a new owner (ACA-2774). */
+  ownershipTransfer: "otr",
   /** Audit: one event on a tenant's hash chain. */
   auditEvent: "aud",
   /** Identity: a user's membership of an academy (tenant). */

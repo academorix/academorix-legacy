@@ -38,6 +38,7 @@ export * from "../risk";
 export * from "../signup";
 export * from "../trademarks";
 export * from "../organizations";
+export * from "../ownership-transfer";
 export * from "../signin-realm";
 export * from "../passkey-failure";
 export * from "../ai-provider-status";

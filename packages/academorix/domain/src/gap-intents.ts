@@ -648,6 +648,42 @@ export function organizationMemberIntent(input: {
 }
 
 /**
+ * ACA-2774: an ownership offer moved: offered (to the person offered it), declined (to the owner who
+ * offered it), cancelled (to the person it was offered to). In-app + email, words only: never a
+ * name, an academy's or organization's name, or what the person holds afterwards.
+ */
+export function ownershipTransferIntent(input: {
+  recipientUserId: string;
+  /** otr_… */
+  transferId: string;
+  stage: "offered" | "declined" | "cancelled";
+  of: "academy" | "organization";
+  at: Iso;
+}): NotificationIntent {
+  const what = input.of === "academy" ? "an academy" : "an organization";
+  const title =
+    input.stage === "offered"
+      ? `You were offered ownership of ${what}`
+      : input.stage === "declined"
+        ? "Your ownership offer was declined"
+        : "An ownership offer to you was withdrawn";
+  const body =
+    input.stage === "offered"
+      ? "Open the console to accept or decline. The offer lapses after 7 days."
+      : input.stage === "declined"
+        ? "Nothing changed: you are still the owner."
+        : "Nothing changed: the owner withdrew the offer.";
+  return notificationIntent("account", "ownership_transfer", {
+    recipientUserId: input.recipientUserId,
+    dedupeKey: `ownership-transfer:${input.stage}:${input.transferId}`,
+    createdAt: input.at,
+    title,
+    body: clip(body),
+    data: { stage: input.stage, of: input.of },
+  });
+}
+
+/**
  * An organization owner signed in with the break-glass passkey while the organization requires its
  * single sign-on (CTO ruling, 28 Nov 2026): each of its other owners and admins, in-app (mandatory,
  * account security). Ids only: never the owner's name, an address, a device or a place.

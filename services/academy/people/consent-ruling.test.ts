@@ -15,7 +15,7 @@ import {
 import { mirrorGranted, storedAnswer } from "./consent-mirror";
 import { onConsentChanged } from "./consent-mirror-sub";
 import { activeGuardiansOf, snapshotPhotoConsent } from "./core";
-import { AthleteConsentRow, AthleteRow } from "./entities";
+import { AthleteConsentRow, AthleteRow, ConsentLegacyExportRow } from "./entities";
 import { getOrm } from "./orm";
 import type { CreateAthleteRequest } from "./athletes";
 import { buildTestWorld, idem, letters, untilSafetyKnowsGuardian, type TestWorld } from "./testing";
@@ -554,6 +554,13 @@ describe("legacy hand-over: honest, never inventing a guardian signer", () => {
       { authData: system },
     );
     expect(again.imported).toBe(0);
+    // The whole hand-over run again for an academy already marked (an overlapping cron run, a
+    // retry): done, nothing new imported, still marked once. A second mark used to throw, so every
+    // later hand-over of the academy failed (r7, ACA-2630).
+    expect(await exportTenantConsents(W.tenantId)).toMatchObject({ done: true, imported: 0 });
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, async (em) => {
+      expect(await em.count(ConsentLegacyExportRow, {})).toBe(1);
+    });
     // The guardian confirms the legacy record: it becomes their own decision.
     const v = await safety.setConsent(
       { idempotencyKey: idem(), athleteId: r.athlete.id, kind: "photo", granted: true },

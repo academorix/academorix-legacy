@@ -1,4 +1,4 @@
-import { toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
@@ -9,7 +9,7 @@ import { authAs } from "../../lib/synthetic-auth";
 import { guestLegacyRows, linkLegacyRows } from "./consent-legacy-rows";
 import { basisOf, isMirroredKind, mirrorDecision } from "./consent-mirror";
 import { publishAthleteUpdated } from "./core";
-import { ConsentLegacyExportRow, GuardianLinkRow, GuardianRow } from "./entities";
+import { GuardianLinkRow, GuardianRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -176,15 +176,19 @@ export async function exportTenantConsents(
   for (const athleteId of changed) await publishAthleteUpdated(tenantId, athleteId);
   // An athlete safety doesn't know yet (its sync is behind) is tried again on the next run.
   const done = missing === 0;
+  // The academy is marked once and the first mark stands. A re-run (an overlapping cron run, a
+  // retry after a crash between the import and the mark, a re-run the D2 rule says writes
+  // nothing) never fails on it: a plain insert hit the primary key and made every later hand-over
+  // of an academy that was already marked throw (r7, ACA-2630).
   if (done)
-    await withTenant(orm, { tenantID: tenantId }, async (em) => {
-      em.create(ConsentLegacyExportRow, {
-        tenantId,
-        exportedAt: new Date(),
-        rowCount: rows.length,
-      });
-      await em.flush();
-    });
+    await withTenant(orm, { tenantID: tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO consent_legacy_exports (tenant_id, exported_at, row_count)
+         VALUES (?, now(), ?)
+         ON CONFLICT (tenant_id) DO NOTHING`,
+        [fromPublicId("tenant", tenantId), rows.length],
+      ),
+    );
   else warn("legacy consent hand-over waits for safety", { tenantId, missing, rows: rows.length });
   return { rows: rows.length, imported, done };
 }

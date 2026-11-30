@@ -85,7 +85,10 @@ describe("trial-day video consent (video.trialDay)", () => {
         teamId: A.teams.u10.id,
         startsAt: new Date(Date.now() + 2 * 24 * HOUR).toISOString(),
         durationMinutes: 60,
-        capacity: 4,
+        // One session holds every trialist this file invites (16 today: 2 here, 4 `fresh`, 10
+        // `aged`), so the session-full rule (non-cancelled invites < capacity) never trips a test
+        // that isn't about it. 40 is the most a session can hold.
+        capacity: 40,
       },
       { authData: A.frontDesk },
     );

@@ -395,6 +395,23 @@ export const AssistantPlatformGuideRow = defineEntity({
   },
 });
 
+/**
+ * The operator's block list of outside assistant apps (24_ai_client_blocks.up.sql, ACA-2746):
+ * GLOBAL by design (an app is blocked in every academy); code-enforced access (policy/client-blocks.ts).
+ */
+export const AssistantAiClientBlockRow = defineEntity({
+  name: "AssistantAiClientBlockRow",
+  tableName: "assistant_ai_client_blocks",
+  properties: {
+    /** Normalised: trimmed, lower case. */
+    clientId: p.text().primary(),
+    reason: p.text(),
+    /** usr_… the operator. */
+    blockedBy: p.text(),
+    createdAt: ts(),
+  },
+});
+
 /** Match Day M2 (10_match_reports.up.sql): one per-role match report; families read it only once a coach approved it. */
 export const MatchReportRow = defineEntity({
   name: "MatchReportRow",
@@ -487,6 +504,7 @@ export const ENTITIES = [
   AssistantOutsideApprovalRow,
   AssistantSavedGuideRow,
   AssistantPlatformGuideRow,
+  AssistantAiClientBlockRow,
   MatchReportRow,
   StoryDraftRow,
 ];

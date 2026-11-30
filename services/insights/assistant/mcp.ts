@@ -37,6 +37,7 @@ import {
   type LiveConnectorGrant,
 } from "./connectors";
 import { billingFacts, familyNames } from "./context";
+import { aiClientBlocked, takeAiLimit } from "./limits";
 import { aiPermissionsFor, NOT_PERMITTED } from "./permissions";
 import {
   acceptsEventStream,
@@ -68,6 +69,7 @@ import {
   outsideApprovalsOn,
   startElicitation,
 } from "./approvals/outside-store";
+import { AI_KILL_MESSAGE, availabilityLevel, mcpLimitSubject } from "./policy/limits-rule";
 import { APPROVE_IN_ACADEMORIX } from "./security/approval-source";
 import { ARGUMENT_REFUSED, undeclaredArguments } from "./security/deputy-rules";
 import { guardModelFacts } from "./security/tool-output";
@@ -122,6 +124,13 @@ import { guardModelFacts } from "./security/tool-output";
  * the press in Academorix goes through `identity.oauthWriteStepUp`), a connector grant, or the
  * person's own session.
  *
+ * Limits and kill switches (ACA-2746, `limits.ts`; no flag, always on): every message but ping
+ * reads the five switches top to bottom (the platform's `ai.engine` and the academy's switch, the
+ * grant, the operator's block list for the app) and the first one off answers its fixed words
+ * (`AI_KILL_MESSAGE`) on that very request; every tools/call is counted against the grant (or the
+ * person's own session), the academy and the app, and over an allowance answers MCP_RATE_LIMITED
+ * with the seconds to wait. Lists are cut to pages of 50 rows (`guardModelFacts`).
+ *
  * AI permissions (`ai.permissions`, plan §14; off = no change): each tool needs its permission
  * (MCP_TOOL_PERMISSION: reads `billing.read`, writes `billing.book`), resolved like the chat's —
  * the academy's `familyBilling` ceiling, the caller's grants, their own choice. tools/list leaves
@@ -142,8 +151,12 @@ export const MCP_TOOL_PERMISSION: Readonly<Record<ToolName, AiPermissionId>> = {
 export const MCP_AI_OFF = -32003;
 /** JSON-RPC error code when consent is required and no live grant matches (`ai.connectors.consent`). */
 export const MCP_CONSENT_REQUIRED = -32004;
-export const CONSENT_REQUIRED =
-  "Connect this assistant in Academorix first (Settings → AI → Connected apps), or connect it again: the grant expired or was revoked.";
+/** Kill switch level 4 (the person's revoke, an expired grant, none at all): the fixed words. */
+export const CONSENT_REQUIRED = AI_KILL_MESSAGE.grant;
+/** JSON-RPC error code over an allowance (ACA-2746); `data.retryAfter` holds the seconds to wait. */
+export const MCP_RATE_LIMITED = -32005;
+/** JSON-RPC error code when an operator blocked this app (kill switch level 5, ACA-2746). */
+export const MCP_CLIENT_BLOCKED = -32006;
 export const SCOPE_MISSING =
   "This assistant isn't allowed to do that. The person can connect it again with more access.";
 /** The header an outside assistant sends its connector token in. */
@@ -244,7 +257,11 @@ const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 type RpcResponse =
   | { jsonrpc: "2.0"; id: string | number | null; result: unknown }
-  | { jsonrpc: "2.0"; id: string | number | null; error: { code: number; message: string } };
+  | {
+      jsonrpc: "2.0";
+      id: string | number | null;
+      error: { code: number; message: string; data?: { retryAfter: number } };
+    };
 
 interface ToolResult {
   content: { type: "text"; text: string }[];
@@ -655,6 +672,7 @@ class RpcError extends Error {
   constructor(
     readonly code: number,
     message: string,
+    readonly data?: { retryAfter: number },
   ) {
     super(message);
   }
@@ -708,9 +726,12 @@ export async function handleMcp(
     let standing: OutsideStanding | null = null;
     // DPIA C11: the billing tools are Academorix AI, so they obey the platform kill switch and
     // the academy's own switch like every other AI surface (checked on every message).
+    /** The app asking (a connector grant's or an OAuth client's id), for the block list and its allowance. */
+    let clientId: string | null = null;
     if (msg.method !== "ping" && !msg.method.startsWith("notifications/")) {
-      const on = await ai.availability({ authData: a });
-      if (!on.on) throw new RpcError(MCP_AI_OFF, on.message ?? "Academorix AI is turned off");
+      // ACA-2746 kill switches 1 and 2: the platform's `ai.engine`, then the academy's switch.
+      const level = availabilityLevel(await ai.availability({ authData: a }));
+      if (level) throw new RpcError(MCP_AI_OFF, AI_KILL_MESSAGE[level]);
       // DPIA C10: no AI for athletes under 18, whatever the switches say.
       if (await callerIsMinorAthlete(a)) throw new RpcError(MCP_AI_OFF, MINOR_AI_OFF);
       // ACA-2747: the academy's data region, on every message (each tool call included): an
@@ -719,9 +740,14 @@ export async function handleMcp(
       if (away) throw new RpcError(MCP_AI_OFF, away);
       // Plan §14: with consent in force, a live grant the person gave this app, or nothing.
       const s = await mcpStanding(caller, opts);
+      // Kill switch 4: a revoked, expired or missing grant.
       if (s.consentOn && !s.grant) throw new RpcError(MCP_CONSENT_REQUIRED, CONSENT_REQUIRED);
       grant = s.grant;
       standing = s.standing;
+      // Kill switch 5: the operator's block list for this app, read now (a failed read blocks).
+      clientId = s.grant?.clientId ?? opts.oauth?.clientId ?? null;
+      if (await aiClientBlocked(clientId))
+        throw new RpcError(MCP_CLIENT_BLOCKED, AI_KILL_MESSAGE.client);
     }
     /** What the AI may do for this person (null while `ai.permissions` is off: no change). */
     const allowed =
@@ -789,8 +815,22 @@ export async function handleMcp(
             result = toolError(SCOPE_MISSING);
             break;
           }
-          await recordConnectorUse(caller, grant, name);
         }
+        // ACA-2746: one call against the grant (or the person's own session), the academy and the
+        // app; over any allowance nothing runs and nothing is recorded as a use.
+        const limited = await takeAiLimit(caller, {
+          subject: mcpLimitSubject({
+            connectorGrantId: grant?.id ?? null,
+            oauthGrantId: opts.oauth?.grantId ?? null,
+            userId: caller.userID,
+          }),
+          clientId,
+        });
+        if (!limited.ok)
+          throw new RpcError(MCP_RATE_LIMITED, limited.message, {
+            retryAfter: limited.retryAfter,
+          });
+        if (grant) await recordConnectorUse(caller, grant, name);
         try {
           result = await callTool(caller, name, args, ctx);
         } catch (e) {
@@ -810,7 +850,15 @@ export async function handleMcp(
       e instanceof RpcError
         ? e
         : new RpcError(-32603, e instanceof Error ? e.message : "Internal error");
-    return { jsonrpc: "2.0", id, error: { code: err.code, message: err.message } };
+    return {
+      jsonrpc: "2.0",
+      id,
+      error: {
+        code: err.code,
+        message: err.message,
+        ...(err.data ? { data: err.data } : {}),
+      },
+    };
   }
 }
 

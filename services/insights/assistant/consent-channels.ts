@@ -18,6 +18,7 @@ import { grantChanged, type GrantChangedV1 } from "../../platform/iam/events";
 import { aiAllowedAthletes } from "./ai-consent";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { takeAiLimit } from "./limits";
 import {
   CHANNEL_CONSENT_TEXT_VERSION,
   CHANNEL_FLAG,
@@ -49,6 +50,7 @@ import {
 } from "./entities";
 import { callerIsMinorAthlete } from "./minors";
 import { getOrm } from "./orm";
+import type { AiLimitVerdict } from "./policy/limits-rule";
 import { residencyFor } from "./policy/residency-api";
 import { isAssistantChannel } from "./residency";
 import { retentionWindowDays } from "./retention-window";
@@ -138,6 +140,9 @@ export interface SetAiChannelConsentRequest {
 export const consentReads = {
   /** The academy's AI switch for the caller's academy. */
   aiOn: async (a: AuthData): Promise<boolean> => (await ai.availability({ authData: a })).on,
+  /** The platform kill switch `ai.engine` (ACA-2746): asked only once `aiOn` answered off. */
+  platformOn: async (a: AuthData): Promise<boolean> =>
+    (await ai.availability({ authData: a })).reason !== "platform_off",
   /** One flag for the caller's academy. */
   flagOn: async (a: AuthData, key: string): Promise<boolean> =>
     (await config.capabilityFlag({ key }, { authData: a })).on,
@@ -161,7 +166,13 @@ export async function academyCeiling(a: AuthData): Promise<AcademyCeiling> {
     flag("apple"),
     flag("morning_brief"),
   ]);
-  return { aiOn, channels: { whatsapp, telegram, email, apple, morning_brief: morningBrief } };
+  // With AI on the platform's switch is on too; off, the platform's off answers first (ACA-2746).
+  const platformOn = aiOn ? true : await consentReads.platformOn(a).catch(() => false);
+  return {
+    platformOn,
+    aiOn,
+    channels: { whatsapp, telegram, email, apple, morning_brief: morningBrief },
+  };
 }
 
 /** Whether AI is for this member: no role without AI, no athlete under 18 (unreadable = under 18). */
@@ -554,6 +565,8 @@ export interface ChannelDeliveryDeps {
   eligible?: (a: AuthData) => Promise<boolean>;
   allowedAthletes?: (ids: readonly string[], a: AuthData) => Promise<Set<string>>;
   residency?: ChannelResidencyCheck;
+  /** The call counters for the link and the academy (ACA-2746). */
+  limit?: (a: AuthData & { tenantID: string }, linkId: string) => Promise<AiLimitVerdict>;
   now?: () => Date;
 }
 
@@ -562,6 +575,12 @@ export interface ChannelDeliveryOptions {
   brief?: boolean;
   /** The athletes whose data the message would carry. */
   athleteIds?: readonly string[];
+  /**
+   * A reply to an inbound message that this gate already counted (ACA-2746): not counted again.
+   * Everything else (an inbound message, the brief, a proactive note) counts against the link's
+   * 60 a minute / 2,000 a day and the academy's allowance.
+   */
+  reply?: boolean;
   deps?: ChannelDeliveryDeps;
 }
 
@@ -569,15 +588,21 @@ export type ChannelDelivery =
   | { allowed: true; athletes: { kept: string[]; withheld: number } }
   | {
       allowed: false;
-      reason: ChannelRefusal | "residency";
+      reason: ChannelRefusal | "residency" | "rate_limited";
       code: ErrorCode;
       message: string;
+      /** rate_limited: seconds before the next message is taken. */
+      retryAfter?: number;
     };
 
 const liveResidency: ChannelResidencyCheck = async (a, channel, children) => {
   const v = await residencyFor(a, "channel", { channel, children });
   return v.allowed ? { allowed: true } : { allowed: false, code: v.code, message: v.message };
 };
+
+/** The live counters: the link (`l:` + its id) and the link's academy, as the linked person. */
+const liveLimit = (a: AuthData & { tenantID: string }, linkId: string) =>
+  takeAiLimit(a, { subject: { kind: "link", id: `l:${linkId}` } });
 
 /**
  * THE gate before a message goes to a person on a channel (a reply, the morning brief, a note),
@@ -607,19 +632,24 @@ export async function channelDelivery(
     (deps.eligible ?? personEligible)(a),
     withTenant(await getOrm(), { tenantID }, async (em) => ({
       records: await recordsIn(em, a.userID),
-      links: (
-        await em.find(AssistantChannelLinkRow, { userId: a.userID, channel, revokedAt: null })
-      )
-        .map(linkOf)
-        .filter(present),
+      links: await em.find(AssistantChannelLinkRow, {
+        userId: a.userID,
+        channel,
+        revokedAt: null,
+      }),
     })),
   ]);
+  // The link is the grant of a chat channel: unlinked, revoked or expired, nothing passes.
+  const liveLink = state.links.find((l) => {
+    const s = linkOf(l);
+    return s !== null && linkLive(s, now.getTime());
+  });
   const verdict = channelGate({
     channel,
     brief: opts.brief === true,
     ceiling,
     personEligible: eligible,
-    linked: state.links.some((l) => linkLive(l, now.getTime())),
+    linked: liveLink !== undefined,
     records: state.records,
   });
   if (!verdict.allowed) return verdict;
@@ -636,6 +666,18 @@ export async function channelDelivery(
     academySwitchOn: ceiling.aiOn,
   });
   if (!r.allowed) return { allowed: false, reason: "residency", code: r.code, message: r.message };
+  // ACA-2746: counted last, so a message refused by a rule above uses no allowance.
+  if (opts.reply !== true && liveLink) {
+    const limited = await (deps.limit ?? liveLimit)({ ...a, tenantID }, liveLink.id);
+    if (!limited.ok)
+      return {
+        allowed: false,
+        reason: "rate_limited",
+        code: limited.code,
+        message: limited.message,
+        retryAfter: limited.retryAfter,
+      };
+  }
   return { allowed: true, athletes };
 }
 
@@ -646,7 +688,10 @@ export async function assertChannelDelivery(
   opts: ChannelDeliveryOptions = {},
 ): Promise<{ kept: string[]; withheld: number }> {
   const v = await channelDelivery(a, channel, opts);
-  if (!v.allowed) throw coded.failedPrecondition(v.code, v.message);
+  if (!v.allowed)
+    throw v.reason === "rate_limited"
+      ? coded.resourceExhausted(v.code, v.message)
+      : coded.failedPrecondition(v.code, v.message);
   return v.athletes;
 }
 

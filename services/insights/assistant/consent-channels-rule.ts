@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import type { ErrorCode } from "@academorix/domain";
 
 import { splitByConsent } from "./ai-consent-rule";
+import { AI_KILL_MESSAGE } from "./policy/limits-rule";
 import { ASSISTANT_CHANNELS } from "./residency";
 import type { AssistantChannel } from "./security/channel-rules";
 
@@ -30,6 +31,9 @@ import type { AssistantChannel } from "./security/channel-rules";
  *     child's guardian AI consent; every other child is only counted.
  *   - Channel transcripts are kept 90 days at most, whatever the platform's working-copy window
  *     says (it may be set up to 365 days for in-app threads).
+ *   - The kill switches (ACA-2746, `policy/limits-rule.ts`): the platform's `ai.engine`, the
+ *     academy's AI switch and the channel's switch answer with the same fixed words as on every
+ *     other AI surface (`AI_KILL_MESSAGE`); the link is the grant (unlink is its revoke).
  */
 
 const DAY = 86_400_000;
@@ -104,6 +108,11 @@ export const consentGiven = (records: readonly ChannelConsentRecord[], channel: 
 
 /** The academy's ceiling: its AI switch and each switch's flag for the academy. */
 export interface AcademyCeiling {
+  /**
+   * The platform kill switch `ai.engine` (ACA-2746): false = off for every academy, answered before
+   * the academy's own switch. Absent = not read apart from `aiOn` (which is off with it).
+   */
+  platformOn?: boolean;
   /** The academy's AI switch (`ai.availability`). */
   aiOn: boolean;
   /** Each switch's flag for the academy (`CHANNEL_FLAG`). */
@@ -115,6 +124,7 @@ export const ceilingOpen = (ceiling: AcademyCeiling, channel: ConsentChannel): b
   ceiling.aiOn && ceiling.channels[channel] === true;
 
 export type ChannelRefusal =
+  | "platform_ai_off"
   | "academy_ai_off"
   | "channel_off"
   | "person_ai_off"
@@ -125,6 +135,7 @@ export type ChannelRefusal =
   | "brief_consent_missing";
 
 export const CHANNEL_REFUSALS: readonly ChannelRefusal[] = [
+  "platform_ai_off",
   "academy_ai_off",
   "channel_off",
   "person_ai_off",
@@ -136,6 +147,7 @@ export const CHANNEL_REFUSALS: readonly ChannelRefusal[] = [
 ];
 
 export const CHANNEL_REFUSAL_CODE: Readonly<Record<ChannelRefusal, ErrorCode>> = {
+  platform_ai_off: "assistant_channel_platform_ai_off",
   academy_ai_off: "assistant_channel_academy_ai_off",
   channel_off: "assistant_channel_off",
   person_ai_off: "assistant_channel_person_ai_off",
@@ -147,8 +159,9 @@ export const CHANNEL_REFUSAL_CODE: Readonly<Record<ChannelRefusal, ErrorCode>> =
 };
 
 export const CHANNEL_REFUSAL_MESSAGE: Readonly<Record<ChannelRefusal, string>> = {
-  academy_ai_off: "Academorix AI is switched off for this academy",
-  channel_off: "This academy hasn't switched the Assistant on for this chat channel",
+  platform_ai_off: AI_KILL_MESSAGE.platform,
+  academy_ai_off: AI_KILL_MESSAGE.academy,
+  channel_off: AI_KILL_MESSAGE.channel,
   person_ai_off: "Academorix AI isn't available for this member",
   not_linked: "This chat channel isn't linked to the member's account",
   consent_missing: "The member hasn't switched the Assistant on for this chat channel",
@@ -193,11 +206,13 @@ const consentRefusal = (
 
 /**
  * THE decision for one message to or from a person on a channel (a reply, a brief, a proactive
- * note). In order, the first that fails refuses: the academy's AI switch, the channel's ceiling,
+ * note). In order, the first that fails refuses: the platform's kill switch, the academy's AI
+ * switch, the channel's ceiling,
  * the brief's ceiling, the person's eligibility, the link, the person's channel consent, the
  * person's brief consent.
  */
 export function channelGate(input: ChannelGateInput): ChannelGateVerdict {
+  if (input.ceiling.platformOn === false) return refuse("platform_ai_off");
   if (!input.ceiling.aiOn) return refuse("academy_ai_off");
   if (!ceilingOpen(input.ceiling, input.channel)) return refuse("channel_off");
   if (input.brief && !ceilingOpen(input.ceiling, "morning_brief")) return refuse("brief_off");
@@ -221,6 +236,7 @@ export function mayGrant(
   channel: ConsentChannel,
   personEligible: boolean,
 ): ChannelRefusal | null {
+  if (ceiling.platformOn === false) return "platform_ai_off";
   if (!ceiling.aiOn) return "academy_ai_off";
   if (!ceilingOpen(ceiling, channel))
     return channel === "morning_brief" ? "brief_off" : "channel_off";

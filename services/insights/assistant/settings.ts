@@ -8,6 +8,8 @@ import {
 } from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 
+import { AI_LIMIT_SETTING, aiLimitSettingError } from "./policy/limits-rule";
+import { AI_RATE_DEFAULTS } from "./security/exfiltration-rules";
 import {
   DEFAULT_OUTSIDE_APPROVAL_MODE,
   OUTSIDE_APPROVAL_MODE_KEY,
@@ -44,6 +46,10 @@ import {
  *                            (ACA-2723, read on the server at every request and press):
  *                            elicitation_or_app (the host's own form or Academorix, default),
  *                            app_only (Academorix only) or off (outside assistants change nothing)
+ *   ai.limits.perMinute      the academy's policy for outside assistants and chat channels (ACA-2746,
+ *   ai.limits.perDay         read on the server at every counted call): calls per grant or channel
+ *                            link a minute (1–60) and a day (1–2,000). The plan's numbers are the
+ *                            defaults and the most an academy gets; it may only lower them
  *   stories.autoPublishScoreCards   auto stories (plan ai-full-scope §17, read by
  *                            stories/generator.ts): a score card with no child in it (no tag, no
  *                            photo, no name) posts to the team's community stories without waiting
@@ -271,6 +277,42 @@ export default defineSettings("assistant", {
         { id: "off", i18n: "setting.option.aiApprovalMode.off" },
       ],
     },
+  },
+  [AI_LIMIT_SETTING.perMinute]: {
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    page: "assistant",
+    group: "limits",
+    scopes: ["tenant"],
+    surfaces: ["console"],
+    type: "integer",
+    default: AI_RATE_DEFAULTS.perMinute,
+    validate: aiLimitSettingError("perMinute"),
+    i18n: {
+      label: "setting.ai.limits.perMinute",
+      description: "setting.ai.limits.perMinute.description",
+    },
+    keywords: ["ai", "limits", "rate", "outside assistants", "mcp", "channels", "per minute"],
+    order: 11,
+    ui: { min: 1, max: AI_RATE_DEFAULTS.perMinute },
+  },
+  [AI_LIMIT_SETTING.perDay]: {
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    page: "assistant",
+    group: "limits",
+    scopes: ["tenant"],
+    surfaces: ["console"],
+    type: "integer",
+    default: AI_RATE_DEFAULTS.perDay,
+    validate: aiLimitSettingError("perDay"),
+    i18n: {
+      label: "setting.ai.limits.perDay",
+      description: "setting.ai.limits.perDay.description",
+    },
+    keywords: ["ai", "limits", "quota", "outside assistants", "mcp", "channels", "per day"],
+    order: 12,
+    ui: { min: 1, max: AI_RATE_DEFAULTS.perDay },
   },
   "stories.autoPublishScoreCards": {
     type: "boolean",

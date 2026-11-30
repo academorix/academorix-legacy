@@ -1059,6 +1059,17 @@ export const SERVICE_ERROR_CODES = [
   "assistant_channel_consent_withdrawn",
   "assistant_channel_brief_off",
   "assistant_channel_brief_consent_missing",
+  "assistant_channel_platform_ai_off",
+  // Limits, quotas and kill switches (services/insights/assistant/policy/limits-rule.ts, ACA-2746)
+  "assistant_ai_limit_per_minute",
+  "assistant_ai_limit_per_day",
+  "assistant_ai_limits_unavailable",
+  "assistant_ai_platform_off",
+  "assistant_ai_academy_off",
+  "assistant_ai_grant_revoked",
+  "assistant_ai_client_blocked",
+  "assistant_ai_client_id_invalid",
+  "assistant_ai_client_block_not_found",
   // connector grants v2 (ACA-2716)
   "assistant_connector_scope_not_offered",
   "assistant_connectors_staff_off",

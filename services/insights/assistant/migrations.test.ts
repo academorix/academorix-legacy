@@ -47,6 +47,14 @@ describe("assistant migrations", () => {
     });
   });
 
+  it("assistant_ai_client_blocks is global by design (the operator's app block list, code-enforced): no tenant, no RLS", async () => {
+    const s = await rlsState(await getOrm());
+    expect(s.get("assistant_ai_client_blocks")).toMatchObject({
+      enabled: false,
+      has_tenant_id: false,
+    });
+  });
+
   it("entities and migrations agree", async () => {
     expect(await schemaDrift(await getOrm())).toBe("");
   });

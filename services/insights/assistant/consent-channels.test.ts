@@ -29,8 +29,10 @@ import {
   AssistantThreadRow,
 } from "./entities";
 import { onTenantErasure } from "./erasure";
+import { limitsDeps } from "./limits";
 import { onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
+import { AI_KILL_MESSAGE, AI_LIMIT_MESSAGE } from "./policy/limits-rule";
 import { residencyFor } from "./policy/residency-api";
 import { ASSISTANT_CHANNELS } from "./residency";
 import { retentionWindowDays } from "./retention-window";
@@ -668,5 +670,90 @@ describe("tenant isolation (security-tenancy-isolation-test)", () => {
       deleted: await em.nativeDelete(AssistantChannelConsentRow, { userId: A.guardian.userID }),
     }));
     expect(fromB).toEqual({ seen: 0, deleted: 0 });
+  });
+});
+
+describe("limits and kill switches per link (ACA-2746)", () => {
+  it("the platform's ai.engine off answers before the academy's switch, with its fixed words", async () => {
+    await seedLink(A.headCoach, "whatsapp", uniqueSender("whatsapp"));
+    await seedConsent(A.headCoach, "whatsapp", true);
+    const v = await channelDelivery(A.headCoach, "whatsapp", {
+      deps: deps({ ceiling: async () => ({ ...allOn, platformOn: false, aiOn: false }) }),
+    });
+    expect(v).toEqual({
+      allowed: false,
+      reason: "platform_ai_off",
+      code: "assistant_channel_platform_ai_off",
+      message: AI_KILL_MESSAGE.platform,
+    });
+    const academyOff = await channelDelivery(A.headCoach, "whatsapp", {
+      deps: deps({ ceiling: async () => ({ ...allOn, aiOn: false }) }),
+    });
+    expect(academyOff).toMatchObject({
+      reason: "academy_ai_off",
+      message: AI_KILL_MESSAGE.academy,
+    });
+  });
+
+  it("over the link's allowance a message is refused with the seconds to wait; a reply is not counted", async () => {
+    await seedLink(A.coach, "telegram", uniqueSender("telegram"));
+    await seedConsent(A.coach, "telegram", true);
+    const asked: string[] = [];
+    const refused = await channelDelivery(A.coach, "telegram", {
+      deps: deps({
+        limit: async (_a, linkId) => {
+          asked.push(linkId);
+          return {
+            ok: false,
+            reason: "per_minute",
+            subject: "link",
+            code: "assistant_ai_limit_per_minute",
+            message: AI_LIMIT_MESSAGE.per_minute,
+            retryAfter: 12,
+          };
+        },
+      }),
+    });
+    expect(refused).toEqual({
+      allowed: false,
+      reason: "rate_limited",
+      code: "assistant_ai_limit_per_minute",
+      message: AI_LIMIT_MESSAGE.per_minute,
+      retryAfter: 12,
+    });
+    expect(asked).toHaveLength(1);
+    // A reply to the message already counted is not asked again.
+    const reply = await channelDelivery(A.coach, "telegram", {
+      reply: true,
+      deps: deps({
+        limit: async () => {
+          throw new Error("a reply is never counted");
+        },
+      }),
+    });
+    expect(reply).toEqual({ allowed: true, athletes: { kept: [], withheld: 0 } });
+  });
+
+  it("live counters: the academy's lower policy per link, counted only after every other rule passed", async () => {
+    vi.spyOn(limitsDeps, "now").mockReturnValue(Date.UTC(2031, 5, 1, 12, 0, 0));
+    vi.spyOn(limitsDeps, "academyOverride").mockResolvedValue({ perMinute: 2 });
+    await seedLink(A.frontDesk, "email", uniqueSender("email"));
+    await seedConsent(A.frontDesk, "email", true);
+    for (let i = 0; i < 2; i++)
+      expect((await channelDelivery(A.frontDesk, "email", { deps: deps() })).allowed).toBe(true);
+    // Refused by a rule above: nothing counted (the third message below is still the one refused).
+    const off = await channelDelivery(A.frontDesk, "email", {
+      deps: deps({ ceiling: async () => ({ ...allOn, aiOn: false }) }),
+    });
+    expect(off).toMatchObject({ reason: "academy_ai_off" });
+    expect(await channelDelivery(A.frontDesk, "email", { deps: deps() })).toMatchObject({
+      allowed: false,
+      reason: "rate_limited",
+      code: "assistant_ai_limit_per_minute",
+      retryAfter: 60,
+    });
+    expect(
+      (await channelDelivery(A.frontDesk, "email", { reply: true, deps: deps() })).allowed,
+    ).toBe(true);
   });
 });

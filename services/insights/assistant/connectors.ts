@@ -457,6 +457,8 @@ export const revokeConnectorGrant = api(
 
 export interface LiveConnectorGrant {
   id: string;
+  /** The app's client id (the operator's block list and the client's allowance, ACA-2746). */
+  clientId: string;
   clientName: string;
   kind: AiConnectorSide;
   /** The area scopes in force for this use: the grant's scopes within the four layers, read now. */
@@ -484,6 +486,7 @@ export async function liveConnectorGrant(
   if (!r || !grantAcademyMatches(r, a.tenantID)) return null;
   return {
     id: r.id,
+    clientId: r.clientId,
     clientName: r.clientName,
     kind: kindOf(r),
     scopes: inForce(r, await connectorNowFor(a)),

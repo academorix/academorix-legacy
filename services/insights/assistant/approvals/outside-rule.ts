@@ -181,6 +181,8 @@ export const sessionKey = (sessionId: string): string =>
  */
 export interface McpOAuthStanding {
   grantId: string;
+  /** The OAuth client's id (the operator's block list and the client's allowance, ACA-2746). */
+  clientId?: string | null;
   clientName: string | null;
   /** The academy's rule for this grant's writes (ACA-2715); null = unread, so required. */
   writeStepUp: { required: boolean } | null;

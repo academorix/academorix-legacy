@@ -6,38 +6,38 @@
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "summary": {
   "catalogue": 2814,
-  "tools": 402,
-  "generated": 397,
+  "tools": 401,
+  "generated": 396,
   "hand": 5,
   "byKind": {
    "action": 245,
-   "query": 157
+   "query": 156
   },
   "byRisk": {
    "L0": 104,
-   "L1": 100,
+   "L1": 99,
    "L2": 198
   },
   "inputBySource": {
    "hand": 5,
-   "wire": 397
+   "wire": 396
   },
   "descriptionBySource": {
    "declaration": 65,
    "derived": 91,
    "hand": 5,
-   "handler": 241
+   "handler": 240
   },
   "outputBySource": {
-   "derived": 397
+   "derived": 396
   },
   "outputDropped": {
    "bank": 1,
    "contact": 108,
-   "free_text": 393,
+   "free_text": 392,
    "health": 9,
    "media": 73,
-   "person_name": 928,
+   "person_name": 917,
    "personal": 49,
    "safety_line": 47,
    "secret": 12,
@@ -59,7 +59,7 @@
    "risk_unread": 446,
    "secret": 5,
    "sensitive": 16,
-   "service_never": 67,
+   "service_never": 68,
    "tenant_argument": 13,
    "write_unread": 17
   },
@@ -15613,87 +15613,6 @@
      "items[].memberCount",
      "items[].permissions[]",
      "items[].updatedAt"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
-  },
-  {
-   "key": "iam.safeguardingLead",
-   "kind": "query",
-   "source": "generated",
-   "module": "iam",
-   "class": "safeguardingLead",
-   "permission": "iam.grants.view",
-   "permissions": [
-    "iam.grants.view"
-   ],
-   "risk": "L1",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "The drawer's answer: the academy's open offer, whether the caller may ask, who may be asked now (active members of the academy holding a staff role in force, who are not the caller, not already a lead, and not upstream of the caller), and the `dsl` grants waiting for another owner's confirmation.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {},
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/iam/safeguarding-lead"
-   },
-   "tool": {
-    "name": "iam_safeguarding_lead",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "canNominate",
-     "candidates[].needsConfirmation",
-     "candidates[].trainingValidTo",
-     "candidates[].userId",
-     "confirmations[].canConfirm",
-     "confirmations[].confirmedAt",
-     "confirmations[].confirmedByOps",
-     "confirmations[].createdAt",
-     "confirmations[].expiresAt",
-     "confirmations[].grantorUserId",
-     "confirmations[].id",
-     "confirmations[].nominationId",
-     "confirmations[].status",
-     "confirmations[].subjectUserId",
-     "confirmations[].via",
-     "current.deputy.since",
-     "current.deputy.userId",
-     "current.lead.since",
-     "current.lead.userId",
-     "excluded[].userId",
-     "holderCount",
-     "open.createdAt",
-     "open.decidedAt",
-     "open.expiresAt",
-     "open.id",
-     "open.nominatedByUserId",
-     "open.nomineeUserId",
-     "open.position",
-     "open.status",
-     "openDeputy.createdAt",
-     "openDeputy.decidedAt",
-     "openDeputy.expiresAt",
-     "openDeputy.id",
-     "openDeputy.nominatedByUserId",
-     "openDeputy.nomineeUserId",
-     "openDeputy.position",
-     "openDeputy.status"
     ],
     "outputSource": "derived"
    },

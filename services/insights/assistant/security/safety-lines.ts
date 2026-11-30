@@ -136,6 +136,14 @@ export function rowService(row: Pick<CatalogueRow, "source">): string {
   return parts[0] === "services" && parts.length > 3 ? `${parts[1]}/${parts[2]}` : "";
 }
 
+/**
+ * The areas of the never-tool care services, named by a row of any other service (the DSL nomination
+ * reads in platform/iam, merged with ACA-2716 on chain a862): safeguarding and medical rows are never
+ * tools wherever they live. Applied to a row's key, name and path only; an argument or answer field
+ * keeps its own line (`care`, `consent` …).
+ */
+const NEVER_TOOL_AREAS = /safeguard|medical/i;
+
 const READ_RISKS: ReadonlySet<string> = new Set(["L0", "L1"]);
 const ACT_RISKS: ReadonlySet<string> = new Set(["L0", "L1", "L2"]);
 
@@ -158,6 +166,7 @@ export function toolRowRefusal(
   if (NEVER_TOOL_SERVICES.includes(rowService(row))) return "service_never";
   if (row.endpoint.method?.toUpperCase() === "DELETE") return "delete";
   const words = [row.key, row.name, row.endpoint.path ?? "", row.tool?.name ?? ""].join(" ");
+  if (NEVER_TOOL_AREAS.test(words)) return "service_never";
   const line = neverLineOf(words);
   if (line) return line;
   if ((row.tool?.fields ?? []).some((f) => specialFields.has(f))) return "special_field";

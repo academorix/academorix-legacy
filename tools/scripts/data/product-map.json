@@ -1517,7 +1517,7 @@
    "files": 325,
    "source": 169,
    "tests": 109,
-   "lines": 63856,
+   "lines": 63865,
    "database": "assistant",
    "tables": [
     "ai_drafts",
@@ -2414,7 +2414,7 @@
     "files": 7400,
     "source": 3706,
     "tests": 1434,
-    "lines": 1092865
+    "lines": 1092874
    },
    "care": {
     "files": 471,
@@ -2644,7 +2644,7 @@
     "files": 13554,
     "source": 7020,
     "tests": 2625,
-    "lines": 1961384
+    "lines": 1961393
    },
    "os:verification": {
     "files": 52,
@@ -2674,7 +2674,7 @@
     "files": 624,
     "source": 354,
     "tests": 189,
-    "lines": 120319
+    "lines": 120328
    },
    "ui": {
     "files": 141,

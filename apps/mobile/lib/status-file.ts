@@ -1,0 +1,214 @@
+import {
+  parseStatusFile,
+  STATUS_REFRESH_MS,
+  statusBanner,
+  type StatusFile,
+} from "@academorix/domain";
+
+/*
+ * The phone's side of the status file (ACA-2938, promotion #10). The edge answers
+ * `GET /_status.json` on the console's host from the status page's public feed, so it answers while
+ * the API is down (apps/edge/src/status.ts); `@academorix/domain` status-file.ts reads its shape.
+ * This file decides what the phone does with it, with no React Native in it so node tests it:
+ *
+ *   readStatusFile     one read: a network error, a non-200, a body that is not a status file, or a
+ *                      file older than the edge's own stale limit is "unreadable" (null)
+ *   statusView         what the app shows: nothing (operational, unreadable, closed by the person),
+ *                      the existing MaintenanceScreen (maintenance under way), or the feedback banner
+ *                      (an incident, or maintenance to come) carrying the status page's title
+ *   startStatusPoller  reads while the app is in the foreground only, at most once a minute, and
+ *                      stops in the background
+ *
+ * Never a false outage: anything this file cannot read shows exactly what the app showed before
+ * the status file existed (nothing). The banner's words are the report's title as the operator
+ * posted it on the status page (the owner-approved templates, docs/runbooks/status-page-templates.md);
+ * the app adds no words of its own.
+ */
+
+/** A file whose `checkedAt` is older than this is unreadable (apps/edge/src/status.ts STALE_MS). */
+export const STATUS_STALE_MS = 15 * 60_000;
+
+/** A read that has not answered after this long is unreadable. */
+export const STATUS_READ_TIMEOUT_MS = 10_000;
+
+/** The least time between two reads (the edge reads the feed once a minute). */
+export const STATUS_MIN_INTERVAL_MS = STATUS_REFRESH_MS;
+
+/** The `fetch` this file needs (the global one in the app, a stub in tests). */
+export type StatusFetch = (
+  url: string,
+  init: { method: "GET"; headers: Record<string, string>; signal?: AbortSignal },
+) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+
+/** What the app shows for the status file. */
+export type StatusView =
+  | { readonly kind: "none" }
+  | {
+      /** The existing full-screen MaintenanceScreen, with the window's end when the file has one. */
+      readonly kind: "maintenance";
+      readonly until: string | null;
+    }
+  | {
+      /** The feedback banner (BannerBar). */
+      readonly kind: "banner";
+      readonly state: "incident" | "maintenancePlanned";
+      readonly tone: "warning" | "info";
+      /** The report's title as posted on the status page; null when the file carries none. */
+      readonly title: string | null;
+      /** Where "System status" goes: the report on the status page, or the page. */
+      readonly url: string;
+      /** What closing the banner remembers (domain `statusDismissKey`). */
+      readonly dismissKey: string;
+    };
+
+const NONE: StatusView = { kind: "none" };
+
+/**
+ * The file when it is fresh enough to act on, else null. An operational file is always fine (it
+ * shows nothing). An incident or maintenance needs a `checkedAt` no older than STATUS_STALE_MS: a
+ * file the edge stopped refreshing never keeps a banner or the maintenance screen up.
+ */
+export function freshStatusFile(file: StatusFile | null, now: number): StatusFile | null {
+  if (!file) return null;
+  if (file.state === "operational") return file;
+  const at = file.checkedAt ? Date.parse(file.checkedAt) : Number.NaN;
+  if (Number.isNaN(at) || now - at > STATUS_STALE_MS) return null;
+  return file;
+}
+
+/**
+ * What the app shows for a (fresh) status file and the key the person last closed.
+ *
+ *   null / operational              nothing (today's behaviour)
+ *   maintenance, under way          the existing MaintenanceScreen (it cannot be closed)
+ *   maintenance to come             the banner, info tone (the app keeps working until it starts)
+ *   incident                        the banner, warning tone
+ *   a banner the person closed      nothing, until the report or its state changes
+ */
+export function statusView(file: StatusFile | null, dismissed: string | null): StatusView {
+  if (!file || file.state === "operational") return NONE;
+  if (file.state === "maintenance" && file.phase === "running")
+    return { kind: "maintenance", until: file.end };
+  const banner = statusBanner(file, dismissed);
+  if (!banner) return NONE;
+  const incident = banner.kind === "incident";
+  return {
+    kind: "banner",
+    state: incident ? "incident" : "maintenancePlanned",
+    tone: incident ? "warning" : "info",
+    title: file.title,
+    url: banner.url,
+    dismissKey: banner.dismissKey,
+  };
+}
+
+/** One read of the status file. Every failure is null (unreadable), never a throw. */
+export async function readStatusFile(deps: {
+  fetch: StatusFetch;
+  /** The status file's address on the console's origin; null reads nothing. */
+  url: string | null;
+  now: () => number;
+  timeoutMs?: number;
+}): Promise<StatusFile | null> {
+  if (!deps.url) return null;
+  const controller = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = setTimeout(() => controller?.abort(), deps.timeoutMs ?? STATUS_READ_TIMEOUT_MS);
+  try {
+    const res = await deps.fetch(deps.url, {
+      method: "GET",
+      headers: { accept: "application/json", "cache-control": "no-cache" },
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+    if (!res.ok || res.status !== 200) return null;
+    const body = await res.json();
+    return freshStatusFile(parseStatusFile(body), deps.now());
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** What the poller needs; the app passes AppState, the timers and `readStatusFile`. */
+export interface StatusPollerDeps {
+  read: () => Promise<StatusFile | null>;
+  /** Every read's answer (null = unreadable). */
+  onFile: (file: StatusFile | null) => void;
+  /** Calls back with true when the app comes to the foreground, false when it leaves; returns unsubscribe. */
+  subscribeForeground: (onChange: (foreground: boolean) => void) => () => void;
+  /** Whether the app is in the foreground when the poller starts. */
+  foreground: boolean;
+  now: () => number;
+  setTimer: (run: () => void, ms: number) => unknown;
+  clearTimer: (timer: unknown) => void;
+  /** Least time between reads; STATUS_MIN_INTERVAL_MS by default. */
+  intervalMs?: number;
+}
+
+/**
+ * Reads the status file while the app is in the foreground: at once when it starts or comes back
+ * (unless the last read is under a minute old, then when the minute is up), then once a minute.
+ * In the background it reads nothing and keeps no timer. Returns stop.
+ */
+export function startStatusPoller(deps: StatusPollerDeps): () => void {
+  const interval = Math.max(deps.intervalMs ?? STATUS_MIN_INTERVAL_MS, STATUS_MIN_INTERVAL_MS);
+  let foreground = deps.foreground;
+  let stopped = false;
+  let reading = false;
+  let lastReadAt = Number.NEGATIVE_INFINITY;
+  let timer: unknown = null;
+
+  const cancel = () => {
+    if (timer !== null) deps.clearTimer(timer);
+    timer = null;
+  };
+  const schedule = (ms: number) => {
+    cancel();
+    timer = deps.setTimer(
+      () => {
+        timer = null;
+        tick();
+      },
+      Math.max(0, ms),
+    );
+  };
+  const tick = () => {
+    if (stopped || !foreground || reading) return;
+    const wait = lastReadAt + interval - deps.now();
+    if (wait > 0) {
+      schedule(wait);
+      return;
+    }
+    reading = true;
+    lastReadAt = deps.now();
+    let answer: Promise<StatusFile | null>;
+    try {
+      answer = deps.read();
+    } catch {
+      answer = Promise.resolve(null);
+    }
+    void answer
+      .catch(() => null)
+      .then((file) => {
+        if (!stopped) deps.onFile(file);
+      })
+      .finally(() => {
+        reading = false;
+        if (!stopped && foreground) schedule(lastReadAt + interval - deps.now());
+      });
+  };
+
+  const unsubscribe = deps.subscribeForeground((next) => {
+    if (stopped) return;
+    foreground = next;
+    if (next) tick();
+    else cancel();
+  });
+  tick();
+
+  return () => {
+    stopped = true;
+    cancel();
+    unsubscribe();
+  };
+}

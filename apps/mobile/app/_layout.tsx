@@ -35,6 +35,7 @@ import {
   useConfigGate,
 } from "@/components/config-gate";
 import { SupportFrame } from "@/components/impersonation-banner";
+import { StatusFileBanner, useStatusFile } from "@/components/status-file-banner";
 import { FactorGraceBanner } from "@/components/security/factor-grace-banner";
 import { SandboxBanner } from "@/components/settings/sandbox-banner";
 import { PasskeyNudge } from "@/components/auth/passkey-nudge";
@@ -139,6 +140,9 @@ function RootStack() {
   // from the Member Config re-renders this stack (and its coming-soon redirect) without a reload.
   useLiveModulesVersion();
   const gate = useConfigGate();
+  // System status (ACA-2938): the edge's status file, foreground only, at most once a minute.
+  // Unreadable is nothing: the app behaves as it did before.
+  const systemStatus = useStatusFile();
   useSettlePendingLink(status === "signedIn");
 
   useEffect(() => {
@@ -175,6 +179,9 @@ function RootStack() {
   // A build below the force-update version renders no signed-in screen (Requirement 1.4).
   if (gate.decision === "force") return <UpdateScreen url={gate.updateUrl} />;
   if (gate.maintenance) return <MaintenanceScreen {...gate.maintenance} />;
+  // Maintenance under way on the status page: the same screen, with the window's end.
+  if (systemStatus.view.kind === "maintenance")
+    return <MaintenanceScreen message={null} until={systemStatus.view.until} />;
 
   const signedIn = status === "signedIn";
   const has = (p: Persona) => signedIn && !!me?.personas.includes(p);
@@ -192,6 +199,7 @@ function RootStack() {
       {signedIn ? <FeedbackSettingsBridge /> : null}
       {signedIn ? <PasskeyNudge /> : null}
       {gate.limited ? <LimitedModeNotice /> : null}
+      <StatusFileBanner view={systemStatus.view} onDismiss={systemStatus.dismiss} />
       {signedIn ? <FactorGraceBanner /> : null}
       {signedIn ? <SandboxBanner /> : null}
       <Stack

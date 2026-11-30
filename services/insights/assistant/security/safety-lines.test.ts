@@ -9,6 +9,7 @@ import {
   argumentLineOf,
   argumentLineRefusal,
   argumentLines,
+  argumentValueLines,
   channelWriteRefusal,
   NEVER_TOOL_SERVICES,
   neverLineOf,
@@ -140,6 +141,22 @@ describe("the safety lines over one row", () => {
       [{ key: "finance.wpsFile", name: "wpsFile" }, "payroll_or_bank"],
       [{ key: "people.identityDocument", name: "identityDocument" }, "identity_document"],
       [{ key: "people.passportScan", name: "passportScan" }, "identity_document"],
+      // ACA-2721 D8: an OCR job reads identity documents under generic keys.
+      [
+        { key: "ocr.getJob", name: "getJob", endpoint: { expose: true, auth: true, path: "/x" } },
+        "identity_document",
+      ],
+      [
+        {
+          key: "jobs.get",
+          name: "get",
+          endpoint: { expose: true, auth: true, path: "/ocr/jobs/:id" },
+        },
+        "identity_document",
+      ],
+      [{ key: "people.scanOcr", name: "scanOcr" }, "identity_document"],
+      [{ key: "people.mrzLines", name: "mrzLines" }, "identity_document"],
+      [{ key: "files.textractResult", name: "textractResult" }, "identity_document"],
       [{ key: "reports.exportAttendance", name: "exportAttendance" }, "export"],
       [{ key: "people.downloadRoster", name: "downloadRoster" }, "export"],
       [{ key: "people.rosterCsv", name: "rosterCsv" }, "export"],
@@ -434,6 +451,68 @@ describe("argument lines: the model never writes a consent, a pickup person or a
     ]);
     expect(argumentLineRefusal(input({ marketingConsent: flag }))).toBe("argument_line");
     expect(argumentLineRefusal(input({ athleteId: text, firstName: text }))).toBeNull();
-    expect(argumentLines(null)).toEqual([]);
+    expect(argumentLines(null)).toEqual([{ path: "(arguments)", line: "open" }]);
+  });
+
+  it("fails closed on arguments whose names it can't read: open maps, untyped values (D9)", () => {
+    const anyScalar = { anyOf: [text, { type: "number" }, flag, { type: "null" }] };
+    const lines = (schema: unknown) => argumentLines(schema).map((a) => `${a.path}:${a.line}`);
+    // people.setEnrollmentCustomAttributes and people.enrollAthlete: staff name the keys, so the
+    // model could write `allergies` or `photo_consent` under any of them.
+    expect(
+      lines(
+        input({ enrollmentId: text, values: { type: "object", additionalProperties: anyScalar } }),
+      ),
+    ).toEqual(["values{}:open"]);
+    expect(
+      lines(input({ customAttributes: { type: "object", additionalProperties: true } })),
+    ).toEqual(["customAttributes{}:open"]);
+    // planner.createPlan and facilities.saveVenueDraft: untyped values take anything.
+    expect(lines(input({ title: text, plot: {}, evidence: { description: "free" } }))).toEqual([
+      "plot:open",
+      "evidence:open",
+    ]);
+    // A list of untyped rows, an untyped branch, the root itself.
+    expect(lines(input({ rows: { type: "array" } }))).toEqual(["rows[]:open"]);
+    expect(lines(input({ x: { anyOf: [{}, { type: "null" }] } }))).toEqual(["x:open"]);
+    expect(lines({})).toEqual(["(arguments):open"]);
+    // Deeper than it reads.
+    let deep: Record<string, unknown> = text;
+    for (let i = 0; i < 12; i++) deep = input({ a: deep });
+    expect(lines(deep).some((l) => l.endsWith(":open"))).toBe(true);
+    expect(
+      argumentLineRefusal(input({ values: { type: "object", additionalProperties: text } })),
+    ).toBe("argument_line");
+    // Closed shapes stay eligible: declared properties, an object with none, enums, typed lists.
+    expect(
+      lines(
+        input({
+          teamId: text,
+          filters: { type: "object", properties: {}, additionalProperties: false },
+          empty: { type: "object" },
+          groupBy: { type: "string", enum: ["team", "venue"] },
+          ids: { type: "array", items: text },
+          kind: { const: "weekly" },
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("checks every key a call sends, at any depth and in lists, whatever the schema (D9)", () => {
+    expect(
+      argumentValueLines({
+        enrollmentId: "enr_1",
+        values: { allergies: "nuts", photo_consent: true, shirtSize: "M" },
+        rows: [{ ok: 1 }, { medicalNote: "x" }],
+      }).map((a) => `${a.path}:${a.line}`),
+    ).toEqual([
+      "values.allergies:care",
+      "values.photo_consent:consent",
+      "rows[1].medicalNote:care",
+    ]);
+    expect(
+      argumentValueLines({ teamId: "t_1", values: { shirtSize: "M" }, list: [1, "a"] }),
+    ).toEqual([]);
+    expect(argumentValueLines("text")).toEqual([]);
   });
 });

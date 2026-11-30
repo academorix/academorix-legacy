@@ -790,6 +790,10 @@ test("refusedRows catches a hand-added row whose arguments write a consent, pick
     { custodyNote: { type: "string" } },
     { child: { type: "object", properties: { medicalNotes: { type: "string" } } } },
     { marketingConsent: { type: "boolean" } },
+    // ACA-2721 D9: keys the model would pick (an academy's custom fields, an untyped plan).
+    { values: { type: "object", additionalProperties: { type: "string" } } },
+    { customAttributes: { type: "object", additionalProperties: true } },
+    { plot: {} },
   ])
     assert.deepEqual(
       refusedRows({ actions: [action(properties)] }, catalogue),

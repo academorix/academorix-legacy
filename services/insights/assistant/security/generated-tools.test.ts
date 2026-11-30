@@ -42,7 +42,8 @@ import { fieldPathRefusal } from "./tool-output";
  * visitor's answer is a person's), any write that reaches people outside the app with free text
  * the model writes (a plan note sent to coaches, a notification template's subject and body), any
  * input argument whose name crosses a line (a consent, a pickup person, a medical or custody note,
- * a document), a cell no key names (a report table's `rows[][]`) and a report group's label, any
+ * a document) or whose keys the model would pick (an open map such as an academy's custom fields,
+ * an untyped value), any OCR row (what was read from a passport or an ID card), a cell no key names (a report table's `rows[][]`) and a report group's label, any
  * tenant or scope argument, and any tool on by default. Each rule is also shown to fail on a row
  * planted for it, so the test can't pass by checking nothing.
  */
@@ -209,8 +210,19 @@ describe("the generated tools cross no safety line (the denylist test)", () => {
     for (const s of NEVER_TOOL_SERVICES) expect(services.has(s), s).toBe(false);
     for (const t of GENERATED_TOOLS)
       expect(t.key, t.name).not.toMatch(
-        /medical|safeguard|pickup|payroll|payslip|iban|bank|export|signature|e-?sign|consent|messag|document/i,
+        /medical|safeguard|pickup|payroll|payslip|iban|bank|export|signature|e-?sign|consent|messag|document|^ocr\.|textract|mrz/i,
       );
+  });
+
+  it("no tool reads OCR, and none takes an argument whose keys the model would pick (D8, D9)", () => {
+    for (const t of GENERATED_TOOLS) {
+      expect(rowService(t), t.name).not.toBe("platform/ocr");
+      expect(`${t.key} ${t.path}`, t.name).not.toMatch(/(^|[^a-zA-Z])ocr([^a-z]|$)/i);
+      expect(
+        argumentLines(t.input).filter((a) => a.line === "open"),
+        t.name,
+      ).toEqual([]);
+    }
   });
 });
 
@@ -251,6 +263,7 @@ describe("the denylist test fails on every row it must refuse", () => {
       "platform/audit",
       "platform/identity",
       "platform/support",
+      "platform/ocr",
     ]) {
       const source = `services/${service}/api.ts`;
       expect(planted({ source }, { source }).length, service).toBeGreaterThan(0);
@@ -468,6 +481,109 @@ describe("the denylist test fails on every row it must refuse", () => {
     // Arguments that cross no line stay eligible.
     expect(planted({ input: obj({ athleteId: str, firstName: str }) }, {})).toEqual([]);
     expect(argumentLines(obj({ teamId: str, groupBy: str }))).toEqual([]);
+  });
+
+  it("an OCR job: an identity document's fields under generic keys (D8)", () => {
+    // ocr.getJob hands back what OCR read from a passport, an ID card or a visa (surname,
+    // given_names, document_number, birth_date) as `fields[].key` / `fields[].value`: no field name
+    // says so, so the row is refused by its service, its words and its sensitive mark.
+    const source = "services/platform/ocr/api.ts";
+    const key = "ocr.getJob";
+    const fields = [...base.fields, "fields[].key", "fields[].value"];
+    const hits = planted(
+      { key, source, path: "/ocr/jobs/:id", method: "GET", fields },
+      { key, source, endpoint: { expose: true, auth: true, path: "/ocr/jobs/:id", method: "GET" } },
+    );
+    expect(hits).toContain(`planted_tool (${key}): never-tool service platform/ocr`);
+    expect(hits).toContain(`planted_tool (${key}): service_never`);
+    // The same job served from any other service is still an identity document, by key or path.
+    for (const [k, path] of [
+      ["ocr.getJob", "/jobs/:id"],
+      ["files.jobResult", "/ocr/jobs/:id"],
+      ["people.scanOcr", "/scan"],
+    ]) {
+      const elsewhere = planted(
+        { key: k, path, fields },
+        { key: k, endpoint: { expose: true, auth: true, path } },
+      );
+      expect(elsewhere, `${k} ${path}`).toContain(`planted_tool (${k}): identity_document`);
+    }
+    // The committed catalogue marks the read sensitive, so it is refused there as well.
+    expect(byKey.get(key)?.sensitive).toBe(true);
+  });
+
+  it("an argument whose keys the model would pick: open maps and untyped values (D9)", () => {
+    const write: Pick<GeneratedToolSpec, "kind" | "write" | "risk"> = {
+      kind: "approved_act",
+      write: true,
+      risk: "L2",
+    };
+    const str: JsonSchemaNode = { type: "string" };
+    const scalar: JsonSchemaNode = {
+      anyOf: [{ type: "string" }, { type: "number" }, { type: "boolean" }, { type: "null" }],
+    };
+    const cases: [key: string, input: JsonSchemaNode, paths: string[]][] = [
+      [
+        "people.setEnrollmentCustomAttributes",
+        {
+          type: "object",
+          properties: {
+            enrollmentId: str,
+            values: { type: "object", additionalProperties: scalar },
+          },
+        },
+        ["values{}"],
+      ],
+      [
+        "people.enrollAthlete",
+        {
+          type: "object",
+          properties: {
+            athleteId: str,
+            customAttributes: { type: "object", additionalProperties: true },
+          },
+        },
+        ["customAttributes{}"],
+      ],
+      [
+        "planner.createPlan",
+        { type: "object", properties: { title: str, plot: {}, evidence: {}, options: {} } },
+        ["plot", "evidence", "options"],
+      ],
+      [
+        "facilities.saveVenueDraft",
+        { type: "object", properties: { venueId: str, model: {} } },
+        ["model"],
+      ],
+      [
+        "planted.untypedList",
+        { type: "object", properties: { rows: { type: "array" } } },
+        ["rows[]"],
+      ],
+    ];
+    for (const [key, input, paths] of cases) {
+      const hits = planted({ ...write, key, effects: [], input }, { key, write: true, risk: "L2" });
+      expect(hits, key).toContain(`planted_tool (${key}): argument_line`);
+      for (const p of paths)
+        expect(hits, `${key} ${p}: ${hits.join("; ")}`).toContain(
+          `planted_tool (${key}): argument ${p} (open)`,
+        );
+    }
+    // A closed object (declared properties, or none) stays eligible.
+    expect(
+      planted(
+        {
+          input: {
+            type: "object",
+            properties: {
+              teamId: str,
+              filters: { type: "object", properties: { from: str }, additionalProperties: false },
+            },
+          },
+        },
+        {},
+      ),
+    ).toEqual([]);
   });
 
   it("a tenant or scope argument, a tool on by default, a duplicate name", () => {

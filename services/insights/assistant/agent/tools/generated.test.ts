@@ -159,6 +159,9 @@ describe("the safety lines over a spec (threat SL)", () => {
       [{ source: "services/care/safety/api.ts" }, "service_never"],
       [{ source: "services/care/documents/api.ts" }, "service_never"],
       [{ source: "services/comms/messaging/api.ts" }, "service_never"],
+      [{ source: "services/platform/ocr/api.ts" }, "service_never"],
+      [{ key: "ocr.getJob" }, "identity_document"],
+      [{ path: "/ocr/jobs/:id" }, "identity_document"],
       [{ key: "finance.payrollRun" }, "payroll_or_bank"],
       [{ key: "finance.staffBankDetails" }, "payroll_or_bank"],
       [{ key: "reports.exportAttendance" }, "export"],
@@ -415,6 +418,58 @@ describe("arguments", () => {
     expect(checkGeneratedArgs(read, { ...goodArgs, to: "x".repeat(40_000) })).toMatchObject({
       refusal: "too_large",
     });
+  });
+
+  it("refuses any key that crosses a line at call time, even one an open map would take (D9)", () => {
+    // The table never holds an open map (argument_line); the call-time check still judges every key
+    // the model sends, so a custom field named for a medical fact or a consent never reaches the
+    // endpoint, whatever a schema lets through.
+    const open: GeneratedToolSpec = {
+      ...write,
+      input: {
+        type: "object",
+        properties: {
+          enrollmentId: { type: "string" },
+          values: { type: "object", additionalProperties: { type: ["string", "boolean"] } },
+        },
+        required: ["enrollmentId"],
+      },
+    };
+    expect(checkGeneratedArgs(open, { enrollmentId: "enr_1", values: { shirtSize: "M" } })).toEqual(
+      {
+        ok: true,
+        args: { enrollmentId: "enr_1", values: { shirtSize: "M" } },
+      },
+    );
+    expect(
+      checkGeneratedArgs(open, {
+        enrollmentId: "enr_1",
+        values: { allergies: "nuts", photo_consent: true },
+      }),
+    ).toEqual({
+      ok: false,
+      refusal: "argument_line",
+      paths: ["values.allergies (care)", "values.photo_consent (consent)"],
+    });
+    // A key no schema names is judged too, before the shape check would call it undeclared.
+    expect(checkGeneratedArgs(read, { ...goodArgs, medicalNotes: "x" })).toMatchObject({
+      refusal: "argument_line",
+    });
+    expect(checkGeneratedArgs(read, { ...goodArgs, filters: [{ canPickUp: true }] })).toMatchObject(
+      { refusal: "argument_line", paths: ["filters[0].canPickUp (pickup)"] },
+    );
+  });
+
+  it("schemaErrors: an object typed with null too takes only the keys it declares", () => {
+    const s: JsonSchemaNode = {
+      type: "object",
+      properties: { opts: { type: ["object", "null"] } },
+    };
+    expect(schemaErrors(s, { opts: null })).toEqual([]);
+    expect(schemaErrors(s, { opts: {} })).toEqual([]);
+    expect(schemaErrors(s, { opts: { anything: 1 } })).toEqual([
+      "opts.anything: not an argument of this tool",
+    ]);
   });
 
   it("schemaErrors: enums, unions, nested objects, arrays and patterns", () => {

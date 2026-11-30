@@ -163,8 +163,36 @@ test("buildTable: any row that would cross a line stops the generation", () => {
     [[manifestRow({ tool: { fields: undefined } })], [catalogueRow()], "fields"],
     [[manifestRow({ tool: { fields: ["athletes[].firstName"] } })], [catalogueRow()], "fields"],
     [[manifestRow({ tool: { fields: ["guardian.email"] } })], [catalogueRow()], "fields"],
+    // ACA-2721 D9: an argument whose keys the model would pick (an open map, an untyped value, a
+    // bare reference the check can't read) stops the generation too: fail closed.
+    [
+      [
+        manifestRow({
+          input: {
+            type: "object",
+            properties: { values: { type: "object", additionalProperties: { type: "string" } } },
+          },
+        }),
+      ],
+      [catalogueRow()],
+      "denylist",
+    ],
+    [
+      [manifestRow({ input: { type: "object", properties: { plot: {} } } })],
+      [catalogueRow()],
+      "denylist",
+    ],
     [
       [manifestRow({ input: { type: "object", properties: { a: { $ref: "#/x" } } } })],
+      [catalogueRow()],
+      "denylist",
+    ],
+    [
+      [
+        manifestRow({
+          input: { type: "object", properties: { a: { type: "string", $ref: "#/x" } } },
+        }),
+      ],
       [catalogueRow()],
       "schema",
     ],

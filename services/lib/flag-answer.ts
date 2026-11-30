@@ -1,3 +1,7 @@
+/**
+ * The shared module gate's decision (rules 1 to 5) and its reason (`moduleDecision`, ACA-2889
+ * follow-up), free of Encore so plain Vitest holds it.
+ */
 import {
   moduleDefault,
   MODULE_KEYS,
@@ -37,6 +41,11 @@ import {
  * Rules 4 and 5 are read here, in moduleVerdict, and nowhere else: every shared gate (generic,
  * money, and the messaging and community gates) decides through it.
  *
+ * moduleDecision is the same decision with its reason (ModuleVerdict): "academy_off" only when the
+ * store itself answered and its academy layer holds a stored OFF for the module (config's
+ * `academyOff`), never during an outage, under the kill switch or for a catalogue default that is
+ * off. Messaging's automatic reply (ACA-2889 follow-up) is sent for that reason alone.
+ *
  * The last-known answers (LastKnown) are kept per academy and module, bounded, and never read
  * across academies: an empty academy id is neither stored nor looked up. The kill switch's last
  * state is the platform's, one per module (no academy's data), and bounded by the module list.
@@ -51,9 +60,18 @@ export type KillSwitch = "engaged" | "clear" | "unknown";
 /** A kill switch state the store answered (never "unknown"). */
 type KnownKillSwitch = Exclude<KillSwitch, "unknown">;
 
-/** One flag read as the service's `config` client answers it, or the error it threw. */
+/**
+ * One flag read as the service's `config` client answers it, or the error it threw. `academyOff`
+ * (config's moduleFlag) is true when the store's academy layer holds a stored OFF for the module.
+ */
 export type FlagReadResult =
-  | { ok: true; on: boolean; source: "store" | "defaults"; killSwitch?: KillSwitch }
+  | {
+      ok: true;
+      on: boolean;
+      source: "store" | "defaults";
+      killSwitch?: KillSwitch;
+      academyOff?: boolean;
+    }
   | { ok: false; error: unknown };
 
 /** Why the gate answered without the store. */
@@ -69,6 +87,20 @@ export type FlagFallback =
   | "last_known"
   | "when_unknown_closed"
   | "catalogue_default";
+
+/**
+ * Why the gate answered as it did. With the store: "core" (rule 1, no read), "store" (the store's
+ * answer), "academy_off" (the store's answer is off because the academy layer holds a stored OFF),
+ * "kill_switch" (the store's global layer holds a stored OFF). Without it: a FlagFallback, where
+ * "kill_switch" is the switch last known engaged or never known on this instance.
+ */
+export type VerdictReason = "core" | "store" | "academy_off" | FlagFallback;
+
+/** The gate's answer on one module for one academy, with its reason. */
+export interface ModuleVerdict {
+  on: boolean;
+  reason: VerdictReason;
+}
 
 /** The stable code of the fallback log line. */
 export const FLAG_UNREADABLE_CODE = "module_flag_unreadable";
@@ -235,25 +267,28 @@ function fallback(key: string, tenantId: string, ctx: VerdictContext): Fallback 
 }
 
 /**
- * The gate's verdict on one module for one academy. A core module is on (rule 1). A store answer
- * is the module's state and is remembered, with its kill switch (rule 2), and an engaged kill
- * switch refuses whatever the academy's state (rule 4). Without a store answer: refused while the
- * kill switch is last known engaged or not known (rule 4), else the last-known answer (rule 3),
- * else refused for a `whenUnknown: "closed"` module (rule 5), else the catalogue default (rule 3),
- * reported through the sink.
+ * The gate's verdict on one module for one academy, with its reason. A core module is on (rule 1).
+ * A store answer is the module's state and is remembered, with its kill switch (rule 2), and an
+ * engaged kill switch refuses whatever the academy's state (rule 4); an OFF the store answered
+ * because the academy layer holds a stored OFF is "academy_off". Without a store answer: refused
+ * while the kill switch is last known engaged or not known (rule 4), else the last-known answer
+ * (rule 3), else refused for a `whenUnknown: "closed"` module (rule 5), else the catalogue default
+ * (rule 3), reported through the sink.
  */
-export function moduleVerdict(
+export function moduleDecision(
   key: string,
   tenantId: string,
   read: FlagReadResult,
   ctx: VerdictContext,
-): boolean {
-  if (isCoreModule(key)) return true;
+): ModuleVerdict {
+  if (isCoreModule(key)) return { on: true, reason: "core" };
   if (read.ok && read.source === "store") {
     ctx.memory.set(tenantId, key, read.on);
     if (read.killSwitch === "engaged" || read.killSwitch === "clear")
       ctx.memory.setKillSwitch(key, read.killSwitch);
-    return read.killSwitch === "engaged" ? false : read.on;
+    if (read.killSwitch === "engaged") return { on: false, reason: "kill_switch" };
+    if (!read.on && read.academyOff === true) return { on: false, reason: "academy_off" };
+    return { on: read.on, reason: "store" };
   }
   const { answer, on, killSwitch } = fallback(key, tenantId, ctx);
   const line: FlagUnreadableLine = read.ok
@@ -277,24 +312,53 @@ export function moduleVerdict(
         error: read.error instanceof Error ? read.error.name : "unknown",
       };
   ctx.sink.log(line);
-  return on;
+  return { on, reason: answer };
+}
+
+/** The gate's answer on one module for one academy (moduleDecision without its reason). */
+export function moduleVerdict(
+  key: string,
+  tenantId: string,
+  read: FlagReadResult,
+  ctx: VerdictContext,
+): boolean {
+  return moduleDecision(key, tenantId, read, ctx).on;
 }
 
 /**
- * Runs one config read and keeps what it answered or threw, for moduleVerdict. The kill switch is
- * kept only when the answer carries one (config's moduleFlag does; a capability read does not).
+ * Runs one config read and keeps what it answered or threw, for moduleVerdict. The kill switch and
+ * `academyOff` are kept only when the answer carries them (config's moduleFlag does; a capability
+ * read does not).
  */
 export async function readFlag(
-  ask: () => Promise<{ on: boolean; source: "store" | "defaults"; killSwitch?: KillSwitch }>,
+  ask: () => Promise<{
+    on: boolean;
+    source: "store" | "defaults";
+    killSwitch?: KillSwitch;
+    academyOff?: boolean;
+  }>,
 ): Promise<FlagReadResult> {
   try {
-    const r = await ask();
-    return r.killSwitch === undefined
-      ? { ok: true, on: r.on, source: r.source }
-      : { ok: true, on: r.on, source: r.source, killSwitch: r.killSwitch };
+    return storeAnswer(await ask());
   } catch (error) {
     return { ok: false, error };
   }
+}
+
+/** One answer config gave, as a FlagReadResult: the optional parts only when present. */
+export function storeAnswer(r: {
+  on: boolean;
+  source: "store" | "defaults";
+  killSwitch?: KillSwitch;
+  academyOff?: boolean;
+}): FlagReadResult {
+  return {
+    ok: true,
+    on: r.on,
+    source: r.source,
+    ...(r.killSwitch === undefined ? {} : { killSwitch: r.killSwitch }),
+    ...(r.academyOff === undefined ? {} : { academyOff: r.academyOff }),
+  };
 }
 
 /** The modules whose rows say `core`, sorted (the gate tests read it). */

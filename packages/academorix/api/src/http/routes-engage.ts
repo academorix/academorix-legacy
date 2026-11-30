@@ -1,3 +1,8 @@
+/**
+ * The engage part of the HTTP adapter's method map: messaging, reports, the front desk and the
+ * other engagement reads, each contract method to its Encore endpoint (ACA-2889 follow-up: the
+ * held-replies notice).
+ */
 import type { FileDraft } from "@academorix/domain";
 
 import type Client from "../generated/encore-client";
@@ -236,6 +241,11 @@ export const ENGAGE_ROUTES: HttpRoutes = {
     service: "messaging",
     endpoint: "GET /messages/search",
     impl: (c) => (q) => wire(c.enc.messaging.searchMessages({ ...q })),
+  },
+  heldRepliesNotice: {
+    service: "messaging",
+    endpoint: "GET /messages/held-replies",
+    impl: (c) => () => wire(c.enc.messaging.heldRepliesNotice()),
   },
 
   // --- dashboard analytics (services/insights/reports; developmentStats via development) ----------------

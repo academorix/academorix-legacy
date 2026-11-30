@@ -29,6 +29,7 @@ export * from "../identity-verification";
 export * from "../document-processing";
 export * from "../error-codes";
 export * from "../data-regions";
+export * from "../status-file";
 export * from "../retention";
 export * from "../legal-gates";
 export * from "../cities";

@@ -21,7 +21,9 @@
 // academorix-maintenance` (production) and `wrangler kv namespace create academorix-maintenance-staging`
 // (staging), each id pasted here AND in apps/operator/wrangler.jsonc (docs/runbooks/incident.md,
 // "Maintenance mode"). A deploy with a placeholder id fails: create them before the first deploy.
-// The cron (`triggers`, every minute) checks API_ORIGIN/health for automatic maintenance.
+// The cron (`triggers`, every minute) checks API_ORIGIN/health for automatic maintenance, and reads the
+// status page's public feed (STATUS_FEED_URL) into the status file under the key `status:file` of the
+// same namespace (ACA-2938, src/status.ts).
 // Bindings are names of other Workers on this account; each must exist before the deploy: wrangler
 // fails the whole deploy on a binding to a Worker that is missing. tools/scripts/cf-edge-bindings.mjs
 // lists the account's Workers and fails EARLY, naming every missing one (CI runs it before the deploy).
@@ -47,6 +49,8 @@
     "EDGE_ENV": "production",
     "CUSTOM_HOST_LOOKUP": "",
     "API_ORIGIN": "https://api.academorix.com",
+    // ACA-2938: the status page's public feed, read by the cron into /_status.json (src/status.ts).
+    "STATUS_FEED_URL": "https://status.academorix.com/feed.rss",
   },
   "routes": [],
   // ACA-2928: the maintenance switch and its health-check cron (src/maintenance.ts).
@@ -74,6 +78,9 @@
         "EDGE_ENV": "staging",
         "CUSTOM_HOST_LOOKUP": "",
         "API_ORIGIN": "https://staging.api.academorix.com",
+        // ACA-2938: there is no staging status page yet, so staging reads the production feed (public,
+        // read-only). Point it at a staging page's feed once one exists.
+        "STATUS_FEED_URL": "https://status.academorix.com/feed.rss",
       },
       "routes": [],
       // ACA-2928: wrangler does not inherit `kv_namespaces`; the staging namespace, and the cron again.

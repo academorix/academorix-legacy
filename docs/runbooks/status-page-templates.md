@@ -1,8 +1,7 @@
 # Status page templates
 
-**DRAFT, awaiting the owner's approval (ACA-2933).** Once the owner approves this page, the CTO may post
-these texts on the product's status page without asking each time. A change to the wording needs the
-owner's approval again.
+**Approved for use: see FIG-88, 30 Nov 2026.** The CTO may post these texts on the product's status page
+without asking each time. A change to the wording needs the owner's approval again.
 
 These templates serve every Figentra product. `{product}` is the product's name. Used by
 `docs/runbooks/incident-standard.md` (step 4 and section 5). Each product's annex names its status page and
@@ -35,66 +34,65 @@ the names for `{affected}`. For Academorix: `docs/runbooks/incident-annex-academ
 
 **English**
 
-> **Title:** {product}: we are investigating a problem with {affected}
+> **Title:** {product}: We are investigating a problem with {affected}
 >
-> We are investigating a problem with {affected} in {product}. Some people may be affected right now. We
-> will post an update by {next_update}.
+> {product}: We are investigating a problem with {affected}. Some people may be affected right now. We will post an
+> update by {next_update}.
 
 **Arabic**
 
 > **العنوان:** {product}: نتحقق من مشكلة في {affected}
 >
-> نتحقق حاليًا من مشكلة في {affected} ضمن خدمات {product}. قد يواجه بعض المستخدمين صعوبة في الاستخدام
-> في الوقت الحالي. سننشر تحديثًا بحلول {next_update}.
+> {product}: نتحقق حاليًا من مشكلة في {affected}. قد يواجه بعض المستخدمين صعوبة في الاستخدام في الوقت الحالي.
+> سننشر تحديثًا بحلول {next_update}.
 
 ## 2. Identified
 
 **English**
 
-> **Title:** {product}: we have found the cause of the problem with {affected}
+> **Title:** {product}: We have found the cause of the problem with {affected}
 >
-> We have found the cause of the problem with {affected} in {product}, and we are working on a fix. Until
-> the fix is in place, {affected} may stay unavailable. We will post an update by {next_update}.
+> {product}: We have found the cause of the problem with {affected}, and we are working on a fix. Until the fix is in
+> place, {affected} may stay unavailable. We will post an update by {next_update}.
 
 **Arabic**
 
 > **العنوان:** {product}: حدّدنا سبب المشكلة في {affected}
 >
-> حدّدنا سبب المشكلة في {affected} ضمن خدمات {product}، ونعمل الآن على إصلاحها. قد يبقى الاستخدام
-> متعذّرًا حتى يكتمل الإصلاح. سننشر تحديثًا بحلول {next_update}.
+> {product}: حدّدنا سبب المشكلة في {affected}، ونعمل الآن على إصلاحها. قد يبقى الاستخدام متعذّرًا حتى يكتمل
+> الإصلاح. سننشر تحديثًا بحلول {next_update}.
 
 ## 3. Monitoring
 
 **English**
 
-> **Title:** {product}: a fix is in place for {affected}
+> **Title:** {product}: A fix is in place for {affected}
 >
-> We have put a fix in place for {affected} in {product}, and the service is working again. We are
-> watching closely to make sure it stays stable. We will post an update by {next_update}.
+> {product}: We have put a fix in place for {affected}, and the service is working again. We are watching closely to
+> make sure it stays stable. We will post an update by {next_update}.
 
 **Arabic**
 
 > **العنوان:** {product}: طبّقنا إصلاحًا للمشكلة في {affected}
 >
-> طبّقنا إصلاحًا للمشكلة في {affected} ضمن خدمات {product}، وعادت الخدمة إلى العمل. نتابع الوضع عن
-> كثب للتأكد من استقرارها. سننشر تحديثًا بحلول {next_update}.
+> {product}: طبّقنا إصلاحًا للمشكلة في {affected}، وعادت الخدمة إلى العمل. نتابع الوضع عن كثب للتأكد من
+> استقرارها. سننشر تحديثًا بحلول {next_update}.
 
 ## 4. Resolved
 
 **English**
 
-> **Title:** {product}: the problem with {affected} is resolved
+> **Title:** {product}: Resolved: the problem with {affected}
 >
-> The problem with {affected} in {product} is resolved. Everything has worked normally since {time}. If
-> something still does not work for you, please contact support through the help centre. We are sorry for
-> the disruption.
+> {product}: The problem with {affected} is resolved. Everything has worked normally since {time}. If something still
+> does not work for you, please contact support through the help centre. We are sorry for the disruption.
 
 **Arabic**
 
-> **العنوان:** {product}: حُلّت المشكلة في {affected}
+> **العنوان:** {product}: تم حل المشكلة في {affected}
 >
-> حُلّت المشكلة في {affected} ضمن خدمات {product}، ويعمل كل شيء بشكل طبيعي منذ {time}. إذا استمر أي
-> خلل لديك، يُرجى التواصل مع فريق الدعم عبر مركز المساعدة. نعتذر عمّا سبّبه ذلك من إزعاج.
+> {product}: تم حل المشكلة في {affected}، وكل شيء يعمل بشكل طبيعي منذ {time}. إذا استمر أي خلل لديك، يُرجى
+> التواصل مع فريق الدعم عبر مركز المساعدة. نعتذر عمّا سبّبه ذلك من إزعاج.
 
 ## 5. Scheduled maintenance
 
@@ -103,34 +101,33 @@ only when it is true; delete it otherwise.
 
 **English**
 
-> **Title:** {product}: scheduled maintenance on {date}
+> **Title:** {product}: Scheduled maintenance on {date}
 >
-> We will carry out planned maintenance on {product} on {date}, from {start} to {end}. During this time,
-> {affected} will not be available. [Other parts of {product} will keep working.] We will post here when
-> the work is complete.
+> {product}: We will carry out planned maintenance on {date}, from {start} to {end}. During this time, {affected} will
+> not be available. [Other parts of {product} will keep working.] We will post here when the work is
+> complete.
 
 **Arabic**
 
 > **العنوان:** {product}: صيانة مجدولة يوم {date}
 >
-> سنُجري صيانة مخططًا لها على خدمات {product} يوم {date}، من الساعة {start} حتى الساعة {end}. سيتعذّر
-> استخدام {affected} خلال هذه الفترة. [ستبقى الأجزاء الأخرى من {product} تعمل كالمعتاد.] سننشر هنا
-> إشعارًا عند اكتمال العمل.
+> {product}: سنُجري صيانة مخططًا لها يوم {date}، من الساعة {start} حتى الساعة {end}. سيتعذّر استخدام {affected}
+> خلال هذه الفترة. [تبقى الأجزاء الأخرى من {product} تعمل كالمعتاد.] سننشر هنا إشعارًا عند اكتمال
+> العمل.
 
 ## 6. Maintenance completed
 
 **English**
 
-> **Title:** {product}: maintenance complete
+> **Title:** {product}: Maintenance complete
 >
-> The planned maintenance on {product} is complete, and you can use {affected} again. Thank you for your
-> patience.
+> {product}: The planned maintenance is complete, and you can use {affected} again. Thank you for your patience.
 
 **Arabic**
 
 > **العنوان:** {product}: اكتملت الصيانة
 >
-> اكتملت الصيانة المجدولة لخدمات {product}، وأصبح بالإمكان استخدام {affected} مجددًا. شكرًا لتفهّمكم.
+> {product}: اكتملت الصيانة المجدولة، وأصبح بالإمكان استخدام {affected} مجددًا. شكرًا لتفهّمكم.
 
 ## Approval
 

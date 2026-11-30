@@ -1278,7 +1278,7 @@ One mechanism for every way of ending a member's sessions: `token-revocation.ts`
 `token-revocation-rule.ts` (the pure rule and its cache). The authHandler (`auth.ts` `resolveAuth`) runs it on
 every credential it is shown: session cookie, session bearer token (browser, phone, desktop), JWT and API key.
 
-- **Stamps.** `token_revocations` (migration 58) holds, per member, a revoked-before time for every academy
+- **Stamps.** `token_revocations` (migration 57) holds, per member, a revoked-before time for every academy
   (scope `*`) and one per academy (scope = the tenant uuid). `revokeTokensBefore` is the only writer, a stamp
   only moves forward, and each write is a `session.revoked` security event with ids and words only
   (`via: revoked_before`, the cause, `scope: all | academy`).

@@ -21,7 +21,7 @@ import {
  * The one "ended sessions are dead within five seconds" mechanism (ACA-2919; ACA-2773 removal uses
  * it too). The rule is token-revocation-rule.ts; this file reads and writes its inputs.
  *
- *   stamps    `token_revocations` (migration 58): per member, a revoked-before time for every
+ *   stamps    `token_revocations` (migration 57): per member, a revoked-before time for every
  *             academy (scope `*`) and per academy (scope = tenant uuid). `revokeTokensBefore` is the
  *             only writer; a stamp only ever moves forward (GREATEST).
  *   session   a JWT names the session it was minted from (claim `sid`); that session must still be

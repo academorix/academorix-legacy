@@ -36,6 +36,7 @@ import { useLocation, useNavigate } from "react-router";
 
 import { StatusChip, type StatusTone } from "@/components/platform/status";
 import { useI18n } from "@/lib/i18n";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 import { formatDate } from "../format";
 import { useUrlView, ViewSegment } from "../layout";
@@ -364,11 +365,14 @@ function rowLine(row: CentreRow, t: Translate): string {
   return "";
 }
 
-/** Moves focus to the "Documents asked for" card on the same page. */
+/**
+ * Moves focus to the "Documents asked for" card on the same page. The scroll is smooth unless the
+ * person asked for reduced motion (row 3.17 / ACA-312), then it jumps.
+ */
 function focusDocuments() {
   const el = document.getElementById(DOCUMENTS_ANCHOR);
   if (!el) return;
-  el.scrollIntoView({ block: "start", behavior: "smooth" });
+  el.scrollIntoView({ block: "start", behavior: scrollBehavior() });
   el.focus({ preventScroll: true });
 }
 

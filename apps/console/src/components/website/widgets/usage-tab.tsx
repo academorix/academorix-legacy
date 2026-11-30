@@ -5,14 +5,13 @@ import {
   type WidgetUsageWire,
 } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
-import { CircleCheck, EyeSlash, PersonXmark } from "@gravity-ui/icons";
+import { CircleCheck, EyeSlash, MapPin, PersonXmark } from "@gravity-ui/icons";
 import { Skeleton } from "@heroui/react";
 import { useState } from "react";
 
 import { formatNumber, formatShortDate } from "@/components/dashboard/format";
 import { MetricKpi as Kpi } from "@/components/dashboard/analytics/metric-kpi";
 import { ErrorState, StatusChip, SummaryTable, type SummaryColumn } from "@/components/platform";
-import { DataRegionFlag } from "@/components/platform/data-region";
 import { useI18n } from "@/lib/i18n";
 
 import { useWidgetT, type WidgetKey } from "./strings";
@@ -216,8 +215,10 @@ export function UsageTab({ query }: { query: Query }) {
 
 /**
  * Where the counts are kept (ACA-2125): the academy's home region's hosting words, read from the
- * data-region registry in the reader's language, with the hosting country's flag. Nothing is
- * said for a region with no hosting text (or before the tenancy snapshot names one).
+ * data-region registry in the reader's language. A hosting location line (ui.md "Flags", ACA-2872
+ * r2): the map pin, decorative and not mirrored, then the place in words; never a flag or the
+ * globe. Nothing is said for a region with no hosting text (or before the tenancy snapshot names
+ * one).
  */
 function HostedLine() {
   const w = useWidgetT();
@@ -228,7 +229,7 @@ function HostedLine() {
   if (!region || !hosting) return null;
   return (
     <li className="flex items-start gap-2">
-      <DataRegionFlag className="mt-1" country={hosting.country} region={region} />
+      <MapPin aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
       <span>{w("console.website.widgets.usage.how.hosting", { region: hosting.name })}</span>
     </li>
   );

@@ -66,17 +66,24 @@ describe("the consent step sends nothing to analytics or notifications", () => {
   });
 });
 
-describe("the processing point is a location line (ui.md Flags, CTO 30 Nov 2026)", () => {
+describe("the storage and processing points are location lines (ui.md Flags, CTO 30 Nov 2026)", () => {
   const src = readFileSync(
     fileURLToPath(new URL("../app/family-consent.tsx", import.meta.url)),
     "utf8",
   );
 
-  it("uses the map pin, then the place in words, never the globe", () => {
+  it("uses the map pin, then the place in words, never Database, the globe or a flag", () => {
+    // ACA-2872 r2: "Where it is stored" carries the pin too.
+    expect(src).toMatch(
+      /icon: MapPin,\s*title: "familyConsent\.point\.storage\.title",\s*body: FAMILY_CONSENT_WORDING_KEYS\.storage,/,
+    );
     expect(src).toMatch(
       /icon: MapPin,\s*title: "familyConsent\.point\.processing\.title",\s*body: FAMILY_CONSENT_WORDING_KEYS\.processing,/,
     );
+    expect(src).not.toMatch(/\bDatabase\b/);
     expect(src).not.toMatch(/\bGlobe\b/);
+    expect(src).not.toMatch(/country-flag-icons/);
+    expect(src).not.toMatch(/\bmirror\b/);
     // Read out as one row (title, then the words that name the places); the pin is not mirrored.
     expect(src).toMatch(/accessibilityLabel=\{`\$\{t\(p\.title\)\}\. \$\{t\(p\.body\)\}`\}/);
     expect(src).toMatch(/<Icon as=\{p\.icon\} size=\{20\} color="foreground" \/>/);

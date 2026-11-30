@@ -5,6 +5,7 @@ import {
   dataRegionShortName,
   type DataRegion,
 } from "@academorix/domain";
+import { MapPin } from "@gravity-ui/icons";
 import { Chip, Tooltip } from "@heroui/react";
 import { clsx } from "clsx";
 import { AE, BH, QA, SA } from "country-flag-icons/react/3x2";
@@ -22,21 +23,16 @@ import { useI18n } from "@/lib/i18n";
  *                    "Academy region: United Arab Emirates · data stored in Qatar" (ACA-2543 r4:
  *                    the UAE is where the academy operates, the hosting text where data is stored)
  *   DataRegionLabel  flag + full name, for a settings value or a choice
+ *   DataRegionHostingLabel  where the data is hosted: the map pin + the place in words, never a
+ *                    flag (ui.md "Flags": a hosting or processing location line, CTO 29 and 30 Nov
+ *                    2026, ACA-2872 r2)
  */
 
 const FLAGS: Record<string, typeof AE> = { AE, BH, QA, SA };
 
-export function DataRegionFlag({
-  region,
-  country,
-  className,
-}: {
-  region: DataRegion;
-  /** Draw this country's flag instead of the region's (the hosting country, ACA-2125). */
-  country?: string;
-  className?: string;
-}) {
-  const Art = FLAGS[country ?? region.country];
+export function DataRegionFlag({ region, className }: { region: DataRegion; className?: string }) {
+  // The region's own country only: where data is hosted is never a flag (ui.md "Flags").
+  const Art = FLAGS[region.country];
   return (
     <span
       aria-hidden
@@ -120,18 +116,19 @@ function RegionChip({
 }
 
 /**
- * Where the region's data is hosted today (ACA-2125): the hosting country's flag + the DPA's
- * words ("Google Cloud in Doha, Qatar (me-central1)"). Falls back to the region's name for a
- * region with no hosting text.
+ * Where the region's data is hosted today (ACA-2125): the map pin, then the DPA's words ("Google
+ * Cloud in Doha, Qatar (me-central1)"); the region's name for a region with no hosting text. A
+ * line that says where data is hosted is a location line (ui.md "Flags", ACA-2872 r2): the pin from
+ * the platform set, decorative (the words carry the place), never a flag or the globe, and not
+ * mirrored in RTL (it points down, not along the line).
  */
 export function DataRegionHostingLabel({ region }: { region: DataRegion }) {
   const { locale } = useI18n();
   const hosting = dataRegionHosting(region, locale);
-  if (!hosting) return <DataRegionLabel region={region} />;
   return (
-    <span className="inline-flex items-center gap-2">
-      <DataRegionFlag region={region} country={hosting.country} />
-      <span>{hosting.name}</span>
+    <span className="inline-flex items-start gap-2">
+      <MapPin aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+      <span>{hosting ? hosting.name : dataRegionName(region, locale)}</span>
     </span>
   );
 }

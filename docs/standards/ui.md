@@ -2755,7 +2755,7 @@ Owner, 30 Nov 2026: Academorix AI is one widget on the landing, every app and th
 person's role and permissions. One widget replaces the separate builds (console panel, phone sheet, landing help
 chat, Ops screen, Oversight panel): one launcher, one panel, one way to show the page, sources, consent and
 approvals. A web build (React, HeroUI and HeroUI Pro) and a native build (HeroUI Native and Native Pro); the
-package names and the page-context contract are in the ACA-2942 ADR. Boards: `docs/design/ai-widget` (landing,
+package names and the page-context contract are in ADR 0083. Boards: `docs/design/ai-widget` (landing,
 console, Ops, the phone app and the landing at 390 px; Paper and Night; English and Arabic; and a states matrix).
 Until a host moves onto the widget, its rules above stay as they are.
 
@@ -2792,7 +2792,7 @@ Until a host moves onto the widget, its rules above stay as they are.
   shows inside the panel above the composer. Off, there is no launcher at all.
 - **MUST** The page context is the host's registration, never the URL or the screen read by the widget: a route id
   and public ids only, never a name, contact detail, medical or safeguarding fact. The server re-checks scope before
-  any tool reads (ACA-2942 ADR).
+  any tool reads (ADR 0083).
 - **MUST** AI look: one mark and one edge in brand lime (`--ai-*`), the mark mirrored right to left; never a sparkle,
   purple or a pulse. The landing's floating launcher may carry the soft lime glow (Academorix's own marketing pages
   only, 5f); academy sites, the console, Ops and the phone never glow.

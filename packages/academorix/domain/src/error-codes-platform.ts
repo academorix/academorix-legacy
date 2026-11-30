@@ -285,6 +285,8 @@ export const PLATFORM_ERROR_CODES = [
   "identity_step_up_no_passkey",
   "identity_support_access_has_expired",
   "identity_switching_needs_session_sign_in_again",
+  // ACA-2778: the academy (or its organization) asks this session to sign in its own way first.
+  "identity_realm_sign_in_required",
   "identity_that_passkey_could_not_be_used",
   "identity_this_key_has_expired_create_new",
   "identity_this_key_is_already_revoked_create",
@@ -679,6 +681,8 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_sign_in_policy_invalid",
   "tenancy_sign_in_profile_changed",
   "tenancy_sign_in_sso_not_ready",
+  // ACA-2778: the organization's single sign-on rule refuses this session (sign in with it again).
+  "tenancy_org_sign_in_required",
   "tenancy_member_email_domain_refused",
   "tenancy_guest_cannot_hold_role",
   "tenancy_sso_would_lock_out_owners",

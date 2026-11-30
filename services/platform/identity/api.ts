@@ -170,6 +170,26 @@ export const switchTenant = api(
         throw coded.notFound("identity_academy_not_found", "academy not found");
       const m = req.tenantId.startsWith("ten_") ? await membershipOf(a.userID, req.tenantId) : null;
       if (!m) throw coded.notFound("identity_academy_not_found", "academy not found");
+      // ACA-2778: the academy's own sign-in policy (and its organization's single sign-on rule)
+      // judges this session before it moves, whatever host it came from. A session it doesn't
+      // accept is sent to that academy's sign-in, never moved in silently.
+      const next: AuthData = await authDataFor(
+        {
+          method: a.method,
+          userUuid: fromPublicId("user", a.userID),
+          name: a.displayName,
+          personID: a.personID,
+          sessionID: a.sessionID,
+          activeTenantId: req.tenantId,
+          impersonationId: a.actingFor?.sessionID ?? null,
+        },
+        null,
+      );
+      if (next.realmSignInRequired)
+        throw coded.failedPrecondition(
+          "identity_realm_sign_in_required",
+          "this academy asks you to sign in its own way first",
+        );
       return idempotent(
         idempotencyStore,
         {
@@ -193,18 +213,6 @@ export const switchTenant = api(
             );
           await withUser(a.userID, (em) =>
             em.nativeUpdate(MembershipRow, { id: m.id }, { lastActiveAt: new Date() }),
-          );
-          const next: AuthData = await authDataFor(
-            {
-              method: a.method,
-              userUuid: fromPublicId("user", a.userID),
-              name: a.displayName,
-              personID: a.personID,
-              sessionID: a.sessionID,
-              activeTenantId: req.tenantId,
-              impersonationId: a.actingFor?.sessionID ?? null,
-            },
-            null,
           );
           return tenancy.context({ authData: next });
         },

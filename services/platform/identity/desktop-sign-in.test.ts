@@ -9,7 +9,7 @@ import { envConfig } from "../../lib/env-config";
 import { consume } from "../../lib/rate-limit";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { auditRecorded } from "../audit/events";
-import { resolveAuth, sessionTooOld } from "./auth";
+import { resolveAuth } from "./auth";
 import { getAuth } from "./better-auth";
 import { signupAttempts } from "./cache";
 import { redeemHandoff } from "./console-handoff-redeem";
@@ -803,7 +803,7 @@ describe("POST /identity/desktop/exchange", () => {
       { idempotencyKey: idem(), scope: "tenant", key: "security.session.maxAgeHours", value: 12 },
       { authData: authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] }) },
     );
-    const { token, uuid } = await person("dxb", t.tenantId);
+    const { token } = await person("dxb", t.tenantId);
     // The browser signed in 11 hours ago.
     const signedIn = new Date(Date.now() - 11 * 3_600_000);
     await db.exec`UPDATE "session" SET "createdAt" = ${signedIn} WHERE token = ${token}`;
@@ -816,17 +816,18 @@ describe("POST /identity/desktop/exchange", () => {
       SELECT "createdAt" FROM "session" WHERE token = ${out.token}`;
     expect(new Date(row!.createdAt).getTime()).toBe(signedIn.getTime());
     expect((await resolveAuth({ authorization: `Bearer ${out.token}` })).tenantID).toBe(t.tenantId);
-    // 12 hours after the BROWSER sign-in (an hour and a bit from now) the app's session is over.
-    expect(
-      await sessionTooOld(uuid, row!.createdAt, signedIn.getTime() + 12 * 3_600_000 - 1000),
-    ).toBe(false);
-    expect(
-      await sessionTooOld(uuid, row!.createdAt, signedIn.getTime() + 12 * 3_600_000 + 1000),
-    ).toBe(true);
+    // 12 hours after the BROWSER sign-in (an hour and a bit from now) the app's session is over in
+    // that academy: its own lifetime applies while it is the academy in use (ACA-2778), and the
+    // app is sent to its sign-in. The platform's lifetime still ends the session everywhere.
     vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(signedIn.getTime() + 12 * 3_600_000 - 60_000);
+    const inTime = await resolveAuth({ authorization: `Bearer ${out.token}` });
     vi.setSystemTime(signedIn.getTime() + 12 * 3_600_000 + 60_000);
-    await expect(resolveAuth({ authorization: `Bearer ${out.token}` })).rejects.toBeTruthy();
+    const lapsed = await resolveAuth({ authorization: `Bearer ${out.token}` });
     vi.useRealTimers();
+    expect(inTime.tenantID).toBe(t.tenantId);
+    expect(lapsed.tenantID).toBeNull();
+    expect(lapsed.realmSignInRequired).toEqual({ kind: "academy", id: t.tenantId });
     // And a sign-in older than that lifetime cannot mint at all, though it is under 24 hours.
     const late = await person("dxd", t.tenantId);
     await db.exec`

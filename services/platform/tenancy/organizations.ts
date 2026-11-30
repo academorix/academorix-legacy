@@ -41,6 +41,7 @@ import {
   revokeAcademyAccess,
   rootPathOf,
 } from "./org-access";
+import { refuseUntilOrgSignIn } from "./org-sign-in-gate";
 import { getOrm } from "./orm";
 import { orgMemberNotice } from "./org-member-notices";
 import { readRollup } from "./rollups";
@@ -117,6 +118,8 @@ async function membership(
     return me ? { org: { id: org.id as string, name: org.name }, me } : null;
   });
   if (!out) throw coded.notFound("tenancy_not_found", NOT_FOUND);
+  // ACA-2778: a member whose session the organization's single sign-on rule refuses.
+  refuseUntilOrgSignIn(a, accountId);
   if (action && !orgCan(out.me.role as OrgRole, action))
     throw coded.permissionDenied(
       "tenancy_permission_denied",

@@ -11,6 +11,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded } from "../../lib/errors";
 import { AccountMemberRow, AccountRow, TenantRow, type AccountMember } from "./entities";
+import { refuseUntilOrgSignIn } from "./org-sign-in-gate";
 import { getOrm } from "./orm";
 
 /*
@@ -53,6 +54,8 @@ export async function membership(
     return me ? { org: { id: org.id as string, name: org.name }, me } : null;
   });
   if (!out) throw coded.notFound("tenancy_not_found", NOT_FOUND);
+  // ACA-2778: a member whose session the organization's single sign-on rule refuses.
+  refuseUntilOrgSignIn(a, accountId);
   return out;
 }
 

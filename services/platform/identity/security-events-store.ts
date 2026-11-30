@@ -26,6 +26,8 @@ export const SECURITY_ACTIONS = [
   "organization.sessions_ended",
   "session.revoked",
   "session.ended_by_policy",
+  // ACA-2778: the realm in use doesn't accept the session (any host): ids and the reason only.
+  "session.realm_sign_in_required",
   // The member session lock (session-lock.ts): ids and the way only.
   "session.locked",
   "session.unlocked",

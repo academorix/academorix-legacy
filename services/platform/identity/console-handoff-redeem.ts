@@ -46,9 +46,9 @@ export async function redeemHandoff(
   const sessionToken = randomBytes(24).toString("base64url");
   const row = await db.queryRow<{ userId: string }>`
     INSERT INTO "session" (id, "expiresAt", token, "createdAt", "updatedAt", "ipAddress", "userAgent",
-      "userId", "activeTenantId", "secondFactor", "parentSessionId")
+      "userId", "activeTenantId", "secondFactor", "parentSessionId", "signInMethod", "providerMfa")
     SELECT ${uuidv7()}, p."expiresAt", ${sessionToken}, now(), now(), NULL, 'academorix-console-handoff',
-      p."userId", ${used.tenant_id}, p."secondFactor", p.id
+      p."userId", ${used.tenant_id}, p."secondFactor", p.id, p."signInMethod", p."providerMfa"
     FROM "session" p
     WHERE p.id = ${used.session_id} AND p."expiresAt" > now() AND p."impersonationId" IS NULL
     RETURNING "userId"`;

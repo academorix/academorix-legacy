@@ -592,8 +592,10 @@ export async function exchangeDesktopCode(
     name: string;
     personId: string | null;
     secondFactor: string | null;
+    signInMethod: string | null;
+    providerMfa: boolean | null;
   }>`
-    SELECT s."userId", u.name, u."personId", s."secondFactor"
+    SELECT s."userId", u.name, u."personId", s."secondFactor", s."signInMethod", s."providerMfa"
     FROM "session" s JOIN "user" u ON u.id = s."userId"
     WHERE s.id = ${used.session_id} AND s."expiresAt" > now() AND s."impersonationId" IS NULL`;
   if (!from) throw refused();
@@ -615,12 +617,14 @@ export async function exchangeDesktopCode(
   const factor = asSecondFactor(from.secondFactor);
   try {
     // Marked as the app's on the row. Its age is the browser sign-in's, so the academy's session
-    // lifetime is not restarted. The factor the browser proved travels with it; its time does
+    // lifetime is not restarted. How the browser signed in travels with it too (ACA-2778: a realm
+    // judges the app's session by that way in, on every host). The factor the browser proved travels with it; its time does
     // not, so a destructive action in the app still asks for a fresh code (lib/step-up.ts).
     await db.exec`
       UPDATE "session"
       SET "client" = 'desktop', "createdAt" = ${used.signed_in_at}, "customHost" = ${used.custom_host},
-          "activeTenantId" = ${tenantId}, "secondFactor" = ${factor}, "secondFactorAt" = NULL
+          "activeTenantId" = ${tenantId}, "secondFactor" = ${factor}, "secondFactorAt" = NULL,
+          "signInMethod" = ${from.signInMethod}, "providerMfa" = ${from.providerMfa === true}
       WHERE id = ${session.id}`;
     const a = await authDataFor(
       {

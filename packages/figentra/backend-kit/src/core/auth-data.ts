@@ -53,6 +53,19 @@ export interface AuthData<Authority = never> {
   realmFactorDue?: boolean;
   /** The bound realm's step-up window in minutes (lib/step-up.ts); absent = the default ten. */
   stepUpMinutes?: number;
+  /**
+   * The realm in use (the active academy, or the organization it or the session's host belongs to)
+   * doesn't accept how this session signed in, or the session is too old or idle there (identity
+   * realm-entry-rule.ts, ACA-2778): the request has no academy access (no tenant, grants or scope)
+   * and the apps send the person to that realm's sign-in. Set only by the authHandler.
+   */
+  realmSignInRequired?: SessionRealm | null;
+  /**
+   * The organizations (`acc_…`) whose "single sign-on only" refuses this session (r5's rule judged
+   * per request): their endpoints refuse it (tenancy org-sign-in-gate.ts). Set only by the
+   * authHandler.
+   */
+  orgSignInRequired?: string[];
   /** Display name for audit trails ("Sara Haddad"); never used for decisions. */
   displayName: string;
   /** Cross-academy person id (`per_…`), when linked. */

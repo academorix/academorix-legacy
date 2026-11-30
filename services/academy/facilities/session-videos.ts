@@ -281,12 +281,14 @@ export async function fileSessionVideosFor(
     const recordings = await em.find(
       RecordingRow,
       { startedAt: { $gte: since }, status: { $in: ["stored", "uploading"] } },
-      { filters: { scope: false }, orderBy: { startedAt: "asc" } },
+      // Oldest first, and in a fixed order when two start together (the id, a time-ordered uuid):
+      // the sessions a run takes (PER_RUN) and the order it asks in never depend on the planner.
+      { filters: { scope: false }, orderBy: { startedAt: "asc", id: "asc" } },
     );
     const windows = await em.find(
       StreamWindowRow,
       { armedAt: { $gte: since } },
-      { filters: { scope: false }, orderBy: { armedAt: "asc" } },
+      { filters: { scope: false }, orderBy: { armedAt: "asc", id: "asc" } },
     );
     const eventIds = [
       ...new Set([...recordings.map((r) => r.eventId), ...windows.map((w) => w.eventId)]),

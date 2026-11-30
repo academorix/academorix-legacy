@@ -92,6 +92,29 @@ fixture; `check-no-fixtures --dist` treats it like `VITE_OVERSIGHT_MOCK=1`: neve
   principal, the sessions, the 401s. Assertions are labelled LIVE. Neither mode runs `services/oversight`.
   The live run signs the inspector out of every other device: use it on a local database only.
 
+### Journeys on the mock server
+
+`tests/e2e/oversight` (the `@academorix/e2e` package, ACA-819) drives the app on its HTTP adapter with the page
+answering its own calls from the package's mock server: a `VITE_OVERSIGHT_DATA=http VITE_OVERSIGHT_MOCK=1` build
+served by `vite preview` on :4400, no backend, no Worker. Three Playwright projects, only with `E2E_ONLY=oversight`:
+
+- `oversight`: the screens of the last waves load through the adapter (approvals, applications, sent reports, the
+  exceptions count, the visit inboxes and routes, pilot set-up, compare, national; the settings sections for
+  approvals, visit rules and devices), and journeys through them: the approvals scopes, an application opened
+  from its row, the call desk for the call-centre official and "Not available" for one without the section, a
+  session that ends while a screen is open (the sign-in in place, same address), and Arabic right to left.
+- `oversight-a11y` and `oversight-a11y-rtl`: axe (blocking) over `/` signed in, the sign-in and `/register`, in
+  English and in Arabic.
+
+```bash
+pnpm --filter @academorix/e2e e2e:oversight          # builds into tests/e2e/.cache/oversight-mock, serves :4400
+```
+
+A journey signs in as the hybrid build does (`src/lib/backend.ts`): it catches `window.__oversightMock` as the app
+sets it, opens an official's session on the mock and picks the official on the mock's fixture
+(`tests/e2e/oversight/support/mock.ts`). Every word it looks for is read from the catalogue. The build is a mock
+build: it holds the fixture and is never deployed.
+
 ## Production mode
 
 One build flag decides what the app is: `VITE_OVERSIGHT_MODE=demo|production` (`src/lib/mode.ts`; unset is `demo`

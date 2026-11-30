@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "type": "module",
   "private": true,
-  "description": "Playwright end-to-end journeys for the console (apps/console) and the landing (apps/web). Starts its own servers on :4200 (console preview) and :4100 (landing); E2E_CONSOLE_PORT / E2E_LANDING_PORT move them (CI rows without a backend).",
+  "description": "Playwright end-to-end journeys for the console (apps/console), the landing (apps/web) and Oversight on its mock server (apps/oversight, E2E_ONLY=oversight). Starts its own servers on :4200 (console preview) and :4100 (landing); E2E_CONSOLE_PORT / E2E_LANDING_PORT move them (CI rows without a backend).",
   "scripts": {
     "e2e": "playwright test",
     "e2e:console": "playwright test --project=console --project=console-mobile",
@@ -11,6 +11,7 @@
     "e2e:landing:layout": "E2E_ONLY=landing playwright test landing/layout-mobile.spec.ts --project=landing-mobile",
     "e2e:platform": "E2E_ONLY=console playwright test console/platform --project=console",
     "test:journeys": "E2E_ONLY=journeys playwright test --project=journeys",
+    "e2e:oversight": "E2E_ONLY=oversight playwright test --project=oversight --project=oversight-a11y --project=oversight-a11y-rtl",
     "test:pilot": "E2E_ONLY=pilot playwright test --project=pilot --project=pilot-api",
     "test:mobile-contract": "E2E_ONLY=mobile-contract playwright test --project=mobile-contract",
     "test:mobile-journeys-setup": "E2E_ONLY=mobile-contract playwright test --project=mobile-journeys-setup",

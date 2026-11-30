@@ -1,7 +1,7 @@
 // The printer of the split declaration format (cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md): the
 // model -> `*.action.ts` / `*.query.ts` files and the service file. One printer for the codemod
 // (codemods/declaration-to-actions.mjs), for the tests and for any later codemod that writes
-// declarations (platform-foundations' `to-declaration`); `read-service.mjs` is its inverse.
+// declarations; `read-service.mjs` is its inverse.
 //
 // The text is not formatted here (the repository's oxfmt is the caller's, like the generator's): pass
 // `format(virtualPath, text)` to get formatted text. Refs are written relative to the file that holds
@@ -193,7 +193,7 @@ const SERVICE_ORDER = [
  * The whole `service.declaration.ts` of a model: its keys in the usual order, `endpoints` replaced by
  * `order` (the endpoint names, or `opts.order`). `header` is a block comment text put above the export.
  * The codemod does NOT use this on an existing file (it edits the file, so comments survive; see
- * `convertServiceFile`); this is for a service written from a model (tests, `to-declaration`).
+ * `convertServiceFile`); this is for a service written from a model (tests).
  */
 export function printServiceFile(model, { serviceId, order, header, format } = {}) {
   const { endpoints, ...rest } = model;

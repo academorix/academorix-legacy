@@ -120,8 +120,9 @@ platform foundations tools; do not rely on them until then):
 - (later) `node tools/scripts/new-service.mjs <group>/<name>`: a new service in this format, generated and checked.
 - (later) `node tools/scripts/new-endpoint.mjs <service-dir> <name> --kind action|query ...`: a new declared endpoint
   with a handler stub and a test stub; prints the hooks and i18n entries to add.
-- `pnpm academorix codemod to-declaration <service-dir>`: the dry run (default) of moving a hand-written
-  service's standard endpoints to declarations; `--apply` only per service, with its tests.
+- A declared service's `src/service.declaration.ts` is the source of truth that `pnpm academorix gen service`
+  reads. The codemod that converted hand-written services is retired (ACA-2841): a hand-written endpoint moves
+  to a declaration by hand, one service per commit, with its tests.
 - `pnpm academorix codemod declaration-to-actions <service> --write` (encore-gen's): the older single-file
   `service.declaration.ts` to per-action files, hash and output unchanged.
 - `pnpm academorix gen service <service>` and `--all --check`; `--surface` prints what Encore reads.

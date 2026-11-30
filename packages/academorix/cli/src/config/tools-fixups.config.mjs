@@ -513,12 +513,6 @@ export const fixups = [
     note: "the services lint runs the moved checks through the CLI (check-backend-closure has no command: its script) (ACA-2841 C2 fix round 1)",
   },
   {
-    file: "packages/academorix/cli/__tests__/codemod/codemods/to-declaration.test.mjs",
-    from: 'join(here, "fixtures/to-declaration/base")',
-    to: 'join(here, "../../fixtures/codemod/codemods/fixtures/to-declaration/base")',
-    note: "the codemod fixtures moved under __tests__/fixtures/ (ACA-2841 C2 fix round 1)",
-  },
-  {
     file: "packages/academorix/cli/__tests__/ci/deploy-plan.test.mjs",
     from: "apps/academorix/console",
     to: "apps/console",

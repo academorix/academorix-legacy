@@ -8,9 +8,8 @@ otherwise; `pnpm academorix check repo` runs them all and never blocks.
 **Not on the base yet.** This runbook is written for the whole platform foundations work. Some commands and files it
 names arrive in a later step of the train (the tools step with the service conversions) and do not exist where this
 page lands: `pnpm api:services`, `pnpm ai:tool-table`, `pnpm gen:contract-part` and its `:check`,
-`pnpm new:service`, `pnpm new:endpoint`, `tools/scripts/codemods/move-domain.mjs` and
-`cbc6fc6270:docs/plans/to-declaration-dry-run-2026-11-17.md`. Each one is marked "(later)" below; skip a marked command until
-its step has landed.
+`pnpm new:service`, `pnpm new:endpoint` and `tools/scripts/codemods/move-domain.mjs`. Each one is marked "(later)"
+below; skip a marked command until its step has landed.
 
 ## Order when you regenerate
 
@@ -49,9 +48,9 @@ A later generator reads an earlier one's output, so after a change to services r
 
 - (later) `pnpm new:service <group>/<name>` and `pnpm new:endpoint <service-dir> <name> --kind action|query ...`: write
   declarations (per-action files) and run gen-service; see `apps/academorix/docs/src/internal/standards/modules.md`.
-- `pnpm academorix codemod to-declaration <service-dir>`: dry run of moving a hand-written service to
-  declarations (`--apply` one service at a time, with its tests); the dry run over every service is in
-  `cbc6fc6270:docs/plans/to-declaration-dry-run-2026-11-17.md` (later: that plan arrives with the tool).
+- A declared service's `src/service.declaration.ts` is the source of truth: edit it (or its per-action files),
+  then run `pnpm academorix gen service <service>`. The codemod that converted hand-written services to
+  declarations is retired (ACA-2841); a hand-written endpoint moves to a declaration by hand, one service per commit.
 - `pnpm academorix codemod declaration-to-actions <service> --write` (encore-gen): a single-file
   `service.declaration.ts` to per-action files, hash unchanged.
 - (later) `node tools/scripts/codemods/move-domain.mjs` (dry run by default): the `@academorix/domain` folder split; applied by

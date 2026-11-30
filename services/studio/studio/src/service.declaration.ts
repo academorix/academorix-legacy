@@ -3,8 +3,8 @@ import { defineService } from "../../../platform/service-kit/kit/declaration";
 /*
  * The declaration of the studio service: what packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs reads (it never runs this
  * file) to write encore.service.ts and the other boilerplate files, and, with one actions/<name>.action.ts or
- * queries/<name>.query.ts file per endpoint, api.ts. Literals only. Written by
- * packages/academorix/cli/src/core/scripts/codemod/codemods/to-declaration.script.mjs; 11 of 47 endpoints are generated, 36 stay by hand.
+ * queries/<name>.query.ts file per endpoint, api.ts. Literals only. This file is the source of
+ * truth: edit it, then run `pnpm academorix gen service`; 11 of 47 endpoints are generated, 36 stay by hand.
  *
  * The endpoints in handWritten stay where they are, with the reason each could not be generated.
  */

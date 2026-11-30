@@ -481,12 +481,6 @@ export const toolCommands = [
     load: () => import("./codemod/theme-bridge.command.mjs"),
   },
   {
-    group: "codemod",
-    name: "to-declaration",
-    summary: "codemod to-declaration (was root script codemod:to-declaration)",
-    load: () => import("./codemod/to-declaration.command.mjs"),
-  },
-  {
     group: "deploy",
     name: "ai-tier-smoke",
     summary: "deploy ai-tier-smoke (runs ai-tier-smoke.mjs)",

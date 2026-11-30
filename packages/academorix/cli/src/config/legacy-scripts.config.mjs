@@ -42,8 +42,6 @@ export const legacyScripts = {
   "check:shared-logic:test": "test check",
   "ci:local": "ci local",
   "ci:scripts:test": "test ci",
-  "codemod:to-declaration": "codemod to-declaration",
-  "codemod:to-declaration:test": "test codemod",
   "databases:test": "test check",
   "debts:report": "check debts",
   e2e: "e2e all",

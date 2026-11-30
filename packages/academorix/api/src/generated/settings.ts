@@ -6,22 +6,18 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1vj5kam";
+export const SETTINGS_REGISTRY_FINGERPRINT = "yp66a8";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
   | "ai.academy.features"
-  | "ai.academy.tools"
   | "ai.academyKey.anthropic"
-  | "ai.approvals.mode"
   | "ai.consent.answeredAt"
   | "ai.credits.memberCap"
   | "ai.dictation"
   | "ai.enabled"
   | "ai.hints.state"
   | "ai.hints.suggest"
-  | "ai.limits.perDay"
-  | "ai.limits.perMinute"
   | "ai.monthlyCap"
   | "ai.noticeAccepted"
   | "ai.permissions"
@@ -29,7 +25,6 @@ export type SettingKey =
   | "ai.preferences.length"
   | "ai.preferences.tone"
   | "ai.provider"
-  | "ai.tools.generated.on"
   | "ai.video.ask.outsideUs"
   | "ai.video.ask.outsideUs.wordingAccepted"
   | "appearance.appIcon"
@@ -385,6 +380,8 @@ export type SettingKey =
   | "skills.clips.retentionDays"
   | "skills.leaderboard.showNames"
   | "staff.officialPhoto.missing"
+  | "staff.photo.noticeAcknowledged"
+  | "staff.photo.requireAcknowledgement"
   | "stories.autoPublishScoreCards"
   | "studio.eventMaps.purge.enabled"
   | "studio.eventMaps.retentionMonths"
@@ -443,17 +440,13 @@ export type SettingKey =
 export interface SettingValues {
   "accessibility.keepMessagesLonger": boolean;
   "ai.academy.features": unknown;
-  "ai.academy.tools": unknown;
   "ai.academyKey.anthropic": string | null;
-  "ai.approvals.mode": "elicitation_or_app" | "app_only" | "off";
   "ai.consent.answeredAt": string;
   "ai.credits.memberCap": number;
   "ai.dictation": boolean;
   "ai.enabled": boolean;
   "ai.hints.state": unknown;
   "ai.hints.suggest": boolean;
-  "ai.limits.perDay": number;
-  "ai.limits.perMinute": number;
   "ai.monthlyCap": number;
   "ai.noticeAccepted": string;
   "ai.permissions": unknown;
@@ -461,7 +454,6 @@ export interface SettingValues {
   "ai.preferences.length": "short" | "detailed";
   "ai.preferences.tone": "friendly" | "formal";
   "ai.provider": "default" | "anthropic" | "bedrock";
-  "ai.tools.generated.on": unknown;
   "ai.video.ask.outsideUs": boolean;
   "ai.video.ask.outsideUs.wordingAccepted": string;
   "appearance.appIcon": "default" | "paper" | "night" | "mono";
@@ -817,6 +809,8 @@ export interface SettingValues {
   "skills.clips.retentionDays": number;
   "skills.leaderboard.showNames": boolean;
   "staff.officialPhoto.missing": "warn" | "block";
+  "staff.photo.noticeAcknowledged": string;
+  "staff.photo.requireAcknowledgement": boolean;
   "stories.autoPublishScoreCards": boolean;
   "studio.eventMaps.purge.enabled": boolean;
   "studio.eventMaps.retentionMonths": number;
@@ -1029,30 +1023,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "order": 8,
     "customPage": "sidekick"
   }),
-  "ai.academy.tools": /* @__PURE__ */ formMeta("ai.academy.tools", {
-    "module": "assistant",
-    "type": "json",
-    "default": {
-      "on": [],
-      "off": []
-    },
-    "scopes": [
-      "tenant"
-    ],
-    "keywords": [
-      "ai",
-      "academy",
-      "tools",
-      "mcp",
-      "claude",
-      "chatgpt",
-      "outside assistants"
-    ],
-    "page": "assistant",
-    "group": "academy",
-    "order": 13,
-    "customPage": "sidekick"
-  }),
   "ai.academyKey.anthropic": /* @__PURE__ */ formMeta("ai.academyKey.anthropic", {
     "module": "ai",
     "type": "string",
@@ -1073,40 +1043,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "engine",
     "order": 5,
     "customPage": "ai"
-  }),
-  "ai.approvals.mode": /* @__PURE__ */ formMeta("ai.approvals.mode", {
-    "module": "assistant",
-    "type": "enum",
-    "default": "elicitation_or_app",
-    "scopes": [
-      "tenant"
-    ],
-    "keywords": [
-      "ai",
-      "approvals",
-      "outside assistants",
-      "mcp",
-      "elicitation",
-      "connected apps"
-    ],
-    "page": "assistant",
-    "group": "academy",
-    "order": 10,
-    "customPage": "sidekick",
-    "options": [
-      {
-        "id": "elicitation_or_app",
-        "i18n": "setting.option.aiApprovalMode.elicitation_or_app"
-      },
-      {
-        "id": "app_only",
-        "i18n": "setting.option.aiApprovalMode.app_only"
-      },
-      {
-        "id": "off",
-        "i18n": "setting.option.aiApprovalMode.off"
-      }
-    ]
   }),
   "ai.consent.answeredAt": /* @__PURE__ */ formMeta("ai.consent.answeredAt", {
     "module": "assistant",
@@ -1233,50 +1169,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "console",
       "mobile"
     ]
-  }),
-  "ai.limits.perDay": /* @__PURE__ */ formMeta("ai.limits.perDay", {
-    "module": "assistant",
-    "type": "integer",
-    "default": 2000,
-    "scopes": [
-      "tenant"
-    ],
-    "keywords": [
-      "ai",
-      "limits",
-      "quota",
-      "outside assistants",
-      "mcp",
-      "channels",
-      "per day"
-    ],
-    "page": "assistant",
-    "group": "limits",
-    "order": 12,
-    "min": 1,
-    "max": 2000
-  }),
-  "ai.limits.perMinute": /* @__PURE__ */ formMeta("ai.limits.perMinute", {
-    "module": "assistant",
-    "type": "integer",
-    "default": 60,
-    "scopes": [
-      "tenant"
-    ],
-    "keywords": [
-      "ai",
-      "limits",
-      "rate",
-      "outside assistants",
-      "mcp",
-      "channels",
-      "per minute"
-    ],
-    "page": "assistant",
-    "group": "limits",
-    "order": 11,
-    "min": 1,
-    "max": 60
   }),
   "ai.monthlyCap": /* @__PURE__ */ formMeta("ai.monthlyCap", {
     "module": "ai",
@@ -1474,25 +1366,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.aiProvider.bedrock"
       }
     ]
-  }),
-  "ai.tools.generated.on": /* @__PURE__ */ formMeta("ai.tools.generated.on", {
-    "module": "assistant",
-    "type": "json",
-    "default": [],
-    "scopes": [
-      "tenant"
-    ],
-    "keywords": [
-      "ai",
-      "tools",
-      "generated",
-      "actions",
-      "assistant"
-    ],
-    "page": "assistant",
-    "group": "academy",
-    "order": 14,
-    "customPage": "sidekick"
   }),
   "ai.video.ask.outsideUs": /* @__PURE__ */ formMeta("ai.video.ask.outsideUs", {
     "module": "ai",
@@ -8298,7 +8171,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "retention",
     "order": 12,
     "min": 7,
-    "max": 90,
+    "max": 365,
     "unit": "setting.unit.days",
     "operatorOnly": true
   }),
@@ -9342,6 +9215,46 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.staffPhoto.block"
       }
     ]
+  }),
+  "staff.photo.noticeAcknowledged": /* @__PURE__ */ formMeta("staff.photo.noticeAcknowledged", {
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "user"
+    ],
+    "keywords": [
+      "staff",
+      "photo",
+      "notice",
+      "acknowledge",
+      "2026-11-26"
+    ],
+    "page": "general",
+    "group": "staffPhotos",
+    "order": 3,
+    "customPage": "users-access",
+    "perTenantUser": true
+  }),
+  "staff.photo.requireAcknowledgement": /* @__PURE__ */ formMeta("staff.photo.requireAcknowledgement", {
+    "module": "tenancy",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "staff",
+      "photo",
+      "official photo",
+      "notice",
+      "acknowledge",
+      "families"
+    ],
+    "page": "general",
+    "group": "staffPhotos",
+    "order": 2,
+    "customPage": "users-access"
   }),
   "stories.autoPublishScoreCards": /* @__PURE__ */ formMeta("stories.autoPublishScoreCards", {
     "module": "assistant",
@@ -10683,12 +10596,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.accessibility.keepMessagesLonger.description",
   "setting.ai.academy.features",
   "setting.ai.academy.features.description",
-  "setting.ai.academy.tools",
-  "setting.ai.academy.tools.description",
   "setting.ai.academyKey.anthropic",
   "setting.ai.academyKey.description",
-  "setting.ai.approvals.mode",
-  "setting.ai.approvals.mode.description",
   "setting.ai.consent.answeredAt",
   "setting.ai.consent.answeredAt.description",
   "setting.ai.credits.memberCap",
@@ -10700,10 +10609,6 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.ai.hints.state",
   "setting.ai.hints.suggest",
   "setting.ai.hints.suggest.description",
-  "setting.ai.limits.perDay",
-  "setting.ai.limits.perDay.description",
-  "setting.ai.limits.perMinute",
-  "setting.ai.limits.perMinute.description",
   "setting.ai.monthlyCap",
   "setting.ai.monthlyCap.description",
   "setting.ai.noticeAccepted",
@@ -10718,8 +10623,6 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.ai.preferences.tone.description",
   "setting.ai.provider",
   "setting.ai.provider.description",
-  "setting.ai.tools.generated.on",
-  "setting.ai.tools.generated.on.description",
   "setting.ai.video.ask.outsideUs",
   "setting.ai.video.ask.outsideUs.description",
   "setting.ai.video.ask.outsideUs.wordingAccepted",
@@ -11138,9 +11041,6 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.ops.reason.maxLength.description",
   "setting.ops.reason.minLength",
   "setting.ops.reason.minLength.description",
-  "setting.option.aiApprovalMode.app_only",
-  "setting.option.aiApprovalMode.elicitation_or_app",
-  "setting.option.aiApprovalMode.off",
   "setting.option.aiLanguage.auto",
   "setting.option.aiLength.detailed",
   "setting.option.aiLength.short",
@@ -11539,6 +11439,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.skills.leaderboard.showNames.description",
   "setting.staff.officialPhoto.missing",
   "setting.staff.officialPhoto.missing.description",
+  "setting.staff.photo.noticeAcknowledged",
+  "setting.staff.photo.noticeAcknowledged.description",
+  "setting.staff.photo.requireAcknowledgement",
+  "setting.staff.photo.requireAcknowledgement.description",
   "setting.stories.autoPublishScoreCards",
   "setting.stories.autoPublishScoreCards.description",
   "setting.studio.eventMaps.purge.enabled",

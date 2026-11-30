@@ -27,10 +27,11 @@ test("every row is a registry processor, nothing that stays in the UAE is listed
   assert.equal(list.leaves.length + list.stays.length, registry.PROCESSOR_CATALOGUE.length);
 });
 
-test("Intercom and Better Stack are not on the list; Anthropic is in the United States and off until the academy turns it on", () => {
+test("Better Stack is not on the list; Anthropic is in the United States and off until the academy turns it on", () => {
+  // The registry refuses the declined support chat's row (processors.ts), so the list never has it.
   const list = registry.residencyList();
   const find = (re) => list.leaves.filter((r) => re.test(r.name));
-  assert.equal(find(/intercom|better ?stack/i).length, 0);
+  assert.equal(find(/better ?stack/i).length, 0);
   const [ai] = find(/anthropic/i);
   assert.ok(ai, "Anthropic row");
   assert.equal(ai.where, "us");

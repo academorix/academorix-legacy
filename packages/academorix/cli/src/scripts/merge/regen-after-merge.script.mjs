@@ -58,6 +58,20 @@ export const STEPS = [
     check: "privacy:field-classes:check",
   },
   { id: "guide-anchors", pkg: null, gen: "guides:gen", check: "guides:check" },
+  // The assistant's help corpora (services/academorix/assistant/src/modules/assistant/generated/): compiled from the locale catalogues,
+  // the Help Centre articles and the marketing pages; their generators sit in services/scripts and each has a --check.
+  {
+    id: "help-corpus",
+    pkg: "@academorix/backend",
+    gen: "help-corpus:gen",
+    check: ["help-corpus:gen", "--check"],
+  },
+  {
+    id: "public-help-corpus",
+    pkg: "@academorix/backend",
+    gen: "public-help-corpus:gen",
+    check: ["public-help-corpus:gen", "--check"],
+  },
   {
     id: "oversight-spec",
     pkg: "@academorix/oversight-api",
@@ -69,6 +83,7 @@ export const STEPS = [
 ];
 
 const PACKAGE_DIRS = {
+  "@academorix/backend": "services",
   "@academorix/oversight-api": "packages/oversight/api",
   "@academorix/i18n": "packages/figentra/i18n",
 };

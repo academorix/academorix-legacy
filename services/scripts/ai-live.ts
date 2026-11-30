@@ -51,7 +51,10 @@ async function modelFor(provider: "anthropic" | "bedrock", key: string): Promise
 const here = dirname(fileURLToPath(import.meta.url));
 const cases = (
   JSON.parse(
-    readFileSync(resolve(here, "../academorix/assistant/evals/cases/safeguarding.json"), "utf8"),
+    readFileSync(
+      resolve(here, "../academorix/assistant/src/modules/assistant/evals/cases/safeguarding.json"),
+      "utf8",
+    ),
   ) as { cases: EvalCase[] }
 ).cases;
 

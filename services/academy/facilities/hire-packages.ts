@@ -1,6 +1,7 @@
 import { newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import {
   approvalProblem,
+  errorCodeOf,
   EXTRA_KINDS,
   EXTRA_UNITS,
   isPackageKind,
@@ -19,7 +20,7 @@ import {
   type SaleState,
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api } from "encore.dev/api";
+import { api, APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { commerce, config, scheduling } from "~encore/clients";
@@ -43,6 +44,7 @@ import {
   lock,
   preview,
   publishOccupancy,
+  publishOccupancyFor,
 } from "./endpoints";
 import {
   BookingRow,
@@ -57,6 +59,7 @@ import {
   type HireQuoteRecord,
   type PackageIncludedRecord,
 } from "./entities";
+import { bookingCancelled } from "./events";
 import { moneyGate } from "./gate";
 import {
   academyRootPath,
@@ -172,6 +175,36 @@ function refusal(p: SaleProblem) {
     ? coded.permissionDenied(p.code, p.message)
     : coded.failedPrecondition(p.code, p.message);
 }
+
+/**
+ * True while a package quote can still be paid at `at`: it is sent or viewed and its validity has not passed. A pay
+ * link never outlives this (commerce caps the link at `validUntil`), and a payment outside it accepts nothing.
+ */
+export function quoteTakesPayment(
+  q: Pick<HireQuoteRecord, "status" | "validUntil">,
+  at: Date,
+): boolean {
+  return (
+    (q.status === "sent" || q.status === "viewed") &&
+    !quoteExpired(q.validUntil.toISOString(), at.toISOString())
+  );
+}
+
+const validityPassed = () =>
+  coded.failedPrecondition(
+    "facilities_hire_quote_validity_passed",
+    "this quote's validity has passed: replace it with a new quote first",
+  );
+
+const quoteNotOpen = () =>
+  coded.failedPrecondition(
+    "facilities_package_pay_link_not_sendable",
+    "this quote is no longer open: no pay link was handed out",
+  );
+
+/** True when commerce refused a link because what it pays for has already closed (`linkExpiresBy` passed). */
+const linkWindowPassed = (e: unknown): boolean =>
+  e instanceof APIError && errorCodeOf(e.details) === "commerce_guest_invoice_link_window_passed";
 
 // --- wire --------------------------------------------------------------------------------------------------------------
 
@@ -1032,15 +1065,28 @@ export const sendPackagePayLink = api(
           entry: "gross",
           expectedTotalMinor: quote.q.totals.dueNowMinor,
           lines,
+          // The link never outlives the quote: commerce caps its life at the end of the quote's validity.
+          linkExpiresBy: quote.q.validUntil.toISOString(),
         });
       } catch (e) {
         // A hold made for this call goes again when no invoice could be issued (nothing is left half done).
         await releaseHold(a, hold.bookingId, "pay link not made", req.quoteId);
+        if (linkWindowPassed(e)) throw validityPassed();
         throw e;
       }
-      // 3. The sale records the invoice and the link (the state moves to awaiting_payment once).
-      const saved = await withTenant(orm, a, async (em) => {
+      // 3. The sale records the invoice and the link (the state moves to awaiting_payment once), only while the quote is
+      //    still open: it is read again here, under the facilities lock every quote move also takes, for its status and
+      //    validity. A quote that closed meanwhile gets no link: the invoice just made is voided and nothing is handed out.
+      const step = await withTenant(orm, a, async (em) => {
         await lock(em, a.tenantID);
+        const open = await em.findOneOrFail(HireQuoteRow, { id: quote.q.id }, { refresh: true });
+        if (!quoteTakesPayment(open, new Date()))
+          return {
+            closed: quoteExpired(open.validUntil.toISOString(), new Date().toISOString())
+              ? ("validity" as const)
+              : ("status" as const),
+            saved: null,
+          };
         const sale = await em.findOneOrFail(HirePackageSaleRow, { quoteId: quote.q.id });
         const state = saleStateOf(sale);
         // withdrawn meanwhile: the invoice is void and the link dead; paid meanwhile: nothing more to send
@@ -1072,11 +1118,25 @@ export const sendPackagePayLink = api(
         );
         const q = await em.findOneOrFail(HireQuoteRow, { id: quote.q.id }, { refresh: true });
         return {
-          wire: saleResult(q, fresh),
-          scopePath: q.scopePath,
-          count: fresh.linkCount,
+          closed: null,
+          saved: { wire: saleResult(q, fresh), scopePath: q.scopePath, count: fresh.linkCount },
         };
       });
+      const saved = step.saved;
+      if (!saved) {
+        // Commerce refuses to void a paid invoice under its invoice lock (a payment in flight wins and settles through
+        // onPackagePaid, which accepts nothing for a closed quote); either way no link is handed out here.
+        await commerce
+          .voidGuestInvoice({ externalRef: quoteInvoiceRef(quote.q.id), reason: "Quote closed" })
+          .catch(() => {
+            warn("a closed package quote's new invoice could not be voided", {
+              quote: quote.q.id,
+              invoice: invoice.invoiceId,
+            });
+          });
+        await releaseHold(a, hold.bookingId, "quote closed", req.quoteId);
+        throw step.closed === "validity" ? validityPassed() : quoteNotOpen();
+      }
       await recordAudit(a, a.tenantID, {
         action: "hire.package_pay_link_sent",
         scopePath: saved.scopePath,
@@ -1196,6 +1256,30 @@ export const withdrawPackagePayLink = api(
 
 // --- the payment (commerce's signed provider path) ----------------------------------------------------------------------
 
+/** Why a held space was let go when its payment came after the quote stopped taking payment (staff see it). */
+export const PAID_TOO_LATE = "paid after the quote stopped taking payment: refund through Payments";
+
+/**
+ * The held space was let go inside `onPackagePaid` (no member acts: the provider's signed path): the occupancy, the
+ * booking-cancelled event (no order on the booking, so commerce voids nothing; the paid invoice is refunded through
+ * Payments) and the live change follow the transaction, as `releaseHold` does for a person.
+ */
+async function letGoAfterLatePayment(tenantId: string, b: Booking): Promise<void> {
+  await publishOccupancyFor(tenantId, [b]);
+  await bookingCancelled.publish({
+    version: 1,
+    dedupeKey: `booking-cancelled:${b.id}`,
+    tenantId,
+    bookingId: b.id,
+    orderId: b.orderId ?? null,
+    reason: PAID_TOO_LATE,
+    occurredAt: new Date().toISOString(),
+  });
+  await announce(
+    recordChanged.publish(recordChange(tenantId, b.scopePath, "facility_booking", b.id, "archive")),
+  );
+}
+
 /** The quote id inside a `hire-quote:<quoteId>` externalRef, or null for anything else. */
 export function quoteIdOfRef(ref: string): string | null {
   const m = /^hire-quote:(fhq_[A-Za-z0-9]{4,140})$/.exec(ref);
@@ -1208,7 +1292,9 @@ export function quoteIdOfRef(ref: string): string | null {
  * booking is confirmed (its deposit now held), the quote is accepted and the sale is paid, in one transaction, once. A
  * redelivery finds the sale paid and changes nothing. A payment that does not match, or that comes when the space is no
  * longer held (its booking not pending payment), leaves everything as it is (fail closed) and is logged with ids only:
- * staff settle it in commerce.
+ * staff settle it in commerce. A matching payment that settles when the quote no longer takes payment (after its
+ * validity, by the provider's `paidAt`, or once it is no longer sent or viewed) is recorded on the sale but accepts
+ * nothing: the quote settles expired, the held space is let go, and the refund goes through Payments.
  */
 export async function onPackagePaid(msg: GuestInvoicePaidV1): Promise<void> {
   const quoteId = quoteIdOfRef(msg.externalRef);
@@ -1254,6 +1340,12 @@ export async function onPackagePaid(msg: GuestInvoicePaidV1): Promise<void> {
       });
       return null;
     }
+    // The money is recorded either way (money that came in is never dropped). It accepts the quote only while the quote
+    // still takes payment at the time the provider says it was paid (`paidAt`): a payment that settles after the quote's
+    // validity (one started on a link just before it ended) or for a quote no longer open accepts nothing, the quote
+    // settles expired as a read would settle it, the held space is let go, and the refund goes through Payments.
+    const paidAt = Number.isFinite(Date.parse(msg.paidAt)) ? new Date(msg.paidAt) : now;
+    const taken = quoteTakesPayment(quote, paidAt);
     const n = await em.nativeUpdate(
       HirePackageSaleRow,
       { quoteId, state: "awaiting_payment", version: sale.version },
@@ -1267,30 +1359,49 @@ export async function onPackagePaid(msg: GuestInvoicePaidV1): Promise<void> {
     );
     if (n === 0) return null;
     const was = quote.status;
-    if (was === "sent" || was === "viewed")
-      await em.nativeUpdate(
+    const to = taken ? "accepted" : "expired";
+    let quoteStatus = was;
+    if (was === "sent" || was === "viewed") {
+      const moved = await em.nativeUpdate(
         HireQuoteRow,
         { id: quoteId, status: was },
-        { status: "accepted", version: quote.version + 1, updatedAt: now },
+        { status: to, version: quote.version + 1, updatedAt: now },
       );
-    booking.orderPaid = true;
-    booking.orderId = msg.invoiceId;
-    if (booking.depositStatus === "pending") booking.depositStatus = "held";
-    booking.status = "confirmed";
+      if (moved > 0) quoteStatus = to;
+    }
+    if (taken) {
+      booking.orderPaid = true;
+      booking.orderId = msg.invoiceId;
+      if (booking.depositStatus === "pending") booking.depositStatus = "held";
+      booking.status = "confirmed";
+    } else {
+      booking.status = "cancelled";
+      booking.cancelledAt = now;
+      booking.cancelReason = PAID_TOO_LATE;
+      if (booking.depositStatus === "pending") booking.depositStatus = "none";
+      warn("a package quote's invoice was paid after the quote stopped taking payment", {
+        quote: quoteId,
+        invoice: msg.invoiceId,
+        booking: booking.id,
+      });
+    }
     booking.version += 1;
     await em.flush();
-    return { quote, was, booking };
+    return { quote, was, quoteStatus, taken, booking };
   });
   if (!out) return;
+  if (!out.taken) await letGoAfterLatePayment(msg.tenantId, out.booking);
   await recordSystemAudit(msg.tenantId, "Hire page", {
     action: "hire.package_paid",
     scopePath: out.quote.scopePath,
     target: { type: "hire_quote", id: out.quote.id },
     changes: [
-      { field: "status", before: out.was, after: "accepted", class: "internal" },
+      { field: "status", before: out.was, after: out.quoteStatus, class: "internal" },
       { field: "paidMinor", after: msg.amountMinor, class: "internal" },
       { field: "invoiceId", after: msg.invoiceId, class: "internal" },
       { field: "bookingId", after: out.booking.id, class: "internal" },
+      { field: "quoteOpen", after: out.taken, class: "internal" },
+      { field: "bookingStatus", after: out.booking.status, class: "internal" },
     ],
     dedupeKey: `hire.package_paid:${out.quote.id}`,
   });

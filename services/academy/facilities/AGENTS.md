@@ -53,7 +53,11 @@
   token never enters the idempotency store, a log, an audit value or a stored row. One quote is behind one guest
   invoice (`hire-quote:<quoteId>`): a withdrawn link is final for the quote; never mint a second invoice for it. A
   quote with a link out can't be declined, expired by a read or replaced, and its held booking is cancelled only by
-  `withdrawPackagePayLink`. `onPackagePaid` confirms only an exact match (amount, currency, invoice, state).
+  `withdrawPackagePayLink`. Every quote move (`setHireQuoteStatus`, `replaceHireQuote`) takes the facilities `lock`
+  before it reads the sale, as the hold does. The link is capped at the quote's `validUntil` (commerce `linkExpiresBy`)
+  and recorded only after the quote is read again under the lock. `onPackagePaid` confirms only an exact match (amount,
+  currency, invoice, state) for a quote that still takes payment at `paidAt`; a later one is recorded, accepts nothing
+  and lets the hold go (`PAID_TOO_LATE`).
 
 ## PII
 

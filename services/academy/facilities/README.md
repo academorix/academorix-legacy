@@ -159,15 +159,18 @@ every facilities migration in flight, ACA-2851).
 | `updateHirePackage`      | PUT    | `/facilities/hire/packages/:packageId`                | `facilities.manage`                | optimistic version; quotes already made keep their price (they record the version) |
 | `setHirePackageActive`   | PUT    | `/facilities/hire/packages/:packageId/active`         | `facilities.manage`                | off: no new quote from it |
 | `approvePackageQuote`    | POST   | `/facilities/hire/quotes/:quoteId/approve`            | `facilities.manage` at the quote   | anyone under 18 takes part: a SECOND manager, never the maker, never in a support session (DB CHECK too), once, before a pay link |
-| `sendPackagePayLink`     | POST   | `/facilities/hire/quotes/:quoteId/pay-link`           | `facilities.manage` at the quote   | a sent, open, unpaid quote: holds the space once (a pending booking, the booking clash check), commerce issues the quote's one guest invoice (`hire-quote:<quoteId>`, total = `dueNowMinor` or nothing is created) and mints a fresh link each call; the token is answered once, never stored |
+| `sendPackagePayLink`     | POST   | `/facilities/hire/quotes/:quoteId/pay-link`           | `facilities.manage` at the quote   | a sent, open, unpaid quote: holds the space once (a pending booking, the booking clash check), commerce issues the quote's one guest invoice (`hire-quote:<quoteId>`, total = `dueNowMinor` or nothing is created) and mints a fresh link each call that stops at the quote's `validUntil`; the token is answered once, never stored; a quote closed or lapsed meanwhile gets no link |
 | `withdrawPackagePayLink` | POST   | `/facilities/hire/quotes/:quoteId/pay-link/withdraw`  | `facilities.manage` at the quote   | commerce voids the unpaid invoice (a paid one is refused), the held space is let go, the sale is `withdrawn` for good (replace the quote to sell again) |
 | `siteHirePackages`       | POST   | `/internal/facilities/hire/site-packages` (internal)  | none (tenant from the website host) | the public offer for apps/sites: switched-on packages, names, prices, space and extra names only; `not_found` while hire, packages or payments are off |
 
 Sale states: `quoted` → `awaiting_payment` → `paid`; `quoted` / `awaiting_payment` → `withdrawn`. Commerce's
 `guest-invoice-paid` (the signed provider path) reaches the subscription `facilities-package-paid` (`onPackagePaid`):
 only an exact match of amount, currency, invoice and state confirms the held booking (deposit `held`), accepts the
-quote and marks the sale paid, once; anything else changes nothing and is logged with ids only. A quote with a link out
-can't be declined or replaced and is never expired by a read; its held booking can't be cancelled by hand. After the
+quote and marks the sale paid, once; anything else changes nothing and is logged with ids only. A matching payment that
+settles after the quote's validity (the provider's `paidAt`) or for a quote no longer sent or viewed is recorded on the
+sale but accepts nothing: the quote settles expired, the held space is let go and the refund goes through Payments. A
+quote with a link out can't be declined or replaced (both take the facilities lock the hold takes) and is never expired
+by a read; its held booking can't be cancelled by hand. After the
 event `settleFacilityDeposit` releases the deposit from the quote's guest invoice, the way it was paid (commerce
 `releaseBookingDeposit` with the invoice's `externalRef`; never a wallet), keyed per booking. Audit:
 `hire.package_created`, `hire.package_updated`, `hire.package_switched`, `hire.package_quote_approved`,

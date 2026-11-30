@@ -31,7 +31,7 @@ import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { loadCtx } from "./endpoints";
+import { loadCtx, lock } from "./endpoints";
 import {
   HireExtraRow,
   HireQuoteRow,
@@ -40,7 +40,7 @@ import {
   type HireQuoteLineRecord,
   type HireQuoteRecord,
 } from "./entities";
-import { moneyGate } from "./gate";
+import { gate, moneyGate } from "./gate";
 import {
   extraOf,
   insertSale,
@@ -76,7 +76,6 @@ import { academyTaxRounding, academyVat, type AcademyVat } from "./hire-tax";
 import { getOrm } from "./orm";
 import { readFacilitySettings, readQuoteValidMaxDays } from "./settings";
 import { actorIdOf, supportReason, type Resource } from "./venues";
-import { gate } from "./gate";
 
 /*
  * Venue income, slice 3 (wave 6; flag `facilities.hireIncome`, off everywhere): quotes, the manager's side only. A quote
@@ -886,6 +885,9 @@ export const setHireQuoteStatus = api(
           const orm = await getOrm();
           const now = new Date();
           const { out, scopePath, from } = await withTenant(orm, a, async (em) => {
+            // The facilities lock a package pay link's hold takes too: a decline or a hand expiry and a new hold never
+            // both pass the open-link check (ACA-1498).
+            await lock(em, a.tenantID);
             const row = await em.findOne(HireQuoteRow, { id: req.quoteId });
             if (!row || !quoteManageable(a, row, root)) throw quoteNotFound();
             if (row.version !== req.version) throw quoteStale();
@@ -973,6 +975,8 @@ export const replaceHireQuote = api(
           const c = checkQuoteInput(req, now, await readQuoteValidMaxDays(a.tenantID));
           const orm = await getOrm();
           const { out, was, total } = await withTenant(orm, a, async (em) => {
+            // The same facilities lock as a package pay link's hold: a replace and a new hold never both pass (ACA-1498).
+            await lock(em, a.tenantID);
             const old = await em.findOne(HireQuoteRow, { id: req.quoteId });
             if (!old || !quoteManageable(a, old, root)) throw quoteNotFound();
             if (old.version !== req.version) throw quoteStale();

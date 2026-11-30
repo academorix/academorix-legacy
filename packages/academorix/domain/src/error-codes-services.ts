@@ -131,6 +131,7 @@ export const SERVICE_ERROR_CODES = [
   "commerce_grace_days_0_60",
   "commerce_guest_invoice_input_is_invalid",
   "commerce_guest_invoice_is_already_paid",
+  "commerce_guest_invoice_link_window_passed",
   "commerce_guest_invoice_link_try_again",
   "commerce_guest_invoice_refunds_go_to_the_card",
   "commerce_guest_invoice_total_differs_from_the_quote",

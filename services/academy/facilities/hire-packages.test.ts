@@ -10,7 +10,7 @@ import { auditRecorded } from "../../platform/audit/events";
 import { at, opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { BookingRow, HirePackageRow, HirePackageSaleRow, HireQuoteRow } from "./entities";
 import { moneyGate } from "./gate";
-import { onPackagePaid, quoteIdOfRef } from "./hire-packages";
+import { onPackagePaid, PAID_TOO_LATE, quoteIdOfRef } from "./hire-packages";
 import { getOrm } from "./orm";
 import { giveEntity } from "./testing";
 
@@ -32,7 +32,10 @@ import { giveEntity } from "./testing";
  *     message for another academy finds nothing, and RLS hides the rows;
  *   - a quote with a pay link out can't be declined or replaced, and its held space can't be cancelled by hand or by a
  *     blackout / maintenance block that cancels clashing bookings; a payment for a hold that is no longer pending
- *     confirms nothing.
+ *     confirms nothing;
+ *   - the link never outlives the quote (w6 fix 14ee676c96, ported): it stops at the quote's validity and none is made
+ *     after it; a payment that settles after the validity, or for a quote no longer open, is recorded but accepts
+ *     nothing and lets the space go; a decline and a pay link for the same quote never both go through.
  */
 
 const spy = vi.spyOn(auditRecorded, "publish");
@@ -828,6 +831,144 @@ describe("events and parties packages", () => {
       );
       expect(after?.status).not.toBe("accepted");
       expect(events("hire.package_paid")).toHaveLength(0);
+    });
+
+    it("the link never outlives the quote: it stops when the validity ends, and none is made after it", async () => {
+      const q = await sent({ start: at(10, "10:00").toISOString(), validUntil: inDays(1) });
+      const link = await facilities.sendPackagePayLink(
+        { idempotencyKey: idem(), quoteId: q.id },
+        as(w.owner),
+      );
+      expect(Date.parse(link.expiresAt)).toBeLessThanOrEqual(Date.parse(q.validUntil));
+      expect(Date.parse(link.expiresAt)).toBeGreaterThan(Date.now());
+      // a quote whose validity has passed gets no link, and no invoice is made for it
+      const late = await sent({ start: at(10, "14:00").toISOString() });
+      await withTenant(await getOrm(), w.owner, (em) =>
+        em.nativeUpdate(
+          HireQuoteRow,
+          { id: late.id },
+          { validUntil: new Date(Date.now() - 60_000) },
+        ),
+      );
+      expect(
+        await outcomeOf(
+          facilities.sendPackagePayLink({ idempotencyKey: idem(), quoteId: late.id }, as(w.owner)),
+        ),
+      ).toBe("facilities_hire_quote_validity_passed");
+      expect(
+        (await commerce.externalOrders({ externalRefs: [`hire-quote:${late.id}`] }, as(w.owner)))
+          .orders,
+      ).toHaveLength(0);
+      expect((await saleOf(w, late.id))?.bookingId ?? null).toBeNull();
+    });
+
+    it("a payment that settles after the quote's validity is recorded, accepts nothing and lets the space go", async () => {
+      const q = await sent({ start: at(11, "10:00").toISOString() });
+      const link = await facilities.sendPackagePayLink(
+        { idempotencyKey: idem(), quoteId: q.id },
+        as(w.owner),
+      );
+      const held = link.sale.packageSale?.bookingId ?? "";
+      const paidInvoice = (await saleOf(w, q.id))?.invoiceId ?? "";
+      // the validity ends while a payment started on the link is still settling (3-D Secure)
+      const ended = new Date(Date.now() - 60_000);
+      await withTenant(await getOrm(), w.owner, (em) =>
+        em.nativeUpdate(HireQuoteRow, { id: q.id }, { validUntil: ended }),
+      );
+      const msg: GuestInvoicePaidV1 = {
+        version: 1,
+        dedupeKey: `guest-invoice-paid:${paidInvoice}`,
+        tenantId: w.tenantId,
+        externalRef: `hire-quote:${q.id}`,
+        invoiceId: paidInvoice,
+        amountMinor: q.totals.dueNowMinor,
+        currency: "AED",
+        paidAt: new Date().toISOString(),
+      };
+      spy.mockClear();
+      await onPackagePaid(msg);
+      // the money is recorded on the sale (the refund goes through Payments) ...
+      const sale = await saleOf(w, q.id);
+      expect(sale).toMatchObject({ state: "paid", paidMinor: q.totals.dueNowMinor });
+      // ... but the quote is not accepted and the space is let go, its deposit never held
+      const after = await withTenant(await getOrm(), w.owner, (em) =>
+        em.findOne(HireQuoteRow, { id: q.id }, { refresh: true }),
+      );
+      expect(after?.status).toBe("expired");
+      expect(await bookingOf(w, held)).toMatchObject({
+        status: "cancelled",
+        orderPaid: false,
+        depositStatus: "none",
+        cancelReason: PAID_TOO_LATE,
+      });
+      const paid = events("hire.package_paid");
+      expect(paid).toHaveLength(1);
+      expect(JSON.stringify(paid[0])).toContain('"quoteOpen"');
+      // a redelivery changes nothing twice
+      await onPackagePaid(msg);
+      expect((await saleOf(w, q.id))?.version).toBe(sale?.version);
+      expect(events("hire.package_paid")).toHaveLength(1);
+    });
+
+    it("a payment for a quote that is no longer sent or viewed accepts nothing and lets the space go", async () => {
+      const q = await sent({ start: at(12, "10:00").toISOString() });
+      const link = await facilities.sendPackagePayLink(
+        { idempotencyKey: idem(), quoteId: q.id },
+        as(w.owner),
+      );
+      const held = link.sale.packageSale?.bookingId ?? "";
+      const paidInvoice = (await saleOf(w, q.id))?.invoiceId ?? "";
+      // closed by a path other than the guarded moves (they refuse while the link is out)
+      await withTenant(await getOrm(), w.owner, (em) =>
+        em.nativeUpdate(HireQuoteRow, { id: q.id }, { status: "declined" }),
+      );
+      await onPackagePaid({
+        version: 1,
+        dedupeKey: `guest-invoice-paid:${paidInvoice}`,
+        tenantId: w.tenantId,
+        externalRef: `hire-quote:${q.id}`,
+        invoiceId: paidInvoice,
+        amountMinor: q.totals.dueNowMinor,
+        currency: "AED",
+        paidAt: new Date().toISOString(),
+      });
+      const after = await withTenant(await getOrm(), w.owner, (em) =>
+        em.findOne(HireQuoteRow, { id: q.id }, { refresh: true }),
+      );
+      expect(after?.status).toBe("declined");
+      expect((await saleOf(w, q.id))?.state).toBe("paid");
+      expect(await bookingOf(w, held)).toMatchObject({ status: "cancelled", orderPaid: false });
+    });
+
+    it("a decline and a pay link for the same quote never both go through (one facilities lock)", async () => {
+      for (const hour of ["10:00", "14:00", "18:00"]) {
+        const q = await sent({ start: at(13, hour).toISOString() });
+        const [declined, linked] = await Promise.all([
+          outcomeOf(
+            facilities.setHireQuoteStatus(
+              { idempotencyKey: idem(), quoteId: q.id, version: q.version, to: "declined" },
+              as(w.owner),
+            ),
+          ),
+          outcomeOf(
+            facilities.sendPackagePayLink({ idempotencyKey: idem(), quoteId: q.id }, as(w.owner)),
+          ),
+        ]);
+        expect([declined, linked].filter((o) => o === "ok")).toHaveLength(1);
+        const now = await withTenant(await getOrm(), w.owner, (em) =>
+          em.findOne(HireQuoteRow, { id: q.id }, { refresh: true }),
+        );
+        const sale = await saleOf(w, q.id);
+        // whichever won, the other was refused: a declined quote holds no space and has no live link
+        expect(now?.status === "declined").toBe(declined === "ok");
+        expect(sale?.state === "awaiting_payment").toBe(linked === "ok");
+        expect(sale?.bookingId != null).toBe(linked === "ok");
+        if (linked === "ok")
+          await facilities.withdrawPackagePayLink(
+            { idempotencyKey: idem(), quoteId: q.id, reason: "Test tidy-up" },
+            as(w.owner),
+          );
+      }
     });
 
     it("withdraw: the unpaid invoice is voided, the space let go, and the quote can be declined", async () => {

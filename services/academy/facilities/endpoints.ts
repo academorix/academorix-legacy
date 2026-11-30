@@ -505,11 +505,16 @@ export async function publishOccupancy(
   a: AuthData & { tenantID: string },
   rows: (Booking | Block)[],
 ) {
+  await publishOccupancyFor(a.tenantID, rows);
+}
+
+/** `publishOccupancy` for a change no member made (a provider's signed payment path): the academy's id alone. */
+export async function publishOccupancyFor(tenantId: string, rows: (Booking | Block)[]) {
   for (const row of rows) {
     const isBooking = "headcount" in row;
     await facilityOccupancyChanged.publish({
       version: 1,
-      tenantId: a.tenantID,
+      tenantId,
       id: row.id,
       kind: isBooking ? "booking" : "block",
       resourceId: row.resourceId,

@@ -46,6 +46,7 @@ import { CONNECTORS } from "../settings/connectors/registry";
 import { DetailSkeleton, ErrorNote } from "../ui";
 import { WorkspaceLogo } from "../workspace/workspace-picker";
 import { WorkspaceSwitcher } from "../workspace/workspace-switcher";
+import { DrawerAppTile } from "./app-tile";
 import {
   appRoute,
   includedPlans,
@@ -298,14 +299,8 @@ function InstallSteps({ q }: { q: AddOnInstallQuoteView }) {
       }
       title={
         <span className="flex items-center gap-3">
-          {/* The board's app tile: the illustration panel in its dark form (lime on near-black,
-              in both themes), its glyph in the illustration primary, one inset ring. */}
-          <span
-            aria-hidden
-            className="dark inline-flex size-11 shrink-0 items-center justify-center rounded-surface bg-(--illustration-panel) text-(--illustration-primary) ring-1 ring-(--illustration-primary)/35 ring-inset"
-          >
-            <CategoryIcon className="size-6" />
-          </span>
+          {/* The board's app tile, with the app tile corner (ui.md "Radius roles"). */}
+          <DrawerAppTile icon={CategoryIcon} />
           <span className="min-w-0 truncate">{t("console.apps.install.title", { name })}</span>
         </span>
       }

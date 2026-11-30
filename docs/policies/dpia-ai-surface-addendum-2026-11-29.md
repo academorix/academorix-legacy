@@ -157,8 +157,9 @@ Today only a guardian can connect, for five billing tools. The build adds staff 
   `connectors/retirement.ts`: no new token, one minted before only through its live grant until it expires or is
   revoked, never the session alone; the phone app's "Connect an outside assistant" sheet is the OAuth consent
   screen, and only the person's own browser or phone app session may press Allow, identity `consentDecider`;
-  Connected apps lists OAuth grants and pasted-token grants together, each with Revoke). No new personal data:
-  the sheet shows what the consent screen already shows.
+  Connected apps lists OAuth grants, pasted-token grants and the linked chat channels together, each with Revoke or
+  Unlink). No new personal data: the sheet shows what the consent screen already shows, and a channel row shows only
+  the link's hint the server already keeps (•••4567), to the member themself.
 - **Control in code, built by the issue named:** ACA-2716 (area scopes; a grant bound to one academy chosen on the
   consent screen; staff grants need the academy switch, owner-only and off by default; effective access is the
   overlap of the academy ceiling, the person's role and grants, their own AI permissions, and the grant's scopes;

@@ -161,7 +161,8 @@
   the session alone, whatever `ai.connectors.consent` says. Never add a way back. Delete `mcp/legacy.ts`, the
   header, the grant endpoints and `assistant_connector_grants` 90 days after the production `ai.oauth` switch-on
   (the last pasted grant has expired by then). The phone sheet (`apps/mobile/app/ai/connect.tsx`) is the OAuth
-  consent screen; Connected apps lists OAuth grants and pasted-token grants together, each with Revoke.
+  consent screen; Connected apps lists OAuth grants, pasted-token grants and the linked chat channels (ACA-2755,
+  `useAiChannelConsents`) together, each with Revoke or Unlink (`useUnlinkAiChannel`, never refused).
 - The MCP server (`mcp/`, ACA-2725, `ai.mcp.server`, off in production and in code there: `MCP_SERVER_ON`):
   `mcp.<apex>/mcp` and `<api>/mcp`, streamable HTTP (2025-06-18, and 2025-11-25 when a client asks), OAuth
   bearer tokens only. `mcp/endpoint.ts` publishes RFC 9728 metadata and the `WWW-Authenticate` challenge,

@@ -207,8 +207,9 @@ Over an allowance MCP answers `MCP_RATE_LIMITED` with `data.retryAfter`; a chann
   (revoked or expired = refused with "connect with OAuth"), never the session alone, whatever `ai.connectors.consent`
   says. Once those grants end, the header path is gone for that academy. Where OAuth is off (production until the
   switch-on), nothing changes. The phone app's "Connect an outside assistant" sheet is the OAuth consent screen
-  instead (threat SA, `consentDecider`), and Connected apps lists OAuth grants and the remaining pasted-token grants
-  together, each with Revoke. Its tests: `connectors/retirement-rule.test.ts` and `connectors/retirement.test.ts`
+  instead (threat SA, `consentDecider`), and Connected apps lists OAuth grants, the remaining pasted-token grants and
+  the linked chat channels (ACA-2755) together, each with Revoke or Unlink (`apps/mobile/lib/oauth-connect.ts`
+  `connectedApps`, tested in `oauth-connect.test.ts`). Its tests: `connectors/retirement-rule.test.ts` and `connectors/retirement.test.ts`
   (revoke, expiry, a token from academy A never working in B, no header path on `/mcp`).
   Connector grants v2 (ACA-2716, `connectors.ts`):
   `grantAcademyMatches` on every use of a connector token and on every revoke, so a grant counts only in the academy

@@ -206,6 +206,26 @@
   session, Change / Cancel decline; the outcome is mailed back. Never log an address, subject, body or message id.
   Email is not in `BRIEF_SENDABLE_CHANNELS` because of this adapter: the brief's email is the member's own sign-in
   address through notifications (ACA-2736).
+- Apple Messages for Business (ACA-2739, `channels/apple-rule.ts` pure / `channels/apple.ts` Encore,
+  `ai.channels.apple`, off in every environment): through an Apple-approved messaging service provider (MSP) only,
+  never an unofficial iMessage relay. The MSP is not chosen (owner step ACA-2757), so the channel runs against a fake
+  provider only (tests, previews; `fakeAppleProvider`, `setAppleForTests`); elsewhere the webhook processes nothing.
+  `POST /assistant/channels/apple/webhook` is public and answers 401 unless the MSP's HMAC-SHA256 of the raw body
+  (`X-Msp-Signature: sha256=<hex>`, scheme TO CONFIRM with the MSP) verifies under
+  `secret("AppleMessagesWebhookSecret")` (constant time, `verifyHmacSha256`; unset = every request refused). Then: a
+  text message or a one-item list-picker reply only (no typing indicator, close or receipt; an attachment is counted,
+  never fetched), a message only while fresh (five minutes) and every message once (the MSP id in the cache
+  `assistant/apple-message`, ten minutes; a store that can't record it processes nothing), then
+  `runChannelMessage(appleAdapter, event, channelLinkPorts())`: the sender is Apple's opaque id (`sourceId`), never a
+  phone number, Apple ID or name; Apple's `intent` / `group` are never read (anyone can write them into a "Message
+  us" link). Apple lets a business answer only in a conversation the person started: the provider port has no send
+  call of its own and replies only to the conversation of the message being handled, so there is no proactive
+  message, reminder or morning brief on Apple (`BRIEF_CHANNELS` keeps it out). The agent's answer goes through the
+  channel kit after `heldReasons`, its own list picker drawn as text lines until a picked row maps back to the stored
+  answer. Approvals are the ACA-2724 controls as a list picker (one section: Approve, Change, Cancel, each item's
+  identifier a single-use id); a pick (`interactiveData`, identifier shaped like a control id only; the reply's text
+  is never read) is peeked, held for a step-up when it is Approve, redeemed once as the linked person, then resumes
+  the question with the server's token. Typed text never approves. Never log an opaque id, text, MSP id or signature.
 - AI permissions (`permissions.ts`, `ai.permissions`, on from launch): `aiPermissionsFor` is the one check —
   the academy's ceiling (`ai.academy.features`) ∩ the caller's grants (their server profile) ∩ their
   own choice (`ai.permissions`). The chat agent's tools (`agent/profile.ts` `permittedTools`), card
@@ -377,6 +397,8 @@
 | Assistant email (ACA-2738, `channels/email*.ts`): an inbound email (sender address, subject, body, attachments) | memory only, per request | personal | read once in the request SES's notification arrives in: the address is compared with the link (its SHA-256) and used for the one reply; only the person's own words become the question (a forward is kept, untrusted); attachments are counted, never decoded; nothing logged, audited or stored; SES keeps no copy (an SNS-only receipt rule) |
 | Inbound emails seen (ACA-2738): SES's message id | cache `assistant/email-inbound/:message` (`channels/email.ts`) | internal | two hours; no address, subject or text |
 | Email approval reply-to (ACA-2738): the address the approval links went to and the reader's language, by academy, person and paused question | cache `assistant/email-reply/:tenant/:user/:turn` (`channels/email.ts`) | personal | only while a question waits on an emailed approval (15 minutes), taken once when the signed-in page is pressed; the only place the email channel holds an address |
+| Apple Messages for Business (ACA-2739, `channels/apple*.ts`): an inbound message (Apple's opaque id for the person, text, language hint) | memory only, per request | personal | read once in the request the MSP's webhook arrives in; the opaque id is the sender looked up in the link (as its SHA-256) and the conversation the reply goes to; attachments counted, never fetched; never logged, audited or sent to analytics |
+| Apple messages seen (ACA-2739): the MSP's message id | cache `assistant/apple-message/:message` (`channels/apple.ts`) | internal | ten minutes; no opaque id, conversation or text |
 | Channel transcripts (ACA-2755): a saved conversation held on a chat channel | `assistant_threads.channel` + `assistant_messages` | personal | the member only; 90 days at most whatever the working-copy window (`thread-retention.ts`); erased with the account and the academy |
 | Outside assistant app block list (ACA-2746): the app's client id (a connector id or an OAuth client id), the operator's reason and user id, the time | `assistant_ai_client_blocks` (`policy/client-blocks.ts`, `24_ai_client_blocks.up.sql`; GLOBAL by design, code-enforced) | internal | no academy or member data; every operator reads, `platform_config` writes with a fresh second factor and a reason; each change in the operator trail (client id and reason); read on every MCP message; unblocking deletes the row |
 | AI call counters (ACA-2746): counts per grant or link, academy and client per UTC minute and day | cache `assistant/ai-limit-m/…` (3 minutes), `assistant/ai-limit-d/…` (25 hours) (`limits.ts`) | internal | numbers only; the key holds a hash of the subject (never a grant, link or client id, never a person); the academy's lower policy is the tenant settings `ai.limits.perMinute` / `ai.limits.perDay` |

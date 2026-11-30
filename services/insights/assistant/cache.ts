@@ -191,6 +191,19 @@ export const telegramUpdates = new IntKeyspace<TelegramUpdateKey>(cluster, {
 });
 
 /**
+ * ACA-2739: the Apple Messages for Business messages seen in the last ten minutes, by the MSP's
+ * message id (an id the provider assigns; no opaque id, conversation or text), so a resent message
+ * runs no second turn.
+ */
+export interface AppleMessageKey {
+  message: string;
+}
+export const appleMessageIds = new IntKeyspace<AppleMessageKey>(cluster, {
+  keyPattern: "assistant/apple-message/:message",
+  defaultExpiry: expireInMinutes(10),
+});
+
+/**
  * ACA-2738: the inbound emails seen in the last two hours, by SES's message id (an id SES assigns;
  * no address, subject or text), so a redelivered notification runs no second turn.
  */

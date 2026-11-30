@@ -13,6 +13,7 @@ import { error } from "encore.dev/log";
 export const DECLARED_SECRET_NAMES: readonly string[] = [
   "AnthropicApiKey",
   "AppleClientSecret",
+  "AppleMessagesWebhookSecret",
   "AppleSignInKeyId",
   "AppleSignInPrivateKey",
   "AppleTeamId",

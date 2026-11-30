@@ -350,6 +350,17 @@ assistant is a separate sender, never the academy's messaging number (ACA-2733).
 - **Control in code, built by the issue named:** ACA-2739 (user-initiated conversations only; list pickers for
   approvals; the shared linking flow; built against the MSP's sandbox behind a flag; the MSP's request signature
   verified, **TO CONFIRM** which scheme it uses). ACA-2755, ACA-2747 as in R4.
+- **Built (ACA-2739, 30 Nov 2026, behind the flag):** `services/insights/assistant/channels/apple.ts` and
+  `channels/apple-rule.ts`: the webhook refuses any request whose MSP signature (HMAC-SHA256 of the raw body, scheme
+  **TO CONFIRM** with the chosen MSP) does not verify (unset secret = every request refused); text messages and
+  list-picker replies only (an attachment is counted, never fetched), a message processed once and only while fresh;
+  the sender is Apple's opaque id, matched to a live link through the shared ACA-2718 flow (Apple's `intent` and
+  `group` are never read); replies go only to the conversation the person wrote in (the provider has no other send
+  call: nothing proactive, no brief); approvals are the ACA-2724 list-picker controls, redeemed once as the linked
+  person, Approve after a step-up; typed text never approves; the webhook secret is a `secret()` name
+  (`AppleMessagesWebhookSecret`) read through `readAppSecret()`. No MSP is wired: until the owner chooses one
+  (ACA-2757) only a fake provider answers (tests, previews), and the MSP is named in the sub-processor list before
+  production.
 - **Flag:** `ai.channels.apple`: OFF in production. Until the owner chooses the MSP, a fake provider only.
 - **Residual risk:** Medium; unknown until the MSP is named.
 - **TO CONFIRM:** the MSP, its data location, its retention, whether its data processing terms cover us.

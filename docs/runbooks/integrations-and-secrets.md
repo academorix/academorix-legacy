@@ -167,6 +167,22 @@ code change per environment, not a secret). The approval links use the existing 
    DMARC), write to the address; the reply is the sign-in link to link the address (ACA-2718). Mail the 6-digit code
    back; then ask a question with the academy's `ai.channels.email` on.
 
+### Apple Messages for Business (Academorix Assistant, ACA-2739) — `AppleMessagesWebhookSecret`
+Owner step ACA-2757 first: choose the Apple-approved messaging service provider (MSP). Nothing here is set until then:
+the code answers only through a fake provider (tests, previews), and production stays unset while `ai.channels.apple`
+is off. Never use an unofficial iMessage relay. Code: `services/insights/assistant/channels/apple.ts`, `apple-rule.ts`.
+1. Register Academorix with Apple Business Register through the chosen MSP; name the MSP in
+   `docs/policies/sub-processors.md` (row "Apple (Messages for Business) and the messaging service provider") and the
+   DPIA R6 row before production.
+2. A builder adds the MSP's live client in `apple.ts` (its credential a new `secret()` name read only through
+   `readAppSecret()`) and maps its webhook payload onto `readAppleEvent`'s fields; confirm the MSP's signature scheme
+   against `APPLE_SIGNATURE_HEADER` (HMAC-SHA256 of the raw body, `sha256=<hex>`).
+3. `AppleMessagesWebhookSecret`: the MSP's webhook signing secret (or generate one, `openssl rand -hex 32`, where the
+   MSP lets you set it) → Infisical only; never in a file, a chat or a command line that is logged.
+4. In the MSP console, point the webhook at `{API}/assistant/channels/apple/webhook` (messages only).
+5. Verify: from an iPhone, open the business chat and write; the reply is the sign-in link to link the chat
+   (ACA-2718), and nothing else until it is linked and the academy's `ai.channels.apple` is on.
+
 ### Email — Resend: `ResendApiKey`, `ResendWebhookSecret`
 1. resend.com → Domains → add `academorix.com` (or a subdomain like `mail.academorix.com`) → add the SPF, DKIM
    and return-path DNS records in Cloudflare → Verify. Add a DMARC record (`_dmarc`, start with `p=none; rua=…`); reports, Postmaster and BIMI: `email-deliverability.md`.

@@ -112,9 +112,43 @@ write their own copy.
   - `toolRowRefusal` refuses every export row.
 - **Tests:** `security/exfiltration-rules.test.ts`, `security/tool-output.test.ts`, `security/safety-lines.test.ts`,
   `security/red-team.test.ts`.
-- **Applied today:** `agent/turn.ts` and `mcp.ts` (page cap and allow-lists).
-- **Must apply:** ACA-2746 (counts per grant and link, with `rateVerdict`); ACA-2721; ACA-2725; ACA-2731 (channel
-  fallback text through `contactDetailsIn`); ACA-2736 morning brief (`minimiseChildren`).
+- **Applied today:** `agent/turn.ts` and `mcp.ts` (page cap and allow-lists); `limits.ts` with `mcp.ts` and
+  `consent-channels.ts` (the counts and the kill switches, below).
+- **Must apply:** ACA-2721; ACA-2725; ACA-2731 (channel fallback text through `contactDetailsIn`); ACA-2736 morning
+  brief (`minimiseChildren`).
+
+#### Limits, quotas and kill switches (ACA-2746)
+
+Stated before the build, as the HIGH wave rule asks. The attacker is A2 (an outside assistant, or a model injected
+through one) or a person driving many grants, and the asset is the academy's data volume and our model spend.
+
+| # | Threat | What must hold | Control |
+| --- | --- | --- | --- |
+| L1 | One grant or link pulls a roster page by page, or loops a tool | 60 calls a minute and 2,000 a day per grant or link; the academy's policy may only lower them | `takeAiCall` (`policy/limits-rule.ts`) with `effectiveRateLimits`, the academy's `ai.limits.perMinute` / `ai.limits.perDay` |
+| L2 | Many grants in one academy add up | 600 a minute and 20,000 a day per academy, across every grant and link | the academy subject in `takeAiCall` |
+| L3 | One abusive app across many academies | 3,000 a minute and 100,000 a day per client id, and the operator's block list | the client subject; `aiClientBlocked` (`limits.ts`) |
+| L4 | A switch that is cached keeps answering after it is off | every switch read on every request; the first one off answers its fixed words | `aiKillVerdict` and `AI_KILL_MESSAGE`; `availabilityLevel` maps `ai.availability` |
+| L5 | A tenant id in a tool argument or message moves the count to another academy | counters keyed by the session's academy and a hash of the subject; undeclared arguments refused before any count | `limits.ts` `counterId`; `undeclaredArguments` (TI) |
+| L6 | Racing calls each see room for the last slot | one atomic increment per counter decides; a refused call gives back every counter it touched | `takeAiCall` (load tests in `policy/limits-load.test.ts`) |
+| L7 | The cache or the block list is down | refused, never unmetered or unblocked | `takeAiCall` `unavailable`; `aiClientBlocked` fails closed |
+| L8 | The block list as an escalation path | operators only; writes need `platform_config`, a fresh second factor and a reason, each in the operator trail | `policy/client-blocks.ts` (`operatorToWrite`) |
+| L9 | Retries eat next minute's allowance, or a burst makes the day look spent | refused calls are not counted; the minute is counted before the day | `takeAiCall` |
+
+The MCP subject is the connector grant, else the OAuth grant, else the person's own session (`mcpLimitSubject`);
+tools/call is the counted call (initialize, tools/list and ping are not). A chat channel counts each message against
+the live link and the academy after every other rule passed; a reply to a counted message is not counted again.
+
+The five kill switches, top to bottom (the first one off answers, with a fixed code and fixed words):
+
+1. platform `ai.engine` (`assistant_ai_platform_off`, the engine's own words);
+2. the academy's AI switch (`assistant_ai_academy_off`);
+3. each chat channel's switch, `ai.channels.<channel>` per academy (`assistant_channel_off`);
+4. the grant or link: revoked, expired or missing (`assistant_ai_grant_revoked`; on MCP `MCP_CONSENT_REQUIRED`);
+5. the operator's client block list in Ops > AI > Assistant apps (`assistant_ai_client_blocked`; on MCP
+   `MCP_CLIENT_BLOCKED`).
+
+Over an allowance MCP answers `MCP_RATE_LIMITED` with `data.retryAfter`; a channel answers `rate_limited`
+(`resource_exhausted` when asserted).
 
 ### CD. Confused deputy
 
@@ -399,7 +433,7 @@ The read covered:
 | F-AI-04 | PI, EX | Tool facts had no last gate. Each tool relied on its own allow-list only, so hidden characters passed through and lists had no page cap. | Yes | LOW | **Fixed.** `guardModelFacts` on every chat tool result (`agent/turn.ts`) and every MCP result (`mcp.ts`). |
 | F-AI-05 | PI | Staff-written labels reach the model: session titles, team, venue and plan names, invoice line descriptions. | Yes | — | **Accepted by the model** (section 3). They are short catalogue labels written by the academy's own staff, the controller, not by a third party. Hidden characters are stripped. Runbook note R-3. |
 | F-AI-06 | CD | Today's MCP sign-in is the person's session plus a pasted connector token (`X-Academorix-Connector`). It is a bearer value, not audience-bound. | Yes | MEDIUM | **Scheduled, not open-ended.** It is stored only as SHA-256, lives 90 days, is revocable, scoped and audited (`connectors.ts`). ACA-2714, ACA-2725 and ACA-2726 replace it with audience-bound OAuth tokens, using `audienceMatches` and `redirectUriAllowed`. The register (`threats.ts`, CD) holds those issues to it. |
-| F-AI-07 | EX | No per-grant rate limit on MCP today, only the body cap and the per-request tool cap. | Yes | MEDIUM | **Scheduled.** ACA-2746 (W2) counts per grant and link, with `rateVerdict` and `effectiveRateLimits`. Until then MCP is guardian-only, five billing tools, behind the AI switches. |
+| F-AI-07 | EX | No per-grant rate limit on MCP today, only the body cap and the per-request tool cap. | Yes | MEDIUM | **Fixed.** ACA-2746 counts every MCP tool call per grant (or the person's session), per academy and per client, and every channel message per link and academy (`takeAiCall`, `limits.ts`), with five kill switches read per request. |
 | F-AI-08 | CS | The existing WhatsApp inbound relay routes a reply to "the person we last messaged on this number" (plan §6). | Yes | HIGH for the assistant | **Never used by the assistant.** Channels require `linkedSender` (ACA-2717, ACA-2733, ACA-2735). The relay stays in messaging for academy threads only. |
 
 Confirmed as holding, with no change needed:
@@ -434,15 +468,17 @@ control. No finding is open in this wave.
   "description", a plan "details" field), that field becomes free text written by others. Rename it into the
   free-text class or keep it out of the allow-list. The privacy reviewer checks this whenever a tool allow-list gains
   a field.
-- **R-4. Model cost abuse.** Many calls within the rate limits still cost money. Metering is ACA-2751 and the kill
-  switches are ACA-2746. Operators watch credits per academy.
+- **R-4. Model cost abuse.** Many calls within the rate limits still cost money. Metering is ACA-2751; the limits per
+  academy and per client and the five kill switches are ACA-2746 (`limits.ts`). Operators watch credits per academy.
 - **R-5. Operator access.** Support sessions (spec 046) follow their own grants and audit. The AI surface adds no
   operator path.
-- **R-6. Incident response.** On a suspected injection or exfiltration, switch off in this order:
-  1. the per-grant revoke;
-  2. `ai.connectors.consent` or `ai.connectors.staff`;
-  3. the academy AI switch (`ai.availability`);
-  4. the platform `ai.engine`.
+- **R-6. Incident response.** On a suspected injection or exfiltration, switch off in this order (each answers on the
+  very next request, ACA-2746):
+  1. the per-grant revoke (or the channel link's unlink);
+  2. the operator's block list for the app (Ops > AI > Assistant apps), when one app is the source in many academies;
+  3. `ai.connectors.consent` or `ai.connectors.staff`, or the channel's `ai.channels.<channel>` flag;
+  4. the academy AI switch (`ai.availability`);
+  5. the platform `ai.engine`.
 
   The audit rows (`assistant.connector_used`, `assistant.tool_executed`) name the grant, tool and record ids, never
   the arguments or results.

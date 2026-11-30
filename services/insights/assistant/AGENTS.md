@@ -155,6 +155,18 @@
   session's (`grantAcademyMatches` on every use and revoke). A new scope is added in
   `ai-connector-scopes.ts` (and the migration's scope check) first, never carries a never-word, and gets
   its DPIA row before any flag turns it on.
+- Limits, quotas and kill switches (ACA-2746, `policy/limits-rule.ts` pure, `limits.ts` I/O; no flag, always on):
+  every call an outside party drives is counted per UTC minute and day against its grant or link (60 / 2,000, the
+  academy's `ai.limits.perMinute` / `ai.limits.perDay` may only lower them), its academy (600 / 20,000) and its client
+  (3,000 / 100,000 across academies) with `takeAiCall` (one atomic increment per counter; a refused call is given
+  back; counters that can't be read refuse). The five kill switches are read on every request, never cached, and the
+  first one off answers its fixed words (`AI_KILL_MESSAGE`): platform `ai.engine`, the academy's switch, the
+  channel's `ai.channels.<channel>`, the grant or link, the operator's block list (`aiClientBlocked`, fails closed).
+  MCP counts each tools/call (`mcpLimitSubject`: the connector grant, else the OAuth grant, else the person's
+  session) and answers `MCP_RATE_LIMITED` / `MCP_CLIENT_BLOCKED`; `channelDelivery` counts every message but a
+  `reply`. A new outside entry point (a channel adapter, the MCP module, the brief) calls `takeAiLimit` and
+  `aiClientBlocked` or goes through `channelDelivery`, never a copy of the numbers. The block list is written only
+  through `policy/client-blocks.ts` (Ops > AI > Assistant apps: `platform_config`, a fresh second factor, a reason).
 
 ## PII
 
@@ -200,4 +212,6 @@
 | Assistant channel switches (ACA-2755): per channel and the morning brief — yes / no, how (settings, stop_reply, unlink), who recorded it (the member's id), when, the consent text version | `assistant_channel_consents` (`consent-channels.ts`, `18_channel_consents.up.sql`; append-only, RLS ENABLE + FORCE) | personal | the member only (their own switches); a yes only from their own switch under the academy's ceiling; audit carries the channel and on / off only; erased with the account, on leaving and with the academy |
 | Assistant channel links (ACA-2755, built on by ACA-2718): channel, the sender id as SHA-256 only, a four-character hint (•••4567), verified / expires (90 days) / revoked times | `assistant_channel_links` (RLS ENABLE + FORCE) | personal | the member sees their own hint; never the full number or address; purged 30 days after revoke or expiry; erased with the account, on leaving and with the academy |
 | Channel transcripts (ACA-2755): a saved conversation held on a chat channel | `assistant_threads.channel` + `assistant_messages` | personal | the member only; 90 days at most whatever the working-copy window (`thread-retention.ts`); erased with the account and the academy |
+| Outside assistant app block list (ACA-2746): the app's client id (a connector id or an OAuth client id), the operator's reason and user id, the time | `assistant_ai_client_blocks` (`policy/client-blocks.ts`, `24_ai_client_blocks.up.sql`; GLOBAL by design, code-enforced) | internal | no academy or member data; every operator reads, `platform_config` writes with a fresh second factor and a reason; each change in the operator trail (client id and reason); read on every MCP message; unblocking deletes the row |
+| AI call counters (ACA-2746): counts per grant or link, academy and client per UTC minute and day | cache `assistant/ai-limit-m/…` (3 minutes), `assistant/ai-limit-d/…` (25 hours) (`limits.ts`) | internal | numbers only; the key holds a hash of the subject (never a grant, link or client id, never a person); the academy's lower policy is the tenant settings `ai.limits.perMinute` / `ai.limits.perDay` |
 | Tenant ids the retention job visits | `known_tenants` | internal | global by design (ids only); backfilled from requests, waitlist and drafts (migration 3) |

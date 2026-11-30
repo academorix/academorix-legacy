@@ -599,7 +599,6 @@ const FRONT_DESK: PageDoc = {
         src: "/shots/modules/front-desk-kiosk.webp",
         width: 1600,
         height: 1118,
-        theme: "light",
         alt: "The check-in station locked behind a PIN, two digits entered and the next cell waiting, with a keypad",
       },
       phoneShot: {
@@ -607,7 +606,6 @@ const FRONT_DESK: PageDoc = {
         src: "/shots/modules/front-desk-kiosk-phone.webp",
         width: 972,
         height: 678,
-        theme: "light",
         alt: "The check-in station locked behind a PIN, two digits entered and the next cell waiting, with a keypad",
       },
     },

@@ -51,7 +51,6 @@ const SHOTS = {
   },
   pickupDesk: {
     frame: "browser",
-    theme: "light",
     tray: true,
     src: "/shots/safety/pickup-desk.webp",
     width: 1323,
@@ -61,7 +60,6 @@ const SHOTS = {
   },
   whoViewed: {
     frame: "phone",
-    theme: "light",
     crop: 0.72,
     src: "/shots/safety/who-viewed.webp",
     width: 1056,
@@ -71,7 +69,6 @@ const SHOTS = {
   },
   whoViewedLift: {
     frame: "stage",
-    theme: "light",
     src: "/shots/safety/who-viewed-lift.webp",
     width: 879,
     height: 246,
@@ -79,7 +76,6 @@ const SHOTS = {
   },
   consents: {
     frame: "browser",
-    theme: "light",
     tray: true,
     flush: ["r", "b"],
     src: "/shots/safety/consents.webp",
@@ -90,7 +86,6 @@ const SHOTS = {
   },
   credentials: {
     frame: "browser",
-    theme: "light",
     tray: true,
     src: "/shots/safety/credentials.webp",
     width: 1600,
@@ -100,7 +95,6 @@ const SHOTS = {
   },
   credentialsPhone: {
     frame: "browser",
-    theme: "light",
     tray: true,
     src: "/shots/safety/credentials-phone.webp",
     width: 1260,
@@ -109,7 +103,6 @@ const SHOTS = {
   },
   medicalLocked: {
     frame: "phone",
-    theme: "light",
     crop: 0.72,
     src: "/shots/safety/medical-locked.webp",
     width: 1056,
@@ -119,7 +112,6 @@ const SHOTS = {
   },
   medicalLockedLift: {
     frame: "stage",
-    theme: "light",
     src: "/shots/safety/medical-locked-lift.webp",
     width: 843,
     height: 267,
@@ -127,7 +119,6 @@ const SHOTS = {
   },
   safeguarding: {
     frame: "browser",
-    theme: "light",
     tray: true,
     src: "/shots/safety/safeguarding.webp",
     width: 1600,
@@ -137,7 +128,6 @@ const SHOTS = {
   },
   messages: {
     frame: "phone",
-    theme: "light",
     crop: 0.72,
     src: "/shots/safety/messages.webp",
     width: 1056,
@@ -147,7 +137,6 @@ const SHOTS = {
   },
   messagesLift: {
     frame: "stage",
-    theme: "light",
     src: "/shots/safety/messages-lift.webp",
     width: 879,
     height: 309,

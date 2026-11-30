@@ -1284,7 +1284,6 @@ const PRESS: PageDoc = {
       items: [
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-console.webp",
           width: 1008,
           height: 783,
@@ -1293,7 +1292,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-academy-site.webp",
           width: 1008,
           height: 675,
@@ -1304,7 +1302,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "phone",
-          theme: "light",
           src: "/shots/company/press-family-week.webp",
           width: 963,
           height: 2079,
@@ -1313,7 +1310,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "tablet",
-          theme: "light",
           src: "/shots/company/press-coach-studio.webp",
           width: 1008,
           height: 783,
@@ -1322,7 +1318,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-station.webp",
           width: 1008,
           height: 783,
@@ -1331,7 +1326,6 @@ const PRESS: PageDoc = {
         },
         {
           frame: "browser",
-          theme: "light",
           src: "/shots/company/press-coach-register.webp",
           width: 1008,
           height: 783,

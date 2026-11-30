@@ -5278,7 +5278,7 @@
   "console.commerce.orders.detail.missing": "У юрлица не заполнено: {fields}.",
   "console.commerce.orders.detail.noCases": "Обращений нет.",
   "console.commerce.orders.detail.noInvoice": "Счёта пока нет — черновик заказа выставляет счёт при отправке.",
-  "console.commerce.orders.detail.noIssuer": "Филиалу не назначено юрлицо для выставления счетов.",
+  "console.commerce.orders.detail.noIssuer": "Этому заказу не назначено юрлицо для выставления счетов.",
   "console.commerce.orders.detail.noRefunds": "Возвратов нет.",
   "console.commerce.orders.detail.noReturns": "Возвратов товаров нет.",
   "console.commerce.orders.detail.now": "Сейчас",

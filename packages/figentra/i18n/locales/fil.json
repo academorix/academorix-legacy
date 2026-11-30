@@ -9257,7 +9257,7 @@
   "console.commerce.orders.detail.missing": "Kulang sa entity: {fields}.",
   "console.commerce.orders.detail.noCases": "Walang kaso ng resolusyon.",
   "console.commerce.orders.detail.noInvoice": "Wala pang invoice — ang draft na order ay mag-i-issue ng invoice kapag naisumite.",
-  "console.commerce.orders.detail.noIssuer": "Walang invoicing entity na nakatalaga sa sangay na ito.",
+  "console.commerce.orders.detail.noIssuer": "Walang invoicing entity na nakatalaga sa order na ito.",
   "console.commerce.orders.detail.noRefunds": "Walang refund.",
   "console.commerce.orders.detail.noReturns": "Walang pagbabalik.",
   "console.commerce.orders.detail.now": "Ngayon",

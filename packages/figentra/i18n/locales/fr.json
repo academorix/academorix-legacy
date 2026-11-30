@@ -3600,7 +3600,7 @@
   "console.commerce.orders.detail.missing": "Manquant sur l'entité : {fields}.",
   "console.commerce.orders.detail.noCases": "Aucun dossier de résolution.",
   "console.commerce.orders.detail.noInvoice": "Pas encore de facture — une commande en brouillon émet sa facture lorsqu'elle est validée.",
-  "console.commerce.orders.detail.noIssuer": "Aucune entité de facturation n'est attribuée à ce site.",
+  "console.commerce.orders.detail.noIssuer": "Aucune entité de facturation n'est attribuée à cette commande.",
   "console.commerce.orders.detail.noRefunds": "Aucun remboursement.",
   "console.commerce.orders.detail.noReturns": "Aucun retour.",
   "console.commerce.orders.detail.now": "Maintenant",

@@ -5154,7 +5154,7 @@
   "console.commerce.orders.detail.missing": "संस्था में यह जानकारी नहीं है: {fields}।",
   "console.commerce.orders.detail.noCases": "कोई समाधान केस नहीं।",
   "console.commerce.orders.detail.noInvoice": "अभी कोई इनवॉइस नहीं — ड्राफ़्ट ऑर्डर जमा होने पर अपना इनवॉइस जारी करता है।",
-  "console.commerce.orders.detail.noIssuer": "इस शाखा को कोई इनवॉइस जारी करने वाली संस्था नहीं सौंपी गई है।",
+  "console.commerce.orders.detail.noIssuer": "इस ऑर्डर को कोई इनवॉइस जारी करने वाली संस्था नहीं सौंपी गई है।",
   "console.commerce.orders.detail.noRefunds": "कोई रिफ़ंड नहीं।",
   "console.commerce.orders.detail.noReturns": "कोई रिटर्न नहीं।",
   "console.commerce.orders.detail.now": "अभी",

@@ -9258,7 +9258,7 @@
   "console.commerce.orders.detail.missing": "Fehlt beim Rechtsträger: {fields}.",
   "console.commerce.orders.detail.noCases": "Keine Klärungsfälle.",
   "console.commerce.orders.detail.noInvoice": "Noch keine Rechnung – bei einer Bestellung im Entwurf wird die Rechnung beim Absenden ausgestellt.",
-  "console.commerce.orders.detail.noIssuer": "Diesem Standort ist kein Rechtsträger für die Rechnungsstellung zugewiesen.",
+  "console.commerce.orders.detail.noIssuer": "Dieser Bestellung ist kein Rechtsträger für die Rechnungsstellung zugewiesen.",
   "console.commerce.orders.detail.noRefunds": "Keine Erstattungen.",
   "console.commerce.orders.detail.noReturns": "Keine Rücksendungen.",
   "console.commerce.orders.detail.now": "Jetzt",

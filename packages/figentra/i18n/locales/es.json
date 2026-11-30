@@ -5285,7 +5285,7 @@
   "console.commerce.orders.detail.missing": "Falta en la entidad: {fields}.",
   "console.commerce.orders.detail.noCases": "No hay casos de resolución.",
   "console.commerce.orders.detail.noInvoice": "Aún no hay factura: un pedido en borrador emite su factura al enviarse.",
-  "console.commerce.orders.detail.noIssuer": "Esta sede no tiene ninguna entidad de facturación asignada.",
+  "console.commerce.orders.detail.noIssuer": "Este pedido no tiene ninguna entidad de facturación asignada.",
   "console.commerce.orders.detail.noRefunds": "No hay reembolsos.",
   "console.commerce.orders.detail.noReturns": "No hay devoluciones.",
   "console.commerce.orders.detail.now": "Ahora",

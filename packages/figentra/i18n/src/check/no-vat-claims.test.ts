@@ -399,6 +399,45 @@ const QUOTE_NO_ISSUER_LEVELLED: readonly string[] = [
 ];
 
 /**
+ * The order drawer's line when no invoicing entity covers the order
+ * (`console.commerce.orders.detail.noIssuer`, order-detail.tsx). Like the quote line it can stand for
+ * a scope of any level, so it names the order, never a level (AGENTS.md rule 10; CTO 30 Nov).
+ */
+const ORDER_NO_ISSUER_KEY = "console.commerce.orders.detail.noIssuer";
+const ORDER_NO_ISSUER: Readonly<Record<string, string>> = {
+  "en.json": "No invoicing entity is assigned to this order.",
+  "ar.json": "لم يُحدَّد كيان فوترة لهذا الطلب.",
+  "ru.json": "Этому заказу не назначено юрлицо для выставления счетов.",
+  "bn.json": "এই অর্ডারে কোনো ইনভয়েসিং এনটিটি দেওয়া নেই।",
+  "de.json": "Dieser Bestellung ist kein Rechtsträger für die Rechnungsstellung zugewiesen.",
+  "es.json": "Este pedido no tiene ninguna entidad de facturación asignada.",
+  "fa.json": "هیچ نهاد صادرکنندهٔ صورتحسابی به این سفارش اختصاص داده نشده است.",
+  "fil.json": "Walang invoicing entity na nakatalaga sa order na ito.",
+  "fr.json": "Aucune entité de facturation n'est attribuée à cette commande.",
+  "hi.json": "इस ऑर्डर को कोई इनवॉइस जारी करने वाली संस्था नहीं सौंपी गई है।",
+  "pt-BR.json": "Nenhuma entidade de faturamento está atribuída a este pedido.",
+  "tr.json": "Bu siparişe faturalayan kuruluş atanmamış.",
+  "ur.json": "اس آرڈر کے لیے کوئی انوائس جاری کرنے والا ادارہ مقرر نہیں۔",
+};
+
+/** The order drawer's line as it read before the ruling, one per catalogue, each with a level word. */
+const ORDER_NO_ISSUER_LEVELLED: readonly string[] = [
+  "No invoicing entity is assigned to this branch.",
+  "لم يُحدَّد كيان فوترة لهذا الفرع.",
+  "Филиалу не назначено юрлицо для выставления счетов.",
+  "এই শাখায় কোনো ইনভয়েসিং এনটিটি দেওয়া নেই।",
+  "Diesem Standort ist kein Rechtsträger für die Rechnungsstellung zugewiesen.",
+  "Esta sede no tiene ninguna entidad de facturación asignada.",
+  "هیچ نهاد صادرکنندهٔ صورتحسابی به این شعبه اختصاص داده نشده است.",
+  "Walang invoicing entity na nakatalaga sa sangay na ito.",
+  "Aucune entité de facturation n'est attribuée à ce site.",
+  "इस शाखा को कोई इनवॉइस जारी करने वाली संस्था नहीं सौंपी गई है।",
+  "Nenhuma entidade de faturamento está atribuída a esta unidade.",
+  "Bu şubeye faturalayan kuruluş atanmamış.",
+  "اس برانچ کے لیے کوئی انوائس جاری کرنے والا ادارہ مقرر نہیں۔",
+];
+
+/**
  * Each settled line with the screen it sits on (key prefix). A partial catalogue may leave that
  * whole screen to English, which then shows the settled English line.
  */
@@ -417,12 +456,13 @@ const LEVEL_WORD =
   /\b(?:branch|organi[sz]ation|region|academy|Standort|Filiale|Akademie|sede|organizaci|regi[oó]n|academia|site|r[ée]gion|acad[ée]mie|unidade|organiza[cç]|regi[aã]o|organizasyon|akademi|sangay|organisasyon|rehiyon|akademya)|şube|bölge|فرع|منظمة|منطقة|أكاديمية|филиал|организац|регион|академи|شعبه|سازمان|منطقه|آکادمی|शाखा|संगठन|क्षेत्र|अकादमी|برانچ|تنظیم|ریجن|اکیڈمی|শাখা|প্রতিষ্ঠান|অঞ্চল|একাডেমি|ബ്രാഞ്ച്|ശാഖ|അക്കാദമി|分部|分校|机构|学院/i;
 
 /**
- * The no-entity lines that name no level, in every catalogue that carries them (key -> where it
- * shows): each can stand for a scope of any level, so a level word in it would be hard-coded.
+ * The no-entity lines that name no level, in every catalogue that carries them (key -> its line per
+ * catalogue): each can stand for a scope of any level, so a level word in it would be hard-coded.
  */
 const LEVEL_NEUTRAL: ReadonlyArray<{ key: string; want: Readonly<Record<string, string>> }> = [
   { key: WHERE_NO_VAT_KEY, want: WHERE_NO_VAT },
   { key: QUOTE_NO_ISSUER_KEY, want: QUOTE_NO_ISSUER },
+  { key: ORDER_NO_ISSUER_KEY, want: ORDER_NO_ISSUER },
 ];
 
 /** Claims each language has used (catalogues, landing translations), caught by its own patterns. */
@@ -662,8 +702,12 @@ describe("no catalogue or site word says no VAT is charged (ACA-2812)", () => {
     expect(problems).toEqual([]);
   });
 
-  it("the no-entity lines (invoicing table, new-order quote) name no level, in every catalogue", () => {
-    expect(LEVEL_NEUTRAL.map(({ key }) => key)).toEqual([WHERE_NO_VAT_KEY, QUOTE_NO_ISSUER_KEY]);
+  it("the no-entity lines (invoicing table, quote, order drawer) name no level, in every catalogue", () => {
+    expect(LEVEL_NEUTRAL.map(({ key }) => key)).toEqual([
+      WHERE_NO_VAT_KEY,
+      QUOTE_NO_ISSUER_KEY,
+      ORDER_NO_ISSUER_KEY,
+    ]);
     const levelled = languageFiles().flatMap((file) => {
       const values = stringValues(`${LOCALES_DIR}/${file}`);
       return LEVEL_NEUTRAL.flatMap(({ key }) => {
@@ -678,11 +722,29 @@ describe("no catalogue or site word says no VAT is charged (ACA-2812)", () => {
     }
   });
 
+  it("each catalogue carrying a no-entity line reads its neutral wording", () => {
+    const drift = languageFiles().flatMap((file) => {
+      const values = stringValues(`${LOCALES_DIR}/${file}`);
+      return LEVEL_NEUTRAL.flatMap(({ key, want }) => {
+        const value = values[key];
+        return value === undefined || value === want[file] ? [] : [`${file} ${key}: ${value}`];
+      });
+    });
+    expect(drift).toEqual([]);
+    const english = stringValues(`${LOCALES_DIR}/en.json`);
+    expect(english[ORDER_NO_ISSUER_KEY]).toBe("No invoicing entity is assigned to this order.");
+  });
+
   it("the level-word pattern catches a level in a no-entity line, in every language", () => {
-    expect(QUOTE_NO_ISSUER_LEVELLED).toHaveLength(Object.keys(QUOTE_NO_ISSUER).length);
-    for (const old of QUOTE_NO_ISSUER_LEVELLED) {
-      expect(LEVEL_WORD.test(old), old).toBe(true);
-      expect(Object.values(QUOTE_NO_ISSUER), old).not.toContain(old);
+    for (const [levelled, neutral] of [
+      [QUOTE_NO_ISSUER_LEVELLED, QUOTE_NO_ISSUER],
+      [ORDER_NO_ISSUER_LEVELLED, ORDER_NO_ISSUER],
+    ] as const) {
+      expect(levelled).toHaveLength(Object.keys(neutral).length);
+      for (const old of levelled) {
+        expect(LEVEL_WORD.test(old), old).toBe(true);
+        expect(Object.values(neutral), old).not.toContain(old);
+      }
     }
     for (const planted of [
       "This branch does not charge VAT",

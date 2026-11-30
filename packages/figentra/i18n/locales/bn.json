@@ -9257,7 +9257,7 @@
   "console.commerce.orders.detail.missing": "এনটিটিতে অনুপস্থিত: {fields}।",
   "console.commerce.orders.detail.noCases": "কোনো সমাধান কেস নেই।",
   "console.commerce.orders.detail.noInvoice": "এখনও কোনো ইনভয়েস নেই — খসড়া অর্ডার জমা দিলে তার ইনভয়েস ইস্যু হয়।",
-  "console.commerce.orders.detail.noIssuer": "এই শাখায় কোনো ইনভয়েসিং এনটিটি দেওয়া নেই।",
+  "console.commerce.orders.detail.noIssuer": "এই অর্ডারে কোনো ইনভয়েসিং এনটিটি দেওয়া নেই।",
   "console.commerce.orders.detail.noRefunds": "কোনো রিফান্ড নেই।",
   "console.commerce.orders.detail.noReturns": "কোনো রিটার্ন নেই।",
   "console.commerce.orders.detail.now": "এখন",

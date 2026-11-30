@@ -9259,7 +9259,7 @@
   "console.commerce.orders.detail.missing": "Kuruluşta eksik: {fields}.",
   "console.commerce.orders.detail.noCases": "Çözüm kaydı yok.",
   "console.commerce.orders.detail.noInvoice": "Henüz fatura yok — taslak siparişin faturası gönderildiğinde düzenlenir.",
-  "console.commerce.orders.detail.noIssuer": "Bu şubeye faturalayan kuruluş atanmamış.",
+  "console.commerce.orders.detail.noIssuer": "Bu siparişe faturalayan kuruluş atanmamış.",
   "console.commerce.orders.detail.noRefunds": "İade yok.",
   "console.commerce.orders.detail.noReturns": "İade işlemi yok.",
   "console.commerce.orders.detail.now": "Şimdi",

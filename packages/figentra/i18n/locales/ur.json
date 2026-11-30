@@ -5154,7 +5154,7 @@
   "console.commerce.orders.detail.missing": "ادارے میں یہ معلومات نہیں ہیں: {fields}۔",
   "console.commerce.orders.detail.noCases": "حل کا کوئی کیس نہیں۔",
   "console.commerce.orders.detail.noInvoice": "ابھی کوئی انوائس نہیں — مسودہ آرڈر جمع کرانے پر اپنی انوائس جاری کرتا ہے۔",
-  "console.commerce.orders.detail.noIssuer": "اس برانچ کے لیے کوئی انوائس جاری کرنے والا ادارہ مقرر نہیں۔",
+  "console.commerce.orders.detail.noIssuer": "اس آرڈر کے لیے کوئی انوائس جاری کرنے والا ادارہ مقرر نہیں۔",
   "console.commerce.orders.detail.noRefunds": "رقم کی کوئی واپسی نہیں۔",
   "console.commerce.orders.detail.noReturns": "کوئی واپسی نہیں۔",
   "console.commerce.orders.detail.now": "ابھی",

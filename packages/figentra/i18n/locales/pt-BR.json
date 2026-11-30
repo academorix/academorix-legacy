@@ -5284,7 +5284,7 @@
   "console.commerce.orders.detail.missing": "Faltando na entidade: {fields}.",
   "console.commerce.orders.detail.noCases": "Nenhum caso de resolução.",
   "console.commerce.orders.detail.noInvoice": "Ainda sem fatura — um pedido em rascunho emite a fatura quando é enviado.",
-  "console.commerce.orders.detail.noIssuer": "Nenhuma entidade de faturamento está atribuída a esta unidade.",
+  "console.commerce.orders.detail.noIssuer": "Nenhuma entidade de faturamento está atribuída a este pedido.",
   "console.commerce.orders.detail.noRefunds": "Nenhum reembolso.",
   "console.commerce.orders.detail.noReturns": "Nenhuma devolução.",
   "console.commerce.orders.detail.now": "Agora",

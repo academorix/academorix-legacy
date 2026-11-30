@@ -5277,7 +5277,7 @@
   "console.commerce.orders.detail.missing": "بيانات ناقصة لدى الكيان: {fields}.",
   "console.commerce.orders.detail.noCases": "لا توجد حالات معالجة.",
   "console.commerce.orders.detail.noInvoice": "لا توجد فاتورة بعد — يُصدر الطلب المسودة فاتورته عند إرساله.",
-  "console.commerce.orders.detail.noIssuer": "لم يُحدَّد كيان فوترة لهذا الفرع.",
+  "console.commerce.orders.detail.noIssuer": "لم يُحدَّد كيان فوترة لهذا الطلب.",
   "console.commerce.orders.detail.noRefunds": "لا توجد مبالغ مستردة.",
   "console.commerce.orders.detail.noReturns": "لا توجد مرتجعات.",
   "console.commerce.orders.detail.now": "الآن",

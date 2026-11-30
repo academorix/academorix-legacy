@@ -5277,7 +5277,7 @@
   "console.commerce.orders.detail.missing": "Missing on the entity: {fields}.",
   "console.commerce.orders.detail.noCases": "No resolution cases.",
   "console.commerce.orders.detail.noInvoice": "No invoice yet — a draft order issues its invoice when submitted.",
-  "console.commerce.orders.detail.noIssuer": "No invoicing entity is assigned to this branch.",
+  "console.commerce.orders.detail.noIssuer": "No invoicing entity is assigned to this order.",
   "console.commerce.orders.detail.noRefunds": "No refunds.",
   "console.commerce.orders.detail.noReturns": "No returns.",
   "console.commerce.orders.detail.now": "Now",

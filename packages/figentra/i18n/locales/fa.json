@@ -9257,7 +9257,7 @@
   "console.commerce.orders.detail.missing": "در نهاد موجود نیست: {fields}.",
   "console.commerce.orders.detail.noCases": "هیچ پروندهٔ رسیدگی‌ای وجود ندارد.",
   "console.commerce.orders.detail.noInvoice": "هنوز صورتحسابی نیست — صورتحساب سفارشِ پیش‌نویس هنگام ثبت نهایی صادر می‌شود.",
-  "console.commerce.orders.detail.noIssuer": "هیچ نهاد صادرکنندهٔ صورتحسابی به این شعبه اختصاص داده نشده است.",
+  "console.commerce.orders.detail.noIssuer": "هیچ نهاد صادرکنندهٔ صورتحسابی به این سفارش اختصاص داده نشده است.",
   "console.commerce.orders.detail.noRefunds": "بازپرداختی وجود ندارد.",
   "console.commerce.orders.detail.noReturns": "مرجوعی‌ای وجود ندارد.",
   "console.commerce.orders.detail.now": "اکنون",

@@ -642,6 +642,38 @@ export interface RegistrationDetailWire {
   duplicateOf: { id: string; name: string } | null;
 }
 
+/** One kit line staff hand out at registration (ACA-1912): a product, its size, how many. */
+export interface RegistrationKitItemWire {
+  productId: string;
+  /** The size; absent or empty for a product without sizes. */
+  variant?: string | null;
+  /** A whole number from 1 to 50. */
+  quantity: number;
+}
+
+/**
+ * One line of kit a registration was handed (ACA-1912), read from the one stock ledger in
+ * commerce: the `issued` movement and, once the registration was declined or withdrawn, its
+ * compensating reversal. Staff with `registrations.review` only.
+ */
+export interface RegistrationKitLineWire {
+  movementId: string;
+  registrationId: string;
+  /** The member the kit was handed to; null when the registration named no athlete yet. */
+  athleteId: string | null;
+  productId: string;
+  productName: string;
+  variant: string | null;
+  /** The node (branch) whose shelf it came from. */
+  scopeId: string;
+  quantity: number;
+  byUserId: string | null;
+  issuedAt: string;
+  /** The compensating movement; null while the kit is still handed out. */
+  reversalMovementId: string | null;
+  reversedAt: string | null;
+}
+
 export interface RegistrationOptionsWire {
   academyName: string;
   programmes: {

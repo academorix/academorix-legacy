@@ -341,6 +341,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_promo_code_is_too_long",
   "people_purpose_is_service_or_marketing",
   "people_reason_is_required_to_archive",
+  "people_registration_kit_closed",
   "people_registration_not_found",
   "people_reopen_lead_before_booking",
   "people_request_for_is_already",

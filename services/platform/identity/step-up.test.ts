@@ -664,3 +664,46 @@ describe("the emailed code for a member with a factor, flag identity.emailStepUp
     ).toBe("step_up_authenticator_required");
   });
 });
+
+describe("the lock screen's escape, flag identity.emailStepUpForEnrolled off (CTO ruling 30 Nov)", () => {
+  // Production's state: the flag off. A passkey-only member unlocking their own LOCKED session may
+  // still use the emailed code; the same member's step-up (an unlocked session) may not.
+  const readFlag = emailStepUpGate.read;
+  beforeAll(() => {
+    emailStepUpGate.read = async () => false;
+  });
+  afterAll(() => {
+    emailStepUpGate.read = readFlag;
+  });
+
+  it("ruling: a passkey-only member unlocks with the emailed code; the server accepts it", async () => {
+    const mail = `${testSlug("esc")}@example.test`;
+    const u = await identity.createUser({
+      email: mail,
+      name: "Locked Member",
+      password,
+      givenName: "Locked",
+      familyName: "Member",
+    });
+    const tok = (await getAuth().api.signInEmail({ body: { email: mail, password } })).token;
+    const id = fromPublicId("user", u.userId);
+    await db.exec`INSERT INTO "passkey" (id, "publicKey", "userId", "credentialID", counter, "deviceType", "backedUp")
+      VALUES (${`pk-${id}`}, ${"test-public-key"}, ${id}, ${`cred-${id}`}, 0, 'singleDevice', false)`;
+    const a = await resolveAuth({ authorization: `Bearer ${tok}` });
+    // Not locked: a step-up for a sensitive action stays under the flag (off): refused.
+    expect(await code(identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: a }))).toBe(
+      "permission_denied",
+    );
+    // Locked (the idle lock): the escape sends and accepts the code.
+    const locked = { ...a, sessionLocked: true };
+    const sent = await identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: locked });
+    expect(sent.sentTo).toContain("•••@example.test");
+    const real = devStepUpCode(u.userId) ?? "";
+    expect(real).toMatch(/^\d{6}$/);
+    await identity.stepUp({ idempotencyKey: idem(), code: real }, { authData: locked });
+    const after = await resolveAuth({ authorization: `Bearer ${tok}` });
+    // A mailbox proof only: never a strong factor.
+    expect(after.secondFactor).toBe("email_code");
+    expect(hasFreshStrongSecondFactor(after)).toBe(false);
+  });
+});

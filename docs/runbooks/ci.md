@@ -684,11 +684,39 @@ offender: `topic`, `module`, `problem` (`import-failed` or `not-registered`) and
 The file is written even when it is empty, so `"offenders": []` is the evidence for the flip below. A sharded run
 writes one list per shard checkout. Read them together.
 
-**Where fail mode is set.** The nightly full suite runs on the build box, outside this repository. It is the box timer
-that runs the stack top through `encore test` (`box-nightly-suite`, or `encore-only.sh` for the stack-top run), and that
-runner exports `ACA_2934_SUBSCRIBER_GUARD=fail` before `encore test`. No GitHub workflow sets it: `backend.yml` has
-no nightly schedule, and its full runs (pull requests into main, pushes to main and integrate) are merge and deploy
-gates, so they stay in report mode.
+**Where fail mode is set.** The nightly full suite runs on the build box, outside this repository. No GitHub workflow
+sets fail mode: `backend.yml` has no nightly schedule, and its full runs (pull requests into main, pushes to main and
+integrate) are merge and deploy gates, so they stay in report mode. The repository side of the nightly is
+`tools/box/nightly-encore-shard.sh` (ACA-2934 r3). It runs one shard:
+
+```bash
+tools/box/nightly-encore-shard.sh [--dry-run] [--worktree DIR] <i/n> <OUT> [-- <prefix…>]
+```
+
+It runs `ACA_2934_SUBSCRIBER_GUARD=fail VITEST_SHARD="<i/n>" <prefix…> encore test` in the checkout's `services`
+folder. The prefix is optional and comes from the caller: on box 1 it is `/usr/local/bin/box-heavy -- mise exec --`.
+It then copies that shard's `services/.test-subscriptions-report.json` to `<OUT>/subscriber-guard-<i>.json` and
+exits with `encore test`'s exit code. A list older than the run is stale and is not copied. A missing list is a
+warning, not a new failure. OUT must be an absolute path other than `/`, with no `.` or `..` parts. The script never
+deletes anything. `--dry-run` prints the command and the copy and runs neither.
+`tools/box/nightly-encore-shard.test.mjs` tests it with a fake `encore` (it runs in `secrets-doctor.yml` with the
+other `tools/box` tests).
+
+**The owner's one-time change on box 1.** `/usr/local/bin/box-nightly-suite` is root-owned, so the owner makes this
+change once. In `run_shard`, the shard's `encore test` line becomes a call to the script in that shard's own checkout.
+`$wt`, `$i` and `$OUT` are the runner's own variables, and the runner has already done `mkdir -p "$OUT"` and
+`cd "$wt/services"`:
+
+```diff
+-    VITEST_SHARD="$i/4" /usr/local/bin/box-heavy -- mise exec -- encore test
++    "$wt/tools/box/nightly-encore-shard.sh" "$i/4" "$OUT" -- /usr/local/bin/box-heavy -- mise exec --
+```
+
+The next line, `rc=$?`, still reads the shard's exit code, because the script exits with `encore test`'s code. The four
+lists then sit next to the shard logs in `/work/state/baseline/<sha>/subscriber-guard-{1..4}.json`, after each shard
+worktree is removed. A checkout from before this change has no script, so the change goes in only once the script
+has landed on the base the nightly runs. The stack-top nightly (`encore-only.sh`) calls the same script per shard
+when it is recreated.
 
 **Flipping the default to fail.** The CTO's plan is to fix the offenders first, then flip:
 

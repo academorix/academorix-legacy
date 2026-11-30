@@ -7,7 +7,12 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
-import type { AuditLogFilter } from "../audit";
+import type {
+  AiActivityFilter,
+  AuditLogFilter,
+  ExportAiActivityInput,
+  MyAiActivityFilter,
+} from "../audit";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 
@@ -22,6 +27,21 @@ export const auditKeys = {
   history: (type: AuditTargetType, id: string) => ["audit", "history", type, id] as const,
   chain: ["audit", "chain"] as const,
   summary: ["audit", "summary"] as const,
+  aiActivity: (
+    f?: Omit<AiActivityFilter, "cursor">,
+  ): readonly ["audit", "ai-activity", Omit<AiActivityFilter, "cursor">] => [
+    "audit",
+    "ai-activity",
+    f ?? {},
+  ],
+  myAiActivity: (
+    f?: Omit<MyAiActivityFilter, "cursor">,
+  ): readonly ["audit", "ai-activity", "mine", Omit<MyAiActivityFilter, "cursor">] => [
+    "audit",
+    "ai-activity",
+    "mine",
+    f ?? {},
+  ],
 };
 
 /** The log page's KPI figures (server-side counts). */
@@ -82,5 +102,54 @@ export const useRevealAuditEvent = () => {
     mutationFn: (input: { eventId: string; reason: string }) =>
       api.revealAuditEvent({ ...input, idempotencyKey: newIdempotencyKey() }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["audit"] }),
+  });
+};
+
+/*
+ * The AI activity view (ACA-2745). The server decides everything: who may read it (`audit.view`),
+ * whether it is on (`enabled`, flag `ai.policies`), what each row may carry and what is redacted
+ * (`redacted`, `canRevealSpecial`). Never cached across mounts, like the log.
+ */
+
+/** The first page has no cursor. */
+const noCursor = (): string | null => null;
+
+/** The academy's AI activity as cursor pages ("Load older"); the filter is the key. */
+export const useAiActivity = (filter: Omit<AiActivityFilter, "cursor"> = {}) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: auditKeys.aiActivity(filter),
+    queryFn: ({ pageParam }) => api.aiActivity({ ...filter, cursor: pageParam }),
+    initialPageParam: noCursor(),
+    getNextPageParam: (last) => last.nextCursor,
+    staleTime: 0,
+    placeholderData: keepPreviousData,
+  });
+};
+
+/** The caller's own AI activity (Settings → Connected apps), as cursor pages. */
+export const useMyAiActivity = (filter: Omit<MyAiActivityFilter, "cursor"> = {}) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: auditKeys.myAiActivity(filter),
+    queryFn: ({ pageParam }) => api.myAiActivity({ ...filter, cursor: pageParam }),
+    initialPageParam: noCursor(),
+    getNextPageParam: (last) => last.nextCursor,
+    staleTime: 0,
+    placeholderData: keepPreviousData,
+  });
+};
+
+/**
+ * Export the AI activity as CSV (`audit.view`). The export is audited, so the audit log is
+ * refreshed afterwards; the caller saves `csv` under `filename`.
+ */
+export const useExportAiActivity = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<ExportAiActivityInput, "idempotencyKey">) =>
+      api.exportAiActivity({ ...input, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: auditKeys.log() }),
   });
 };

@@ -134,6 +134,9 @@ export const ROUTE_FITS = {
   revealAuditEvent: fits<Fits<Out<"revealAuditEvent">, Wire<"audit", "revealAuditEvent">>>(true),
   verifyAuditChain: fits<Fits<Out<"verifyAuditChain">, Wire<"audit", "verifyAuditChain">>>(true),
   auditSummary: fits<Fits<Out<"auditSummary">, Wire<"audit", "auditSummary">>>(true),
+  aiActivity: fits<Fits<Out<"aiActivity">, Wire<"audit", "aiActivity">>>(true),
+  myAiActivity: fits<Fits<Out<"myAiActivity">, Wire<"audit", "myAiActivity">>>(true),
+  exportAiActivity: fits<Fits<Out<"exportAiActivity">, Wire<"audit", "exportAiActivity">>>(true),
   addFacilityBlock:
     fits<Fits<Out<"addFacilityBlock">, Wire<"facilities", "addFacilityBlock">>>(true),
   bookFacility: fits<Fits<Out<"bookFacility">, Wire<"facilities", "bookFacility">>>(true),

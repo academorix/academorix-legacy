@@ -927,6 +927,40 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /audit/summary",
     impl: (c) => () => wire(c.enc.audit.auditSummary()),
   },
+  // The AI activity view (ACA-2745): the server checks audit.view, the flag and every filter.
+  aiActivity: {
+    service: "audit",
+    endpoint: "GET /audit/ai-activity",
+    impl:
+      (c) =>
+      (filter = {}) =>
+        wire(
+          c.enc.audit.aiActivity({
+            ...filter,
+            cursor: orUndefined(filter.cursor),
+            limit: filter.limit === undefined ? undefined : Math.min(50, Math.max(1, filter.limit)),
+          }),
+        ),
+  },
+  myAiActivity: {
+    service: "audit",
+    endpoint: "GET /audit/ai-activity/mine",
+    impl:
+      (c) =>
+      (filter = {}) =>
+        wire(
+          c.enc.audit.myAiActivity({
+            ...filter,
+            cursor: orUndefined(filter.cursor),
+            limit: filter.limit === undefined ? undefined : Math.min(50, Math.max(1, filter.limit)),
+          }),
+        ),
+  },
+  exportAiActivity: {
+    service: "audit",
+    endpoint: "POST /audit/ai-activity/export",
+    impl: (c) => (input) => wire(c.enc.audit.exportAiActivity(input)),
+  },
 
   // --- product services (be-people / be-ops / be-money / …) -----------------------------
   // Same name on both sides, the contract's input fits the endpoint's params, and the

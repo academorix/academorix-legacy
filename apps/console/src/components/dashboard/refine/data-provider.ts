@@ -1,20 +1,10 @@
 import {
-  ARCHIVE_REASON_REQUIRED,
-  isArchivable,
   newIdempotencyKey,
+  isArchivable,
+  ARCHIVE_REASON_REQUIRED,
   type AcademorixClient,
-  type AdminAthleteQuery,
-  type BusinessEntityInput,
-  type BusinessEntityPatch,
-  type SettingsValues,
 } from "@academorix/api";
-import type {
-  BusinessEntityId,
-  Id,
-  InvoiceStatus,
-  MembershipStatus,
-  SportKey,
-} from "@academorix/domain";
+import type { BusinessEntityId, Id } from "@academorix/domain";
 import type {
   BaseRecord,
   CrudFilter,
@@ -22,7 +12,6 @@ import type {
   CustomParams,
   DataProvider,
   GetListResponse,
-  LogicalFilter,
   MetaQuery,
   Pagination,
 } from "@refinedev/core";
@@ -30,17 +19,9 @@ import type {
 import { activeScope } from "@/lib/tenancy";
 
 import { mapped } from "./http-error";
+import { at, HANDLERS, type Key, type ResourceHandler } from "./resource-handlers";
 import { filterRowsToScope, scopeIndex } from "./scope-filter";
 import { SCHEDULE_ROUTES } from "./schedule-routes";
-import type {
-  AgeRuleVariables,
-  BranchRecord,
-  BranchVariables,
-  SeasonStatusVariables,
-  SeasonVariables,
-  SportVariables,
-  WindowVariables,
-} from "./records";
 
 /*
  * Refine's DataProvider over `AcademorixClient` — the one client the app already talks
@@ -50,228 +31,13 @@ import type {
  *
  * Writes carry an idempotency key: `meta.idempotencyKey` when the caller holds one for
  * the intent (a form keeps one per open so a retry replays), a fresh key otherwise.
+ *
+ * A thin dispatcher (ACA-184): what each resource reads and writes is `resource-handlers.ts`,
+ * mostly the generated Refine map (`generated/data-map.ts`); this file keeps the scope filter,
+ * the client-side filter / sort / page translation, archiving and the custom routes.
  */
 
-type Rows = readonly BaseRecord[];
-type Key = string;
-
-interface ResourceHandler {
-  list?: (api: AcademorixClient, filters: CrudFilter[], meta?: MetaQuery) => Promise<ListResult>;
-  one?: (api: AcademorixClient, id: string, meta?: MetaQuery) => Promise<BaseRecord>;
-  create?: (api: AcademorixClient, vars: never, key: Key, meta?: MetaQuery) => Promise<BaseRecord>;
-  update?: (
-    api: AcademorixClient,
-    id: string,
-    vars: never,
-    key: Key,
-    meta?: MetaQuery,
-  ) => Promise<BaseRecord>;
-}
-
-interface ListResult {
-  rows: Rows;
-  /** Filters the handler already applied server-side (by field). */
-  consumed?: readonly string[];
-  /** Read-model extras returned next to the rows (e.g. `canManage`). */
-  extra?: Record<string, unknown>;
-}
-
-const eqValue = (filters: CrudFilter[], field: string): string | undefined => {
-  const f = filters.find(
-    (x): x is LogicalFilter => "field" in x && x.field === field && x.operator === "eq",
-  );
-  return f?.value === undefined || f.value === null || f.value === "" ? undefined : String(f.value);
-};
-
-const withId = <T extends object>(row: T, id: string) => ({ ...row, id });
-
-function flattenBranches(
-  s: Awaited<ReturnType<AcademorixClient["adminStructure"]>>,
-): BranchRecord[] {
-  return s.organizations.flatMap((o) =>
-    o.branches.map((b) => ({
-      ...b,
-      id: b.branch.scopeId,
-      organizationName: o.organization.name,
-      structure: s,
-    })),
-  );
-}
-
-const HANDLERS: Readonly<Record<string, ResourceHandler>> = {
-  athletes: {
-    async list(api, filters) {
-      const q: AdminAthleteQuery = {
-        q: eqValue(filters, "q"),
-        teamId: eqValue(filters, "teamId") as Id<"team"> | undefined,
-        membership: eqValue(filters, "membership") as MembershipStatus | undefined,
-      };
-      const rows = await api.adminAthletes(q);
-      return {
-        rows: rows.map((r) => withId(r, r.athlete.id)),
-        consumed: ["q", "teamId", "membership"],
-      };
-    },
-    one: (api, id) => api.athlete(id as Id<"athlete">),
-  },
-  teams: {
-    async list(api) {
-      return { rows: (await api.adminTeams()).map((r) => withId(r, r.team.id)) };
-    },
-    one: (api, id) => api.team(id as Id<"team">),
-  },
-  staff: {
-    async list(api) {
-      return { rows: (await api.adminStaff()).map((r) => withId(r, r.staff.id)) };
-    },
-  },
-  invoices: {
-    async list(api, filters) {
-      const status = eqValue(filters, "status") as InvoiceStatus | undefined;
-      // The desk (payments.record_desk, no finance.manage) may list one payer's invoices only.
-      const payerUserId = eqValue(filters, "payerUserId") as Id<"user"> | undefined;
-      return {
-        rows: await api.adminInvoices(status || payerUserId ? { status, payerUserId } : undefined),
-        consumed: ["status", "payerUserId"],
-      };
-    },
-    one: (api, id) => api.invoice(id as Id<"invoice">),
-  },
-  seasons: {
-    async list(api) {
-      const s = await api.adminSeasons();
-      return {
-        rows: s.seasons.map((r) => withId(r, r.season.id)),
-        extra: { organizations: s.organizations, canManage: s.canManage },
-      };
-    },
-    one: async (api, id) => withId(await api.adminSeason(id as Id<"season">), id),
-    create: (api, vars: SeasonVariables, key) =>
-      api.createSeason({
-        idempotencyKey: key,
-        ...vars,
-        organizationScopeId: vars.organizationScopeId,
-      }),
-    update: (api, id, vars: SeasonStatusVariables, key) =>
-      api.updateSeasonStatus({
-        idempotencyKey: key,
-        seasonId: id as Id<"season">,
-        status: vars.status,
-      }),
-  },
-  branches: {
-    async list(api) {
-      const s = await api.adminStructure();
-      return { rows: flattenBranches(s), extra: { structure: s } };
-    },
-    async one(api, id) {
-      const b = flattenBranches(await api.adminStructure()).find((x) => x.id === id);
-      if (!b) throw Object.assign(new Error("Branch not found"), { statusCode: 404 });
-      return b;
-    },
-    create: (api, vars: BranchVariables, key) => api.upsertBranch({ idempotencyKey: key, ...vars }),
-    update: (api, id, vars: BranchVariables, key) =>
-      api.upsertBranch({ idempotencyKey: key, ...vars, scopeId: id as Id<"scope"> }),
-  },
-  "registration-windows": {
-    async list(api, filters) {
-      const seasonId = eqValue(filters, "seasonId");
-      if (!seasonId) return { rows: [] };
-      return {
-        rows: (await api.adminSeason(seasonId as Id<"season">)).windows,
-        consumed: ["seasonId"],
-      };
-    },
-    create: (api, vars: WindowVariables, key) =>
-      api.upsertRegistrationWindow({ idempotencyKey: key, ...vars }),
-    update: (api, id, vars: WindowVariables, key) =>
-      api.upsertRegistrationWindow({ idempotencyKey: key, ...vars, windowId: id as Id<"window"> }),
-  },
-  "age-rules": {
-    async list(api, filters) {
-      const seasonId = eqValue(filters, "seasonId");
-      if (!seasonId) return { rows: [] };
-      return {
-        rows: (await api.adminSeason(seasonId as Id<"season">)).ageRules,
-        consumed: ["seasonId"],
-      };
-    },
-    create: (api, vars: AgeRuleVariables, key) =>
-      api.upsertAgeRule({ idempotencyKey: key, ...vars }),
-    update: (api, id, vars: AgeRuleVariables, key) =>
-      api.upsertAgeRule({ idempotencyKey: key, ...vars, ruleId: id as Id<"ageRule"> }),
-  },
-  sports: {
-    async list(api) {
-      const s = await api.adminSports();
-      return {
-        rows: s.sports.map((r) => withId(r, r.sportKey)),
-        extra: { canManage: s.canManage },
-      };
-    },
-    async update(api, id, vars: SportVariables, key) {
-      const sportKey = id as SportKey;
-      const t =
-        "enabled" in vars
-          ? await api.setSportEnabled({ idempotencyKey: key, sportKey, enabled: vars.enabled })
-          : "activeAttributeKeys" in vars
-            ? await api.setSportAttributes({
-                idempotencyKey: key,
-                sportKey,
-                activeAttributeKeys: vars.activeAttributeKeys,
-              })
-            : await api.setSportTerminology({
-                idempotencyKey: key,
-                sportKey,
-                terminology: vars.terminology,
-              });
-      return withId(t, sportKey);
-    },
-  },
-  announcements: {
-    async list(api) {
-      return { rows: await api.announcements() };
-    },
-  },
-
-  // --- settings (API: account, business entities, academies, scope settings) ---
-  account: {
-    one: (api) => api.account(),
-    update: (api, _id, vars: { name: string }, key) =>
-      api.renameAccount({ idempotencyKey: key, name: vars.name }),
-  },
-  "business-entities": {
-    async list(api) {
-      return { rows: await api.businessEntities() };
-    },
-    create: (api, vars: BusinessEntityInput, key) =>
-      api.createBusinessEntity({ idempotencyKey: key, ...vars }),
-    update: (api, id, vars: BusinessEntityPatch, key) =>
-      api.updateBusinessEntity({ idempotencyKey: key, id: id as BusinessEntityId, patch: vars }),
-  },
-  academies: {
-    async list(api) {
-      return { rows: await api.accountAcademies() };
-    },
-  },
-  "scope-settings": {
-    one: async (api, id) => ({ id, values: await api.scopeSettings(id) }),
-    update: async (api, id, vars: { values: SettingsValues }, key) => ({
-      id,
-      values: await api.saveScopeSettings({ idempotencyKey: key, key: id, values: vars.values }),
-    }),
-  },
-};
-
 // --- client-side filter / sort / page ------------------------------------------------
-
-const at = (row: BaseRecord, path: string): unknown =>
-  path
-    .split(".")
-    .reduce<unknown>(
-      (v, k) => (v && typeof v === "object" ? (v as Record<string, unknown>)[k] : undefined),
-      row,
-    );
 
 function matches(row: BaseRecord, f: CrudFilter): boolean {
   if (!("field" in f)) {
@@ -490,5 +256,4 @@ export function createDataProvider(api: AcademorixClient): DataProvider {
   };
 }
 
-/** Resources the data provider can serve (the rest are nav-only until their module lands). */
-export const DATA_RESOURCES = Object.keys(HANDLERS);
+export { DATA_RESOURCES } from "./resource-handlers";

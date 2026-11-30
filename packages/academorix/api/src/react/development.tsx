@@ -1,194 +1,100 @@
-import type {
-  GradingSessionStatus,
-  Id,
-  ScoutingSubject,
-  SuggestionStatus,
-} from "@academorix/domain";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import type { Id, ScoutingSubject } from "@academorix/domain";
+import { useMutation } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
+
 import { useApi } from "./api-context";
-import { useIdempotentWrite } from "./idempotent-write";
+
+import { useTestSessionList } from "../generated/hooks/development";
+import { endpointKeys } from "../generated/query-keys";
 
 /*
  * Development hooks (performance tests, pathways, scouting, awards). Every key sits under
- * "development", so a development write refreshes exactly these screens (plus "admin" /
- * "athlete" roots where a write moves the card or opens a transfer).
+ * "development" (the assessments, the overview and an athlete's gradings under "athlete", so
+ * saving a card refreshes them), so a development write refreshes exactly these screens (plus
+ * "admin" / "athlete" roots where a write moves the card or opens a transfer).
+ *
+ * Generated (ACA-183): 19 reads and 19 writes come from `generated/hooks/development.ts`
+ * (`pnpm gen:hooks`; resource "development" in services/endpoints.json, the "development"
+ * domain of hooks.config.json). Each read is keyed [<root>, <name>, params]; a write refreshes
+ * "development" and the roots its reads are keyed under (the three athlete reads among them), and
+ * the extra roots it listed before (admin, athlete, family, enrollment, playerCard, goals). This
+ * file keeps the names and arguments screens import.
+ *
+ * Stays here, with its reason:
+ *   - `useShareAward`: a one-shot read taken on a press (the share text is built when the person
+ *     taps Share), never cached; it is a mutation.
+ *   - `useExportCertificatesPdf`: a PDF built on a press, never cached.
  */
 
 export const developmentKeys = {
-  battery: (teamId: string) => ["development", "battery", teamId] as const,
-  sessions: (teamId?: string) => ["development", "sessions", teamId ?? "all"] as const,
-  session: (id: string) => ["development", "session", id] as const,
-  board: (teamId: string) => ["development", "board", teamId] as const,
-  athlete: (athleteId: string) => ["development", "athlete", athleteId] as const,
+  battery: (teamId: string) => endpointKeys.development.testBattery(teamId),
+  sessions: (teamId?: string) => endpointKeys.development.testSessionList(teamId ? { teamId } : {}),
+  session: (id: string) => endpointKeys.development.testSession(id),
+  board: (teamId: string) => endpointKeys.development.teamTestBoard(teamId),
+  athlete: (athleteId: string) => endpointKeys.development.athletePerformance(athleteId),
   /** Under "athlete" too, so saving a card (`useUpdateAttributes`) refreshes it. */
-  assessments: (athleteId: string) => ["athlete", athleteId, "assessments"] as const,
+  assessments: (athleteId: string) => endpointKeys.development.athleteAssessments(athleteId),
   /** Under "athlete" too, so saving any assessment refreshes it. */
-  overview: ["athlete", "development-overview"] as const,
-  norms: (testKey: string) => ["development", "norms", testKey] as const,
-  pbSuggestions: (q?: object) => ["development", "pbSuggestions", q ?? {}] as const,
-  pathways: ["development", "pathways"] as const,
-  pathway: (id: string) => ["development", "pathway", id] as const,
-  scouting: ["development", "scouting"] as const,
-  scoutingNotes: (subject: ScoutingSubject) => ["development", "scoutingNotes", subject] as const,
-  templates: ["development", "awardTemplates"] as const,
-  awards: (q?: object) => ["development", "awards", q ?? {}] as const,
-  gradings: (q?: object) => ["development", "gradings", q ?? {}] as const,
-  grading: (id: string) => ["development", "grading", id] as const,
-  readiness: (teamId: string) => ["development", "gradingReadiness", teamId] as const,
+  overview: endpointKeys.development.developmentOverview(),
+  norms: (testKey: string) => endpointKeys.development.normTable(testKey),
+  pbSuggestions: (q?: object) => endpointKeys.development.pbSuggestions(q ?? {}),
+  pathways: endpointKeys.development.pathways(),
+  pathway: (id: string) => endpointKeys.development.pathwayBoard(id),
+  scouting: endpointKeys.development.scoutingOverview(),
+  scoutingNotes: (subject: ScoutingSubject) => endpointKeys.development.scoutingNotes(subject),
+  templates: endpointKeys.development.awardTemplates(),
+  awards: (q?: object) => endpointKeys.development.awards(q ?? {}),
+  gradings: (q?: object) => endpointKeys.development.gradings(q ?? {}),
+  grading: (id: string) => endpointKeys.development.grading(id),
+  readiness: (teamId: string) => endpointKeys.development.gradingReadiness(teamId),
   /** Under "athlete" too, so a passed grading refreshes the athlete page. */
-  athleteGradings: (athleteId: string) => ["athlete", athleteId, "gradings"] as const,
+  athleteGradings: (athleteId: string) => endpointKeys.development.athleteGradings(athleteId),
 };
 
-function useDevelopmentWrite<K extends keyof AcademorixClient>(
-  method: K,
-  extra: readonly string[] = [],
-) {
-  return useIdempotentWrite(method, { roots: ["development", ...extra] });
-}
+export {
+  useAthleteAssessments,
+  useAthleteGradings,
+  useAthletePerformance,
+  useAwardTemplates,
+  useAwards,
+  useDevelopmentOverview,
+  useGrading,
+  useGradingReadiness,
+  useGradings,
+  useNormTable,
+  usePathwayBoard,
+  usePathways,
+  usePbSuggestions,
+  useScoutingNotes,
+  useScoutingOverview,
+  useTeamTestBoard,
+  useTestBattery,
+  useTestSession,
+  useSaveNormTableMutation as useSaveNormTable,
+  useRecordTestResultsMutation as useRecordTestResults,
+  useDecidePbSuggestionMutation as useDecidePbSuggestion,
+  useSavePathwayMutation as useSavePathway,
+  useRecommendForPromotionMutation as useRecommendForPromotion,
+  usePromoteAthleteMutation as usePromoteAthlete,
+  useAddScoutingNoteMutation as useAddScoutingNote,
+  useSaveProspectMutation as useSaveProspect,
+  useSaveWatchListMutation as useSaveWatchList,
+  useSetWatchListEntryMutation as useSetWatchListEntry,
+  useInviteProspectToTrialMutation as useInviteProspectToTrial,
+  useSaveAwardTemplateMutation as useSaveAwardTemplate,
+  useIssueAwardMutation as useIssueAward,
+  useRevokeAwardMutation as useRevokeAward,
+  useCreateGradingMutation as useCreateGrading,
+  useUpdateGradingMutation as useUpdateGrading,
+  useRecordGradingResultMutation as useRecordGradingResult,
+  useCompleteGradingMutation as useCompleteGrading,
+  useCancelGradingMutation as useCancelGrading,
+} from "../generated/hooks/development";
 
-// --- performance tests ---------------------------------------------------------------------------
-export const useTestBattery = (teamId: Id<"team"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: developmentKeys.battery(teamId ?? ""),
-    queryFn: () => api.testBattery(teamId!),
-    enabled: !!teamId,
-  });
-};
-export const useTestSessions = (teamId?: Id<"team">) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: developmentKeys.sessions(teamId),
-    queryFn: () => api.testSessions(teamId ? { teamId } : {}),
-  });
-};
-export const useTestSession = (id: Id<"testSession"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: developmentKeys.session(id ?? ""),
-    queryFn: () => api.testSession(id!),
-    enabled: !!id,
-  });
-};
-export const useTeamTestBoard = (teamId: Id<"team"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: developmentKeys.board(teamId ?? ""),
-    queryFn: () => api.teamTestBoard(teamId!),
-    enabled: !!teamId,
-  });
-};
-export const useAthletePerformance = (athleteId: Id<"athlete"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: developmentKeys.athlete(athleteId ?? ""),
-    queryFn: () => api.athletePerformance(athleteId!),
-    enabled: !!athleteId,
-  });
-};
-export const useAthleteAssessments = (athleteId: Id<"athlete"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: developmentKeys.assessments(athleteId ?? ""),
-    queryFn: () => api.athleteAssessments(athleteId!),
-    enabled: !!athleteId,
-  });
-};
-export const useDevelopmentOverview = () => {
-  const api = useApi();
-  return useQuery({ queryKey: developmentKeys.overview, queryFn: () => api.developmentOverview() });
-};
-export const useNormTable = (testKey: string | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: developmentKeys.norms(testKey ?? ""),
-    queryFn: () => api.normTable(testKey!),
-    enabled: !!testKey,
-  });
-};
-/** Owners / admins: save (or, with no rows, reset) the academy's norms for one test. */
-export const useSaveNormTable = () => useDevelopmentWrite("saveNormTable");
-export const usePbSuggestions = (
-  q?: { status?: SuggestionStatus; athleteId?: Id<"athlete"> },
-  enabled = true,
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: developmentKeys.pbSuggestions(q),
-    queryFn: () => api.pbSuggestions(q),
-    enabled,
-  });
-};
-export const useRecordTestResults = () => useDevelopmentWrite("recordTestResults");
-/** Approval writes the card: refresh athlete / admin reads too. */
-export const useDecidePbSuggestion = () =>
-  useDevelopmentWrite("decidePbSuggestion", ["admin", "athlete", "family"]);
+export const useTestSessions = (teamId?: Id<"team">) =>
+  useTestSessionList(teamId ? { teamId } : undefined);
 
-// --- pathways -----------------------------------------------------------------------------------
-export const usePathways = () => {
-  const api = useApi();
-  return useQuery({ queryKey: developmentKeys.pathways, queryFn: () => api.pathways() });
-};
-export const usePathwayBoard = (id: Id<"pathway"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: developmentKeys.pathway(id ?? ""),
-    queryFn: () => api.pathwayBoard(id!),
-    enabled: !!id,
-  });
-};
-export const useSavePathway = () => useDevelopmentWrite("savePathway");
-export const useRecommendForPromotion = () => useDevelopmentWrite("recommendForPromotion");
-/** Opens a transfer: refresh the athletes / transfers screens too. */
-export const usePromoteAthlete = () => useDevelopmentWrite("promoteAthlete", ["admin"]);
-
-// --- scouting -----------------------------------------------------------------------------------
-export const useScoutingOverview = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: developmentKeys.scouting,
-    queryFn: () => api.scoutingOverview(),
-    enabled,
-    retry: false,
-  });
-};
-export const useScoutingNotes = (subject: ScoutingSubject | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: developmentKeys.scoutingNotes(subject ?? { kind: "athlete", athleteId: "ath_none" }),
-    queryFn: () => api.scoutingNotes(subject!),
-    enabled: !!subject,
-  });
-};
-export const useAddScoutingNote = () => useDevelopmentWrite("addScoutingNote");
-export const useSaveProspect = () => useDevelopmentWrite("saveProspect");
-export const useSaveWatchList = () => useDevelopmentWrite("saveWatchList");
-export const useSetWatchListEntry = () => useDevelopmentWrite("setWatchListEntry");
-/** May create a CRM lead: refresh "enrollment" reads too. */
-export const useInviteProspectToTrial = () =>
-  useDevelopmentWrite("inviteProspectToTrial", ["enrollment", "admin"]);
-
-// --- awards -------------------------------------------------------------------------------------
-export const useAwardTemplates = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: developmentKeys.templates,
-    queryFn: () => api.awardTemplates(),
-    enabled,
-  });
-};
-export const useAwards = (
-  q?: { athleteId?: Id<"athlete">; templateId?: Id<"awardTemplate"> },
-  enabled = true,
-) => {
-  const api = useApi();
-  return useQuery({ queryKey: developmentKeys.awards(q), queryFn: () => api.awards(q), enabled });
-};
-export const useSaveAwardTemplate = () => useDevelopmentWrite("saveAwardTemplate");
-export const useIssueAward = () => useDevelopmentWrite("issueAward");
-export const useRevokeAward = () => useDevelopmentWrite("revokeAward");
 /** A one-shot read (not cached): the share text is built when the person taps Share. */
 export const useShareAward = () => {
   const api = useApi();
@@ -203,47 +109,3 @@ export const useExportCertificatesPdf = () => {
       api.exportCertificatesPdf(q),
   });
 };
-
-// --- gradings (row 2.34) --------------------------------------------------------------------------
-export const useGradings = (
-  q?: { teamId?: Id<"team">; status?: GradingSessionStatus },
-  enabled = true,
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: developmentKeys.gradings(q),
-    queryFn: () => api.gradings(q),
-    enabled,
-  });
-};
-export const useGrading = (id: Id<"gradingSession"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: developmentKeys.grading(id ?? ""),
-    queryFn: () => api.grading(id!),
-    enabled: !!id,
-  });
-};
-export const useGradingReadiness = (teamId: Id<"team"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: developmentKeys.readiness(teamId ?? ""),
-    queryFn: () => api.gradingReadiness(teamId!),
-    enabled: !!teamId,
-  });
-};
-export const useAthleteGradings = (athleteId: Id<"athlete"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: developmentKeys.athleteGradings(athleteId ?? ""),
-    queryFn: () => api.athleteGradings(athleteId!),
-    enabled: !!athleteId,
-  });
-};
-// A pass moves the card and issues awards: refresh the athlete roots too.
-export const useCreateGrading = () => useDevelopmentWrite("createGrading");
-export const useUpdateGrading = () => useDevelopmentWrite("updateGrading");
-export const useRecordGradingResult = () =>
-  useDevelopmentWrite("recordGradingResult", ["athlete", "playerCard", "goals"]);
-export const useCompleteGrading = () => useDevelopmentWrite("completeGrading");
-export const useCancelGrading = () => useDevelopmentWrite("cancelGrading");

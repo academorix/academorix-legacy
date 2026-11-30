@@ -128,3 +128,8 @@ export interface OnboardingApi {
    */
   onboardingAnalytics(journey: JourneyId): Promise<JourneyFunnel>;
 }
+
+/** A sample load runs in the background (rows 20.3 / 20.14): follow it until it settles. */
+export const onboardingSampleLoading = (
+  sample: Pick<SampleDataState, "status"> | undefined,
+): boolean => sample?.status === "loading";

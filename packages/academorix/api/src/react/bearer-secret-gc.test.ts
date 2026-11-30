@@ -33,8 +33,8 @@ describe("bearer-secret writes use gcTime 0 (ACA-748)", () => {
     const index = read("index.tsx");
     const hook = index.slice(index.indexOf("export const usePayInvoice"));
     expect(hook.slice(0, 200)).toContain("{ gcTime: 0 }");
-    const write = index.slice(index.indexOf("function useWrite"));
-    expect(write.slice(0, 600)).toContain("gcTime: opts.gcTime");
+    // The generated write helper passes the option to the mutation.
+    expect(read("endpoint-hooks.ts")).toContain("...(gcTime !== undefined ? { gcTime } : {})");
   });
 
   it.each(["useStartConnectOnboarding", "useStartConnectOAuth"])(
@@ -48,8 +48,9 @@ describe("bearer-secret writes use gcTime 0 (ACA-748)", () => {
 
   it("issuing a wallet pass", () => {
     const wallet = read("wallet-passes.tsx");
-    const hook = wallet.slice(wallet.indexOf("export function useIssueWalletPass"));
-    expect(hook.slice(0, 400)).toContain("gcTime: 0");
+    const hook = wallet.slice(wallet.indexOf("export const useIssueWalletPass ="));
+    expect(hook.slice(0, 200)).toContain("useIssueWalletPassMutation({ gcTime: 0 })");
     expect(wallet).not.toContain("useIssueWalletPassMutation as useIssueWalletPass");
+    expect(wallet).not.toContain("useMutation(");
   });
 });

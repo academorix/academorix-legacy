@@ -42,10 +42,8 @@ pnpm --filter @academorix/backend dev            # encore run → http://127.0.0
 ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/backend seed:dev   # demo world (local / development only)
 pnpm --filter @academorix/backend test           # encore test (all services; zero secrets)
 pnpm --filter @academorix/backend typecheck      # encore gen wrappers + tsc
-pnpm --filter @academorix/backend gen:client     # typed client → packages/academorix/api/src/generated/ (commit it)
-pnpm --filter @academorix/backend gen:client:check   # CI: fails when the committed client is stale
-pnpm gen:hooks                                   # from the repo root: hooks, query keys, fixtures from services/endpoints.json (commit them)
-pnpm gen:hooks:check                             # from the repo root: fails when they are stale (part of the api package's lint)
+pnpm gen                                         # from the repo root: typed client, contract, hooks + Refine map (commit them)
+pnpm gen:check                                   # from the repo root (CI): names each stage whose committed output is stale
 ```
 
 ## Frontends against the local backend

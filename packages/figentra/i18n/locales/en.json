@@ -5638,7 +5638,7 @@
   "console.commerce.settings.invoicing.where.entity": "Invoicing entity",
   "console.commerce.settings.invoicing.where.helper": "A branch without its own entity invoices through its parent's.",
   "console.commerce.settings.invoicing.where.inherited": "Inherited from {from}",
-  "console.commerce.settings.invoicing.where.noVat": "This branch does not charge VAT",
+  "console.commerce.settings.invoicing.where.noVat": "Does not charge VAT",
   "console.commerce.settings.invoicing.where.none": "None",
   "console.commerce.settings.invoicing.where.own": "Own entity",
   "console.commerce.settings.invoicing.where.scope": "Organisation / branch",

@@ -5638,7 +5638,7 @@
   "console.commerce.settings.invoicing.where.entity": "جهة الفوترة",
   "console.commerce.settings.invoicing.where.helper": "الفرع الذي لا يملك كيانًا خاصًا يُصدر فواتيره عبر كيان الجهة الأم.",
   "console.commerce.settings.invoicing.where.inherited": "موروث من {from}",
-  "console.commerce.settings.invoicing.where.noVat": "هذا الفرع لا يتقاضى ضريبة القيمة المضافة",
+  "console.commerce.settings.invoicing.where.noVat": "لا تتقاضى ضريبة القيمة المضافة",
   "console.commerce.settings.invoicing.where.none": "لا يوجد",
   "console.commerce.settings.invoicing.where.own": "كيان خاص",
   "console.commerce.settings.invoicing.where.scope": "المؤسسة / الفرع",

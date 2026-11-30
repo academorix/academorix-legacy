@@ -5639,7 +5639,7 @@
   "console.commerce.settings.invoicing.where.entity": "Юрлицо для счетов",
   "console.commerce.settings.invoicing.where.helper": "Филиал без своего юрлица выставляет счета через юрлицо вышестоящего уровня.",
   "console.commerce.settings.invoicing.where.inherited": "Унаследовано от {from}",
-  "console.commerce.settings.invoicing.where.noVat": "Этот филиал не взимает НДС",
+  "console.commerce.settings.invoicing.where.noVat": "Не взимает НДС",
   "console.commerce.settings.invoicing.where.none": "Нет",
   "console.commerce.settings.invoicing.where.own": "Собственное юрлицо",
   "console.commerce.settings.invoicing.where.scope": "Организация / филиал",

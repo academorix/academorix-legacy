@@ -758,3 +758,113 @@ export interface CardSetupWire {
   /** The Stripe account the SetupIntent (and the saved card) lives ON; null: the platform. */
   stripeAccountId: string | null;
 }
+
+/** An athlete on a school billing account with the school's share (ACA-783). */
+export interface BillingAccountAthleteWire {
+  athleteId: string;
+  /** `percent` (a whole percent, 1 to 100) or `fixed_minor` (an integer in minor units). */
+  splitKind: "percent" | "fixed_minor";
+  splitValue: number;
+  validFrom: string;
+  validTo: string | null;
+}
+
+/** A school's postal address on its invoices (every part present). */
+export interface SchoolAddressWire {
+  street: string;
+  buildingNumber: string;
+  district: string;
+  city: string;
+  postalCode: string;
+  /** ISO 3166-1 alpha-2. */
+  country: string;
+  additionalNumber?: string;
+}
+
+/**
+ * A school billing account as finance staff see it (ACA-783). The contact is a person at the
+ * school, not a user: personal data, shown to `finance.manage` staff only.
+ */
+export interface BillingAccountWire {
+  id: string;
+  kind: "school";
+  legalName: string;
+  taxNumber: string | null;
+  contactName: string | null;
+  contactEmail: string | null;
+  termsDays: number;
+  currency: string;
+  status: "active" | "archived";
+  address: SchoolAddressWire | null;
+  version: number;
+  athleteCount: number;
+  purchaseOrderCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * A purchase order under an account. `capMinor` (VAT included) is a hard cap; `drawnMinor` is the
+ * total of its invoices that are not void, `remainingMinor` what is left (null: no limit).
+ */
+export interface PurchaseOrderWire {
+  id: string;
+  accountId: string;
+  number: string;
+  capMinor: number | null;
+  drawnMinor: number;
+  remainingMinor: number | null;
+  validFrom: string;
+  validTo: string | null;
+  status: "open" | "closed";
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One school invoice on an account's record (ACA-783): an ordinary invoice billed to the school. */
+export interface SchoolInvoiceWire {
+  invoiceId: string;
+  number: string;
+  /** `direct`: lines typed for the school; `split`: the school's shares of a split charge. */
+  kind: "direct" | "split";
+  status: string;
+  issuedOn: string;
+  dueOn: string;
+  total: Money;
+  amountDue: Money;
+  purchaseOrderId: string | null;
+  purchaseOrderNumber: string | null;
+  /** Athletes covered by a split invoice (0 for a direct one). */
+  athleteCount: number;
+}
+
+/** One athlete's part of a split charge, as quoted or issued (integer minor units, before VAT). */
+export interface SchoolSplitAthleteWire {
+  athleteId: string;
+  athleteName: string;
+  charge: Money;
+  shares: {
+    accountId: string;
+    accountName: string;
+    splitKind: "percent" | "fixed_minor";
+    splitValue: number;
+    share: Money;
+  }[];
+  family: Money;
+  /** Whether a payer is known for the family's part (none needed when it is zero). */
+  payerKnown: boolean;
+}
+
+/** `quoteSchoolSplit`: how a charge divides, per athlete and per account (before VAT). */
+export interface SchoolSplitQuoteWire {
+  athletes: SchoolSplitAthleteWire[];
+  accounts: { accountId: string; accountName: string; athleteCount: number; total: Money }[];
+  family: Money;
+}
+
+/** `issueSchoolSplitCharge`: the invoices it issued. */
+export interface SchoolSplitResultWire {
+  schoolInvoices: { accountId: string; invoiceId: string; number: string; total: Money }[];
+  familyInvoices: { athleteId: string; invoiceId: string; number: string; total: Money }[];
+}

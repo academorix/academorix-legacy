@@ -11,6 +11,7 @@ const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 const SIGN_IN = read("../screens/sign-in.tsx");
 const CONFIRM = read("../components/confirm-factor.tsx");
 const SETUP = read("../components/two-step-setup.tsx");
+// "Confirm it's you" draws the shared second step (ACA-2901, ACA-2707), which runs the unlock flow.
 const PANEL = read("../../../../packages/academorix/web-ui/src/lock/second-factor-panel.tsx");
 const catalog = (lang: string): Record<string, string> =>
   JSON.parse(read(`../../../../packages/figentra/i18n/locales/${lang}.json`));
@@ -48,15 +49,19 @@ test("every passkey site reads a cancel through a shared helper, never a list of
       /import \{[^}]*\bisPasskeyCancel\b[^}]*\} from "@academorix\/identity";/,
       name,
     );
-  // "Confirm it's you" draws the shared second step (ACA-2901), whose flow reads the cancel itself.
+  // "Confirm it's you" draws the shared second step (SecondFactorPanel, ACA-2901 with the ACA-2707
+  // fallbacks), whose unlock flow reads the cancel itself.
   assert.match(
     CONFIRM,
     /import \{[^}]*\bSecondFactorPanel\b[^}]*\} from "@academorix\/web-ui\/lock";/,
   );
+  assert.match(CONFIRM, /<SecondFactorPanel\b/);
+  assert.match(PANEL, /import \{[^}]*\bcreateUnlockFlow\b[^}]*\} from "\.\/unlock-flow";/);
   assert.match(PANEL, /notice\.kind === "passkey_not_used"/);
   for (const [name, source] of [
     ["sign-in", SIGN_IN],
     ["confirm-factor", CONFIRM],
+    ["second-factor-panel", PANEL],
     ["two-step-setup", SETUP],
   ] as const)
     assert.doesNotMatch(source, /"(NotAllowedError|AbortError)"/, name);
@@ -81,11 +86,17 @@ test("confirm it's you: a cancel is a neutral line on the choice, a real failure
   );
   assert.match(PANEL, /<p className="text-center text-sm text-danger" role="alert">/);
   // The code field is never marked invalid by a cancel: only a refused code turns it red.
+  assert.match(
+    PANEL,
+    /errorMessage: s\.notice\?\.kind === "bad_code" \? t\("lock\.badCode"\) : null/,
+  );
   assert.match(PANEL, /s\.notice\?\.kind === "bad_code" \? "invalid" : "idle"/);
   // "Use another way" is always drawn while there is another way, and it names the ways.
   assert.match(PANEL, /\{ways\.length > 1 \? \(/);
   assert.match(PANEL, /t\("lock\.useAnotherWay"\)/);
   assert.doesNotMatch(CONFIRM, /useEffect\(\(\) => \{[^}]*\.unlock\(\)/);
+  // Ops draws no notice of its own around it (ACA-2707).
+  assert.doesNotMatch(CONFIRM, /passkey_not_used|text-danger|role="alert"/);
 });
 
 test("setting up a passkey: a cancel leaves the choice on screen and says nothing", () => {

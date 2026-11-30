@@ -5,6 +5,7 @@ import { api } from "encore.dev/api";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
+import { startRefusal, startRefusalMessage } from "./add-on-sale-rule";
 import { recordSystemAudit } from "./audit-publish";
 import { getOrm } from "./orm";
 
@@ -26,7 +27,13 @@ import { getOrm } from "./orm";
  *                                               replay of the same start leaves it alone
  *   POST /internal/tenancy/add-ons/end          end the running stretch (now, or on a date up to a
  *                                               year ahead: it runs, and is paid for, until then);
- *                                               audited
+ *                                               audited; `sources` limits it to stretches of those
+ *                                               sources (Ops ends only its own grants, ACA-2501)
+ *
+ * An add-on the catalogue marks Coming (add-on-availability.ts; the Ads connector, CTO 28 Nov) is
+ * never started for an academy that does not already hold it, whatever the source, with
+ * `tenancy_add_on_not_launched` (add-on-sale-rule.ts); one that holds it keeps its running stretch,
+ * and a replay or renewal of it still answers as before.
  *
  * The purchase flow itself (pricing decision D28) is the build lane's: it calls `start` / `end`.
  * Tenant ids come from the calling service (its own caller's session or its own rows), never
@@ -172,6 +179,27 @@ function checked(req: { addOn: string; source?: string }): {
   return { addOn: req.addOn, source };
 }
 
+/** The `sources` an end is limited to (each a known source), or null for any. */
+function sourcesOf(raw: unknown): readonly AddOnSource[] | null {
+  if (raw === undefined) return null;
+  if (!Array.isArray(raw) || raw.length === 0)
+    throw coded.invalidArgument(
+      "tenancy_unknown_add_on",
+      "sources is a list of purchase, operator, contract or trial",
+    );
+  const out: AddOnSource[] = [];
+  for (const s of raw) {
+    const known = SOURCES.find((x) => x === s);
+    if (!known)
+      throw coded.invalidArgument(
+        "tenancy_unknown_add_on",
+        "sources is a list of purchase, operator, contract or trial",
+      );
+    out.push(known);
+  }
+  return out;
+}
+
 /**
  * `POST /internal/tenancy/add-ons/start` — start an add-on for one academy (a no-op while it
  * already runs: the running stretch keeps its date). `at` defaults to now. While an end is still
@@ -258,6 +286,17 @@ export const startAddOn = api(
           }
           return start;
         }
+        // Off sale (Coming): no new stretch for an academy that does not already hold one. A running
+        // stretch (the insert below would be a no-op) is the academy's own and goes on.
+        if (startRefusal({ addOn, holding: false })) {
+          const held = await em.execute<{ add_on: string }[]>(
+            `SELECT add_on FROM tenant_add_ons
+              WHERE tenant_id = ?::uuid AND add_on = ? AND ended_at IS NULL LIMIT 1`,
+            [tenant, addOn],
+          );
+          const refusal = startRefusal({ addOn, holding: held.length > 0 });
+          if (refusal) throw coded.failedPrecondition(refusal, startRefusalMessage(addOn));
+        }
         const rows = await em.execute<{ add_on: string }[]>(
           `INSERT INTO tenant_add_ons (tenant_id, add_on, source, active_since, created_by)
            VALUES (?::uuid, ?, ?, ?, ?)
@@ -301,12 +340,22 @@ export const startAddOn = api(
  * whatever `at` it passes, finds the same stored end and version and so neither skips nor repeats
  * the line, while a call that moves the end to another time, or sets the same time again after a
  * cancel, is a new line (naming the end it replaced).
+ *
+ * `sources` (ACA-2501): end the running stretch only when its source is one of these, checked
+ * under the row lock. Ops ends only what Ops granted (`operator`, `contract`): a purchase that
+ * started in between is refused (`tenancy_add_on_source_mismatch`) and nothing is written.
  */
 export const endAddOn = api(
   { expose: false, method: "POST", path: "/internal/tenancy/add-ons/end" },
-  async (req: { tenantId: string; addOn: string; at?: string }): Promise<{ ended: boolean }> =>
+  async (req: {
+    tenantId: string;
+    addOn: string;
+    at?: string;
+    sources?: string[];
+  }): Promise<{ ended: boolean }> =>
     guard(async () => {
       const { addOn } = checked(req);
+      const only = sourcesOf(req.sources);
       const now = Date.now();
       const at = req.at === undefined ? new Date(now) : new Date(req.at);
       if ((req.at !== undefined && typeof req.at !== "string") || Number.isNaN(at.getTime()))
@@ -320,13 +369,19 @@ export const endAddOn = api(
         async (em) => {
           // The stretch that runs now (or whose end is still ahead): the only one that can end.
           const live = await em.execute<
-            { active_since: Date; ended_at: Date | null; version: string }[]
+            { active_since: Date; ended_at: Date | null; version: string; source: string }[]
           >(
-            `SELECT active_since, ended_at, xmin::text AS version FROM tenant_add_ons
+            `SELECT active_since, ended_at, xmin::text AS version, source FROM tenant_add_ons
               WHERE tenant_id = ?::uuid AND add_on = ? AND (ended_at IS NULL OR ended_at > now())
               FOR UPDATE`,
             [tenant, addOn],
           );
+          const running = live[0];
+          if (running && only && !only.some((s) => s === running.source))
+            throw coded.failedPrecondition(
+              "tenancy_add_on_source_mismatch",
+              "the running add-on was not started by one of the given sources",
+            );
           if (!live.length) {
             // Ended in the last week: a retry of a call whose audit may not have gone out. The line
             // carries the end the row holds, so whatever time the retry passes finds the same line.

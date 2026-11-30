@@ -11,11 +11,16 @@ import { HELP_CORPUS } from "./generated/help-corpus";
 import { readHelpArticles, splitFrontmatter } from "../../scripts/help-articles";
 import {
   buildHelpCorpus,
+  HELP_ARTICLE_PRIORITY,
+  helpArticlePath,
   helpArticleSection,
+  HELP_CORPUS_LEFT_OUT,
   HELP_CORPUS_MAX,
   HELP_LOCALES,
   looksLikeHowTo,
   mdxToHelpLines,
+  planHelpCorpus,
+  type HelpArticle,
 } from "./help-corpus-build";
 import { NO_PROFILE } from "./agent/profile";
 
@@ -23,7 +28,9 @@ import { NO_PROFILE } from "./agent/profile";
  * The help corpus (docs/plans/ai-assistant-phases-2026-11-11.md item 7): public help only (the
  * catalogs' in-product help and the Help Centre articles in apps/docs/content/docs), current with
  * both (run `pnpm --filter @academorix/backend help-corpus:gen` when this fails), within the
- * engine's 120 000-character limit, with no special-category words.
+ * engine's 120 000-character limit, with no special-category words. The limit is kept: the cut
+ * is deliberate (articles in HELP_ARTICLE_PRIORITY order, each whole, the ones left out named in
+ * HELP_CORPUS_LEFT_OUT), never an accident of slicing.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -39,11 +46,62 @@ describe("generated help corpus", () => {
     expect(HELP_CORPUS[l]).toBe(buildHelpCorpus(catalog(l), exclude, readHelpArticles(root, l)));
   });
 
-  it("holds every English Help Centre article the filters keep, none cut off by the limit", () => {
-    const articles = readHelpArticles(root, "en");
-    expect(articles.length).toBeGreaterThan(20);
-    const kept = articles.filter((a) => helpArticleSection(a, exclude) !== null);
-    for (const a of kept) expect(HELP_CORPUS.en).toContain(`Help Centre article: ${a.url}`);
+  it.each(HELP_LOCALES)(
+    "%s: the cut is deliberate: priority order, whole articles, the explicit left-out list",
+    (l) => {
+      const articles = readHelpArticles(root, l);
+      // Russian has no translated article yet; English and Arabic have most of them.
+      expect(articles.length).toBeGreaterThanOrEqual({ en: 20, ar: 20, ru: 0 }[l]);
+      const plan = planHelpCorpus(catalog(l), exclude, articles);
+      const byPath = new Map(articles.map((a) => [helpArticlePath(a.url), a]));
+      const text = (path: string) => {
+        const a = byPath.get(path);
+        return a ? helpArticleSection(a, exclude) : null;
+      };
+      const kept = articles.filter((a) => helpArticleSection(a, exclude) !== null);
+      // Exactly the explicit list is left out, and that list is the tail of the priority order.
+      expect(plan.leftOut).toEqual(HELP_CORPUS_LEFT_OUT[l]);
+      const order = [...plan.included, ...plan.leftOut];
+      expect([...order].sort()).toEqual(kept.map((a) => helpArticlePath(a.url)).sort());
+      const ranks = order.map((path) => HELP_ARTICLE_PRIORITY.indexOf(path));
+      expect(ranks.every((r) => r >= 0)).toBe(true);
+      expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+      // Every included article is there whole, and the last one ends the corpus: nothing sliced.
+      for (const path of plan.included) expect(HELP_CORPUS[l]).toContain(text(path));
+      const last = plan.included.at(-1);
+      const tail = last === undefined ? "" : `\n\n${text(last)}`;
+      expect(HELP_CORPUS[l].endsWith(tail)).toBe(true);
+      // No left-out article is there, not even its title or its address.
+      const lines = new Set(HELP_CORPUS[l].split("\n"));
+      for (const path of plan.leftOut) {
+        const a = byPath.get(path);
+        expect(a).toBeDefined();
+        if (!a) continue;
+        expect(lines.has(`Help Centre article: ${a.url}`)).toBe(false);
+        expect(lines.has(`## ${a.title}`)).toBe(false);
+      }
+      // Adding the first left-out article back would cross the limit: the cut is not premature.
+      const first = plan.leftOut[0];
+      const room = first === undefined ? 0 : `\n\n${text(first)}`.length;
+      expect(first === undefined || HELP_CORPUS[l].length + room > HELP_CORPUS_MAX).toBe(true);
+    },
+  );
+
+  it("every English article the filters keep has one place in the priority order", () => {
+    const kept = readHelpArticles(root, "en")
+      .filter((a) => helpArticleSection(a, exclude) !== null)
+      .map((a) => helpArticlePath(a.url));
+    expect(new Set(HELP_ARTICLE_PRIORITY).size).toBe(HELP_ARTICLE_PRIORITY.length);
+    expect([...HELP_ARTICLE_PRIORITY].sort()).toEqual([...kept].sort());
+  });
+
+  it("the priority order starts with the Help Centre editor's Popular list, in its order", () => {
+    // apps/docs/lib/guides.ts POPULAR: the only priority signal in the repository (no analytics).
+    const guides = readFileSync(resolve(root, "apps/docs/lib/guides.ts"), "utf8");
+    const block = /export const POPULAR[^=]*=\s*\[([^\]]*)\]/.exec(guides)?.[1] ?? "";
+    const popular = [...block.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    expect(popular.length).toBeGreaterThan(0);
+    expect(HELP_ARTICLE_PRIORITY.slice(0, popular.length)).toEqual(popular);
   });
 
   it.each(HELP_LOCALES)("%s fits the engine's limit and holds only help text", (l) => {
@@ -95,6 +153,88 @@ describe("buildHelpCorpus", () => {
 
   it("without the special-category filter every page is kept", () => {
     expect(buildHelpCorpus(tiny)).toContain("## Medical cards");
+  });
+});
+
+describe("planHelpCorpus (the deliberate cut)", () => {
+  const help = { "help.page.a.title": "Page", "help.page.a.overview.1": "In-product help." };
+  const base = "## Page\nIn-product help.";
+  const art = (path: string, words: number): HelpArticle => ({
+    title: `T${path}`,
+    body: "word ".repeat(words),
+    url: `https://help.academorix.com/en${path}`,
+  });
+  const size = (a: HelpArticle) => (helpArticleSection(a) ?? "").length + 2;
+  const big = art("/big", 40);
+  const one = art("/one", 10);
+  const small = art("/small", 2);
+  const priority = ["/one", "/big", "/small"];
+
+  it("goes in priority order, not reading order", () => {
+    const plan = planHelpCorpus(help, undefined, [small, big, one], 10_000, priority);
+    expect(plan.included).toEqual(["/one", "/big", "/small"]);
+    expect(plan.text.indexOf("T/one")).toBeLessThan(plan.text.indexOf("T/big"));
+    expect(plan.text.indexOf("T/big")).toBeLessThan(plan.text.indexOf("T/small"));
+    expect(plan.leftOut).toEqual([]);
+  });
+
+  it("stops at the first article that does not fit: it and every later one are left out", () => {
+    // Room for /one and for /small, but not for /big: /small still goes, as /big came first.
+    const max = base.length + size(one) + size(small) + 1;
+    expect(base.length + size(one) + size(big)).toBeGreaterThan(max);
+    const plan = planHelpCorpus(help, undefined, [one, big, small], max, priority);
+    expect(plan.included).toEqual(["/one"]);
+    expect(plan.leftOut).toEqual(["/big", "/small"]);
+    expect(plan.text).toBe(`${base}\n\n${helpArticleSection(one)}`);
+    expect(plan.text.length).toBeLessThanOrEqual(max);
+  });
+
+  it("never slices: at exactly the limit the article goes in whole, one character less leaves it out", () => {
+    const exact = base.length + size(one);
+    expect(planHelpCorpus(help, undefined, [one], exact, priority).included).toEqual(["/one"]);
+    const short = planHelpCorpus(help, undefined, [one], exact - 1, priority);
+    expect(short.included).toEqual([]);
+    expect(short.leftOut).toEqual(["/one"]);
+    expect(short.text).toBe(base);
+  });
+
+  it("an article the order does not name goes after the named ones, in reading order", () => {
+    const extra = art("/extra", 1);
+    const later = art("/later", 1);
+    const plan = planHelpCorpus(help, undefined, [extra, small, later, one], 10_000, priority);
+    expect(plan.included).toEqual(["/one", "/small", "/extra", "/later"]);
+  });
+
+  it("an article the special-category filter empties is neither included nor left out", () => {
+    const hidden = { ...art("/one", 3), title: "Medical records" };
+    const plan = planHelpCorpus(help, exclude, [hidden, small], 10_000, priority);
+    expect(plan.included).toEqual(["/small"]);
+    expect(plan.leftOut).toEqual([]);
+  });
+
+  it("refuses, rather than cuts, when the in-product help alone is over the limit", () => {
+    expect(() => planHelpCorpus(help, undefined, [], base.length - 1, priority)).toThrow(
+      RangeError,
+    );
+    expect(planHelpCorpus(help, undefined, [], base.length, priority).text).toBe(base);
+  });
+
+  it("buildHelpCorpus is the plan's text", () => {
+    const articles = readHelpArticles(root, "en");
+    expect(buildHelpCorpus(catalog("en"), exclude, articles)).toBe(
+      planHelpCorpus(catalog("en"), exclude, articles).text,
+    );
+  });
+
+  it("names an article by its path without host or language", () => {
+    expect(helpArticlePath("https://help.academorix.com/en/getting-started/owners")).toBe(
+      "/getting-started/owners",
+    );
+    expect(helpArticlePath("https://help.academorix.com/ar/safety/incidents?x=1#y")).toBe(
+      "/safety/incidents",
+    );
+    expect(helpArticlePath("https://help.academorix.com/ru")).toBe("/");
+    expect(helpArticlePath("https://help.academorix.com/english/x")).toBe("/english/x");
   });
 });
 

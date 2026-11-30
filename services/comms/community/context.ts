@@ -15,9 +15,10 @@ import { APIError } from "encore.dev/api";
 import { people, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can } from "../../lib/authz";
+import { can, ownNodeOf } from "../../lib/authz";
 import { allowedOn } from "../../lib/relations";
 import { factsMode } from "./athlete-order";
+import { centreAnswerNewer } from "./consent-order";
 import { AthleteFactRow, BlockRow, ReportRow, RulesRow, type AthleteFact } from "./entities";
 import { communityOnForAcademy, requireCommunity } from "./gate";
 import { getOrm } from "./orm";
@@ -90,6 +91,36 @@ export function staffAllowed(
       ownerIds: [scopePath],
     })
   );
+}
+
+/**
+ * Whether the caller is in a node's audience (ACA-2649): they hold `community.view` on the node or
+ * on a node inside it (a branch member reads the academy's own posts), or a family member's team
+ * or branch sits inside it. The record-node form of the door in `before`, which admits on a grant
+ * anywhere: every write about an item checks the item's own node here, so a grant on one branch
+ * never reaches another branch's posts, comments or live sessions.
+ */
+export function inAudience(c: Pick<Ctx, "a" | "viewer">, scopePath: string): boolean {
+  if (!scopePath) return false;
+  return (
+    can(c.a, "community.view", scopePath) ||
+    c.viewer.staffPaths.some((g) => isWithin(g, scopePath) && can(c.a, "community.view", g)) ||
+    c.viewer.familyPaths.some((f) => isWithin(f, scopePath))
+  );
+}
+
+/**
+ * The node of a member record with no node of its own (their rules acceptance, their blocks): the
+ * caller's own grant that carries `community.view`, else their family's first team or branch.
+ */
+export function memberNode(c: Pick<Ctx, "a" | "viewer">): string {
+  return ownNodeOf(c.a, "community.view") || (c.viewer.familyPaths[0] ?? "");
+}
+
+/** A write to the caller's own member record: they must be in the audience of their own node. */
+export function requireMember(c: Pick<Ctx, "a" | "viewer">): void {
+  if (!inAudience(c, memberNode(c)))
+    throw APIError.permissionDenied("missing permission community.view");
 }
 
 export const canModerate = (a: AuthData, scopePath: string) =>
@@ -278,13 +309,18 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<boolean> {
     const photo = cc.get(`${x.athleteId}:photo`);
     const video = cc.get(`${x.athleteId}:video`);
     const marketing = cc.get(`${x.athleteId}:marketing`);
+    // ACA-2584 (D-A): the resolved answer in force, kept with the keys it is ordered by
+    // (`decisionsThrough`, `resolvedAt`; consent-order.ts), never the standing decision's own time.
     const centre = {
       ccPhoto: photo ? photo.granted : null,
-      ccPhotoAt: photo ? new Date(photo.at) : null,
+      ccPhotoAt: photo ? new Date(photo.decisionsThrough) : null,
+      ccPhotoResolvedAt: photo ? new Date(photo.resolvedAt) : null,
       ccVideo: video ? video.granted : null,
-      ccVideoAt: video ? new Date(video.at) : null,
+      ccVideoAt: video ? new Date(video.decisionsThrough) : null,
+      ccVideoResolvedAt: video ? new Date(video.resolvedAt) : null,
       ccMarketing: marketing ? marketing.granted : null,
-      ccMarketingAt: marketing ? new Date(marketing.at) : null,
+      ccMarketingAt: marketing ? new Date(marketing.decisionsThrough) : null,
+      ccMarketingResolvedAt: marketing ? new Date(marketing.resolvedAt) : null,
     };
     if (cur) {
       applyCentre(cur, centre);
@@ -355,29 +391,52 @@ export async function lockFacts(em: Em, tenantId: string): Promise<void> {
   await em.execute("select pg_advisory_xact_lock(hashtext(?))", [`community-facts:${tenantId}`]);
 }
 
-/** Take the Consent Centre's answer per kind when it is newer than the one kept. */
+/**
+ * Take the Consent Centre's answer per kind when it orders after the one kept (greater
+ * `decisionsThrough`, then `resolvedAt`; consent-order.ts): an event that arrived meanwhile on
+ * later decisions stays.
+ */
 function applyCentre(
   row: AthleteFact,
   c: {
     ccPhoto: boolean | null;
     ccPhotoAt: Date | null;
+    ccPhotoResolvedAt: Date | null;
     ccVideo: boolean | null;
     ccVideoAt: Date | null;
+    ccVideoResolvedAt: Date | null;
     ccMarketing: boolean | null;
     ccMarketingAt: Date | null;
+    ccMarketingResolvedAt: Date | null;
   },
 ): void {
-  if (c.ccPhotoAt && (!row.ccPhotoAt || c.ccPhotoAt > row.ccPhotoAt)) {
+  const newer = (
+    haveAt: Date | null | undefined,
+    haveResolved: Date | null | undefined,
+    at: Date | null,
+    resolvedAt: Date | null,
+  ): boolean =>
+    at !== null &&
+    centreAnswerNewer(
+      { at: haveAt ?? null, resolvedAt: haveResolved ?? null },
+      { at, resolvedAt: resolvedAt ?? at },
+    );
+  if (newer(row.ccPhotoAt, row.ccPhotoResolvedAt, c.ccPhotoAt, c.ccPhotoResolvedAt)) {
     row.ccPhoto = c.ccPhoto;
     row.ccPhotoAt = c.ccPhotoAt;
+    row.ccPhotoResolvedAt = c.ccPhotoResolvedAt;
   }
-  if (c.ccVideoAt && (!row.ccVideoAt || c.ccVideoAt > row.ccVideoAt)) {
+  if (newer(row.ccVideoAt, row.ccVideoResolvedAt, c.ccVideoAt, c.ccVideoResolvedAt)) {
     row.ccVideo = c.ccVideo;
     row.ccVideoAt = c.ccVideoAt;
+    row.ccVideoResolvedAt = c.ccVideoResolvedAt;
   }
-  if (c.ccMarketingAt && (!row.ccMarketingAt || c.ccMarketingAt > row.ccMarketingAt)) {
+  if (
+    newer(row.ccMarketingAt, row.ccMarketingResolvedAt, c.ccMarketingAt, c.ccMarketingResolvedAt)
+  ) {
     row.ccMarketing = c.ccMarketing;
     row.ccMarketingAt = c.ccMarketingAt;
+    row.ccMarketingResolvedAt = c.ccMarketingResolvedAt;
   }
 }
 

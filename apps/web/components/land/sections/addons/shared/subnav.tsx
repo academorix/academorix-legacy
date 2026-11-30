@@ -10,11 +10,12 @@
  *
  * One IntersectionObserver on the hero's action row decides when it shows; the top stack's line
  * watch (shell/top-stack.tsx) reads which section is current. The action is the page's lime one; on
- * a Coming add-on it is the "Tell me when it is ready" button. It is the page's sub-nav in the top
- * stack (ui.md, "The landing's top stack"; ACA-2449): it pins under the banner and header and slides
- * up into their place when they hide, takes the stack's glass and tone, a press scrolls to its
- * section without moving the header (shell/section-scroll.ts), and its action shows only while the
- * header is hidden (land.css `.lk-pbar-cta`).
+ * a Coming add-on it is the "Tell me when it is ready" button, and Pricing is left out (a Coming
+ * add-on page has no price table). It is the page's sub-nav in the top stack (ui.md, "The landing's
+ * top stack"; ACA-2449): it pins under the banner and header and slides up into their place when
+ * they hide, takes the stack's glass and tone, a press scrolls to its section without moving the
+ * header (shell/section-scroll.ts), and its action shows only while the header is hidden (land.css
+ * `.lk-pbar-cta`).
  */
 import { cn } from "@heroui/styles";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
@@ -37,8 +38,11 @@ export function AddOnSubnav({
   words,
   action,
   notifyLabel,
+  priced = true,
 }: {
   words: AoSubnav;
+  /** False on a Coming add-on: its page has no price table, so the bar has no Pricing topic. */
+  priced?: boolean;
   /** The live add-on's one lime action. */
   action?: { label: string; href: string };
   /** A Coming add-on: the label of the button that opens the notify dialog. */
@@ -113,11 +117,12 @@ export function AddOnSubnav({
       setCurrent(TOPICS.includes(id as (typeof TOPICS)[number]) ? id : null);
   };
 
-  const topics: { id: (typeof TOPICS)[number]; label: string }[] = [
+  const allTopics: { id: (typeof TOPICS)[number]; label: string }[] = [
     { id: "need", label: words.need },
     { id: "pricing", label: words.pricing },
     { id: "faq", label: words.questions },
   ];
+  const topics = priced ? allTopics : allTopics.filter((t) => t.id !== "pricing");
 
   return (
     <nav

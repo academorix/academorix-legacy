@@ -8,6 +8,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { originChanges, originOf } from "./action-origin";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -305,12 +306,18 @@ interface TenantStatusRequest {
   reason: string;
 }
 
+/** Suspend / reinstate (ACA-2446): `origin: "assistant"` marks one confirmed on an Ops assistant card. */
+interface TenantStatusChange extends TenantStatusRequest {
+  origin?: "assistant";
+}
+
 async function changeTenantStatus(
-  req: TenantStatusRequest,
+  req: TenantStatusChange,
   suspend: boolean,
 ): Promise<{ status: string }> {
   const a = await operatorWith("support", { stepUp: true });
   const reason = await operatorReason(req.reason);
+  const origin = originOf(req.origin);
   return idempotent(
     idempotencyStore,
     {
@@ -335,6 +342,7 @@ async function changeTenantStatus(
               after: suspend ? "suspended" : "active",
               class: "public",
             },
+            ...originChanges(origin),
           ],
           reason,
           idempotencyKey: req.idempotencyKey,
@@ -351,6 +359,7 @@ async function changeTenantStatus(
             before: suspend ? "active" : "suspended",
             after: suspend ? "suspended" : "active",
           },
+          origin,
         );
         info("support: operator changed academy status", {
           operator: a.userID,
@@ -365,13 +374,13 @@ async function changeTenantStatus(
 
 export const suspendTenant = api(
   { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/suspend" },
-  async (req: TenantStatusRequest): Promise<{ status: string }> =>
+  async (req: TenantStatusChange): Promise<{ status: string }> =>
     guard(() => changeTenantStatus(req, true)),
 );
 
 export const reinstateTenant = api(
   { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/reinstate" },
-  async (req: TenantStatusRequest): Promise<{ status: string }> =>
+  async (req: TenantStatusChange): Promise<{ status: string }> =>
     guard(() => changeTenantStatus(req, false)),
 );
 

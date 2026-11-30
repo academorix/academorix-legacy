@@ -13,7 +13,19 @@ export {
 } from "./idle";
 export { LockGate } from "./lock-gate";
 export { LockScreen, type LockCodeFieldProps, type LockScreenPerson } from "./lock-screen";
-export { SecondFactorPanel, WAY_NAME_KEY } from "./second-factor-panel";
+export {
+  SecondFactorPanel,
+  WAY_NAME_KEY,
+  type SecondFactorPanelProps,
+} from "./second-factor-panel";
+export {
+  PASSKEY_FAILURE_CODES,
+  passkeyFailureCode,
+  passkeyFailureKind,
+  type PasskeyFailureCode,
+  type PasskeyFailureKind,
+} from "./passkey-failure";
+export { OtherWays } from "./other-ways";
 export {
   createSessionLock,
   learnLockSession,
@@ -27,6 +39,7 @@ export {
 export {
   createUnlockFlow,
   isPasskeyNotUsed,
+  otherWays,
   unlockNoticeOf,
   waysOf,
   type UnlockActions,

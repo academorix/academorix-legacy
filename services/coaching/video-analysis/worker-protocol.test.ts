@@ -21,7 +21,7 @@ import { setCloudRunRuntimeForTests, type CloudRunRuntime } from "./cloudrun-con
 import { pollCloudRunTenant } from "./cloudrun-runner";
 import { VideoJobRow, VideoTrackIdentityRow } from "./entities";
 import { getOrm } from "./orm";
-import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+import { attestedFor, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 import { signWorkerCall } from "./worker-auth";
 
 const SECRET = "test-video-callback-secret-protocol";
@@ -66,6 +66,7 @@ const override = (layer: "global" | "tenant", key: string, value: string | boole
       key,
       value,
       reason: "test",
+      ...attestedFor(key, value),
     },
     { authData: w.operator },
   );

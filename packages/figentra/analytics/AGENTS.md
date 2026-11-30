@@ -18,5 +18,5 @@
 | Person-identifying ids (`ath_`, `per_`, `usr_`, `stf_`, `enr_`, `doc_`, `dcs_`, `gdn_`) | never sent | Redacted by `PERSON_ID_PREFIXES`, even opaque |
 | Emails, phone numbers, dates in free text | never sent | Scrubbed by `scrubLabel` and `sanitizeProps` |
 | Analytics consent choice | browser storage on web (`storage.ts`); the `privacy.analytics` setting for a signed-in member | Consent is the record of who chose and when |
-| Product events | PostHog or GA4, only after consent; debug adapter locally | Catalogued props only, no personal data |
+| Product events | PostHog or GA4, only after consent; debug adapter locally. The console loads PostHog's pinned SDK file (SRI hash) only after consent (`posthogScriptLoader`); withdrawal stops it and clears its storage | Catalogued props only, no personal data |
 | Ad conversions (`funnel_step` → `Lead` / a Google Ads label) | Meta Pixel, Google Ads — landing only, only after the separate `advertising` consent | Event name only, no props; no advanced matching / enhanced conversions on the client |

@@ -15,6 +15,7 @@ import { flagEnvForTest } from "../config/store";
 import {
   AI_MONTHLY_BUDGET_REACHED,
   AI_PUBLIC_DAILY_CAP_REACHED,
+  budgetPercent,
   budgetReached,
   platformSpend,
   utcDayStart,
@@ -298,5 +299,58 @@ describe("public help chat daily cap (ai.publicHelp.dailyCapCredits)", () => {
     expect(utcDayStart(new Date("2026-11-25T23:59:59.000Z")).toISOString()).toBe(
       "2026-11-25T00:00:00.000Z",
     );
+  });
+});
+
+describe("the owner's cap reading on the Ops AI spend screen (ACA-1400, AI-D15)", () => {
+  const reading = async () =>
+    (await ai.aiOperatorSpend({ months: 1 }, { authData: operator })).platform;
+
+  it("serves the ceiling, this month's spend against it, the alerts sent and the public daily cap", async () => {
+    const month = aiCreditMonth();
+    await sql("DELETE FROM ai_platform_budget_alerts WHERE month = ?", [month]);
+    await globalFlag("ai.budget.monthlyCapMicros", 1_000_000); // US$1
+    await globalFlag("ai.publicHelp.dailyCapCredits", 50); // US$0.50 a day
+    try {
+      await setSpend(850_000);
+      await sql(
+        `INSERT INTO ai_platform_budget_alerts (id, month, threshold, sent_at)
+         VALUES (?, ?, 80, now())`,
+        [randomUUID(), month],
+      );
+      const under = await reading();
+      expect(under).toMatchObject({
+        month,
+        capMicros: 1_000_000,
+        reached: false,
+        alertsSent: [80],
+        publicDailyCapMicros: 500_000,
+      });
+      // Other suites' calls can add to the global total meanwhile: at least what was set.
+      expect(under.spendMicros).toBeGreaterThanOrEqual(850_000);
+      expect(under.percent).toBe(budgetPercent(under.spendMicros, 1_000_000));
+      expect(under.publicTodayMicros).toBeGreaterThanOrEqual(0);
+      // Money only: no academy, member or question.
+      expect(JSON.stringify(under)).not.toMatch(/ten_|usr_|ath_/);
+
+      await setSpend(1_000_000);
+      expect(await reading()).toMatchObject({ reached: true });
+      expect((await reading()).percent).toBeGreaterThanOrEqual(100);
+
+      // No ceiling (the development default): no percent, never reached.
+      await globalFlag("ai.budget.monthlyCapMicros", null);
+      expect(await reading()).toMatchObject({ capMicros: 0, percent: null, reached: false });
+    } finally {
+      await globalFlag("ai.budget.monthlyCapMicros", null);
+      await globalFlag("ai.publicHelp.dailyCapCredits", null);
+      await sql("DELETE FROM ai_platform_budget_alerts WHERE month = ?", [month]);
+    }
+  });
+
+  it("budgetPercent: whole percent rounded down; null with no ceiling", () => {
+    expect(budgetPercent(799_999, 1_000_000)).toBe(79);
+    expect(budgetPercent(1_000_000, 1_000_000)).toBe(100);
+    expect(budgetPercent(1_500_000, 1_000_000)).toBe(150);
+    expect(budgetPercent(10 ** 9, 0)).toBeNull();
   });
 });

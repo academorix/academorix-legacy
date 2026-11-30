@@ -129,4 +129,26 @@ export interface CertificateCheckSection extends SectionBase {
   explainer: { label: string; href: string };
 }
 
-export type LandFlowsSection = StatusBoardSection | CertificateCheckSection;
+/**
+ * `siteSearch` — the website's search on `/search` (ACA-2482): the page's title and line (`title`,
+ * `lede`), the search field, how many pages matched, and the two quiet states (a query of one
+ * letter, nothing matched). The page fills `{query}` and `{count}`; the results are the pages'
+ * own titles and words (`lib/marketing/search.ts`).
+ */
+export interface SiteSearchSection extends SectionBase {
+  _type: "siteSearch";
+  /** The search field and its button. */
+  form: { label: string; placeholder: string; button: string };
+  /** The results list's name for a screen reader. */
+  results: string;
+  /** How many pages matched: "Pages that match “{query}”: {count}". */
+  count: string;
+  /** A query shorter than two letters. */
+  short: string;
+  /** Nothing matched: the title (`{query}`) and what to try. */
+  none: { title: string; line: string };
+  /** The way home from an empty result. */
+  home: { label: string; href: string };
+}
+
+export type LandFlowsSection = StatusBoardSection | CertificateCheckSection | SiteSearchSection;

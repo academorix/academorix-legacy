@@ -8,10 +8,10 @@ import type {
   Refund,
   ReturnStatus,
 } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
-import type { OrderDraft } from "../commerce";
+import type { OrderDraft, SchoolSplitInput } from "../commerce";
 import { useApi } from "./api-context";
 import { useIdempotentWrite } from "./idempotent-write";
 import { refreshReportsAfterMoney } from "./reports-refresh";
@@ -88,6 +88,16 @@ export const commerceKeys = {
   deskSavedCards: (orderId: string) => ["commerce", "admin", "deskSavedCards", orderId] as const,
   invoicePayments: (invoiceId: string) =>
     ["commerce", "admin", "invoice-payments", invoiceId] as const,
+  // Schools that pay (ACA-783): under "commerce", so every money write refreshes them.
+  schools: ["commerce", "admin", "schools"] as const,
+  schoolAthletes: (accountId: string) =>
+    ["commerce", "admin", "schools", accountId, "athletes"] as const,
+  schoolPurchaseOrders: (accountId: string) =>
+    ["commerce", "admin", "schools", accountId, "purchase-orders"] as const,
+  schoolInvoices: (accountId: string) =>
+    ["commerce", "admin", "schools", accountId, "invoices"] as const,
+  schoolSplitQuote: (q: SchoolSplitInput | null) =>
+    ["commerce", "admin", "schools", "split-quote", q ?? {}] as const,
 };
 
 /** Billing roots every money write can change. */
@@ -669,3 +679,48 @@ export const useZatcaSandboxCheck = () => {
   const api = useApi();
   return useMutation({ mutationFn: (i: { entityId: string }) => api.zatcaSandboxCheck(i) });
 };
+
+// --- schools that pay (ACA-783; finance.manage at the academy root) ----------------------------
+export const useBillingAccounts = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.schools, queryFn: () => api.adminBillingAccounts() });
+};
+/** The athletes on one account with their shares (null: not chosen yet). */
+export const useBillingAccountAthletes = (accountId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.schoolAthletes(accountId ?? ""),
+    queryFn: accountId ? () => api.billingAccountAthletes(accountId) : skipToken,
+  });
+};
+/** One account's purchase orders with what each drew (null: not chosen yet). */
+export const useSchoolPurchaseOrders = (accountId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.schoolPurchaseOrders(accountId ?? ""),
+    queryFn: accountId ? () => api.adminPurchaseOrders(accountId) : skipToken,
+  });
+};
+/** One account's invoices and what it still owes (null: not chosen yet). */
+export const useSchoolInvoices = (accountId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.schoolInvoices(accountId ?? ""),
+    queryFn: accountId ? () => api.schoolInvoices(accountId) : skipToken,
+  });
+};
+/** How a charge divides between the schools and each family, worked out by the server. */
+export const useSchoolSplitQuote = (input: SchoolSplitInput | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.schoolSplitQuote(input),
+    queryFn: input && input.athletes.length ? () => api.quoteSchoolSplit(input) : skipToken,
+    placeholderData: (prev) => prev,
+  });
+};
+export const useSaveBillingAccount = () => useCommerceWrite("saveBillingAccount");
+export const useAttachBillingAccountAthlete = () => useCommerceWrite("attachBillingAccountAthlete");
+export const useDetachBillingAccountAthlete = () => useCommerceWrite("detachBillingAccountAthlete");
+export const useSavePurchaseOrder = () => useCommerceWrite("savePurchaseOrder");
+export const useIssueSchoolInvoice = () => useCommerceWrite("issueSchoolInvoice");
+export const useIssueSchoolSplitCharge = () => useCommerceWrite("issueSchoolSplitCharge");

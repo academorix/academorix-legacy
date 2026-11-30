@@ -1,7 +1,8 @@
 import { isolate } from "@academorix/i18n";
 import type { MedicalCard } from "@academorix/domain";
+import { PressableFeedback } from "heroui-native";
 import { EyeOff, Phone } from "lucide-react-native";
-import { Linking, Pressable, Text, View } from "react-native";
+import { Linking, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
@@ -119,7 +120,7 @@ export function MedicalCardView({
       <Section title={t("mobile.safety.medicalCardView.emergencyContacts")}>
         <View className="overflow-hidden rounded-md border border-border bg-surface">
           {card.emergencyContacts.map((c, i) => (
-            <Pressable
+            <PressableFeedback
               key={`${c.phone}-${i}`}
               testID={`medical.contact.${i}`}
               accessibilityRole="button"
@@ -129,8 +130,9 @@ export function MedicalCardView({
                 phone: c.phone,
               })}
               onPress={() => void Linking.openURL(`tel:${c.phone.replace(/[^\d+]/g, "")}`)}
-              className={`flex-row items-center gap-3 px-4 py-3 active:opacity-70 ${i ? "border-t border-border" : ""}`}
+              className={`flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`}
             >
+              <PressableFeedback.Highlight />
               <View className="flex-1">
                 <Text className="font-body-semibold text-base text-foreground">{c.name}</Text>
                 <Text className="font-body text-sm text-muted">
@@ -138,7 +140,7 @@ export function MedicalCardView({
                 </Text>
               </View>
               <Icon as={Phone} size={18} color="link" />
-            </Pressable>
+            </PressableFeedback>
           ))}
         </View>
       </Section>

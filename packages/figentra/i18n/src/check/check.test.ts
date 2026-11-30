@@ -11,6 +11,7 @@ import {
   duplicateKeys,
   findHardcodedStrings,
   icuArguments,
+  legalTextKeys,
   usedKeys,
 } from "./check";
 
@@ -76,7 +77,19 @@ describe("compareCatalogs", () => {
 
   it("keeps the shipped Russian catalog complete and argument-compatible", () => {
     const r = compareCatalogs(en, ru, { allowIdentical: config.allowIdentical });
-    expect(r.missing).toEqual([]);
+    // Russian has no native review recorded (CTO ruling of 29 Nov 2026, fail closed): it lacks
+    // exactly its legal and consent texts and its hosting texts, which show the approved English.
+    const legal = new Set(legalTextKeys(en, config.legalTexts));
+    const doha = new RegExp(config.fallbackToEnglish.pattern);
+    const hosting = new Set<string>(config.fallbackToEnglish.keys);
+    const english = (k: string): boolean => {
+      const v: unknown = Object.getOwnPropertyDescriptor(en, k)?.value;
+      return legal.has(k) || hosting.has(k) || (typeof v === "string" && doha.test(v));
+    };
+    expect(config.legalTexts.targets).toContain("locales/ru.json");
+    expect(config.fallbackToEnglish.targets).toContain("locales/ru.json");
+    expect(r.missing.filter((k) => !english(k))).toEqual([]);
+    expect(r.missing.length).toBeGreaterThan(200);
     expect(r.extra).toEqual([]);
     expect(r.argumentMismatch).toEqual([]);
     expect(r.invalid).toEqual([]);

@@ -17,7 +17,8 @@ Product capabilities live in `services/insights/assistant`, which calls this ser
 | `PUT /ai/credits/member-caps/:userId` | `settings.tenant.edit`; token pricing on | one member's cap (0 = none, null = the academy's); Idempotency-Key; audited ids + numbers |
 | `ai.turnCredits`      | internal, as the caller                                 | a question's credits (turn id or call ids) + remaining, for the `done` frame / run result |
 | `ai.callPriceVersions` | internal; operators, or a support session for its academy | the price table each call was charged with (feedback review) |
-| `ai.aiOperatorSpend`  | internal; platform operators (second factor; never in a session), served by support as `GET /support/operator/ai/spend` | credits + provider cost per academy per month; month totals with the cost of one credit and the platform's own calls; usage by provider / model / capability across academies (no tenant) |
+| `ai.aiOperatorSpend`  | internal; platform operators (second factor; never in a session), served by support as `GET /support/operator/ai/spend` | credits + provider cost per academy per month; month totals with the cost of one credit and the platform's own calls; usage by provider / model / capability across academies (no tenant); the platform block (ACA-1400): the monthly ceiling read now against this month's spend, the 80% / 100% alerts sent, the public help chat's daily cap and today's spend |
+| `ai.aiVideoFootageOperator` | internal; platform operators (second factor; never in a session), read by video-analysis into `GET /support/operator/video/runs` | footage hours per academy this month in videos (V21): used, held, plan videos after any contract figure, pack videos left, close from 80% / used up; academies that used none are left out |
 
 Every call: academy switch on (no row = off) → provider secret set → 20 calls/min per user, 600/h
 per academy → this month's credits (`creditSource`: the plan's AI credits from `aiCreditAllowance`,
@@ -220,9 +221,9 @@ message, `unavailable` when the provider fails.
   skipped per model. How to run it: `docs/runbooks/ai-incidents.md` §2.
 - AI route gate (ACA-2523, reshaped by ACA-2616 r3; `bedrock-route-gate.ts`): where each provider
   may process follows the legal version in force (`LEGAL_VERSION`), as data (`LEGAL_AI_ROUTES`:
-  legal version → approved provider and place). Legal v1.0 and v1.0.1: Amazon Bedrock in
+  legal version → approved provider and place). Legal v1.0, v1.0.1 and v1.0.2: Amazon Bedrock in
   eu-north-1 only, the Claude API in the United States (`inference_geo` "us") only. Versions are
-  compared in full (1.0.1 ≠ 1.0.2); a version with no entry runs nothing (every call answers
+  compared in full (1.0.2 ≠ 1.0.3); a version with no entry runs nothing (every call answers
   `ai_route_legal_version_unknown`), so a new legal version needs its approved list added here when
   it takes effect. Every engine is built through the gate (`engine.ts` `engineFor`) and every pick
   and provider fallback checks it; the Ops switch refuses to turn Bedrock on in a Region the text

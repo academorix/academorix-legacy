@@ -125,7 +125,10 @@ export async function processFootbarWebhook(
       [String(msg.userId)],
     ),
   );
-  let outcome = targets.length ? "processed" : "unknown_user";
+  // One delivery can reach several academies (the same Footbar user connected in each). A skip in one academy never
+  // hides an import in another: the delivery is "processed" when any academy imported it, else the last skip's reason.
+  let imported = false;
+  let skipped: string | null = null;
   for (const t of targets) {
     const tenantId = toPublicId("tenant", t.tenant_id);
     const connectionId = toPublicId("connection", t.connection_id);
@@ -152,12 +155,12 @@ export async function processFootbarWebhook(
     }
     if (!(await budget().canSpend(1))) {
       warn("footbar weekly budget exhausted; webhook re-fetch deferred", { connectionId });
-      outcome = "deferred_budget";
+      skipped = "deferred_budget";
       continue;
     }
     // No family consent (owner decision of 27 Nov 2026): the session is not fetched or imported.
     if (!(await familyConsented(tenantId, [conn.athleteId])).has(conn.athleteId)) {
-      outcome = "skipped_family_consent";
+      skipped = "skipped_family_consent";
       continue;
     }
     const client = (deps.client ?? ((a, b) => clientFor(a, b)))(tenantId, connectionId);
@@ -166,7 +169,13 @@ export async function processFootbarWebhook(
     await withTenant(orm, { tenantID: tenantId }, (em) =>
       em.nativeUpdate(ConnectionRow, { id: connectionId as never }, { lastSyncAt: new Date() }),
     );
+    imported = true;
   }
+  const outcome = !targets.length
+    ? "unknown_user"
+    : imported
+      ? "processed"
+      : (skipped ?? "processed");
   await withGlobal(orm, (em) =>
     em.execute(
       "UPDATE webhook_deliveries SET processed_at = now(), outcome = ? WHERE idempotency_key = ?",

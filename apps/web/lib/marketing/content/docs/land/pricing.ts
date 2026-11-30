@@ -42,6 +42,7 @@ import {
   quotedMonthlyMinor,
   quotedPeriodMinor,
   VIDEO_PACKS,
+  isAddOnComing,
   type AcademyPlanId,
   type AddOnId,
   type PriceQuote,
@@ -65,7 +66,9 @@ import type {
   PricingAddOnsLand,
   PricingCell,
   PricingPlan,
+  ShipStatus,
 } from "../../schema";
+import { NOT_ON_SALE } from "./addons-prices";
 
 /* ------------------------------------------------------------------------ prices and limits */
 
@@ -294,6 +297,8 @@ const perPlan = (feature: string, cell: (plan: AcademyPlanId) => boolean | strin
 const addOnCell = (id: AddOnId, plan: AcademyPlanId): boolean | string => {
   const a = on(id, plan);
   const def = ADD_ONS[id];
+  // Off sale (the Ads connector, CTO 28 Nov): no price and no "included" on any plan.
+  if (isAddOnComing(id)) return NOT_ON_SALE;
   switch (a.kind) {
     case "not_sold":
       return def.minimumPlan ? `Needs ${NAME(def.minimumPlan)}` : "Not available";
@@ -1026,10 +1031,52 @@ const DECOR: Record<string, Pick<PricingAddOnsLand["items"][number], "slug" | "m
     ),
   },
 };
+/** A card id that is a price book add-on (the others are pages the price book does not hold). */
+const isAddOnId = (id: string): id is AddOnId => Object.hasOwn(ADD_ONS, id);
+
+/**
+ * A card of an add-on the price book marks Coming (the Ads connector, CTO 28 Nov): the Coming chip,
+ * no price and nothing to buy, only what it will need.
+ */
+const comingCard = (f: PricingAddOnsLand["items"][number]): PricingAddOnsLand["items"][number] => {
+  if (!isAddOnId(f.id) || !isAddOnComing(f.id)) return f;
+  const { price: _price, featured: _featured, summary: _summary, ...rest } = f;
+  return {
+    ...rest,
+    status: "coming",
+    facts: [
+      { label: "Price", value: NOT_ON_SALE },
+      { label: "Needs", value: needs(f.id) },
+    ],
+  };
+};
+
 const ADD_ON_FACTS: PricingAddOnsLand["items"] = ADD_ON_FACTS_BASE.map((f) => ({
-  ...f,
+  ...comingCard(f),
   ...DECOR[f.id],
 }));
+
+/** The comparison rows of the price book's add-ons, by their row name (for the Coming chip). */
+const COMPARED_ADD_ONS: Readonly<Record<string, AddOnId>> = {
+  "White label": "white_label",
+  "Own email sender": "email_sender",
+  "Own WhatsApp number": "whatsapp_number",
+  "Payroll and WPS": "payroll",
+  "Developer API": "developer_api",
+  "Live streaming": "live_streaming",
+  "Branded store app, billed yearly": "branded_app",
+  "Ads connector": "ads_connector",
+  "Extra branch": "extra_branch",
+  "Extra academy": "extra_academy",
+  "Extra staff login": "extra_staff_login",
+  "Premium support, 4-hour response": "premium_support",
+  "Guided onboarding, once": "guided_onboarding",
+};
+const COMPARISON_STATUSES: { feature: string; status: ShipStatus }[] = Object.entries(
+  COMPARED_ADD_ONS,
+)
+  .filter(([, id]) => isAddOnComing(id))
+  .map(([feature]) => ({ feature, status: "coming" }));
 
 /** The closing band of both pages: the page's one lime action (Book a demo), the trial beside it. */
 const closing = (
@@ -1487,6 +1534,7 @@ const PRICING_ADD_ONS: PageDoc = {
         phoneHint: "No VAT charged. Open a group to see its rows.",
         checkCells: CHECK_CELLS,
         dashCells: DASH_CELLS,
+        ...(COMPARISON_STATUSES.length ? { statuses: COMPARISON_STATUSES } : {}),
         groupNotes: [
           { module: "Price, no VAT charged", note: "Monthly and yearly" },
           { module: "Capacity", note: "Athletes, academies, branches, staff" },

@@ -1,5 +1,7 @@
 import { defineSettings } from "@academorix/settings";
 
+import { STEP_UP_OPTIONAL_ACTIONS, stepUpActionsProblem } from "./step-up-actions";
+
 /*
  * support's settings (spec 049 Definitions File — data and pure validators only, never an Encore
  * primitive; the Settings Service and `pnpm settings:gen` import it). Read at runtime through
@@ -22,6 +24,10 @@ import { defineSettings } from "@academorix/settings";
  *   support.operator.idleMinutes          how long it may sit idle before a second factor is asked again
  *                            (identity/operator-session.ts enforces both in the authHandler; the
  *                            bounds here are the safe range, so the policy can't be switched off)
+ *   support.operator.stepUpActions        the lower-stakes operator writes that ask for a fresh
+ *                            second factor too (R1-108c, ACA-1051; Ops > Step-up policy). Only
+ *                            ADDS a step-up: the always-asking writes are fixed in code
+ *                            (./step-up-actions.ts, authority.ts)
  */
 
 /** The operator session policy's defaults and safe bounds (one list with identity's reader). */
@@ -224,6 +230,30 @@ export default defineSettings("support", {
       min: OPERATOR_SESSION_BOUNDS.idleMinutes.min,
       max: OPERATOR_SESSION_BOUNDS.idleMinutes.max,
       unit: "setting.unit.minutes",
+    },
+    surfaces: ["console"],
+  },
+  "support.operator.stepUpActions": {
+    type: "string[]",
+    default: [],
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: stepUpActionsProblem,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.support.operator.stepUpActions",
+      description: "setting.support.operator.stepUpActions.description",
+    },
+    keywords: ["operator", "step-up", "second factor", "confirm", "ops"],
+    page: "support",
+    group: "operators",
+    order: 3,
+    ui: {
+      options: STEP_UP_OPTIONAL_ACTIONS.map((id) => ({
+        id,
+        i18n: `setting.option.stepUpAction.${id}`,
+      })),
     },
     surfaces: ["console"],
   },

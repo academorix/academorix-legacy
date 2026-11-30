@@ -9,6 +9,7 @@ import { FactorTile } from "@/components/factor-tile";
 import { PasswordField } from "@/components/password-field";
 import { identity } from "@/lib/backend";
 import {
+  afterPasskeyRegistered,
   backupCodesText,
   enrolProblem,
   enrolStart,
@@ -33,8 +34,9 @@ import { createSubmitGuard } from "@/lib/submit-guard";
  *   - an authenticator app: the first code from it turns two-step on and identity stamps this
  *     session with it (operator-sign-in.ts). That code is the last step, after the backup codes are
  *     saved, so the gate opens the moment it is accepted;
- *   - a passkey: registering one proves nothing on its own, so one real assertion with it follows
- *     (the browser's prompt opens by itself; a button if the browser wants a click).
+ *   - a passkey: registering one proves nothing on its own; the backup codes the server issued with
+ *     it are shown and saved first (ACA-2707), then one real assertion with it follows, from its
+ *     button.
  * An account with no password (an operator who signs in with a passkey or the emailed code) is
  * not asked for one; an account that has a password is.
  *
@@ -81,7 +83,7 @@ export function TwoStepSetup({
 
   // Backup codes are shown once: warn before the tab closes while they are unsaved.
   useEffect(() => {
-    if (step !== "codes" || saved) return;
+    if ((step !== "codes" && step !== "passkeyCodes") || saved) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
@@ -190,8 +192,11 @@ export function TwoStepSetup({
       // From here the account may gain a passkey: the gate keeps this set-up on screen.
       onEnrolling?.(true);
       try {
-        await identity.registerPasskey({ name: t("ops.enrol.passkeyName") });
-        setStep("passkey");
+        const added = await identity.registerPasskey({ name: t("ops.enrol.passkeyName") });
+        // ACA-2707: the backup codes the server issued with it are saved before the assertion.
+        setCodes(added.backupCodes);
+        setSaved(false);
+        setStep(afterPasskeyRegistered(added.backupCodes));
       } catch (err) {
         onEnrolling?.(false);
         const name = passkeyErrorName(err);
@@ -308,39 +313,18 @@ export function TwoStepSetup({
       </div>
     );
 
-  if (step === "codes")
+  if (step === "codes" || step === "passkeyCodes")
     return (
-      <div className="space-y-4">
-        <div className="space-y-1">
-          <h2 className="text-lg font-semibold">{t("auth.security.backupTitle")}</h2>
-          <p className="text-sm text-muted">{t("auth.security.backupBody")}</p>
-        </div>
-        <ol
-          className="grid grid-cols-2 gap-2 rounded-surface bg-surface-secondary p-4 font-mono text-sm tracking-wider"
-          dir="ltr"
-        >
-          {codes.map((c) => (
-            <li key={c}>{c}</li>
-          ))}
-        </ol>
-        <CodeActions codes={codes} />
-        <Checkbox isSelected={saved} onChange={setSaved}>
-          <Checkbox.Content>
-            <Checkbox.Control>
-              <Checkbox.Indicator />
-            </Checkbox.Control>
-            <span className="text-sm">{t("auth.security.saved")}</span>
-          </Checkbox.Content>
-        </Checkbox>
-        <div className="flex gap-2">
-          <Button isDisabled={!saved} variant="primary" onPress={() => setStep("confirm")}>
-            {t("ops.enrol.next")}
-          </Button>
-          <Button variant="ghost" onPress={() => setStep("scan")}>
-            {t("ops.enrol.back")}
-          </Button>
-        </div>
-      </div>
+      <BackupCodesStep
+        codes={codes}
+        saved={saved}
+        onBack={step === "codes" ? () => setStep("scan") : undefined}
+        onNext={() => {
+          if (step === "passkeyCodes") setCodes([]);
+          setStep(step === "codes" ? "confirm" : "passkey");
+        }}
+        onSaved={setSaved}
+      />
     );
 
   if (step === "confirm")
@@ -412,6 +396,61 @@ export function TwoStepSetup({
       title={t("ops.enrol.donePasskeyTitle")}
       totp={false}
     />
+  );
+}
+
+/**
+ * The backup codes, shown once (ACA-2707: identity keeps only their hashes). The next step waits
+ * for "I saved these codes": an operator's enrolment never finishes without them.
+ */
+function BackupCodesStep({
+  codes,
+  saved,
+  onSaved,
+  onNext,
+  onBack,
+}: {
+  codes: readonly string[];
+  saved: boolean;
+  onSaved: (saved: boolean) => void;
+  onNext: () => void;
+  onBack?: () => void;
+}) {
+  const t = useT();
+  return (
+    <div className="space-y-4">
+      <div className="space-y-1">
+        <h2 className="text-lg font-semibold">{t("auth.security.backupTitle")}</h2>
+        <p className="text-sm text-muted">{t("auth.security.backupBody")}</p>
+      </div>
+      <ol
+        className="grid grid-cols-2 gap-2 rounded-surface bg-surface-secondary p-4 font-mono text-sm tracking-wider"
+        dir="ltr"
+      >
+        {codes.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ol>
+      <CodeActions codes={codes} />
+      <Checkbox isSelected={saved} onChange={onSaved}>
+        <Checkbox.Content>
+          <Checkbox.Control>
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+          <span className="text-sm">{t("auth.security.saved")}</span>
+        </Checkbox.Content>
+      </Checkbox>
+      <div className="flex gap-2">
+        <Button isDisabled={!saved} variant="primary" onPress={onNext}>
+          {t("ops.enrol.next")}
+        </Button>
+        {onBack ? (
+          <Button variant="ghost" onPress={onBack}>
+            {t("ops.enrol.back")}
+          </Button>
+        ) : null}
+      </div>
+    </div>
   );
 }
 

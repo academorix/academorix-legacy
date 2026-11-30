@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { refusedForRealmFactor } from "../../lib/principal-guard";
 import { hasFreshSecondFactor } from "../../lib/step-up";
-import { signInMethodForPath } from "./sign-in-method";
+import { signInMethodFor } from "./sign-in-method";
 import { judgeRealmSession, realmFactorProved } from "./realm-policy";
 
 /*
@@ -151,10 +151,10 @@ describe("realm session policy", () => {
   });
 
   it("records how a session was made", () => {
-    expect(signInMethodForPath("/sign-in/email")).toBe("password");
-    expect(signInMethodForPath("/two-factor/verify-totp")).toBe("password");
-    expect(signInMethodForPath("/sso/redeem")).toBe("sso");
-    expect(signInMethodForPath("/passkey/verify-authentication")).toBe("passkey");
-    expect(signInMethodForPath("/dev/whatever")).toBeNull();
+    expect(signInMethodFor({ path: "/sign-in/email" })).toBe("password");
+    expect(signInMethodFor({ path: "/two-factor/verify-totp" })).toBe("password");
+    expect(signInMethodFor({ path: "/sso/redeem" })).toBe("sso");
+    expect(signInMethodFor({ path: "/passkey/verify-authentication" })).toBe("passkey");
+    expect(signInMethodFor({ path: "/dev/whatever" })).toBeNull();
   });
 });

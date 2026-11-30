@@ -67,6 +67,8 @@ export interface StoredAuditLine {
   academy?: AcademyKey | "all";
   reference?: string;
   changes?: AuditChange[];
+  /** The other officials the line is about, in its order (`AuditEntry.officials`). */
+  officials?: OfficialKey[];
 }
 
 export interface StoredBrand {

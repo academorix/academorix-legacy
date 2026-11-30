@@ -221,6 +221,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   listMyPasskeys: "session",
   removePasskey: "session",
   beginStepUp: "session",
+  beginSsoStepUp: "session",
   completeStepUp: "session",
   getPortalSession: "portal",
   beginPortalSignIn: "portal",

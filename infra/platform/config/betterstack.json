@@ -1,12 +1,13 @@
 {
   "$comment": "Better Stack uptime monitors and heartbeats for Academorix (ACA-8, docs/runbooks/incident.md §1). The source of truth: scripts/betterstack-sync.mjs plans and applies it (dry run by default, never deletes) and scripts/post-deploy-smoke.mjs probes the same checks after a deploy. Names only, no token or heartbeat URL.",
   "alertPolicy": {
-    "$comment": "CTO decision on ACA-8 (26 Nov): confirm a failure from at least 2 regions before an incident opens; production pages the on-call (the owner, interim until FIG-83) by phone call and email; staging by email and push only.",
+    "$comment": "CTO decision on ACA-8 (26 Nov): confirm a failure from at least 2 regions before an incident opens; production pages the on-call (the owner, interim until FIG-83) by phone call and email; staging by email and push only. `onCall` names that person (a role, no personal name); every log alert pages them.",
     "regions": ["eu", "us", "as", "au"],
     "checkFrequency": 180,
     "requestTimeout": 30,
     "recoveryPeriod": 180,
     "confirmationPeriod": 60,
+    "onCall": "owner",
     "notify": {
       "prod": { "call": true, "sms": false, "email": true, "push": false },
       "staging": { "call": false, "sms": false, "email": true, "push": true }
@@ -168,6 +169,53 @@
       "secret": "BetterStackHeartbeatScheduler",
       "period": 3600,
       "grace": 600
+    }
+  ],
+  "logAlerts": [
+    {
+      "$comment": "Log alerts: an incident opens when the backend logs `message` at `level` at least `threshold` times in `window` seconds, paging `onCall` (always alertPolicy.onCall) as alertPolicy.notify says for the env. The sync prints each one for a person to set in Better Stack Telemetry (it never creates them); they fire once the backend's logs reach a Better Stack logs source (docs/runbooks/incident.md §1). ACA-2557: an account-erased subscriber failed one of its last attempts (from attempt 18 of 21, so a few duplicate pages for one member are expected), or the hourly erase sweep could not erase an account; `runbook` is what to do.",
+      "key": "account-erased-dead-letter",
+      "env": "prod",
+      "name": "Academorix account erasure retries running out",
+      "message": "identity.account_erased_dead_letter",
+      "level": "error",
+      "threshold": 1,
+      "window": 300,
+      "onCall": "owner",
+      "runbook": "docs/runbooks/incident.md"
+    },
+    {
+      "key": "account-erased-dead-letter",
+      "env": "staging",
+      "name": "Academorix account erasure retries running out (staging)",
+      "message": "identity.account_erased_dead_letter",
+      "level": "error",
+      "threshold": 1,
+      "window": 300,
+      "onCall": "owner",
+      "runbook": "docs/runbooks/incident.md"
+    },
+    {
+      "key": "account-erase-failed",
+      "env": "prod",
+      "name": "Academorix account erase sweep failed",
+      "message": "identity.account_erase_failed",
+      "level": "error",
+      "threshold": 1,
+      "window": 300,
+      "onCall": "owner",
+      "runbook": "docs/runbooks/incident.md"
+    },
+    {
+      "key": "account-erase-failed",
+      "env": "staging",
+      "name": "Academorix account erase sweep failed (staging)",
+      "message": "identity.account_erase_failed",
+      "level": "error",
+      "threshold": 1,
+      "window": 300,
+      "onCall": "owner",
+      "runbook": "docs/runbooks/incident.md"
     }
   ]
 }

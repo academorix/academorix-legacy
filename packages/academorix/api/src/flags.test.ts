@@ -25,6 +25,7 @@ import {
   MODULE_FLAGS,
   MODULE_KEYS,
   type AppEnv,
+  type ModuleFlag,
   type ModuleKey,
   moduleEnabled,
   moduleFlags,
@@ -845,6 +846,9 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
       "billing.packs.video",
       "branding.import.contextDev",
       "marketing.crm.twenty",
+      // ACA-1521: off by default per academy, an Ops switch (owner decision 28 Nov late, FIG-88).
+      "marketing.metaAds",
+      "marketing.boost",
     ])
       for (const env of ENVS) expect([key, env, at(env, key)]).toEqual([key, env, false]);
     // ACA-1439: the Coach Studio redesign is on in staging only (the AI Live Board participant
@@ -1002,6 +1006,27 @@ describe("business type as a server rule (CTO ruling 2, ACA-2583)", () => {
     for (const k of TYPE_GATED_MODULES) {
       expect(FLAG_CATALOGUE[k].tenantOverridable).toBe(false);
       expect(TYPE_MODULES).toContain(k);
+    }
+  });
+});
+
+/**
+ * 3.18 / 3.18c (ACA-799): staff and coaches are on for the pilot (owner decision), and the wiring
+ * audit's stale `staff` note ("no backend endpoint yet") is gone: `/staff` reads `GET
+ * /tenancy/staff` and invites through `POST /iam/invites`. No module note may claim a backend that
+ * is missing; a module that truly lacks one is off with the reason in its note.
+ */
+describe("staff and coaches flags (3.18c)", () => {
+  it("are on for the pilot; coaches shares the staff source", () => {
+    expect(MODULE_FLAGS.staff.pilot).toBe(true);
+    expect(MODULE_FLAGS.coaches.pilot).toBe(true);
+    expect(MODULE_FLAGS.coaches.note).toBe("same source as staff.");
+  });
+
+  it("no module note says the backend endpoint is missing", () => {
+    const flags: Record<string, ModuleFlag> = MODULE_FLAGS;
+    for (const [key, flag] of Object.entries(flags)) {
+      expect(flag.note ?? "", key).not.toMatch(/no backend endpoint/i);
     }
   });
 });

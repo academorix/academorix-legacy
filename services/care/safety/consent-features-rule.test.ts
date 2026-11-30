@@ -9,7 +9,16 @@ import { consentFeatureAnswersFrom, type ConsentFeatureReads } from "./consent-f
  * `ai.engine` is not an input at all (it only picks the provider).
  */
 
-const ALWAYS = ["photo", "video", "medical_sharing", "data_sharing"];
+// The kinds no feature switch hides (CONSENT_KIND_FEATURE has no entry), in CONSENT_CENTER_KINDS
+// order: since the paper consent forms (ACA-2584) that includes emergency treatment and transport.
+const ALWAYS = [
+  "photo",
+  "video",
+  "medical_sharing",
+  "emergency_treatment",
+  "transport",
+  "data_sharing",
+];
 
 const reads = (over: Partial<ConsentFeatureReads> = {}): ConsentFeatureReads => ({
   marketing: async () => false,

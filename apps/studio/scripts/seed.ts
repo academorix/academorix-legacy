@@ -60,6 +60,18 @@ import { toDictionary } from "../../web/lib/marketing/content/dictionaries";
 import { RU, conflictingEntries as conflictingRussian } from "../../web/lib/marketing/content/ru";
 import { LOCAL_LIBRARY } from "../../web/lib/marketing/content/library";
 import {
+  legalOnlyTexts,
+  rootsWithLegalText,
+  withoutLegalEntries,
+} from "../../web/lib/marketing/content/legal-strings";
+import {
+  NAVIGATION_ROOT,
+  SITE_SETTINGS_ROOT,
+  docRoot,
+  legalWordsOf,
+  withLegalEnglish,
+} from "../../web/lib/marketing/content/legal-text";
+import {
   LOCAL_DOCS,
   LOCAL_NAVIGATION,
   LOCAL_SITE_SETTINGS,
@@ -106,6 +118,43 @@ const I18N_DIR = resolve(import.meta.dirname, "..", "..", "web", "public", "i18n
 const OUT_EN_REPLACE = resolve(SEED_DIR, "landing-en-replace.ndjson");
 const OUT_LIBRARY = resolve(SEED_DIR, "library.ndjson");
 const OUT_DRAFTS = resolve(SEED_DIR, "case-studies-drafts.ndjson");
+const CHECK_CONFIG = resolve(
+  import.meta.dirname,
+  "..",
+  "..",
+  "..",
+  "packages",
+  "figentra",
+  "i18n",
+  "check.config.json",
+);
+
+/**
+ * Legal and consent text fails closed (CTO rulings of 29 Nov 2026, ACA-2837): a language with no
+ * native review recorded in `@academorix/i18n` (Russian and the twelve today; Arabic is native)
+ * shows the approved English for it, as the landing does (`content/legal-text.ts`). Its twins are
+ * drafted with a dictionary without legal entries (the ones used only as legal text, every tagged
+ * hosting claim among them, and every text that says where data is hosted:
+ * `check.config.json` `fallbackToEnglish.pattern`), and every legal landing key and tagged hosting
+ * claim (`LANDING_LEGAL_TEXTS.hostingClaims`) of a twin holds the English document's text
+ * (`withLegalEnglish`).
+ */
+const HOSTING = new RegExp(
+  JSON.parse(readFileSync(CHECK_CONFIG, "utf8")).fallbackToEnglish.pattern,
+);
+const LEGAL_ONLY = legalOnlyTexts();
+const servedDictionary = (id: string, dict: Dictionary): Dictionary =>
+  legalWordsOf(id) === "approved" ? withoutLegalEntries(dict, LEGAL_ONLY, HOSTING) : dict;
+
+/**
+ * Every English document id that holds legal or consent text, a tagged hosting claim, or says where
+ * data is hosted.
+ */
+const LEGAL_ENGLISH_IDS = rootsWithLegalText().map((root) => {
+  if (root === SITE_SETTINGS_ROOT) return `siteSettings-${LANGUAGE}`;
+  if (root === NAVIGATION_ROOT) return `navigation-${LANGUAGE}`;
+  return root.replace(".", "-");
+});
 /**
  * English documents whose content changed after the first import (2026-09-28): `--missing`
  * would skip them, so they are also written to `landing-en-replace.ndjson` for a `--replace`
@@ -190,7 +239,7 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // discards Studio edits made since the last import.
   "change-2026-11-14-home.ndjson": ["page-home"],
   // ACA-2108 (owner-approved 23 Nov 2026): terms, privacy and DPA v1.0, effective 1 December 2026
-  // (docs/legal/v1.0.1; final in Arabic, `translationFinal: ["ar"]`, indexed), and every page, menu
+  // (docs/legal/v1.0.2; final in Arabic, `translationFinal: ["ar"]`, indexed), and every page, menu
   // and setting that stated hosting or the company, now as DPA v1.0.1 says (Google Cloud in Doha,
   // Qatar, me-central1; at least 14 days' written notice before data goes to another region);
   // the Trust centre's sub-processors as DPA Annex C; the company's name as its
@@ -273,6 +322,16 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
     "navigation-en",
     "siteSettings-en",
   ],
+  // ACA-2837 (CTO rulings of 29 Nov 2026, risk normal; no legal text changes, only the language it
+  // shows in): legal and consent text fails closed. Russian and the twelve languages (no native
+  // review recorded in `@academorix/i18n`) show the approved English for every legal and consent
+  // text (the consent banner, each form's permission line and privacy line, the DPA section and the
+  // sub-processor list, the e-signature and ad-consent wording, the legal notices, the /legal
+  // index) and for every text that says where data is hosted; Arabic is unchanged. Every document
+  // that holds such text, with its twin in every language (computed: `LEGAL_ENGLISH_IDS`). The site
+  // already shows English there whatever the dataset holds (`withLegalEnglish` in the loader); this
+  // brings the dataset in line. Diff each live document first: `--replace` discards Studio edits.
+  "change-2026-11-29-legal-english.ndjson": LEGAL_ENGLISH_IDS,
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */
@@ -352,8 +411,10 @@ const SPECS: LangSpec[] = [];
 const dictErrors: string[] = [];
 for (const l of LANGUAGES) {
   if (l.id === BASE_LANGUAGE) continue;
-  if (l.id === "ar") SPECS.push({ id: "ar", dict: AR, strict: true, silent: false });
-  else if (l.id === "ru") SPECS.push({ id: "ru", dict: RU, strict: false, silent: false });
+  if (l.id === "ar")
+    SPECS.push({ id: "ar", dict: servedDictionary("ar", AR), strict: true, silent: false });
+  else if (l.id === "ru")
+    SPECS.push({ id: "ru", dict: servedDictionary("ru", RU), strict: false, silent: false });
   else {
     const file = resolve(I18N_DIR, `${l.id}.json`);
     let dict: Dictionary | null = null;
@@ -362,7 +423,8 @@ for (const l of LANGUAGES) {
     } catch {
       /* reported below */
     }
-    if (dict) SPECS.push({ id: l.id, dict, strict: false, silent: true });
+    if (dict)
+      SPECS.push({ id: l.id, dict: servedDictionary(l.id, dict), strict: false, silent: true });
     else dictErrors.push(`${l.id}: ${file} is missing or is not a dictionary ({ strings, marks })`);
   }
 }
@@ -439,14 +501,16 @@ function buildTwins(spec: LangSpec, stampTwin: () => string): Built[] {
       const id = `${doc._type}-${doc.slug}-${spec.id}`;
       const { value, missing } = draftFor(spec, doc);
       track(spec, id, doc, missing);
-      add(doc, id, value, "doc");
+      add(doc, id, withLegalEnglish(value, doc, docRoot(doc), spec.id), "doc");
     }
   }
   for (const [kind, en, id] of [
     ["navigation", LOCAL_NAVIGATION, `navigation-${spec.id}`],
     ["siteSettings", LOCAL_SITE_SETTINGS, `siteSettings-${spec.id}`],
   ] as const) {
-    const { value, missing } = translate(en, spec.dict);
+    const { value: drafted, missing } = translate(en, spec.dict);
+    const root = kind === "navigation" ? NAVIGATION_ROOT : SITE_SETTINGS_ROOT;
+    const value = withLegalEnglish(drafted, en, root, spec.id);
     track(spec, id, en, missing);
     add(en, id, value as { _type: string }, kind);
   }
@@ -776,7 +840,7 @@ for (const [file, setIds] of Object.entries(CHANGE_SETS)) {
 }
 // The company is "Figentra Technologies FZ-LLC", its registered name (ACA-2547, `COMPANY_FACTS`):
 // no document of any file names it another way (the unregistered "... LLC" form included) or prints the former licence (its authority, numbers or address).
-// The legal text we serve (v1.0.1) is the one exception until a later version (ACA-2138). Same
+// The legal text we serve (v1.0.2) is the one exception until a later version (ACA-2138). Same
 // rule as the web app's `company-name.test.mjs` (`company-name-rule.mjs`).
 const LEGAL_TEXT = legalTextStrings();
 for (const b of [

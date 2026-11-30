@@ -4,6 +4,7 @@ import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 
 import { safeEqual, sha256Hex } from "@academorix/backend-kit/token-crypto";
+import { mapLimit } from "./batch-reads";
 import { academyOf, knownTenants, publishDelivery } from "./core";
 import { applyProviderStatus } from "./delivery-status";
 import { whatsappInbound } from "./events";
@@ -71,12 +72,16 @@ async function applyStatus(
   if (handoff) await receiptArrived(tenantId, handoff.deliveryId, handoff.receipt);
 }
 
+/** Academies an inbound WhatsApp message visits at once (each one short transaction). */
+const INBOUND_AT_ONCE = 8;
+
 /**
  * An inbound message opens the 24-hour window; STOP switches WhatsApp off for the number in every
  * academy (an upsert, so a deleted row cannot lose it) and START switches it on again where the
  * academy holds the number; each academy that held it confirms a STOP once, in its own name.
- * shortcut: visits every known academy (RLS-safe, one withTenant each); upgrade to a hash →
- * tenants index owned by a platform-level table if inbound volume or academy count grows.
+ * shortcut: visits every known academy (RLS-safe, one withTenant each, `INBOUND_AT_ONCE` at a
+ * time); upgrade to a hash → tenants index owned by a platform-level table if inbound volume or
+ * academy count grows.
  */
 async function applyInbound(
   ev: { from: string; text: string; providerMessageId?: string },
@@ -87,9 +92,10 @@ async function applyInbound(
   const stop = isStopKeyword(ev.text);
   const start = !stop && isStartKeyword(ev.text);
   const orm = await getOrm();
-  // Backlog 13.6: a plain reply goes only to the academy that messaged this number last.
-  let latest: { tenantId: string; at: number } | null = null;
-  for (const tenantId of await knownTenants()) {
+  const locale = /[؀-ۿ]/.test(ev.text) ? "ar" : /[а-яё]/i.test(ev.text) ? "ru" : "en";
+  // Every academy, INBOUND_AT_ONCE at a time (one transaction each), not one after another: the
+  // webhook's answer waits for all of them, so its time grows with the number of academies.
+  const visits = await mapLimit(await knownTenants(), INBOUND_AT_ONCE, async (tenantId) => {
     const hit = await withTenant(orm, { tenantID: tenantId }, async (em) => {
       // The suppression list (ACA-2203): a STOP lists the number in every academy, as its row is
       // written in every academy; a START takes it off in every academy.
@@ -97,28 +103,35 @@ async function applyInbound(
       else if (start) await liftTextSuppression(em, "whatsapp", ev.from);
       return stop ? recordWhatsAppStop(em, hash, now) : touchWhatsAppContact(em, hash, start, now);
     });
-    const at = hit[0]?.last_outbound_at ? new Date(hit[0].last_outbound_at).getTime() : 0;
-    if (hit.length > 0 && !stop && !start && (!latest || at > latest.at)) latest = { tenantId, at };
     // A STOP is recorded in every academy; only an academy that held the number confirms it.
-    if (!stop || !hit[0]?.held) continue;
-    const locale = /[؀-ۿ]/.test(ev.text) ? "ar" : /[а-яё]/i.test(ev.text) ? "ru" : "en";
-    try {
-      // The person just wrote: the window is open, a session text is allowed.
-      await whatsappSender().send(
-        {
-          to: ev.from,
-          message: {
-            kind: "text",
-            body: stopConfirmation(locale, (await academyOf(tenantId)).name),
+    if (stop && hit[0]?.held)
+      try {
+        // The person just wrote: the window is open, a session text is allowed.
+        await whatsappSender().send(
+          {
+            to: ev.from,
+            message: {
+              kind: "text",
+              body: stopConfirmation(locale, (await academyOf(tenantId)).name),
+            },
+            callbackData: tenantId,
           },
-          callbackData: tenantId,
-        },
-        creds,
-      );
-    } catch {
-      warn("whatsapp opt-out confirmation not sent");
+          creds,
+        );
+      } catch {
+        warn("whatsapp opt-out confirmation not sent");
+      }
+    return { tenantId, hit };
+  });
+  // Backlog 13.6: a plain reply goes only to the academy that messaged this number last (the first
+  // of the academies in their usual order on a tie, as before).
+  let latest: { tenantId: string; at: number } | null = null;
+  if (!stop && !start)
+    for (const { tenantId, hit } of visits) {
+      if (hit.length === 0) continue;
+      const at = hit[0]?.last_outbound_at ? new Date(hit[0].last_outbound_at).getTime() : 0;
+      if (!latest || at > latest.at) latest = { tenantId, at };
     }
-  }
   if (latest) await relayInbound(latest.tenantId, hash, ev, now);
 }
 

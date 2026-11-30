@@ -405,9 +405,10 @@ describe("order of the journey-run writes", () => {
 
     expect(await failure(read(w.coach, newPublicId("onboardingRun")))).toEqual(runNotFound);
     expect(await failure(read(w.otherCoach, mine.id))).toEqual(runNotFound);
-    // The academy's run is readable by any holder of settings.tenant.edit, not by a coach.
+    // The academy's run is the academy's (ACA-2649, CTO 28 Nov): readable with settings.tenant.edit
+    // on the academy root only, so neither an admin of one branch nor a coach reaches it.
     expect(await failure(read(w.owner, academy.id))).toBe("ok");
-    expect(await failure(read(w.branchAdmin, academy.id))).toBe("ok");
+    expect(await failure(read(w.branchAdmin, academy.id))).toEqual(runNotFound);
     expect(await failure(read(w.coach, academy.id))).toEqual(runNotFound);
     // Every member sees the sample state; this academy never loaded one.
     expect(await onboarding.onboardingSample({ authData: w.coach })).toMatchObject({

@@ -5,6 +5,7 @@ import { notifications, tenancy } from "~encore/clients";
 import { guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
+import { operatorWithStepUpPolicy } from "./authority";
 import { idempotencyStore } from "./cache";
 import { CRON_CATALOGUE } from "./cron-catalogue";
 import { rosterOf } from "./operator";
@@ -72,7 +73,7 @@ export const operatorRetryDeadLetter = api(
   },
   async (req: Idem & { id: string; reason: string }): Promise<{ id: string; status: string }> =>
     guard(async () => {
-      const a = await operatorFor(true);
+      const a = await operatorWithStepUpPolicy("deadLetterRetry");
       const reason = await operatorReason(req.reason);
       return idempotent(
         idempotencyStore,

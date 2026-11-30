@@ -48,6 +48,7 @@ data. \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery del
       response: "{ organizations: OrganizationWire[]; regions: RegionWire[] }",
       typeImports: [{ from: "./wire", names: ["OrganizationWire", "RegionWire"] }],
       handler: { file: "./tree", export: "adminStructureHandler" },
+      meta: { risk: "L0", module: "structure" },
     },
     {
       kind: "query",
@@ -62,6 +63,7 @@ data. \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery del
       response: "{ items: CustomAttributeWire[]; canManage: boolean }",
       typeImports: [{ from: "./custom-attributes", names: ["CustomAttributeWire"] }],
       handler: { file: "./custom-attributes", export: "listCustomAttributesHandler" },
+      meta: { risk: "L0", module: "structure" },
     },
     {
       kind: "action",
@@ -78,6 +80,7 @@ data. \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery del
         { from: "./custom-attributes", names: ["CustomAttributeDraftWire", "CustomAttributeWire"] },
       ],
       handler: { file: "./custom-attributes", export: "createCustomAttributeHandler" },
+      meta: { risk: "L2", module: "structure" },
     },
     {
       kind: "action",
@@ -98,6 +101,7 @@ type and sport stay fixed; a change that could reject a stored value bumps \`ver
       response: "CustomAttributeWire",
       typeImports: [{ from: "./custom-attributes", names: ["CustomAttributeWire"] }],
       handler: { file: "./custom-attributes", export: "updateCustomAttributeHandler" },
+      meta: { risk: "L2", module: "structure" },
     },
     {
       kind: "action",
@@ -118,6 +122,7 @@ second call is a no-op. Stored values are kept and keep rendering.`,
       response: "CustomAttributeWire",
       typeImports: [{ from: "./custom-attributes", names: ["CustomAttributeWire"] }],
       handler: { file: "./custom-attributes", export: "archiveCustomAttributeHandler" },
+      meta: { risk: "L2", module: "structure" },
     },
   ],
   handWritten: {

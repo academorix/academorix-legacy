@@ -1,7 +1,7 @@
 import { ACADEMORIX_PERMISSIONS } from "@academorix/iam";
 import { describe, expect, it } from "vitest";
 
-import { expandCustom } from "./grants";
+import { authorityOnlyIn, expandCustom } from "./grants";
 import {
   allowedInCustomRole,
   customRoleKey,
@@ -34,6 +34,9 @@ describe("custom roles: expansion", () => {
   it("never contains iam.grants.manage", () => {
     expect(expandGroups(everyGroup)).not.toContain("iam.grants.manage");
     expect(allowedInCustomRole("iam.grants.manage")).toBe(false);
+    // Oversight's keys are an authority's, never an academy's (ACA-878).
+    expect(allowedInCustomRole("oversight.answers.permit")).toBe(false);
+    expect(allowedInCustomRole("oversight.answers.settings")).toBe(false);
   });
 
   it("Read keeps only view / read permissions", () => {
@@ -81,5 +84,26 @@ describe("custom roles: resolution", () => {
     const builtIn = { ...g, role: "coach" };
     expect(expandCustom(builtIn, new Map())).toEqual([builtIn]);
     expect(isCustomRole("coach")).toBe(false);
+  });
+});
+
+describe("authority-only keys in an academy grant (ACA-878)", () => {
+  const draft = (over: { role?: string | null; permission?: string | null }) => ({
+    id: "grt_x",
+    subjectUserId: "usr_x",
+    role: over.role ?? null,
+    permission: over.permission ?? null,
+    scopePath: "root",
+    conditions: [],
+    startsAt: null,
+    expiresAt: null,
+  });
+
+  it("names an answer key given directly, and nothing for an academy role", () => {
+    for (const permission of ["oversight.answers.permit", "oversight.answers.settings"])
+      expect(authorityOnlyIn(draft({ permission })), permission).toEqual([permission]);
+    for (const role of ["owner", "admin", "branch_manager", "coach", "dsl", "custom:crl_x"])
+      expect(authorityOnlyIn(draft({ role })), role).toEqual([]);
+    expect(authorityOnlyIn(draft({ permission: "athletes.view" }))).toEqual([]);
   });
 });

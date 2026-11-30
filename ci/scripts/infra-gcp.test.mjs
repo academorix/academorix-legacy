@@ -812,6 +812,40 @@ test("bootstrap gcp-app: its pair, the scanner's Cloud Run grants on the service
   );
 });
 
+test("gcp-app turns the Vision API on through Terraform, with Service Usage roles that cannot disable (ACA-987)", () => {
+  const r = bootstrap("--env", "production", "--care-files-bucket", "example-bucket", "--dry-run");
+  assert.equal(r.status, 0, r.out);
+  const c = cmds(r.out);
+  const D = "serviceAccount:tf-deploy@academorix-prod.iam.gserviceaccount.com";
+  const Pl = "serviceAccount:tf-plan@academorix-prod.iam.gserviceaccount.com";
+  const enable = c.find((l) => /iam roles create academorixServiceEnable /.test(l));
+  assert.match(
+    enable,
+    /--permissions=serviceusage\.services\.enable,serviceusage\.services\.get,serviceusage\.services\.list,serviceusage\.operations\.get --/,
+  );
+  const view = c.find((l) => /iam roles create academorixServiceView /.test(l));
+  assert.match(view, /--permissions=serviceusage\.services\.get,serviceusage\.services\.list --/);
+  assert.doesNotMatch(r.out, /serviceusage\.services\.disable|roles\/serviceusage\./);
+  for (const [member, role] of [
+    [D, "academorixServiceEnable"],
+    [Pl, "academorixServiceView"],
+  ])
+    assert.ok(
+      c.some((l) =>
+        l.includes(
+          `projects add-iam-policy-binding academorix-prod --member=${member} --role=projects/academorix-prod/roles/${role} --condition=None `,
+        ),
+      ),
+      role,
+    );
+  // The API itself is never enabled by the owner's script: CI's apply does it.
+  assert.doesNotMatch(r.out, /vision\.googleapis\.com/);
+  const tf = readFileSync(join(repo, "infra/gcp-app/vision-api.tf"), "utf8");
+  assert.match(tf, /resource "google_project_service" "vision" \{/);
+  assert.match(tf, /service\s*=\s*"vision\.googleapis\.com"/);
+  assert.match(tf, /disable_on_destroy\s*=\s*false/);
+});
+
 // --- IAM condition grammar, Cloud Run names, propagation waits (owner's staging run, 27 Nov) ----------
 
 const BOOT_RUNS = [

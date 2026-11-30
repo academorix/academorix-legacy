@@ -109,6 +109,9 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       },
       { id: "prices", to: "/prices", labelKey: "ops.nav.prices", icon: "prices" },
       { id: "calculator", to: "/calculator", labelKey: "ops.nav.calculator", icon: "prices" },
+      // Proposals (R1-32c, ACA-1015): every operator reads; roster `billing` writes and moves them
+      // (the screen hides the controls, the server refuses).
+      { id: "proposals", to: "/proposals", labelKey: "ops.nav.proposals", icon: "prices" },
       { id: "payments", to: "/payments", labelKey: "ops.nav.payments", icon: "payments" },
     ],
   },
@@ -227,6 +230,15 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         labelKey: "ops.nav.platformSettings",
         icon: "settings",
       },
+      // Step-up policy (R1-108c): every operator reads which changes ask for a fresh second
+      // factor; `platform_config` changes the optional ones (the screen disables the switches,
+      // the server refuses anyway).
+      {
+        id: "stepUpPolicy",
+        to: "/step-up-policy",
+        labelKey: "ops.nav.stepUpPolicy",
+        icon: "settings",
+      },
       // Starter policies: every operator reads; `platform_config` writes (the screen hides the
       // controls, the server refuses anyway). Counsel approves outside Ops; another operator
       // records it.
@@ -260,6 +272,9 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       // operator-trail source needs `roster` (the screen offers only what the server allows).
       { id: "history", to: "/history", labelKey: "ops.nav.history", icon: "history" },
       { id: "health", to: "/health", labelKey: "ops.nav.health", icon: "health" },
+      // Incidents (R1-108d, ACA-1054): every operator reads platform incidents; `support`
+      // declares them and posts updates (the screen hides the controls, the server refuses).
+      { id: "incidents", to: "/incidents", labelKey: "ops.nav.incidents", icon: "health" },
       { id: "jobs", to: "/jobs", labelKey: "ops.nav.jobs", icon: "jobs" },
     ],
   },
@@ -305,6 +320,15 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         labelKey: "ops.nav.operators",
         icon: "operators",
         cap: "roster",
+      },
+      // Operator second-factor recovery (ACA-2707): `platform_config` decides another operator's
+      // request (the server answers not_found to anyone else).
+      {
+        id: "recoveryRequests",
+        to: "/recovery-requests",
+        labelKey: "ops.nav.recoveryRequests",
+        icon: "operators",
+        cap: "platform_config",
       },
     ],
   },

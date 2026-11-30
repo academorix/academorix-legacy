@@ -9,7 +9,10 @@ import {
   reportPendingEvents,
   stepUpIdOf,
   importDeviceKey,
+  importPreviousDeviceKey,
+  isSealedEntry,
   openDeviceOutbox,
+  rekeyDeviceOutbox,
   openEntry,
   sealEntry,
   othersOnDevice,
@@ -438,17 +441,26 @@ describe("the discard's audit event", () => {
     expect(refused).toEqual({ reported: 0, kept: 0 });
     expect(outbox.pendingEvents()).toEqual([]);
 
-    // End to end with the fixture: the inspector's own device key, a discard, one line.
-    const api = createFixtureOversightApi({ latencyMs: 0, authorityId: "auth_nysa" });
-    const officials = await api.demo!.listDemoOfficials();
-    const inspector = officials.find((o) => o.role === "inspector")!;
-    const colleague = officials.find((o) => o.role === "inspector" && o.id !== inspector.id)!;
+    // End to end with the fixture: the inspector's own device key, a discard under the session's
+    // own step-up answer, one line whose step-up the server finds in its records (ACA-2620).
+    const api = createFixtureOversightApi({
+      latencyMs: 0,
+      authorityId: "auth_nysa",
+      clock: () => NOW.getTime(),
+    });
+    const demo = api.demo;
+    if (!demo) throw new Error("the fixture has a demo");
+    const officials = await demo.listDemoOfficials();
+    const inspector = officials.find((o) => o.role === "inspector");
+    const colleague = officials.find((o) => o.role === "inspector" && o.id !== inspector?.id);
+    const chairman = officials.find((o) => o.role === "chairman");
+    if (!inspector || !colleague || !chairman) throw new Error("the sample has these officials");
     const storage = memoryStorage();
     await openDeviceOutbox(storage, await given(colleague.id, 3), { now: () => NOW }).put(
       "report",
       { s: 1 },
     );
-    await api.demo!.signInAs({ officialId: inspector.id, idempotencyKey: "vault-sign-in" });
+    await demo.signInAs({ officialId: inspector.id, idempotencyKey: "vault-sign-in" });
     const mine = openDeviceOutbox(
       storage,
       await importDeviceKey(await api.getInspectorDeviceKey()),
@@ -456,16 +468,153 @@ describe("the discard's audit event", () => {
         now: () => NOW,
       },
     );
-    expect(mine.discardOthers(ELEVATED)).toBe(1);
+    const { auth } = await api.getSession();
+    expect(mine.discardOthers(auth)).toBe(1);
     const send = (event: DeviceAuditEvent) =>
       api.reportDeviceEvent({ ...event, idempotencyKey: `vault-${event.clientEventId}` });
     expect(await reportPendingEvents(mine, send)).toEqual({ reported: 1, kept: 0 });
-    const chairman = officials.find((o) => o.role === "chairman")!;
-    await api.demo!.signInAs({ officialId: chairman.id, idempotencyKey: "vault-chairman" });
+    await demo.signInAs({ officialId: chairman.id, idempotencyKey: "vault-chairman" });
     const lines = (await api.listAuditEntries({ limit: 100 })).items.filter(
       (line) => line.what.key === "foreign_unsent_discarded",
     );
     expect(lines).toHaveLength(1);
-    expect(lines[0]!.what.params).toEqual({ count: 1, day: "2026-11-14", officials: colleague.id });
+    expect(lines[0]).toMatchObject({
+      what: { params: { count: 1, day: "2026-11-14" } },
+      reference: stepUpIdOf(auth),
+      officials: [{ id: colleague.id, name: colleague.name }],
+    });
+    // Verified: no `step_up_unverified` detail, and no official's id in the sentence.
+    expect(lines[0]?.detail).toBeUndefined();
+    expect(JSON.stringify(lines[0]?.what)).not.toContain(colleague.id);
+  });
+});
+
+/** What storage holds under the outbox key, read the way the vault reads it. */
+function storedEntries(storage: { map: Map<string, string> }): SealedEntry[] {
+  const parsed: unknown = JSON.parse(storage.map.get(DEVICE_OUTBOX_STORAGE_KEY) ?? "[]");
+  return Array.isArray(parsed) ? parsed.filter(isSealedEntry) : [];
+}
+
+describe("a rotation of the official's key (ACA-860)", () => {
+  const OLD = "dk-000000000000000000000001";
+  const NEW = "dk-000000000000000000000002";
+  const answer = (previous: { keyId: string; fill: number } | null) => ({
+    keyId: NEW,
+    key: rawKey(9),
+    officialId: "off_insp",
+    issuedAt: NOW.toISOString(),
+    expiresAt: new Date(NOW.getTime() + DAY / 2).toISOString(),
+    previous: previous
+      ? { keyId: previous.keyId, key: rawKey(previous.fill), retiredAt: NOW.toISOString() }
+      : null,
+  });
+
+  it("imports the retired key for the same official, and nothing when there is none", async () => {
+    const retired = await importPreviousDeviceKey(answer({ keyId: OLD, fill: 3 }));
+    expect(retired).toMatchObject({ keyId: OLD, officialId: "off_insp" });
+    expect(await importPreviousDeviceKey(answer(null))).toBeNull();
+    const noField = {
+      keyId: NEW,
+      key: rawKey(9),
+      officialId: "off_insp",
+      issuedAt: NOW.toISOString(),
+      expiresAt: NOW.toISOString(),
+    };
+    expect(await importPreviousDeviceKey(noField)).toBeNull();
+    expect(await importPreviousDeviceKey(answer({ keyId: NEW, fill: 3 }))).toBeNull();
+  });
+
+  it("re-seals the official's own entries under the new key, keeping ids, order and sealing times", async () => {
+    const storage = memoryStorage();
+    const old = await given("off_insp", 3, OLD);
+    let clock = NOW.getTime();
+    const before = openDeviceOutbox(storage, old, { now: () => new Date((clock += 1000)) });
+    await before.put("a", { n: 1 });
+    await before.put("b", { n: 2 });
+    const times = (await before.list()).map((e) => e.sealedAt);
+
+    const current = await importDeviceKey(answer(null));
+    expect(await openDeviceOutbox(storage, current).list()).toEqual([]);
+    expect(await rekeyDeviceOutbox(storage, old, current)).toBe(2);
+
+    const after = openDeviceOutbox(storage, current);
+    const listed = await after.list<{ n: number }>();
+    expect(listed.map((e) => [e.id, e.value.n, e.sealedAt])).toEqual([
+      ["a", 1, times[0]],
+      ["b", 2, times[1]],
+    ]);
+    const raw = storedEntries(storage);
+    expect(raw.every((e) => e.keyId === NEW)).toBe(true);
+    expect(storage.map.get(DEVICE_OUTBOX_STORAGE_KEY)).not.toContain('"n"');
+    expect(after.othersWaiting()).toBe(0);
+    // Nothing is left under the old key, so a second pass has nothing to do.
+    expect(await rekeyDeviceOutbox(storage, old, current)).toBe(0);
+    expect(await openDeviceOutbox(storage, old).list()).toEqual([]);
+  });
+
+  it("leaves another official's entries sealed and untouched", async () => {
+    const storage = memoryStorage();
+    const other = await given("off_other", 5, "dk-000000000000000000000077");
+    await openDeviceOutbox(storage, other, { now: () => NOW }).put("theirs", { n: 7 });
+    const old = await given("off_insp", 3, OLD);
+    await openDeviceOutbox(storage, old, { now: () => NOW }).put("mine", { n: 1 });
+    const current = await importDeviceKey(answer(null));
+    expect(await rekeyDeviceOutbox(storage, old, current)).toBe(1);
+    const raw = storedEntries(storage);
+    expect(raw.find((e) => e.id === "theirs")).toMatchObject({
+      officialId: "off_other",
+      keyId: "dk-000000000000000000000077",
+    });
+    expect(await openDeviceOutbox(storage, other, { now: () => NOW }).get("theirs")).toEqual({
+      n: 7,
+    });
+    // A retired key of another official never re-seals this official's entries.
+    expect(await rekeyDeviceOutbox(storage, other, current)).toBe(0);
+  });
+
+  it("an entry the new key already wrote under the same id wins over the old one", async () => {
+    const storage = memoryStorage();
+    const old = await given("off_insp", 3, OLD);
+    await openDeviceOutbox(storage, old, { now: () => NOW }).put("a", { n: 1 });
+    const current = await importDeviceKey(answer(null));
+    await openDeviceOutbox(storage, current, { now: () => new Date(NOW.getTime() + DAY) }).put(
+      "a",
+      { n: 2 },
+    );
+    expect(await rekeyDeviceOutbox(storage, old, current)).toBe(1);
+    const listed = await openDeviceOutbox(storage, current).list<{ n: number }>();
+    expect(listed.map((e) => e.value.n)).toEqual([2]);
+    const raw = storedEntries(storage);
+    expect(raw).toHaveLength(1);
+  });
+
+  it("an entry that will not open under the old key is left as it is, never guessed", async () => {
+    const storage = memoryStorage();
+    const old = await given("off_insp", 3, OLD);
+    await openDeviceOutbox(storage, old, { now: () => NOW }).put("a", { n: 1 });
+    const wrong = await given("off_insp", 4, OLD);
+    const current = await importDeviceKey(answer(null));
+    expect(await rekeyDeviceOutbox(storage, wrong, current)).toBe(0);
+    const raw = storedEntries(storage);
+    expect(raw.map((e) => e.keyId)).toEqual([OLD]);
+  });
+
+  it("does nothing without storage, with blocked storage, or with the same key twice", async () => {
+    const old = await given("off_insp", 3, OLD);
+    const current = await importDeviceKey(answer(null));
+    expect(await rekeyDeviceOutbox(null, old, current)).toBe(0);
+    expect(await rekeyDeviceOutbox(memoryStorage(), current, current)).toBe(0);
+    const storage = memoryStorage();
+    await openDeviceOutbox(storage, old, { now: () => NOW }).put("a", { n: 1 });
+    const blocked: VaultStorage = {
+      getItem: (k) => storage.getItem(k),
+      setItem: () => {
+        throw new Error("QuotaExceededError");
+      },
+      removeItem: () => undefined,
+    };
+    expect(await rekeyDeviceOutbox(blocked, old, current)).toBe(0);
+    const raw = storedEntries(storage);
+    expect(raw.map((e) => e.keyId)).toEqual([OLD]);
   });
 });

@@ -9,7 +9,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, people } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
+import {
+  buildTestWorld,
+  draft,
+  recipientMarketingConsent,
+  type TestWorld,
+} from "../../academy/people/testing";
 import { db } from "./db";
 import { getOrm } from "./orm";
 
@@ -68,6 +73,9 @@ const TENANT_TABLES = [
   "site_word_overrides",
   "site_preview_grants",
   "site_visibility",
+  // the Meta ad-account connector and Boost (ACA-1521)
+  "meta_ad_connections",
+  "boosts",
 ];
 
 const code = async (p: Promise<unknown>) => {
@@ -111,30 +119,9 @@ beforeAll(async () => {
   await A.claim(guardianA);
   await A.claim(shared);
   await B.claim(shared);
-  const sB = await marketing.marketingSettings({ authData: B.owner });
-  await marketing.recordMarketingConsent(
-    {
-      idempotencyKey: idem(),
-      userId: shared,
-      channels: ["email"],
-      value: "opt_in",
-      source: "console_staff",
-      textVersion: sB.consentTextVersion,
-    },
-    { authData: B.owner },
-  );
-  const s = await marketing.marketingSettings({ authData: A.owner });
-  await marketing.recordMarketingConsent(
-    {
-      idempotencyKey: idem(),
-      userId: guardianA,
-      channels: ["email"],
-      value: "opt_in",
-      source: "console_staff",
-      textVersion: s.consentTextVersion,
-    },
-    { authData: A.owner },
-  );
+  // ACA-2584 (CTO ruling, FIG-88): staff can't record an opt-in; each person opts in themselves.
+  await recipientMarketingConsent(B, shared, ["email"]);
+  await recipientMarketingConsent(A, guardianA, ["email"]);
   campaignId = (
     await marketing.createCampaign(
       {

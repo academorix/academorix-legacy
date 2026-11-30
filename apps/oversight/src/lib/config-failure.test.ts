@@ -40,6 +40,7 @@ describe("what the stop page says", () => {
       "not_https",
       "carries_a_key",
       "bad_build_id",
+      "not_a_dsn",
     ];
     for (const row of failureRows(reasons.map((reason) => ({ variable: "X", reason })))) {
       assert.ok(en[row.reasonKey], `en has ${row.reasonKey}`);

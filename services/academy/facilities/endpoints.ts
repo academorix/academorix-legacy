@@ -62,6 +62,8 @@ import {
 } from "./entities";
 import { bookingCancelled, bookingCreated, facilityOccupancyChanged } from "./events";
 import { getOrm } from "./orm";
+import { noteHirerTenant } from "./hire-contact-retention";
+import { isClearedHirer } from "./hire-contact-retention-rule";
 import { readFacilitySettings, writeFacilitySettings } from "./settings";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
@@ -287,6 +289,7 @@ export function bookingOf(b: Booking): FacilityBooking {
             name: b.customerName,
             email: b.customerEmail ?? null,
             phone: b.customerPhone ?? null,
+            removed: isClearedHirer(b.customerName),
           }
         : { kind: "internal", label: b.customerName };
   return {
@@ -546,6 +549,7 @@ export const facilities = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requirePermission(a, "facilities.view", null);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -599,6 +603,7 @@ export const updateFacility = api(
   async (req: UpdateFacilityRequest): Promise<FacilityViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -739,6 +744,7 @@ export const subdivideFacility = api(
   }): Promise<{ facilities: FacilityViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -813,6 +819,7 @@ export const addFacilityBlock = api(
   async (req: AddBlockRequest): Promise<BlockResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       if (req.kind !== "blackout" && req.kind !== "maintenance")
         throw coded.invalidArgument(
           "facilities_kind_is_blackout_maintenance",
@@ -947,6 +954,7 @@ export const removeFacilityBlock = api(
   }): Promise<{ removed: string }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -993,6 +1001,7 @@ export const setFacilitySettings = api(
   }): Promise<{ publicBookingEnabled: boolean; currency: string }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requirePermission(a, "facilities.manage", null);
       if (req.currency !== undefined && !/^[A-Z]{3}$/.test(req.currency))
         throw coded.invalidArgument(
@@ -1235,6 +1244,8 @@ async function createBooking(
       customer.kind === "member" &&
       !!p.quote &&
       p.quote.totalMinor + p.depositMinor > 0;
+    // An outside hirer's contact is kept 24 months after the hire (hire-contact-retention.ts): note the academy.
+    if (customer.kind === "external") await noteHirerTenant(em);
     const created = em.create(BookingRow, {
       id: newPublicId("facilityBooking"),
       tenantId: a.tenantID as never,
@@ -1761,6 +1772,7 @@ export const bookFacility = api(
   }): Promise<BookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requireMember(a);
       return idempotent(
         idempotencyStore,
@@ -1824,6 +1836,7 @@ export const cancelMyFacilityBooking = api(
   }): Promise<BookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       return idempotent(
         idempotencyStore,
         {

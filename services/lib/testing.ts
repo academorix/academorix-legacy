@@ -45,6 +45,20 @@ export const moduleOverride = (tenantId: string, key: ModuleKey, value: boolean 
   reason: "module gate test",
 });
 
+/**
+ * The override request that turns `key` off (false) or back to the catalogue default (null) for every
+ * academy at once, at the global layer: the one switch of a core module, whose flag no academy can
+ * override (ACA-2630). Test files run one at a time (vite.config.ts `fileParallelism: false`), and
+ * each test puts the default back before it ends.
+ */
+export const globalModuleOverride = (key: ModuleKey, value: boolean | null) => ({
+  idempotencyKey: idem(),
+  layer: "global" as const,
+  key,
+  value,
+  reason: "module gate test",
+});
+
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 
 /** A refusal's stable code (`details.fields[{ field: "code" }]`), else its transport code. */

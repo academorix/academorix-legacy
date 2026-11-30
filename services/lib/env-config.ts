@@ -110,6 +110,12 @@ export interface EnvConfig {
   readonly signIn: { readonly google: string; readonly microsoft: string; readonly apple: string };
   /** Calendar-sync client ids. "" = that provider is off. */
   readonly calendar: { readonly google: string; readonly microsoft: string };
+  /**
+   * The Meta ad-account connector (ACA-1521): the public id of the Meta app that asks an academy
+   * for `ads_management`. "" = the connector is not configured here (connect answers
+   * `marketing_meta_ads_not_configured`). Its pair is the secret `MetaAdsAppSecret`.
+   */
+  readonly metaAds: { readonly appId: string };
   /** The cross-academy person registry (blocked on the data-residency decision). */
   readonly personRegistryEnabled: boolean;
   /**
@@ -390,6 +396,18 @@ const GOOGLE_CALENDAR_CLIENT_ID = {
  * `MicrosoftCalendarClientSecret` (Infisical staging + prod, set by the owner).
  */
 const MICROSOFT_CALENDAR_CLIENT_ID = "bf43b1f7-80cf-4605-afd5-132335a1289d";
+
+/**
+ * The Meta app of the ad-account connector (ACA-1521), per environment: its public app id, or ""
+ * while the owner has not registered it (Meta app "Academorix Ads", Marketing API with
+ * ads_management, ads_read, business_management, pages_show_list and pages_manage_ads; redirect
+ * `<apiBaseUrl>/integrations/meta-ads/callback`). The owner writes the id here and sets the secret
+ * `MetaAdsAppSecret` and the keyring `MetaAdsTokenEncryptionKey` (Infisical); until then the
+ * connector says it is not set up, whatever the Ops switch says.
+ */
+const META_ADS_APP_ID = { staging: "", production: "" } satisfies Record<string, string>;
+/** The local / test sandbox app id (no real Meta app; every Graph call goes to the fake). */
+const META_ADS_LOCAL_APP_ID = "academorix-local-meta-ads";
 
 /** Footbar app "Academorix Staging" (public client id; its secret is `FootbarClientSecret`). */
 const FOOTBAR_STAGING_CLIENT_ID = "EO37vO3tAGpFOSdL3pkh6ojxj24EZGMI0dlHBfnh";
@@ -891,6 +909,11 @@ export function configFor(
         ? "academorix-local-google"
         : GOOGLE_CALENDAR_CLIENT_ID[name === "production" ? "production" : "staging"],
       microsoft: sandbox ? "academorix-local-microsoft" : MICROSOFT_CALENDAR_CLIENT_ID,
+    },
+    metaAds: {
+      appId: sandbox
+        ? META_ADS_LOCAL_APP_ID
+        : META_ADS_APP_ID[name === "production" ? "production" : "staging"],
     },
     personRegistryEnabled: PERSON_REGISTRY_ENABLED,
     // Open in every environment, by the owner's decision of 23 Nov (ACA-2170).

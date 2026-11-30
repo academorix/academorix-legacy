@@ -1,3 +1,8 @@
+/**
+ * messaging's migrations against Postgres (Encore suite): every tenant-owned table, the held
+ * inbound replies of ACA-2889 included, has RLS ENABLE + FORCE with a tenant policy, and the
+ * entities match the schema the migrations build.
+ */
 import { describe, expect, it } from "vitest";
 
 import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
@@ -16,6 +21,7 @@ describe("messaging migrations", () => {
       "message_reactions",
       "message_reads",
       "message_links",
+      "inbound_dead_letters",
     ])
       expect(s.get(t), t).toMatchObject({
         enabled: true,

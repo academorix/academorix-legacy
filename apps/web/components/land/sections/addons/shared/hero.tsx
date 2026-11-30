@@ -153,6 +153,7 @@ export function AddOnHeroShell({
       <AddOnSubnav
         action={!coming && s.action ? { label: s.action.label, href: s.action.href } : undefined}
         notifyLabel={coming ? s.notify?.button : undefined}
+        priced={!coming}
         words={s.subnav}
       />
     </section>

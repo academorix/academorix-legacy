@@ -71,6 +71,22 @@
         "people.createAthlete": { "hooks": [{ "legacyInvalidates": ["invoices"] }] },
         "people.quickAddAthlete": { "hooks": [{ "legacyInvalidates": ["invites"] }] },
         "people.importAthletes": { "hooks": [{ "legacyInvalidates": ["notifications"] }] },
+        "people.listAthleteImports": {
+          "hooks": [
+            {
+              "name": "useAthleteImports",
+              "call": "listAthleteImports",
+              "key": ["athletes", "imports"]
+            }
+          ]
+        },
+        "people.undoAthleteImportPreview": {
+          "hooks": [],
+          "why": "asked on press and never cached (what an undo would do changes as people work): useAthleteImportUndoPreview in react/history-import.tsx."
+        },
+        "people.undoAthleteImport": {
+          "hooks": [{ "name": "useUndoAthleteImportMutation", "call": "undoAthleteImport" }]
+        },
         "people.archiveAthletes": {
           "hooks": [],
           "why": "one branch of the client's archiveRecords call, which the console's Refine data provider sends for several resources (row 14.5)."
@@ -1433,6 +1449,133 @@
               "key": ["workforceBoard", "period"]
             }
           ]
+        }
+      }
+    },
+    "workforce": {
+      "resources": [
+        "workforceTasks",
+        "workforceTaskTemplates",
+        "workforceChecklists",
+        "workforceShifts",
+        "workforceInsight",
+        "workforceDevices",
+        "workforcePresence",
+        "workforceClock"
+      ],
+      "endpoints": {
+        "workforce.listTasks": {
+          "hooks": [{ "name": "useWorkforceTasks", "call": "workforceTasks", "infinite": false }]
+        },
+        "workforce.createTask": {
+          "hooks": [{ "name": "useCreateWorkforceTaskMutation", "call": "createWorkforceTask" }]
+        },
+        "workforce.updateTask": {
+          "hooks": [{ "name": "useUpdateWorkforceTaskMutation", "call": "updateWorkforceTask" }]
+        },
+        "workforce.completeTask": {
+          "hooks": [{ "name": "useCompleteWorkforceTaskMutation", "call": "completeWorkforceTask" }]
+        },
+        "workforce.reopenTask": {
+          "hooks": [{ "name": "useReopenWorkforceTaskMutation", "call": "reopenWorkforceTask" }]
+        },
+        "workforce.cancelTask": {
+          "hooks": [{ "name": "useCancelWorkforceTaskMutation", "call": "cancelWorkforceTask" }]
+        },
+        "workforce.listTaskTemplates": {
+          "hooks": [
+            {
+              "name": "useWorkforceTaskTemplates",
+              "call": "workforceTaskTemplates",
+              "infinite": false
+            }
+          ]
+        },
+        "workforce.createTaskTemplate": {
+          "hooks": [
+            {
+              "name": "useCreateWorkforceTaskTemplateMutation",
+              "call": "createWorkforceTaskTemplate"
+            }
+          ]
+        },
+        "workforce.updateTaskTemplate": {
+          "hooks": [
+            {
+              "name": "useUpdateWorkforceTaskTemplateMutation",
+              "call": "updateWorkforceTaskTemplate"
+            }
+          ]
+        },
+        "workforce.archiveTaskTemplate": {
+          "hooks": [
+            {
+              "name": "useArchiveWorkforceTaskTemplateMutation",
+              "call": "archiveWorkforceTaskTemplate"
+            }
+          ]
+        },
+        "workforce.applyTaskTemplate": {
+          "hooks": [
+            {
+              "name": "useApplyWorkforceTaskTemplateMutation",
+              "call": "applyWorkforceTaskTemplate"
+            }
+          ]
+        },
+        "workforce.listChecklists": {
+          "hooks": [{ "name": "useWorkforceChecklists", "call": "workforceChecklists" }]
+        },
+        "workforce.listShifts": {
+          "hooks": [{ "name": "useWorkforceShifts", "call": "workforceShifts", "infinite": false }]
+        },
+        "workforce.workforceInsight": {
+          "hooks": [
+            {
+              "name": "useWorkforceInsight",
+              "call": "workforceInsight",
+              "nullable": true,
+              "key": ["workforceInsight", "overview"]
+            }
+          ]
+        },
+        "workforce.hoursToPay": {
+          "hooks": [
+            {
+              "name": "useWorkforceHoursToPay",
+              "call": "workforceHoursToPay",
+              "nullable": true,
+              "key": ["workforceInsight", "hours"]
+            }
+          ]
+        },
+        "workforce.listDevices": {
+          "hooks": [{ "name": "useWorkforceDevices", "call": "workforceDevices" }]
+        },
+        "workforce.askDevice": {
+          "hooks": [{ "name": "useAskWorkforceDeviceMutation", "call": "askWorkforceDevice" }]
+        },
+        "workforce.revokeDevice": {
+          "hooks": [{ "name": "useRevokeWorkforceDeviceMutation", "call": "revokeWorkforceDevice" }]
+        },
+        "workforce.requestPresenceChallenge": {
+          "hooks": [
+            {
+              "name": "useRequestWorkforcePresenceChallengeMutation",
+              "call": "requestWorkforcePresenceChallenge"
+            }
+          ]
+        },
+        "workforce.provePresence": {
+          "hooks": [
+            { "name": "useProveWorkforcePresenceMutation", "call": "proveWorkforcePresence" }
+          ]
+        },
+        "workforce.listClock": {
+          "hooks": [{ "name": "useWorkforceClock", "call": "workforceClock", "infinite": false }]
+        },
+        "workforce.clock": {
+          "hooks": [{ "name": "useClockWorkforceMutation", "call": "clockWorkforce" }]
         }
       }
     }

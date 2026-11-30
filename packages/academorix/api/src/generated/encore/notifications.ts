@@ -464,6 +464,11 @@ export namespace notifications {
             }[]
         }[]
         canEdit: boolean
+        /**
+         * Whether the caller may write or replace the credentials (`notifications.providers.manage`).
+         */
+        canEditCredentials: boolean
+
         version: number
     }
 
@@ -1116,7 +1121,8 @@ export namespace notifications {
         /**
          * `PUT /notifications/admin/providers/sms/credentials` — write-only BYO credentials (7.2, 7.4).
          * Encrypted at rest; the response and the audit event carry no value. `sensitive` keeps the
-         * request out of traces.
+         * request out of traces. Needs `notifications.providers.manage` (ACA-2676); settings checks it
+         * again on the write itself.
          */
         public async setSmsProviderCredentials(params: SmsCredentialsWire): Promise<SmsProviderViewWire> {
             // Convert our params into the objects we need for the request

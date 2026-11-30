@@ -32,7 +32,7 @@ import { ToneGlow } from "@/components/ui/tone-glow";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { markFamilyConsentReadOnlySeen } from "@/lib/family-consent";
 import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
+import { T, useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
@@ -206,13 +206,19 @@ export default function FamilyConsentScreen() {
                 className="flex-row items-start gap-3"
                 accessible
                 accessibilityLabel={`${t(p.title)}. ${t(p.body)}`}
+                // A point shown in English inside another language is read out as English.
+                accessibilityLanguage={t.langOf(p.body) ?? undefined}
               >
                 <View className="size-10 items-center justify-center rounded-md bg-accent-soft">
                   <Icon as={p.icon} size={20} color="foreground" />
                 </View>
                 <View className="min-w-0 flex-1 gap-0.5">
-                  <Text className="font-body-semibold text-base text-foreground">{t(p.title)}</Text>
-                  <Text className="font-body text-sm leading-5 text-muted">{t(p.body)}</Text>
+                  <Text className="font-body-semibold text-base text-foreground">
+                    <T k={p.title} />
+                  </Text>
+                  <Text className="font-body text-sm leading-5 text-muted">
+                    <T k={p.body} />
+                  </Text>
                 </View>
               </View>
             ))}

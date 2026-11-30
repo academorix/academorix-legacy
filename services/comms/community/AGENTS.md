@@ -17,6 +17,18 @@
 - Video is Cloudflare Stream (ADR 0034), configured by the one secret `CloudflareStream` (read only
   through `readAppSecret`; unset or `off` = video off). Everything is created with signed URLs
   required. The fake runs in test and development only; tests never reach Cloudflare.
+- Automated image moderation (COM-13, ACA-987, CTO decision 26 Nov): `image-scan.ts` behind the
+  neutral `ImageModerationProvider` (`image-scan/`). Google Cloud Vision SafeSearch on GCP (signed
+  with the service's own GCP identity: no key, no secret), AWS Rekognition replaces it after the AWS
+  move by adding an adapter and a registry line; the fake in test and local work. A scan **only
+  holds** (`holdReason: "image_scan"`) for a moderator: never remove, delete or ban from a scan.
+  SafeSearch holds at LIKELY or VERY_LIKELY adult, violence or racy (`SAFESEARCH_HOLD_AT`). A
+  scan that can't finish holds too (no provider here, or no verdict 30 minutes after posting).
+  The Vision API is enabled in the app project by `infra/gcp-app` (`vision-api.tf`, applied by CI),
+  never by hand.
+  Until a published post's photos pass, they are signed for nobody (`imageScanPending`). Only the
+  derived EXIF-free copy is sent, as bytes, to the EU endpoint; audit, logs and notices carry
+  value-free codes (`adult`, `no_provider`, `http_403`), never a provider label, score or message.
 - Live ingest is RTMPS only. Never read, return or hand out the live input's WebRTC (WHIP)
   publish URL: Cloudflare does not record a WHIP input or play it over HLS, so it would have no
   evidence recording and no replay (ADR 0034 §7, decisions.md CD-21).
@@ -86,6 +98,10 @@
   (`reconcileAthleteFacts`, `people.athleteFacts`) and the Consent Centre (`safety.mediaConsents`)
   and applies what differs through the same code as the events (`applyAthleteFacts`,
   `applyConsentDecision`). A new consent source gets a re-read there too.
+- Consent Centre answers (ACA-2584 D-A): keep the answer IN FORCE (`inForce`, `mediaConsents`'
+  `granted`), ordered by (`decisionsThrough`, `resolvedAt`) in `cc_*_at` / `cc_*_resolved_at`
+  (`consent-order.ts`, as people's mirror does), never by the standing decision's own time: a
+  guardian's own no can be older than a second guardian's yes it outranks.
 - The blocked-words filter (`screenCommunityText`, domain) has built-in English, Arabic and
   Russian lists; the Arabic and Russian ones are a DRAFT for a native speaker's review
   (decisions.md CD-23). Never put a person's or child's name in a list, and never log or audit a
@@ -121,6 +137,7 @@
 | --- | --- | --- | --- |
 | Post / story text, author name, audience, tagged athlete ids | `posts` | pii / **safeguarding evidence** | members in the audience and the tagged child's guardians; removed items kept 7y (minor involved) / 2y; stories gone after 24 h |
 | Photos (file slots), clip and replay references | `posts.media`, `live_sessions`; bytes in files / the video provider | pii (images of children) | photo consent required; derived EXIF-free copy, 5-minute signed URL; removed media purged after 30 days unless a report is open |
+| Automated image check (state, value-free code, when) | `posts.image_scan`, `image_scan_code`, `image_scanned_at`; the derived copy's bytes go to Google Cloud Vision SafeSearch (EU endpoint, not kept by Vision) | internal | the verdict only holds a post for a moderator; no label, score or provider message is stored, logged or audited |
 | Comment text, author name | `comments` | pii / **safeguarding evidence** | same audience as the item; no private replies; kept like posts |
 | Reactions (member, emoji) | `reactions` | internal | counts shown, never who |
 | Reports (reporter, reason, note, safety concern reference) | `reports` | **special** (safeguarding) | moderators see reasons and notes, never the reporter; the reporter can't read the outcome |

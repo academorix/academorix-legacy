@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { applyCopy, fill, unknownVariables, variablesOf } from "./copy";
+import { applyCopy, fill, isCatalogueKey, unknownVariables, variablesOf } from "./copy";
 
 const moved = {
   category: "schedule",
@@ -55,5 +55,40 @@ describe("notification copy", () => {
       title: moved.title,
       body: "Now 2026-10-20 17:00. See you there.",
     });
+  });
+
+  it("ACA-368: the team-family goal's copy can't name the scorer or carry their athlete id", () => {
+    // Not in the catalogue (a save is refused) and no slot but the common ones.
+    expect(isCatalogueKey("schedule.match_goal")).toBe(false);
+    expect(
+      unknownVariables(
+        "schedule.match_goal",
+        "{{scorerFirstName}} {{athleteFirstName}} {{athleteName}}",
+        "{{athleteId}} {{teamName}}",
+      ),
+    ).toEqual(["athleteFirstName", "athleteId", "athleteName", "scorerFirstName", "teamName"]);
+    // A stored row is filled from the common slots only, even from data carrying the scorer.
+    const goal = {
+      category: "schedule",
+      kind: "match_goal",
+      title: "Goal! U10 Lions 2–1",
+      body: "34'",
+      data: {
+        fixtureId: "fix_1",
+        teamName: "U10 Lions",
+        athleteId: "ath_layla",
+        scorerFirstName: "Layla",
+      },
+    };
+    const rows = [
+      {
+        locale: "en",
+        subject: "{{defaultTitle}} {{scorerFirstName}}",
+        body: "{{academyName}}: {{defaultBody}} {{athleteId}}",
+      },
+    ];
+    const out = applyCopy(goal, rows, "en", "Riverside");
+    expect(out).toEqual({ title: "Goal! U10 Lions 2–1", body: "Riverside: 34'" });
+    expect(`${out.title} ${out.body}`).not.toMatch(/Layla|ath_layla/);
   });
 });

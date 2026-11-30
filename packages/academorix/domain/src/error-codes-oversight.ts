@@ -6,7 +6,8 @@
  * `@academorix/oversight-api`, `src/core/reason-codes.ts`), plus the three family defaults for a
  * refusal with no reason (`oversight_not_found`, `oversight_precondition_failed`,
  * `oversight_conflict`). A reason that means an existing platform code is sent as that code and is
- * not repeated here (`reauth_required` is `step_up_required`; the sign-in session's
+ * not repeated here (`reauth_required` is `step_up_required`; `sso_reauth_required` is the platform
+ * code of the same name; the sign-in session's
  * `realm_second_factor_required`, `principal_not_allowed`, `authority_principal_required` live in
  * error-codes-platform.ts). Sorted; `core.reason-codes.test.ts` fails when this list and the
  * reason table disagree (docs/specs/oversight-error-codes.md).
@@ -169,6 +170,7 @@ export const OVERSIGHT_ERROR_CODES = [
   "oversight_photo_refused",
   "oversight_place_not_confirmed",
   "oversight_precondition_failed",
+  "oversight_presence_refused",
   "oversight_projection_needed",
   "oversight_proof_picture_used",
   "oversight_provider_down",

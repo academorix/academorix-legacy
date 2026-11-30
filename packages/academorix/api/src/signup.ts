@@ -278,6 +278,72 @@ export interface AcademyPlanView {
     applies: boolean;
     notApplicable: "no_price_for_market" | "lock_ended" | null;
   } | null;
+  /**
+   * R1-73 (ACA-840): what the plan bills above its allowance this month, from today's counts, in
+   * the academy's currency: athletes past the plan's free tolerance, extra branches / staff logins
+   * and the best-price adjustment (negative). Integer minor units; show them with `formatMoney`,
+   * never compute them. Null outside an active self-serve plan and for members who do not manage
+   * billing. Metered use (messages, AI past the allowance) is not in this figure.
+   */
+  overage: AcademyPlanOverage | null;
+}
+
+/** One line billed above the plan (`AcademyPlanView.overage`). */
+export type AcademyPlanOverageLineKey =
+  | "athletes"
+  | "extra_branch"
+  | "extra_staff_login"
+  | "best_price_adjustment";
+
+export interface AcademyPlanOverage {
+  currency: string;
+  /** Athletes included, never billed up to `free`, `perExtraMinor` each past it; `extra` null = not counted. */
+  athletes: { included: number; free: number; perExtraMinor: number; extra: number | null };
+  /** `units` = extras the line bills (0 on the adjustment). */
+  lines: { key: AcademyPlanOverageLineKey; units: number; amountMinor: number }[];
+  totalMinor: number;
+}
+
+/** A metered allowance on the usage ledger (`AcademyUsageLedger.lines`). */
+export type AcademyUsageMeterKey = "sms" | "whatsapp" | "ai_credits" | "video" | "storage";
+
+/** What happens past a meter's allowance: rated at the usage price, drawn from packs, or refused. */
+export type AcademyUsagePast = "rated" | "packs" | "refused";
+
+/** A meter's alert level this month (`near` from 80 % of the allowance or the academy's cap). */
+export type AcademyUsageState = "ok" | "near" | "used_up" | "over" | "at_cap";
+
+/**
+ * R1-73 (ACA-840): the month's metered usage against the plan's allowances, one ledger. Managed
+ * SMS / WhatsApp sends (an academy's own sender is never counted; never-metered safety, check-in
+ * and security sends in `notCounted`, never rated), Sidekick credits and Video Analytics videos
+ * (drawn from packs past the allowance; listed only while that pool is metered) and stored bytes
+ * (uploads refused past the plan's storage). Integer minor units in the academy's currency, rated
+ * by the server at the catalogue's UAE usage price (an estimate); show them with `formatMoney`,
+ * never compute them. `unread` / `used: null` = the server could not count that meter this time.
+ */
+export interface AcademyUsageLedger {
+  currency: string;
+  /** `YYYY-MM`, UTC. */
+  month: string;
+  lines: {
+    key: AcademyUsageMeterKey;
+    unit: "messages" | "credits" | "videos" | "bytes";
+    past: AcademyUsagePast;
+    unread: boolean;
+    used: number | null;
+    notCounted: number | null;
+    /** null = no plan limit. */
+    included: number | null;
+    over: number;
+    cap: number | null;
+    packsLeft: number | null;
+    state: AcademyUsageState | null;
+    /** null = not rated (packs or refused past the allowance). */
+    perUnitMinor: number | null;
+    amountMinor: number;
+  }[];
+  totalMinor: number;
 }
 
 /** The academy's Academorix subscription (Stripe Billing on the platform account). */
@@ -316,6 +382,47 @@ export interface AcademyBillingView {
   aiTopUps: AiTopUpsView;
   /** Video Analytics packs: purchased videos left and the packs on sale (none while off). */
   videoTopUps: VideoTopUpsView;
+}
+
+/** Why an add-on can't be bought on the Billing page (ACA-750). */
+export type BillingAddOnNotSold =
+  | "included"
+  | "contract"
+  | "not_sold"
+  | "not_self_serve"
+  | "no_price";
+
+/** One catalogue add-on on the Billing page: its price on the academy's plan, and whether it runs. */
+export interface BillingAddOn {
+  /** The catalogue id (`own_domain`, `white_label`, …). */
+  id: string;
+  /** The price per billing period on the academy's plan, integer minor units; null when not sold here. */
+  amountMinor: number | null;
+  currency: string | null;
+  interval: BillingInterval | null;
+  /** Why it can't be bought here, or null when it can. */
+  notSold: BillingAddOnNotSold | null;
+  active: boolean;
+  /** How it runs: bought here, an Academorix grant, the order form, or a trial. */
+  source: "purchase" | "operator" | "contract" | "trial" | null;
+  /** Running with an end already scheduled (ISO): it runs, and is paid for, until then. */
+  endsAt: string | null;
+  /** The academy can buy it now (the server's answer). */
+  canBuy: boolean;
+  /** The academy bought it and can stop it at the end of the paid period. */
+  canCancel: boolean;
+}
+
+/** The add-ons the academy can buy on top of its plan (`GET /tenancy/billing/add-ons`). */
+export interface BillingAddOnsView {
+  /** A paid plan runs; false: choose a plan before buying an add-on. */
+  subscribed: boolean;
+  addOns: readonly BillingAddOn[];
+}
+
+export interface BillingAddOnResult {
+  addOn: BillingAddOn;
+  billing: BillingAddOnsView;
 }
 
 /** A top-up pack on sale in the academy's billing currency. */
@@ -495,6 +602,26 @@ export interface SignupApi {
    * add-ons cost X a month; Business includes them for Y more." `settings.billing.manage`.
    */
   academyAddOnStacking(input?: { adding?: readonly string[] }): Promise<AddOnStackingView>;
+  /**
+   * `GET /tenancy/billing/usage` — the month's metered usage (managed SMS / WhatsApp, Sidekick
+   * credits, Video Analytics videos, storage) against the plan's allowances, each meter's alert
+   * level and what use past them comes to (R1-73). `settings.billing.manage`; `ledger` is null
+   * outside an active self-serve plan.
+   */
+  academyUsageLedger(): Promise<{ ledger: AcademyUsageLedger | null }>;
+  /**
+   * `GET /tenancy/billing/add-ons` — every catalogue add-on with its price on the academy's plan,
+   * interval and currency (or why it isn't sold here) and whether it runs (ACA-750).
+   * `settings.billing.manage`.
+   */
+  billingAddOns(): Promise<BillingAddOnsView>;
+  /**
+   * `POST /tenancy/billing/add-ons/:addOn/buy` — buy an add-on on top of the plan, charged now with
+   * the plan's card (its own Stripe subscription). A paid plan and `settings.billing.manage`.
+   */
+  buyAddOn(input: { idempotencyKey: string; addOn: string }): Promise<BillingAddOnResult>;
+  /** `POST /tenancy/billing/add-ons/:addOn/cancel` — stop a bought add-on at the end of its paid period. */
+  cancelAddOn(input: { idempotencyKey: string; addOn: string }): Promise<BillingAddOnResult>;
   /** `POST /tenancy/billing/portal` — Stripe's hosted portal (card, invoices, cancel). */
   academyBillingPortal(input: { returnUrl: string }): Promise<{ url: string }>;
   /**

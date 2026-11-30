@@ -21,6 +21,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { legacyOf } from "./api";
 import { recordAudit } from "./audit-publish";
+import { platformBudgetReading } from "./budget";
 import { idempotencyStore } from "./cache";
 import { AiMemberCapRow, AiSettingsRow, AiUsageRow } from "./entities";
 import {
@@ -42,6 +43,7 @@ import { ACADEMY_KEY_SOURCE } from "./academy-keys";
 import { CREDIT_ROWS } from "./usage-fold";
 
 export type {
+  AiPlatformBudgetWire,
   AiSpendBreakdownWire,
   AiSpendMonthWire,
   AiSpendRowWire,
@@ -557,7 +559,9 @@ const monthsBack = (n: number, now = new Date()) =>
  * tenant-data service answers an operator `not_found` (impersonationGuard, criterion 3.5):
  * credits and provider cost per academy per month, from the detail rows and the folded monthly
  * totals; the month totals with the cost of one credit; and the usage across academies (plus the
- * platform's own calls for no academy) by provider, model and capability (ACA-2268, A1 piece 5).
+ * platform's own calls for no academy) by provider, model and capability (ACA-2268, A1 piece 5);
+ * and the platform block (ACA-1400, AI-D15): the owner's monthly ceiling read now against this
+ * month's spend, the alerts sent, and the public help chat's daily cap (budget.ts).
  * Counts and money only: no member, question or name of a person.
  */
 export const aiOperatorSpend = api(
@@ -645,7 +649,13 @@ export const aiOperatorSpend = api(
           y.costMicros - x.costMicros ||
           x.name.localeCompare(y.name),
       );
-      return { months, rows, totals: spendTotals(months, lines), breakdown: lines };
+      return {
+        months,
+        rows,
+        totals: spendTotals(months, lines),
+        breakdown: lines,
+        platform: await platformBudgetReading(),
+      };
     }),
 );
 

@@ -118,6 +118,8 @@ import { approvalEditSteps, creditsLine } from "./settings/sidekick-model";
 import { SidekickSettingsGear } from "./settings/sidekick-settings";
 import { AskCard, type AskAnswer } from "./ask-card";
 import { useAssistant, useCurrentAssistantContext } from "./assistant-context";
+import { useAssistantPageName } from "./assistant-pill";
+import { lookingAtView, type LookingAtView } from "./assistant-pill-model";
 import { OPEN_SIDEKICK_SETTINGS_EVENT } from "@/components/platform/ui-tools/registry";
 import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "./prompts";
 import { StepProgress } from "./step-progress";
@@ -249,6 +251,12 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
   const { isOpen, close, request } = useAssistant();
   const navigate = useNavigate();
   const pageContext = useCurrentAssistantContext();
+  const pageName = useAssistantPageName();
+  /** "Looking at": the record the page registered, else the page; a closed page names nothing. */
+  const looking = lookingAtView(
+    { kind: pageContext.kind, label: contextLabel(pageContext, t) },
+    pageName,
+  );
   // "Looking at" can be removed: the next question then carries no page context. A new page or
   // record brings the chip back.
   const [stopped, setStopped] = useState(false);
@@ -719,7 +727,6 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
 
   const prompts = suggestedPrompts(ctx, t);
   const actions = quickActions(ctx, t);
-  const here = contextLabel(ctx, t);
   const ai = settings.data;
   const savedThreads = threads.data?.threads ?? [];
   const lastId = turns.at(-1)?.id ?? null;
@@ -991,6 +998,7 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
           </PromptInput.Attachments>
         ) : null}
         <PromptInput.TextArea
+          {...mention.inputAria}
           aria-label={t("console.assistant.input")}
           data-testid="assistant-input"
           placeholder={t("console.assistant.placeholder")}
@@ -1152,8 +1160,7 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
               {choosing ? null : conversationControls}
             </div>
             <LookingAt
-              label={here}
-              kind={pageContext.kind}
+              view={looking}
               stopped={stopped}
               onRestore={() => setStopped(false)}
               onStop={() => setStopped(true)}
@@ -1203,9 +1210,9 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
             <Chip size="sm" variant="soft">
               {t("console.assistant.aiLabel")}
             </Chip>
-            {here ? (
+            {looking ? (
               <span className="min-w-0" data-testid="assistant-context">
-                <ContextSource kind={ctx.kind} label={here} />
+                <ContextSource kind={looking.kind} label={looking.label} />
               </span>
             ) : null}
           </div>
@@ -1643,20 +1650,18 @@ function Suggestions({
 }
 
 /**
- * The docked panel's "Looking at" chip: the page's record, from the context registry, with a
- * button that removes it (the next question then carries no page context). Removed, it says so
- * and offers to look again. A page with no record (and the medical and safeguarding pages, which
- * the registry never gives a record) shows nothing: there is nothing it is looking at.
+ * The docked panel's "Looking at" chip (ui.md "The Assistant's fixed places"): the page's record
+ * from the context registry, else the page's name, with a button that removes it (the next
+ * question then carries no page context). Removed, it says so and offers to look again. A page
+ * the sanitizer closes (medical, safeguarding) names nothing: there is nothing it may look at.
  */
 function LookingAt({
-  label,
-  kind,
+  view,
   stopped,
   onStop,
   onRestore,
 }: {
-  label: string | null;
-  kind: string | null;
+  view: LookingAtView;
   stopped: boolean;
   onStop: () => void;
   onRestore: () => void;
@@ -1671,10 +1676,12 @@ function LookingAt({
         </Button>
       </div>
     );
-  if (!label) return null;
+  if (!view) return null;
+  const { kind, label } = view;
   return (
     <div
       className="flex min-w-0 items-center gap-1.5"
+      data-looking-at={view.source}
       data-testid="assistant-context"
       role="group"
       aria-label={t("console.assistant.lookingAt")}

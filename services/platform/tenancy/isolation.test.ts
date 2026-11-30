@@ -1,4 +1,4 @@
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { postgresStore } from "@academorix/workflows";
 import { describe, expect, it, beforeAll } from "vitest";
 import { files, iam, identity, tenancy } from "~encore/clients";
@@ -6,9 +6,10 @@ import { files, iam, identity, tenancy } from "~encore/clients";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { FileRow } from "../files/entities";
 import { getOrm as filesOrm } from "../files/orm";
-import { AcademyRollupRow, ScopeRow } from "./entities";
+import { AcademyRollupRow, AccountMemberRow, ScopeRow } from "./entities";
 import { markRollupDirty, recordConcern } from "./rollups";
 import { getOrm } from "./orm";
+import { tenantById } from "./tree";
 import { provisionRunId } from "./workflows";
 
 /*
@@ -395,7 +396,8 @@ describe("tenancy isolation — workflow runs", () => {
  * ENABLE + FORCE). Academy B's reviewer lists none of A's photos, can't review or remove A's staff
  * member's photo (not_found), gets no links for A's staff, and a B staff member can't submit a
  * file uploaded in A; B's own database context changes none of A's rows; an unwrapped query sees
- * nothing. `staff_photo_purge_schedule` is global by design (tenant ids + due dates).
+ * nothing. `staff_photo_purge_schedule` is global by design (tenant ids + due dates), as is
+ * `staff_photo_erased_users` (erased accounts' user ids only).
  */
 describe("tenancy isolation — staff official photos", () => {
   let A: Awaited<ReturnType<typeof provision>>;
@@ -604,5 +606,151 @@ describe("tenancy isolation — add-ons", () => {
       ),
     ).rejects.toThrow(/row-level security/i);
     expect(await count(A.tenantId)).toBe(1);
+  });
+});
+
+describe("tenancy isolation — Ops stacking exceptions (ACA-2492)", () => {
+  let A: Awaited<ReturnType<typeof provision>>;
+  let B: Awaited<ReturnType<typeof provision>>;
+
+  beforeAll(async () => {
+    A = await provision("sa");
+    B = await provision("sb");
+    await tenancy.opsSetStackingException({
+      tenantId: A.tenantId,
+      days: 30,
+      reason: "Isolation check: only academy A",
+      operatorId: "usr_ops_isolation",
+    });
+  });
+
+  it("B sees, changes and writes none of A's exception (RLS, both ways)", async () => {
+    const orm = await getOrm();
+    const count = (tenant: string) =>
+      withTenant(orm, { tenantID: tenant }, async (em) => {
+        const rows = await em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM add_on_stacking_exceptions`,
+        );
+        return rows[0]?.n ?? -1;
+      });
+    expect(await count(A.tenantId)).toBe(1);
+    expect(await count(B.tenantId)).toBe(0);
+    const touched = await withTenant(orm, { tenantID: B.tenantId }, async (em) => {
+      const u = await em.execute<unknown[]>(
+        `UPDATE add_on_stacking_exceptions SET reason = 'changed by B' RETURNING 1 AS x`,
+      );
+      const d = await em.execute<unknown[]>(
+        `DELETE FROM add_on_stacking_exceptions RETURNING 1 AS x`,
+      );
+      return u.length + d.length;
+    });
+    expect(touched).toBe(0);
+    // Control: A's own UPDATE does touch its row (the statement is not vacuous).
+    const own = await withTenant(orm, { tenantID: A.tenantId }, (em) =>
+      em.execute<unknown[]>(
+        `UPDATE add_on_stacking_exceptions SET reason = reason RETURNING 1 AS x`,
+      ),
+    );
+    expect(own.length).toBe(1);
+    await expect(
+      withTenant(orm, { tenantID: B.tenantId }, (em) =>
+        em.execute(
+          `INSERT INTO add_on_stacking_exceptions (tenant_id, reason, ends_at, set_by)
+             VALUES (?::uuid, 'B writes for A', now() + interval '1 day', 'usr_b')`,
+          [fromPublicId("tenant", A.tenantId)],
+        ),
+      ),
+    ).rejects.toThrow(/row-level security/i);
+    // Outside any tenant the table answers nothing (RLS fails closed).
+    const outside = await orm.em
+      .fork()
+      .getConnection()
+      .execute("SELECT count(*)::int AS n FROM add_on_stacking_exceptions");
+    expect(outside[0]?.n).toBe(0);
+    // B's own read never shows A's exception; A's comparison is hidden, B's is not touched.
+    expect(
+      (await tenancy.academyAddOnStackingInternal({ tenantId: B.tenantId })).exception,
+    ).toBeNull();
+    expect(
+      (await tenancy.academyAddOnStackingInternal({ tenantId: A.tenantId })).exception?.reason,
+    ).toBe("Isolation check: only academy A");
+  });
+});
+
+describe("tenancy isolation — organization map", () => {
+  let A: Awaited<ReturnType<typeof provision>>;
+  let B: Awaited<ReturnType<typeof provision>>;
+  let branchA: { id: string };
+  const ownerA = newPublicId("user");
+  const ownerB = newPublicId("user");
+
+  /** Organization ownership of the academy's account (account_members, global, code-enforced). */
+  const ownOrganization = async (tenantId: string, userId: string) =>
+    withGlobal(await getOrm(), async (em) => {
+      const t = await tenantById(em, tenantId);
+      em.create(AccountMemberRow, {
+        accountId: t.accountId,
+        userId,
+        role: "owner",
+        academyIds: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      await em.flush();
+    });
+
+  beforeAll(async () => {
+    A = await provision("ma");
+    B = await provision("mb");
+    branchA = await tenancy.saveScopeNode(
+      { idempotencyKey: idem(), type: "branch", parentId: A.rootScopeId, name: "Pinned Campus" },
+      { authData: A.owner },
+    );
+    await withTenant(await getOrm(), A.owner, (em) =>
+      em.execute(
+        `INSERT INTO structure_nodes (tenant_id, scope_id, kind, profile, updated_at)
+         VALUES (?::uuid, ?::uuid, 'branch', ?::jsonb, now())`,
+        [
+          fromPublicId("tenant", A.tenantId),
+          fromPublicId("scope", branchA.id),
+          JSON.stringify({ city: "Dubai", location: { lat: 25.2, lng: 55.27 } }),
+        ],
+      ),
+    );
+    await ownOrganization(A.tenantId, ownerA);
+    await ownOrganization(B.tenantId, ownerB);
+  });
+
+  const as = (w: typeof A, userID: string) =>
+    authAs({ tenantID: w.tenantId, userID, grants: [grant("owner", w.rootPath)] });
+
+  it("A's organization owner sees A's branch pin (the control)", async () => {
+    const map = await tenancy.organizationMap({ authData: as(A, ownerA) });
+    expect(map.academies.flatMap((a) => a.branches.map((b) => b.scopeId))).toContain(branchA.id);
+  });
+
+  it("list / read: B's organization map holds none of A's academies, branches or pins", async () => {
+    const map = await tenancy.organizationMap({ authData: as(B, ownerB) });
+    expect(map.academies.map((a) => a.tenantId)).toEqual([B.tenantId]);
+    const text = JSON.stringify(map);
+    expect(text).not.toContain(A.tenantId);
+    expect(text).not.toContain(branchA.id);
+    expect(text).not.toContain("Pinned Campus");
+  });
+
+  it("B's owner acting with a session in A (no membership of A's organization) is refused", async () => {
+    await expect(tenancy.organizationMap({ authData: as(A, ownerB) })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+  });
+
+  it("RLS fail-closed: B's context reads none of A's branch profiles", async () => {
+    const rows = await withTenant(await getOrm(), { tenantID: B.tenantId }, (em) =>
+      em.execute<{ n: number }[]>(
+        `SELECT count(*)::int AS n FROM structure_nodes WHERE scope_id = ?::uuid`,
+        [fromPublicId("scope", branchA.id)],
+      ),
+    );
+    expect(rows[0]?.n).toBe(0);
   });
 });

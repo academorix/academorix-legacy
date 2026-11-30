@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { authRefusalOf, endedKey, stepUpWhyOf } from "./auth-errors.ts";
+import {
+  authRefusalOf,
+  endedKey,
+  ssoProviderOf,
+  ssoStepUpOutcomeOf,
+  stepUpWhyOf,
+} from "./auth-errors.ts";
 import { invitationAcceptUrl, nextPath, signInStartUrl } from "./signin-url.ts";
 
 describe("auth refusals", () => {
@@ -78,5 +84,45 @@ describe("the sign-in link", () => {
   });
   it("an invitation continues through the Worker", () => {
     assert.equal(invitationAcceptUrl("a b/c"), "/auth/invitation?token=a%20b%2Fc");
+  });
+});
+
+describe("the single sign-on step-up before a named record (board AuthRealmStates F)", () => {
+  const refused = {
+    code: "permission_denied",
+    reason: "sso_reauth_required",
+    details: [
+      { field: "purpose", message: "named_record" },
+      { field: "provider", message: " NYSA single sign-on " },
+    ],
+  };
+
+  it("is its own refusal, not the code step-up", () => {
+    assert.equal(authRefusalOf(refused), "sso_reauth_required");
+    assert.equal(
+      authRefusalOf({ code: "permission_denied", reason: "reauth_required" }),
+      "step_up_required",
+    );
+  });
+
+  it("names the provider when the answer does, else nothing", () => {
+    assert.equal(ssoProviderOf(refused), "NYSA single sign-on");
+    assert.equal(ssoProviderOf({ ...refused, details: [] }), null);
+    assert.equal(ssoProviderOf({ code: "permission_denied", reason: "reauth_required" }), null);
+    assert.equal(ssoProviderOf(null), null);
+  });
+
+  it("reads the provider's return from the fragment", () => {
+    assert.deepEqual(ssoStepUpOutcomeOf("#sso_step_up=confirmed"), { outcome: "confirmed" });
+    assert.deepEqual(ssoStepUpOutcomeOf("#sso_step_up=failed&reason=not_the_same_person"), {
+      outcome: "failed",
+      reason: "not_the_same_person",
+    });
+    assert.deepEqual(ssoStepUpOutcomeOf("#sso_step_up=failed&reason=<b>"), {
+      outcome: "failed",
+      reason: null,
+    });
+    assert.equal(ssoStepUpOutcomeOf(""), null);
+    assert.equal(ssoStepUpOutcomeOf("#token=x"), null);
   });
 });

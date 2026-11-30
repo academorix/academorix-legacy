@@ -51,6 +51,9 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { BookingRow, HireSeriesRow, type Booking, type HireSeries } from "./entities";
 import { getOrm } from "./orm";
+import { noteHirerTenant } from "./hire-contact-retention";
+import { isClearedHirer } from "./hire-contact-retention-rule";
+import { gate } from "./gate";
 
 type Caller = AuthData & { tenantID: string };
 
@@ -124,6 +127,8 @@ export interface HireSeriesViewWire {
     name: string;
     email: string | null;
     phone: string | null;
+    /** True once the retention job cleared an outside hirer's contact (ACA-749): show "hirer removed", not the name. */
+    removed: boolean;
   };
   depositMinor: number;
   currency: string;
@@ -234,6 +239,7 @@ function seriesView(c: Ctx, s: HireSeries, rows: Booking[], a: AuthData): HireSe
       name: s.customerName,
       email: s.customerEmail ?? null,
       phone: s.customerPhone ?? null,
+      removed: s.customerKind === "external" && isClearedHirer(s.customerName),
     },
     depositMinor: s.depositMinor,
     currency: s.currency ?? c.currency,
@@ -273,6 +279,7 @@ export const facilityHireSeries = api(
   }): Promise<{ items: HireSeriesViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requirePermission(a, "facilities.view", null);
       if (q.status && q.status !== "active" && q.status !== "cancelled")
         throw coded.invalidArgument(
@@ -310,6 +317,7 @@ export const previewFacilityHireSeries = api(
   async (d: HireSeriesDraftWire): Promise<HireSeriesPreviewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requirePermission(a, "facilities.book", null);
       const title = checkSeriesDraft(d);
       const rule = ruleOf(d.rule);
@@ -363,6 +371,7 @@ export const createFacilityHireSeries = api(
   ): Promise<HireSeriesViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requirePermission(a, "facilities.book", null);
       const { idempotencyKey, skipClashes, acknowledgeWarnings, ...d } = req;
       const title = checkSeriesDraft(d);
@@ -408,6 +417,8 @@ export const createFacilityHireSeries = api(
                 "facilities_confirm_to_book_anyway",
                 `confirm to book anyway: ${warned.o.date}: ${warned.p.check.reason}`,
               );
+            // An outside hirer's contact is kept 24 months after the hire (hire-contact-retention.ts).
+            if (customer.kind === "external") await noteHirerTenant(em);
             const now = new Date();
             const series = em.create(HireSeriesRow, {
               id: newPublicId("hireSeries"),
@@ -531,6 +542,7 @@ export const skipFacilityHireOccurrence = api(
   }): Promise<HireSeriesViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       const reason = (req.reason ?? "").trim();
       if (!reason)
         throw coded.invalidArgument(
@@ -615,6 +627,7 @@ export const cancelFacilityHireSeries = api(
   }): Promise<{ series: HireSeriesViewWire; cancelled: number; leftPaid: number }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       const reason = (req.reason ?? "").trim();
       if (!reason)
         throw coded.invalidArgument(
@@ -733,6 +746,7 @@ export const settleFacilityDeposit = api(
   }): Promise<BookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requirePermission(a, "facilities.manage", null);
       if (req.decision !== "release" && req.decision !== "keep")
         throw coded.invalidArgument(

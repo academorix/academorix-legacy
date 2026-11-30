@@ -3,10 +3,15 @@ import {
   acknowledge,
   autonomyFor,
   checkSignOff,
+  confirmsPaper,
+  consentInForceWindow,
   consentTextVersion,
   generatePickupCode,
+  isConsentCenterKind,
   guardianAccessView,
+  ownLatestDecision,
   pickupCodeState,
+  supersededGuardianDecision,
   summarizeAccess,
   validatePickupAuthorisation,
   type AccessLogEntry,
@@ -24,6 +29,7 @@ import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { readOnlyError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
+import { consentChangeDetails } from "./consent-audit";
 import { visibleKindsFor } from "./consent-features";
 import { consentChanged } from "./events";
 import { idempotencyStore } from "./cache";
@@ -94,6 +100,7 @@ import type {
   PickupPersonWire,
   SessionTrackerWire,
 } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Family endpoints. A guardian reads and manages only their own children (another family's
@@ -117,15 +124,27 @@ const read = async <T>(a: Caller, fn: (em: Em) => Promise<T>) => withTenant(awai
 
 // --- overview -----------------------------------------------------------------------------------
 
+/**
+ * The family's safety home. Its own cards (each child, autonomy, team photos) are the family's;
+ * each module's part is filled only while that module is on for the caller (ACA-2630): the
+ * tracker and live codes are `pickup`'s, the incidents to sign `incidents`', the open alerts
+ * `emergency`'s. A module switched off answers its part empty (no session, nothing counted), the
+ * same as a quiet day, so the home never shows what the module's own endpoints refuse.
+ */
 export const familySafety = api(
   { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/family" },
   async (): Promise<FamilySafetyWire> =>
     guard(async () => {
       const a = tenantCaller();
-      const teams = await read(a, async (em) =>
-        teamIdsOfAthletes(em, [...(await childIdsOf(em, a.userID))]),
-      );
-      const sessions = await todaysSessions(teams);
+      const [pickupOn, incidentsOn, emergencyOn] = await Promise.all([
+        gate.moduleOn("pickup", a.tenantID),
+        gate.moduleOn("incidents", a.tenantID),
+        gate.moduleOn("emergency", a.tenantID),
+      ]);
+      const teams = pickupOn
+        ? await read(a, async (em) => teamIdsOfAthletes(em, [...(await childIdsOf(em, a.userID))]))
+        : [];
+      const sessions = pickupOn ? await todaysSessions(teams) : [];
       return read(a, async (em) => {
         const kids = [
           ...(await athletesById(em, [...(await childIdsOf(em, a.userID))])).values(),
@@ -139,7 +158,9 @@ export const familySafety = api(
         const now = new Date();
         const children = [];
         for (const k of kids) {
-          const codes = await em.find(CodeRow, { athleteId: k.id as never });
+          // Pickup off: no code is read and no session was, so the tracker answers as on a day
+          // without a session and no code counts.
+          const codes = pickupOn ? await em.find(CodeRow, { athleteId: k.id as never }) : [];
           children.push({
             athleteId: k.id,
             name: fullName(k),
@@ -149,10 +170,12 @@ export const familySafety = api(
             tracker: await trackerView(em, k.id, fullName(k), sessions),
             liveCodes: codes.filter((c) => pickupCodeState(toDomainCode(c, null), now) === "live")
               .length,
-            incidentsAwaitingSignOff: await em.count(IncidentRow, {
-              athleteId: k.id as never,
-              status: "awaiting_sign_off",
-            }),
+            incidentsAwaitingSignOff: incidentsOn
+              ? await em.count(IncidentRow, {
+                  athleteId: k.id as never,
+                  status: "awaiting_sign_off",
+                })
+              : 0,
             inTeamPhotos: photoInForce(entries, k.id, photoPolicy),
           });
         }
@@ -161,11 +184,13 @@ export const familySafety = api(
         // another way" (ACA-2251), which is not the family's own answer (`myAck` reads null for it
         // too). An $or, never `<> 'reached'` alone: the status is NULL for the unanswered and a NULL
         // comparison would drop them.
-        const pending = await em.find(RecipientRow, {
-          userId: a.userID as never,
-          $or: [{ ackAt: null }, { ackStatus: "reached" }],
-          notifiedAt: { $ne: null },
-        });
+        const pending = emergencyOn
+          ? await em.find(RecipientRow, {
+              userId: a.userID as never,
+              $or: [{ ackAt: null }, { ackStatus: "reached" }],
+              notifiedAt: { $ne: null },
+            })
+          : [];
         const open = pending.length
           ? await em.count(BroadcastRow, {
               id: { $in: pending.map((p) => p.broadcastId) as never[] },
@@ -218,6 +243,7 @@ export const pickupOverview = api(
   async ({ athleteId }: { athleteId: string }): Promise<PickupOverviewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       return read(a, (em) => overview(em, a, athleteId));
     }),
 );
@@ -266,6 +292,7 @@ export const savePickupPerson = api(
   async (req: SavePickupPersonRequest): Promise<PickupPersonWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       return write(a, "savePickupPerson", req.idempotencyKey, async (em) => {
         const x = await requireGuardian(em, a, req.athleteId);
         await rememberCaller(em, a, "guardian");
@@ -381,6 +408,7 @@ export const revokePickupPerson = api(
   }): Promise<PickupPersonWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       return write(a, "revokePickupPerson", req.idempotencyKey, async (em) => {
         fromPublicId("pickupAuthorisation", req.id);
         const row = await em.findOne(AuthorisationRow, { id: req.id as never });
@@ -427,6 +455,7 @@ export const issuePickupCode = api(
   }): Promise<PickupCodeWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       return write(a, "issuePickupCode", req.idempotencyKey, async (em) => {
         const x = await requireGuardian(em, a, req.athleteId);
         let forName: string | null = null;
@@ -507,6 +536,7 @@ export const cancelPickupCode = api(
   }): Promise<PickupCodeWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       return write(a, "cancelPickupCode", req.idempotencyKey, async (em) => {
         const kids = await childIdsOf(em, a.userID);
         let c = null;
@@ -549,6 +579,7 @@ export const sessionTracker = api(
   async ({ athleteId }: { athleteId: string }): Promise<SessionTrackerWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       fromPublicId("athlete", athleteId);
       // The child's teams (read before the access check, used only after it).
       const sessions = await todaysSessions(
@@ -578,9 +609,10 @@ export const consentCenter = api(
       const a = tenantCaller();
       const visible = await visibleKindsFor(a);
       return read(a, async (em) => {
-        // A guardian, or an adult athlete reading their own (C9: they decide AI for themselves).
-        const { athlete: x } = await requireConsentDecider(em, a, athleteId, null);
-        return consentView(em, x, await unversionedPhotoPolicy(a.tenantID), visible);
+        // A guardian, or an adult athlete reading their own (R6: from 18 they decide every kind;
+        // the view says whether the caller may decide, `canDecide`).
+        const { athlete: x, asSelf } = await requireConsentDecider(em, a, athleteId, null);
+        return consentView(em, x, await unversionedPhotoPolicy(a.tenantID), visible, asSelf);
       });
     }),
 );
@@ -592,7 +624,11 @@ export const consentCenter = api(
  * marketing, AI, video analysis, data sharing, leaderboard names and skills challenges get the
  * read-only answer, as before. (Pickup photos need no consent kind.)
  */
-const READ_ONLY_GRANTABLE: ReadonlySet<string> = new Set<ConsentCenterKind>(["medical_sharing"]);
+const READ_ONLY_GRANTABLE: ReadonlySet<string> = new Set<ConsentCenterKind>([
+  "medical_sharing",
+  // ACA-2584: emergency treatment moved here from people; it is child safety too.
+  "emergency_treatment",
+]);
 
 export const setConsent = api(
   {
@@ -623,13 +659,19 @@ export const setConsent = api(
       const out = await write(a, "setConsent", req.idempotencyKey, async (em) => {
         if (!(CONSENT_CENTER_KINDS as readonly string[]).includes(req.kind))
           throw coded.invalidArgument("safety_unknown_consent", "Unknown consent");
-        // A guardian decides every kind; an adult athlete only their own "ai" (C9) and
-        // "video_analysis" (ADR 0041) decisions.
+        // A guardian decides every kind while the athlete is a child; from 18 only the athlete
+        // decides, every kind (R6: a guardian's new decision answers
+        // `safety_adult_decides_consent`).
         const { athlete: x, asSelf } = await requireConsentDecider(em, a, req.athleteId, req.kind);
         // From 18 only the athlete's own "ai" decision counts, so their first "yes" is recorded
         // even when a guardian's lapsed "yes" is the latest row.
         const kind = req.kind as ConsentCenterKind;
-        const entries = consentEntriesFor(await consentEntries(em, [x.id]), x);
+        const all = await consentEntries(em, [x.id]);
+        const entries = consentEntriesFor(all, x);
+        // From 18 the athlete's own decision supersedes a guardian's decision from their childhood,
+        // for every kind (CTO ruling, 28 Nov, R6): their first own decision records which one (ids
+        // only), so the history shows it.
+        const supersedes = asSelf ? supersededGuardianDecision(all, x.id, kind, a.userID) : null;
         const cur = consentSet(entries, x.id)[kind];
         // The wording this decision is given against (A9): recorded on the row, so a yes can be
         // matched to the words the person read. The same answer to the same words is not
@@ -649,8 +691,28 @@ export const setConsent = api(
             "safety_consent_wording_changed",
             "The consent wording changed. Reload and read it again.",
           );
-        const before = latestConsent(entries, x.id, kind)?.textVersion ?? null;
-        if (!(cur.at !== null && cur.granted === req.granted && before === textVersion)) {
+        const latest = latestConsent(entries, x.id, kind);
+        // R3 (ACA-2584): every guardian's own answer counts on its own, so the answer is compared
+        // with the CALLER's own latest decision, never another guardian's (one guardian's no
+        // standing must not swallow a second guardian's no). A yes over a paper form on file (or a
+        // migrated staff-recorded yes) is the guardian CONFIRMING it: always recorded.
+        const mine = ownLatestDecision(
+          entries.filter((e) => e.athleteId === x.id && e.kind === kind),
+          a.userID,
+          (e) => e.by,
+        );
+        // A guardian's "no" while a paper form waits for them (R2) dismisses it: recorded even
+        // when it repeats their own no, so the paper form no longer waits (it is history only).
+        const dismissed = req.granted ? null : (cur.pendingPaper ?? null);
+        if (
+          confirmsPaper(latest) ||
+          dismissed !== null ||
+          !(
+            mine !== null &&
+            mine.granted === req.granted &&
+            (mine.textVersion ?? null) === textVersion
+          )
+        ) {
           await rememberCaller(em, a, asSelf ? "athlete" : "guardian");
           em.create(ConsentRow, {
             id: newPublicId("consentEntry") as never,
@@ -663,6 +725,7 @@ export const setConsent = api(
             at: new Date(),
             note: req.note?.trim() || null,
             textVersion,
+            supersedes,
           });
           await em.flush();
           await recordAudit(a, a.tenantID, {
@@ -671,21 +734,20 @@ export const setConsent = api(
             target: { type: "consent", id: x.id, label: req.kind, athleteId: x.id },
             changes: [
               { field: req.kind, before: cur.granted, after: req.granted, class: "internal" },
-              ...(textVersion
-                ? [{ field: "textVersion", before, after: textVersion, class: "public" as const }]
-                : []),
+              ...consentChangeDetails(latest, textVersion, dismissed?.id ?? null, supersedes),
             ],
             idempotencyKey: req.idempotencyKey,
           });
         }
-        return consentView(em, x, await unversionedPhotoPolicy(a.tenantID), visible);
+        return consentView(em, x, await unversionedPhotoPolicy(a.tenantID), visible, asSelf);
       });
       // After the commit, the current answer is announced (community follows the Consent Centre;
       // Assistant forgets its stored drafts about the child on an AI withdrawal, C9; video-analysis
       // unlinks on a video_analysis withdrawal and drops skills attempts on a skills_challenges one).
       // On every call — a change, a retry served from the idempotency cache, or a no-op — so a
-      // publish that was lost is repeated by the next request; consumers keep the latest by
-      // `occurredAt` (the decision row's own time). Never fatal: the guardian's consent is saved,
+      // publish that was lost is repeated by the next request; consumers keep the answer with the
+      // greater (`decisionsThrough`, `resolvedAt`), never the greater `occurredAt` (D1). Never
+      // fatal: the guardian's consent is saved,
       // and community's periodic re-read of `mediaConsents` catches an event that never arrives.
       await announceConsent(a.tenantID, out.athleteId, req.kind, out.current);
       return out;
@@ -698,17 +760,34 @@ export async function announceConsent(
   athleteId: string,
   kind: string,
   current: ConsentCenterWire["current"],
+  /** When `current` was read; consumers order equal `decisionsThrough` by it. Default: now. */
+  resolvedAt: string = new Date().toISOString(),
 ): Promise<boolean> {
   const state = current[kind as keyof ConsentCenterWire["current"]];
-  if (!state || state.at === null) return false;
+  if (!state || state.at === null || !isConsentCenterKind(kind)) return false;
+  // What consumers keep is the answer IN FORCE (a lapsed unversioned / legacy photo yes is false),
+  // with the time it stops counting on its own; `granted` stays the record.
+  const window = consentInForceWindow(kind, state);
+  // D1 (ACA-2584): the standing decision can be OLDER than one it outranks (a guardian's own no at
+  // t1 over a desk yes at t2), so consumers that keep the answer order by the latest decision on
+  // record (`decisionsThrough`), then by when the answer was read (`resolvedAt`, a re-announcement
+  // after the academy's re-ask setting changed), never by `occurredAt`.
+  const through = state.decisionsThrough ?? state.at;
   try {
     await consentChanged.publish({
       version: 1,
-      dedupeKey: `consent:${athleteId}:${kind}:${state.at}`,
+      dedupeKey: `consent:${athleteId}:${kind}:${state.at}:${through}:${window.inForce}:${window.inForceUntil ?? "-"}`,
       tenantId,
       athleteId,
       kind,
       granted: state.granted,
+      basis: state.basis ?? "person",
+      inForce: window.inForce,
+      inForceUntil: window.inForceUntil,
+      decisionsThrough: through,
+      resolvedAt,
+      unattributed: state.paperForm?.unattributed === true,
+      pendingPaper: !!state.pendingPaper,
       occurredAt: state.at,
     });
     return true;
@@ -806,6 +885,7 @@ export const incidents = api(
   async (q: { athleteId?: Query<string> }): Promise<{ incidents: IncidentWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("incidents", a.tenantID);
       return read(a, async (em) => {
         const kids = await childIdsOf(em, a.userID);
         const self = await selfAthleteOf(em, a.userID);
@@ -832,6 +912,7 @@ export const incident = api(
   async ({ id }: { id: string }): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("incidents", a.tenantID);
       return read(a, async (em) => {
         const { i, x, guardian } = await incidentOr404(em, a, id);
         if (!guardian)
@@ -872,6 +953,7 @@ export const incidentAttachmentUrl = api(
   }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("incidents", a.tenantID);
       fromPublicId("file", fileId);
       await read(a, async (em) => {
         const { i, x, guardian } = await incidentOr404(em, a, incidentId);
@@ -909,6 +991,7 @@ export const signOffIncident = api(
   }): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("incidents", a.tenantID);
       return write(a, "signOffIncident", req.idempotencyKey, async (em) => {
         const { i, x, guardian } = await incidentOr404(em, a, req.incidentId);
         const why = checkSignOff(
@@ -953,6 +1036,7 @@ export const myEmergencyAlerts = api(
   async (): Promise<{ alerts: EmergencyAlertWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       return read(a, async (em) => {
         // Only the alerts handed to this person (their own `notified_at`).
         const mine = await em.find(RecipientRow, {
@@ -993,6 +1077,7 @@ export const acknowledgeEmergency = api(
   }): Promise<EmergencyAlertWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       return write(a, "acknowledgeEmergency", req.idempotencyKey, async (em) => {
         fromPublicId("emergencyBroadcast", req.broadcastId);
         const r = await em.findOne(RecipientRow, {

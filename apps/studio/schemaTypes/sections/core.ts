@@ -240,6 +240,29 @@ export const prose = defineSection("prose", "Prose", [
   ),
 ]);
 
+export const accountDeletionRequest = defineSection(
+  "accountDeletionRequest",
+  "Account deletion request",
+  [
+    text("body", { required: true }),
+    str("emailLabel", { required: true }),
+    str("emailPlaceholder", { required: true }),
+    str("submit", { required: true }),
+    text("note", { required: true }),
+    str("sentTitle", { required: true }),
+    text("sentBody", { required: true, description: "{email} is the address typed." }),
+    str("again", { required: true }),
+    str("invalidEmail", { required: true }),
+    str("limited", { required: true, description: "{seconds} is the wait left." }),
+    str("failed", { required: true }),
+  ],
+  {
+    requireTitle: true,
+    description:
+      "The delete-account page's form (ACA-2557): the coded form posts the address to /api/account-deletion and identity emails a single-use link. The legal page is served from the repo, so this mirror is read-only there.",
+  },
+);
+
 export const linkGrid = defineSection("linkGrid", "Link grid", [
   objList(
     "items",
@@ -363,6 +386,7 @@ export const CORE_SECTIONS = [
   faq,
   cta,
   prose,
+  accountDeletionRequest,
   linkGrid,
   table,
   stats,

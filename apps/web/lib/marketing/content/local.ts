@@ -7,7 +7,7 @@
  * 1. the loader (`./index.ts`) serves it only when Sanity is switched off (`SANITY_DISABLED=1`:
  *    tests and offline builds). A deployed site never falls back to it, except:
  * 2. the legal documents and the /legal index are ALWAYS served from here, on every deployment and
- *    in every language (`./legal-pin.ts`): legal text is versioned in the repo (`docs/legal/v1.0.1`),
+ *    in every language (`./legal-pin.ts`): legal text is versioned in the repo (`docs/legal/v1.0.2`),
  *    so editing `legal` text in the Studio changes nothing on the site;
  * 3. `apps/studio/scripts/seed.ts` turns it into `seed/landing.ndjson` for a first import.
  *

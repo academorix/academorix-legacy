@@ -30,6 +30,12 @@
 //             need no permission by design, each with its reason and the ruling that decided it
 //             (who, when: "FIG-88, 28 Nov"). Such a write is declared. An entry needs both, and one
 //             naming a write that is no longer an exposed write in the catalogue fails.
+//   nodeScoped [ "<service>.<endpoint>", ... ]  the writes moved onto the record-node rule (ACA-2649,
+//             CTO 28 Nov, FIG-88: the narrow 90): each decided on a permission asked on no node
+//             (`can(a, "x", null)`, `holdsAsStaff`, `mayHave`, `resolvePermissions(…, null)`) and now
+//             asks it on the record's own node. Each must stay an exposed write whose permission
+//             gates the flow (`literal`, `helper` or `org`); one that falls back to a flag, or out
+//             of the catalogue, fails, whatever other list holds it.
 //
 // "Declares nothing" is the catalogue's `permissionSource: "none"` (no permission was read from
 // the handler; a guard alone, such as requireOperator, does not count: name the permission or
@@ -59,6 +65,43 @@ export const BY_DESIGN = "byDesign";
 
 /** Permission sources that gate nothing: no permission read, or only flags / swallowed refusals. */
 export const UNDECLARED_SOURCES = new Set(["none", "flag"]);
+
+/** The ledger's list of writes on the record-node rule (ACA-2649): see the header. */
+export const NODE_SCOPED = "nodeScoped";
+
+/** Permission sources that gate the flow on a node (the reader reads an any-node ask as a flag). */
+export const NODE_GATED_SOURCES = new Set(["literal", "helper", "org"]);
+
+/**
+ * Findings for the ledger's nodeScoped writes: each must be an exposed write whose permission
+ * gates the flow. With the narrow record-node rule in the reader (tools/scripts/lib/handler-facts.mjs)
+ * a permission asked on no node is only a flag, so a gate here is a check on a node. Pure.
+ */
+export function nodeScopedFindings(doc, ledger) {
+  const byKey = new Map(doc.actions.map((a) => [a.key, a]));
+  const keys = Array.isArray(ledger[NODE_SCOPED]) ? ledger[NODE_SCOPED] : [];
+  const out = [];
+  for (const key of keys) {
+    const a = byKey.get(key);
+    if (a && a.endpoint.expose && a.write === true && NODE_GATED_SOURCES.has(a.permissionSource))
+      continue;
+    out.push(
+      finding({
+        check: CHECK,
+        rule: "node-scoped-write-ungated",
+        severity: "error",
+        path: a?.source ?? LEDGER_PATH,
+        message: a
+          ? `${key} is on the record-node rule (ACA-2649) but its permission no longer gates on a node (${a.permissionSource}).`
+          : `${key} is on the record-node rule (ACA-2649) but is no longer an exposed write in the catalogue.`,
+        fix: a
+          ? "Check the permission on the record's own node (can / requirePermission / requireOnNode with its scope path, allowedOn), never on a null node; a record outside the caller's grant answers not_found."
+          : `Remove the key from ${LEDGER_PATH} "${NODE_SCOPED}" with the change that removed the write.`,
+      }),
+    );
+  }
+  return out;
+}
 
 /** The exposed typed writes that declare no permission (none gates the flow). */
 export function undeclaredWrites(doc) {
@@ -312,6 +355,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const base = argv.indexOf("--base");
   const findings = [
     ...writePermissionFindings(doc, ledger),
+    ...nodeScopedFindings(doc, ledger),
     ...(base >= 0 && argv[base + 1]
       ? pendingGrowth(readLedgerAt(argv[base + 1], repoRoot), ledger)
       : []),

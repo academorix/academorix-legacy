@@ -647,6 +647,53 @@ export function organizationMemberIntent(input: {
   });
 }
 
+/**
+ * An organization owner signed in with the break-glass passkey while the organization requires its
+ * single sign-on (CTO ruling, 28 Nov 2026): each of its other owners and admins, in-app (mandatory,
+ * account security). Ids only: never the owner's name, an address, a device or a place.
+ */
+export function organizationBreakGlassIntent(input: {
+  recipientUserId: string;
+  /** acc_… */
+  accountId: string;
+  /** usr_… of the owner who signed in. */
+  actorUserId: string;
+  at: Iso;
+}): NotificationIntent {
+  return notificationIntent("account", "organization_break_glass", {
+    recipientUserId: input.recipientUserId,
+    dedupeKey: `organization-break-glass:${input.accountId}:${input.actorUserId}:${input.at}`,
+    createdAt: input.at,
+    title: "Break-glass sign-in to your organization",
+    body: "An owner signed in with the break-glass passkey. Check it was expected.",
+    data: { via: "passkey" },
+  });
+}
+
+/**
+ * A verified single sign-on domain of the organization lapsed, and dropping it would lock out
+ * `people` of its owners and admins (auth realm r3): it stays verified with a warning until someone
+ * acts. Each of the organization's owners and admins, in-app (mandatory, account security). The
+ * domain and the count only, never who. One notice per domain and day.
+ */
+export function organizationDomainLapsedIntent(input: {
+  recipientUserId: string;
+  /** acc_… */
+  accountId: string;
+  domain: string;
+  people: number;
+  at: Iso;
+}): NotificationIntent {
+  return notificationIntent("account", "organization_domain_lapsed", {
+    recipientUserId: input.recipientUserId,
+    dedupeKey: `organization-domain-lapsed:${input.accountId}:${input.domain}:${input.at.slice(0, 10)}`,
+    createdAt: input.at,
+    title: "A sign-in domain needs your attention",
+    body: "Its DNS record is gone. It stays verified so no owner is locked out: fix it now.",
+    data: { domain: input.domain, people: input.people },
+  });
+}
+
 /** The words for a requirement kind in a notice (ACA-2444); an unknown kind reads "document". */
 const REQUIREMENT_KIND_WORDS: Readonly<Record<string, string>> = {
   trade_licence: "trade licence",

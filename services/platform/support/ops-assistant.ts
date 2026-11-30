@@ -12,6 +12,7 @@ import {
   assistantPrompt,
   assistantSystem,
   parseAssistant,
+  previousTurn,
   questionRefusal,
   type AssistAcademy,
   type AssistActionKind,
@@ -21,7 +22,8 @@ import {
  * The Ops assistant (R1-108b, ACA-1048; pure rules in ops-assistant-rule.ts).
  *
  *   POST /support/operator/assistant   the operator's question (and, optionally, the academy
- *                                      chosen on the page) → a short reply and at most three
+ *                                      chosen on the page and the previous turn for a
+ *                                      follow-up) → a short reply and at most three
  *                                      SUGGESTED actions for that academy
  *
  * Nothing runs here: one `ai.generatePlatform` call in the operator bucket, with no tools, and
@@ -41,7 +43,8 @@ import {
  * e-mail addresses, phone numbers and person ids in the question are replaced with placeholders
  * before the call (the academy's own name is kept), and put back into the reply and the suggested
  * note and reason for the operator only. Off, the question goes as before and the ai service runs
- * it on Amazon Bedrock or refuses it. The log line carries counts only.
+ * it on Amazon Bedrock or refuses it. The log line carries counts only. A follow-up's previous
+ * turn (ACA-2446) is redacted by the same redactor before the call.
  */
 
 export interface OpsAssistSuggestionWire {
@@ -72,7 +75,12 @@ export interface OpsAssistantWire {
 
 export const operatorAssistant = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/assistant" },
-  async (req: { question: string; academyId?: string }): Promise<OpsAssistantWire> =>
+  async (req: {
+    question: string;
+    academyId?: string;
+    /** ACA-2446: the last question and the reply the page shows, for a follow-up (quoted context). */
+    previous?: { question: string; reply: string };
+  }): Promise<OpsAssistantWire> =>
     guard(async () => {
       const a = await operatorFor(false);
       await assistOn();
@@ -97,16 +105,23 @@ export const operatorAssistant = api(
       }
       // Read now, not from the session: a capability removed a second ago is not offered.
       const allowed = allowedActions(await capabilitiesOf(a.userID));
+      const previous = previousTurn(req.previous);
       // ACA-2896: people's details out of the question; the map stays in this request only.
       const redacting = await redactionOn();
       const people = redacting
         ? supportRedactor({ knownNames: [a.displayName], keep: [academy?.name] })
         : null;
+      // The follow-up turn (ACA-2446) goes through the same redactor: its reply is the restored
+      // text the page showed, so it can carry the values the first call replaced.
+      const prior =
+        people && previous
+          ? { question: people.redact(previous.question), reply: people.redact(previous.reply) }
+          : previous;
       const r = await ai.generatePlatform({
         bucket: "operator",
         capability: "operator.assistant",
-        system: systemWithNote(assistantSystem(allowed, academy), redacting),
-        prompt: assistantPrompt(people ? people.redact(q.question) : q.question, academy),
+        system: systemWithNote(assistantSystem(allowed, academy, previous !== null), redacting),
+        prompt: assistantPrompt(people ? people.redact(q.question) : q.question, academy, prior),
         maxOutputTokens: 700,
         redacted: redacting,
       });
@@ -128,6 +143,7 @@ export const operatorAssistant = api(
         parsed: out.parsed,
         suggestions: out.suggestions.length,
         dropped: out.dropped,
+        followUp: previous !== null,
         provider: r.provider,
         ...redactionLog(people ? people.counts() : null),
       });

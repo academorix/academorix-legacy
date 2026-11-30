@@ -10,7 +10,7 @@ import { recordAudit } from "./audit-publish";
 import {
   assertModuleOn,
   auditScopePath,
-  assertVenueReach,
+  assertVenueWrite,
   checkId,
   limitOf,
   loadVenueReach,
@@ -23,10 +23,11 @@ import {
 } from "./authz";
 import { idempotencyStore } from "./cache";
 import { assertCanWork } from "./eligibility";
-import { AssignmentRow, ShiftRow, SwapRow, type ShiftEntity } from "./entities";
+import { AssignmentRow, ShiftRow, SwapRow, TaskRow, type ShiftEntity } from "./entities";
 import { getOrm } from "./orm";
 import { cleanNote, parseShiftWindow, ROLE_MAX, SHIFT_STATUSES, type ShiftStatus } from "./rules";
-import { readAcademy } from "./venues";
+import { announceChange } from "./rota-notify";
+import { academyTimeZone, readAcademy } from "./venues";
 import {
   assignmentWire,
   shiftWire,
@@ -45,17 +46,18 @@ import {
  *   GET  /workforce/shifts                    the rota: from, to, venueId, status, cursor, limit (view)
  *   GET  /workforce/my-shifts                 my own live assignments' shifts (self)
  *   POST /workforce/shifts/:id/assign         put a staff member on a shift; replaces who was on it (manage)
- *   POST /workforce/shifts/:id/cancel         cancel a shift; its open swaps are cancelled (manage)
+ *   POST /workforce/shifts/:id/cancel         cancel a shift; its open swaps and open tasks are cancelled (manage)
  *   POST /workforce/assignments/:id/confirm   the person on a shift confirms it (self, own)
  *
  * An assignment is refused (failed_precondition) when the person is on approved leave, outside
  * their availability or already on an overlapping shift (`eligibility.ts`). One live assignment
  * per shift: assigning someone else releases the previous person (audited as one change).
  *
- * Venue reach (`authz.ts` header, setting `workforce.rota.branchManagersSeeAll`): create, list,
- * assign and cancel are narrowed to the venues the caller reaches when the setting is off. A shift
- * of a venue out of reach is `workforce_shift_not_found` (never permission_denied); a create at
- * such a venue is `workforce_venue_not_found`; a list simply leaves those shifts out.
+ * Venue reach (`authz.ts` header, setting `workforce.rota.branchManagersSeeAll`): the list is
+ * narrowed to the venues the caller reaches when the setting is off and simply leaves the others
+ * out. Writes (create, assign, cancel) always check the venue's own node (ACA-2649), whatever the
+ * setting: a shift of a venue outside the caller's grant is `workforce_shift_not_found` (never
+ * permission_denied); a create at such a venue is `workforce_venue_not_found`.
  */
 
 const Q_STATUS: ReadonlySet<string> = new Set(SHIFT_STATUSES);
@@ -135,9 +137,8 @@ export const createShift = api(
             "workforce_invalid_argument",
             "offSite and remoteAllowed are true or false",
           );
-      if (!(await readAcademy()).venues.has(req.venueId))
-        throw coded.notFound("workforce_venue_not_found", "venue not found");
-      assertVenueReach(await loadVenueReach(a, ["workforce.manage"]), req.venueId, () =>
+      // On the venue's own node (ACA-2649): a venue outside the caller's grant is not found.
+      assertVenueWrite(a, "workforce.manage", (await readAcademy()).venues, req.venueId, () =>
         coded.notFound("workforce_venue_not_found", "venue not found"),
       );
       return idempotent(
@@ -336,8 +337,7 @@ export const assignShift = api(
       // Only someone who holds a staff role in this academy now can be put on a shift.
       if (!(await iam.activeStaff({ userIds: [req.staffId] })).userIds.includes(req.staffId))
         throw coded.notFound("workforce_staff_not_found", "staff member not found");
-      const { timeZone } = await readAcademy();
-      const reach = await loadVenueReach(a, ["workforce.manage"]);
+      const { timeZone, venues } = await readAcademy();
       return idempotent(
         idempotencyStore,
         {
@@ -353,7 +353,7 @@ export const assignShift = api(
             // the same shift locks it first too, so the two can't interleave.
             const shift = await em.findOne(ShiftRow, { id: req.id as never }, LOCK);
             if (!shift) throw shiftNotFound();
-            assertVenueReach(reach, shift.venueId as string, shiftNotFound);
+            assertVenueWrite(a, "workforce.manage", venues, String(shift.venueId), shiftNotFound);
             if (shift.status === "cancelled")
               throw coded.failedPrecondition(
                 "workforce_shift_cancelled",
@@ -369,7 +369,13 @@ export const assignShift = api(
               status: { $ne: "released" },
             });
             if (live.some((l) => l.staffId === req.staffId))
-              return { changed: false, replaced: 0, shift: await withAssignments(em, shift) };
+              return {
+                changed: false,
+                replaced: 0,
+                touched: [] as string[],
+                published: false,
+                shift: await withAssignments(em, shift),
+              };
             // One overlap check at a time per person, so two rota writes can't both pass it.
             await em.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", [
               `workforce:staff:${a.tenantID}:${req.staffId}`,
@@ -397,6 +403,11 @@ export const assignShift = api(
             return {
               changed: true,
               replaced: live.length,
+              // A published shift tells only the people the change touches: who left and who arrived.
+              touched: [...live.map((l) => l.staffId as string | null), req.staffId].filter(
+                (x): x is string => !!x,
+              ),
+              published: shift.publishedAt !== null,
               shift: await withAssignments(em, shift),
             };
           });
@@ -411,6 +422,13 @@ export const assignShift = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
+          if (done.changed && done.published)
+            await announceChange(
+              a.tenantID,
+              done.touched,
+              { id: req.id, version: done.shift.version, startsAt: new Date(done.shift.startsAt) },
+              timeZone,
+            );
           return done.shift;
         },
       );
@@ -433,7 +451,7 @@ export const cancelShift = api(
       await assertModuleOn(a);
       checkId("workforceShift", req.id);
       const reason = cleanNote(req.reason, "reason");
-      const reach = await loadVenueReach(a, ["workforce.manage"]);
+      const { venues } = await readAcademy();
       return idempotent(
         idempotencyStore,
         {
@@ -447,9 +465,16 @@ export const cancelShift = api(
           const done = await withTenant(await getOrm(), a, async (em) => {
             const shift = await em.findOne(ShiftRow, { id: req.id as never }, LOCK);
             if (!shift) throw shiftNotFound();
-            assertVenueReach(reach, shift.venueId as string, shiftNotFound);
+            assertVenueWrite(a, "workforce.manage", venues, String(shift.venueId), shiftNotFound);
             if (shift.status === "cancelled")
-              return { changed: false, swaps: 0, shift: await withAssignments(em, shift) };
+              return {
+                changed: false,
+                swaps: 0,
+                tasks: 0,
+                touched: [] as string[],
+                published: false,
+                shift: await withAssignments(em, shift),
+              };
             shift.status = "cancelled";
             shift.updatedAt = now;
             shift.version += 1;
@@ -462,18 +487,45 @@ export const cancelShift = api(
               s.state = "cancelled";
               s.updatedAt = now;
             }
+            // Its open duty tasks go with it (done ones stay as the record of what was done).
+            const tasks = await em.find(TaskRow, { shiftId: req.id as never, state: "open" });
+            for (const t of tasks) {
+              t.state = "cancelled";
+              t.updatedAt = now;
+            }
             await em.flush();
-            return { changed: true, swaps: swaps.length, shift: await withAssignments(em, shift) };
+            const held = await liveAssignments(em, [req.id]);
+            return {
+              changed: true,
+              swaps: swaps.length,
+              tasks: tasks.length,
+              // A published shift tells only whoever held it.
+              touched: (held.get(req.id) ?? [])
+                .map((l) => l.staffId)
+                .filter((x): x is string => !!x),
+              published: shift.publishedAt !== null,
+              shift: await withAssignments(em, shift),
+            };
           });
           if (done.changed)
             await recordAudit(a, a.tenantID, {
               action: "workforce_shift.cancelled",
               scopePath: auditScopePath(a),
               target: { type: "workforce_shift", id: req.id },
-              changes: [{ field: "swapsCancelled", after: done.swaps, class: "internal" }],
+              changes: [
+                { field: "swapsCancelled", after: done.swaps, class: "internal" },
+                { field: "tasksCancelled", after: done.tasks, class: "internal" },
+              ],
               reason,
               idempotencyKey: req.idempotencyKey,
             });
+          if (done.changed && done.published)
+            await announceChange(
+              a.tenantID,
+              done.touched,
+              { id: req.id, version: done.shift.version, startsAt: new Date(done.shift.startsAt) },
+              await academyTimeZone(),
+            );
           return done.shift;
         },
       );

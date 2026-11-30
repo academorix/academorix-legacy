@@ -126,6 +126,7 @@ legacy:
     - packages/academorix/venue/**
     - packages/figentra/analytics/**
     - packages/figentra/audit/**
+    - packages/figentra/chunk-reload/**
     - packages/figentra/collaboration/**
     - packages/figentra/forms/**
     - packages/figentra/i18n/**

@@ -47,6 +47,8 @@ import { OpsDialogFrame, OpsReasonField } from "@/components/ops-dialog";
 import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
 import { FoundingOfferSection } from "@/components/founding-offer";
+import { StackingSection } from "@/components/stacking-section";
+import { AcademyAddOnsSection } from "@/components/academy-add-ons";
 import { ModuleFlags } from "@/components/module-flags";
 import { TypeModules } from "@/components/type-modules";
 import { canDo } from "@/lib/capabilities";
@@ -73,8 +75,9 @@ import { CountryReview, hasCountryMismatch } from "./country-review";
 /*
  * One academy (feedback #62): overview, owners (name + masked address), plan & subscription,
  * usage against the plan, Academorix Pay (with the live Stripe balance and recent payouts, read
- * on demand and recorded in the trail), open support access, flag overrides and the operator
- * trail — and the account actions, each with a reason the server audits. No member or athlete
+ * on demand and recorded in the trail), the add-ons it runs (an Ops grant of the own domain,
+ * ACA-2501), open support access, flag overrides and the operator trail — and the account
+ * actions, each with a reason the server audits. No member or athlete
  * data: that needs a Support Grant, which this page can only REQUEST from the owners.
  */
 
@@ -323,6 +326,9 @@ export function TenantDetailScreen() {
       </div>
 
       <FoundingOfferSection detail={d} />
+
+      <StackingSection detail={d} />
+      <AcademyAddOnsSection detail={d} />
 
       <LiveMoney detail={d} />
 

@@ -158,6 +158,120 @@ export function textNotice(
   return (KIND[`${n.category}.${n.kind}`] ?? CATEGORY[n.category] ?? FALLBACK)[l];
 }
 
+/*
+ * Spec 050 Requirement 15.2: a push shows on the lock screen, so for these categories it carries
+ * kind-only words too: a pickup, a check-in stage, an incident, a document reminder, a clearance or
+ * a milestone story would otherwise name the child (and a pickup the person who collected them).
+ * The inbox row inside the app keeps the producer's text, behind the app's access checks.
+ */
+const KIND_ONLY_PUSH = new Set(["safeguarding", "attendance", "documents", "progress"]);
+
+/**
+ * The one kind in those categories that keeps its producer's words: an emergency alert's title and
+ * message are the academy's broadcast (weather, lightning, facility), name no child, and must be
+ * readable without opening the app.
+ */
+const PRODUCER_PUSH = new Set(["safeguarding.emergency_alert"]);
+
+/*
+ * Match Day goals (ACA-368, CTO ruling 28 Nov) are not kind-only: the team-family goal
+ * (`schedule.match_goal`) keeps its producer's words, "Goal! <team> <score>", which name no child
+ * and carry no athlete id (`matchIntents` builds them from the team and score only). Only the
+ * scorer's own guardians and the scorer themself are addressed the named
+ * `schedule.match_goal_own_child`, decided per recipient on the server.
+ */
+
+/** Does this kind's push carry kind-only words (never the notice's own title and body)? */
+export const kindOnlyPush = (n: { category: string; kind: string }): boolean =>
+  KIND_ONLY_PUSH.has(n.category) && !PRODUCER_PUSH.has(`${n.category}.${n.kind}`);
+
+/** A kind-only push title per kind; a kind without its own takes its category's. */
+const PUSH_TITLE_KIND: Record<string, Line> = {
+  "safeguarding.pickup_notice": {
+    en: "Pickup recorded",
+    ar: "تم تسجيل الاستلام",
+    ru: "Забор ребёнка записан",
+  },
+  "safeguarding.pickup_blocked": {
+    en: "Pickup alert",
+    ar: "تنبيه استلام",
+    ru: "Оповещение о заборе ребёнка",
+  },
+  "safeguarding.late_pickup": {
+    en: "Still waiting for pickup",
+    ar: "بانتظار الاستلام",
+    ru: "Ребёнка ещё не забрали",
+  },
+  "safeguarding.incident_reported": {
+    en: "Incident report",
+    ar: "تقرير حادثة",
+    ru: "Отчёт о происшествии",
+  },
+  "safeguarding.concern_raised": {
+    en: "Safeguarding concern",
+    ar: "مخاوف تتعلق بالحماية",
+    ru: "Вопрос защиты детей",
+  },
+  "attendance.checked_in": {
+    en: "Check-in recorded",
+    ar: "تم تسجيل الحضور",
+    ru: "Приход отмечен",
+  },
+  "documents.document_expiring": {
+    en: "A document is expiring",
+    ar: "مستند يقترب من انتهاء صلاحيته",
+    ru: "Срок действия документа истекает",
+  },
+  "progress.story_posted": {
+    en: "A new story",
+    ar: "قصة جديدة",
+    ru: "Новая история",
+  },
+};
+
+const PUSH_TITLE_CATEGORY: Record<string, Line> = {
+  safeguarding: {
+    en: "Safeguarding notice",
+    ar: "إشعار حماية",
+    ru: "Уведомление о защите детей",
+  },
+  attendance: {
+    en: "Attendance update",
+    ar: "تحديث الحضور",
+    ru: "Новости о посещаемости",
+  },
+  documents: {
+    en: "Document update",
+    ar: "تحديث مستند",
+    ru: "Новости о документе",
+  },
+  progress: {
+    en: "Progress update",
+    ar: "تحديث التقدّم",
+    ru: "Новости о прогрессе",
+  },
+};
+
+const PUSH_TITLE_FALLBACK: Line = {
+  en: "New notification",
+  ar: "إشعار جديد",
+  ru: "Новое уведомление",
+};
+
+/**
+ * The kind-only push for this kind in the recipient's language: a title naming the kind of notice
+ * and the same line an SMS carries. Never a child's or a person's name, never a status, a
+ * diagnosis, a document label or a time.
+ */
+export function pushNotice(
+  n: { category: string; kind: string },
+  locale: string | null | undefined,
+): { title: string; body: string } {
+  const l = textLocale(locale);
+  const title = PUSH_TITLE_KIND[`${n.category}.${n.kind}`] ?? PUSH_TITLE_CATEGORY[n.category];
+  return { title: (title ?? PUSH_TITLE_FALLBACK)[l], body: textNotice(n, locale) };
+}
+
 /** An SMS names its academy first (WhatsApp's template carries it as its own parameter). */
 export const smsText = (academyName: string, line: string): string =>
   academyName ? `${academyName}: ${line}` : line;

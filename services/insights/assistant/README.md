@@ -73,7 +73,11 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   keys and the Help Centre articles in `apps/docs/content/docs`, the single source of
   help.academorix.com; special-category lines left out) as the engine's cached reference block.
   Regenerate with `pnpm --filter @academorix/backend help-corpus:gen` after changing either;
-  `help-corpus.test.ts` (and `pnpm --filter @academorix/docs test`) fails when stale.
+  `help-corpus.test.ts` (and `pnpm --filter @academorix/docs test`) fails when stale. The engine's
+  120 000-character limit is kept and the cut is deliberate: the in-product help, then the articles
+  in `HELP_ARTICLE_PRIORITY` order (the Help Centre editor's Popular list first), each whole, until
+  the next would cross the limit; the articles left out are named in `HELP_CORPUS_LEFT_OUT`, and
+  the generator and the test fail when the cut moves. Nothing is sliced mid-article.
 - Web questions (`ai.webSearch`, off, tenant-overridable; `ai.webSearch.allowedDomains`, global,
   seeded with the rule and federation sites, ACA-1423): a v2 `ask` with `mode: "web"` runs `agent/web-turn.ts` — the question alone (no page
   record, no history, no tool) in the engine's web mode (`capability = assistant.web`), the output

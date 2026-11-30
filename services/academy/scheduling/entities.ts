@@ -415,6 +415,29 @@ export const SessionWaitlistRow = defineEntity({
   },
 });
 
+/**
+ * One import run that wrote rows (row MS-1e): the ids it created, so an undo can take exactly those out again. Ids only: no name,
+ * title or value is kept here.
+ */
+export const ImportBatchRow = defineEntity({
+  name: "ImportBatchRow",
+  tableName: "import_batches",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("importBatch"),
+    ...tenantColumns(),
+    kind: p.text(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    status: p.text(),
+    createdIds: p.json<string[]>(),
+    undoneAt: ts().nullable(),
+    undoneBy: publicIdRef("user").nullable(),
+    removedIds: p.json<{ id: string; scopePath: string }[]>().nullable(),
+    publishedAt: ts().nullable(),
+  },
+});
+
 export const ENTITIES = [
   TeamRow,
   RosterRow,
@@ -432,6 +455,7 @@ export const ENTITIES = [
   PrivateBookingRow,
   SessionBookingRow,
   SessionWaitlistRow,
+  ImportBatchRow,
 ];
 
 export type Team = InferEntity<typeof TeamRow>;

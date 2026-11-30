@@ -57,6 +57,20 @@ export async function realmPolicyOf(kind: string, id: string): Promise<SignInPol
 }
 
 /**
+ * The realm's policy read now from tenancy, never from the cache (and the cache refreshed with it),
+ * held to the platform floor for an organization. Throws when tenancy can't answer: the owner
+ * lockout checks (org-sso-lockout.ts, auth realm r3) refuse the change rather than act on a stale
+ * or default policy.
+ */
+export async function realmPolicyFresh(kind: string, id: string): Promise<SignInPolicy> {
+  const { policy: saved } = await tenancy.realmPolicy({ kind, id });
+  const policy = kind === "organization" ? tightenToFloor(saved, await signInFloor()) : saved;
+  if (cache.size > 5000) cache.clear();
+  cache.set(`${kind}:${id}`, { at: Date.now(), policy });
+  return policy;
+}
+
+/**
  * The policy a session on an academy's own host is judged by, or null while the academy keeps its
  * older settings (not opted in): nothing more is checked there than before.
  */

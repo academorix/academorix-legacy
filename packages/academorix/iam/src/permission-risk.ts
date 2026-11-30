@@ -25,6 +25,7 @@ export const PERMISSION_RISK = {
   "settings.tenant.edit": "L3",
   "settings.billing.manage": "L3",
   "settings.ownership.transfer": "L4",
+  "notifications.providers.manage": "L3",
   "iam.grants.view": "L1",
   "iam.grants.manage": "L3",
   "audit.view": "L1",
@@ -155,6 +156,7 @@ export const PERMISSION_RISK = {
   "reception.use": "L1",
   "reception.checkin": "L2",
   "visitors.manage": "L2",
+  "inspections.confirm": "L2",
   "approvals.view": "L1",
   "approvals.request": "L1",
   "leave.approve": "L2",
@@ -177,6 +179,9 @@ export const PERMISSION_RISK = {
   "reports.finance": "L1",
   "reports.export": "L3",
   "site.content.edit": "L3",
+  // --- oversight (authority-only)
+  "oversight.answers.permit": "L4",
+  "oversight.answers.settings": "L4",
 } as const satisfies Partial<Record<AcademorixPermission, ActionRisk>>;
 
 export type PermissionWithRisk = keyof typeof PERMISSION_RISK;

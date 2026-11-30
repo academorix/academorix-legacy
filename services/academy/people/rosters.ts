@@ -15,6 +15,7 @@ import { AthleteRow, EnrollmentRow, TeamRefRow, type TeamRef } from "./entities"
 import { getOrm } from "./orm";
 import { athleteWire, enrollmentWire } from "./views";
 import type { AthleteWire, EnrollmentWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Rosters (Teams › Rosters) and a team's roster for the team page (BE-2, 2026-09-30).
@@ -215,6 +216,7 @@ export const adminRosters = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("rosters", a.tenantID);
       if (q.seasonId) fromPublicId("season", q.seasonId);
       const teams = await visibleTeams(a);
       const seasons = [
@@ -304,6 +306,7 @@ export const addToRoster = api(
   ): Promise<RosterTeamWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("rosters", a.tenantID);
       const t = await teamOr404(a, req.teamId);
       needEnroll(a, t);
       checkNumber(req.jerseyNumber);
@@ -362,6 +365,7 @@ export const updateRosterEntry = api(
   ): Promise<RosterTeamWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("rosters", a.tenantID);
       const { e, t } = await entryTeam(a, req.enrollmentId);
       needEnroll(a, t);
       checkNumber(req.jerseyNumber);
@@ -420,6 +424,7 @@ export const removeFromRoster = api(
   ): Promise<RosterTeamWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("rosters", a.tenantID);
       const { e, t } = await entryTeam(a, req.enrollmentId);
       needEnroll(a, t);
       return idempotent(
@@ -459,6 +464,7 @@ export const teamRosterEntries = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("rosters", a.tenantID);
       const t = await teamOr404(a, teamId);
       return withTenant(await getOrm(), a, async (em) => {
         const on = await em.find(

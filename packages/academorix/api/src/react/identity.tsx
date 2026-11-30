@@ -10,7 +10,7 @@ import { useEndpointMutation } from "./endpoint-hooks";
  *
  *   useRequestAccountDeletion   sets `deletion_requested_at = now()`, revokes all sessions and
  *                               publishes `account-deletion-requested`; sign-in is refused after
- *                               this and the account is erased 30 days later
+ *                               this and the account is erased within 30 days
  *   useConfirmSecondFactor      prove a second factor again before a destructive action
  *   useRequestSecondFactorCode  email a 6-digit code to the member's own address (the other way to
  *                               confirm: passkey, authenticator, or this code)

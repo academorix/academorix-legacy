@@ -478,6 +478,8 @@ export * from "./workflows";
 export * from "./ocr";
 export * from "./wallet-passes";
 export * from "./workforce-board";
+export * from "./workforce";
+export * from "./inspection-handshake";
 export * from "./webhooks";
 export * from "./forms";
 
@@ -498,6 +500,7 @@ export * from "./audit";
 export * from "./support";
 // --- the session lock (console and Ops, CTO 27 Nov 2026) ----------------------------------
 export * from "./session-lock";
+export * from "./operator-recovery";
 export * from "./ops-console";
 export * from "./website-control";
 export * from "./website-content-hooks";
@@ -556,6 +559,7 @@ export * from "./private-sessions";
 export * from "./registers";
 export * from "./memberships";
 export * from "./signup";
+export * from "./sign-in-realm";
 export * from "./access";
 export * from "./config";
 

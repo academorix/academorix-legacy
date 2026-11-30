@@ -2771,6 +2771,22 @@ export type Explainer = {
   href: string;
 };
 
+export type SiteSearchForm = {
+  label: string;
+  placeholder: string;
+  button: string;
+};
+
+export type None = {
+  title: string;
+  line: string;
+};
+
+export type Home = {
+  label: string;
+  href: string;
+};
+
 export type Board = {
   label: string;
   heading?: string;
@@ -3644,25 +3660,71 @@ export type AoAdsHeroSubnav = {
   questions: string;
 };
 
-export type AoAdsHeroFlow = {
-  event: string;
-  gate: string;
-  hashed: string;
-  notSent: string;
-  foot: string;
-  lanes: Array<{
-    who: string;
-    yes: boolean;
-    _type: "aoAdLane";
-    _key: string;
-  }>;
-  targets: Array<{
+export type Boost = {
+  title: string;
+  crumb: string;
+  steps?: Array<string>;
+  current: number;
+  question: string;
+  area: Area;
+  lock: Lock;
+  ad: Ad;
+  caption: string;
+};
+
+export type Connect = {
+  name: string;
+  sub: string;
+  chip: string;
+  line: string;
+};
+
+export type Promote = {
+  question: string;
+  options?: Array<string>;
+};
+
+export type Consent = {
+  title: string;
+  rows: Array<{
     name: string;
     state: string;
-    note: string;
-    _type: "aoAdTarget";
+    ok: boolean;
+    _type: "aoAdConsentRow";
     _key: string;
   }>;
+};
+
+export type Results = {
+  name: string;
+  chip: string;
+  stats: Array<{
+    label: string;
+    value: string;
+    _type: "aoAdStat";
+    _key: string;
+  }>;
+};
+
+export type Meta = {
+  name: string;
+  text: string;
+  note: string;
+};
+
+export type Academy = {
+  title: string;
+  text: string;
+};
+
+export type Payee = {
+  title: string;
+  text: string;
+};
+
+export type AoAdsMoneyNever = {
+  title: string;
+  text: string;
 };
 
 export type Sent = {
@@ -3929,7 +3991,7 @@ export type AoStoreHeroSubnav = {
   questions: string;
 };
 
-export type Home = {
+export type AoStoreHeroHome = {
   time: string;
   own: string;
   apps: Array<{
@@ -4663,7 +4725,7 @@ export type AoShopHeroSubnav = {
   questions: string;
 };
 
-export type Academy = {
+export type AoShopHeroAcademy = {
   name: string;
   area: string;
   basket: string;
@@ -6996,6 +7058,26 @@ export type Views = {
   label: string;
 };
 
+export type Area = {
+  title: string;
+  note: string;
+};
+
+export type Lock = {
+  title: string;
+  note: string;
+  chip: string;
+};
+
+export type Ad = {
+  academy: string;
+  sponsored: string;
+  text: string;
+  host: string;
+  headline: string;
+  cta: string;
+};
+
 export type Front = {
   status: string;
   reference: string;
@@ -7426,7 +7508,7 @@ export type AoShopHero = {
   notify?: AoShopHeroNotify;
   comingNote?: string;
   subnav: AoShopHeroSubnav;
-  academy: Academy;
+  academy: AoShopHeroAcademy;
   products: Array<{
     art: "top" | "bag" | "bottle";
     name: string;
@@ -8222,7 +8304,7 @@ export type AoStoreHero = {
   notify?: AoStoreHeroNotify;
   comingNote?: string;
   subnav: AoStoreHeroSubnav;
-  home: Home;
+  home: AoStoreHeroHome;
   listing: Listing;
   alt: string;
   listingAlt: string;
@@ -8430,6 +8512,63 @@ export type AoAdsLeaves = {
   neverAlt: string;
 };
 
+export type AoAdsMoney = {
+  _type: "aoAdsMoney";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  academy: Academy;
+  lines: Array<{
+    title: string;
+    text: string;
+    _type: "aoAdMoneyLine";
+    _key: string;
+  }>;
+  payee: Payee;
+  never: AoAdsMoneyNever;
+  alt: string;
+};
+
+export type AoAdsChannels = {
+  _type: "aoAdsChannels";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body?: string;
+  meta: Meta;
+};
+
+export type AoAdsSteps = {
+  _type: "aoAdsSteps";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body?: string;
+  steps: Array<{
+    title: string;
+    text: string;
+    _type: "aoAdStep";
+    _key: string;
+  }>;
+  connect: Connect;
+  promote: Promote;
+  consent: Consent;
+  results: Results;
+};
+
 export type AoAdsHero = {
   _type: "aoAdsHero";
   eyebrow?: string;
@@ -8467,7 +8606,7 @@ export type AoAdsHero = {
   notify?: AoAdsHeroNotify;
   comingNote?: string;
   subnav: AoAdsHeroSubnav;
-  flow: AoAdsHeroFlow;
+  boost: Boost;
   alt: string;
 };
 
@@ -9119,6 +9258,7 @@ export type IntegrationsDirectory = {
   searchLabel: string;
   allCategories: string;
   categoryLabel: string;
+  categoryTrigger: string;
   statusLabel: string;
   allStatus: string;
   liveStatus: string;
@@ -9854,6 +9994,22 @@ export type ModuleHero = {
   sceneHeight?: number;
   phoneShot?: ProductShot;
   bleed?: boolean;
+};
+
+export type SiteSearch = {
+  _type: "siteSearch";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  form: SiteSearchForm;
+  results: string;
+  count: string;
+  short: string;
+  none: None;
+  home: Home;
 };
 
 export type CertificateCheck = {
@@ -18030,6 +18186,27 @@ export type LinkGrid = {
   columns?: 2 | 3 | 4;
 };
 
+export type AccountDeletionRequest = {
+  _type: "accountDeletionRequest";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  emailLabel: string;
+  emailPlaceholder: string;
+  submit: string;
+  note: string;
+  sentTitle: string;
+  sentBody: string;
+  again: string;
+  invalidEmail: string;
+  limited: string;
+  failed: string;
+};
+
 export type Prose = {
   _type: "prose";
   eyebrow?: string;
@@ -19639,6 +19816,10 @@ export type SiteSettings = {
     sticky: {
       label: string;
     };
+    fold?: {
+      more: string;
+      less: string;
+    };
     pbar: {
       overview: string;
       help: string;
@@ -20154,6 +20335,9 @@ export type Legal = {
       } & Prose)
     | ({
         _key: string;
+      } & AccountDeletionRequest)
+    | ({
+        _key: string;
       } & LinkGrid)
     | ({
         _key: string;
@@ -20838,6 +21022,9 @@ export type Legal = {
       } & CertificateCheck)
     | ({
         _key: string;
+      } & SiteSearch)
+    | ({
+        _key: string;
       } & ModuleHero)
     | ({
         _key: string;
@@ -20983,6 +21170,15 @@ export type Legal = {
     | ({
         _key: string;
       } & AoAdsHero)
+    | ({
+        _key: string;
+      } & AoAdsSteps)
+    | ({
+        _key: string;
+      } & AoAdsChannels)
+    | ({
+        _key: string;
+      } & AoAdsMoney)
     | ({
         _key: string;
       } & AoAdsLeaves)
@@ -21140,6 +21336,9 @@ export type Resource = {
       } & Prose)
     | ({
         _key: string;
+      } & AccountDeletionRequest)
+    | ({
+        _key: string;
       } & LinkGrid)
     | ({
         _key: string;
@@ -21824,6 +22023,9 @@ export type Resource = {
       } & CertificateCheck)
     | ({
         _key: string;
+      } & SiteSearch)
+    | ({
+        _key: string;
       } & ModuleHero)
     | ({
         _key: string;
@@ -21969,6 +22171,15 @@ export type Resource = {
     | ({
         _key: string;
       } & AoAdsHero)
+    | ({
+        _key: string;
+      } & AoAdsSteps)
+    | ({
+        _key: string;
+      } & AoAdsChannels)
+    | ({
+        _key: string;
+      } & AoAdsMoney)
     | ({
         _key: string;
       } & AoAdsLeaves)
@@ -22161,6 +22372,9 @@ export type Solution = {
       } & Prose)
     | ({
         _key: string;
+      } & AccountDeletionRequest)
+    | ({
+        _key: string;
       } & LinkGrid)
     | ({
         _key: string;
@@ -22845,6 +23059,9 @@ export type Solution = {
       } & CertificateCheck)
     | ({
         _key: string;
+      } & SiteSearch)
+    | ({
+        _key: string;
       } & ModuleHero)
     | ({
         _key: string;
@@ -22990,6 +23207,15 @@ export type Solution = {
     | ({
         _key: string;
       } & AoAdsHero)
+    | ({
+        _key: string;
+      } & AoAdsSteps)
+    | ({
+        _key: string;
+      } & AoAdsChannels)
+    | ({
+        _key: string;
+      } & AoAdsMoney)
     | ({
         _key: string;
       } & AoAdsLeaves)
@@ -23185,6 +23411,9 @@ export type Sport = {
       } & Prose)
     | ({
         _key: string;
+      } & AccountDeletionRequest)
+    | ({
+        _key: string;
       } & LinkGrid)
     | ({
         _key: string;
@@ -23869,6 +24098,9 @@ export type Sport = {
       } & CertificateCheck)
     | ({
         _key: string;
+      } & SiteSearch)
+    | ({
+        _key: string;
       } & ModuleHero)
     | ({
         _key: string;
@@ -24014,6 +24246,15 @@ export type Sport = {
     | ({
         _key: string;
       } & AoAdsHero)
+    | ({
+        _key: string;
+      } & AoAdsSteps)
+    | ({
+        _key: string;
+      } & AoAdsChannels)
+    | ({
+        _key: string;
+      } & AoAdsMoney)
     | ({
         _key: string;
       } & AoAdsLeaves)
@@ -24170,6 +24411,9 @@ export type Page = {
       } & Prose)
     | ({
         _key: string;
+      } & AccountDeletionRequest)
+    | ({
+        _key: string;
       } & LinkGrid)
     | ({
         _key: string;
@@ -24854,6 +25098,9 @@ export type Page = {
       } & CertificateCheck)
     | ({
         _key: string;
+      } & SiteSearch)
+    | ({
+        _key: string;
       } & ModuleHero)
     | ({
         _key: string;
@@ -24999,6 +25246,15 @@ export type Page = {
     | ({
         _key: string;
       } & AoAdsHero)
+    | ({
+        _key: string;
+      } & AoAdsSteps)
+    | ({
+        _key: string;
+      } & AoAdsChannels)
+    | ({
+        _key: string;
+      } & AoAdsMoney)
     | ({
         _key: string;
       } & AoAdsLeaves)
@@ -25381,6 +25637,9 @@ export type AllSanitySchemaTypes =
   | Limited
   | Unavailable
   | Explainer
+  | SiteSearchForm
+  | None
+  | Home
   | Board
   | ModuleSplitCard
   | Extra
@@ -25448,7 +25707,15 @@ export type AllSanitySchemaTypes =
   | AoAdsHeroCapsule
   | AoAdsHeroNotify
   | AoAdsHeroSubnav
-  | AoAdsHeroFlow
+  | Boost
+  | Connect
+  | Promote
+  | Consent
+  | Results
+  | Meta
+  | Academy
+  | Payee
+  | AoAdsMoneyNever
   | Sent
   | AoAdsLeavesNever
   | AoAdsLeavesExtra
@@ -25472,7 +25739,7 @@ export type AllSanitySchemaTypes =
   | AoStoreHeroCapsule
   | AoStoreHeroNotify
   | AoStoreHeroSubnav
-  | Home
+  | AoStoreHeroHome
   | Listing
   | AoVideoHeroCapsule
   | AoVideoHeroNotify
@@ -25523,7 +25790,7 @@ export type AllSanitySchemaTypes =
   | AoShopHeroCapsule
   | AoShopHeroNotify
   | AoShopHeroSubnav
-  | Academy
+  | AoShopHeroAcademy
   | Pick
   | AoShopHeroAdd
   | Paid
@@ -25742,6 +26009,9 @@ export type AllSanitySchemaTypes =
   | LogColumns
   | AoDxReqAnswer
   | Views
+  | Area
+  | Lock
+  | Ad
   | Front
   | AoBgHeroCardBack
   | AoBgRowCheck
@@ -25805,6 +26075,9 @@ export type AllSanitySchemaTypes =
   | AoBgHero
   | AoAdsConsent
   | AoAdsLeaves
+  | AoAdsMoney
+  | AoAdsChannels
+  | AoAdsSteps
   | AoAdsHero
   | AoLiveReplays
   | AoLiveWatch
@@ -25854,6 +26127,7 @@ export type AllSanitySchemaTypes =
   | ModuleCards
   | ModuleOverview
   | ModuleHero
+  | SiteSearch
   | CertificateCheck
   | StatusBoard
   | LibraryChangelogTop
@@ -26082,6 +26356,7 @@ export type AllSanitySchemaTypes =
   | Stats
   | Table
   | LinkGrid
+  | AccountDeletionRequest
   | Prose
   | Cta
   | Faq
@@ -26188,6 +26463,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -26239,6 +26517,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -26246,6 +26527,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -26948,6 +27235,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -27172,6 +27462,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -27223,6 +27516,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -27230,6 +27526,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -27932,6 +28234,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -28157,6 +28462,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -28208,6 +28516,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -28215,6 +28526,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -28917,6 +29234,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -29177,6 +29497,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -29228,6 +29551,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -29235,6 +29561,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -29937,6 +30269,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -30200,6 +30535,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -30251,6 +30589,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -30258,6 +30599,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -30960,6 +31307,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -31196,6 +31546,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -31247,6 +31600,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -31254,6 +31610,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -31956,6 +32318,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -32180,6 +32545,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -32231,6 +32599,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -32238,6 +32609,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -32940,6 +33317,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -33165,6 +33545,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -33216,6 +33599,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -33223,6 +33609,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -33925,6 +34317,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -34185,6 +34580,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -34236,6 +34634,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -34243,6 +34644,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -34945,6 +35352,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -35208,6 +35618,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -35259,6 +35672,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -35266,6 +35682,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -35968,6 +36390,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -37140,6 +37565,10 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     };
     sticky: {
       label: string;
+    };
+    fold?: {
+      more: string;
+      less: string;
     };
     pbar: {
       overview: string;

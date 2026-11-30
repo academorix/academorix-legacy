@@ -28,10 +28,13 @@ import { useI18n } from "@/lib/i18n";
 import { landingUrl } from "@/lib/landing";
 import { firstChargeKind, heldUntilLabel, planPrice, serverListPrice } from "@/lib/plan-price";
 
+import { AddOnRows } from "../plan/add-on-rows";
 import { PlanChangeFlow } from "../plan/plan-change-flow";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { useCheckoutReturn } from "./plan-shared";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
+import { OverageRows } from "./billing-overage";
+import { UsageLedgerCard } from "./billing-usage-ledger";
 import { ReadOnlyNote, SettingsCard, SettingsPage } from "./kit";
 import { flowReturnUrl } from "@/lib/return-origin";
 
@@ -82,7 +85,8 @@ export function PlanSettingsPage() {
 function PlanBody({ view }: { view: AcademyPlanView }) {
   const { t } = useI18n();
   const v2 = useFlag("console.shell.v2");
-  // One page: current plan -> usage -> choose -> AI credits -> invoices (launch feedback #38).
+  // One page: current plan -> usage -> above the plan -> usage this month (R1-73) -> choose ->
+  // AI credits -> invoices (launch feedback #38).
   return (
     <>
       <SettingsCard flush title={t("console.plan.page.current")}>
@@ -95,6 +99,16 @@ function PlanBody({ view }: { view: AcademyPlanView }) {
       >
         <UsageRows />
       </SettingsCard>
+      {view.overage ? (
+        <SettingsCard
+          flush
+          helper={t("console.billing.overage.helper")}
+          title={t("console.billing.overage.title")}
+        >
+          <OverageRows overage={view.overage} />
+        </SettingsCard>
+      ) : null}
+      <UsageLedgerCard enabled={view.canManageBilling === true} />
       {view.plan === null ? null : v2 ? (
         <SettingsCard helper={t("console.plans.r171.helper")} title={t("console.plans.r171.title")}>
           <PlanChangeFlow view={view} />
@@ -102,6 +116,13 @@ function PlanBody({ view }: { view: AcademyPlanView }) {
       ) : (
         <ChoosePlan view={view} />
       )}
+      <SettingsCard
+        flush
+        helper={t("console.billing.addOns.helper")}
+        title={t("console.billing.addOns.title")}
+      >
+        <AddOnRows />
+      </SettingsCard>
       <SettingsCard
         flush
         helper={t("console.settings.billing.ai.helper")}

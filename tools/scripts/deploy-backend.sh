@@ -8,6 +8,8 @@
 # The Encore OAuth client (ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET, app-wide) comes from Infisical
 # staging:/ci and lives only inside the `infisical run` child — never printed or written to a file.
 # Deploy only a commit whose CI is green; Encore's own tests are skipped (skip_tests), like the workflow.
+# The migration-order guard (ACA-2851) runs first, as in the workflow: in blocking mode a refusal deploys nothing.
+# After a successful rollout the roll ledger writer records it (ACA-2851 r3), as in the workflow.
 set -euo pipefail
 
 env_name="${1:?usage: deploy-backend.sh <staging|prod> [sha]}"
@@ -21,6 +23,16 @@ if [ "$env_name" = prod ]; then
   read -r -p "Type the first 8 characters of the commit to deploy it to $env_name: " typed
   [ "$typed" = "${sha:0:8}" ] || { echo "does not match ${sha:0:8}; nothing deployed" >&2; exit 1; }
 fi
+
+# Migration-order guard (ACA-2851), read-only, no database credential: asks the environment's
+# GET /internal/deploy/migrations with DEPLOY_GUARD_TOKEN from Infisical <env>:/ci (that environment's own token,
+# inside the `infisical run` child only). The release's ci/migration-guard.json decides: advisory warns and the roll goes
+# on; blocking refuses the roll and nothing is deployed.
+guard_inf_env=$([ "$env_name" = prod ] && echo prod || echo staging)
+echo "migration-order guard for $sha -> $env_name (read-only)"
+infisical run --silent --env="$guard_inf_env" --path=/ci -- \
+  node ci/scripts/migration-deploy-guard.mjs --env "$env_name" --release "$sha" --app academorix-xt52 \
+  || { echo "migration-order guard refused $sha for $env_name; nothing deployed" >&2; exit 1; }
 
 echo "rolling out $sha to Encore $env_name"
 SHA="$sha" ENCORE_ENV="$env_name" infisical run --silent --env=staging --path=/ci -- bash -c '
@@ -43,3 +55,10 @@ SHA="$sha" ENCORE_ENV="$env_name" infisical run --silent --env=staging --path=/c
     sleep 10
   done
   echo "rollout $rollout still running after 40 minutes" >&2; exit 1'
+
+# Roll ledger (ACA-2851 r3): reached only when the rollout above succeeded (set -e). One record in the environment's
+# ledger with that environment's DEPLOY_GUARD_TOKEN from Infisical <env>:/ci; a failure is a warning, the roll stands.
+echo "recording the roll in the migration ledger"
+infisical run --silent --env="$guard_inf_env" --path=/ci -- \
+  node ci/scripts/migration-roll-ledger.mjs --env "$env_name" --release "$sha" --app academorix-xt52 --writer hand \
+  || echo "WARNING: the roll of $sha to $env_name is not in the migration ledger (reasons above); the roll stands" >&2

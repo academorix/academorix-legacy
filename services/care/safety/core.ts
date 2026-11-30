@@ -2,6 +2,8 @@ import {
   DEFAULT_AUTONOMY_POLICY,
   SELF_DECIDED_CONSENT_KINDS,
   ageOn,
+  guardianDecides,
+  includesValue,
   isWithin,
   type AutonomyPolicy,
   type NotificationIntent,
@@ -176,13 +178,25 @@ export async function requireGuardian(em: Em, a: Caller, athleteId: string): Pro
 }
 
 /**
- * Who may read and decide one athlete's consents: a guardian always; an adult athlete (18+) for
- * themself, only for the "ai" (C9) and "video_analysis" (ADR 0041) decisions
- * (SELF_DECIDED_CONSENT_KINDS: adult athletes decide those for themselves). Anyone else
- * gets not_found (another family's child is indistinguishable from none).
+ * Who may read and decide one athlete's consents: a guardian reads always and decides while the
+ * athlete is a child; an adult athlete (18+) reads and decides every kind for themself
+ * (SELF_DECIDED_CONSENT_KINDS, R6). Anyone else gets not_found (another family's child is
+ * indistinguishable from none). R6 (ACA-2584, CTO ruling FIG-88, 28 Nov): from 18 a guardian's NEW
+ * decision on any kind is refused (`safety_adult_decides_consent`; "ai" keeps its older code);
+ * their answer from the athlete's childhood stands until the athlete answers.
  */
 export const ADULT_DECIDES_AI =
   "From 18 an athlete decides Academorix AI for themself, in their own Consent Centre";
+
+/** R6: the refusal of a guardian's (or a guardian's paper form's) new decision for an adult. */
+export const ADULT_DECIDES_CONSENT =
+  "From 18 an athlete decides their own consents, in their own Consent Centre. Their earlier answers stand until they do.";
+
+/** R6: refuse a new decision a guardian (or their paper form) would make for this athlete from 18. */
+export function refuseGuardianDecisionForAdult(x: Pick<Athlete, "dateOfBirth">): void {
+  if (!guardianDecides(ageOf(x)))
+    throw coded.failedPrecondition("safety_adult_decides_consent", ADULT_DECIDES_CONSENT);
+}
 
 export async function requireConsentDecider(
   em: Em,
@@ -194,15 +208,17 @@ export async function requireConsentDecider(
   if (await isGuardianOf(em, a.userID, athleteId)) {
     const athlete = await athleteOr404(em, athleteId);
     // From 18 an athlete decides Academorix AI for themself, not their guardian (owner decision).
-    if (kind === "ai" && ageOf(athlete) >= 18)
+    if (kind === "ai" && !guardianDecides(ageOf(athlete)))
       throw coded.failedPrecondition("safety_adult_decides_ai", ADULT_DECIDES_AI);
+    // R6: from 18 the athlete decides every other kind too; the guardian still reads.
+    if (kind !== null) refuseGuardianDecisionForAdult(athlete);
     return { athlete, asSelf: false };
   }
   if ((await selfAthleteOf(em, a.userID)) === athleteId) {
     const athlete = await athleteOr404(em, athleteId);
     if (
-      ageOf(athlete) >= 18 &&
-      (kind === null || (SELF_DECIDED_CONSENT_KINDS as readonly string[]).includes(kind))
+      !guardianDecides(ageOf(athlete)) &&
+      (kind === null || includesValue(SELF_DECIDED_CONSENT_KINDS, kind))
     )
       return { athlete, asSelf: true };
   }
@@ -461,6 +477,8 @@ type IntentsRequest = {
     createdAt: string;
     data: Record<string, string | number | boolean | null>;
   }[];
+  /** Only the emergency pushes are sent in notifications' call; the rest goes to its lanes. */
+  pushesOnlyInline?: boolean;
 };
 
 async function emitThroughNotifications(
@@ -488,22 +506,29 @@ export const INTENTS_PER_HANDOFF = 500;
  * caller. Only the emergency broadcast uses it directly: an alert that didn't go out must not read
  * as sent. A failure in a later chunk is safe to retry from the start: every intent carries a
  * per-recipient dedupe key, so the chunks that went out are not sent twice.
+ *
+ * `pushesOnlyInline` (the emergency hand-off, ACA-2249): notifications sends only the emergency
+ * pushes inside the call and leaves the emails and texts to its dispatch lanes, so the next chunk
+ * is handed off as soon as this one's pushes are out.
  */
 export async function emitIntentsOrThrow(
   intents: readonly NotificationIntent[],
   /** The academy's AuthData where no request carries one (the hand-off job). */
   authData?: AuthData,
+  opts: { pushesOnlyInline?: boolean } = {},
 ): Promise<void> {
   for (let i = 0; i < intents.length; i += INTENTS_PER_HANDOFF)
-    await emitChunk(intents.slice(i, i + INTENTS_PER_HANDOFF), authData);
+    await emitChunk(intents.slice(i, i + INTENTS_PER_HANDOFF), authData, opts);
 }
 
 async function emitChunk(
   intents: readonly NotificationIntent[],
-  authData?: AuthData,
+  authData: AuthData | undefined,
+  opts: { pushesOnlyInline?: boolean },
 ): Promise<void> {
   await intentsPort.emit(
     {
+      ...(opts.pushesOnlyInline ? { pushesOnlyInline: true } : {}),
       intents: intents.map((i) => ({
         category: i.category,
         kind: i.kind,

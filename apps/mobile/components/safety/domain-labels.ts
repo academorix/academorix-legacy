@@ -23,6 +23,8 @@ export const INCIDENT_KIND_KEYS: Record<IncidentKind, AcademorixMessageKey> = {
 export interface ConsentWords {
   labelKey: AcademorixMessageKey;
   descriptionKey: AcademorixMessageKey;
+  /** The same consent in the first person, for an adult athlete deciding for themself (R6). */
+  descriptionSelfKey: AcademorixMessageKey;
 }
 
 /**
@@ -34,38 +36,57 @@ export const CONSENT_KIND_KEYS = {
   photo: {
     labelKey: "mobile.safety.consentKind.photo.label",
     descriptionKey: "mobile.safety.consentKind.photo.description",
+    descriptionSelfKey: "mobile.safety.consentKind.photo.descriptionSelf",
   },
   video: {
     labelKey: "mobile.safety.consentKind.video.label",
     descriptionKey: "mobile.safety.consentKind.video.description",
+    descriptionSelfKey: "mobile.safety.consentKind.video.descriptionSelf",
   },
   medical_sharing: {
     labelKey: "mobile.safety.consentKind.medical_sharing.label",
     descriptionKey: "mobile.safety.consentKind.medical_sharing.description",
+    descriptionSelfKey: "mobile.safety.consentKind.medical_sharing.descriptionSelf",
+  },
+  emergency_treatment: {
+    labelKey: "mobile.safety.consentKind.emergency_treatment.label",
+    descriptionKey: "mobile.safety.consentKind.emergency_treatment.description",
+    descriptionSelfKey: "mobile.safety.consentKind.emergency_treatment.descriptionSelf",
+  },
+  transport: {
+    labelKey: "mobile.safety.consentKind.transport.label",
+    descriptionKey: "mobile.safety.consentKind.transport.description",
+    descriptionSelfKey: "mobile.safety.consentKind.transport.descriptionSelf",
   },
   data_sharing: {
     labelKey: "mobile.safety.consentKind.data_sharing.label",
     descriptionKey: "mobile.safety.consentKind.data_sharing.description",
+    descriptionSelfKey: "mobile.safety.consentKind.data_sharing.descriptionSelf",
   },
   marketing: {
     labelKey: "mobile.safety.consentKind.marketing.label",
     descriptionKey: "mobile.safety.consentKind.marketing.description",
+    descriptionSelfKey: "mobile.safety.consentKind.marketing.descriptionSelf",
   },
   ai: {
     labelKey: "mobile.safety.consentKind.ai.label",
     descriptionKey: "mobile.safety.consentKind.ai.description",
+    descriptionSelfKey: "mobile.safety.consentKind.ai.descriptionSelf",
   },
   video_analysis: {
     labelKey: "mobile.safety.consentKind.video_analysis.label",
     descriptionKey: "mobile.safety.consentKind.video_analysis.description",
+    descriptionSelfKey: "mobile.safety.consentKind.video_analysis.descriptionSelf",
   },
   leaderboard_name: {
     labelKey: "mobile.safety.consentKind.leaderboard_name.label",
     descriptionKey: "mobile.safety.consentKind.leaderboard_name.description",
+    descriptionSelfKey: "mobile.safety.consentKind.leaderboard_name.descriptionSelf",
   },
   skills_challenges: {
     labelKey: "mobile.safety.consentKind.skills_challenges.label",
     descriptionKey: "mobile.safety.consentKind.skills_challenges.description",
+    descriptionSelfKey: "mobile.safety.consentKind.skills_challenges.descriptionSelf",
   },
 } as const satisfies Partial<Record<ConsentCenterKind, ConsentWords>>;
 

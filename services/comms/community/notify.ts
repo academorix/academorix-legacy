@@ -148,12 +148,20 @@ export async function followersOf(
  * With `scopePath`, only those whose grant covers the item's node (review S11): a moderator of
  * another branch can't open it and is not told about it.
  */
-export async function moderatorIds(except: string, scopePath?: string): Promise<string[]> {
+export async function moderatorIds(
+  except: string,
+  scopePath?: string,
+  /** A background job has no request AuthData: it names the tenant with a system caller. */
+  as?: { authData: AuthData },
+): Promise<string[]> {
   try {
-    const r = await iam.permissionHolders({
-      permission: "community.moderate",
-      ...(scopePath ? { coversPath: scopePath } : {}),
-    });
+    const r = await iam.permissionHolders(
+      {
+        permission: "community.moderate",
+        ...(scopePath ? { coversPath: scopePath } : {}),
+      },
+      as,
+    );
     return r.holders.map((h) => h.userId).filter((u) => u !== except);
   } catch (e) {
     warn("community: moderator lookup failed", {

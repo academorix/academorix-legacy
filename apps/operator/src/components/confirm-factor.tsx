@@ -17,8 +17,11 @@ import { useT } from "@/lib/i18n";
  * way" names every way the account has, Passkey, Authenticator app, Backup code, and always Code
  * by email (the server answers whether it may confirm, and refuses it to an operator in its own
  * words today); a passkey prompt the operator closed or let time out returns to that choice with
- * one neutral line (muted, `role="status"`, ui.md 5g.8, ACA-2521), never a dead end. Nothing typed
- * is stored or logged.
+ * one neutral line (muted, `role="status"`, ui.md 5g.8, ACA-2521), never a dead end. A passkey
+ * that fails for another reason says why in plain words and its error name goes to the sign-in
+ * trail (ACA-2707). Backup codes are offered beside either factor (ACA-2707). `onCantUse` adds
+ * "Can't use any of these?" under the choice (the sign-in gate: operator recovery, ACA-2707).
+ * Nothing typed is stored or logged.
  */
 export function ConfirmFactor({
   passkey,
@@ -27,16 +30,19 @@ export function ConfirmFactor({
   title,
   body,
   onConfirmed,
+  onCantUse,
 }: {
   passkey: boolean;
   totp: boolean;
-  /** The account has unused backup codes (the server's `backupCodesRemaining`). */
+  /** The account has unused backup codes (the server's answer: `gatePlan`'s `backup`). */
   backupCodes?: boolean;
   /** The heading and line above the factors (default: the gate's "Confirm it's you"). */
   title?: string;
   body?: string;
   /** Called once the server accepted the factor (the step-up dialog answers its request here). */
   onConfirmed?: () => void;
+  /** "Can't use any of these?" (the sign-in gate only: operator recovery, ACA-2707). */
+  onCantUse?: () => void;
 }) {
   const t = useT();
   const qc = useQueryClient();
@@ -69,10 +75,12 @@ export function ConfirmFactor({
         factors={{
           passkey,
           totp,
-          backupCodes: totp && backupCodes,
+          // With a passkey too (ACA-2707); waysOf offers them only beside a factor they back.
+          backupCodes,
           passkeyUsable: passkeysUsableHere(),
         }}
         submitLabel={t("ops.confirm.submit")}
+        onCantUse={onCantUse}
         onDone={() => {
           confirmed.current?.();
           void qc.invalidateQueries();

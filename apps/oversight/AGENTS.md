@@ -596,12 +596,13 @@ beta behaves today, so a reader is not surprised.
   device's proof is the ONE seam `lib/passkey.ts` (`signChallenge`, `makeBinding`): SIMULATED in this build with `demoAssertionOf`;
   nothing of a face or a finger exists anywhere, and the assertion is made when a stamp is made or SENT and is never stored.
   With no signal the stamp is an outbox item of kind `stamp` (`lib/outbox.ts` `StampPayload`) written with a challenge from
-  the pack's pre-issued ones (`pickPackChallenge`: purpose `start` only, unused, not about to run out), in the visit's lane BEFORE the
+  the pack's pre-issued ones (`pickPackChallenge`: of the stamp's own purpose, unused, not about to run out), in the visit's lane BEFORE the
   start, which names the stamp's outcome (`stampKey`); the stamp keeps its device time (`capturedAt`) and local `seq`; a stamp sent
   late says `offline`; a failed stamp is kept with its word (`challenge_used`, `challenge_expired`, `device_not_bound`,
   `assertion_invalid`, `place_not_confirmed`) and holds the lane, never dropped. A picture put on an item as evidence and the close
-  take the same stamp step online (`useProofStep`, kinds `evidence` and `close`): location never blocks them, a stamp that cannot be
-  made is said ("Kept without proof of place") and the call goes on. The `silent` flag is the server's to derive and is never sent.
+  take the same stamp step (`useProofStep`, kinds `evidence` and `close`): with no signal it is kept on the phone under a pre-issued
+  challenge of its own purpose (the pack carries five for a start, five for evidence, two for the close); location never blocks them,
+  a stamp that cannot be made (none left, no bound device, a refusal) is said ("Kept without proof of place") and the call goes on. The `silent` flag is the server's to derive and is never sent.
   "I can't start here" (`components/presence/cant-start-sheet.tsx`) lists the sixteen cases in the document's order (`lib/presence.ts`
   `WAYS`: one entry per `PRESENCE_CASES`, so none can be left out) and opens the form of each: the licence code on the academy's
   screen, the supervisor's one-time code (ask, then enter), "It is not here" (place and a photo of the sign), nobody there (what was
@@ -663,3 +664,4 @@ beta behaves today, so a reader is not surprised.
 | Reports as documents and their schedules (`/reports/:reportId`, the schedule sheet) | the open page's memory; a schedule (report, cadence, recipients as sample officials, format, editions) in the fixture's demo state | counts only: a figure about children is a suppressed `Count` / `Rate`, safety is counts and times, a report about staff counts adults and the named record is asked for through a request; no child is named. A schedule sends nothing; cleared by "Reset demo data" |
 | Uploaded files (brand logos, evidence and appeal documents, facility photos, boundary files, the portal's CSV) and export files | the fixture's object store (memory of the open page; metadata in the demo state, bytes lost on reload); signed URLs only (15 minutes up, 5 minutes down), never a public URL | no child, no named person: a facility photo that shows or is tagged as showing a person is refused (`photo_refused`); an export is cut and suppressed as the screen is and holds no reference to a child; files are kept 24 hours (exports) and cleared by "Reset demo data" |
 | Demo state, language, light or dark | browser `localStorage` (`academorix.oversight.*`) | fake ids and preferences only |
+| Error reports (only in a build with `VITE_OVERSIGHT_SENTRY_DSN`) | the Sentry-compatible server the DSN names (`src/lib/sentry.ts`, ADR 0008) | **no personal data**: no user, IP, cookies, headers, bodies, query strings or replay; addresses keep route words only (ids are `:id`); messages scrubbed and an `ApiError`'s withheld; navigation breadcrumbs only; tags are value-free codes and the server's request id (`src/lib/error-scrub.ts`) |

@@ -42,7 +42,7 @@ export function StepUpDialog() {
               </p>
             ) : plan.kind === "confirm" ? (
               <ConfirmFactor
-                backupCodes={(security.data?.backupCodesRemaining ?? 0) > 0}
+                backupCodes={plan.backup}
                 body={t("ops.stepUp.body")}
                 passkey={plan.passkey}
                 title={t("ops.stepUp.title")}

@@ -17,6 +17,11 @@
 - A node's path never changes on rename; it changes only on a move or a level migration, and
   each change is published so denormalised copies follow.
 - Tenant and scope come from AuthData (`tenantCaller()`), never from input.
+- Seed endpoints (`seed`, `seedWorld`, `startSeedWorld`, `devFoundingChoice`) are public only
+  because of the local-dev guard `openDevSeedHere` (`services/lib/seed/open-dev-seed.ts`: Encore's
+  `appMeta()`, cloud local AND type development or test, both required; `not_found` everywhere
+  else, type test in any other cloud included); never deploy a variant without it
+  (CTO ruling 28 Nov, ACA-2654; `dev-seed-guard.test.ts`).
 - A sandbox academy (`sandbox.ts`, row 20.28) is its own tenant with `tenants.sandbox_of` set to
   its live academy: no plan row, payments on Stripe TEST mode (commerce `paymentProviderFor` picks
   the test client from `tenant.sandbox`, secrets `StripeTest*`; a sandbox connects its own test
@@ -59,6 +64,13 @@
   - Files leave only through `doomed_file_ids`: set in the same locked transaction that lets a
     file go, cleared per id once `files.removeOwnedFiles` confirmed it (strict for this purpose).
     Never delete "every file of the staff record"; the sweep retries what failed (due today).
+  - SP-3 (ACA-1142, migration 71): the purge's delete-all runs with no transaction open; a short
+    transaction takes the row's `purge_lease` (15 minutes at most) and a second deletes the row under
+    it or gives it back; while it stands writes are refused (`tenancy_staff_photo_changed`) and a
+    return leaves `left_at`. Account erasure first records the user id in the global
+    `staff_photo_erased_users` (ids only): a reviewer add for an erased account is refused
+    (`tenancy_staff_photo_not_staff`) even while iam still lists their roles, and the sweep marks due
+    any row that appears for one.
   - The purge claims a row under its lock and re-checks `left_at` there; the sweep first
     reconciles every academy's rows with iam (expired / started grants, lost events). A restore
     happens only within the 30 days; erasure marks rows due at once.
@@ -138,4 +150,5 @@
 | Workflow runs (BL 14.15, `provision-scope-node`) | `workflow_runs`, `workflow_steps`, `workflow_outbox` (RLS ENABLE + FORCE), `workflow_queue` (global: ids and times) | internal | scope id in, node id / type / path / status out, actor user id; outbox holds `scope-changed` + live notices (no personal data); runs view shows names, states and codes only |
 | Organisation website hub: address label, switch, listed academies (tenant ids), who saved it | `org_site_hubs` (migration 58, RLS ENABLE + FORCE; account-owned like `business_entities`) | internal / public (the address) | the organisation's owners / admins; the policy is account-wide (one row per organisation, written from one of its academies) and two read-only lookups cross organisations: the published hub by address (`app.hub_lookup`) and the address question (`app.hub_slug_lookup`, migration 49); the hub page shows listed academies' names, crests and public site addresses only; no person data |
 | Add-ons an academy runs (id, source, start and end, who started it) | `tenant_add_ons` (migration 48, RLS ENABLE + FORCE) | internal | ids, a source word and times; the core's entitlement record (ADR 0047); started by billing or an operator through the internal `startAddOn`, tenant from the caller's own rows, never from client input |
+| Ops stacking exceptions per academy (ACA-2492): the operator's reason, when it ends, the operator's usr_… id, when it was set | `add_on_stacking_exceptions` (migration 73, RLS ENABLE + FORCE) | internal | written only by the internal `opsSetStackingException` behind the Support Service's operator gate (roster `billing` + second factor; audited `billing.stacking_exception_set` / `_cleared` in the academy's log and the operator trail); read by Ops (with the operator's name, resolved per request) and by `GET /tenancy/add-ons/stacking`, which answers no comparison while one runs; display only, nothing is charged or refused; lapses after 1–365 days; deleted with the academy |
 | Queued background-job input (ACA-2467): a team import's CSV rows and options, the starter's AuthData | `job_inputs` (migration 66, RLS ENABLE + FORCE, tenant from `app.tenant_id`) | pii | the owning job's academy only (its worker runs as the starter); never returned, logged or audited (ids and counts only); deleted when the job completes; after a failure kept (resumable) up to 24 h for \"Try again\", then deleted on a successful retry, the member's Discard or the 24 h purge (hourly `tenancy-job-inputs-sweep`, which also takes orphans; `lib/job-inputs.ts`) |

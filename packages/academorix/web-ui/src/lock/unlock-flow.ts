@@ -1,5 +1,12 @@
 import { isApiError } from "@academorix/api";
 
+import {
+  passkeyFailureCode,
+  passkeyFailureKind,
+  type PasskeyFailureCode,
+  type PasskeyFailureKind,
+} from "./passkey-failure";
+
 /*
  * The second step of the lock screen and of every "Confirm it's you" (console and Ops), as a store
  * with no React (ui.md "Lock screen (console and Ops)"), so the rules are tested on their own:
@@ -16,8 +23,11 @@ import { isApiError } from "@academorix/api";
  *     code, our own timeout (a little after the server's) and leaving the screen all abort it.
  *   - A passkey prompt that ends without a passkey (cancelled, aborted, timed out) or fails is NOT
  *     a dead end: the flow returns to the choice with one line. A cancel is quiet ("Passkey not
- *     used"); only a real server answer uses the error state, with its message; too many tries says
- *     so; a lost connection says so.
+ *     used"); a browser failure that is not a cancel is one plain line by its kind
+ *     (passkey-failure.ts, ACA-2707): another Academorix address, no passkey for this address on
+ *     this device, or a generic line. Each browser failure (not our own quiet abort) is reported to
+ *     the sign-in trail by its error name only. Only a real server answer uses the error state, with
+ *     its message; too many tries says so; a lost connection says so.
  */
 
 export type UnlockMode = "passkey" | "totp" | "backup" | "email";
@@ -29,7 +39,10 @@ export interface UnlockFactors {
   passkey: boolean;
   /** The account has an authenticator app. */
   totp: boolean;
-  /** The account has unused backup codes. */
+  /**
+   * The account has unused backup codes (made with any second factor, a passkey too, ACA-2707).
+   * They prove an enrolled factor, never stand alone (the server's rule).
+   */
   backupCodes: boolean;
   /** This page can run a passkey ceremony (WebAuthn, a secure context). */
   passkeyUsable: boolean;
@@ -43,10 +56,18 @@ export interface UnlockActions {
   code(kind: CodeKind, value: string): Promise<void>;
   /** Email a code to the member's own address (the server decides whether it may). */
   sendEmailCode(): Promise<{ sentTo: string }>;
+  /**
+   * Tell the server a passkey ceremony failed in the browser (its error name only), so the failure
+   * is visible in the sign-in trail (ACA-2707). Fire and forget: a failed report changes nothing on
+   * the page.
+   */
+  reportPasskeyFailure?(code: PasskeyFailureCode): void;
 }
 
 export type UnlockNotice =
   | { kind: "passkey_not_used" }
+  /** The browser's passkey ceremony failed for a reason that is not a cancel (ACA-2707). */
+  | { kind: "passkey_failed"; failure: Exclude<PasskeyFailureKind, "not_used"> }
   | { kind: "bad_code" }
   | { kind: "rate_limited" }
   | { kind: "network" }
@@ -70,6 +91,11 @@ export function isPasskeyNotUsed(e: unknown): boolean {
   return name === "NotAllowedError" || name === "AbortError" || name === "TimeoutError";
 }
 
+/** A browser error from the passkey ceremony (not a server answer, not a lost connection). */
+export function isBrowserPasskeyError(e: unknown): boolean {
+  return !isApiError(e) && !(e instanceof TypeError);
+}
+
 /**
  * What a failed step-up shows. `passkey`: the passkey path (its server refusal keeps its words);
  * `send`: asking for the emailed code (a refusal is the server's own sentence, never "bad code").
@@ -81,9 +107,14 @@ export function unlockNoticeOf(e: unknown, path: "passkey" | "code" | "send"): U
   if (path === "code" && (isApiError(e, "permission_denied") || isApiError(e, "invalid_argument")))
     return { kind: "bad_code" };
   if (isApiError(e)) return { kind: "error", message: e.message };
-  // A browser error that is not a cancel (an unsupported device, a security error): the same quiet
-  // line, and the choice is on screen.
-  if (path === "passkey") return { kind: "passkey_not_used" };
+  // A browser error that is not a cancel: one plain line by its kind (ACA-2707), and the choice is
+  // on screen.
+  if (path === "passkey") {
+    const failure = passkeyFailureKind(passkeyFailureCode(e));
+    return failure === "not_used"
+      ? { kind: "passkey_not_used" }
+      : { kind: "passkey_failed", failure };
+  }
   return { kind: "error", message: e instanceof Error ? e.message : String(e) };
 }
 
@@ -95,9 +126,15 @@ export function waysOf(f: UnlockFactors): UnlockMode[] {
   const ways: UnlockMode[] = [];
   if (f.passkey && f.passkeyUsable) ways.push("passkey");
   if (f.totp) ways.push("totp");
-  if (f.backupCodes) ways.push("backup");
+  // Backup codes prove an enrolled factor, never stand alone (ACA-2707, the server's rule).
+  if (f.backupCodes && (f.totp || f.passkey)) ways.push("backup");
   ways.push("email");
   return ways;
+}
+
+/** The ways the choice offers besides `mode` (ACA-2707's "every OTHER way"). */
+export function otherWays(f: UnlockFactors, mode: UnlockMode): UnlockMode[] {
+  return waysOf(f).filter((w) => w !== mode);
 }
 
 /** The way the screen opens on (nothing starts: a passkey waits for the press). */
@@ -165,6 +202,14 @@ export function createUnlockFlow(opts: {
   let prompt: { controller: AbortController; timer: unknown; quiet: boolean } | null = null;
   let disposed = false;
 
+  const report = (code: PasskeyFailureCode) => {
+    try {
+      opts.actions.reportPasskeyFailure?.(code);
+    } catch {
+      // A report never changes what the person sees.
+    }
+  };
+
   /** End the open prompt. `quiet`: the person moved on (a code, the choice), so it says nothing. */
   const abortPrompt = (quiet: boolean) => {
     if (!prompt) return;
@@ -207,9 +252,14 @@ export function createUnlockFlow(opts: {
         }
         // Our own timeout aborted it: the same quiet line as a cancel. Either way the person is
         // back on the choice, never on a dead end.
-        const notice: UnlockNotice = controller.signal.aborted
+        const timedOut = controller.signal.aborted;
+        const notice: UnlockNotice = timedOut
           ? { kind: "passkey_not_used" }
           : unlockNoticeOf(e, "passkey");
+        // The browser's error name (or our timeout) goes to the sign-in trail (ACA-2707); a server
+        // refusal is in the trail already.
+        if (timedOut) report("TimeoutError");
+        else if (isBrowserPasskeyError(e)) report(passkeyFailureCode(e));
         set({ busy: null, notice, choosing: true });
       },
     );

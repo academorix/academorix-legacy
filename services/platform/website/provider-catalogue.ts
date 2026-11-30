@@ -64,7 +64,7 @@ export const PROVIDERS: readonly ProviderDef[] = [
   { key: "webhooks_api", name: "Webhooks and API", group: "automation", integration: "webhooks" },
   { key: "google_calendar", name: "Google Calendar", group: "automation", integration: "calendar" },
   { key: "footbar", name: "Footbar", group: "automation", integration: "footbar" },
-  // ads_connector add-on: launchState "after_launch" (pricing-catalogue.ts).
+  // ads_connector add-on: launchState "soon", off sale until it connects something (CTO 28 Nov).
   { key: "meta", name: "Meta", group: "automation", status: "coming" },
   { key: "tiktok", name: "TikTok", group: "automation", status: "coming" },
   { key: "snapchat", name: "Snapchat", group: "automation", status: "coming" },

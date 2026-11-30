@@ -25,6 +25,12 @@ deliberately absent: tenancy, IAM and audit are ours.
 | `mySecurity`         | GET    | `/identity/me/security`             | yes      | spec 044 (L.37): the caller's passkeys, two-step (TOTP), backup codes left, and the active academy's requirement (`none` / `recommended` / `required` + `graceEndsAt`, `enrolmentDue`) from settings `security.factor.requireFor` / `.graceDays`; stamps `memberships.factor_grace_started_at` the first time the policy covers the member, clears it when it stops |
 | `nativePasskeyOptions` | POST | `/identity/me/passkeys/native/options` | yes (bearer session token) | the app's passkey creation options (Better Auth `generatePasskeyRegistrationOptions` run server-side); the challenge cookie comes back as an opaque `challenge` (docs/adr/0005) |
 | `nativePasskeyVerify` | POST  | `/identity/me/passkeys/native/verify` | yes (bearer session token) | stores the platform-created passkey; the WebAuthn origin must be one of `envConfig().passkeyNativeOrigins` (iOS `https://<rp id>`, Android `android:apk-key-hash:…` once `ANDROID_SIGNING_CERT_SHA256` is set), else `failed_precondition`; `Idempotency-Key` |
+| `deviceKeyOptions` | POST | `/identity/me/device-keys/options` | yes (tag `authority`) | ACA-810, ADR 0076: WebAuthn creation options for binding this device as a **device key** for `purpose` (`oversight` / `workforce`): platform authenticator, user verification required, attestation `direct`, ES256 / RS256, its own user handle (never the sign-in passkey's); needs a fresh second factor; the challenge is kept as a SHA-256 for 5 minutes, single use; 20 / h per person |
+| `addDeviceKey` | POST | `/identity/me/device-keys` | yes (tag `authority`) | verifies the platform's answer (`device-proof.ts`, `@simplewebauthn/server`) and stores the public key, counter and attestation (`none` stored as unverified); at most 5 live keys per person and purpose; security event `passkey.added` with `kind: device_key`; `Idempotency-Key`; every failure the same `identity_passkey_could_not_be_verified_try` |
+| `listDeviceKeys` | GET | `/identity/me/device-keys?purpose=` | yes (tag `authority`) | the person's own live device keys (credential id, label, attestation, device type) |
+| `removeDeviceKey` | DELETE | `/identity/me/device-keys/:credentialId?purpose=` | yes (tag `authority`) | revokes one of the person's own keys; another person's or an unknown key is `identity_not_found`; security event `passkey.removed` |
+| `deviceProofOptions` | POST | `/internal/identity/device-proof/options` | internal | request options for signing a product's own single-use challenge with the person's keys for the purpose (`bound: false` = bind first) |
+| `verifyDeviceProof` | POST | `/internal/identity/device-proof/verify` | internal | the one verifier for Oversight and Workforce: the assertion is over exactly the product's challenge, by the person's live key for the purpose, user verified, accepted origin, counter moving forward (compare-and-set); answers `ok: false, refusal: device_proof_refused` for every failure, never throws for a bad proof |
 | `passwordPolicy`     | POST   | `/identity/password/policy`        | none     | spec 044: the effective password rule (`minLength`, `maxLength`, `breachCheck`) — the platform's, or a reset token's account's strictest academy rule; sensitive                                                                                                  |
 | `breachRecheck`      | POST   | `/internal/identity/breach-recheck` | internal | hourly cron `identity-breach-recheck` (`jobs.ts`): re-asks the range API for passwords accepted while it was down; emails `password_breached`                                                                                                 |
 | `devSignIn`          | POST   | `/dev/sign-in`                      | none     | **local only** (`devSignInAllowed`: local cloud + development / test): a session for a seeded email, for `smoke:http` and the e2e personas; `secondFactor: true` stamps it as signed in with a factor (row 20.7 test world, never `secondFactorAt`); `not_found` elsewhere                                                                                         |
@@ -146,3 +152,102 @@ with a kill switch). There is no sign-up.
 - Enrolment (`ENROL_START_PATHS`): an operator may add a passkey or turn on two-step verification only when the
   session already proved a factor, or the account has none and its roster entry is "invited, not yet enrolled"
   (seven days from an invite or a factor reset). So the inbox alone never gives a factor.
+
+## Second-factor fallbacks, backup codes and operator recovery (ACA-2707)
+
+The owner was locked out of staging Ops on 28 Nov 2026: one passkey (iCloud Keychain), no authenticator app, no
+backup codes, and a passkey prompt that failed in the browser with "use a code" offered but no code to use. What
+holds since:
+
+- **Every enrolled factor is offered, from the server.** After the first factor (the email link or code) the page
+  reads `GET /identity/me/security` (a signed-in endpoint: nothing about an account's factors is answered before
+  the first factor) and offers each enrolled way: a passkey, an authenticator code, a backup code, with a "Use
+  another way" switch between them (`@academorix/web-ui/lock`, the one panel the lock screen, Ops's "Confirm it's
+  you" and the console share). "Use a code" words appear only when a code path exists.
+- **WebAuthn failures in plain words** (`passkeyFailureOf`, unlock-flow.ts): `NotAllowedError` / abort / timeout
+  is "try again"; `SecurityError` is "this passkey belongs to another Academorix address"; `InvalidStateError` or
+  `NotFoundError` is "no passkey for this address on this device"; anything else is generic, with "Use another
+  way". The page reports the error NAME (nothing else) to `POST /identity/me/step-up/passkey/failed`: a
+  `passkey.ceremony_failed` security event and an info log with the rp id, so a ceremony that never reached
+  `verify` shows up next time.
+- **Backup codes are identity's own and hashed** (`backup-codes.ts`, `backup-code-rule.ts`, migrations 38 and 39).
+  Ten codes ("k7m2q-x9p4t"), made at every enrolment (the answer of `/two-factor/enable` and
+  `/passkey/verify-registration` carries them, so enrolment cannot finish without them; Ops shows them, with
+  "save them", before its gate opens). The codes from `/two-factor/enable` are **pending**: the app is not on until
+  its first code (`/two-factor/verify-totp`), so until then they prove nothing and the account's saved codes stay;
+  that first code makes them the account's codes and forgets the old ones in one transaction. Codes are shown once, stored as an HMAC-SHA-256 under `BetterAuthSecret` (read through
+  `readAppSecret`), compared in constant time against every stored code, and spent by one guarded `UPDATE` (two
+  requests with one code: exactly one wins). New codes (`/two-factor/generate-backup-codes`) need a factor proved in
+  the last ten minutes on the session (a password is not one) and replace all ten. `/two-factor/view-backup-codes`
+  never answers. The sign-in's second step (`/two-factor/verify-backup-code`) and the step-up both read identity's
+  table; Better Auth makes no codes of its own (`customBackupCodesGenerate: () => []`) and its older stored codes
+  are never accepted (those accounts make new ones after a fresh factor). Wrong codes of both kinds share one counter
+  and one lockout (ten in a row, fifteen minutes): Better Auth's `twoFactor.failedVerificationCount / lockedUntil`
+  for an account with an app, `factor_lockouts` otherwise.
+- **Enrolment needs a real factor.** An account that already has one adds or re-keys one (`/two-factor/enable`,
+  `/passkey/generate-register-options`, `/passkey/verify-registration`) only from a session that proved an
+  authenticator code, a backup code or a passkey in the last ten minutes (an enrolment ends with new codes, so it
+  asks what new codes ask), or the next sign-in after an approved operator recovery. A magic link, a password, the
+  emailed code or anything else the inbox gives never enrols a factor on such an account. The request that turns a
+  new factor on (an authenticator's first code, a passkey registration) spends every approval still usable for the
+  account, records `operator_recovery.used` (with the factor) and makes the account's backup codes in ONE transaction
+  (`settleFactorOn`, operator-recovery-store.ts; two such requests at once: exactly one spends), keyed by the account:
+  Better Auth replaces the session when an authenticator's first code turns two-step on, so it is never looked up
+  through that session. For an authenticator "turned on" means THIS request found two-step off (noted before the
+  route) and left it on, never "pending codes exist": a set-up whose pending codes are gone still ends with ten new
+  codes, in the first code's answer.
+- **What an approval opens (D4, deny by default).** Only `RECOVERY_ENROL_PATHS` (operator-recovery-rule.ts, pinned
+  by a test): `/two-factor/enable` (a NEW secret; Better Auth refuses it while an authenticator is on) and the
+  passkey registration routes, plus the first code of that new set-up. Never `/two-factor/get-totp-uri` (it returns
+  the account's EXISTING secret), the backup codes, turning two-step off, removing or renaming a passkey, or any
+  account change. The next sign-in after an approval, and any operator's new session, drops an authenticator set-up
+  started and never confirmed (`dropStaleTotpSetUp`), so the only set-up a first code can turn on is one made, with
+  its codes, in that session.
+- **Operator recovery** (`operator-recovery.ts`, `operator-recovery-rule.ts`; Ops endpoints in
+  `support/operator-recovery.ts`). "Can't use any of these?" after the email link files a request
+  (`POST /identity/me/operator-recovery`; operators on the roster only; asking again returns the open one). It waits
+  24 hours (a constant: no setting can shorten it). Then ANOTHER operator holding `platform_config` approves or
+  declines it (`PUT /support/operator/recovery-requests/:id/decision`, a reason, and their own factor proved in the
+  last ten minutes; identity re-reads the roster and re-checks freshness itself). Self-approval, an approver
+  without `platform_config` or a fresh factor, and an approval inside the wait are refused and recorded. An approval
+  lets the requester's NEXT sign-in (a session made after it) enrol one passkey or authenticator app within 24
+  hours of the approval (`RECOVERY_USABLE_MS`, a constant), with new backup codes; it stamps no factor and grants no operator authority, and the email alone restores
+  nothing. A pending request waits for a decision; an approval not used in time reads as lapsed, recorded the first
+  time it is read. The requester and every `platform_config` operator are emailed (no link that signs in, no code, no
+  address of anyone else). Every step is a security event in the Ops realm (`operator_recovery.*`) and the decision
+  is in the operator trail.
+
+Runbook notes (outside the ACA-2707 threat model, or residual by design; one line each):
+
+- A hostile shell or database admin on the box or in the cloud, a compromised device or browser, phishing of the
+  WebAuthn ceremony itself, and denial of service beyond the existing limiters are not defended here.
+- An approval lets ANY sign-in made after it enrol, for 24 hours, not one browser; it is spent by the first new
+  factor. Binding it to the requesting browser is a later decision.
+- Two passkey registrations racing inside one recovery session can both finish (the approval is still spent once,
+  with one set of codes); both keys are the session holder's own, so no factor is gained without one.
+- A pending recovery request stays pending if the requester later proves a real factor; an approver should decline
+  it (recorded). It is never closed silently.
+- Wrong codes sent at the same instant can pass the ten-failure lockout by a few (count after check); the step-up
+  limiter (5 per 15 minutes) and the sign-in challenge (5 tries) bound it.
+- Oversight's step-up (`apps/oversight/src/components/step-up.tsx`) and the mobile two-step screen still take only a
+  six-digit code: no backup code or "Use another way" there yet.
+
+### Passkeys: one relying party per environment
+
+The rp id is `envConfig().passkeyRpId`, pinned per environment by `services/lib/passkey-rp-id.test.ts`, with the
+Ops origin a registrable suffix match for it (otherwise the browser refuses the ceremony):
+
+| Environment | Ops origin | rp id |
+| --- | --- | --- |
+| local | `http://localhost:3300` | `localhost` |
+| staging (Encore Cloud / GCP) | `https://staging.ops.academorix.com` | `academorix.com` |
+| staging-aws | `https://ops.academorix.online` | `academorix.online` |
+| production | `https://ops.academorix.com` | `academorix.com` |
+
+The rule: **a passkey belongs to one environment's database.** Staging and production keep separate databases, so a
+passkey enrolled on staging is not usable on production and the other way round, even though both use the rp id
+`academorix.com` and the browser may offer it (the server finds no such credential for the account; the page says
+"No passkey for this address on this device"). staging-aws is its own relying party (`academorix.online`): a
+passkey from `academorix.com` is never offered there. Enrol a passkey (and save the backup codes) once per
+environment you use. The `dev` host set on workers.dev (a public suffix) cannot run passkeys in Ops at all (its rp
+id is the console's own host); use the authenticator or the backup codes there.

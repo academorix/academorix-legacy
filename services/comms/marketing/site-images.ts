@@ -1103,11 +1103,122 @@ async function documentDeclarations(em: EntityManager): Promise<Map<string, Site
       out.set(k, strictestDeclaration(out.get(k), v)!);
   for (const [k, v] of await newsImageDeclarations(em))
     out.set(k, strictestDeclaration(out.get(k), v)!);
+  // A boost's advert picture is a use too (ACA-1521): kept from the 30-day purge while the boost can
+  // still run. It declares nobody (the upload's declaration stands), so it never narrows or widens.
+  const boosts = await em.execute<{ key: string | null }[]>(
+    `SELECT DISTINCT meta->>'imageKey' AS key FROM boosts
+      WHERE tenant_id = ?::uuid AND state IN ('draft', 'submitted', 'launching', 'active', 'paused')
+        AND meta->>'imageKey' IS NOT NULL`,
+    [tid(em)],
+  );
+  const none: SiteImageDeclaration = { people: "none", athletes: [] };
+  for (const b of boosts)
+    if (b.key && isSiteImageKey(b.key))
+      out.set(b.key, strictestDeclaration(out.get(b.key), none) ?? none);
   return out;
 }
 
+// --- Boost's advert pictures (ACA-1521) --------------------------------------------------------
+
+/** One picture of the media as Boost reads it (inside `withTenant`). */
+export interface BoostPictureRow {
+  key: string;
+  /** platform/files id of its bytes (backend only, never on a wire). */
+  fileId: string;
+  /** The strictest declaration of its upload and every document that uses it. */
+  declaration: SiteImageDeclaration;
+  width: number | null;
+  height: number | null;
+}
+
+/**
+ * The academy's ready pictures, newest first, each with who is in it (the strictest declaration),
+ * for Boost's picture step (inside `withTenant`). Removed pictures and ones still being checked
+ * are left out: neither can go in an advert.
+ */
+export async function boostPictureRows(em: EntityManager, limit = 60): Promise<BoostPictureRow[]> {
+  const rows = await em.execute<ImageRow[]>(
+    `SELECT ${COLUMNS} FROM site_images
+      WHERE tenant_id = ?::uuid AND purged_at IS NULL AND left(key, 4) = 'img_'
+        AND width IS NOT NULL AND height IS NOT NULL
+      ORDER BY created_at DESC LIMIT ?`,
+    [tid(em), limit],
+  );
+  if (!rows.length) return [];
+  const docs = await documentDeclarations(em);
+  return rows.map((r) => ({
+    key: r.key,
+    fileId: r.file_id,
+    declaration: strictestDeclaration(declarationOf(r), docs.get(r.key)) ?? declarationOf(r),
+    width: r.width ?? null,
+    height: r.height ?? null,
+  }));
+}
+
+/** One picture for Boost, or null when it is not in the media or was removed (inside `withTenant`). */
+export async function boostPictureRow(
+  em: EntityManager,
+  key: string,
+): Promise<BoostPictureRow | null> {
+  if (!isSiteImageKey(key) || !key.startsWith("img_")) return null;
+  const [r] = await rowsByKey(em, [key]);
+  if (!r || r.purged_at) return null;
+  const docs = await documentDeclarations(em);
+  return {
+    key: r.key,
+    fileId: r.file_id,
+    declaration: strictestDeclaration(declarationOf(r), docs.get(r.key)) ?? declarationOf(r),
+    width: r.width ?? null,
+    height: r.height ?? null,
+  };
+}
+
+/** Short-lived signed links to one width of several pictures at once (Boost's thumbnails), by key. */
+export async function boostPictureLinks(
+  tenantId: string,
+  rows: readonly Pick<BoostPictureRow, "key" | "fileId">[],
+  width: number,
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!rows.length || !isSiteImageWidth(width)) return out;
+  const { urls } = await files.ownedFileUrls(
+    {
+      items: rows.map((r) => ({ fileId: r.fileId, ownerId: SITE_IMAGE_OWNER })),
+      purpose: PURPOSE,
+      variant: String(width),
+    },
+    system(tenantId),
+  );
+  const keyOf = new Map(rows.map((r) => [r.fileId, r.key]));
+  for (const u of urls) {
+    const key = keyOf.get(u.fileId);
+    if (key) out.set(key, u.url);
+  }
+  return out;
+}
+
+/**
+ * A short-lived signed link to one width of a picture (the EXIF-free derived copy), for Boost's
+ * thumbnails and for Meta to copy the advert's picture. Null when the picture is gone.
+ */
+export async function boostPictureLink(
+  tenantId: string,
+  key: string,
+  width: number,
+): Promise<{ url: string; expiresAt: string } | null> {
+  if (!isSiteImageKey(key) || !key.startsWith("img_") || !isSiteImageWidth(width)) return null;
+  const [row] = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    rowsByKey(em, [key]),
+  );
+  if (!row || row.purged_at) return null;
+  return files.ownedFileUrl(
+    { fileId: row.file_id, ownerId: SITE_IMAGE_OWNER, purpose: PURPOSE, variant: String(width) },
+    system(tenantId),
+  );
+}
+
 /** The live pictures that tag this athlete, at upload or in either document. */
-async function picturesOf(tenantId: string, athleteId: string): Promise<string[]> {
+export async function picturesOf(tenantId: string, athleteId: string): Promise<string[]> {
   return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const rows = await em.execute<ImageRow[]>(
       `SELECT ${COLUMNS} FROM site_images WHERE tenant_id = ?::uuid AND purged_at IS NULL`,

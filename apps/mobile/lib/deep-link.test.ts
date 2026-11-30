@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   appPathOf,
   clearPendingLink,
+  hideInRecents,
   needsPrivacyCover,
   needsSession,
   notificationPath,
@@ -271,11 +272,37 @@ describe("needsPrivacyCover", () => {
       "/staff/clearance/ath_1",
       "/safety/concern",
       "/safety/session/evt_1",
+      "/safety/tracker/ath_1",
+      "/staff/pickup",
     ])
       expect(needsPrivacyCover(p, false)).toBe(true);
   });
   it("leaves other screens alone unless the biometric lock is on", () => {
     expect(needsPrivacyCover("/coach", false)).toBe(false);
     expect(needsPrivacyCover("/coach", true)).toBe(true);
+  });
+});
+
+describe("hideInRecents (the Android recents cover)", () => {
+  it("hides a covered screen while signed in, before the app ever leaves", () => {
+    expect(hideInRecents("/safety/medical/ath_1", true, false)).toBe(true);
+    expect(hideInRecents("/staff/pickup", true, false)).toBe(true);
+    expect(hideInRecents("/staff/incident/inc_1", true, false)).toBe(true);
+  });
+  it("leaves an ordinary screen visible unless the biometric lock or desk cover is on", () => {
+    expect(hideInRecents("/coach", true, false)).toBe(false);
+    expect(hideInRecents("/coach", true, true)).toBe(true);
+  });
+  it("hides nothing while signed out (sign-in and public screens hold no special data)", () => {
+    expect(hideInRecents("/safety/medical/ath_1", false, false)).toBe(false);
+    expect(hideInRecents("/sign-in", false, true)).toBe(false);
+  });
+  it("the runtime keeps the native flag in step with the cover and clears it on unmount", () => {
+    const rt = readFileSync(join(__dirname, "deep-link-runtime.tsx"), "utf8");
+    expect(rt).toContain('import { setHiddenInRecents } from "@/modules/privacy-screen";');
+    expect(rt).toMatch(/hideInRecents\(pathname, signedIn, !!prefs\?\.unlock \|\| coverAll\)/);
+    expect(rt).toContain("void setHiddenInRecents(hidden);");
+    expect(rt).toContain("useEffect(() => () => void setHiddenInRecents(false), []);");
+    expect(rt).not.toContain("shortcut:");
   });
 });

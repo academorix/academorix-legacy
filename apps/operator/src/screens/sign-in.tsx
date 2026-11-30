@@ -1,7 +1,8 @@
 import { isIdentityError, isPasskeyCancel, passkeyErrorName } from "@academorix/identity";
 import type { SignInOutcome } from "@academorix/identity";
 import { createWebSafeStore } from "@academorix/logic/react";
-import { ArrowLeft, CircleInfo, Fingerprint, Smartphone } from "@gravity-ui/icons";
+import { OtherWays } from "@academorix/web-ui/lock";
+import { ArrowLeft, CircleInfo, Fingerprint } from "@gravity-ui/icons";
 import { Alert, Button, Card, FieldError, Input, InputOTP, Label, TextField } from "@heroui/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
@@ -497,20 +498,17 @@ export function SignIn({
           ) : null}
 
           {step === "code" || step === "backup" ? (
-            <div className="flex flex-col items-start gap-1">
-              <Button
-                size="sm"
-                variant="ghost"
-                onPress={() => {
-                  go({ type: "switch_factor" });
-                  setCode("");
-                  setProblem(null);
-                }}
-              >
-                <Smartphone aria-hidden className="size-4" />
-                {t(step === "code" ? "auth.twoFactor.useBackup" : "auth.twoFactor.useApp")}
-              </Button>
-            </div>
+            // The shared "Use another way" (ACA-2707): this step is asked only of an account with an
+            // authenticator app, whose enrolment issued backup codes, so these are its two ways.
+            <OtherWays
+              isDisabled={busy !== null}
+              ways={[step === "code" ? "backup" : "totp"]}
+              onPick={() => {
+                go({ type: "switch_factor" });
+                setCode("");
+                setProblem(null);
+              }}
+            />
           ) : null}
 
           {typeof window.PublicKeyCredential !== "undefined" ? (

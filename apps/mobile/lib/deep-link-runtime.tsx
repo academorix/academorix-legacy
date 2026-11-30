@@ -7,11 +7,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Platform, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { setHiddenInRecents } from "@/modules/privacy-screen";
 
 import { api } from "./api";
 import { useBiometrics } from "./biometrics";
 import {
   clearPendingLink,
+  hideInRecents,
   needsPrivacyCover,
   notificationTarget,
   peekPendingLink,
@@ -163,10 +165,10 @@ export function HomeRedirect({ home }: { home: Href }) {
 }
 
 /**
- * Covers the app switcher snapshot (iOS sends "inactive" before taking it) on medical, pickup,
- * safeguarding and incident screens, and on every screen when the biometric lock is on.
- * shortcut: Android snapshots are taken before JS sees "background", so the cover may miss them
- * there; upgrade to FLAG_SECURE (expo-screen-capture) on those screens if QA sees one leak.
+ * Covers the app switcher snapshot on medical, pickup, safeguarding and incident screens, and on
+ * every screen when the biometric lock is on. iOS sends "inactive" before taking the snapshot, so
+ * the cover below is drawn in time. Android snapshots before JS sees "background", so while such
+ * a screen is open the window is also kept out of recents natively (`modules/privacy-screen`).
  */
 export function PrivacyCover({
   signedIn,
@@ -183,6 +185,12 @@ export function PrivacyCover({
     const sub = AppState.addEventListener("change", (s) => setAway(s !== "active"));
     return () => sub.remove();
   }, []);
+  const hidden = hideInRecents(pathname, signedIn, !!prefs?.unlock || coverAll);
+  useEffect(() => {
+    void setHiddenInRecents(hidden);
+  }, [hidden]);
+  // Leaving the tree (the root layout unmounting) shows the app in recents again.
+  useEffect(() => () => void setHiddenInRecents(false), []);
   if (!signedIn || !away || !needsPrivacyCover(pathname, !!prefs?.unlock || coverAll)) return null;
   return (
     <View

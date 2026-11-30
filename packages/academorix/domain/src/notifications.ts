@@ -277,7 +277,10 @@ export interface NotificationPayloads {
      */
     ai_term_drafts_ready: { termKey: string; count: number };
     // --- Match Day (plan ai-full-scope §16): live alerts, in-app + push only ---
-    /** A goal in a live match, to the team's families who turned on live match alerts. No child name, no opponent. */
+    /**
+     * A goal in a live match, to the team's families who turned on live match alerts. No child name,
+     * no athlete id, no opponent; its push reads "Goal! <team> <score>" (ACA-368).
+     */
     match_goal: {
       fixtureId: string;
       teamName: string;
@@ -286,7 +289,10 @@ export interface NotificationPayloads {
       theirs: number;
       minute: number;
     };
-    /** Our goal, to the scorer's own guardians only: the one match alert that names a child. */
+    /**
+     * Our goal, to the scorer's own guardians and the scorer themself only: the one match alert
+     * that names a child (owner decision, 28 Nov). Everyone else gets `match_goal`.
+     */
     match_goal_own_child: {
       fixtureId: string;
       athleteId: string;
@@ -692,6 +698,18 @@ export interface NotificationPayloads {
     invite_expiring: { role: string; expiresAt: Iso };
     /** Someone was added to or removed from the organization. */
     organization_member_changed: { change: "added" | "removed"; role?: string };
+    /**
+     * An owner signed in with the break-glass passkey while the organization requires its single
+     * sign-on: to its other owners and admins. The way only, never who or where.
+     */
+    organization_break_glass: { via: "passkey" };
+    /**
+     * A verified single sign-on domain lapsed (its TXT record failed the daily checks), but
+     * dropping it would lock out owners or admins of an organization that requires single sign-on,
+     * so it stays verified with a warning (auth realm r3): to the organization's owners and admins.
+     * The domain and a count only, never who.
+     */
+    organization_domain_lapsed: { domain: string; people: number };
     /**
      * Academorix asked the academy for a document (ACA-2444, the requirement register): to owners
      * and admins. The requirement id and its kind only: never a value, a document or the reviewer's
@@ -1919,6 +1937,8 @@ export const NEEDS_YOU: {
     invite_accepted: false,
     invite_expiring: { deadline: "expiresAt" },
     organization_member_changed: false,
+    organization_break_glass: false,
+    organization_domain_lapsed: true, // re-prove the record, or move the people off the domain
     requirement_requested: true, // send the document the academy was asked for
     ai_credits_low: false,
     ai_credits_used_up: false,

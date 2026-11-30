@@ -20,6 +20,7 @@ import {
   ADD_ONS,
   TRIAL_DAYS,
   type AcademyPlanId,
+  type AddOnId,
 } from "../../../plan-facts";
 import { DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR } from "@academorix/domain";
 
@@ -34,6 +35,7 @@ import {
   type IntegrationEntry,
 } from "../../../../../components/land/sections/integrations/catalogue";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
+import { NOT_ON_SALE_TEXT } from "../../../prices/book";
 import { price } from "../../../prices/tokens";
 import { formatPrice } from "../../../prices/money";
 import { formatFeeBps } from "../../../prices/percent";
@@ -49,6 +51,7 @@ import type {
   Section,
 } from "../../schema";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
+import { ADDON_SLUGS, ADDON_OF, titleFor } from "./addons-prices";
 
 const DL_EN = DATA_LOCATION.en;
 
@@ -63,16 +66,31 @@ const FREE = "Free · every plan";
 const INCLUDED = "Included";
 const TRIAL = `Start ${TRIAL_DAYS}-day free trial`;
 const FINE = "The trial needs no card. No VAT is charged on Academorix prices.";
+/** Where a price would be for an add-on that is not on sale (the resolver prints the same words). */
+const NOT_ON_SALE = NOT_ON_SALE_TEXT;
+
+/**
+ * The add-on behind a provider that the price book does not sell yet (the Ads connector's Meta and
+ * TikTok, off sale until it connects something, CTO 28 Nov), with its name and its page; or null.
+ */
+function offSale(e: IntegrationEntry): { id: AddOnId; name: string; href: string } | null {
+  if (e.price.kind !== "addOn" || ADD_ONS[e.price.addOn].launchState === "live") return null;
+  const id = e.price.addOn;
+  const slug = ADDON_SLUGS.find((s) => ADDON_OF[s] === id);
+  return slug
+    ? { id, name: titleFor(slug), href: `/pricing/add-ons/${slug}` }
+    : { id, name: ADD_ONS[id].name, href: "/pricing/add-ons" };
+}
 
 /**
  * A card's price line. An add-on on sale shows its plan or its lowest price per unit; one that
- * is not on sale yet charges nothing today, so the card reads as the board draws it.
+ * is not on sale yet shows "Not on sale yet": no price, and never "Free".
  */
 function priceLine(e: IntegrationEntry): string {
   if (e.price.kind === "free") return FREE;
   if (e.price.kind === "included") return INCLUDED;
   const def = ADD_ONS[e.price.addOn];
-  if (def.launchState !== "live") return FREE;
+  if (def.launchState !== "live") return NOT_ON_SALE;
   if (def.kind === "feature" && def.minimumPlan) return `API from ${PLAN(def.minimumPlan)}`;
   const units = Object.entries(def.perPlan)
     .map(([plan, on]) => ("perUnit" in on && on.perUnit ? { plan, aed: on.perUnit.AED } : null))
@@ -113,7 +131,10 @@ const CATEGORY: Record<IntegrationCategory, { name: string; lede: string }> = {
   },
   calendar: { name: "Calendar", lede: "Sessions in the calendars people already open." },
   wearables: { name: "Wearables", lede: "Measured data, with a guardian's yes first." },
-  ads: { name: "Ads and social", lede: "Find new families, and see which ad worked." },
+  ads: {
+    name: "Ads and social",
+    lede: "Coming with the Ads connector: ads that find new families and show which ad worked.",
+  },
   signin: {
     name: "Sign-in",
     lede: "Adults sign in with the identity they already have.",
@@ -150,10 +171,22 @@ const BLURB: Record<string, string> = {
   "webhooks-api": "Signed events with retries and a delivery log, and an API from Business.",
 };
 
-const blurb = (e: IntegrationEntry) =>
-  e.slug === "webhooks-api" && ADD_ONS.developer_api.minimumPlan
+/**
+ * The card's line of a provider whose add-on is not on sale yet (the Ads connector is off sale until
+ * it connects something, CTO 28 Nov): Coming, in the future tense.
+ */
+const COMING_BLURB: Record<string, string> = {
+  meta: "Coming: Facebook and Instagram audiences, lead forms and results will reach your console.",
+  tiktok: "Coming: TikTok will join Facebook and Instagram in the same Ads connector.",
+};
+
+function blurb(e: IntegrationEntry): string {
+  const coming = offSale(e) ? COMING_BLURB[e.slug] : undefined;
+  if (coming) return coming;
+  return e.slug === "webhooks-api" && ADD_ONS.developer_api.minimumPlan
     ? `Signed events with retries and a delivery log, and an API from ${PLAN(ADD_ONS.developer_api.minimumPlan)}.`
     : (BLURB[e.slug] ?? "");
+}
 
 const WORDS: IntegrationsWordsSection = {
   _type: "integrationsWords",
@@ -213,7 +246,7 @@ const directory: PageDoc = {
   seo: {
     title: "Integrations: Stripe, WhatsApp, accounting and more",
     description:
-      "Every connection Academorix offers, what it does with your data, and what is live today and what is coming. Free to connect on every plan.",
+      "Every connection Academorix offers, what it does with your data, and what is live today and what is coming.",
   },
   sections: [
     WORDS,
@@ -225,7 +258,7 @@ const directory: PageDoc = {
       summary: "{count} connections, one directory",
       title: "Does it work with Stripe, WhatsApp, our calendar?",
       titleMark: "our calendar?",
-      body: "Yes, and each connection says what it does with your data. Connect your own accounts from the console, free on every plan, and see what is live today and what is coming next.",
+      body: "Yes, and each connection says what it does with your data and what it costs. Connect your own accounts from the console, and see what is live today and what is coming next.",
       primary: { label: "Book a demo", href: DEMO_HREF },
       secondary: { label: "How Apps works", href: "/product/apps" },
       hubLabel: "Providers an academy can connect, by what they do",
@@ -245,8 +278,8 @@ const directory: PageDoc = {
       points: [
         {
           icon: "tag",
-          title: "Free and never metered",
-          body: "Connecting your own Stripe, Unifonic, Twilio or Footbar account costs nothing, and so will WhatsApp when it arrives.",
+          title: "What it costs, said first",
+          body: "Each connection's page says what it costs. Your provider bills you for its own service.",
         },
         {
           icon: "shield",
@@ -269,6 +302,7 @@ const directory: PageDoc = {
       searchLabel: "Search integrations",
       allCategories: "All categories",
       categoryLabel: "Category",
+      categoryTrigger: "Show categories",
       statusLabel: "Status",
       allStatus: "All {count}",
       liveStatus: "Live {count}",
@@ -295,7 +329,7 @@ const directory: PageDoc = {
       title: "Every connection is yours to read and switch off",
       titleMark: "yours to read and switch off",
       checks: [
-        "Connecting is free on every plan and never metered. Your provider bills you for its own service.",
+        "Each connection's page says what it costs, and your provider bills you for its own service.",
         "Each connection lists what it can read, what it can change, and where it is processed.",
         "The audit log records who connected it and when.",
         "Disconnecting shows what stops and what stays, before you confirm.",
@@ -473,6 +507,35 @@ const whenShips = (name: string) => ({
   q: "When can I use it?",
   a: `When ${name} ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.`,
 });
+
+/**
+ * A provider of an add-on that is not on sale yet (Meta and TikTok of the Ads connector, CTO 28 Nov):
+ * the page says Coming, in the future tense, with no price, no trial and nothing to buy.
+ */
+function comingAddOn(
+  e: IntegrationEntry,
+  addOn: { name: string },
+  w: { title: string; mark: string; does: string },
+): DetailWords {
+  return {
+    title: w.title,
+    mark: w.mark,
+    lead: `${w.does} It is not on sale yet, and nothing is charged before it opens.`,
+    never: [
+      "Children's details, medical notes, safeguarding cases and messages will never be sent to an advertising connection",
+    ],
+    faq: [
+      {
+        q: "When can I use it?",
+        a: `When the ${addOn.name} opens, it appears in Apps in your console and you connect your ${e.name} account there. There is nothing to set up before then.`,
+      },
+      {
+        q: "Does it cost anything?",
+        a: `Not today. The ${addOn.name} is not on sale yet, and nothing is charged before it opens.`,
+      },
+    ],
+  };
+}
 
 /** "QuickBooks'", "Xero's". */
 const possessive = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
@@ -665,8 +728,7 @@ function accounting(e: IntegrationEntry): DetailWords {
 /** An amount of the sample screens, from integer minor units. */
 const aed = (minor: number) => formatPrice({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
 const PAID_PLANS = ["starter", "pro", "business", "enterprise"] as const;
-const payFee = (id: AcademyPlanId) =>
-  formatFeeBps(ACADEMY_PLANS[id].payFeeBps, { atLeastOneDecimal: true });
+const payFee = (id: AcademyPlanId) => formatFeeBps(ACADEMY_PLANS[id].payFeeBps);
 
 /**
  * Stripe's page (ACA-2280): the console's Stripe and Connectors copy (`console.settings.connect.*`,
@@ -790,6 +852,19 @@ function stripe(): DetailWords {
 /** Words of the other providers: the card's line, the console's Connectors copy. */
 function detailWords(e: IntegrationEntry): DetailWords {
   if (e.category === "accounting") return accounting(e);
+  const addOn = offSale(e);
+  if (addOn && e.slug === "meta")
+    return comingAddOn(e, addOn, {
+      title: "Facebook and Instagram ads, coming to your console",
+      mark: "coming to your console",
+      does: `The ${addOn.name} will bring Facebook and Instagram audiences, lead forms and results into your console.`,
+    });
+  if (addOn && e.slug === "tiktok")
+    return comingAddOn(e, addOn, {
+      title: "TikTok ads, coming to the same console",
+      mark: "coming to the same console",
+      does: `The ${addOn.name} will reach families on TikTok from the same place as Facebook and Instagram.`,
+    });
   switch (e.slug) {
     case "stripe":
       return stripe();
@@ -924,12 +999,18 @@ function detailDoc(e: IntegrationEntry): PageDoc {
   const catHref = `/integrations#${e.category}`;
   const allLabel = `All ${cat.name.toLowerCase()} apps`;
   const status = e.status === "live" ? "Live today" : "Coming. It appears in Apps when it ships";
-  const plans =
-    e.price.kind === "included"
+  // An add-on that is not on sale yet: no price, no trial and nothing to buy (CTO 28 Nov). Its
+  // actions lead to the add-on's own page (where a visitor can ask to be told when it opens).
+  const addOn = offSale(e);
+  const minPlan = addOn ? ADD_ONS[addOn.id].minimumPlan : undefined;
+  const plans = addOn
+    ? `${minPlan && minPlan !== "starter" ? `${PLAN(minPlan)} or higher` : "Any plan"}, when it opens`
+    : e.price.kind === "included"
       ? "Part of every plan"
       : priceLine(e) === FREE
         ? "Every plan. Free to connect and never metered"
         : priceLine(e);
+  const aboutAddOn = addOn ? { label: `About the ${addOn.name}`, href: addOn.href } : null;
   const near = integrationNeighbours(e.slug);
   const live = e.status === "live";
   // The provider's Connectors page in the console: what it does and sees, what stops and stays.
@@ -950,10 +1031,18 @@ function detailDoc(e: IntegrationEntry): PageDoc {
       title: w.title,
       titleMark: w.mark,
       body: w.lead,
-      chips: [cat.name, e.price.kind === "included" ? INCLUDED : "Every plan"],
-      // "Book a demo" is the page's one lime action; the trial is the outline button beside it.
-      primary: { label: "Book a demo", href: DEMO_HREF },
-      secondary: { label: TRIAL, href: START_TRIAL_HREF },
+      chips: [
+        cat.name,
+        addOn ? NOT_ON_SALE : e.price.kind === "included" ? INCLUDED : "Every plan",
+      ],
+      // "Book a demo" is the page's one lime action; the trial is the outline button beside it. An
+      // add-on that is not on sale offers neither: its one action is the add-on's own page.
+      ...(aboutAddOn
+        ? { primary: aboutAddOn }
+        : {
+            primary: { label: "Book a demo", href: DEMO_HREF },
+            secondary: { label: TRIAL, href: START_TRIAL_HREF },
+          }),
       ...(w.scene
         ? { scene: w.scene }
         : {
@@ -1018,7 +1107,7 @@ function detailDoc(e: IntegrationEntry): PageDoc {
           { label: "Languages", value: "English, Arabic and Russian" },
           ...(w.facts ?? []),
         ],
-        primary: { label: TRIAL, href: START_TRIAL_HREF },
+        primary: aboutAddOn ?? { label: TRIAL, href: START_TRIAL_HREF },
         secondary: { label: allLabel, href: catHref },
       },
     },
@@ -1055,14 +1144,22 @@ function detailDoc(e: IntegrationEntry): PageDoc {
           },
         ]
       : []),
-    e.category === "accounting"
+    addOn && aboutAddOn
       ? {
           ...DIRECTORY_CLOSE,
-          title: "Books that balance.",
-          titleMark: "balance.",
-          body: `Start the trial and connect Stripe today. ${andList(integrationsIn("accounting").map((o) => o.name))} arrive as accounting apps in Apps.`,
+          body: `The ${addOn.name} is not on sale yet, and nothing is charged before it opens. The connections that are live today are in the directory.`,
+          primary: { label: "Browse all integrations", href: "/integrations" },
+          secondary: aboutAddOn,
+          fine: "No VAT is charged on Academorix prices.",
         }
-      : DIRECTORY_CLOSE,
+      : e.category === "accounting"
+        ? {
+            ...DIRECTORY_CLOSE,
+            title: "Books that balance.",
+            titleMark: "balance.",
+            body: `Start the trial and connect Stripe today. ${andList(integrationsIn("accounting").map((o) => o.name))} arrive as accounting apps in Apps.`,
+          }
+        : DIRECTORY_CLOSE,
   ];
   /** The title tag stays within 70 characters: past that it drops the word "integration". */
   const seoTitle = `${e.name} integration: ${w.title}`;

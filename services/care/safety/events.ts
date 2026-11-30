@@ -59,6 +59,32 @@ export interface ConsentChangedV1 {
   /** A Consent Centre kind (`photo` … `ai`, `video_analysis`). */
   kind: string;
   granted: boolean;
+  /**
+   * ACA-2584: who stands behind the current answer: person | paper | paper_legacy. Absent from
+   * events published before the ruling (read as person).
+   */
+  basis?: string;
+  /**
+   * ACA-2584 / ACA-1883: the answer in force when published (`consentInForce` with the academy's
+   * re-ask policy: a photo yes with no wording version past its grace is false), and the time an
+   * in-force yes stops counting on its own (null: until someone answers again). Consumers that
+   * keep the answer read these, never the raw `granted`. Absent from older events.
+   */
+  inForce?: boolean;
+  inForceUntil?: string | null;
+  /**
+   * D1 (ACA-2584): the latest decision time on record for the athlete and kind (set-aside ones
+   * included), and when the answer was read. A consumer that keeps the answer keeps the one with
+   * the greater (`decisionsThrough`, `resolvedAt`), never the greater `occurredAt`: the standing
+   * decision can be older than a decision it outranks. Absent from older events (read as
+   * `occurredAt`).
+   */
+  decisionsThrough?: string;
+  resolvedAt?: string;
+  /** R4: the answer is a migrated tick nobody's name was recorded with ("not confirmed"). */
+  unattributed?: boolean;
+  /** R2: a paper form received after a guardian's own no waits for the guardian to confirm. */
+  pendingPaper?: boolean;
   occurredAt: string;
 }
 

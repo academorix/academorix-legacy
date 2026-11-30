@@ -7,6 +7,7 @@ import {
   firstMode,
   isPasskeyNotUsed,
   opensOnChoice,
+  otherWays,
   unlockNoticeOf,
   waysOf,
   type UnlockActions,
@@ -18,7 +19,9 @@ import {
  * lock and not in a step-up; Unlock (or "Passkey" in the choice) starts one passkey prompt;
  * choosing another way, submitting a code, our timeout and leaving all abort it; a passkey that
  * ends without one returns to the choice with a quiet line; "Use another way" always offers the
- * emailed code; only a real server answer is an error, with its message.
+ * emailed code; only a real server answer is an error, with its message. On top (ACA-2707): a
+ * browser failure that is not a cancel is a plain line by its kind and is reported by its error
+ * name only; backup codes are a way beside a passkey too, never alone.
  */
 
 const ALL: UnlockFactors = { passkey: true, totp: true, backupCodes: true, passkeyUsable: true };
@@ -61,6 +64,7 @@ function setup(factors = ALL) {
     }),
     code: vi.fn<UnlockActions["code"]>(() => Promise.resolve()),
     sendEmailCode: vi.fn(() => Promise.resolve({ sentTo: "l•••@example.test" })),
+    reportPasskeyFailure: vi.fn<NonNullable<UnlockActions["reportPasskeyFailure"]>>(),
   };
   const onUnlocked = vi.fn();
   let timeout: (() => void) | null = null;
@@ -275,6 +279,49 @@ describe("unlock flow", () => {
     t.flow.submitCode("abcd-efgh");
     expect(t.actions.code).toHaveBeenCalledWith("backup", "abcd-efgh");
   });
+
+  it("a passkey account with backup codes picks a backup code; the quiet abort is not reported", async () => {
+    const t = setup({ ...PASSKEY_ONLY, backupCodes: true });
+    t.flow.unlock();
+    t.flow.chooseAnother();
+    t.flow.pick("backup");
+    expect(t.signals[0]?.aborted).toBe(true);
+    expect(t.flow.state()).toMatchObject({ mode: "backup", choosing: false, busy: null });
+    await tick();
+    expect(t.flow.state().notice).toBeNull();
+    expect(t.actions.reportPasskeyFailure).not.toHaveBeenCalled();
+    t.flow.submitCode("abcd-efgh-ij");
+    expect(t.actions.code).toHaveBeenCalledWith("backup", "abcd-efgh-ij");
+  });
+
+  it("a browser failure returns to the choice in plain words and is reported by its name only", async () => {
+    const t = setup();
+    t.flow.unlock();
+    t.settle().reject(domError("NotAllowedError"));
+    await tick();
+    t.flow.unlock();
+    t.settle().reject(domError("SecurityError"));
+    await tick();
+    expect(t.flow.state()).toMatchObject({
+      choosing: true,
+      notice: { kind: "passkey_failed", failure: "other_address" },
+    });
+    t.flow.unlock();
+    t.settle().reject(Object.assign(new Error("private detail"), { name: "Strange" }));
+    await tick();
+    t.flow.unlock();
+    t.settle().reject(new ApiError("permission_denied", "that passkey couldn't"));
+    await tick();
+    t.flow.unlock();
+    t.fireTimeout();
+    await tick();
+    expect(t.actions.reportPasskeyFailure.mock.calls).toEqual([
+      ["NotAllowedError"],
+      ["SecurityError"],
+      ["other"],
+      ["TimeoutError"],
+    ]);
+  });
 });
 
 describe("unlock flow rules", () => {
@@ -286,6 +333,10 @@ describe("unlock flow rules", () => {
     expect(waysOf({ ...ALL, backupCodes: false })).toEqual(["passkey", "totp", "email"]);
     // A passkey this page can't run is not offered as a way.
     expect(waysOf({ ...PASSKEY_ONLY, passkeyUsable: false })).toEqual(["email"]);
+    // Backup codes beside a passkey (ACA-2707), never alone.
+    expect(waysOf({ ...PASSKEY_ONLY, backupCodes: true })).toEqual(["passkey", "backup", "email"]);
+    expect(waysOf({ ...NONE, backupCodes: true })).toEqual(["email"]);
+    expect(otherWays(ALL, "passkey")).toEqual(["totp", "backup", "email"]);
   });
 
   it("opens on the passkey (not started) when this browser can use it, else a code", () => {
@@ -308,6 +359,23 @@ describe("unlock flow rules", () => {
       expect(unlockNoticeOf(domError(n), "passkey")).toEqual({ kind: "passkey_not_used" });
     }
     expect(isPasskeyNotUsed(new ApiError("permission_denied", "no"))).toBe(false);
+  });
+
+  it("maps the other browser failures to plain words (ACA-2707)", () => {
+    expect(unlockNoticeOf(domError("SecurityError"), "passkey")).toEqual({
+      kind: "passkey_failed",
+      failure: "other_address",
+    });
+    for (const n of ["InvalidStateError", "NotFoundError"])
+      expect(unlockNoticeOf(domError(n), "passkey")).toEqual({
+        kind: "passkey_failed",
+        failure: "none_here",
+      });
+    for (const n of ["NotSupportedError", "UnknownError", "Weird"])
+      expect(unlockNoticeOf(domError(n), "passkey")).toEqual({
+        kind: "passkey_failed",
+        failure: "failed",
+      });
   });
 
   it("a passkey the server refused is an error with its message; a lost connection is network", () => {

@@ -110,6 +110,17 @@ The current version is `2026-11-30.1` (see the A9 block "model-neutral"; the lin
 ### A2. Per-child consent (Consent Centre, kind `ai`)
 
 Opt-in: no decision means no. A guardian decides for a child; an athlete from 18 decides their own.
+
+**From 18, AI is stricter than every other kind, on purpose (CTO ruling (2), ACA-2584 r8, 28 Nov).**
+For every other Consent Centre kind the guardian's answer from the athlete's childhood stands until
+the athlete answers (R6). For `ai` it does not: a guardian's answer stops counting on the 18th
+birthday, and Academorix AI stays off for the athlete until they answer themself in their own
+Consent Centre. This is the intended rule, not a gap: an adult's data goes to AI only on the
+adult's own yes. Code: `GUARDIAN_ANSWER_ENDS_AT_ADULT_KINDS` and `adultCountedEntries` in
+`packages/academorix/domain/src/safety/consent.ts`, applied by safety's `consentEntriesFor`;
+domain test "intended exception: a guardian's AI answer stops counting at 18 and AI stays off until
+the adult answers, while every other kind keeps the childhood answer".
+
 English source: `CONSENT_CENTER_LABELS.ai` in `packages/academorix/domain/src/safety/consent.ts`.
 Catalog keys: `mobile.safety.consentKind.ai.label`, `mobile.safety.consentKind.ai.description`,
 `mobile.safety.consentKind.ai.descriptionSelf`, `console.care.safety.kit.consentKind.ai`.
@@ -384,6 +395,13 @@ not changed again (`2026-11-30.1` from r6): the academy notice text is not touch
 text `CONSENT_CENTER_LABELS.ai.description` carries the same new English as
 `mobile.safety.consentKind.ai.description`.
 
+**Integration with 22d (ACA-2630, 30 Nov 2026).** r7 and the ACA-2499 match video passage (A11,
+`2026-11-28.1`) reached development on two branches. The integrated text is the r7 text followed by
+the match video passage, in en and ar, so `AI_CONSENT_TEXT_VERSION` moves to `2026-11-30.2`: a yes
+to `2026-11-28.1` (still with the condition) or to `2026-11-30.1` (without the passage) asks again.
+Russian has no native review recorded (CTO ruling 29 Nov, i18n `legalTexts`), so ru carries neither
+description, nor the r6 notice line, and its readers get the approved English.
+
 - **A2, the guardian's description**
   - English (old, in code until this change): Your child's first name, age, teams, squad role and
     shirt number, attendance and register status, assessment results, and your session balances and
@@ -496,6 +514,95 @@ unless counsel rules that a fresh yes is needed (sign pack part C, question 1).
 
 If the wording changes, the consent ledger should record a text version with each decision first
 (A9), so a guardian's earlier yes can be matched to the words they saw.
+
+### A11. Match video passage in A2 and A2a (in code 2026-11-28, ACA-2499)
+
+CTO decision of 26 Nov 2026 on ACA-1422 (owner, "apply all recommendations"): video questions are
+allowed for academies outside the US behind the academy setting `ai.video.ask.outsideUs` (off by
+default; an owner or admin turns it on in Settings → AI after accepting
+`setting.ai.video.ask.outsideUs.description`, version `VIDEO_OUTSIDE_US_WORDING_VERSION`), and each
+child's guardian consent is required. The family passage drafted in
+`draft-video-ask-consent-wording-2026-11-17.md` section 2 is now appended to the end of the A2
+(guardian) and A2a (adult athlete) texts: `CONSENT_CENTER_LABELS.ai.description` in
+`packages/academorix/domain/src/safety/consent.ts` and `mobile.safety.consentKind.ai.description` /
+`.descriptionSelf` in `packages/figentra/i18n/locales/{en,ar,ru}.json` (the other catalogues show the
+English, `fallbackToEnglish` in `check.config.json`).
+
+Changes from the draft, so the words follow the code and legal v2.2 (approved 27 Nov 2026: storage in
+Qatar; AI processing in the US or the EU):
+
+- No storage sentence of its own. The draft's "the data itself stays stored in the UAE" is wrong under
+  ACA-2125 and legal v2.2; the passage says the facts go "outside Qatar in the same way", so the
+  places named earlier in the same text (the Claude API in the United States, Amazon Bedrock in the
+  EU, hosting on Google Cloud in Doha, Qatar) are the only ones a reader is given.
+- "If your academy turns it on": the passage applies only where `ai.video.ask.outsideUs` is on.
+- The two conditions for a name are said together: a coach confirmed who is who AND the Video
+  analysis yes (`services/coaching/video-analysis/ask.ts`, `agent/video-ask-facts.ts`); the AI yes is
+  the text itself.
+- Sport-neutral examples ("distance and sprints") instead of "shots and sprints".
+- The CTO comment's "only the frames needed for the answer are sent" is not used: no frame, image or
+  video reaches the model (`agent/video-ask-facts.ts`), and the text says so.
+
+**Version.** `AI_CONSENT_TEXT_VERSION` moves from `2026-11-23.1` to `2026-11-28.1`. Under the ACA-2125
+rule (a yes to older wording is "ask again") and the owner's 27 Nov rule (consent is asked again when
+the version changes), every `ai` yes given to `2026-11-23.1` is asked again at the family's next
+Consent Centre visit, and the child's data is not sent to AI until then. Production had no real
+academy data in AI on 28 Nov.
+
+**A2 addition, guardian (appended after "never used to train AI.")**
+
+- English (final): If your academy turns it on, Academorix AI can also answer your child's coaches'
+  questions about a match analysed from video, and write a short match summary. For that it is sent
+  the times of match events and measured numbers, such as distance and sprints, outside Qatar in the
+  same way, never the video, a picture or a face. Your child's first name, shirt number and match
+  numbers are included only when a coach has confirmed who is who and you have also said yes to Video
+  analysis; otherwise your child is only "a player of ours". Only the coaches of your child's team can
+  ask.
+- Arabic (in code, for native read): وإذا فعّلت أكاديميتك ذلك، يمكن لذكاء Academorix الاصطناعي أيضاً
+  الإجابة عن أسئلة مدرّبي طفلك حول مباراة جرى تحليلها من الفيديو، وكتابة ملخّص قصير لها. ولذلك تُرسَل
+  إليه أوقات أحداث المباراة وأرقام مقيسة، مثل المسافة والانطلاقات السريعة، خارج قطر بالطريقة نفسها،
+  ولا يُرسَل أبداً الفيديو أو صورة أو وجه. ولا يُضاف الاسم الأول لطفلك ورقم قميصه وأرقامه في المباراة
+  إلا إذا أكّد المدرّب هوية اللاعبين ووافقتَ أيضاً على «تحليل الفيديو»؛ وإلا يظهر طفلك فقط بوصفه «لاعباً
+  من فريقنا». ولا يستطيع السؤال إلا مدرّبو فريق طفلك.
+- Russian (in code, for native read): Если ваша академия это включит, ИИ Academorix сможет также
+  отвечать на вопросы тренеров вашего ребёнка о матче, проанализированном по видео, и писать краткую
+  сводку матча. Для этого ему так же за пределы Катара передаются время событий матча и измеренные
+  показатели, например дистанция и рывки, но никогда видео, снимок или лицо. Имя ребёнка, номер на
+  футболке и его показатели в матче включаются, только если тренер подтвердил, кто есть кто, и вы также
+  дали согласие на видеоанализ; иначе ребёнок указывается лишь как «игрок нашей команды». Задавать
+  вопросы могут только тренеры команды вашего ребёнка.
+
+**A2a addition, adult athlete (appended after "never used to train AI.")**
+
+- English (final): If your academy turns it on, Academorix AI can also answer your coaches' questions
+  about a match analysed from video, and write a short match summary. For that it is sent the times of
+  match events and measured numbers, such as distance and sprints, outside Qatar in the same way, never
+  the video, a picture or a face. Your first name, shirt number and match numbers are included only
+  when a coach has confirmed who is who and you have also said yes to Video analysis; otherwise you are
+  only "a player of ours". Only the coaches of your team can ask.
+- Arabic (in code, for native read): وإذا فعّلت أكاديميتك ذلك، يمكن لذكاء Academorix الاصطناعي أيضاً
+  الإجابة عن أسئلة مدرّبيك حول مباراة جرى تحليلها من الفيديو، وكتابة ملخّص قصير لها. ولذلك تُرسَل إليه
+  أوقات أحداث المباراة وأرقام مقيسة، مثل المسافة والانطلاقات السريعة، خارج قطر بالطريقة نفسها، ولا
+  يُرسَل أبداً الفيديو أو صورة أو وجه. ولا يُضاف اسمك الأول ورقم قميصك وأرقامك في المباراة إلا إذا أكّد
+  المدرّب هوية اللاعبين ووافقتَ أيضاً على «تحليل الفيديو»؛ وإلا تظهر فقط بوصفك «لاعباً من فريقنا». ولا
+  يستطيع السؤال إلا مدرّبو فريقك.
+- Russian (in code, for native read): Если ваша академия это включит, ИИ Academorix сможет также
+  отвечать на вопросы ваших тренеров о матче, проанализированном по видео, и писать краткую сводку
+  матча. Для этого ему так же за пределы Катара передаются время событий матча и измеренные показатели,
+  например дистанция и рывки, но никогда видео, снимок или лицо. Ваше имя, номер на футболке и ваши
+  показатели в матче включаются, только если тренер подтвердил, кто есть кто, и вы также дали согласие
+  на видеоанализ; иначе вы указываетесь лишь как «игрок нашей команды». Задавать вопросы могут только
+  тренеры вашей команды.
+
+The A10 phase 4 additions are not part of this version; they still wait for counsel (sign pack part
+C). The existing A2 / A2a sentence "Amazon Bedrock in the EU (Sweden)" is unchanged here; legal v2.2
+names Ireland for Bedrock, which is a separate text change with its own version bump.
+
+The academy side: Settings → AI shows "Match video AI outside the US" as a switch
+(`apps/console/src/components/dashboard/settings/ai-video-outside-us-card.tsx`). Turning it on opens
+the words dialog with `setting.ai.video.ask.outsideUs.description` and the version the server names;
+"Accept and turn on" sends that version back, and the server records and audits it (who, when, which
+words). Turning it off saves at once. New words read as off until accepted again.
 
 ---
 
@@ -900,7 +1007,7 @@ ru catalogues (the twelve newer catalogues fall back to English, ACA-2125).
 
 The older texts above (the UAE and Ireland wording) are kept as the record of what was shown before.
 
-### First-use family consent, version `1.0+2026-11-28.1` (CTO rulings of 27 and 28 Nov 2026)
+### First-use family consent, version `1.0.2+2026-11-29.1` (CTO rulings of 27, 28 and 29 Nov 2026)
 
 The storage and processing points of the first-use family consent, as the CTO ruled on 27 Nov 2026
 (Idris) and corrected on 28 Nov 2026 (ACA-2543: Amazon Bedrock runs in Sweden, as DPA v1.0 Annex C
@@ -923,41 +1030,48 @@ The version moved again from `.4` to `2026-11-28.1`, so every guardian is asked 
 Ireland for the AI features on Amazon Bedrock, and Bedrock runs in Sweden (eu-north-1), as the legal
 text in force says. Only that place changed, in all fifteen languages.
 
+Changelog:
+
+- 29 Nov 2026: de/tr/fa/fil show the English text for these points until a native review; machine drafts removed (CTO ruling, FIG-88)
+- 29 Nov 2026: the consent version moves to `1.0.1+2026-11-29.1` (`FAMILY_CONSENT_VERSION`), so a guardian who agreed to a machine draft is asked again on their next open; the ledger records no language, so every guardian is asked again.
+- 29 Nov 2026: ru/fr/es/pt-BR/hi/ur/bn/ml/zh-Hans show the English text for these points too: a language with no native review recorded shows legal and consent text in English (fail closed); machine drafts removed. ar keeps its own words, recorded as reviewed (owner-approved legal bundle v1.0.x) (CTO ruling, FIG-88)
+- 29 Nov 2026: the legal bundle moves to v1.0.2 (`LEGAL_VERSION`, terms v1.0.2), and `FAMILY_CONSENT_VERSION` is `${LEGAL_VERSION}+2026-11-29.1`, so the version reads `1.0.2+2026-11-29.1`; the words of both points below are unchanged.
+
 Storage point (`familyConsent.point.storage.body`):
 
 - en: Your data is stored in Qatar (Doha).
 - ar: تُخزَّن بياناتك في قطر (الدوحة).
-- ru: Ваши данные хранятся в Катаре (Доха).
-- fr: Vos données sont stockées au Qatar (Doha).
-- es: Tus datos se guardan en Catar (Doha).
-- pt-BR: Seus dados ficam armazenados no Catar (Doha).
-- de: Ihre Daten werden in Katar (Doha) gespeichert.
-- tr: Verileriniz Katar’da (Doha) saklanır.
-- hi: आपका डेटा क़तर (दोहा) में संग्रहीत होता है।
-- ur: آپ کا ڈیٹا قطر (دوحہ) میں محفوظ کیا جاتا ہے۔
-- bn: আপনার ডেটা কাতারে (দোহা) সংরক্ষিত থাকে।
-- ml: നിങ്ങളുടെ ഡാറ്റ ഖത്തറിൽ (ദോഹ) സംഭരിക്കുന്നു.
-- fil: Naka-store ang iyong data sa Qatar (Doha).
-- fa: داده‌های شما در قطر (دوحه) ذخیره می‌شود.
-- zh-Hans: 您的数据存储在卡塔尔（多哈）。
+- ru: Your data is stored in Qatar (Doha).
+- fr: Your data is stored in Qatar (Doha).
+- es: Your data is stored in Qatar (Doha).
+- pt-BR: Your data is stored in Qatar (Doha).
+- de: Your data is stored in Qatar (Doha).
+- tr: Your data is stored in Qatar (Doha).
+- hi: Your data is stored in Qatar (Doha).
+- ur: Your data is stored in Qatar (Doha).
+- bn: Your data is stored in Qatar (Doha).
+- ml: Your data is stored in Qatar (Doha).
+- fil: Your data is stored in Qatar (Doha).
+- fa: Your data is stored in Qatar (Doha).
+- zh-Hans: Your data is stored in Qatar (Doha).
 
 Processing point (`familyConsent.point.processing.body`):
 
 - en: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
 - ar: تعالج بعض الميزات البيانات خارج قطر: ميزات الذكاء الاصطناعي في السويد (Amazon Bedrock) والولايات المتحدة (Anthropic)، وتحليل الفيديو في هولندا (Google Cloud). ولا يُحتفظ إلا بالنتائج، وتُخزَّن في قطر.
-- ru: Некоторые функции обрабатывают данные за пределами Катара: функции ИИ — в Швеции (Amazon Bedrock) и США (Anthropic), а видеоанализ — в Нидерландах (Google Cloud). Сохраняются только результаты, и хранятся они в Катаре.
-- fr: Certaines fonctionnalités traitent des données hors du Qatar : les fonctionnalités d’IA en Suède (Amazon Bedrock) et aux États-Unis (Anthropic), et l’analyse vidéo aux Pays-Bas (Google Cloud). Seuls les résultats sont conservés, et ils sont stockés au Qatar.
-- es: Algunas funciones procesan datos fuera de Catar: las funciones de IA en Suecia (Amazon Bedrock) y en Estados Unidos (Anthropic), y el análisis de vídeo en los Países Bajos (Google Cloud). Solo se conservan los resultados, y se guardan en Catar.
-- pt-BR: Alguns recursos processam dados fora do Catar: os recursos de IA na Suécia (Amazon Bedrock) e nos Estados Unidos (Anthropic), e a análise de vídeo nos Países Baixos (Google Cloud). Apenas os resultados são mantidos, e eles ficam armazenados no Catar.
-- de: Einige Funktionen verarbeiten Daten außerhalb von Katar: KI-Funktionen in Schweden (Amazon Bedrock) und den USA (Anthropic) sowie die Videoanalyse in den Niederlanden (Google Cloud). Nur die Ergebnisse werden aufbewahrt, und sie werden in Katar gespeichert.
-- tr: Bazı özellikler verileri Katar dışında işler: yapay zekâ özellikleri İsveç’te (Amazon Bedrock) ve ABD’de (Anthropic), video analizi ise Hollanda’da (Google Cloud). Yalnızca sonuçlar saklanır ve bunlar Katar’da depolanır.
-- hi: कुछ सुविधाएँ क़तर के बाहर डेटा प्रोसेस करती हैं: AI सुविधाएँ स्वीडन (Amazon Bedrock) और अमेरिका (Anthropic) में, और वीडियो विश्लेषण नीदरलैंड्स (Google Cloud) में। केवल परिणाम रखे जाते हैं, और वे क़तर में संग्रहीत होते हैं।
-- ur: کچھ فیچرز قطر سے باہر ڈیٹا پروسیس کرتے ہیں: AI فیچرز سویڈن (Amazon Bedrock) اور امریکہ (Anthropic) میں، اور ویڈیو تجزیہ نیدرلینڈز (Google Cloud) میں۔ صرف نتائج رکھے جاتے ہیں، اور وہ قطر میں محفوظ کیے جاتے ہیں۔
-- bn: কিছু ফিচার কাতারের বাইরে ডেটা প্রসেস করে: AI ফিচার সুইডেনে (Amazon Bedrock) ও মার্কিন যুক্তরাষ্ট্রে (Anthropic), আর ভিডিও বিশ্লেষণ নেদারল্যান্ডসে (Google Cloud)। শুধু ফলাফল রাখা হয়, এবং সেগুলো কাতারে সংরক্ষিত থাকে।
-- ml: ചില ഫീച്ചറുകൾ ഖത്തറിന് പുറത്ത് ഡാറ്റ പ്രോസസ് ചെയ്യുന്നു: AI ഫീച്ചറുകൾ സ്വീഡനിലും (Amazon Bedrock) അമേരിക്കയിലും (Anthropic), വീഡിയോ വിശകലനം നെതർലൻഡ്സിലും (Google Cloud). ഫലങ്ങൾ മാത്രമേ സൂക്ഷിക്കൂ, അവ ഖത്തറിൽ സംഭരിക്കുന്നു.
-- fil: May ilang feature na nagpoproseso ng data sa labas ng Qatar: ang mga AI feature sa Sweden (Amazon Bedrock) at sa United States (Anthropic), at ang video analysis sa Netherlands (Google Cloud). Ang mga resulta lang ang itinatago, at naka-store ang mga ito sa Qatar.
-- fa: برخی قابلیت‌ها داده‌ها را خارج از قطر پردازش می‌کنند: قابلیت‌های هوش مصنوعی در سوئد (Amazon Bedrock) و ایالات متحده (Anthropic)، و تحلیل ویدیو در هلند (Google Cloud). فقط نتایج نگه داشته می‌شوند و در قطر ذخیره می‌شوند.
-- zh-Hans: 部分功能会在卡塔尔境外处理数据：AI 功能在瑞典（Amazon Bedrock）和美国（Anthropic），视频分析在荷兰（Google Cloud）。仅保留处理结果，并存储在卡塔尔。
+- ru: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- fr: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- es: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- pt-BR: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- de: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- tr: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- hi: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- ur: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- bn: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- ml: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- fil: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- fa: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- zh-Hans: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
 
 ### B12. Video and your child: one guardian text for counsel (DRAFT, ACA-871)
 

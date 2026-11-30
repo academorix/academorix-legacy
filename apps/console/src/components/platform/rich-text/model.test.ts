@@ -5,6 +5,9 @@ import {
   counterState,
   effectiveCapabilities,
   filterItems,
+  hrefCheck,
+  isEmptyDoc,
+  isSafeHref,
   mentionIds,
   moveIndex,
   parseMarkdown,
@@ -17,6 +20,8 @@ import {
   unknownTokens,
   visibleText,
   type Doc,
+  type RichTextAdapter,
+  type RichTextFormat,
   type RichTextToken,
 } from "./model.ts";
 
@@ -204,4 +209,59 @@ test("menu movement wraps", () => {
   assert.equal(moveIndex(0, -1, 3), 2);
   assert.equal(moveIndex(2, 1, 3), 0);
   assert.equal(moveIndex(0, 1, 0), 0);
+});
+
+// ── adapters, quotes and pictures (ACA-2643: the one editor holds the website's news posts) ──
+
+const words: RichTextAdapter = {
+  parse: (src) => (src ? [{ t: "p", inline: [{ t: "text", text: src, marks: [] }] }] : []),
+  serialise: (doc) => serialiseText(doc),
+  quote: true,
+  pictures: true,
+  isHref: (href) => href.startsWith("/"),
+};
+
+test("an adapter decides the quote, pictures and links; the built-in formats never offer them", () => {
+  const asked = { bold: true, headings: true, quote: true, pictures: true, undo: true };
+  const own = effectiveCapabilities(asked, words);
+  assert.equal(own.quote, true);
+  assert.equal(own.pictures, true);
+  assert.equal(own.undo, true);
+  assert.equal(own.subheadings, false, "a second heading level only when asked");
+  const builtIn: RichTextFormat[] = ["text", "markdown", "html"];
+  for (const format of builtIn) {
+    const built = effectiveCapabilities(asked, format);
+    assert.equal(built.quote, false, String(format));
+    assert.equal(built.pictures, false, String(format));
+  }
+  const plain = effectiveCapabilities(asked, { ...words, quote: false, pictures: false });
+  assert.equal(plain.quote, false);
+  assert.equal(plain.pictures, false);
+  assert.equal(effectiveCapabilities("email", "html").subheadings, true);
+  assert.equal(
+    effectiveCapabilities({ headings: false, subheadings: true }, "html").subheadings,
+    false,
+  );
+  assert.equal(hrefCheck(words)("/trial"), true);
+  assert.equal(hrefCheck(words)("https://x.example"), false);
+  assert.equal(hrefCheck("html"), isSafeHref);
+});
+
+test("a picture is content, a quote is words, and the built-in formats keep the quote's words", () => {
+  const doc: Doc = [
+    { t: "quote", inline: [{ t: "text", text: "We play for fun", marks: ["bold"] }] },
+    { t: "figure", key: "img_fake-abc12345", caption: "Warm-up" },
+    { t: "p", inline: [{ t: "mention", id: "usr_1", name: "Sara" }] },
+  ];
+  assert.equal(isEmptyDoc([{ t: "figure", key: "img_fake-abc12345", caption: "" }]), false);
+  assert.equal(isEmptyDoc([{ t: "quote", inline: [] }]), true);
+  assert.equal(serialiseText(doc), "We play for fun\n@Sara");
+  assert.equal(serialiseMarkdown(doc), "**We play for fun**\n\n[@Sara](mention:usr_1)");
+  assert.equal(
+    serialiseHtml(doc),
+    '<p><strong>We play for fun</strong></p><p><span data-mention="usr_1">@Sara</span></p>',
+  );
+  assert.deepEqual(mentionIds(doc), ["usr_1"]);
+  assert.equal(serialiseDoc(doc, words), "We play for fun\n@Sara");
+  assert.equal(serialiseDoc([], words), "");
 });

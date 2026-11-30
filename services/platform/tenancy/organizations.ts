@@ -1,6 +1,7 @@
 import {
   academiesInReach,
   emailDomainAllowed,
+  guestMayHoldRole,
   isOrgRole,
   memberChangeProblem,
   orgCan,
@@ -46,6 +47,7 @@ import { readRollup } from "./rollups";
 import { foundAcademy, RULES, type CreatedAcademyWire } from "./signup";
 import { academyWire } from "./tree";
 import { profileOf } from "./realms";
+import { assertGuestMayHold, assertMoveMakesNoGuests } from "./org-guests";
 import type {
   AcademyRollupWire,
   OrganizationHomeWire,
@@ -389,7 +391,10 @@ export const createStandaloneAcademy = api(
  *     an entity of another academy is assigned to this academy's nodes (unassign it first);
  *   - the old organization's grants there are revoked, the new organization's members who reach
  *     every academy get theirs; old-organization members with a chosen reach lose it;
- *   - audited in the academy (`academy.moved`).
+ *   - audited in the academy (`academy.moved`);
+ *   - refused while the destination requires single sign-on and anyone holding an owner, admin or
+ *     settings-managing grant in the academy would be its guest (`tenancy_move_would_make_guests`,
+ *     counted; org-guests.ts `assertMoveMakesNoGuests`).
  */
 export const moveAcademyToOrganization = api(
   { expose: true, auth: true, method: "POST", path: "/organizations/:id/academies/move" },
@@ -425,6 +430,9 @@ export const moveAcademyToOrganization = api(
         async () => {
           if (source) {
             await assertEntitiesMovable(tenantId, source.org.name);
+            // CTO default 5 (auth realm r3, pending confirmation): its grants come along, so no
+            // holder of a grant a guest may not hold may arrive as a guest (org-guests.ts).
+            await assertMoveMakesNoGuests(tenantId, req.id, from, target.org.name);
             const previous = await organizationMembers(from);
             await withGlobal(orm, async (em) => {
               const t = await em.findOneOrFail(TenantRow, { id: tenantId as never });
@@ -620,6 +628,8 @@ export const addOrganizationMember = api(
       const reach: OrgReach = { role, academyIds: req.academyIds ?? null };
       const bad = reachProblem(reach, all);
       if (bad) throw coded.invalidArgument("tenancy_invalid_argument", bad);
+      // Option A (FIG-88): a guest of an organization requiring single sign-on is a viewer only.
+      await assertGuestMayHold(req.id, email, role);
       return idempotent(
         idempotencyStore,
         {
@@ -720,6 +730,11 @@ export const updateOrganizationMember = api(
       const reach: OrgReach = { role, academyIds: academyIds ? [...academyIds] : null };
       const bad = reachProblem(reach, all);
       if (bad) throw coded.invalidArgument("tenancy_invalid_argument", bad);
+      // Option A (FIG-88): a guest of an organization requiring single sign-on is a viewer only.
+      if (!guestMayHoldRole(role)) {
+        const { users } = await identity.userDirectory({ userIds: [req.userId] });
+        await assertGuestMayHold(req.id, users[0]?.email ?? null, role);
+      }
       return idempotent(
         idempotencyStore,
         {
@@ -736,6 +751,8 @@ export const updateOrganizationMember = api(
             });
             r.role = role;
             r.academyIds = reach.academyIds ? [...reach.academyIds] : null;
+            // A flagged guest grant is settled once the role is one a guest may hold.
+            if (guestMayHoldRole(role)) r.guestFlaggedAt = null;
             r.updatedAt = new Date();
             await em.flush();
             return r;

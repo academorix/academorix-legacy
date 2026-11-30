@@ -15,7 +15,9 @@ describe("support grants", () => {
   let W: SupportWorld;
 
   beforeAll(async () => {
-    W = await supportWorld("supg");
+    // Named to sort first: the Payments module reads the operator directory (by name, at most 500), and the shared test
+    // database holds well over 500 academies by the time this file runs.
+    W = await supportWorld("supg", "0 supg academy");
   });
 
   it("1.2 / 1.3: an account grant is active with expiry = now + hours", async () => {

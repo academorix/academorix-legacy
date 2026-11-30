@@ -2,7 +2,7 @@ import { publicIdPk, publicIdRef, tenantFilters } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
- * Entity schemas for config's tables (migrations/1_config.up.sql). The store reads and writes
+ * Entity schemas for config's tables (migrations/*.up.sql). The store reads and writes
  * through SQL in `store.ts` (small upserts with jsonb values); these schemas exist so
  * `migrations.test.ts` can prove entities and migrations describe the same columns, and so the
  * tenant-owned table carries the ORM tenant guard.
@@ -109,6 +109,24 @@ export const PlatformChangeHistoryRow = defineEntity({
   },
 });
 
+/**
+ * Global, append-only (trigger): every attestation of an attestation flag (ACA-2587, migration 6):
+ * who, when, which version, and the override_history row of the same write.
+ */
+export const FlagAttestationRow = defineEntity({
+  name: "FlagAttestationRow",
+  tableName: "flag_attestations",
+  properties: {
+    id: p.uuid().primary(),
+    key: p.text(),
+    state: p.text(),
+    version: p.text(),
+    historyId: p.uuid(),
+    actor: p.uuid(),
+    at: ts(),
+  },
+});
+
 export const ENTITIES = [
   ReleasePolicyRow,
   PlatformStatusRow,
@@ -117,6 +135,7 @@ export const ENTITIES = [
   FlagOverrideUserRow,
   OverrideHistoryRow,
   PlatformChangeHistoryRow,
+  FlagAttestationRow,
 ];
 
 export type FlagOverrideTenantEntity = InferEntity<typeof FlagOverrideTenantRow>;

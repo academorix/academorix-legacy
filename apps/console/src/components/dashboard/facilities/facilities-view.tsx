@@ -4,6 +4,7 @@ import {
   useFacilities,
   useFacilityDay,
   useFacilityUtilisation,
+  useFlag,
   useSetFacilitySettings,
 } from "@academorix/api/react";
 import {
@@ -65,6 +66,8 @@ export function FacilitiesView() {
   const [open, setOpen] = useState<FacilityView | null>(null);
   const settings = useSetFacilitySettings();
   const navigate = useNavigate();
+  // Hire settings (V19) live on their own sub-page, shown only while the academy's hire flag is on.
+  const hireOn = useFlag("facilities.hireIncome") === true;
 
   const academyZone = useAcademyDefaults().timezone;
   const data = list.data;
@@ -105,6 +108,11 @@ export function FacilitiesView() {
             >
               {t("console.rest.facilities.appBooking")}
             </ToolbarToggle>
+          ) : null}
+          {hireOn ? (
+            <Button variant="secondary" onPress={() => void navigate("/academy/facilities/hire")}>
+              {t("console.facilities.hire.open")}
+            </Button>
           ) : null}
           <Button variant="primary" onPress={() => void navigate("/schedule/facility-bookings")}>
             {t("console.rest.facilities.bookings")}

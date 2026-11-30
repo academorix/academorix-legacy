@@ -12,7 +12,8 @@ import { supportWorld, type SupportWorld } from "./test-world";
  * no model call; on → triage for platform operators only, one platform call with no tools whose
  * only content is the ticket text (quoted as data); academy health from roll-up counts only.
  * Triage is refused with no model call when the thread holds a special-category word or the
- * ticket's academy has Academorix AI off.
+ * ticket's academy has Academorix AI off; the health summary is refused the same way for an
+ * academy with AI off (ACA-2617).
  */
 
 let w: SupportWorld;
@@ -167,6 +168,27 @@ describe("operator assist", () => {
     expect(sent.prompt.startsWith("Counts (JSON):")).toBe(true);
     expect(sent.prompt).not.toMatch(/safeguard/i);
     expect(sent.tools ?? []).toEqual([]);
+  });
+
+  it("on: an academy with Academorix AI off gets no health summary and no model call (ACA-2617)", async () => {
+    await aiSwitch(false);
+    try {
+      const before = llm.sent().length;
+      await expect(
+        support.operatorAcademyAiHealth({ id: w.tenantId }, { authData: w.operator }),
+      ).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: expect.stringMatching(/Academorix AI switched off/),
+      });
+      expect(llm.sent().length).toBe(before);
+    } finally {
+      await aiSwitch(true);
+    }
+    // Switched back on, the summary runs again (the switch is read per call, never cached).
+    const before = llm.sent().length;
+    const r = await support.operatorAcademyAiHealth({ id: w.tenantId }, { authData: w.operator });
+    expect(r.aiGenerated).toBe(true);
+    expect(llm.sent().length).toBe(before + 1);
   });
 });
 

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  assertUniqueNavIds,
   currentNavItem,
   NAV,
   NAV_ITEMS,
@@ -14,6 +15,36 @@ import {
 } from "./nav";
 
 /* Row 12.35, spec 051 §1–2: page-type classification and provider-neutral labels. */
+
+describe("nav ids", () => {
+  // The check runs at boot in development only; this runs it on every test run (ACA-1364: a group
+  // "workforce" beside an item "workforce" crashed the dev console before the item was renamed).
+  it("keeps groups and items in one id space with no duplicate", () => {
+    assert.doesNotThrow(() => assertUniqueNavIds(NAV));
+    assert.throws(
+      () =>
+        assertUniqueNavIds([
+          {
+            kind: "group",
+            id: "dup",
+            label: "Group",
+            pictogram: "coach",
+            items: [
+              {
+                id: "dup",
+                label: "Item",
+                href: "/dup",
+                pictogram: "report",
+                module: "M8",
+                status: "live",
+              },
+            ],
+          },
+        ]),
+      /duplicate nav id "dup"/,
+    );
+  });
+});
 
 describe("page-type classification", () => {
   it("classifies only real nav ids (no stale keys after a rename)", () => {

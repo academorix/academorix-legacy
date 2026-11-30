@@ -8,7 +8,7 @@ import { parseClock } from "@academorix/domain";
 import { CircleInfo } from "@gravity-ui/icons";
 import { Button, Description, FieldError, Input, Label, TextArea, TextField } from "@heroui/react";
 import { useMemo, useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 
 import { useT } from "@/lib/i18n";
 import { ClockField } from "@/components/platform/clock-field";
@@ -18,6 +18,7 @@ import { useFieldErrors } from "@/components/platform/use-field-errors";
 
 import { SettingsCard } from "../settings/kit";
 import { ErrorNote, PageHeader, FormSkeleton } from "../ui";
+import { channelsHrefFor } from "./ads/ads-model";
 import { ProviderStatusChip, useErrorText } from "./shared";
 import { Notice } from "@/components/platform";
 
@@ -29,8 +30,12 @@ import { Notice } from "@/components/platform";
  */
 export function MarketingSettingsPage() {
   const t = useT();
+  const location = useLocation();
+  // Meta's sign-in returns here (`?metaAds=`, the server's return address); its card is in Ads.
+  const toChannels = channelsHrefFor(location.search);
   const settings = useMarketingSettings();
-  const sms = useSmsProvider();
+  const sms = useSmsProvider({ enabled: !toChannels });
+  if (toChannels) return <Navigate replace to={toChannels} />;
   return (
     <div className="mx-auto w-full max-w-[760px] space-y-5">
       <PageHeader

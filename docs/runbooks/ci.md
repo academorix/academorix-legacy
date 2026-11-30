@@ -324,6 +324,9 @@ Each member's `lint` or `build` calls the ones it needs, so the gates above run 
 | `check-illustrations.mjs` (`pnpm illustrations:check`) | fails when a file draws its own `<svg>` instead of using the brand illustration set, unless it is listed in `illustration-allowlist.json` (`docs/standards/ui.md` §4, "Illustrations only from the brand set"). Part of the `lint` of every app except studio and pitch; `ci.yml` also runs it over the shared packages. |
 | `check-ai-deps.mjs` (`pnpm ai-deps:check`) | fails when a `package.json` (or a Python manifest under `workers/`) names a dependency the AI and video infrastructure decisions rule out (agent frameworks, Kafka clients, graph databases, vLLM, AGPL detectors). Part of the backend `lint`. |
 | `check-migration-numbers.mjs` (`pnpm migrations:check`) | every `migrations` folder under `services/` has unique numbers (Encore refuses a duplicate for the whole app); in verify's repository checks. |
+| `check-migration-order.mjs` (`pnpm migrations:order`, part of `pnpm migrations:check`) | ACA-2851, the merge-time migration-order gate: a branch may only ADD migrations numbered above its base's highest per database (Encore skips a migration at or below the version a database recorded, silently). Compares the working tree (or `--head <rev>`) with the merge-base AND the tip of the base: `--base <rev>` or `MIGRATION_ORDER_BASE` (a train base), else `origin/development`, else `development`. CI sets `MIGRATION_ORDER_BASE=HEAD^1` (a pull request's merge commit: its first parent is the base tip); box-green runs `migrations:check` as a gate step. No resolvable base or merge-base fails the check. Names the file and the next free number. |
+| `migration-deploy-guard.mjs` (`pnpm migrations:guard`) | ACA-2851, the deploy-time guard: see "Migration order" below. |
+| `migration-sweep.mjs` (`pnpm migrations:sweep [--base] [--deployed] [--applied file.json] [--refs 'refs/heads/feat/*'] [<rev>…]`) | ACA-2851, the all-migrations sweep: over development and the branches or trains named, reports duplicates (one number twice in a database folder) and "below deployed" (a migration the deployed revision does not hold, at or below its highest or the applied version given). Read-only. |
 | `check-migration-safety.mjs` (`pnpm repo:migration-safety [--base <ref>]`) | advisory: one line per risky statement (drop, rename, type change, NOT NULL without default, UPDATE / DELETE, constraint or plain index on an existing table) in the migrations added or changed since the base; exit 1 only for an un-allowed DROP or RENAME (`-- migration-safety: allow <reason>` on the line above); not in CI yet. |
 | `changed-files.mjs`, `encore-affected.mjs` | what a pull request changed and which tests and workspaces it reaches: sections 2 and 3. |
 | `production-approval.mjs` | the logic of the production gate: "Production approval" below. |
@@ -336,6 +339,331 @@ Each member's `lint` or `build` calls the ones it needs, so the gates above run 
 yet listed under `standard`, and the package script `lighthouse` does not exist). The initial-load budget is not
 there: it stays in the script, run by `build`. Because `ci.yml` stops the platform gate at `figentra validate`, the
 `size`, `a11y` and `lighthouse` checks of the manifests run only by hand through `pnpm ci:gate`.
+
+## 8a. Migration order (ACA-2851, CTO 29 Nov, FIG-88)
+
+Encore records one number per database (`schema_migrations.version`, the last migration applied) and runs only the
+files numbered above it. A migration numbered at or below a database's applied version never runs, and nobody is told.
+Three layers stop that:
+
+1. **Merge time**: `pnpm migrations:check` (verify, CI "Repository checks", box-green gate step) refuses a branch that
+   adds a migration at or below its base's highest for that database. Trains renumber on rebase.
+2. **Deploy time, the safety net**: `ci/scripts/migration-deploy-guard.mjs` runs before every backend roll:
+   `backend.yml` (deploy job, staging / dev / prod and rollbacks), `tools/box/academorix-deploy` (box staging and
+   production) and `tools/scripts/deploy-backend.sh` (by hand). It reads the deployed revision from the environment's
+   `<base>/health` and every database's applied migration versions with ONE `GET <base>/internal/deploy/migrations`
+   (config service, `services/platform/config/deploy-guard.ts`), and compares the release against each database's
+   **applied set, file by file** (below). `<base>` is
+   `DEPLOY_GUARD_BASE_URL` when set (an https origin; a variable of each GitHub Environment, never repository-wide), else `https://<env>-academorix-xt52.encr.app`.
+   Local use: `pnpm migrations:guard --dry-run --env <env> --release <sha> [--deployed-sha <sha>] [--applied file.json]`
+   (`{"<database>": <version> | [<versions>] | null}`: one number is what Encore records, a list a whole applied set;
+   the two hand-given inputs are refused without `--dry-run`).
+3. **Sweep**: `pnpm migrations:sweep` reports duplicates and "below deployed" across development and the branches on
+   their way, before they board.
+
+**The applied set, file by file (round 2 wave c2, CTO 29 Nov 2026, FIG-88).** For every database the guard sorts the
+release's up files against the highest applied version:
+
+- numbered **above** it: passes (this roll runs it);
+- numbered at or below it and **in the applied set**: passes (it already ran);
+- numbered at or below it and **not in the applied set**: flagged (Encore would skip it). The line names the service,
+  the exact file, why it is not in the set, and the next free number (`Renumber it to 20 (the next free number).`;
+  consecutive when one database has several: 20, 21, …). Advisory: a warning. Blocking: the roll is refused.
+
+Encore keeps ONE row (the last version applied), so the guard rebuilds the set below it: the recorded number is applied
+(its file is the deployed revision's file with that number when the deployed revision has one, else the release's only
+file with it); every other file below it is applied unless a commit on the **first-parent line** of the release or of
+the deployed revision held a higher migration of that folder (at most the highest) without it, or deleted it while a
+higher one stayed. A roll of that commit moved the database past the file without running it, and the line names that
+commit. If the environment ever records more than one version, the record is the whole set. A shallow clone cannot
+prove any of this, so it is a problem (advisory warns, blocking refuses); every caller checks out full history. Each
+database's line shows the result: `care/safety (safety): applied 19; release files in the applied set: 1-16, 19; NOT
+applied: 17-18`.
+
+**The roll ledger (round 3, CTO Idris 29 Nov 2026, FIG-88).** Encore keeps one row, so inference from git alone misses
+a roll of a commit on neither first-parent line (a train that migrated, was rolled back and was re-cut: N1) and lets a
+same-number file renamed or edited after a rollback through (N2). So every deploy path now records each SUCCESSFUL
+roll, and the guard reads those records as the applied set.
+
+- *Threat model (stated first; the tests verify only against it).* No production database credential on the box or in
+  CI (unchanged). The ledger cannot be rewritten or deleted through any API: it can only be appended, with the token. A
+  forged or replayed POST without the token gets `404` and writes nothing. With the token (a deploy secret) the worst
+  case is an extra record, and it can never let an UNAPPLIED file pass: the server binds a record to the build it
+  serves, the guard takes that commit's files from git, and a record git cannot confirm can only add refusals (chosen
+  approach: "an extra record only makes the guard stricter"). No token or secret value is in a record, an answer, a hash or an audit line. Advisory warns (exit 0),
+  blocking refuses (exit 1).
+- *What a record is.* `POST <base>/internal/deploy/rolls` (config service, `deploy-ledger.ts`; table
+  `deploy_rolls` + `deploy_roll_trees`, config migration 4): `{ env, sha, writer, databases: [{ name, files: [{ file,
+  sha256 }] }] }`, every database the release declares with its up migration files and the SHA-256 of each file's
+  contents. The server accepts it only when `env` is its own environment and `sha` is the revision it is serving
+  (`409` otherwise: a roll that did not finish never serves its commit, so it writes nothing), keeps ONE record per
+  Encore deploy id (taken from the runtime; a replay appends nothing and answers the existing record), and adds per
+  database the applied version it reads from that database itself at that moment (never the caller's word). Records
+  are append-only: no route changes or removes one, RLS ENABLE + FORCE admits rows only inside the ledger store's own
+  transaction, and triggers refuse UPDATE, DELETE and TRUNCATE for everyone. `GET <base>/internal/deploy/rolls?after=<id>`
+  pages through the records (oldest first). Both routes use `DeployGuardToken` exactly as the migrations route does
+  (constant time; unset, short, missing, repeated or wrong: the identical `404` before the body, a database or the
+  ledger is read or written), are rate-limited per address (10 / 60 calls a minute), `sensitive`, and write one audit
+  line per call (`audit deploy.rolls.record` / `audit deploy.rolls.read`: outcome, reason, record id and count,
+  revision; never a token).
+- *The writers.* `ci/scripts/migration-roll-ledger.mjs`, run by `backend.yml` (step "Record the roll in the migration
+  ledger", only when the roll-out step succeeded; `continue-on-error`), by `tools/box/academorix-deploy` (only after
+  `ROLLOUT end <sha> rc=0`; the installed copy, through `deploy-guard-env`) and by `tools/scripts/deploy-backend.sh`
+  (after the rollout). It waits until `/health` reports the release, POSTs, retries a `409`, and compares the digest
+  the server answers with its own: a record for this deploy with OTHER content is reported loudly (`NOT RECORDED: a
+  record for this deploy already exists ... with OTHER content`). A write that fails never fails the deploy (the roll
+  stands); it leaves a gap the guard judges from git, and it can be re-run by hand while the same deploy serves:
+  `DEPLOY_GUARD_TOKEN=… node ci/scripts/migration-roll-ledger.mjs --env <env> --release <sha> --writer hand`.
+- *How the guard reads it.* Per database, the first record that read its applied version sets the **boundary**: at or
+  below it, history is older than the ledger and git first-parent inference decides (round 2); above it, the ledger.
+  Every later increase of the applied version is owned by the record that saw it: the part its own files reach was
+  run by that roll (exactly its files with those numbers); the rest (above the record's highest file, or after a
+  record that could not read the database) was moved by something the ledger did not record (a roll that migrated and
+  then failed, a path that writes no record) and is judged from git, as is everything above the last record (the
+  tail). For a release file at or below the highest applied: (1) **hash rule (N2)**: the ledger holds its number under
+  another name or another SHA-256: refused, naming the file and its hash, the ledger's file, hash, commit and record,
+  and the next free number; (2) at or below the boundary: git; (3) in a range a record's roll owns: no file with that
+  number in that roll's files: refused (`roll <sha> (ledger #n, <time>) moved <db> from 16 to 19 without a file
+  numbered 17, so Encore will never run one`); this exact file: applied. A record's env, sha, deploy id and applied
+  versions are the server's own; only its file lists are the writer's. So where git has the record's commit the guard
+  uses the commit's own files (a record whose list differs is itself a refusal: `ledger record #n ... does not match
+  git at that commit`), and where git does not have it the record's list can only refuse: it never proves a file ran,
+  and git decides; (4) otherwise: git. The next free number is above the highest
+  applied, the release's highest and the ledger's highest. An applied migration whose contents changed is now
+  refused by the hash rule (round 2 only warned): it never runs again, so revert the edit or move it to a new file.
+- *What the output says.* `ledger for staging-gcp: 14 record(s), #1 <time> (<sha>) to #14 <time> (<sha>); per database,
+  versions at or below its first recorded version are judged from git history (older than the ledger), versions above
+  it from the ledger`, and per database `...; ledger since #1 <time> (<sha>, applied 16): 1-16 from git history (before
+  the ledger), 17-19 from the ledger (unrecorded 18: git history)`.
+- *Bootstrap.* Nothing is migrated in: the first successful roll after round 3 lands writes the first record. Until then
+  the guard prints `ledger for <env>: no record yet (bootstrap: the first successful roll after round 3 lands writes the
+  first); every database is judged from git history (round 2 rules)`. A deployed build from before round 3 answers `404`
+  on the ledger route (the token was just accepted by the migrations route): `ledger: the deployed build answers 404 on
+  /internal/deploy/rolls (a build from before the ledger); every database is judged from git history (round 2 rules)`.
+  Any other failure to read the ledger is a problem like any other (advisory warns, blocking refuses), never "no
+  ledger". In a dry run, `--ledger <file.json>` gives one whole GET answer by hand.
+- *Token.* The same `DeployGuardToken` / `DEPLOY_GUARD_TOKEN` as the migrations route: the writers are the deploy
+  paths that already hold it, in the same stores, so a separate write token would sit next to it and separate nothing;
+  the server-side binding (this environment, this revision, one record per deploy) and the git check are what limit a
+  token holder. No new secret.
+
+**The retire list: recovering from a bad ledger record (round 4, CTO Idris 29 Nov 2026, FIG-88).** The ledger is
+append-only even for its owner, so a bad record (a forged file list, a writer fault, a row a later, stricter reader
+cannot parse) can never be edited or deleted. Once the guard blocks, one such record would refuse every deploy for
+ever. Instead, two people RETIRE it: a retire is its own append-only record, and from then on the guard ignores the
+retired record and says so.
+
+- *Threat model (stated first; the tests verify only against it).* One person cannot retire a record: a retire names a
+  proposer and a SECOND approver, two different people on the approver list with two different keys, and carries both
+  people's SSH signatures over its exact text; self-approval (one name twice, or one key under two names) is refused by
+  the endpoint and again by the table. A key is its canonical key material: the 32 Ed25519 bytes with the sign bit
+  (the top bit of byte 31) masked, never its type prefix, sign bit, FIDO application, comment or name (rounds 5 and 7).
+  Whoever holds one private key can sign both as `ssh-ed25519` and as `sk-ssh-ed25519@openssh.com`, and as A and as
+  -A (the same bytes with the sign bit flipped: the scalar a gives -a), so the same key listed under both prefixes, or
+  as A and -A, under two names is one person. The approver list refuses that when it loads (every retire is then
+  refused until the list is fixed), a retire whose two keys are one canonical key material is refused again, the
+  table stores and compares both canonical key materials, and only the canonical encoding of a key in the prime-order
+  subgroup is accepted (on the curve, not of small order, and no A + T with T of small order: A's own scalar signs for
+  that too, and its bytes differ from A's, so it is refused outright). Signatures are still verified under the exact listed key; the masked material is for
+  comparing identities only. Only `ssh-ed25519` and `sk-ssh-ed25519@openssh.com` keys are accepted: an ECDSA,
+  sk-ECDSA, RSA, DSA, certificate or unknown key type on the list makes it unusable, and a signature in such a type
+  never verifies (round 7). A retire never makes an UNAPPLIED file pass: the guard uses nothing the retired
+  record says, and no range recorded before it proves a file ran any more (those ranges keep their refusals), so the
+  guard only becomes stricter or equal, except for the refusals the retired record itself caused (proved over
+  generated ledgers in `ci/scripts/migration-retire.test.mjs`). No route changes or removes a retire or a record; the
+  table (`deploy_roll_retires`, config migration 5) refuses UPDATE, DELETE and TRUNCATE for everyone, its owner
+  included, and has RLS ENABLE + FORCE. The token is never in an answer, an output line or an audit line.
+- *The route.* `POST <base>/internal/deploy/retires` (config service, `deploy-retire.ts`): `{ env, record,
+  recordDigest, reason, issued, proposer: { name, signature }, approver: { name, signature } }`. The same
+  `DeployGuardToken` as the ledger (constant time; unset, short, missing, repeated or wrong: the identical `404` before
+  the body is read or the database is touched), 5 calls a minute per address (`429`), `sensitive`. Then, in order: this
+  environment (`409`), `issued` at most 72 hours old and not in the future (`400`), two different names (`403`, before
+  any signature is read), both on this release's approver list with two different keys (`403`), both signatures over
+  this exact retire (`403`), and the store appends it only when this environment's ledger holds that record id with
+  that digest (`409` otherwise). One retire per record: a second one appends nothing and answers the first one's id.
+  One audit line per call (`audit deploy.retires.record`: outcome, reason, record id, retire id, revision; the two
+  people's names only once both signatures verified; never a token or a signature).
+- *Who approves, and how the approver is authenticated (the decision).* The deploy token names nobody, so it cannot
+  show who approved. Each person signs the retire's text with their OWN SSH key (`ssh-keygen -Y sign -n
+  deploy-retire@academorix.com`; Ed25519, or a hardware-backed `sk-ssh-ed25519` key, which must be touched; no other
+  key type is accepted); the private key never leaves their machine or hardware key. The server checks both
+  signatures against the public keys in
+  `services/platform/config/deploy-retire-approvers.ts`, a file of the release: adding or removing an approver is a
+  reviewed commit the owner and Qossai approve, and it takes effect only with the release that carries it, so a token
+  holder alone
+  can neither sign nor add a name. No shared secret is in a file and no new secret is introduced. The sk-ed25519
+  "touched" check proves only that the flag was set; hardware-key assurance rests on the reviewer of the approver list.
+  (The flag is a byte inside the signed data: whoever holds the private key can set it in software, so code cannot tell
+  a hardware key from a plain one, nor two keys of one person from two people. The reviewer of
+  `deploy-retire-approvers.ts` checks that each entry is a different human and that a key listed as hardware-backed
+  really lives on that person's hardware key.) While the list holds
+  fewer than two people every retire is refused. The approvers are the owner and Qossai, two humans, plus whoever they
+  add; the CTO persona never holds a key.
+- *How to retire a record.*
+  1. Find it. The guard names an unreadable record (`the deployed build cannot read ledger record #<id> (digest
+     <sha256>)`); for any other record, read its digest:
+     `DEPLOY_GUARD_TOKEN=… node ci/scripts/migration-retire.mjs show --env <env> --record <id>`.
+  2. The proposer writes the text (one line of reason, 10-500 printable ASCII characters; name the issue):
+     `node ci/scripts/migration-retire.mjs text --env <env> --record <id> --record-digest <sha256> --reason "<why>"
+     --proposer <name> --approver <name> > retire.txt`.
+  3. The proposer signs it (`ssh-keygen -Y sign -f ~/.ssh/<key> -n deploy-retire@academorix.com retire.txt`, then renames
+     `retire.txt.sig` to `proposer.sig`) and sends both files to the approver. The approver reads the text, checks the
+     record against the guard's output, and signs the SAME file with their own key (`approver.sig`). Both signatures
+     must be made within 72 hours of the `issued` line, or the text is written again.
+  4. Either person submits it: `DEPLOY_GUARD_TOKEN=… node ci/scripts/migration-retire.mjs submit --env <env> --text
+     retire.txt --proposer-signature proposer.sig --approver-signature approver.sig`. It prints `RETIRED record #<id>
+     of <env> (retire #<n>, proposed by <a>, approved by <b>)`, or the refusal.
+- *How to verify afterwards.* `migration-retire.mjs show --env <env> --record <id>` prints `already RETIRED (retire #<n>,
+  <time>, proposed by <a>, approved by <b>)`; the next guard run (or `pnpm migrations:guard --dry-run --env <env>
+  --release <sha>`) prints `ledger: record #<id> RETIRED (retire #<n>, <time>, proposed by <a>, approved by <b>:
+  <reason>); ignored: …` and no longer names that record; the config service's log holds `audit deploy.retires.record`
+  with outcome `retired`. Record the retire (record id, retire id, both names, reason) in the decision log (FIG-88).
+- *What the guard does with it.* The ledger answer carries a retired record as `retired` (never as a record) and a
+  record the deployed build cannot read as `unreadable` (its id and digest; the guard treats it as an unreadable
+  ledger: advisory warns, blocking refuses, until it is retired or the reader is fixed). A retired record reads like a
+  record that could not read any database: the range the next record moved is judged from git, every range recorded
+  before the retire keeps its refusals and proves no file ran any more, and the hash rule keeps every other record's
+  files. Retiring every record is the round 2 rules again (`no record left that is not retired`).
+
+Old migrations never change: a formatting-only edit to an applied migration warns now and refuses after the blocking flip.
+
+**Rollback** (rolling an older release, then rolling forward again):
+
+- rolling back to a release whose migrations are all at or below the applied version passes, with the warning
+  `applied version N is above the release's highest migration M (a rollback?)`; Encore runs nothing and never runs a
+  down file;
+- rolling forward again: every file the rolled-back-from release carried has run, so it passes; only a file that came
+  in AFTER a higher one had already rolled (17 and 18 merged after 19 rolled alone) is flagged, naming the commit that
+  rolled 19 without it. Renumber those files above the highest (the guard prints the numbers) in a reviewed change and
+  roll that;
+- never renumber a file that has run: it would run twice. If a flagged file's changes are already in the database (a
+  human with database access checks, in the Encore console; the guard never can), the history is wrong about it: roll
+  that one release with `ci/migration-guard.json` set to advisory in a reviewed change, then set it back.
+
+**Retry** (a roll that migrated and then failed, so the environment still serves the old revision):
+
+- a plain retry of the same release passes: its files ran in that roll, and its history shows them arriving in order
+  (the database line shows `NOT applied` for none of them);
+- a dirty `schema_migrations` (a migration stopped half-way) is refused in blocking mode until a human repairs it
+  (`encore db` by the owner, never from the box); do not retry over it;
+- a retry from a different commit than the one that migrated is judged like any other release. The migrating roll
+  wrote no record, so its versions are an unrecorded range: git decides them (files it carries that the migrating
+  roll did not carry are flagged only when that roll's commit is on a first-parent line; see the out-of-model note on
+  failed rolls), and the hash rule still refuses a number a recorded roll carried as another file.
+
+**No database credential (CTO 29 Nov 2026, FIG-88).** Neither box 1 nor CI holds a database credential, and the guard
+runs no Encore CLI and no `psql`. The endpoint answers, per database, the versions Encore recorded in
+`public.schema_migrations`, the highest and the dirty flag, nothing else (`{ "databases": [{ name, state, versions,
+highest, dirty }] }`; Encore keeps one row, the last applied, so `versions` is that one number today). It reads with two
+constant SELECTs and is `sensitive` (no header or answer in Encore traces). It accepts only `X-Deploy-Guard-Token`,
+compared in constant time with the Encore secret `DeployGuardToken` (read through `readAppSecret`; no other endpoint
+reads that secret or that header). Unset (or shorter than 32 characters), missing or wrong: `404`, before any database
+is read. Every call writes one audit line (`audit deploy.migrations.read`: outcome, reason, database counts, revision;
+never a token) to the config service's log, and every address is limited to 30 calls a minute.
+
+**Advisory, then blocking: the one switch.** `ci/migration-guard.json` (`{"mode": "advisory" | "blocking"}`) in the
+RELEASE being rolled out decides, for CI, the box and the hand deploy alike. A release without the file is advisory; a
+file the guard cannot read is blocking.
+
+- **advisory** (the default, and the setting today): every problem, including anything the guard cannot read (no
+  token, a `404`, an unreadable `/health`) and a `DEPLOY_GUARD_BASE_URL` that is not an https origin (for example
+  one with a path, such as `…/health`, or plain `http`), is printed as `WARNING (advisory; blocking mode would
+  refuse)` (a GitHub annotation in Actions) and the roll goes on (exit 0). On the box, a guard or token reader that
+  is not installed, or a token that cannot be read, is logged as `MIGRATION GUARD WARNING (advisory)` and the roll
+  goes on.
+- **blocking**: every problem REFUSES the roll (exit 1) and it fails closed: a bad `DEPLOY_GUARD_BASE_URL`, no token,
+  a `404` (token unset on the environment or not matching), an unreadable `/health` or endpoint, a database the
+  endpoint could not read, a dirty `schema_migrations`, a deployed revision git does not have, a migration folder it
+  cannot map. On the box a guard that is not installed refuses too.
+- **What stops even an advisory roll**: only the command line. The guard reads the mode before anything the deploy
+  environment supplies; a wrong argument is exit 2, and `--release` naming a commit git does not have is exit 1
+  whatever the mode (the mode lives in that commit, so it cannot be read; the guard never guesses one). None of the
+  three callers can hit either: `backend.yml` checks the release out with full history, `deploy-backend.sh` resolves
+  it with `git rev-parse` in the checkout it runs from, and `academorix-deploy` reads the mode itself and treats any
+  non-zero exit as a warning in advisory mode.
+
+**The flip to blocking** (one reviewed commit, after all of the below; CTO ruling 29 Nov 2026: only after round 3 has
+landed and run ONE WEEK on staging):
+
+1. round 3 (the roll ledger) has landed, a release with it has rolled out to staging and production, and staging has
+   run with it for at least one week: every staging roll in that week logged `RECORDED ledger #…` (CI) or `LEDGER OK`
+   (box), and the guard's lines show `ledger for staging-gcp: <n> record(s)` with no finding that a human could not
+   explain;
+2. the owner steps below are done, and the last deploy of each environment logged the guard reading every database
+   (`… (safety): applied <n>` lines, no `404`, no warning other than real findings);
+3. box 1 has the four files installed (below) and logged `MIGRATION GUARD OK … (mode advisory)` and `LEDGER OK`;
+4. change `"mode": "advisory"` to `"mode": "blocking"` in `ci/migration-guard.json`, land it through review, and roll it
+   out: from that release on every path refuses. Rolling back to a release from before the flip (or before the file
+   existed) is advisory again, by design: the release decides.
+
+**Owner steps (values stay with the owner; names only here).** They do not block landing; they are needed before the
+guard can read anything and before the flip:
+
+- generate one token per environment (`openssl rand -base64 32`, 32+ characters) and store it in Infisical as
+  `DeployGuardToken` under `/services/backend` (dev, staging, prod; synced to Encore by `tools/scripts/secrets/sync.sh`:
+  dev `type:local,dev,pr`, `staging-gcp`, `production-gcp`) and, with the SAME value per environment, as
+  `DEPLOY_GUARD_TOKEN` under `/ci` (synced to the GitHub Environments `dev`, `staging`, `production`; the hand deploy
+  reads `<env>:/ci`) and under `/box/deploy` (staging and prod: box 1 reads it at run time through `deploy-guard-env`).
+  Encore refuses to deploy a release that declares a secret with no value, so `DeployGuardToken` must exist in every
+  Encore environment before this release rolls out (a throw-away value shorter than 32 characters keeps the endpoint
+  closed: it answers `404`);
+- the first two retire approvers (the owner and Qossai): each adds their SSH PUBLIC key line (`~/.ssh/<key>.pub`,
+  Ed25519 or
+  `sk-ssh-ed25519` only: an ECDSA, RSA, DSA or certificate line makes the list unusable) to
+  `services/platform/config/deploy-retire-approvers.ts` in one reviewed commit (round 4). A key is its canonical key
+  material, the 32 bytes with the sign bit masked, so a key and its negation are one person (round 7). A public key is
+  not a secret; never a private key;
+- box 1 (an OWNER step: the folder is root-owned): install `ci/scripts/migration-deploy-guard.mjs`,
+  `ci/scripts/migration-order-lib.mjs`, `ci/scripts/migration-roll-ledger.mjs` (round 3) and
+  `tools/box/deploy-guard-env` (executable) into `/usr/local/lib/academorix-deploy/`, with `node` and `jq` on
+  `/usr/local/bin:/usr/bin:/bin` for the `academorix-deploy` user, plus the updated `tools/box/academorix-deploy`. Nothing
+  else: no Encore auth key, no `encore` or `psql` for the guard, and `encore-login` is unchanged.
+
+**Out of the threat model (notes).**
+
+- The config service now holds a reference to every database (`deploy-databases.ts`, `SQLDatabase.named`), used only
+  for the two SELECTs (a test holds it to that). Its runtime role can therefore connect to the medical and safety
+  databases; restrictive RLS still applies to their tables, and the endpoint never reads one. A change to config gets
+  the same review weight as one to those services.
+- `encore-affected` now counts config's test as reaching every database, so a migration change anywhere also runs
+  config's tests.
+- The mode is read from the release, so a release can switch itself back to advisory: that is a reviewed change, and
+  the merge-time gate (layer 1) still runs on it.
+- On the box, the installed guard copy (not the release's) runs; reinstall it with each guard change.
+- The token reaches a host named only by `DEPLOY_GUARD_BASE_URL` or Encore's own environment URL, over https, with
+  redirects refused. Anyone holding the token learns migration numbers only.
+- The audit line goes to the config service's log, not to an academy's audit log (the call has no tenant).
+- Before the ledger's boundary (and in unrecorded ranges) the applied set is rebuilt from git: only the first-parent
+  line of the release and of the deployed revision is read. A deploy of a commit on neither line is invisible there;
+  above the boundary the ledger sees every recorded roll, whatever line its commit is on (round 3).
+- A roll that migrated and then FAILED writes no record (by ruling). If the next successful roll carries a DIFFERENT
+  file with a number that failed roll ran, neither the ledger nor git can tell: the number is in an unrecorded range
+  and git's rule (the recorded number's file is the release's) applies. A human checks the Encore rollout log of the
+  failed roll before re-cutting with changed migrations.
+- A successful roll through a path that writes no record (Encore dashboard, `git push encore`, a writer that failed
+  and was not re-run) is folded into the NEXT record's range: if it skipped a file that the next record carries, the
+  ledger takes it as run by that next roll. Re-run a failed writer while its deploy serves; the other paths stay out
+  of model (unchanged).
+- A token holder can pre-empt the deploy path's record for the current deploy with a false file list. The writer then
+  reports `OTHER content`; where git has the commit the guard uses the commit's own files and names the mismatch, and
+  where it does not the false list can only add refusals or leave that roll's range to git (round 2 behaviour for
+  that range, never laxer). The ledger's own table is written only by the config service; the database console stays
+  the owner's.
+  Side-branch commits are left out on purpose: they never rolled, and their renumbering on the way in would read as
+  skips (read with them, this repository's own history gives 83 false findings; on the first-parent line, none).
+- Encore records a number, not a file name. Before the ledger's boundary, when the deployed revision has no file with
+  the recorded number (after a rollback), the release's file with that number is taken as the one that ran (r2); a
+  recorded roll that carried another file with that number is caught by the hash rule (round 3).
+- History before a migration folder moved (Window B) is not read: the move commit adds every file at once, which
+  proves nothing is missing below the highest at that point.
+- The guard's verdict is only as good as its last run: before the flip to blocking, advisory rolls may already have
+  skipped a file. The first blocking roll judges the whole first-parent history again, so such a file is flagged then
+  when the commit that skipped it is on the line.
+- Window B folder moves, edits to applied migrations, deploy paths outside the repo (Encore previews, dashboard
+  deploys, `git push encore`) and concurrent rolls are unchanged from round 1 (see the ACA-2851 report).
+
+Until the flip to blocking, Lukas keeps the land order by hand (ACA-736's safety 19 lands after 22c's 15/16 and paper-consent's 17/18
+have deployed; the safety-15 branches renumber before boarding).
 
 ## 9. Landing a branch: `pnpm regen:landing`
 

@@ -3,6 +3,8 @@
 import { ConsentBanner } from "@academorix/analytics/web";
 import type { ComponentProps } from "react";
 
+import { legalLangAttrs } from "@/lib/marketing/content/legal-words";
+
 import { useSiteCopy } from "../util/site-copy";
 import { LandConsentBanner } from "./consent-banner";
 
@@ -17,7 +19,18 @@ export function LandConsent({
   offerAdvertising: boolean;
   legacy: ComponentProps<typeof ConsentBanner>;
 }) {
-  const { settings } = useSiteCopy();
-  if (!settings.states) return <ConsentBanner {...legacy} />;
+  const { locale, settings } = useSiteCopy();
+  if (!settings.states) {
+    // The earlier card's words are consent text: marked English where no native review is recorded.
+    // The card is the analytics package's own (no hook for its words alone), so the mark sits on
+    // the wrapper; the 2026-11 banner below marks only its words.
+    const legal = legalLangAttrs(locale);
+    if (!legal.lang) return <ConsentBanner {...legacy} />;
+    return (
+      <div className="contents" {...legal}>
+        <ConsentBanner {...legacy} />
+      </div>
+    );
+  }
   return <LandConsentBanner copy={settings.states.consent} offerAdvertising={offerAdvertising} />;
 }

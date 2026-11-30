@@ -12,6 +12,12 @@ import { hit, type RateLimitRule } from "../../lib/rate-limit";
 import { STEP_UP_AUTHENTICATOR_REQUIRED } from "../../lib/step-up";
 import { getAuth } from "./better-auth";
 import { recordAudit } from "./audit-publish";
+import {
+  consumeBackupCode,
+  factorCodesLocked,
+  recordFactorFailure,
+  resetFactorFailures,
+} from "./backup-codes";
 import { idempotencyStore, signupAttempts, stepUpCodes } from "./cache";
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
@@ -102,6 +108,8 @@ export const STEP_UP_NO_FACTOR =
 export const STEP_UP_CODE_ENROLLED =
   "you have an authenticator app or a passkey: confirm with it, or use a backup code";
 export const STEP_UP_BAD_CODE = "that code didn't work; try again";
+export const STEP_UP_LOCKED =
+  "too many wrong codes: codes are paused for 15 minutes; use your passkey or wait";
 
 const TOTP = /^\d{6}$/;
 
@@ -198,9 +206,12 @@ export const stepUp = api(
             token: string;
             totp: boolean | null;
             passkeys: number;
+            codes: number;
           }>`
             SELECT s.token, u."twoFactorEnabled" AS totp,
-                   (SELECT count(*)::int FROM passkey p WHERE p."userId" = u.id) AS passkeys
+                   (SELECT count(*)::int FROM passkey p WHERE p."userId" = u.id) AS passkeys,
+                   (SELECT count(*)::int FROM backup_codes b
+                     WHERE b.user_id = u.id AND b.used_at IS NULL AND NOT b.pending) AS codes
             FROM session s JOIN "user" u ON u.id = s."userId"
             WHERE s.id = ${a.sessionID} AND s."userId" = ${uid} AND s."expiresAt" > now()`;
           if (!row)
@@ -212,11 +223,15 @@ export const stepUp = api(
           // that opens an operator surface, and for a member who has an authenticator app or a
           // passkey only while `identity.emailStepUpForEnrolled` is on (step-up-email-rule.ts).
           const enrolled = row.totp === true || row.passkeys > 0;
+          // A backup code proves an enrolled factor (an app or a passkey), never stands alone
+          // (ACA-2707: identity's own hashed codes, backup-codes.ts).
+          const backupUsable = enrolled && row.codes > 0;
+          const codeFactor = row.totp === true || backupUsable;
           // Nor while a realm's second factor is due, nor for an authority principal: the mailbox
           // alone never meets a realm's requirement. A member with no authenticator is told to
           // turn one on (the personal endpoints stay open for that).
           const emailBarred = emailCodeBarred(a);
-          if (emailBarred && !row.totp)
+          if (emailBarred && !codeFactor)
             throw coded.permissionDenied(
               "step_up_authenticator_required",
               STEP_UP_AUTHENTICATOR_REQUIRED,
@@ -267,17 +282,28 @@ export const stepUp = api(
               realm: a.realm ?? null,
               details: { factor: "email_code" },
             });
-            if (!row.totp)
+            if (!codeFactor)
               throw coded.permissionDenied("identity_step_up_bad_code", STEP_UP_BAD_CODE);
           }
-          if (!row.totp)
+          if (!codeFactor)
             throw coded.failedPrecondition("identity_step_up_no_factor", STEP_UP_NO_FACTOR);
+          // One counter and one lockout for both kinds of code (and the sign-in's TOTP check).
+          if (await factorCodesLocked(uid))
+            throw coded.resourceExhausted("identity_factor_codes_locked", STEP_UP_LOCKED);
           const headers = new Headers({ authorization: `Bearer ${row.token}` });
           const factor = TOTP.test(code) ? "totp" : "backup_code";
-          try {
-            if (factor === "totp") await getAuth().api.verifyTOTP({ headers, body: { code } });
-            else await getAuth().api.verifyBackupCode({ headers, body: { code } });
-          } catch {
+          const ok =
+            factor === "totp"
+              ? row.totp === true &&
+                (await getAuth()
+                  .api.verifyTOTP({ headers, body: { code } })
+                  .then(
+                    () => true,
+                    () => false,
+                  ))
+              : backupUsable && (await consumeBackupCode(uid, code));
+          if (!ok) {
+            await recordFactorFailure(uid);
             await recordSecurityEvent({
               action: "step_up.failed",
               actorId: a.userID,
@@ -286,6 +312,14 @@ export const stepUp = api(
             });
             throw coded.permissionDenied("identity_step_up_bad_code", STEP_UP_BAD_CODE);
           }
+          await resetFactorFailures(uid);
+          if (factor === "backup_code")
+            await recordSecurityEvent({
+              action: "backup_code.used",
+              actorId: a.userID,
+              realm: a.realm ?? null,
+              details: { via: "step_up" },
+            });
           const confirmedAt = await stampSecondFactor(a.sessionID!, uid, factor);
           await recordSecurityEvent({
             action: "step_up.succeeded",

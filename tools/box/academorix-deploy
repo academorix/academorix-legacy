@@ -18,11 +18,16 @@
 #      (written by the HoE) and the merge tree equals line 1 of that file (the main-watch rule);
 #   4. main-watch has logged "accepted <sha:0:10>";
 #   5. box-green ran on H: /work/state/box-green.log has "<H> DONE".
+#   6. (backend modes) the migration-order guard (ACA-2851) allows the roll: run just before the rollout, below
+#      (advisory: it warns and the roll goes on; blocking: a refusal stops it; the release's ci/migration-guard.json).
+# After a successful backend rollout the roll ledger writer (ACA-2851 r3) records it; see the end of this file.
 # The Encore OAuth client is read from Infisical at run time (CTO ruling 25 Nov 2026): encore-login (installed next to
 # this tool, /usr/local/lib/academorix-deploy/encore-login) logs in with the box deploy identity
 # (/etc/academorix-deploy/infisical.env, 0400 academorix-deploy) and hands ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET from
-# Infisical <staging|prod>:/box/deploy to the rollout subshell only: staging-gcp reads `staging`, production-gcp reads
-# `prod`, so production has its own Encore login. Never printed, logged, written or passed on a command line.
+# Infisical <staging|prod>:/box/deploy in the project academorix-box-deploy (not academorix-legacy) to the rollout
+# subshell only: staging-gcp reads `staging`, production-gcp reads `prod`, so production has its own Encore login.
+# The same folder holds DEPLOY_GUARD_TOKEN, which only tools/box/deploy-guard-env reads.
+# Never printed, logged, written or passed on a command line.
 # For ONE release only, a staging rollout without the identity file falls back to the old hand-made
 # /etc/academorix-deploy/encore-staging.env (logged LOGIN old-key-file); production never does.
 set -euo pipefail
@@ -82,7 +87,7 @@ if [ -n "$FE_TARGET" ]; then exec env FE_ENV=$([ $PROD = 1 ] && echo prod || ech
 if [ -r "$IDENTITY" ] && [ -x "$LOGIN" ]; then SRC="infisical $INF_ENV:/box/deploy"
 elif [ $PROD = 0 ] && [ -r "$OLD_KEY" ]; then SRC=old-key-file
 else SRC=""; fi
-if [ "$DRY" = 1 ]; then log "DRY-RUN: would roll out $SHA to Encore $ENCORE_ENV (skip_tests; login: ${SRC:-NONE}); nothing sent"; exit 0; fi
+if [ "$DRY" = 1 ]; then log "DRY-RUN: would roll out $SHA to Encore $ENCORE_ENV (skip_tests; login: ${SRC:-NONE}; the migration-order guard reads the environment and is not run); nothing sent"; exit 0; fi
 [ -n "$SRC" ] || die "no Encore login for $ENCORE_ENV: $IDENTITY or $LOGIN missing$([ $PROD = 0 ] && echo " (and no $OLD_KEY)") (the owner places the identity)"
 log "LOGIN $SRC for $ENCORE_ENV"
 runner=(); KEY=""
@@ -90,6 +95,35 @@ runner=(); KEY=""
 # folder or Infisical server (whatever sudo keeps of the caller's environment).
 if [ "$SRC" = old-key-file ]; then KEY="$OLD_KEY"
 else runner=(/usr/bin/env -u DEPLOY_IDENTITY -u DEPLOY_INFISICAL_PATH -u INFISICAL_API_URL PATH=/usr/local/bin:/usr/bin:/bin "$LOGIN" "$INF_ENV" --); fi
+# Migration-order guard (ACA-2851, CTO 29 Nov 2026), read-only, no database credential. Encore runs only the migrations
+# numbered above the version a database recorded; a release holding an unapplied migration at or below it drifts
+# silently. The INSTALLED guard (a fixed copy next to this tool, never the release's own) reads the environment's deployed
+# revision (/health) and every database's applied versions with ONE GET of /internal/deploy/migrations, using
+# DEPLOY_GUARD_TOKEN from Infisical <env>:/box/deploy in the project academorix-box-deploy (deploy-guard-env, installed
+# next to it: that token and nothing else, never the rollout's OAuth client). The release's ci/migration-guard.json is the one switch: advisory (default,
+# also when the release has no such file) warns and the roll goes on; blocking (or a file it cannot read) refuses
+# on any problem and on anything it cannot read, including a guard that is not installed. The hub belongs to another
+# user, so git is told it is a safe directory, as $G does above.
+GUARD=/usr/local/lib/academorix-deploy/migration-deploy-guard.mjs; GUARD_ENV=/usr/local/lib/academorix-deploy/deploy-guard-env
+if $G cat-file -e "$SHA:ci/migration-guard.json" 2>/dev/null; then
+  GMODE=$($G cat-file blob "$SHA:ci/migration-guard.json" | jq -r 'if type == "object" and (.mode == "advisory" or .mode == "blocking") then .mode else "blocking" end' 2>/dev/null || echo blocking)
+else GMODE=advisory; fi
+if [ ! -r "$GUARD" ] || [ ! -r "${GUARD%/*}/migration-order-lib.mjs" ] || [ ! -x "$GUARD_ENV" ]; then
+  [ "$GMODE" = advisory ] || die "migration guard refused $SHA for $ENCORE_ENV: not installed ($GUARD + migration-order-lib.mjs + $GUARD_ENV; copies of ci/scripts and tools/box) and the release is in blocking mode"
+  log "MIGRATION GUARD WARNING (advisory): not installed ($GUARD + migration-order-lib.mjs + $GUARD_ENV); the roll goes on"
+else
+  set +e
+  GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$H" \
+    /usr/bin/env -u DEPLOY_IDENTITY -u DEPLOY_INFISICAL_PATH -u INFISICAL_API_URL PATH=/usr/local/bin:/usr/bin:/bin "$GUARD_ENV" "$INF_ENV" -- \
+    node "$GUARD" --env "$ENCORE_ENV" --release "$SHA" --app "$APP" --git-dir "$H" 2>&1 | tee -a "$LOG"
+  grc=${PIPESTATUS[0]}
+  set -e
+  # Advisory: the guard itself exits 0 with warnings; a non-zero code here is the token reader or a wrong call.
+  if [ "$grc" != 0 ]; then
+    [ "$GMODE" = advisory ] || die "migration guard refused $SHA for $ENCORE_ENV (rc=$grc; reasons above)"
+    log "MIGRATION GUARD WARNING (advisory): the guard did not run to a verdict (rc=$grc; reasons above); the roll goes on"
+  else log "MIGRATION GUARD OK $SHA -> $ENCORE_ENV (mode $GMODE)"; fi
+fi
 log "ROLLOUT start $SHA -> $ENCORE_ENV ($ENV_NAME$([ $PROD = 1 ] && echo ", PRODUCTION UNTESTED LAUNCH, rollback fc4ede79" || echo ", UNTESTED LAUNCH"))"
 # set +e: a failed rollout must still reach the "ROLLOUT end <sha> rc=N" line below (the 09:28Z failure logged none).
 set +e
@@ -122,4 +156,26 @@ SHA="$SHA" APP="$APP" ENCORE_ENV="$ENCORE_ENV" API="$API" KEY="$KEY" ${runner[@]
     sleep 10
   done
   echo "rollout $rollout still running after 40 minutes" >&2; exit 1' 2>&1 | tee -a "$LOG"
-rc=${PIPESTATUS[0]}; log "ROLLOUT end $SHA rc=$rc"; exit $rc
+rc=${PIPESTATUS[0]}; log "ROLLOUT end $SHA rc=$rc"
+# Roll ledger (ACA-2851 r3, CTO 29 Nov 2026, FIG-88): only after Encore reported the roll succeeded (rc=0), the INSTALLED
+# writer (a fixed copy next to the guard) appends one record to this environment's ledger through POST
+# /internal/deploy/rolls, with the same DEPLOY_GUARD_TOKEN as the guard (deploy-guard-env; never the rollout's login).
+# The server takes it only while it serves $SHA, one record per Encore deploy. A writer that is not installed or does
+# not record is logged as LEDGER WARNING and changes nothing: the roll stands and this tool keeps the roll's exit code;
+# the guard judges the gap from git history. A failed roll (rc != 0) writes nothing.
+if [ "$rc" = 0 ]; then
+  LEDGER=/usr/local/lib/academorix-deploy/migration-roll-ledger.mjs
+  if [ ! -r "$LEDGER" ] || [ ! -r "${LEDGER%/*}/migration-order-lib.mjs" ] || [ ! -r "$GUARD" ] || [ ! -x "$GUARD_ENV" ]; then
+    log "LEDGER WARNING: not recorded, the writer is not installed ($LEDGER + migration-order-lib.mjs + $GUARD + $GUARD_ENV); the roll stands"
+  else
+    set +e
+    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$H" \
+      /usr/bin/env -u DEPLOY_IDENTITY -u DEPLOY_INFISICAL_PATH -u INFISICAL_API_URL PATH=/usr/local/bin:/usr/bin:/bin "$GUARD_ENV" "$INF_ENV" -- \
+      node "$LEDGER" --env "$ENCORE_ENV" --release "$SHA" --app "$APP" --git-dir "$H" --writer box 2>&1 | tee -a "$LOG"
+    lrc=${PIPESTATUS[0]}
+    set -e
+    if [ "$lrc" = 0 ]; then log "LEDGER OK $SHA -> $ENCORE_ENV"
+    else log "LEDGER WARNING: not recorded (rc=$lrc; reasons above); the roll stands; rerun the writer while $SHA serves"; fi
+  fi
+fi
+exit $rc

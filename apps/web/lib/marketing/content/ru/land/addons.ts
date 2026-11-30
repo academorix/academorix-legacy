@@ -145,6 +145,11 @@ export const STRINGS: Record<string, string> = {
   "{{price:addon.white_label.pro}} a month on Pro":
     "{{price:addon.white_label.pro}} в месяц на Pro",
   "Needs Pro or higher": "Нужен Pro или выше",
+  "Not on sale yet. Needs Pro or higher. Nothing is charged before it opens.":
+    "Пока не продаётся. Нужен Pro или выше. До запуска ничего не списывается.",
+  // A Coming add-on page (the Ads connector, CTO 28 Nov): what it will need, no step that buys it.
+  "What it will need": "Что понадобится",
+  "When it opens": "Когда запустится",
   "Emails come from an address at your domain, like hello@elitesports.ae, instead of via Academorix.":
     "Письма уходят с адреса на вашем домене, например hello@elitesports.ae, а не через Academorix.",
   "{{price:addon.email_sender.starter}} a month on Starter and Pro":
@@ -1961,6 +1966,126 @@ export const STRINGS: Record<string, string> = {
   "Workforce is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
     "Дополнение «Персонал» уже доступно. Оно входит в Business и Enterprise, а на Starter и Pro цена показывается при оформлении.",
   Records: "Записи",
+  "Ads connector: Your account, your spend": "Рекламный коннектор: ваш аккаунт, ваши расходы",
+  "Your account, your spend": "Ваш аккаунт, ваши расходы",
+  "Boost a trial offer, an event, an open day or a post on Facebook and Instagram, from your academy's own Meta ad account. We help you promote.":
+    "Продвигайте пробное занятие, событие, день открытых дверей или публикацию в Facebook и Instagram с собственного рекламного аккаунта Meta вашей академии. Мы помогаем продвигать.",
+  "New boost": "Новое продвижение",
+  "Marketing · Ads · Meta": "Маркетинг · Реклама · Meta",
+  "What to promote": "Что продвигать",
+  Picture: "Изображение",
+  "Budget and dates": "Бюджет и даты",
+  "Check and approve": "Проверка и одобрение",
+  "Who should see it?": "Кто должен это увидеть?",
+  "Near Marina, within 8 km": "Рядом с Мариной, в радиусе 8 км",
+  "From the venue's address. Never a family's home.":
+    "От адреса площадки. Никогда не от дома семьи.",
+  "Never people under 18": "Никогда людям младше 18 лет",
+  "Fixed for every boost. The audience starts at 18. It isn't an option.":
+    "Это правило для каждого продвижения. Аудитория начинается с 18 лет. Это не настройка.",
+  "Can't be changed": "Нельзя изменить",
+  Sponsored: "Реклама",
+  "Meet our coaches and try every programme. Free, 09:00 to 13:00.":
+    "Познакомьтесь с нашими тренерами и попробуйте все программы. Бесплатно, с 09:00 до 13:00.",
+  "elitesports.academorix.com": "elitesports.academorix.com",
+  "Open day at Marina, Sat 13 Dec": "День открытых дверей в Марине, сб, 13 декабря",
+  "Sign up": "Записаться",
+  "Boost an open day. Under 18 is never an option, and a second member approves the spend.":
+    "Продвигайте день открытых дверей. Показ людям младше 18 лет невозможен, а расход одобряет второй сотрудник.",
+  "The New boost drawer at its audience step: the advert is shown near the Marina venue, within 8 km, and a locked row says it is never shown to people under 18. Beside it, the advert's preview for Elite Sports Academy: an open day at Marina on Saturday 13 December, with a Sign up button.":
+    "Окно нового продвижения на шаге аудитории: объявление показывается рядом с площадкой «Марина», в радиусе 8 км, а заблокированная строка говорит, что его никогда не показывают людям младше 18 лет. Рядом предпросмотр объявления Elite Sports Academy: день открытых дверей в Марине в субботу, 13 декабря, с кнопкой записи.",
+  "How a boost works": "Как работает продвижение",
+  "Four steps, then a second member approves": "Четыре шага, затем одобряет второй сотрудник",
+  "Connect your own ad account": "Подключите свой рекламный аккаунт",
+  "You sign in on Meta's own page and choose your academy's Business ad account. Your academy pays Meta directly.":
+    "Вы входите на странице самой Meta и выбираете рекламный аккаунт Business вашей академии. Академия платит Meta напрямую.",
+  "Choose what to promote": "Выберите, что продвигать",
+  "A trial offer, an event, an open day or a post from your feed, with your own words and picture.":
+    "Пробное занятие, событие, день открытых дверей или публикация из вашей ленты, с вашим текстом и изображением.",
+  "Pictures pass a consent check": "Изображения проходят проверку согласия",
+  "A child appears in an ad only if their photo consent covers advertising. An ad never carries a child's name.":
+    "Ребёнок появляется в рекламе, только если его согласие на фото охватывает рекламу. В рекламе никогда нет имени ребёнка.",
+  "Approve, then see results": "Одобрите и смотрите результаты",
+  "A member who did not make the boost approves its spend. Reach, clicks and sign-ups come back as totals.":
+    "Расход одобряет сотрудник, который не создавал продвижение. Охват, клики и записи возвращаются итогами.",
+  "Facebook and Instagram": "Facebook и Instagram",
+  "Ad account Elite Sports Academy · ending 4821":
+    "Рекламный аккаунт Elite Sports Academy · оканчивается на 4821",
+  "What do you want to promote?": "Что вы хотите продвигать?",
+  "Trial offer": "Пробное занятие",
+  "Open day": "День открытых дверей",
+  Post: "Публикация",
+  "Photo consent check": "Проверка согласия на фото",
+  "Covers ads": "Охватывает рекламу",
+  "Doesn't cover ads": "Не охватывает рекламу",
+  "Holiday camp trial week": "Пробная неделя каникулярного лагеря",
+  Running: "Показывается",
+  Reach: "Охват",
+  Clicks: "Клики",
+  "Sign-ups": "Записи",
+  "Boosts on Facebook and Instagram, from your own ad account":
+    "Продвижения в Facebook и Instagram с вашего рекламного аккаунта",
+  "Works with Meta. Not endorsed by Meta.": "Работает с Meta. Не одобрено Meta.",
+  "Your money": "Ваши деньги",
+  "Your ad account, your spend": "Ваш рекламный аккаунт, ваши расходы",
+  "We help you promote. Every boost is paid to Meta by your academy, at the budget a second member approves.":
+    "Мы помогаем продвигать. Каждое продвижение академия оплачивает Meta в пределах бюджета, который одобряет второй сотрудник.",
+  "Ad spend": "Рекламные расходы",
+  "From your own Meta ad account, at the budget that is approved":
+    "С вашего рекламного аккаунта Meta, в пределах одобренного бюджета",
+  "The add-on": "Дополнение",
+  "On your Academorix billing, from the day it opens": "В счёте Academorix, со дня запуска",
+  "Charges your ad account": "Списывает с вашего рекламного аккаунта",
+  "Never holds ad money": "Никогда не хранит рекламные деньги",
+  "Your academy pays two things apart: ad spend goes from its own Meta ad account to Meta, and the add-on goes on its Academorix billing. Academorix never holds ad money.":
+    "Академия платит за две вещи отдельно: рекламные расходы идут с её рекламного аккаунта Meta в Meta, а дополнение идёт в счёт Academorix. Academorix никогда не хранит рекламные деньги.",
+  "When a family books a trial, the booking is reported to your ad account only for an adult who said yes to ads. Results come back as totals, never joined to a person.":
+    "Когда семья записывается на пробное занятие, о записи сообщается вашему рекламному аккаунту только для взрослого, согласившегося на рекламу. Результаты возвращаются итогами и никогда не связываются с человеком.",
+  "Meta's own id for the ad click, so it can match the trial to its ad.":
+    "Собственный идентификатор клика Meta, чтобы сопоставить запись с объявлением.",
+  fbclid: "fbclid",
+  "Meta gets no name and no record from Academorix.":
+    "Meta не получает от Academorix ни имени, ни записи.",
+  "Nobody under 18 is ever targeted, matched, counted or sent.":
+    "Никто младше 18 лет никогда не становится целью, не сопоставляется, не учитывается и не отправляется.",
+  "A lead form you run on Meta becomes a new lead in Academorix, with its questions matched to your lead fields. A child's name on a form is dropped, never taken.":
+    "Форма лидов, которую вы запускаете в Meta, становится новым лидом в Academorix, а её вопросы сопоставляются с вашими полями. Имя ребёнка в форме отбрасывается и никогда не сохраняется.",
+  "What leaves: a hashed email, a hashed mobile number and Meta's click id":
+    "Что уходит: хеш электронной почты, хеш номера телефона и идентификатор клика Meta",
+  "I agree that Elite Sports Academy may share a one-way hash of my email and mobile number with Meta, so it can report my trial booking to its ads. This is separate from news and offers by email or SMS. I can take it back at any time.":
+    "Я согласен(на), что Elite Sports Academy может передавать Meta односторонний хеш моей электронной почты и номера телефона, чтобы сообщать её рекламе о моей записи на пробное занятие. Это отдельно от новостей и предложений по почте или SMS. Я могу отозвать согласие в любое время.",
+  "Connect your Meta ad account": "Подключите рекламный аккаунт Meta",
+  "On Meta's own page. You choose the academy's Business ad account.":
+    "На странице самой Meta. Вы выбираете рекламный аккаунт Business академии.",
+  "Boost and approve": "Продвигайте и одобряйте",
+  "A member who did not make a boost approves its spend. Meta reviews the ad before it runs.":
+    "Расход продвижения одобряет сотрудник, который его не создавал. Meta проверяет объявление перед показом.",
+  "Connect Meta and boost": "Подключать Meta и продвигать",
+  "Approve a boost's spend": "Одобрять расход продвижения",
+  "A second member, never the one who made or sent it":
+    "Второй сотрудник, никогда не тот, кто его создал или отправил",
+  "Pay for ads": "Платить за рекламу",
+  "Your academy, to Meta": "Ваша академия, Meta",
+  "People under 18": "Люди младше 18 лет",
+  "Never targeted, matched, counted or sent":
+    "Никогда не становятся целью, не сопоставляются, не учитываются и не отправляются",
+  "Who pays for the ads?": "Кто платит за рекламу?",
+  "Your academy pays Meta directly, with the payment method on your own Meta ad account. Academorix never holds ad money.":
+    "Ваша академия платит Meta напрямую способом оплаты вашего рекламного аккаунта Meta. Academorix никогда не хранит рекламные деньги.",
+  "Who can see a boost?": "Кто видит продвижение?",
+  "Adults near your venue. People under 18 are never targeted. It isn't an option.":
+    "Взрослые рядом с вашей площадкой. Люди младше 18 лет никогда не становятся целью. Это не настройка.",
+  "Can a boost show children?": "Может ли продвижение показывать детей?",
+  "Only in a picture where every child's photo consent covers advertising. An ad never carries a child's name.":
+    "Только на изображении, где согласие на фото каждого ребёнка охватывает рекламу. В рекламе никогда нет имени ребёнка.",
+  "Which channels does it use?": "Какие каналы используются?",
+  "What does Meta receive about families?": "Что Meta получает о семьях?",
+  "For a trial booking reported with an adult's yes: one-way hashes of an email and a mobile number. It gets no name, no child and no record.":
+    "Для записи на пробное занятие, о которой сообщается с согласия взрослого: односторонние хеши электронной почты и номера телефона. Ни имени, ни ребёнка, ни записи.",
+  "Promote your academy, on your own account.": "Продвигайте академию со своего аккаунта.",
+  "Meta, on Facebook and Instagram": "Meta, в Facebook и Instagram",
+  "Meta: Facebook and Instagram, from your academy's own ad account.":
+    "Meta: Facebook и Instagram, с собственного рекламного аккаунта вашей академии.",
 };
 
 export const MARKS: Record<string, string> = {
@@ -2030,4 +2155,9 @@ export const MARKS: Record<string, string> = {
   "Kit orders, sorted.": "без хлопот",
   "The week, staffed.": "смены закрыты",
   "Tick the list. Sign it off.": "Подтвердите",
+  "Your account, your spend": "ваши расходы",
+  "Four steps, then a second member approves": "затем одобряет второй сотрудник",
+  "Your ad account, your spend": "ваши расходы",
+  "Promote your academy, on your own account.": "со своего аккаунта.",
+  "Meta, on Facebook and Instagram": "в Facebook и Instagram",
 };

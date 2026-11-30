@@ -16,6 +16,12 @@ import type {
   AudienceBucket,
   AudienceFilters,
   AutomationStatus,
+  BoostArea,
+  BoostMetaReview,
+  BoostPauseReason,
+  BoostPromote,
+  BoostShownStatus,
+  BoostState,
   CampaignResults,
   CampaignSchedule,
   CampaignState,
@@ -40,6 +46,7 @@ import type {
   SiteChanges,
   SiteDocument,
   SiteDocumentV2,
+  SiteImagePeople,
   SiteLanguageReadiness,
   SiteText,
   SmsProviderId,
@@ -575,11 +582,16 @@ export interface ConsentLedgerPage {
   nextCursor: string | null;
 }
 
-/** Staff capture (6.6): the person agreed to the shown text version, on these channels. */
+/**
+ * Staff record a person's marketing OPT-OUT on these channels (a stop request made in person or by
+ * phone). ACA-2584 (CTO ruling, FIG-88): marketing consent is never on paper and never given by
+ * staff, so there is no staff opt-in (the server answers `marketing_staff_cannot_record_opt_in`);
+ * the person opts in themselves.
+ */
 export interface ConsentCaptureInput extends Idempotent {
   userId: Id<"user">;
   channels: readonly MarketingChannel[];
-  value: "opt_in" | "opt_out";
+  value: "opt_out";
   source: "registration" | "console_staff";
   textVersion: string;
   /** "Paper form at reception", "Phone call" — no personal data. */
@@ -621,6 +633,8 @@ export interface SmsProviderView {
   managedAvailable: Record<SmsProviderId, boolean>;
   credentialFields: readonly SmsCredentialFields[];
   canEdit: boolean;
+  /** Whether the caller may write or replace the credentials (owner / admin by default). */
+  canEditCredentials: boolean;
   version: number;
 }
 
@@ -884,6 +898,184 @@ export interface ShortLinkInput extends Idempotent {
   expiresAt?: Iso;
 }
 
+// ───────────────────────────── the Meta ad-account connector + Boost (ACA-1521) ─────────────────────────────
+
+/** The connection's state as the server keeps it (`never`: no connection was ever made). */
+export type MetaAdsStatus = "never" | "pending" | "connected" | "needs_reconnect" | "disconnected";
+
+/** One ad account or page Meta listed at connect. Never a Meta id: a random choice id and the last four digits. */
+export interface MetaAdChoice {
+  /** Random per connect; what the console sends back to choose it. */
+  choice: string;
+  name: string;
+  /** Accounts only: the currency and the id's last four digits ("•••• 0400"). */
+  currency: string | null;
+  maskedId: string | null;
+  /** Accounts only: Meta says it can run adverts. */
+  active: boolean;
+}
+
+/** `GET /marketing/meta-ads` — the academy's Meta connection with the server's answers. Never a token. */
+export interface MetaAdsView {
+  /** Ops switched the connector on for this academy (`marketing.metaAds`). */
+  available: boolean;
+  /** Boost is switched on for this academy (`marketing.boost`). */
+  boostAvailable: boolean;
+  /** The Meta app is configured in this environment. */
+  configured: boolean;
+  /** The academy has the Ads connector add-on. */
+  hasApp: boolean;
+  /** The caller holds `marketing.manage` (the server's answer). */
+  canManage: boolean;
+  status: MetaAdsStatus;
+  statusReason: string | null;
+  /** The ad account and page in use, or null until chosen. */
+  adAccount: { name: string; currency: string; maskedId: string } | null;
+  page: { name: string } | null;
+  /** What Meta listed at connect (empty unless connected). */
+  accounts: readonly MetaAdChoice[];
+  pages: readonly MetaAdChoice[];
+  connectedByName: string;
+  connectedAt: Iso | null;
+  /** When Meta's access runs out (about 60 days after connect). */
+  accessEndsAt: Iso | null;
+  version: number;
+}
+
+/** `POST /marketing/meta-ads/connect` — Meta's own sign-in page for this academy (ten minutes). */
+export interface MetaAdsConnectStart {
+  authorizeUrl: string;
+  expiresAt: Iso;
+}
+
+export interface MetaAdsChooseInput extends Idempotent {
+  accountChoice: string;
+  pageChoice: string;
+  version: number;
+}
+
+/** The paid Meta part of a boost as the server returns it (money: integer minor units of `currency`). */
+export interface BoostMetaView {
+  promote: BoostPromote | null;
+  imageKey: string | null;
+  headline: string;
+  primaryText: string;
+  link: string;
+  area: BoostArea;
+  dailyBudgetMinor: number;
+  currency: string;
+  /** The most the boost can spend: the daily budget for every day it runs. */
+  maxSpendMinor: number;
+}
+
+/** Meta's figures for an advert, exactly as Meta reports them (nothing worked out by Academorix). */
+export interface BoostResults {
+  spendMinor: number;
+  currency: string;
+  impressions: number;
+  clicks: number;
+  reach: number;
+  /** The leads Meta reports; null while Meta reports none ("No figures yet"). */
+  signUps: number | null;
+  updatedAt: Iso | null;
+}
+
+export interface BoostSummary {
+  id: Id<"boost">;
+  name: string;
+  state: BoostState;
+  /** One word with an icon in the console (domain `boostShownStatus`). */
+  shownStatus: BoostShownStatus;
+  metaReview: BoostMetaReview | null;
+  promote: BoostPromote | null;
+  startsAt: Iso;
+  endsAt: Iso;
+  onMeta: boolean;
+  ownChannels: readonly MarketingChannel[];
+  results: BoostResults | null;
+  createdAt: Iso;
+  version: number;
+}
+
+/** One athlete tagged in an advert's picture and whether their photo consent covers advertising. */
+export interface BoostPictureAthlete {
+  id: Id<"athlete">;
+  /** For the academy's staff only; never on a public page, never sent to Meta. */
+  name: string;
+  covered: boolean;
+}
+
+/** A picture of the academy's media with its photo-consent check now (`ok`: it may go in an advert). */
+export interface BoostPicture {
+  key: string;
+  people: SiteImagePeople;
+  ok: boolean;
+  athletes: readonly BoostPictureAthlete[];
+  /** A five-minute thumbnail link, or null while the derived copy isn't ready. */
+  url: string | null;
+  /** The picture was removed from the media. */
+  gone: boolean;
+}
+
+export interface BoostDetail extends BoostSummary {
+  meta: BoostMetaView | null;
+  ownContent: MarketingContent | null;
+  ownAudience: AudienceFilters | null;
+  campaignId: Id<"campaign"> | null;
+  failureReason: string | null;
+  pauseReason: BoostPauseReason | null;
+  createdByName: string;
+  submittedByName: string;
+  approvedByName: string;
+  submittedAt: Iso | null;
+  approvedAt: Iso | null;
+  launchedAt: Iso | null;
+  pausedAt: Iso | null;
+  endedAt: Iso | null;
+  picture: BoostPicture | null;
+  /** The server's answers for this caller and this boost. */
+  canManage: boolean;
+  canApprove: boolean;
+}
+
+export interface BoostList {
+  /** Boost is switched on for this academy. */
+  available: boolean;
+  canManage: boolean;
+  items: readonly BoostSummary[];
+}
+
+/** The paid Meta part a member writes; the server sets the currency from the connected ad account. */
+export interface BoostMetaInput {
+  promote: BoostPromote;
+  imageKey: string | null;
+  headline: string;
+  primaryText: string;
+  link: string;
+  area: BoostArea;
+  /** Integer minor units per day of the connected ad account's currency. */
+  dailyBudgetMinor: number;
+}
+
+export interface BoostInput extends Idempotent {
+  name: string;
+  startsAt: Iso;
+  endsAt: Iso;
+  meta: BoostMetaInput | null;
+  ownChannels?: readonly MarketingChannel[];
+}
+
+export interface BoostPatch extends BoostInput {
+  boostId: Id<"boost">;
+  version: number;
+}
+
+/** Send, send back, cancel, approve, pause, resume or end a boost (the version guards a stale screen). */
+export interface BoostTransitionInput extends Idempotent {
+  boostId: Id<"boost">;
+  version: number;
+}
+
 export interface MarketingApi {
   // overview
   marketingOverview(): Promise<MarketingOverview>;
@@ -998,4 +1190,22 @@ export interface MarketingApi {
     linkId: Id<"shortLink">,
     days?: number,
   ): Promise<{ items: readonly ShortLinkScanDay[] }>;
+  // the Meta ad-account connector (ACA-1521): the academy's own account; Academorix never holds ad money
+  metaAdsConnection(): Promise<MetaAdsView>;
+  connectMetaAds(input: Idempotent): Promise<MetaAdsConnectStart>;
+  chooseMetaAdAccount(input: MetaAdsChooseInput): Promise<MetaAdsView>;
+  disconnectMetaAds(input: Idempotent): Promise<MetaAdsView>;
+  // Boost (ACA-1521): one guided advert, adults only, approved by a member who neither made nor sent it
+  boosts(q?: { limit?: number }): Promise<BoostList>;
+  boost(boostId: Id<"boost">): Promise<BoostDetail>;
+  boostPictures(): Promise<{ items: readonly BoostPicture[] }>;
+  createBoost(input: BoostInput): Promise<BoostDetail>;
+  updateBoost(input: BoostPatch): Promise<BoostDetail>;
+  submitBoost(input: BoostTransitionInput): Promise<BoostDetail>;
+  returnBoost(input: BoostTransitionInput): Promise<BoostDetail>;
+  cancelBoost(input: BoostTransitionInput): Promise<BoostDetail>;
+  approveBoost(input: BoostTransitionInput): Promise<BoostDetail>;
+  pauseBoost(input: BoostTransitionInput): Promise<BoostDetail>;
+  resumeBoost(input: BoostTransitionInput): Promise<BoostDetail>;
+  endBoost(input: BoostTransitionInput): Promise<BoostDetail>;
 }

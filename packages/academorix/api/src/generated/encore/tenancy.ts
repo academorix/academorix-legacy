@@ -200,6 +200,14 @@ export namespace tenancy {
             currency: string
             held: boolean
         }[]
+
+        /**
+         * R1-73 (ACA-840): what the plan bills above its allowance this month from today's counts, in
+         * the academy's currency (`planOverage`): athletes past the tolerance, extra branches / staff
+         * logins, the best-price adjustment. Null outside an active self-serve plan, and for members
+         * without `settings.billing.manage` (it says what the academy pays).
+         */
+        overage: PlanOverageWire | null
     }
 
     export interface AcademyPlanWire {
@@ -326,6 +334,18 @@ export namespace tenancy {
             currency: string
             held: boolean
         }[]
+
+        /**
+         * R1-73 (ACA-840): what the plan bills above its allowance this month from today's counts, in
+         * the academy's currency (`planOverage`): athletes past the tolerance, extra branches / staff
+         * logins, the best-price adjustment. Null outside an active self-serve plan, and for members
+         * without `settings.billing.manage` (it says what the academy pays).
+         */
+        overage: PlanOverageWire | null
+    }
+
+    export interface AcademyUsageLedgerWire {
+        ledger: UsageLedgerWire | null
     }
 
     export interface AcceptAgreementRequest {
@@ -367,6 +387,8 @@ export namespace tenancy {
 
         idempotencyKey: string
     }
+
+    export type AddOnNotSold = "included" | "contract" | "not_sold" | "not_self_serve" | "no_price"
 
     export interface AddOnQuoteWire {
         seats: number
@@ -694,6 +716,52 @@ export namespace tenancy {
         ids: string[]
     }
 
+    export interface BillingAddOnResponse {
+        addOn: BillingAddOnWire
+        billing: BillingAddOnsWire
+    }
+
+    export interface BillingAddOnWire {
+        id: src.AddOnId
+        /**
+         * The price per billing period on the academy's plan, integer minor units; null when not sold here.
+         */
+        amountMinor: number | null
+
+        currency: string | null
+        interval: src.BillingInterval | null
+        /**
+         * Why it can't be bought here, or null when it can.
+         */
+        notSold: AddOnNotSold | null
+
+        active: boolean
+        source: AddOnSource | null
+        /**
+         * Running with an end already scheduled (ISO), or null.
+         */
+        endsAt: string | null
+
+        /**
+         * The academy can buy it now (sold here, a live plan subscription, not already running for good).
+         */
+        canBuy: boolean
+
+        /**
+         * The academy bought it and can stop it at the end of the paid period.
+         */
+        canCancel: boolean
+    }
+
+    export interface BillingAddOnsWire {
+        /**
+         * A paid plan runs (add-ons are bought on top of it); false: choose a plan first.
+         */
+        subscribed: boolean
+
+        addOns: BillingAddOnWire[]
+    }
+
     export interface BillingInvoiceWire {
         id: string
         number: string | null
@@ -814,6 +882,14 @@ export namespace tenancy {
     export interface BulkEditTeamsResponse {
         results: TeamBulkEditResult[]
         updated: number
+    }
+
+    export interface BuyAddOnRequest {
+        idempotencyKey: string
+    }
+
+    export interface BuyAddOnRequest {
+        idempotencyKey: string
     }
 
     export interface BuyTopUpRequest {
@@ -1401,6 +1477,31 @@ export namespace tenancy {
 
     export type DomainStage = "added" | "dns_verified" | "certificate_issued" | "live"
 
+    export interface EndOrganizationSessionsWire {
+        /**
+         * Members whose sessions were ended.
+         */
+        people: number
+
+        /**
+         * Sessions ended.
+         */
+        ended: number
+
+        /**
+         * The caller's current session was kept.
+         */
+        keptMine: boolean
+    }
+
+    export interface EndSessionsRequest {
+        idempotencyKey: string
+        /**
+         * End the caller's own current session too (they sign in again).
+         */
+        includeMine: boolean
+    }
+
     export interface EntityStatusRequest {
         idempotencyKey: string
         status: "active" | "archived"
@@ -1481,6 +1582,43 @@ export namespace tenancy {
         label: string
         addOn: boolean
         amountMinor: number
+    }
+
+    export type MyRealmKind = "academy" | "organization" | "authority"
+
+    export interface MyRealmWire {
+        kind: MyRealmKind
+        /**
+         * `ten_…`, `acc_…` or `aut_…`.
+         */
+        id: string
+
+        /**
+         * The place's public name (an authority's in English, else its short name).
+         */
+        name: string
+
+        /**
+         * An authority's name in its languages (the console picks the reader's); null for the others.
+         */
+        names: { [key: string]: string } | null
+
+        /**
+         * The person's role there, as a key the console words: an academy persona (`coach`, `staff`,
+         * `family`, `athlete`, else `member`), an organization role (`owner`, `admin`, `viewer`) or an
+         * official's role (`inspector`, `chairman` …).
+         */
+        role: string
+
+        /**
+         * The address it opens on (`elitesports.academorix.com`), or null when it has none yet.
+         */
+        host: string | null
+
+        /**
+         * A public https logo, or null.
+         */
+        logoUrl: string | null
     }
 
     export interface MyStaffPhotoWire {
@@ -1708,6 +1846,44 @@ export namespace tenancy {
         }[]
     }
 
+    export interface OrganizationMapAcademyWire {
+        tenantId: string
+        name: string
+        slug: string
+        status: string
+        /**
+         * The academy's home data region (ADR 0046).
+         */
+        dataRegion: string
+
+        branches: OrganizationMapBranchWire[]
+    }
+
+    export interface OrganizationMapBranchWire {
+        scopeId: string
+        name: string
+        /**
+         * The branch's city as the academy wrote it; empty when none is stored.
+         */
+        city: string
+
+        /**
+         * The stored pin; null = no pin yet (listed, not drawn).
+         */
+        location: {
+            lat: number
+            lng: number
+        } | null
+    }
+
+    export interface OrganizationMapWire {
+        organization: {
+            id: string
+            name: string
+        }
+        academies: OrganizationMapAcademyWire[]
+    }
+
     export interface OrganizationSeedResult {
         /**
          * The organisation's name, or null when the demo world has no account of several academies.
@@ -1743,6 +1919,39 @@ export namespace tenancy {
         name: string
         isDefault: boolean
         brandColor: string | null
+    }
+
+    export type OverageLineKey = "athletes" | "extra_branch" | "extra_staff_login" | "best_price_adjustment"
+
+    export interface PlanOverageWire {
+        currency: string
+        /**
+         * The athlete price: included on the plan, never billed up to `free`, `perExtraMinor` each past it.
+         */
+        athletes: {
+            included: number
+            free: number
+            perExtraMinor: number
+            /**
+             * Athletes past `free` today; null when the server could not count athletes.
+             */
+            extra: number | null
+        }
+
+        /**
+         * Lines above the plan price, integer minor units; `units` is how many extras the line bills (0
+         * on the adjustment, which is negative). Empty when nothing is billed above the plan.
+         */
+        lines: {
+            key: OverageLineKey
+            units: number
+            amountMinor: number
+        }[]
+
+        /**
+         * Sum of `lines` (never below 0).
+         */
+        totalMinor: number
     }
 
     export interface PoliciesWire {
@@ -2333,6 +2542,14 @@ export namespace tenancy {
         } | null
         environment: string | null
         host: string | null
+        /**
+         * An organization's live academies (name, country, logo); empty otherwise.
+         */
+        academies: {
+            name: string
+            country: string | null
+            logoUrl: string | null
+        }[]
     }
 
     /**
@@ -2878,6 +3095,92 @@ export namespace tenancy {
         idempotencyKey: string
     }
 
+    export interface UsageLedgerLineWire {
+        key: UsageMeterKey
+        unit: UsageUnit
+        past: UsagePast
+        /**
+         * True when the server could not read this meter's count this time.
+         */
+        unread: boolean
+
+        /**
+         * Counted this month; null when not read.
+         */
+        used: number | null
+
+        /**
+         * Never-metered sends this month (messages only); null when not read or not a message meter.
+         */
+        notCounted: number | null
+
+        /**
+         * The plan's monthly allowance; null = no plan limit.
+         */
+        included: number | null
+
+        /**
+         * Units past the allowance (0 when inside it or not read).
+         */
+        over: number
+
+        /**
+         * The academy's own cap (packs meters); null = none.
+         */
+        cap: number | null
+
+        /**
+         * Purchased units left (packs meters); null when not read or not a packs meter.
+         */
+        packsLeft: number | null
+
+        /**
+         * The alert level; null when not read.
+         */
+        state: UsageState | null
+
+        /**
+         * The usage price of one unit past the allowance, integer minor units; null when not rated.
+         */
+        perUnitMinor: number | null
+
+        /**
+         * What `over` comes to, integer minor units (0 unless rated and past the allowance).
+         */
+        amountMinor: number
+    }
+
+    export interface UsageLedgerWire {
+        currency: string
+        /**
+         * The calendar month (UTC) the ledger covers, `YYYY-MM`.
+         */
+        month: string
+
+        lines: UsageLedgerLineWire[]
+        /**
+         * Sum of the lines' `amountMinor`.
+         */
+        totalMinor: number
+    }
+
+    export type UsageMeterKey = "sms" | "whatsapp" | "ai_credits" | "video" | "storage"
+
+    /**
+     * What happens past the allowance: rated at the usage price, drawn from packs, or refused.
+     */
+    export type UsagePast = "rated" | "packs" | "refused"
+
+    /**
+     * The meter's alert level this month.
+     */
+    export type UsageState = "ok" | "near" | "used_up" | "over" | "at_cap"
+
+    /**
+     * What a line counts in.
+     */
+    export type UsageUnit = "messages" | "credits" | "videos" | "bytes"
+
     export interface VideoTopUpPackOffer {
         id: string
         videos: number
@@ -2952,6 +3255,7 @@ export namespace tenancy {
             this.academyAddOns = this.academyAddOns.bind(this)
             this.academyBilling = this.academyBilling.bind(this)
             this.academyPlan = this.academyPlan.bind(this)
+            this.academyUsageLedger = this.academyUsageLedger.bind(this)
             this.acceptAgreement = this.acceptAgreement.bind(this)
             this.account = this.account.bind(this)
             this.accountAcademies = this.accountAcademies.bind(this)
@@ -2973,14 +3277,17 @@ export namespace tenancy {
             this.archiveRegion = this.archiveRegion.bind(this)
             this.archiveStructure = this.archiveStructure.bind(this)
             this.assignStaff = this.assignStaff.bind(this)
+            this.billingAddOns = this.billingAddOns.bind(this)
             this.billingPortal = this.billingPortal.bind(this)
             this.branchStaff = this.branchStaff.bind(this)
             this.brandImportLogo = this.brandImportLogo.bind(this)
             this.brandImportPreview = this.brandImportPreview.bind(this)
             this.bulkEditTeams = this.bulkEditTeams.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
+            this.buyAddOn = this.buyAddOn.bind(this)
             this.buyAiTopUp = this.buyAiTopUp.bind(this)
             this.buyVideoTopUp = this.buyVideoTopUp.bind(this)
+            this.cancelAddOn = this.cancelAddOn.bind(this)
             this.cancelClosing = this.cancelClosing.bind(this)
             this.cancelWorkflowRun = this.cancelWorkflowRun.bind(this)
             this.changeWorkspaceSlug = this.changeWorkspaceSlug.bind(this)
@@ -3008,6 +3315,7 @@ export namespace tenancy {
             this.domainConnectOffer = this.domainConnectOffer.bind(this)
             this.emailDomainSteps = this.emailDomainSteps.bind(this)
             this.emailOrgHubDomainSteps = this.emailOrgHubDomainSteps.bind(this)
+            this.endOrganizationSessions = this.endOrganizationSessions.bind(this)
             this.entityDocumentUrl = this.entityDocumentUrl.bind(this)
             this.exportAgreementProof = this.exportAgreementProof.bind(this)
             this.getOrganizationSignIn = this.getOrganizationSignIn.bind(this)
@@ -3018,12 +3326,14 @@ export namespace tenancy {
             this.moveAcademyToOrganization = this.moveAcademyToOrganization.bind(this)
             this.moveBranchToRegion = this.moveBranchToRegion.bind(this)
             this.myOrganizations = this.myOrganizations.bind(this)
+            this.myRealms = this.myRealms.bind(this)
             this.myStaffPhoto = this.myStaffPhoto.bind(this)
             this.myTeams = this.myTeams.bind(this)
             this.orgHubDomains = this.orgHubDomains.bind(this)
             this.orgSiteHub = this.orgSiteHub.bind(this)
             this.organizationBilling = this.organizationBilling.bind(this)
             this.organizationHome = this.organizationHome.bind(this)
+            this.organizationMap = this.organizationMap.bind(this)
             this.organizationMembersList = this.organizationMembersList.bind(this)
             this.photosElsewhere = this.photosElsewhere.bind(this)
             this.policies = this.policies.bind(this)
@@ -3152,6 +3462,15 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/plan`)
             return await resp.json() as AcademyPlanForCaller
+        }
+
+        /**
+         * `GET /tenancy/billing/usage` — the month's metered usage against the plan's allowances.
+         */
+        public async academyUsageLedger(): Promise<AcademyUsageLedgerWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/billing/usage`)
+            return await resp.json() as AcademyUsageLedgerWire
         }
 
         /**
@@ -3816,6 +4135,15 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /tenancy/billing/add-ons` — the add-ons the academy can buy here, with their prices.
+         */
+        public async billingAddOns(): Promise<BillingAddOnsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/billing/add-ons`)
+            return await resp.json() as BillingAddOnsWire
+        }
+
+        /**
          * `POST /tenancy/billing/portal` — a one-time link to Stripe's hosted billing portal.
          */
         public async billingPortal(params: {
@@ -3935,6 +4263,20 @@ export namespace tenancy {
         }
 
         /**
+         * `POST /tenancy/billing/add-ons/:addOn/buy` — buy an add-on on top of the plan.
+         */
+        public async buyAddOn(addOn: string, params: BuyAddOnRequest): Promise<BillingAddOnResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/billing/add-ons/${encodeURIComponent(addOn)}/buy`, undefined, {headers})
+            return await resp.json() as BillingAddOnResponse
+        }
+
+        /**
          * `POST /tenancy/billing/ai-top-up` — buy an AI top-up pack (one-time Stripe Checkout).
          */
         public async buyAiTopUp(params: BuyTopUpRequest): Promise<BuyTopUpResponse> {
@@ -3974,6 +4316,20 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/billing/video-top-up`, JSON.stringify(body), {headers})
             return await resp.json() as BuyVideoTopUpResponse
+        }
+
+        /**
+         * `POST /tenancy/billing/add-ons/:addOn/cancel` — stop a bought add-on at the end of its paid period.
+         */
+        public async cancelAddOn(addOn: string, params: BuyAddOnRequest): Promise<BillingAddOnResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/billing/add-ons/${encodeURIComponent(addOn)}/cancel`, undefined, {headers})
+            return await resp.json() as BillingAddOnResponse
         }
 
         public async cancelClosing(params: {
@@ -4369,12 +4725,13 @@ export namespace tenancy {
         }
 
         /**
-         * * `POST /dev/tenancy/founding-choice` — LOCAL ONLY (the `/dev/sign-in` guard, lib/dev-only.ts;
-         * * `not_found` everywhere else): which path the next self-serve academy founded by `email` takes,
-         * * whatever earlier runs left in the local database: `founding: true` takes a founding place (12
-         * * months free on Pro), `false` gets the standard 15-day trial as if the places were used up, `null`
-         * * forgets the choice. Used once, per address, in this process only; the Ops setting
-         * * (`foundingOffer.places`) is never written. E2e journey 01 runs both paths with it.
+         * * `POST /dev/tenancy/founding-choice` — LOCAL ONLY (`openDevSeedHere`, the one guard of the four
+         * * open tenancy seeds, lib/seed/open-dev-seed.ts; `not_found` in every deployed environment): which
+         * * path the next self-serve academy founded by `email` takes, whatever earlier runs left in the local
+         * * database: `founding: true` takes a founding place (12 months free on Pro), `false` gets the
+         * * standard 15-day trial as if the places were used up, `null` forgets the choice. Used once, per
+         * * address, in this process only; the Ops setting (`foundingOffer.places`) is never written. E2e
+         * * journey 01 runs both paths with it.
          */
         public async devFoundingChoice(params: {
     email: string
@@ -4498,6 +4855,22 @@ export namespace tenancy {
 }
         }
 
+        public async endOrganizationSessions(id: string, params: EndSessionsRequest): Promise<EndOrganizationSessionsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                includeMine: params.includeMine,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/sessions/end`, JSON.stringify(body), {headers})
+            return await resp.json() as EndOrganizationSessionsWire
+        }
+
         /**
          * `GET /account/entities/:entityId/documents/:fileId` — a signed GET URL for one of a business
          * entity's legal documents (row 12.33). The entity belongs to the account, so every academy of
@@ -4604,7 +4977,10 @@ export namespace tenancy {
          * an entity of another academy is assigned to this academy's nodes (unassign it first);
          * - the old organization's grants there are revoked, the new organization's members who reach
          * every academy get theirs; old-organization members with a chosen reach lose it;
-         * - audited in the academy (`academy.moved`).
+         * - audited in the academy (`academy.moved`);
+         * - refused while the destination requires single sign-on and anyone holding an owner, admin or
+         * settings-managing grant in the academy would be its guest (`tenancy_move_would_make_guests`,
+         * counted; org-guests.ts `assertMoveMakesNoGuests`).
          */
         public async moveAcademyToOrganization(id: string, params: {
     idempotencyKey: string
@@ -4659,6 +5035,16 @@ export namespace tenancy {
             const resp = await this.baseClient.callTypedAPI("GET", `/me/organizations`)
             return await resp.json() as {
     organizations: contracts.OrganizationWire[]
+}
+        }
+
+        public async myRealms(): Promise<{
+    realms: MyRealmWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/me/realms`)
+            return await resp.json() as {
+    realms: MyRealmWire[]
 }
         }
 
@@ -4732,6 +5118,15 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/home`)
             return await resp.json() as contracts.OrganizationHomeWire
+        }
+
+        /**
+         * `GET /account/map` — the organization's academies in the caller's reach, with branch pins.
+         */
+        public async organizationMap(): Promise<OrganizationMapWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/account/map`)
+            return await resp.json() as OrganizationMapWire
         }
 
         /**

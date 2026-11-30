@@ -48,6 +48,74 @@
   an endpoint `personal` only when it is the person's own account and reads no academy data.
   `authority_members` / `authority_invitations` are global by design; every read filters on the
   caller's own user id or on the authority of the caller's principal.
+- **An organization that requires single sign-on** (CTO ruling, 28 Nov 2026; `org-sso-rule.ts`,
+  `org-sso-sign-in.ts`): enforced in Better Auth's `session.create.before` hook, never only in the
+  UI. For its members every session create is **refused by default** (security review r5); the
+  allow-list is `/sso/redeem`, the owner's break-glass passkey, and a derived create whose prior
+  session the hook finds live, the same person's and not an impersonation (the desktop exchange,
+  marked with `runDerivedSessionCreate`; Better Auth's two-step enable / disable / enrolment
+  re-issue of the request's own session). Anything else, including `/verify-email`'s automatic
+  sign-in, a create with no path and any new path, answers 403 `ORGANIZATION_SSO_REQUIRED` with the
+  organization's name and its connection's label, recorded as `sign_in.refused` (way and route).
+  The break-glass session exists only once its record is written: `sign_in.break_glass` (fail
+  closed, `recordSecurityEventOrThrow`) and an `organization.break_glass_sign_in` audit line per
+  academy (tenancy `recordOrganizationBreakGlass`); otherwise 503
+  `ORGANIZATION_BREAK_GLASS_UNRECORDED`. Its other owners and admins are then told (tenancy
+  `alertOrganizationBreakGlass`, in-app); a failed alert keeps the sign-in and is recorded as
+  `sign_in.break_glass_alert_failed`. Membership or policy unreadable: refused ("try again"), never
+  open. A new derived way in must mark its create and prove its prior session; never widen the
+  allow-list by path alone.
+  **Guests** (option A, FIG-88): the rule binds the addresses on the organization's VERIFIED
+  single sign-on domains, read at each sign-in (no verified domain: no guests). An off-domain guest's
+  allow-list is exactly a passkey or an email code (plus a derived create); a guest holding owner or
+  admin is refused every way in (403 `ORGANIZATION_GUEST_ROLE_REFUSED`) and the grant is flagged in
+  tenancy (`flagOrganizationGuestRole`: `account_members.guest_flagged_at`, an audit line per
+  academy); tenancy refuses granting those roles to a guest (`tenancy_guest_cannot_hold_role`).
+- **Sign-in method** (`sign-in-method.ts`): Better Auth 1.7.25 gives the hook the route TEMPLATE;
+  OAuth answers are `/callback/:id` with the provider in `ctx.params` (`google`, `apple`, `uaepass`).
+  Map by template and provider id, never by a concrete path.
+- **Single sign-on step-up** (AuthRealmStates F, `sso-step-up.ts`): `POST /identity/me/step-up/sso`
+  starts a provider round trip for the caller's realm (organization or authority), back to a host of
+  that realm only; the answer stamps `session.ssoStepUpAt` on the session that asked, only when it
+  names the person who asked (`sso-step-up-rule.ts`). The round trip forces a real sign-in (OIDC
+  `prompt=login` + `max_age=0`, SAML `ForceAuthn`) and the answer's `auth_time` / `AuthnInstant` must
+  fall inside it, else `not_reauthenticated` and nothing is stamped. `AuthData.ssoStepUpAt`;
+  `lib/step-up.ts` `requireFreshSsoStepUp` (the realm's `stepUp.minutes`, ten by default,
+  `lib/step-up-window.ts`) guards a named-record read. It never creates a session or changes a role.
+  `services/lib/oversight-sso-tripwire.test.ts` fails once `services/oversight` exists and any
+  named-record path is undeclared or its own `api(…)` call doesn't call it (comments ignored).
+- **Guests and single sign-on** (`org-sso-rule.ts`): a guest's owner or admin role, or a forbidden
+  academy-level role (iam `guestForbiddenAcademyGrants`), refuses every way in, `/sso/redeem`
+  included (no early allow), and a realm host's child session or the console hand-off made from a
+  live session too (`heldGuestRole`, `identity_guest_role_refused`). Domain verify / remove is
+  refused while it would turn an owner or admin into a guest (`org-sso-lockout.ts`); tenancy refuses
+  turning single sign-on on the same way, and while the organization has no verified domain yet
+  (`tenancy_sso_required_needs_verified_domain`, r5: it would sign nobody in). Both count the
+  organization's owners and admins and its academies' holders of a guest-forbidden grant (tenancy
+  `organizationPrivilegedMembers`), read the policy uncached (`realmPolicyFresh`; unreadable =
+  refused, `identity_sso_policy_unavailable`), and check again after their commit, undoing it on a
+  lockout, so a racing pair never both land. An undo that fails answers a typed error carrying the
+  lockout's words (`identity_sso_domain_undo_failed`, or `identity_sso_domain_undo_taken` when
+  another organization verified the domain meanwhile) and raises `ops alert (high): sso domain
+  change undo failed`. Leaving no verified domain while single sign-on is required locks out every
+  owner and admin (single sign-on then signs nobody in), so the last domain's removal is refused and
+  its lapse kept (r4). The daily DNS re-check never drops a lapsed domain that would lock someone
+  out: it stays verified with a warning (`lapsed_protected`, its start in
+  `sso_domains.lapse_protected_at`), owners and admins are told in-app every day, Ops by the log
+  alert `ops alert: sso domain lapse kept verified` and, from day 14, `ops alert (high): sso domain
+  lapse unresolved` (`sso.domain.lapse_escalated`); it is never removed automatically (CTO ruling,
+  28 Nov 2026). It keeps only the lockout protection: single sign-on through it accepts only a
+  provider subject already linked to the connection (`sso_identities`) whose account is already a
+  member; no address is matched by email, no new subject linked, no just-in-time or SCIM account, no
+  account taken over, no group making a newcomer a member (`not_allowed`; an owner or admin who
+  never used single sign-on uses break-glass, r5) until it is proved again. Lockout and guest reads
+  never slice id lists (lib/id-batches.ts: callers chunk, capped endpoints refuse). A member of a
+  strict organization can't set a password (`ORGANIZATION_SSO_ONLY`).
+- **Sign everyone out now / my realms** (`realm-support.ts`, internal): tenancy ends an
+  organization's members' sessions of that organization's realms only (`org-sign-out-scope.ts`:
+  authority and other realms' sessions survive; the caller's own kept unless chosen;
+  `organization.sessions_ended` security event, counts only) and reads the caller's own authority
+  places (id and role word only).
 
 - **No takeover of an address by a pre-registered credential** (ACA-2430: wherever sign-up is open, the
   sandbox environments today). Anyone can register someone else's address with a password of their own; it can't
@@ -105,12 +173,15 @@
 | Preview operator account (row 14.25) | `user` (`operator@preview.academorix.test`), credential hash in `account` | internal | created by `ensureDemoAccount` only where fakes are allowed (previews, `encore test`), password = `DemoAccountPassword`; on the support roster for the recorded inbox |
 | Dev tools seed sign-in (owner 26 Nov): the Cloudflare Access identity of whoever pressed "Sign in now" (Access email, or a service token's client id) | audit log `auth.dev_sign_in` (`changes.accessIdentityHash`) | internal (salted hash) | test environments only (local, dev, previews, staging-gcp / staging-aws; never production); seed accounts (`DEMO_ACCOUNTS`) only, and only while every academy of the account is a seeded demo academy (`tenancy.demoTenantIds`); the Access token is verified (`Cf-Access-Jwt-Assertion`, lib/cf-access.ts; team `academorix.cloudflareaccess.com`, AUDs in `cfAccess.*`, previews none so no Dev tools there; on staging the console Worker verifies it first too, RS256 / `iss` / `aud` / `exp`, fail closed, its `CF_ACCESS_AUD` from Infisical `/ci` at deploy, staging-aws none until its own Access app exists) and never stored, logged or returned; the identity is kept only as `hashClientHint` salted with the auth secret (dev-seed-sign-in.ts) |
 | Preview phone codes (row 14.25) | cache `identity/preview-phone/:phone` | secret (hash) | previews only (fake Twilio Verify, phone-verify.ts): SHA-256 of the number and of number + code, 10 minutes, single use, 5 attempts; the code itself only in the preview's recorded inbox |
-| TOTP secret, backup codes                            | `twoFactor`                | secret       |                                                                     |
+| TOTP secret (Better Auth's own backup codes are no longer made or accepted, ACA-2707) | `twoFactor`                | secret       |                                                                     |
+| Backup codes (ACA-2707): keyed HMAC-SHA-256 of account + code under `BetterAuthSecret`, batch, used time; the code lockout of an account without an authenticator app | `backup_codes`, `factor_lockouts` (migration 38) | secret (hash) / internal | global by design; ten per account, shown once in the answer that made them and never stored in the clear, logged, returned again or audited; compared in constant time and spent atomically; new ones only after a fresh second factor; deleted with the user |
+| Operator recovery requests (ACA-2707): the requester's user id, status, times, the deciding operator's user id | `operator_recovery_requests` (migration 38) | internal | global by design; the requester (`GET /identity/me/operator-recovery`) and `platform_config` operators (Ops list: the requester's name only); emails carry no address of anyone else, no code and no sign-in link; every step a security event (ids and reason words); deleted with the user |
 | Passkey public keys                                  | `passkey`                  | internal     |                                                                     |
+| Device keys (ACA-810, ADR 0076): user id, purpose, WebAuthn credential id, COSE public key, signature counter, platform attestation format + verified flag, AAGUID, device type, origin, label; binding challenges as SHA-256 | `device_credentials`, `device_binding_challenges` (migration 40) | internal | global by design, code-enforced by the caller's user id; the person sees and revokes their own (`/identity/me/device-keys`); products only ask `verifyDeviceProof` (yes / no + the key's attestation), never read a key; no private key, face or finger anywhere; deleted by the account erase (`account-erase-job.ts`) and with the user row |
 | Given / family name                                  | `persons`                  | pii          | cross-academy person; read by its user or through a membership      |
 | Memberships (who belongs to which academy, personas) | `memberships`              | internal     | the user and the academy's staff                                    |
 | Sign-up / magic links (local dev outbox)             | memory (local / test only) | secret       | never logged; `GET /dev/signup-outbox` is `not_found` outside local |
-| One-time sign-in values (magic link: the plain address in `value`; typed sign-in code `sign-in-otp-<email>` and its browser binding `sign-in-code-browser:<email>`: the plain address in `identifier`, the code only as a keyed HMAC; reset / delete-account / two-factor trust: the user id; phone code: the number in `identifier`) | `verification` (Better Auth) | secret / pii | live for the link or code's own life (15 min for a magic link, 10 for a typed code); deleted by the daily `identity-purge-sign-in-residue` cron an hour after expiry, and at once by the account erase (`sign-in-residue.ts`, ACA-1450) |
+| One-time sign-in values (magic link: the plain address in `value`; typed sign-in code `sign-in-otp-<email>` and its browser binding `sign-in-code-browser:<email>`: the plain address in `identifier`, the code only as a keyed HMAC; reset / delete-account / two-factor trust: the user id; the website's deletion link `account-deletion-web:<SHA-256 of the token>`: the user id, 60 minutes, spent when pressed (ACA-2557); phone code: the number in `identifier`) | `verification` (Better Auth) | secret / pii | live for the link or code's own life (15 min for a magic link, 10 for a typed code); deleted by the daily `identity-purge-sign-in-residue` cron an hour after expiry, and at once by the account erase (`sign-in-residue.ts`, ACA-1450) |
 | Ops sign-in requests (user id, link hash, code as an HMAC keyed with the auth secret, browser challenge) | `operator_sign_in_requests` (migration 27) | secret | operators on the roster only; 10-minute life; deleted an hour after expiry by the same daily cron and by the account erase |
 | Appearance preference (mode, colour preset, text size) — spec 043 | `user_preferences` | internal | global by design (per user, not per academy); read / written only by its own user (`/identity/me/appearance`); no personal data |
 | Sign-up nonces (user id, SHA-256 of a cookie nonce, expiry) | `signup_nonces` | internal | global by design; ties a verification click to the browser that made the password (cookie `academorix-signup-nonce`, httpOnly, SameSite=Lax, 24 h, single use); only the hash is stored; deleted with the user |

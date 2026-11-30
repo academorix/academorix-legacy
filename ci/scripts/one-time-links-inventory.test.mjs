@@ -77,6 +77,15 @@ const PUBLIC_GET = {
     "calendar connect callback, state-bound",
   ],
   "GET /integrations/footbar/callback": ["OAUTH", "Footbar connect callback, state-bound"],
+  "GET /integrations/meta-ads/callback": ["OAUTH", "Meta ad account connect callback, state-bound"],
+  "GET /internal/deploy/migrations": [
+    "READ",
+    "deploy guard: migration versions per database behind X-Deploy-Guard-Token (404 without it); no link, no session (config/deploy-guard.ts)",
+  ],
+  "GET /internal/deploy/rolls": [
+    "READ",
+    "roll ledger (ACA-2851 r3): this environment's roll records behind X-Deploy-Guard-Token (404 without it); reads only, nothing consumed; no link, no session (config/deploy-guard.ts)",
+  ],
   "GET /notifications/webhooks/whatsapp": ["WEBHOOK", "Meta hub.challenge verification"],
   "GET /ops/seed-demo/runs/:runId": ["READ", "demo seed run status behind X-Seed-Key"],
   "GET /people/invites/preview/:token": [
@@ -120,6 +129,10 @@ const PUBLIC_GET = {
   "GET /sites/news/post": ["READ", "one academy website news post"],
   "GET /sites/preview": ["READ", "academy website preview"],
   "GET /sites/resolve": ["READ", "academy website host lookup"],
+  "GET /sites/search": [
+    "READ",
+    "academy website search (ACA-2482): the host's live published pages, a path, title and extract per hit, no person (marketing/site-search.ts)",
+  ],
   "GET /sites/widget-access": [
     "READ",
     "the allowed embedding sites of a working widget key (public facts, multi-use)",
@@ -505,7 +518,7 @@ test("the DEV endpoints are refused outside local development and tests", () => 
     const at = src.indexOf(`path: "${key.split(" ")[1]}"`);
     assert.match(
       src.slice(at, at + 400),
-      /if \(!(?:devSignInAllowed|openDevSeedAllowed)\(appMeta\(\)\.environment\)\)\s*throw/,
+      /if \(!(?:(?:devSignInAllowed|openDevSeedAllowed)\(appMeta\(\)\.environment\)|openDevSeedHere\(\))\)\s*throw/,
       key,
     );
   }

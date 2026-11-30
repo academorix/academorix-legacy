@@ -15,6 +15,7 @@ import {
 } from "../../lib/step-up";
 import { idem, testSlug } from "../../lib/testing";
 import { resolveAuth } from "./auth";
+import { activatePendingBackupCodes } from "./backup-codes";
 import { getAuth } from "./better-auth";
 import { stepUpCodes } from "./cache";
 import { db } from "./db";
@@ -88,10 +89,12 @@ describe("POST /identity/me/step-up", () => {
       headers,
       body: { password },
     })) as { backupCodes: string[] };
-    // Finish the enrolment as the console's verify step would (this session stays the same).
+    // Finish the enrolment as the console's verify step would (this session stays the same): the
+    // authenticator turns on and the codes shown at its set-up stop being pending (ACA-2707).
     const uid = fromPublicId("user", userId);
     await db.exec`UPDATE "user" SET "twoFactorEnabled" = true WHERE id = ${uid}`;
     await db.exec`UPDATE "twoFactor" SET verified = true WHERE "userId" = ${uid}`;
+    expect(await activatePendingBackupCodes(uid)).toBe(10);
 
     const a = await auth();
     expect(

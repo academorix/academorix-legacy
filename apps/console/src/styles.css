@@ -630,15 +630,20 @@ html[data-titlebar="overlay"]:not([data-fullscreen]) .titlebar-strip {
 }
 
 /*
- * The desktop first-run welcome covers the app while it boots underneath. It sits above
- * everything in the page, and anything the app portals to <body> meanwhile (a dialog, a toast)
- * stays hidden until the welcome is over.
+ * The first-run welcome (the desktop app's, and the web console's first-open opening) covers the
+ * app while it boots underneath. It sits above everything in the page, and anything the app
+ * portals to <body> meanwhile (a dialog, a toast) stays hidden until the welcome is over.
  */
-.desktop-welcome {
+.desktop-welcome,
+.web-welcome {
   z-index: 2147483000;
 }
 html[data-welcome] body > :not(#root, script, style) {
   visibility: hidden;
+}
+/* A heading that script focuses (after the opening, `focusMainHeading`) is not a control: no ring. */
+h1[tabindex="-1"]:focus {
+  outline: none;
 }
 
 @keyframes venue-plan-pulse {

@@ -58,7 +58,7 @@ import { isOperatorCached } from "./impersonation";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { assertNoTrustedOriginsEnv } from "./trusted-origins-env";
-import { signInMethodForPath } from "./sign-in-method";
+import { signInMethodFor } from "./sign-in-method";
 import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
 import { signInLockoutPlugin } from "./sign-in-lockout";
 import { siteOriginGuardPlugin } from "./site-origin-guard";
@@ -75,9 +75,13 @@ import { testEnvAllowed } from "../../lib/test-env-only";
 import { operatorSignInPlugin } from "./operator-sign-in";
 import { ssoRedeemPlugin } from "./sso-redeem";
 import { securityHooksPlugin } from "./security-hooks";
+import { FACTOR_LOCKOUT } from "./backup-code-rule";
+import { backupCodesPlugin } from "./backup-codes-plugin";
+import { dropStaleTotpSetUp } from "./operator-recovery-store";
 import { sessionLockPlugin } from "./session-lock-plugin";
 import { recordSecurityEvent } from "./security-events-store";
 import { refuseDeletedAccount } from "./account-deleted-check";
+import { enforceOrganizationSso } from "./org-sso-sign-in";
 import { takeNativeMagicLinkSlot, turnstilePlugin, turnstilePolicy } from "./turnstile";
 import {
   bindCodeToBrowser,
@@ -417,6 +421,10 @@ function create(
           before: async (session, ctx) => {
             // Refuse sign-in if the user requested account deletion
             await refuseDeletedAccount(session.userId);
+            // An organization that requires single sign-on: for its members every session create
+            // is refused but its single sign-on, the owners' break-glass passkey (recorded, audited,
+            // alerted) and a derived create whose prior session is live (org-sso-rule.ts).
+            await enforceOrganizationSso(session.userId, ctx);
             const secondFactor = secondFactorForPath(ctx?.path);
             return {
               // secondFactorAt: a sign-in with a factor counts as a fresh one (lib/step-up.ts).
@@ -425,7 +433,7 @@ function create(
                 ...session,
                 secondFactor,
                 secondFactorAt: secondFactor ? new Date() : null,
-                signInMethod: signInMethodForPath(ctx?.path),
+                signInMethod: signInMethodFor(ctx),
               },
             };
           },
@@ -435,6 +443,18 @@ function create(
             await noteSignIn(session);
             // A sign-in with the typed code retires the address's links (a link sign-in retires nothing).
             await retireSibling(session.userId, ctx?.path);
+            // ACA-2707 D4: the next sign-in after an approved operator recovery (and any operator's
+            // new session) drops an authenticator set-up started and never confirmed, so a first code
+            // can only turn on one made in this session, with its backup codes. Not for the session an
+            // authenticator's own first code makes: that IS the set-up being turned on. A failure here
+            // leaves the set-up in place; its first code then still ends with new codes
+            // (backup-codes-plugin.ts), so it never blocks the sign-in.
+            if (ctx?.path !== "/two-factor/verify-totp")
+              await dropStaleTotpSetUp(session.userId, session.createdAt).catch((e: unknown) =>
+                warn("stale authenticator set-up not dropped", {
+                  error: e instanceof Error ? e.name : "error",
+                }),
+              );
             // Sign-in by realm, step f: how the session was made (sign-in-method.ts).
             await recordSecurityEvent({
               action: "sign_in.succeeded",
@@ -466,6 +486,8 @@ function create(
         // Sign-in by realm, step e: how the session was made, and the provider's MFA (SSO).
         signInMethod: { type: "string", required: false, input: false },
         providerMfa: { type: "boolean", required: false, input: false },
+        // AuthRealmStates F: a single sign-on step-up, set only by sso-step-up.ts, never input.
+        ssoStepUpAt: { type: "date", required: false, input: false },
       },
     },
     user: {
@@ -535,6 +557,10 @@ function create(
       securityHooksPlugin(),
       // CTO 27 Nov 2026: a locked session can't change the account (session-lock-plugin.ts).
       sessionLockPlugin(),
+      // ACA-2707: backup codes are identity's own and hashed; enrolment on an account that has a
+      // factor needs a proved one; enrolment answers carry the new codes (backup-codes-plugin.ts).
+      // After the operator and lock guards above, which only refuse.
+      backupCodesPlugin(),
       // ACA-2430: Cloudflare Turnstile on the web magic-link request (identity/turnstile.ts).
       turnstilePlugin({ hostAllowed: isTrustedHostname }),
       // Clears the own-verification mark when a /verify-email request ends, even on a refusal.
@@ -564,7 +590,19 @@ function create(
       // identity.operatorSignIn is on (verdict SI-3, ON by default with a kill switch; ACA-777, ACA-1976), and then judges an
       // existing factor (a session that proved one) and a fresh session. An account that has a
       // password is still asked for it.
-      twoFactor({ issuer: "Academorix", allowPasswordless: true }),
+      // ACA-2707: Better Auth makes no backup codes of its own (it would store them encrypted, not
+      // hashed): identity keeps them in its own table and answers every backup-code route itself
+      // (backup-codes-plugin.ts, below). The lockout is the one backup codes share (backup-code-rule.ts).
+      twoFactor({
+        issuer: "Academorix",
+        allowPasswordless: true,
+        backupCodeOptions: { customBackupCodesGenerate: () => [] },
+        accountLockout: {
+          enabled: true,
+          maxFailedAttempts: FACTOR_LOCKOUT.maxFailedAttempts,
+          durationSeconds: FACTOR_LOCKOUT.durationSeconds,
+        },
+      }),
       magicLink({
         // The link's browser binding lives exactly as long (identity/one-time-link-browser.ts).
         // F-13 (ACA-2216): the token is stored only as its SHA-256 (`magic-link:<base64url hash>`), so a

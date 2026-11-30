@@ -4,7 +4,9 @@ import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto"
 import {
   AUTHORITY_ROLES,
   groupRoleProblem,
+  domainLapseAge,
   isAuthorityRole,
+  lapsedDomainAllows,
   parseAuthorityReach,
   type AuthorityRole,
   type OrgReach,
@@ -17,6 +19,7 @@ import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 import { CronJob } from "encore.dev/cron";
+import { error as logError, warn } from "encore.dev/log";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { identity, tenancy } from "~encore/clients";
 
@@ -36,6 +39,13 @@ import { activeMembershipsOf } from "./membership-store";
 import { requireOrgPermission } from "./org-guard";
 import { recordSecurityEvent } from "./security-events-store";
 import { academySignInPolicy } from "./sign-in-policy";
+import {
+  assertDomainChangeHeld,
+  assertDomainChangeKeepsOwners,
+  DomainTakenDuringUndo,
+  lapseVerdictFor,
+} from "./org-sso-lockout";
+import { applyForceReauth, authnInstantOf, authTimeOf } from "./sso-step-up-rule";
 export { mintHandoff, takeHandoff } from "./sso-handoff";
 import { authPage } from "./mailer";
 
@@ -92,7 +102,11 @@ function keyring(): Keyring {
 }
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
-const STATE_TTL_MS = 10 * 60_000;
+/** Which account a provider's subject is: SHA-256 of connection and subject, never the raw value. */
+export const subjectHashOf = (connectionId: string, subject: string) =>
+  sha(`${connectionId}:${subject}`);
+/** How long a provider round trip may take; a step-up reads when it started from it. */
+export const STATE_TTL_MS = 10 * 60_000;
 
 const DISCOVER_IP = {
   bucket: "sso-discover-ip",
@@ -163,7 +177,7 @@ function academyAdmin(): { a: AuthData; realm: SsoRealm } {
 
 /* ------------------------------------------------------------------------ connections */
 
-interface ConnectionRow {
+export interface ConnectionRow {
   id: string;
   realm_kind: SsoRealmKind;
   realm_id: string;
@@ -251,16 +265,38 @@ export interface SsoConnectionWire {
 }
 
 /**
- * Encore's SQL client hands `jsonb` back as text: parse it where a row is read (no-op for an
- * object, so it is safe either way).
+ * A jsonb value as stored. The writers bind JSON text as `::text::jsonb`, so Postgres stores an
+ * object or array. Before ACA-2640 they bound it straight to `::jsonb`, which stores a jsonb STRING
+ * that reads back as text; migration 41 turns those into values, and this still parses a string
+ * where a row is read (no-op for an object, so it is safe either way).
  */
 export function json<T>(v: unknown): T {
   return (typeof v === "string" ? JSON.parse(v) : v) as T;
 }
 
+/**
+ * The attribute map a connection reads claims with: each saved name, or the protocol's default for a
+ * name the row does not hold. A connection saved through `saveConnection` holds all three; a row that
+ * kept the column's default (`'{}'`) would otherwise answer an attribute map without `email`, `name`
+ * and `groups`, which no caller of the wire can decode and no claim can be read with (22d r6).
+ */
+function attributeMapOf(protocol: "saml" | "oidc", stored: unknown): AttributeMap {
+  const defaults = DEFAULT_ATTRIBUTES[protocol];
+  const named = (k: keyof AttributeMap): string => {
+    const v: unknown =
+      stored !== null && typeof stored === "object" ? Reflect.get(stored, k) : undefined;
+    return typeof v === "string" ? v : defaults[k];
+  };
+  return { email: named("email"), name: named("name"), groups: named("groups") };
+}
+
 export function fixConn(r: ConnectionRow | null): ConnectionRow | null {
   return r
-    ? { ...r, attribute_map: json(r.attribute_map), last_test_steps: json(r.last_test_steps) }
+    ? {
+        ...r,
+        attribute_map: attributeMapOf(r.protocol, json<unknown>(r.attribute_map)),
+        last_test_steps: json(r.last_test_steps),
+      }
     : null;
 }
 
@@ -288,8 +324,14 @@ async function connectionWire(row: ConnectionRow): Promise<SsoConnectionWire> {
   }>`
     SELECT group_name, role, reach FROM sso_group_roles WHERE connection_id = ${row.id}
     ORDER BY position, group_name`;
-  const domains = await db.queryAll<{ domain: string; status: string; verification_token: string }>`
-    SELECT domain, status, verification_token FROM sso_domains WHERE connection_id = ${row.id}
+  const domains = await db.queryAll<{
+    domain: string;
+    status: string;
+    verification_token: string;
+    failed_checks: number;
+  }>`
+    SELECT domain, status, verification_token, failed_checks FROM sso_domains
+    WHERE connection_id = ${row.id}
     ORDER BY domain`;
   const cert =
     row.idp_cert_fingerprint && row.idp_cert_not_after
@@ -331,7 +373,7 @@ async function connectionWire(row: ConnectionRow): Promise<SsoConnectionWire> {
     groupToRole: groups.map((g) => ({ group: g.group_name, role: g.role, reach: json(g.reach) })),
     domains: domains.map((d) => ({
       domain: d.domain,
-      status: d.status,
+      status: domainStatusWord(d),
       txtName: txtNameOf(d.domain),
       txtValue: txtValueOf(d.verification_token),
     })),
@@ -542,7 +584,7 @@ async function saveConnection(
       ${saml?.entityId ?? null}, ${saml?.ssoUrl ?? null}, ${saml?.cert?.pem ?? null},
       ${saml?.cert?.fingerprint ?? null}, ${saml?.cert?.notAfter ?? null},
       ${oidc?.issuer ?? null}, ${oidc?.clientId ?? null}, ${oidc?.sealed?.blob ?? null},
-      ${oidc?.sealed?.keyId ?? null}, ${JSON.stringify(attributeMap)}::jsonb, ${jit},
+      ${oidc?.sealed?.keyId ?? null}, ${JSON.stringify(attributeMap)}::text::jsonb, ${jit},
       1, ${by}, ${by})
     ON CONFLICT (realm_kind, realm_id) DO UPDATE SET
       protocol = EXCLUDED.protocol, label = EXCLUDED.label,
@@ -582,7 +624,7 @@ async function saveConnection(
     for (const [i, g] of groups.entries())
       await tx.exec`
         INSERT INTO sso_group_roles (connection_id, group_name, role, reach, position)
-        VALUES (${id}, ${g.group}, ${g.role}, ${JSON.stringify(g.reach)}::jsonb, ${i})`;
+        VALUES (${id}, ${g.group}, ${g.role}, ${JSON.stringify(g.reach)}::text::jsonb, ${i})`;
     await tx.commit();
   } catch (e) {
     await tx.rollback();
@@ -622,20 +664,86 @@ async function addDomain(realm: SsoRealm, raw: string, by: string): Promise<SsoC
   return connectionWire(conn);
 }
 
+/** An `sso_domains` row as a removal returns it (to put it back). */
+export interface DomainRow {
+  id: string;
+  connection_id: string;
+  domain: string;
+  verification_token: string;
+  status: string;
+  verified_at: Date | null;
+  failed_checks: number;
+  last_checked_at: Date | null;
+  lapse_protected_at: Date | null;
+}
+
+/**
+ * Put removed domains back (a removal's undo, org-sso-lockout.ts `assertDomainChangeHeld`). A row
+ * already back is fine; a domain another organization verified inside the window can't come back
+ * (one verified owner per domain), and is never silently skipped: `DomainTakenDuringUndo`, which
+ * the caller turns into a typed refusal and a high Ops alert (auth realm r4).
+ */
+export async function restoreRemovedDomains(rows: readonly DomainRow[]): Promise<void> {
+  for (const r of rows) {
+    const back = await db.queryRow<{ id: string }>`
+      INSERT INTO sso_domains (id, connection_id, domain, verification_token, status,
+        verified_at, failed_checks, last_checked_at, lapse_protected_at)
+      VALUES (${r.id}, ${r.connection_id}, ${r.domain}, ${r.verification_token}, ${r.status},
+        ${r.verified_at}, ${r.failed_checks}, ${r.last_checked_at}, ${r.lapse_protected_at})
+      ON CONFLICT DO NOTHING
+      RETURNING id`;
+    if (back) continue;
+    const ours = await db.queryRow<{ id: string }>`
+      SELECT id FROM sso_domains WHERE connection_id = ${r.connection_id} AND domain = ${r.domain}`;
+    if (!ours) throw new DomainTakenDuringUndo(r.domain);
+  }
+}
+
+/**
+ * The status a domain shows: `lapsed_protected` for a verified domain past its failed checks that
+ * stays verified because dropping it would lock out an owner or admin (`recheckDomains`).
+ */
+export function domainStatusWord(d: { status: string; failed_checks: number }): string {
+  return d.status === "verified" && d.failed_checks >= DOMAIN_FAILURES
+    ? "lapsed_protected"
+    : d.status;
+}
+
 /** TXT lookups, injectable for tests. */
 export type TxtResolver = (name: string) => Promise<string[]>;
 
+/** The realm's verified domains now (an organization's guests are the addresses on none). */
+async function verifiedDomainsOf(conn: ConnectionRow): Promise<string[]> {
+  return (
+    await db.queryAll<{ domain: string }>`
+      SELECT domain FROM sso_domains WHERE connection_id = ${conn.id} AND status = 'verified'
+      ORDER BY domain`
+  ).map((r) => r.domain);
+}
+
+/**
+ * Verify a domain by its TXT record. In an organization that requires single sign-on, refused
+ * while it would turn an owner or admin into a guest (the first verified domain makes everyone off
+ * it one; org-sso-lockout.ts). `actorUserId` decides whether that refusal names them.
+ */
 export async function verifyDomain(
   realm: SsoRealm,
   raw: string,
   by: string,
   txt: TxtResolver = systemResolverTxt,
+  actorUserId: string | null = null,
 ): Promise<SsoConnectionWire> {
   const conn = await connectionOf(realm);
   const domain = (raw ?? "").trim().toLowerCase();
   const row = conn
-    ? await db.queryRow<{ id: string; verification_token: string }>`
-        SELECT id, verification_token FROM sso_domains WHERE connection_id = ${conn.id} AND domain = ${domain}`
+    ? await db.queryRow<{
+        id: string;
+        verification_token: string;
+        status: string;
+        verified_at: Date | null;
+      }>`
+        SELECT id, verification_token, status, verified_at FROM sso_domains
+        WHERE connection_id = ${conn.id} AND domain = ${domain}`
     : null;
   if (!conn || !row) throw coded.notFound("identity_sso_domain_not_found", "domain not found");
   const found = (await txt(txtNameOf(domain))).some(
@@ -646,11 +754,17 @@ export async function verifyDomain(
       "identity_sso_domain_txt_missing",
       "the TXT record was not found yet",
     );
+  const before = await verifiedDomainsOf(conn);
+  const adds = !before.includes(domain);
+  if (adds) await assertDomainChangeKeepsOwners(realm, before, [...before, domain], actorUserId);
   try {
     await db.exec`
       UPDATE sso_domains SET status = 'verified', verified_at = coalesce(verified_at, now())
       WHERE id = ${row.id}`;
-    await db.exec`UPDATE sso_domains SET failed_checks = 0, last_checked_at = now() WHERE id = ${row.id}`;
+    // Proved again: a lapse it was kept through ends here (auth realm r4).
+    await db.exec`
+      UPDATE sso_domains SET failed_checks = 0, last_checked_at = now(), lapse_protected_at = NULL
+      WHERE id = ${row.id}`;
     await recordSecurityEvent({
       action: "sso.domain.verified",
       actorId: by,
@@ -665,14 +779,62 @@ export async function verifyDomain(
       );
     throw e;
   }
+  // Checked again after the commit (auth realm r3; org-sso-lockout.ts): a concurrent "require
+  // single sign-on" can't turn this verify into a lockout.
+  if (adds)
+    await assertDomainChangeHeld(
+      realm,
+      before,
+      () => verifiedDomainsOf(conn),
+      actorUserId,
+      async () => {
+        await db.exec`
+          UPDATE sso_domains SET status = ${row.status}, verified_at = ${row.verified_at}
+          WHERE id = ${row.id}`;
+      },
+      domain,
+    );
+  await recordSecurityEvent({ action: "sso.domain.verified", realm, details: { domain } });
   return connectionWire(conn);
 }
 
-async function removeDomain(realm: SsoRealm, raw: string, by: string): Promise<SsoConnectionWire> {
+/**
+ * Remove a domain. In an organization that requires single sign-on, refused while it would turn an
+ * owner or admin into a guest (org-sso-lockout.ts); `actorUserId` decides whether that names them.
+ */
+async function removeDomain(
+  realm: SsoRealm,
+  raw: string,
+  by: string,
+  actorUserId: string | null = null,
+): Promise<SsoConnectionWire> {
   const conn = await connectionOf(realm);
   if (!conn) throw coded.notFound("identity_sso_domain_not_found", "domain not found");
   const domain = (raw ?? "").trim().toLowerCase();
-  await db.exec`DELETE FROM sso_domains WHERE connection_id = ${conn.id} AND domain = ${domain}`;
+  const before = await verifiedDomainsOf(conn);
+  const drops = before.includes(domain);
+  if (drops)
+    await assertDomainChangeKeepsOwners(
+      realm,
+      before,
+      before.filter((d) => d !== domain),
+      actorUserId,
+    );
+  const removed = await db.queryAll<DomainRow>`
+    DELETE FROM sso_domains WHERE connection_id = ${conn.id} AND domain = ${domain}
+    RETURNING id, connection_id, domain, verification_token, status, verified_at, failed_checks,
+      last_checked_at, lapse_protected_at`;
+  // Checked again after the commit (auth realm r3; org-sso-lockout.ts): a concurrent "require
+  // single sign-on" can't turn this removal into a lockout. Undone by putting the row back.
+  if (drops)
+    await assertDomainChangeHeld(
+      realm,
+      before,
+      () => verifiedDomainsOf(conn),
+      actorUserId,
+      () => restoreRemovedDomains(removed),
+      domain,
+    );
   await recordSecurityEvent({
     action: "sso.domain.removed",
     actorId: by,
@@ -753,8 +915,8 @@ export const organizationSsoDomain = api(
           req.action === "add"
             ? addDomain(realm, req.domain, a.userID)
             : req.action === "verify"
-              ? verifyDomain(realm, req.domain, a.userID)
-              : removeDomain(realm, req.domain, a.userID),
+              ? verifyDomain(realm, req.domain, a.userID, systemResolverTxt, a.userID)
+              : removeDomain(realm, req.domain, a.userID, a.userID),
       );
     }),
 );
@@ -993,9 +1155,15 @@ function watchingCache(seen: { id: string | null }): CacheProvider {
   };
 }
 
-export function samlFor(conn: ConnectionRow, cache: CacheProvider = samlRequestCache): SAML {
+export function samlFor(
+  conn: ConnectionRow,
+  cache: CacheProvider = samlRequestCache,
+  opts: { forceAuthn?: boolean } = {},
+): SAML {
   const nodeSaml = loadNodeSaml();
   return new nodeSaml.SAML({
+    // A step-up asks the provider to sign the person in again (ForceAuthn, sso-step-up-rule.ts).
+    forceAuthn: opts.forceAuthn === true,
     callbackUrl: acsUrl(),
     entryPoint: conn.idp_sso_url ?? undefined,
     issuer: spEntityId(toPublicId("ssoConnection", conn.id)),
@@ -1052,13 +1220,19 @@ export async function oidcDiscovery(
 
 /* ------------------------------------------------------------------------------ states */
 
-async function newState(input: {
+/** Why a provider round trip was started: a sign-in, an admin's test, or a step-up (sso-step-up.ts). */
+export type SsoStatePurpose = "sign_in" | "test" | "step_up";
+
+export async function newState(input: {
   connectionId: string;
-  purpose: "sign_in" | "test";
+  purpose: SsoStatePurpose;
   returnHost: string | null;
   startedBy: string | null;
   verifier?: string;
   nonce?: string;
+  /** A step-up only: the session that asked, and the path of the realm host to return to. */
+  sessionId?: string | null;
+  returnPath?: string | null;
 }): Promise<string> {
   const state = randomBytes(32).toString("base64url");
   const sealed = input.verifier
@@ -1066,10 +1240,11 @@ async function newState(input: {
     : null;
   await db.exec`
     INSERT INTO sso_states (state_hash, connection_id, purpose, return_host, verifier_sealed,
-      verifier_key_id, nonce_hash, started_by, expires_at)
+      verifier_key_id, nonce_hash, started_by, session_id, return_path, expires_at)
     VALUES (${sha(state)}, ${input.connectionId}, ${input.purpose}, ${input.returnHost},
       ${sealed?.blob ?? null}, ${sealed?.keyId ?? null}, ${input.nonce ? sha(input.nonce) : null},
-      ${input.startedBy}, ${new Date(Date.now() + STATE_TTL_MS)})`;
+      ${input.startedBy}, ${input.sessionId ?? null}, ${input.returnPath ?? null},
+      ${new Date(Date.now() + STATE_TTL_MS)})`;
   await db.exec`DELETE FROM sso_states WHERE expires_at < now() - interval '1 hour'`;
   await db.exec`DELETE FROM sso_saml_requests WHERE created_at < now() - interval '1 hour'`;
   return state;
@@ -1080,11 +1255,16 @@ async function newTestTicket(connectionId: string, by: string): Promise<string> 
   return newState({ connectionId, purpose: "test", returnHost: null, startedBy: by });
 }
 
-interface UsedState {
+export interface UsedState {
   saml_request_id: string | null;
   connection_id: string;
-  purpose: "sign_in" | "test";
+  purpose: SsoStatePurpose;
+  /** A step-up's session (the one to stamp) and where on the realm host to return. */
+  session_id: string | null;
+  return_path: string | null;
   return_host: string | null;
+  /** When the state runs out; it started `STATE_TTL_MS` before (a step-up's round trip start). */
+  expires_at: Date;
   verifier_sealed: string | null;
   verifier_key_id: string | null;
   nonce_hash: string | null;
@@ -1097,18 +1277,24 @@ export async function takeState(state: string): Promise<UsedState | null> {
     UPDATE sso_states SET used_at = now()
     WHERE state_hash = ${sha(state ?? "")} AND used_at IS NULL AND expires_at > now()
     RETURNING connection_id, purpose, return_host, verifier_sealed, verifier_key_id, nonce_hash,
-      started_by, saml_request_id`;
+      started_by, saml_request_id, session_id, return_path, expires_at`;
 }
 
-/** Where the browser goes to sign in at the provider. */
+/**
+ * Where the browser goes to sign in at the provider. `forceReauth` (a step-up) asks the provider to
+ * sign the person in again rather than answer from a session it holds: `prompt=login` and
+ * `max_age=0` for OIDC, `ForceAuthn` for SAML (sso-step-up-rule.ts).
+ */
 export async function startUrlFor(
   conn: ConnectionRow,
   state: string,
-  extra: { verifier?: string; nonce?: string } = {},
+  extra: { verifier?: string; nonce?: string; forceReauth?: boolean } = {},
 ): Promise<string> {
   if (conn.protocol === "saml") {
     const seen = { id: null as string | null };
-    const url = await samlFor(conn, watchingCache(seen)).getAuthorizeUrlAsync(state, undefined, {});
+    const url = await samlFor(conn, watchingCache(seen), {
+      forceAuthn: extra.forceReauth === true,
+    }).getAuthorizeUrlAsync(state, undefined, {});
     // The answer must be to THIS request: verifySaml compares its InResponseTo with this id.
     await db.exec`UPDATE sso_states SET saml_request_id = ${seen.id} WHERE state_hash = ${sha(state)}`;
     return url;
@@ -1126,6 +1312,7 @@ export async function startUrlFor(
     createHash("sha256").update(extra.verifier!).digest("base64url"),
   );
   u.searchParams.set("code_challenge_method", "S256");
+  if (extra.forceReauth === true) applyForceReauth(u);
   return u.toString();
 }
 
@@ -1136,7 +1323,7 @@ export async function beginSso(query: {
   test?: string;
 }): Promise<string | null> {
   let conn: ConnectionRow | null = null;
-  let purpose: "sign_in" | "test" = "sign_in";
+  let purpose: SsoStatePurpose = "sign_in";
   let returnHost: string | null = null;
   let startedBy: string | null = null;
   if (query.test) {
@@ -1188,6 +1375,11 @@ export interface SsoClaims {
   groups: string[];
   /** The provider says it proved a second factor. */
   mfa: boolean;
+  /**
+   * When the provider signed the person in (ms since the epoch): OIDC `auth_time`, SAML
+   * `AuthnInstant`. A step-up refuses an answer without a fresh one (sso-step-up-rule.ts).
+   */
+  authAt?: number | null;
 }
 
 const asList = (v: unknown): string[] =>
@@ -1217,13 +1409,15 @@ export function authnContextsOf(assertionXml: string): string[] {
 
 export function claimsFromSaml(p: Profile, map: AttributeMap): SsoClaims {
   const attrs = (p.attributes ?? p) as Record<string, unknown>;
-  const contexts = authnContextsOf(p.getAssertionXml?.() ?? "");
+  const assertionXml = p.getAssertionXml?.() ?? "";
+  const contexts = authnContextsOf(assertionXml);
   return {
     subject: p.nameID,
     email: first(attrs[map.email]) ?? p.email ?? p.mail ?? (/@/.test(p.nameID) ? p.nameID : null),
     name: first(attrs[map.name]),
     groups: asList(attrs[map.groups]),
     mfa: contexts.some((c) => SAML_MFA_CONTEXTS.includes(c)),
+    authAt: authnInstantOf(assertionXml),
   };
 }
 
@@ -1235,6 +1429,7 @@ export function claimsFromOidc(c: Record<string, unknown>, map: AttributeMap): S
     name: first(c[map.name]),
     groups: asList(c[map.groups]),
     mfa: amr.some((x) => ["mfa", "otp", "hwk", "swk", "sms"].includes(x)),
+    authAt: authTimeOf(c),
   };
 }
 
@@ -1387,20 +1582,42 @@ export async function roleFromGroups(
   return { group: r.group_name, role: r.role, reach: r.reach };
 }
 
-/** Turn verified claims into an account with its realm role, under the trust rules above. */
+/**
+ * Whether a verified domain of the connection is `lapsed_protected` (kept verified past its failed
+ * checks so no owner or admin is locked out, `recheckDomains`): it then grants no joins and links no
+ * new provider subject (`settleClaims`).
+ */
+const isLapsed = (d: { failed_checks: number }) => d.failed_checks >= DOMAIN_FAILURES;
+
+/**
+ * Turn verified claims into an account with its realm role, under the trust rules above.
+ *
+ * Through a `lapsed_protected` domain (CTO rulings, 28 Nov 2026; auth realm r4 and r5) only a
+ * provider subject already linked to this connection (`sso_identities`) signs in, and only while
+ * its account already belongs to the realm. The address is never matched by email, so no new
+ * subject is linked, no account is taken over (`secureClaimedAccount`) or made (just in time), and
+ * no group mapping makes a newcomer a member: whoever bought the lapsed domain gains nothing. An
+ * owner or admin who never signed in through the connection is refused too and uses break-glass.
+ * Every refusal reads `not_allowed`. Proving the domain again restores normal linking.
+ */
 export async function settleClaims(conn: ConnectionRow, claims: SsoClaims): Promise<SsoOutcome> {
   const email = claims.email ? normalizeEmail(claims.email) : null;
   const domain = email ? email.slice(email.lastIndexOf("@") + 1) : null;
   const onDomain = domain
-    ? await db.queryRow`
-        SELECT 1 AS x FROM sso_domains
+    ? await db.queryRow<{ failed_checks: number }>`
+        SELECT failed_checks FROM sso_domains
         WHERE connection_id = ${conn.id} AND domain = ${domain} AND status = 'verified'`
     : null;
   if (!email || !onDomain) return { ok: false, reason: "email_not_on_domain" };
-  const subject = sha(`${conn.id}:${claims.subject}`);
+  const lapsed = isLapsed(onDomain);
+  const subject = subjectHashOf(conn.id, claims.subject);
   const linked = await db.queryRow<{ user_id: string }>`
     SELECT user_id FROM sso_identities WHERE connection_id = ${conn.id} AND subject_hash = ${subject}`;
-  const byEmail = await db.queryRow<{ id: string }>`SELECT id FROM "user" WHERE email = ${email}`;
+  // A lapsed domain links nothing new: without a linked subject the address is never looked up.
+  const byEmail =
+    linked || lapsed
+      ? null
+      : await db.queryRow<{ id: string }>`SELECT id FROM "user" WHERE email = ${email}`;
   let userId = linked?.user_id ?? (byEmail ? toPublicId("user", byEmail.id) : null);
   // Academorix's own staff never sign in through a customer's provider.
   if (userId && (await isOperatorCached(userId))) return { ok: false, reason: "not_allowed" };
@@ -1416,6 +1633,13 @@ export async function settleClaims(conn: ConnectionRow, claims: SsoClaims): Prom
         : userId
           ? (await tenancy.organizationRoleOf({ accountId: conn.realm_id, userId })).role
           : null;
+  if (!lapsedDomainAllows({ lapsed, linkedSubject: !!linked, existingMember: !!existingRole })) {
+    warn("sso sign-in refused: the domain's verification lapsed", {
+      realmKind: conn.realm_kind,
+      realmId: conn.realm_id,
+    });
+    return { ok: false, reason: "not_allowed" };
+  }
   if (!role && !existingRole) return { ok: false, reason: "no_role" };
   if (!userId) {
     if (!conn.jit) return { ok: false, reason: "no_account" };
@@ -1432,11 +1656,17 @@ export async function settleClaims(conn: ConnectionRow, claims: SsoClaims): Prom
       })
     ).userId;
   }
-  if (!linked) await secureClaimedAccount(userId);
-  await db.exec`
-    INSERT INTO sso_identities (connection_id, subject_hash, user_id)
-    VALUES (${conn.id}, ${subject}, ${userId})
-    ON CONFLICT (connection_id, subject_hash) DO UPDATE SET last_seen_at = now()`;
+  if (linked)
+    await db.exec`
+      UPDATE sso_identities SET last_seen_at = now()
+      WHERE connection_id = ${conn.id} AND subject_hash = ${subject}`;
+  else {
+    await secureClaimedAccount(userId);
+    await db.exec`
+      INSERT INTO sso_identities (connection_id, subject_hash, user_id)
+      VALUES (${conn.id}, ${subject}, ${userId})
+      ON CONFLICT (connection_id, subject_hash) DO UPDATE SET last_seen_at = now()`;
+  }
   if (role) await applyRole(conn, userId, role, "sso");
   return { ok: true, userId, mfa: claims.mfa };
 }
@@ -1536,7 +1766,7 @@ export async function recordTest(
   const passed = steps.every((s) => s.passed);
   await db.exec`
     UPDATE sso_connections SET last_test_at = now(), last_test_passed = ${passed},
-      last_test_steps = ${JSON.stringify(steps)}::jsonb,
+      last_test_steps = ${JSON.stringify(steps)}::text::jsonb,
       status = CASE WHEN status = 'disabled' THEN 'disabled' WHEN ${passed} THEN 'configured' ELSE 'failing' END
     WHERE id = ${conn.id}`;
   return passed;
@@ -1556,41 +1786,132 @@ export const DOMAIN_FAILURES = 3;
  * Daily: every verified domain's TXT record is checked again. A record that seems gone (a lookup
  * failure reads the same) counts a failure; after DOMAIN_FAILURES in a row the domain goes back
  * to pending, so a lapsed domain stops trusting its provider and its next owner can prove it.
+ *
+ * Unless dropping it would lock out an owner or admin (organization- or academy-level) of an
+ * organization that requires single sign-on (auth realm r3, CTO ruling 28 Nov 2026;
+ * org-sso-lockout.ts `lapseVerdictFor`; its last verified domain always would, r4): then it stays
+ * verified with a warning (`lapsed_protected`: verified, failed checks kept counting, the lapse's
+ * start in `lapse_protected_at`), nobody is reclassified, the organization's owners and admins are
+ * told in-app every day while it lasts (tenancy `alertOrganizationDomainLapsed`, one notice a day)
+ * and Ops gets a log alert, a HIGH one from `DOMAIN_LAPSE_HIGH_ALERT_DAYS` (14) days on. It keeps
+ * only the lockout protection: no account is made, taken over or joined through it (settleClaims,
+ * scim.ts). It is never removed automatically: it ends when a human acts, the record proved again
+ * (a check passes, or the domain is verified again) or the people moved off it, after which the
+ * next check drops it. A policy that can't be read keeps the domain too (never a lockout on an
+ * outage).
  */
 export async function recheckDomains(
   txt: TxtResolver = systemResolverTxt,
-): Promise<{ checked: number; dropped: number }> {
+  /** Only these connections' domains (tests); every connection by default. */
+  connectionIds: readonly string[] | null = null,
+): Promise<{ checked: number; dropped: number; kept: number }> {
+  const only = connectionIds ? [...connectionIds] : null;
   const due = await db.queryAll<{
     id: string;
     domain: string;
     verification_token: string;
     failed_checks: number;
+    connection_id: string;
+    realm_kind: string;
+    realm_id: string;
   }>`
-    SELECT id, domain, verification_token, failed_checks FROM sso_domains
-    WHERE status = 'verified' ORDER BY last_checked_at NULLS FIRST LIMIT 500`;
+    SELECT d.id, d.domain, d.verification_token, d.failed_checks, d.connection_id,
+      c.realm_kind, c.realm_id
+    FROM sso_domains d JOIN sso_connections c ON c.id = d.connection_id
+    WHERE d.status = 'verified'
+      AND (${only === null}::boolean OR d.connection_id::text = ANY(${only ?? []}::text[]))
+    ORDER BY d.last_checked_at NULLS FIRST LIMIT 500`;
   let dropped = 0;
+  let kept = 0;
   for (const d of due) {
     const ok = (await txt(txtNameOf(d.domain))).some(
       (v) => v.trim() === txtValueOf(d.verification_token),
     );
     if (ok) {
-      await db.exec`UPDATE sso_domains SET failed_checks = 0, last_checked_at = now() WHERE id = ${d.id}`;
-    } else if (d.failed_checks + 1 >= DOMAIN_FAILURES) {
       await db.exec`
-        UPDATE sso_domains SET status = 'pending', verified_at = NULL, failed_checks = 0,
-          last_checked_at = now() WHERE id = ${d.id}`;
-      dropped++;
-    } else {
+        UPDATE sso_domains SET failed_checks = 0, last_checked_at = now(), lapse_protected_at = NULL
+        WHERE id = ${d.id}`;
+      continue;
+    }
+    if (d.failed_checks + 1 < DOMAIN_FAILURES) {
       await db.exec`
         UPDATE sso_domains SET failed_checks = failed_checks + 1, last_checked_at = now() WHERE id = ${d.id}`;
+      continue;
     }
+    const realm = { kind: d.realm_kind, id: d.realm_id };
+    const verified = (
+      await db.queryAll<{ domain: string }>`
+        SELECT domain FROM sso_domains WHERE connection_id = ${d.connection_id} AND status = 'verified'`
+    ).map((r) => r.domain);
+    const verdict = await lapseVerdictFor(realm, verified, d.domain);
+    if (verdict.kind === "drop") {
+      await db.exec`
+        UPDATE sso_domains SET status = 'pending', verified_at = NULL, failed_checks = 0,
+          last_checked_at = now(), lapse_protected_at = NULL WHERE id = ${d.id}`;
+      dropped++;
+      continue;
+    }
+    const marked = await db.queryRow<{ lapse_protected_at: Date | null }>`
+      UPDATE sso_domains SET failed_checks = failed_checks + 1, last_checked_at = now(),
+        lapse_protected_at = coalesce(lapse_protected_at, now())
+      WHERE id = ${d.id}
+      RETURNING lapse_protected_at`;
+    kept++;
+    const people = verdict.locked.length;
+    const age = domainLapseAge(marked?.lapse_protected_at ?? null);
+    // The ops alert: a stable message for the log-based alert rule (ids, the domain and a count).
+    warn("ops alert: sso domain lapse kept verified", {
+      realmKind: d.realm_kind,
+      realmId: d.realm_id,
+      domain: d.domain,
+      people,
+      days: age.days,
+    });
+    await recordSecurityEvent({
+      action: "sso.domain.lapse_protected",
+      realm,
+      details: { domain: d.domain.slice(0, 64), people },
+    });
+    if (age.high) {
+      // The HIGH ops alert (CTO ruling, 28 Nov 2026): the lapse has lasted 14 days or more.
+      logError("ops alert (high): sso domain lapse unresolved", {
+        severity: "high",
+        realmKind: d.realm_kind,
+        realmId: d.realm_id,
+        domain: d.domain,
+        people,
+        days: age.days,
+      });
+      await recordSecurityEvent({
+        action: "sso.domain.lapse_escalated",
+        realm,
+        details: { domain: d.domain.slice(0, 64), people, days: age.days },
+      });
+    }
+    // Owners and admins are warned every day it lasts (one notice a day: the intent's dedupe key),
+    // also when who it protects couldn't be read (counted 0).
+    if (d.realm_kind === "organization")
+      await tenancy
+        .alertOrganizationDomainLapsed({
+          accountId: d.realm_id,
+          domain: d.domain,
+          people,
+          at: new Date().toISOString(),
+        })
+        .catch((e: unknown) =>
+          warn("lapsed domain alert not sent", {
+            realmId: d.realm_id,
+            error: e instanceof Error ? e.name : "error",
+          }),
+        );
   }
-  return { checked: due.length, dropped };
+  return { checked: due.length, dropped, kept };
 }
 
 export const sweepSsoDomains = api(
   { expose: false, method: "POST", path: "/internal/identity/sso-domains/sweep" },
-  async (): Promise<{ checked: number; dropped: number }> => guard(() => recheckDomains()),
+  async (): Promise<{ checked: number; dropped: number; kept: number }> =>
+    guard(() => recheckDomains()),
 );
 
 export const _ssoDomainSweep = new CronJob("identity-sso-domain-sweep", {

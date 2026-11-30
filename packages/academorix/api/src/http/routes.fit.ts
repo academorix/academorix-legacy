@@ -46,6 +46,13 @@ export const ROUTE_FITS = {
       >
     >(true),
   organizationHome: fits<Fits<Out<"organizationHome">, Wire<"tenancy", "organizationHome">>>(true),
+  endOrganizationSessions:
+    fits<Fits<Out<"endOrganizationSessions">, Wire<"tenancy", "endOrganizationSessions">>>(true),
+  myRealms:
+    fits<Fits<ElementOf<Out<"myRealms">>, Wire<"tenancy", "myRealms">["realms"][number]>>(true),
+  organizationBilling:
+    fits<Fits<Out<"organizationBilling">, Wire<"tenancy", "organizationBilling">>>(true),
+  organizationMap: fits<Fits<Out<"organizationMap">, Wire<"tenancy", "organizationMap">>>(true),
   organizationMembers:
     fits<
       Fits<
@@ -70,6 +77,22 @@ export const ROUTE_FITS = {
     fits<Serves<Wire<"identity", "passkeyStepUpVerify">, Out<"confirmSecondFactorWithPasskey">>>(
       true,
     ),
+  // ACA-2707: the passkey ceremony report and operator recovery.
+  reportPasskeyFailure:
+    fits<Serves<Wire<"identity", "reportPasskeyFailure">, Out<"reportPasskeyFailure">>>(true),
+  myOperatorRecovery:
+    fits<Serves<Wire<"identity", "myOperatorRecovery">, Out<"myOperatorRecovery">>>(true),
+  requestOperatorRecovery:
+    fits<Serves<Wire<"identity", "requestOperatorRecovery">, Out<"requestOperatorRecovery">>>(true),
+  operatorRecoveryRequests:
+    fits<
+      Serves<
+        Wire<"support", "operatorRecoveryRequests">["requests"][number],
+        ElementOf<Out<"operatorRecoveryRequests">>
+      >
+    >(true),
+  decideOperatorRecovery:
+    fits<Serves<Wire<"support", "decideOperatorRecovery">, Out<"decideOperatorRecovery">>>(true),
   switchTenant: fits<Fits<Out<"switchTenant">, Wire<"identity", "switchTenant">>>(true),
   requestAccountDeletion:
     fits<Fits<Out<"requestAccountDeletion">, Wire<"identity", "requestDeletion">>>(true),

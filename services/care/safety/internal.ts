@@ -4,6 +4,7 @@ import {
   checkRatio,
   checkStaffAssignment,
   consentGrantCurrent,
+  consentInForce,
   credentialStatus,
   latestCredentials,
   leaderboardNameGranted,
@@ -78,6 +79,7 @@ import {
   consentSet,
   credentialsOf,
   latestMediaConsents,
+  type MediaConsentDecision,
   photoInForce,
 } from "./views";
 import { unversionedPhotoPolicy } from "./consent-policy";
@@ -577,7 +579,11 @@ export const careContext = api(
                 teamName: t.teamName,
                 teamPath: t.teamPath,
               })),
-            medicalSharing: consentSet(consents, x.id).medical_sharing.granted,
+            // In force (R4, CTO ruling 28 Nov): an unattributed legacy tick past its grace is no.
+            medicalSharing: consentInForce(
+              "medical_sharing",
+              consentSet(consents, x.id).medical_sharing,
+            ),
           })),
           people: [...people.values()],
         };
@@ -868,15 +874,17 @@ export const skillsConsents = api(
 
 /** The caller's relationships (guardian of, self athlete, staff record, coached teams). */
 /**
- * The Consent Centre's latest explicit photo, video and marketing decisions for every athlete in
- * the caller's academy (community's backfill; `consent-changed` keeps it current). Marketing is
- * what lets a child appear on the academy's public social channels (spec 055 CD-22). Ids, kinds,
- * answers and times only.
+ * The Consent Centre's current photo, video and marketing answers for every athlete in the
+ * caller's academy (community's backfill and 15-minute re-read, the website's pictures;
+ * `consent-changed` keeps them current). ACA-2584 (D-A): the resolved answer in force, exactly as
+ * the Consent Centre reads and announces it (`latestMediaConsents`), ordered by
+ * (`decisionsThrough`, `resolvedAt`). Marketing is what lets a child appear on the academy's public
+ * social channels (spec 055 CD-22). Ids, kinds, answers and times only.
  */
 export const mediaConsents = api(
   { expose: false, auth: true, method: "GET", path: "/internal/safety/media-consents" },
   async (): Promise<{
-    decisions: { athleteId: string; kind: string; granted: boolean; at: string }[];
+    decisions: MediaConsentDecision[];
   }> =>
     guard(async () => {
       const a = tenantCaller();

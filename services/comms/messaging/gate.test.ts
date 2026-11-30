@@ -7,18 +7,27 @@ import { config, messaging } from "~encore/clients";
 
 import { careWorld, code, type CareWorld } from "../../care/safety/test-world";
 import type { AuthData } from "../../lib/auth-data";
-import { authAs, idem } from "../../lib/testing";
+import { authAs, globalModuleOverride, idem, outcomeOf } from "../../lib/testing";
 import { flagEnvForTest, flagStoreUnreachableForTest } from "../../platform/config/store";
-import { MessageRow, ThreadRow } from "./entities";
-import { gateKey, messagingOnForAcademy, requireMessaging, resetGateCache } from "./gate";
+import { DeadLetterRow, MessageRow, ThreadRow } from "./entities";
+import {
+  gateKey,
+  MESSAGING_MODULE_OFF_CODE,
+  messagingOnForAcademy,
+  requireMessaging,
+  resetGateCache,
+} from "./gate";
 import { getOrm } from "./orm";
 import { onWhatsappInbound } from "./whatsapp-inbound";
 
 /*
  * The pilot gate (owner decision D2, ACA-2011): with the `messages` module off for an academy,
  * every exposed endpoint (and the stream) refuses with `failed_precondition` before it reads or
- * writes anything, a failed config read counts as off, and an inbound WhatsApp reply is dropped.
- * With it on, everything works as before.
+ * writes anything, and an inbound WhatsApp reply is held, never shown, until the gate opens again
+ * (ACA-2889; inbound-dead-letter.test.ts holds the replay). With it on, everything works as
+ * before. A config read that fails answers the academy's last-known value; with nothing known for
+ * the academy `messages` refuses (`whenUnknown: "closed"`), and a global kill switch stored OFF,
+ * or one never read, refuses too (CTO ruling 30 Nov, 22d round 4 and its fix round).
  */
 
 const operator = { ...authAs({ tenantID: null, operator: true }), secondFactor: "totp" as const };
@@ -39,6 +48,28 @@ async function setMessages(tenantId: string, value: boolean | null) {
 }
 
 const as = (authData: AuthData) => ({ authData });
+
+/**
+ * Lets the gate read `messages` once from the store for an academy no test asks about, as a
+ * running instance has: the kill switch (clear) is the platform's, so it then holds for every
+ * academy, while nothing is known for the academies under test.
+ */
+async function learnKillSwitch() {
+  expect(await messagingOnForAcademy(newPublicId("tenant"))).toBe(true);
+}
+
+/** Stores (or removes) the global `messages` override, as an operator's kill switch would. */
+async function setGlobalMessages(value: boolean | null) {
+  await config.setFlagOverride(globalModuleOverride("messages", value), { authData: operator });
+  resetGateCache();
+}
+
+/** The global `messages` override as stored now (config migration 3 stores it on), or null. */
+async function globalMessages(): Promise<boolean | null> {
+  const { overrides } = await config.listFlagOverrides({ layer: "global" }, { authData: operator });
+  const v = overrides.find((o) => o.key === "messages")?.value;
+  return typeof v === "boolean" ? v : null;
+}
 
 /** Every exposed endpoint, called with a well-formed request. */
 function everyEndpoint(w: CareWorld): Record<string, (a: AuthData) => Promise<unknown>> {
@@ -247,25 +278,39 @@ describe("messaging gate: the module flag is on", () => {
   });
 });
 
+/*
+ * CTO ruling 30 Nov, 22d round 4 (ACA-2630) and its fix round: the gate answers through the shared
+ * module gate. While config can't answer from its store, the academy's last-known answer holds;
+ * with nothing known for the academy `messages` refuses (`whenUnknown: "closed"`, a child-contact
+ * surface), whatever the catalogue default; and an instance that never read the global kill switch
+ * refuses too. Only an unknown state closes: a last-known ON is followed. The last-known answer is
+ * the academy's own: another academy never gets it.
+ */
 describe("messaging gate: the flag store is unreadable", () => {
   let w: CareWorld;
+  let other: CareWorld;
 
   beforeAll(async () => {
     w = await careWorld("msgstore");
+    other = await careWorld("msgstore2");
     resetGateCache();
   });
 
   afterAll(async () => {
     flagStoreUnreachableForTest(false);
-    resetGateCache();
+    await setMessages(w.tenantId, null);
+    await setMessages(other.tenantId, null);
   });
 
-  it("a failed read counts as off, although the catalogue default is on", async () => {
+  it("nothing known for the academy: refused (closed), not the catalogue default", async () => {
+    resetGateCache();
+    await learnKillSwitch();
     flagStoreUnreachableForTest(true);
     try {
-      resetGateCache();
       for (const who of [w.owner, w.guardian])
-        expect(await code(messaging.messageInbox({}, as(who)))).toBe("failed_precondition");
+        expect(await outcomeOf(messaging.messageInbox({}, as(who)))).toBe(
+          MESSAGING_MODULE_OFF_CODE,
+        );
       expect(await messagingOnForAcademy(w.tenantId)).toBe(false);
     } finally {
       flagStoreUnreachableForTest(false);
@@ -273,10 +318,11 @@ describe("messaging gate: the flag store is unreadable", () => {
     }
   });
 
-  it("a thrown config call is off too", async () => {
+  it("a thrown config call with nothing known is refused too", async () => {
+    resetGateCache();
+    await learnKillSwitch();
     const spy = vi.spyOn(config, "moduleFlag").mockRejectedValue(new Error("config is down"));
     try {
-      resetGateCache();
       expect(await messagingOnForAcademy(w.tenantId)).toBe(false);
       expect(await code(messaging.messageInbox({}, as(w.guardian)))).toBe("failed_precondition");
     } finally {
@@ -285,7 +331,152 @@ describe("messaging gate: the flag store is unreadable", () => {
     }
   });
 
+  it("an instance that never read the kill switch refuses while config is down", async () => {
+    resetGateCache();
+    flagStoreUnreachableForTest(true);
+    try {
+      expect(await messagingOnForAcademy(w.tenantId)).toBe(false);
+      expect(await outcomeOf(messaging.messageInbox({}, as(w.owner)))).toBe(
+        MESSAGING_MODULE_OFF_CODE,
+      );
+    } finally {
+      flagStoreUnreachableForTest(false);
+      resetGateCache();
+    }
+  });
+
+  it("an outage after a store answer ON follows that last-known ON (intended: only unknown closes)", async () => {
+    resetGateCache();
+    // The store answers on (the development default) for the academy's own work.
+    expect(await messagingOnForAcademy(w.tenantId)).toBe(true);
+    flagStoreUnreachableForTest(true);
+    try {
+      expect(await messagingOnForAcademy(w.tenantId)).toBe(true);
+      // A member whose answer was never cached: the academy's last-known ON.
+      expect(await code(messaging.messageInbox({}, as(w.guardian)))).not.toBe(
+        "failed_precondition",
+      );
+    } finally {
+      flagStoreUnreachableForTest(false);
+      resetGateCache();
+    }
+  });
+
+  it("a stored OFF refuses with messaging_module_off and holds through an outage", async () => {
+    await setMessages(w.tenantId, false);
+    // The store answers OFF once (the owner's request): the gate remembers it for the academy.
+    expect(await outcomeOf(messaging.messageInbox({}, as(w.owner)))).toBe(
+      MESSAGING_MODULE_OFF_CODE,
+    );
+    flagStoreUnreachableForTest(true);
+    try {
+      // Members whose answer is not cached yet, and the academy's own work: still off.
+      expect(await outcomeOf(messaging.messageInbox({}, as(w.guardian)))).toBe(
+        MESSAGING_MODULE_OFF_CODE,
+      );
+      expect(await messagingOnForAcademy(w.tenantId)).toBe(false);
+    } finally {
+      flagStoreUnreachableForTest(false);
+    }
+  });
+
+  it("a thrown config call after a stored OFF is off too (last-known)", async () => {
+    await setMessages(w.tenantId, false);
+    expect(await outcomeOf(messaging.messageInbox({}, as(w.owner)))).toBe(
+      MESSAGING_MODULE_OFF_CODE,
+    );
+    const spy = vi.spyOn(config, "moduleFlag").mockRejectedValue(new Error("config is down"));
+    try {
+      expect(await messagingOnForAcademy(w.tenantId)).toBe(false);
+      expect(await code(messaging.messageInbox({}, as(w.guardian)))).toBe("failed_precondition");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("one academy's remembered answer is never another academy's", async () => {
+    await setMessages(w.tenantId, false);
+    expect(await outcomeOf(messaging.messageInbox({}, as(w.owner)))).toBe(
+      MESSAGING_MODULE_OFF_CODE,
+    );
+    // The other academy's own store answer (on), remembered for it alone.
+    expect(await messagingOnForAcademy(other.tenantId)).toBe(true);
+    flagStoreUnreachableForTest(true);
+    try {
+      expect(await code(messaging.messageInbox({}, as(w.guardian)))).toBe("failed_precondition");
+      expect(await code(messaging.messageInbox({}, as(other.guardian)))).not.toBe(
+        "failed_precondition",
+      );
+      expect(await messagingOnForAcademy(other.tenantId)).toBe(true);
+      // A third academy, nothing known for it: closed, never w's or other's answer.
+      expect(await messagingOnForAcademy(newPublicId("tenant"))).toBe(false);
+    } finally {
+      flagStoreUnreachableForTest(false);
+    }
+  });
+
   it("readable again, the module answers as its default", async () => {
+    await setMessages(w.tenantId, null);
+    expect(await code(messaging.messageInbox({}, as(w.guardian)))).not.toBe("failed_precondition");
+  });
+});
+
+/*
+ * The global kill switch (CTO ruling 30 Nov, 22d round 4 fix): a global `messages` OFF refuses
+ * every academy, one with its own ON included, and holds through an outage.
+ */
+describe("messaging gate: the global kill switch", () => {
+  let w: CareWorld;
+  let stored: boolean | null = null;
+
+  beforeAll(async () => {
+    w = await careWorld("msgkill");
+    stored = await globalMessages();
+    await setMessages(w.tenantId, true);
+  });
+
+  afterAll(async () => {
+    flagStoreUnreachableForTest(false);
+    await setGlobalMessages(stored);
+    await setMessages(w.tenantId, null);
+  });
+
+  it("config reports it with the flag", async () => {
+    await setGlobalMessages(false);
+    expect(await config.moduleFlag({ key: "messages" }, as(w.owner))).toEqual({
+      on: true,
+      source: "store",
+      killSwitch: "engaged",
+    });
+    await setGlobalMessages(stored);
+    expect((await config.moduleFlag({ key: "messages" }, as(w.owner))).killSwitch).toBe("clear");
+  });
+
+  it("a stored global OFF refuses every academy, its own ON included", async () => {
+    await setGlobalMessages(false);
+    try {
+      for (const who of [w.owner, w.guardian])
+        expect(await outcomeOf(messaging.messageInbox({}, as(who)))).toBe(
+          MESSAGING_MODULE_OFF_CODE,
+        );
+      expect(await messagingOnForAcademy(w.tenantId)).toBe(false);
+      expect(await messagingOnForAcademy(newPublicId("tenant"))).toBe(false);
+      // Through an outage: the kill switch last known engaged still refuses.
+      flagStoreUnreachableForTest(true);
+      try {
+        expect(await outcomeOf(messaging.messageInbox({}, as(w.headCoach)))).toBe(
+          MESSAGING_MODULE_OFF_CODE,
+        );
+      } finally {
+        flagStoreUnreachableForTest(false);
+      }
+    } finally {
+      await setGlobalMessages(stored);
+    }
+  });
+
+  it("released, the academy's own ON answers again", async () => {
+    await setGlobalMessages(stored);
     expect(await code(messaging.messageInbox({}, as(w.guardian)))).not.toBe("failed_precondition");
   });
 });
@@ -304,7 +495,14 @@ describe("messaging gate: inbound WhatsApp", () => {
   });
   const bodies = async () =>
     withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) =>
-      (await em.find(MessageRow, { threadId: threadId as never })).map((m) => m.body),
+      (
+        await em.find(MessageRow, { threadId: threadId as never }, { orderBy: { sentAt: "asc" } })
+      ).map((m) => m.body),
+    );
+  /** The replies held for the academy and not replayed yet (ACA-2889). */
+  const held = async () =>
+    withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) =>
+      (await em.find(DeadLetterRow, { replayedAt: null })).map((m) => m.body),
     );
 
   beforeAll(async () => {
@@ -328,12 +526,54 @@ describe("messaging gate: inbound WhatsApp", () => {
     expect(await bodies()).toContain("Yes, see you there");
   });
 
-  it("with the module off, the reply is dropped and nothing is stored", async () => {
+  it("with the module off, the reply is held (not lost) and nothing reaches the thread", async () => {
     await setMessages(w.tenantId, false);
     const before = await bodies();
     await onWhatsappInbound(reply("Sent while off"));
     expect(await bodies()).toEqual(before);
-    expect(await bodies()).not.toContain("Sent while off");
+    expect(await held()).toContain("Sent while off");
+  });
+
+  it("closed while config is down and nothing is known for the academy: held", async () => {
+    await setMessages(w.tenantId, true);
+    await learnKillSwitch();
+    const before = await bodies();
+    flagStoreUnreachableForTest(true);
+    try {
+      await onWhatsappInbound(reply("Sent while unknown"));
+    } finally {
+      flagStoreUnreachableForTest(false);
+      resetGateCache();
+    }
+    expect(await bodies()).toEqual(before);
+    expect(await held()).toContain("Sent while unknown");
+  });
+
+  it("an instance that never read the kill switch holds it during an outage", async () => {
+    await setMessages(w.tenantId, true);
+    const before = await bodies();
+    const spy = vi.spyOn(config, "moduleFlag").mockRejectedValue(new Error("config is down"));
+    try {
+      await onWhatsappInbound(reply("Sent while cold"));
+    } finally {
+      spy.mockRestore();
+      resetGateCache();
+    }
+    expect(await bodies()).toEqual(before);
+    expect(await held()).toContain("Sent while cold");
+  });
+
+  it("open again, the next reply replays the held ones first, in received order", async () => {
+    await setMessages(w.tenantId, true);
+    await onWhatsappInbound(reply("Back on"));
+    const all = await bodies();
+    expect(all.slice(-4)).toEqual([
+      "Sent while off",
+      "Sent while unknown",
+      "Sent while cold",
+      "Back on",
+    ]);
+    expect(await held()).toEqual([]);
   });
 });
 

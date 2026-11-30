@@ -42,11 +42,11 @@ const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKey])[] =
   ["/development/performance", "performance"],
   ["/development/pathways", "pathways"],
   ["/development/awards", "awards"],
-  // Curricula are Coach Studio's (/studio/curricula, its drills and teams).
-  ["/development/curricula", "studio"],
   ["/development/team-load", "wearables"],
   ["/development/suggestions", "wearables"],
   ["/settings/integrations/footbar", "wearables"],
+  // Curricula are Coach Studio's pages (/studio/curricula), so "/studio" gates them; the old
+  // /development/curricula only redirects there (legacy-routes.ts).
   ["/studio", "studio"],
   ["/competition", "competition"],
   // health & safety
@@ -86,6 +86,8 @@ const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKey])[] =
   ["/communication/community", "community"],
   // marketing (spec 048) — promotional, separate from communication
   ["/marketing", "marketing"],
+  // workforce (ACA-937): tasks, checklists, templates, hours to pay
+  ["/workforce", "workforce"],
   ["/reports", "reports"],
   ["/front-desk", "frontDesk"],
 ];

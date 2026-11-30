@@ -1,4 +1,5 @@
 import type { AcademyBranding } from "@academorix/api";
+import { useTrack } from "@academorix/analytics/native";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
@@ -17,7 +18,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAcademyHint } from "@/components/auth/academy-hint";
 import { CreateAcademy } from "@/components/auth/create-academy";
+import { LaunchMark, Opening } from "@/components/onboarding/opening";
 import { Illustration, type SpotName } from "@/components/brand/illustration";
+import { useBrandMarkColor } from "@/components/brand/mark-color";
 import { Wordmark } from "@/components/brand/wordmark";
 import { LanguageButton } from "@/components/onboarding/language-picker";
 import { Rise } from "@/components/ui/rise";
@@ -25,8 +28,25 @@ import { ToneGlow } from "@/components/ui/tone-glow";
 import { academyLogoFor, academyLogoTile, workspaceSlugOf } from "@/lib/academy-address";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { useT } from "@/lib/i18n";
+import { OPENING_BEATS } from "@/lib/opening-beats";
+import {
+  decideOpening,
+  openedByLink,
+  openingPlan,
+  welcomeSeenProps,
+  welcomeSkippedProps,
+  type OpeningEnd,
+  type OpeningPlan,
+} from "@/lib/opening-model";
 import { useAppTheme } from "@/lib/theme-runtime";
-import { markWelcomeSeen, readAcademyHint, rememberAcademyHint } from "@/lib/welcome-store";
+import {
+  hasSeenOpening,
+  hasSeenWelcome,
+  markOpeningSeen,
+  markWelcomeSeen,
+  readAcademyHint,
+  rememberAcademyHint,
+} from "@/lib/welcome-store";
 
 const PAGES = [
   { key: "register", art: "welcome-register" },
@@ -51,6 +71,12 @@ const viewable = { itemVisiblePercentThreshold: 60 };
  * `workspace` hint, and the public branding it resolves (logo, name, "Powered by Academorix",
  * spec 057 §4.6) heads the carousel. Sign in then opens branded for the same academy. The hint is
  * only a hint: the server resolves it, and the tenant still comes from the session after sign-in.
+ *
+ * The first-open opening (ACA-2835, `components/onboarding/opening.tsx`) plays before page 1, once
+ * per install, and page 1 mounts at its hand-off. Never on a replay, never on an install that has
+ * left the welcome before (an update), and never when a link opened the app or the welcome (it
+ * counts as skipped). `welcome_seen` / `welcome_skipped` reach analytics only after the analytics
+ * yes, like every event.
  */
 export default function Welcome() {
   const t = useT();
@@ -66,6 +92,40 @@ export default function Welcome() {
   // Signed in (a replay from Settings), the academy is the session's: no hint.
   const academy = useAcademyHint(replaying ? null : (linked ?? stored)).academy;
   const reduce = useReducedMotion();
+  const track = useTrack();
+  // The opening: "checking" while the install flag is read, then a plan to play or null.
+  const [opening, setOpening] = useState<OpeningPlan | "checking" | null>(
+    replaying ? null : "checking",
+  );
+  const decided = useRef(false);
+  useEffect(() => {
+    if (replaying || decided.current) return;
+    decided.current = true;
+    void Promise.all([hasSeenOpening(), hasSeenWelcome()]).then(([openingSeen, welcomeSeen]) => {
+      const decision = decideOpening({
+        openingSeen,
+        welcomeSeen,
+        replaying,
+        linked: Boolean(linked) || openedByLink(),
+      });
+      if (decision === "none") return setOpening(null);
+      // Once per install: marked as it starts, so a closed app never plays it again.
+      void markOpeningSeen();
+      if (decision === "skip-link") {
+        track("welcome_skipped", welcomeSkippedProps("link", 0));
+        return setOpening(null);
+      }
+      setOpening(
+        openingPlan(OPENING_BEATS, { reducedMotion: reduce, haptics: Haptics.hapticsEnabled() }),
+      );
+    });
+  }, [replaying, linked, reduce, track]);
+  const playing = opening === "checking" ? null : opening;
+  const endOpening = (how: OpeningEnd, ms: number) => {
+    if (how === "end") track("welcome_seen", welcomeSeenProps(playing?.still ?? false, ms));
+    else track("welcome_skipped", welcomeSkippedProps(how, ms));
+    setOpening(null);
+  };
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const list = useRef<FlatList>(null);
@@ -102,10 +162,17 @@ export default function Welcome() {
     list.current?.scrollToIndex({ index: index + 1, animated: !reduce });
   };
 
+  // The active page's dot is the mark colour (Volt on paper fell to 1.2:1 as an accent fill).
+  const markColor = useBrandMarkColor();
+
   const onViewable = useCallback(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
     const i = viewableItems[0]?.index;
     if (typeof i === "number") setIndex(i);
   }, []);
+
+  // The install flags are local reads: the launch screen's picture for that instant, then the opening.
+  if (opening === "checking") return <LaunchMark />;
+  if (playing) return <Opening plan={playing} onDone={endOpening} />;
 
   return (
     <View
@@ -183,16 +250,20 @@ export default function Welcome() {
           accessibilityLabel={t("mobile.welcome.pageOf", { page: index + 1, total: PAGES.length })}
           className="flex-row items-center justify-center gap-2"
         >
-          {PAGES.map((p, i) => (
-            <View
-              key={p.key}
-              className={
-                i === index
-                  ? "h-2 w-6 rounded-full border border-accent bg-accent"
-                  : "h-2 w-2 rounded-full border border-muted bg-transparent"
-              }
-            />
-          ))}
+          {PAGES.map((p, i) =>
+            i === index ? (
+              <View
+                key={p.key}
+                className="h-2 w-6 rounded-full border"
+                style={{ backgroundColor: markColor, borderColor: markColor }}
+              />
+            ) : (
+              <View
+                key={p.key}
+                className="h-2 w-2 rounded-full border border-muted bg-transparent"
+              />
+            ),
+          )}
         </View>
         <Button size="lg" testID="welcome.next" accessibilityLabel={nextLabel} onPress={next}>
           <Button.Label className="font-body-semibold">{nextLabel}</Button.Label>

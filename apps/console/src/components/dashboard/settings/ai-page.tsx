@@ -29,6 +29,7 @@ import { ErrorNote, FormSkeleton } from "../ui";
 import { AiAllowancesCard } from "./ai-allowances-card";
 import { AiCreditsCards } from "./ai-credits-card";
 import { readAiSettings } from "./ai-settings-model";
+import { AiVideoOutsideUsCard } from "./ai-video-outside-us-card";
 import { AiSkewGuard, AiSkewNote } from "./ai-skew-note";
 import { ReadOnlyNote, SettingsPage } from "./kit";
 
@@ -44,6 +45,8 @@ import { ReadOnlyNote, SettingsPage } from "./kit";
  * set by a person in the secret manager, never here. The form is keyed by the saved values, so a
  * save elsewhere resets it. When the notice changed since an admin accepted it
  * (`noticeOutdated`, addendum D3) AI is paused, and the page says so and offers the new notice.
+ * Below it, match video AI outside the US (`ai-video-outside-us-card.tsx`, ACA-2499): its own
+ * switch and words dialog, saved apart from this form.
  * Everyone who opens the page reads how long each provider keeps requests (`AiRetentionNote`,
  * ACA-2892) with a link to the published sub-processor list.
  */
@@ -77,6 +80,9 @@ export function AiSettingsPage() {
               : `${t("console.assistant.settings.off")}. ${t("console.assistant.error.askAdmin")}`}
         </ReadOnlyNote>
       )}
+      {/* Match video AI outside the US (ACA-2499): everyone sees the state, owners / admins change
+          it after accepting its words. */}
+      {settings ? <AiVideoOutsideUsCard settings={settings} /> : null}
       {settings ? <AiRetentionNote /> : null}
       {/* The cards below read their own queries; a card that meets an answer it can't read shows the
           same note instead of taking the page down. */}

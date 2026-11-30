@@ -10,10 +10,11 @@ import { useT } from "@/lib/i18n";
  * Ops's lock screen: the shared one (`@academorix/web-ui/lock`, ui.md "Lock screen (console and
  * Ops)"), with the operator's name, "Operator" and "Academorix Ops". Nothing of Ops is mounted
  * behind it. Unlocking is a step-up on this session (a passkey from a press, never by itself; an
- * authenticator code; a backup code), which lifts both the operator lock and the session lock on
- * the server; every tab then unlocks and the session is re-read. "Use another way" also names the
- * emailed code (ACA-2901): the server decides, and today it refuses it to an operator in its own
- * words (services/platform/identity/step-up.ts).
+ * authenticator code; a backup code, with a passkey too, ACA-2707), which lifts both the operator
+ * lock and the session lock on the server; every tab then unlocks and the session is re-read. "Use
+ * another way" names each way the account has and also the emailed code (ACA-2901): the server
+ * decides, and today it refuses it to an operator in its own words
+ * (services/platform/identity/step-up.ts).
  */
 export function OpsLockScreen({ onSignOut }: { onSignOut: () => void }) {
   const t = useT();

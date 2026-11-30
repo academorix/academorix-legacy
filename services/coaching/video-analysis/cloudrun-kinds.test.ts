@@ -31,7 +31,13 @@ import { MAX_OPEN_BATCH_JOBS } from "./pipeline";
 import { runnerFor } from "./runner";
 import { CLOUDRUN_NEEDS_ASSESSMENT, CLOUDRUN_UNAVAILABLE } from "./runner-choice";
 import { CloudRunSkillRunner, skillRunnerFor } from "./skills-runner";
-import { operatorAuth, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+import {
+  attestedFor,
+  operatorAuth,
+  setTenantFlag,
+  videoWorld,
+  type VideoWorld,
+} from "./test-world";
 import { signWorkerCall } from "./worker-auth";
 
 /*
@@ -217,7 +223,14 @@ describe("a highlight cut on the CPU job", () => {
   // and video.highlights, and the global signed assessment, as in any environment that cuts one.
   const setGlobal = (key: string, value: boolean | null) =>
     config.setFlagOverride(
-      { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
+      {
+        idempotencyKey: idem(),
+        layer: "global",
+        key,
+        value,
+        reason: "test",
+        ...attestedFor(key, value),
+      },
       { authData: operatorAuth() },
     );
   beforeAll(async () => {

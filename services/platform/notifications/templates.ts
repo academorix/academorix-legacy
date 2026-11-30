@@ -401,6 +401,24 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "event-notice",
   },
   {
+    key: "account.organization_break_glass",
+    category: "account",
+    name: "Break-glass sign-in",
+    description:
+      "Owners and admins: an owner used the break-glass passkey while single sign-on is required",
+    channels: ["in_app"],
+    emailTemplate: null,
+  },
+  {
+    key: "account.organization_domain_lapsed",
+    category: "account",
+    name: "Sign-in domain lapsed",
+    description:
+      "Owners and admins: a verified single sign-on domain lapsed but stays verified so no owner or admin is locked out",
+    channels: ["in_app"],
+    emailTemplate: null,
+  },
+  {
     key: "account.requirement_requested",
     category: "account",
     name: "Document asked for",

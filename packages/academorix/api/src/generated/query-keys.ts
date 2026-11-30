@@ -151,6 +151,13 @@ export const endpointSpecs = {
       ],
       idempotent: true,
     },
+    /** `GET /people/imports` (people.listAthleteImports) */
+    athleteImports: {
+      resource: "athletes",
+      op: "list",
+      method: "GET",
+      key: ["athletes", "imports"],
+    },
     /** `GET /people/athletes` (people.listAthletes) */
     adminAthletePage: {
       resource: "athletes",
@@ -216,6 +223,25 @@ export const endpointSpecs = {
       op: "action",
       method: "PUT",
       params: ["id", "action", "reason"],
+      invalidates: [
+        "athletes",
+        "athlete",
+        "admin",
+        "family",
+        "team",
+        "myTeams",
+        "coachToday",
+        "events",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `POST /people/imports/:batchId/undo` (people.undoAthleteImport) */
+    undoAthleteImport: {
+      resource: "athletes",
+      op: "action",
+      method: "POST",
+      params: ["batchId"],
       invalidates: [
         "athletes",
         "athlete",
@@ -3471,6 +3497,194 @@ export const endpointSpecs = {
       key: ["websiteStructure", "websiteStructureCheck"],
     },
   },
+  workforce: {
+    /** `POST /workforce/task-templates/:id/apply` (workforce.applyTaskTemplate) */
+    applyWorkforceTaskTemplate: {
+      resource: "workforceTaskTemplates",
+      op: "action",
+      method: "POST",
+      params: ["id", "shiftId"],
+      invalidates: ["workforceTasks", "workforceChecklists", "workforceInsight"],
+      idempotent: true,
+    },
+    /** `POST /workforce/task-templates/:id/archive` (workforce.archiveTaskTemplate) */
+    archiveWorkforceTaskTemplate: {
+      resource: "workforceTaskTemplates",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["workforceTaskTemplates"],
+      idempotent: true,
+    },
+    /** `POST /workforce/devices` (workforce.askDevice) */
+    askWorkforceDevice: {
+      resource: "workforceDevices",
+      op: "create",
+      method: "POST",
+      params: ["label", "platform", "publicKey"],
+      invalidates: ["workforceDevices"],
+      idempotent: true,
+    },
+    /** `POST /workforce/tasks/:id/cancel` (workforce.cancelTask) */
+    cancelWorkforceTask: {
+      resource: "workforceTasks",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["workforceTasks", "workforceChecklists", "workforceInsight"],
+      idempotent: true,
+    },
+    /** `POST /workforce/clock` (workforce.clock) */
+    clockWorkforce: {
+      resource: "workforceClock",
+      op: "create",
+      method: "POST",
+      params: ["accuracyM", "kind", "lat", "lng", "phoneSeenAt", "proofId", "shiftId"],
+      invalidates: ["workforceClock", "workforcePresence", "workforceInsight"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `POST /workforce/tasks/:id/done` (workforce.completeTask) */
+    completeWorkforceTask: {
+      resource: "workforceTasks",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["workforceTasks", "workforceChecklists", "workforceInsight"],
+      idempotent: true,
+    },
+    /** `POST /workforce/tasks` (workforce.createTask) */
+    createWorkforceTask: {
+      resource: "workforceTasks",
+      op: "create",
+      method: "POST",
+      params: ["dueOn", "shiftId", "staffId", "title"],
+      invalidates: ["workforceTasks", "workforceChecklists", "workforceInsight"],
+      idempotent: true,
+    },
+    /** `POST /workforce/task-templates` (workforce.createTaskTemplate) */
+    createWorkforceTaskTemplate: {
+      resource: "workforceTaskTemplates",
+      op: "create",
+      method: "POST",
+      params: ["items", "kind", "name", "venueId"],
+      invalidates: ["workforceTaskTemplates"],
+      idempotent: true,
+    },
+    /** `GET /workforce/hours-to-pay` (workforce.hoursToPay) */
+    workforceHoursToPay: {
+      resource: "workforceInsight",
+      op: "list",
+      method: "GET",
+      params: ["from", "to"],
+      key: ["workforceInsight", "hours"],
+    },
+    /** `GET /workforce/checklists` (workforce.listChecklists) */
+    workforceChecklists: {
+      resource: "workforceChecklists",
+      op: "list",
+      method: "GET",
+      params: ["kind", "on", "venueId"],
+    },
+    /** `GET /workforce/clock` (workforce.listClock) */
+    workforceClock: {
+      resource: "workforceClock",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "exceptions", "from", "limit", "staffId", "to"],
+    },
+    /** `GET /workforce/devices` (workforce.listDevices) */
+    workforceDevices: {
+      resource: "workforceDevices",
+      op: "list",
+      method: "GET",
+      params: ["staffId", "status"],
+    },
+    /** `GET /workforce/shifts` (workforce.listShifts) */
+    workforceShifts: {
+      resource: "workforceShifts",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "from", "limit", "status", "to", "venueId"],
+    },
+    /** `GET /workforce/task-templates` (workforce.listTaskTemplates) */
+    workforceTaskTemplates: {
+      resource: "workforceTaskTemplates",
+      op: "list",
+      method: "GET",
+      params: ["archived", "cursor", "kind", "limit", "venueId"],
+    },
+    /** `GET /workforce/tasks` (workforce.listTasks) */
+    workforceTasks: {
+      resource: "workforceTasks",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "from", "limit", "mine", "shiftId", "staffId", "state", "to"],
+    },
+    /** `POST /workforce/presence/proof` (workforce.provePresence) */
+    proveWorkforcePresence: {
+      resource: "workforcePresence",
+      op: "action",
+      method: "POST",
+      params: ["challengeId", "signature"],
+      invalidates: ["workforcePresence"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `POST /workforce/tasks/:id/reopen` (workforce.reopenTask) */
+    reopenWorkforceTask: {
+      resource: "workforceTasks",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["workforceTasks", "workforceChecklists", "workforceInsight"],
+      idempotent: true,
+    },
+    /** `POST /workforce/presence/challenge` (workforce.requestPresenceChallenge) */
+    requestWorkforcePresenceChallenge: {
+      resource: "workforcePresence",
+      op: "action",
+      method: "POST",
+      params: ["purpose", "subject"],
+      invalidates: ["workforcePresence"],
+      idempotent: true,
+    },
+    /** `POST /workforce/devices/:id/revoke` (workforce.revokeDevice) */
+    revokeWorkforceDevice: {
+      resource: "workforceDevices",
+      op: "action",
+      method: "POST",
+      params: ["id", "note"],
+      invalidates: ["workforceDevices"],
+      idempotent: true,
+    },
+    /** `PATCH /workforce/tasks/:id` (workforce.updateTask) */
+    updateWorkforceTask: {
+      resource: "workforceTasks",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "staffId", "title"],
+      invalidates: ["workforceTasks", "workforceChecklists", "workforceInsight"],
+      idempotent: true,
+    },
+    /** `PATCH /workforce/task-templates/:id` (workforce.updateTaskTemplate) */
+    updateWorkforceTaskTemplate: {
+      resource: "workforceTaskTemplates",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "items", "name", "venueId"],
+      invalidates: ["workforceTaskTemplates"],
+      idempotent: true,
+    },
+    /** `GET /workforce/insight` (workforce.workforceInsight) */
+    workforceInsight: {
+      resource: "workforceInsight",
+      op: "list",
+      method: "GET",
+      params: ["from", "to"],
+      key: ["workforceInsight", "overview"],
+    },
+  },
   workforceBoard: {
     /** `GET /workforce/insight/period` (workforce.insightPeriod) */
     workforcePeriod: {
@@ -3500,6 +3714,7 @@ export const endpointKeys = {
     athlete: (id: unknown) => endpointKey(endpointSpecs.athletes.athlete, { id }),
     athleteTimeline: (id: unknown) => endpointKey(endpointSpecs.athletes.athleteTimeline, { id }),
     adminAthlete: (id: unknown) => endpointKey(endpointSpecs.athletes.adminAthlete, { id }),
+    athleteImports: () => endpointKey(endpointSpecs.athletes.athleteImports),
     adminAthletePage: (params: object = {}) => endpointKey(endpointSpecs.athletes.adminAthletePage, params),
     infiniteAdminAthletePage: (params: object = {}) => infiniteKey(endpointSpecs.athletes.adminAthletePage, params),
     adminAthletes: (params: object = {}) => endpointKey(endpointSpecs.athletes.adminAthletes, params),
@@ -3703,6 +3918,16 @@ export const endpointKeys = {
     websiteStructure: () => endpointKey(endpointSpecs.websiteContent.websiteStructure),
     websiteStructureCheck: () => endpointKey(endpointSpecs.websiteContent.websiteStructureCheck),
   },
+  workforce: {
+    workforceHoursToPay: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceHoursToPay, params),
+    workforceChecklists: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceChecklists, params),
+    workforceClock: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceClock, params),
+    workforceDevices: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceDevices, params),
+    workforceShifts: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceShifts, params),
+    workforceTaskTemplates: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceTaskTemplates, params),
+    workforceTasks: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceTasks, params),
+    workforceInsight: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceInsight, params),
+  },
   workforceBoard: {
     workforcePeriod: (params: object = {}) => endpointKey(endpointSpecs.workforceBoard.workforcePeriod, params),
     workforceToday: (params: object = {}) => endpointKey(endpointSpecs.workforceBoard.workforceToday, params),
@@ -3713,7 +3938,7 @@ export const endpointKeys = {
 export const resourceRoots = {
   academyClosure: ["academyClosure"],
   assistant: ["assistant"],
-  athletes: ["admin", "athlete"],
+  athletes: ["admin", "athlete", "athletes"],
   coachNotes: ["coachNotes"],
   competition: ["competition"],
   "custom-attributes": ["custom-attributes"],
@@ -3770,4 +3995,11 @@ export const resourceRoots = {
   websiteStatus: ["websiteStatus"],
   websiteStructure: ["websiteStructure"],
   workforceBoard: ["workforceBoard"],
+  workforceChecklists: ["workforceChecklists"],
+  workforceClock: ["workforceClock"],
+  workforceDevices: ["workforceDevices"],
+  workforceInsight: ["workforceInsight"],
+  workforceShifts: ["workforceShifts"],
+  workforceTaskTemplates: ["workforceTaskTemplates"],
+  workforceTasks: ["workforceTasks"],
 } as const;

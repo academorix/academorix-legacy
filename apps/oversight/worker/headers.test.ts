@@ -23,6 +23,16 @@ const REGISTER_HOST = "register.nysa.example";
 const registerHost: HostPolicy = { surface: "register", indexing: true };
 
 describe("the content security policy", () => {
+  it("lets the error reporter's DSN host in connect-src only when one is set, and never in img-src", () => {
+    assert.ok(!cspFor({}).includes("ingest"));
+    const csp = cspFor({ ERROR_REPORTER_ORIGIN: "https://o42.ingest.de.sentry.io/some/path" });
+    assert.match(csp, /connect-src 'self' [^;]*https:\/\/o42\.ingest\.de\.sentry\.io;/);
+    assert.ok(!/img-src [^;]*ingest/.test(csp));
+    assert.ok(
+      !cspFor({ ERROR_REPORTER_ORIGIN: "http://o42.ingest.example.test" }).includes("ingest"),
+    );
+  });
+
   it("is built from the bindings: tile origins, and the object store only when one is set", () => {
     assert.match(cspFor({}), /connect-src 'self' https:\/\/basemaps\.cartocdn\.com/);
     assert.ok(!cspFor({}).includes("objectstore"));

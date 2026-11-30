@@ -23,7 +23,9 @@ import {
  *     "Authenticator app", "Backup code", "Code by email"), each with its own icon and its name in
  *     words, never a count. The emailed code is always offered; the server answers whether it may
  *     confirm (its refusal is shown in its own words).
- *   - A passkey prompt that ends without a passkey returns to the choice with one muted line.
+ *   - A passkey prompt that ends without a passkey returns to the choice with one muted line; a
+ *     browser failure that is not a cancel says why in plain words (passkey-failure.ts, ACA-2707).
+ *   - `onCantUse` adds "Can't use any of these?" under the choice (Ops: operator recovery, ACA-2707).
  *
  * The rules live in unlock-flow.ts and are tested there; this file only draws them.
  */
@@ -61,6 +63,20 @@ function useFlow(flow: UnlockFlow) {
   return useSyncExternalStore(flow.subscribe, flow.state, flow.state);
 }
 
+export interface SecondFactorPanelProps {
+  factors: UnlockFactors;
+  actions: UnlockActions;
+  /** The server accepted the factor. */
+  onDone: () => void;
+  codeField: (props: LockCodeFieldProps) => ReactNode;
+  /** The primary press: "Unlock" on the lock screen (the default), "Confirm" in a dialog. */
+  submitLabel?: string;
+  /** Focus the primary button when the panel opens (never a field that starts a prompt). */
+  focusPrimary?: boolean;
+  /** "Can't use any of these?": shown under the choice when given (Ops operator recovery). */
+  onCantUse?: () => void;
+}
+
 export function SecondFactorPanel({
   factors,
   actions,
@@ -68,17 +84,8 @@ export function SecondFactorPanel({
   codeField,
   submitLabel,
   focusPrimary = true,
-}: {
-  factors: UnlockFactors;
-  actions: UnlockActions;
-  /** The server accepted the factor. */
-  onDone: () => void;
-  codeField: (props: LockCodeFieldProps) => ReactNode;
-  /** The primary press: "Unlock" on the lock screen, "Confirm" in a dialog. */
-  submitLabel: string;
-  /** Focus the primary button when the panel opens (never a field that starts a prompt). */
-  focusPrimary?: boolean;
-}) {
+  onCantUse,
+}: SecondFactorPanelProps) {
   const { t } = useI18n();
   const done = useRef(onDone);
   useEffect(() => {
@@ -129,6 +136,13 @@ export function SecondFactorPanel({
             </Button>
           ))}
         </div>
+        {onCantUse ? (
+          <div className="flex justify-center">
+            <Button isDisabled={s.busy !== null} size="sm" variant="ghost" onPress={onCantUse}>
+              {t("factor.cantUseAny")}
+            </Button>
+          </div>
+        ) : null}
       </div>
     );
 
@@ -221,7 +235,7 @@ export function SecondFactorPanel({
         variant="primary"
       >
         {s.mode === "passkey" ? <Fingerprint aria-hidden className="size-4" /> : null}
-        {submitLabel}
+        {submitLabel ?? t("lock.unlock")}
       </Button>
       {s.busy === "passkey" ? (
         <p className="text-center text-sm text-muted" role="status">
@@ -258,11 +272,17 @@ function Notice({ notice }: { notice: UnlockNotice | null }) {
     );
   return (
     <p className="text-center text-sm text-danger" role="alert">
-      {notice.kind === "rate_limited"
-        ? t("lock.rateLimited")
-        : notice.kind === "network"
-          ? t("lock.network")
-          : notice.message}
+      {notice.kind === "passkey_failed"
+        ? notice.failure === "other_address"
+          ? t("factor.passkey.otherAddress")
+          : notice.failure === "none_here"
+            ? t("factor.passkey.noneHere")
+            : t("factor.passkey.failedOther")
+        : notice.kind === "rate_limited"
+          ? t("lock.rateLimited")
+          : notice.kind === "network"
+            ? t("lock.network")
+            : notice.message}
     </p>
   );
 }

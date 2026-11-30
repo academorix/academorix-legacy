@@ -2,6 +2,7 @@ import { CircleInfo } from "@gravity-ui/icons";
 
 import type { Locale } from "@/lib/i18n/locale";
 import { getSiteSettings, noticeStrings } from "@/lib/marketing/content";
+import { legalLangAttrs, legalWordsOf } from "@/lib/marketing/content/legal-text";
 import { noticeText, type NoticeKind } from "@/lib/marketing/translation-notice";
 
 /**
@@ -10,10 +11,15 @@ import { noticeText, type NoticeKind } from "@/lib/marketing/translation-notice"
  * (`legalDraft`: "Pending legal review", the English version prevails), or an approved legal
  * document whose translation is not final (`legalTranslation`: "Translation pending. The English
  * version prevails."). See `noticeKind` / `noticeText` in `lib/marketing/translation-notice`.
+ *
+ * The two legal notices are legal text (the English version prevails): in a language with no native
+ * review recorded they read in the approved English, marked `lang="en"` and `dir="ltr"` (ACA-2837).
  */
 export async function TranslationNotice({ locale, kind }: { locale: Locale; kind: NoticeKind }) {
   const { notices } = await getSiteSettings(locale);
-  const { title, body } = noticeText(kind, notices, await noticeStrings(locale));
+  const legal = kind === "legalDraft" || kind === "legalTranslation";
+  const strings = legal && legalWordsOf(locale) === "approved" ? {} : await noticeStrings(locale);
+  const { title, body } = noticeText(kind, notices, strings);
   return (
     <div
       className="border-b border-separator bg-accent-soft px-(--ld-gutter) py-3 text-accent-soft-foreground"
@@ -21,7 +27,7 @@ export async function TranslationNotice({ locale, kind }: { locale: Locale; kind
     >
       <p className="ld-wrap flex items-start gap-2 text-sm">
         <CircleInfo aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-        <span>
+        <span {...(legal ? legalLangAttrs(locale) : {})}>
           {body ? (
             <>
               <strong className="font-semibold">{title}.</strong> {body}

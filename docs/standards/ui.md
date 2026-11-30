@@ -2529,6 +2529,27 @@ Allow.
   `ApiError` sentence in a danger toast. Turning it off stops every staff grant at once, so no confirm dialog is added
   on top.
 
+#### Approving an outside assistant's change (ACA-2723)
+
+The console's `/ai/approvals` (`components/dashboard/assistant/outside-approvals.tsx`) and the app's Approvals sheet
+(`app/ai/approvals.tsx`, a `formSheet`), behind `ai.approvals.outside`. The "waiting for your approval" push and inbox
+item open it with `?id=`: that card comes first, in any state, and its press is sent as `push`.
+
+- **MUST** Each waiting card is a bordered surface (`rounded-surface border border-separator bg-surface`; the app's
+  `rounded-2xl bg-surface`) with the shield-check mark, a label line "<client> asks to make this change · <the write in
+  the present tense>", then the server's title, lines and amount (the money formatter, integer minor units), "Nothing
+  changes until you approve. Open until <time>." Nothing on it is the model's.
+- **MUST** Approve (primary) then Decline (secondary), each named with the card's title for assistive tech, at least
+  44 px tall on touch. Approve sends the hash of the card shown; the app adds a success haptic on an approval.
+- **MUST** Every refusal is the server's own fixed sentence, as a danger toast and under the card (`role="alert"`), and
+  the list is read again; no retry button. A `step_up_required` answer opens "Confirm it's you" (console: the website
+  editor's dialog, 5e; app: a sheet with the authenticator code field) and the press is sent once more after it confirms.
+  `needsStepUp` is only a muted line with the shield icon ("may ask you to confirm it's you first").
+- **MUST** A decided or expired card says its outcome in words with an icon (approved, declined, no longer open) and has
+  no buttons. No card waiting: the empty state with its drawing. Off: the unavailable line. A card that is not the
+  person's: a danger line above the list. Not the person's own session (`permission_denied`): the `StatePage` with the
+  `error` drawing saying to open Academorix themselves.
+
 ### Settings, split in two
 
 "Your settings" is for everyone: profile, sign-in and security, appearance,

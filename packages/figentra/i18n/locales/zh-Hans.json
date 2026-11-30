@@ -995,6 +995,7 @@
   "mobile.ai.permissions.perm.reports.drafts": "起草每周摘要和报告",
   "mobile.ai.permissions.perm.schedule.drafts": "起草训练课记录和您的晨间简报",
   "mobile.ai.permissions.perm.attendance.mark": "在你批准后，为你的课程记录出勤",
+  "mobile.ai.permissions.perm.leads.act": "在你批准后，登记潜在学员或预约试训",
   "mobile.ai.permissions.perm.schedule.read": "查看您的课表和训练课",
   "mobile.ai.permissions.perm.setup.drafts": "起草您学院的架构和设置答案",
   "mobile.ai.permissions.perm.studio.drafts": "在自己的草稿层上建议战术板修改",

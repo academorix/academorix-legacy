@@ -227,6 +227,9 @@ function WebSignInPage() {
   const [code, setCode] = useState("");
   const [codeStatus, setCodeStatus] = useState<CodeStatus>("idle");
   const [trust, setTrust] = useState(false);
+  // ACA-2770: how long "Don't ask again on this device" may offer, from the server's answer to the
+  // password (0: no box; a device it already trusts never reaches the second step).
+  const [rememberDays, setRememberDays] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   // Better Auth returns to errorCallbackURL with ?error= when the provider denied or no account exists.
   const returned = params.get("error");
@@ -521,6 +524,7 @@ function WebSignInPage() {
       if (out.status === "two_factor_required") {
         setCode("");
         setCodeStatus("idle");
+        setRememberDays(out.rememberDays ?? 0);
         setStep({
           kind: "two-factor",
           factor: "totp",
@@ -627,6 +631,7 @@ function WebSignInPage() {
         setPassword("");
         setCode("");
         setCodeStatus("idle");
+        setRememberDays(r.rememberDays);
         setStep({ kind: "two-factor", factor: "totp", ...target });
         step$("two_factor", "totp", "shown");
       } else if (r.reason === "passkey") {
@@ -665,7 +670,11 @@ function WebSignInPage() {
     setBusy("two-factor");
     setError(null);
     setCodeStatus("verifying");
-    const r = await completeTwoFactor({ factor, code: value, trustDevice: trust });
+    const r = await completeTwoFactor({
+      factor,
+      code: value,
+      trustDevice: trust && rememberDays > 0,
+    });
     setBusy(null);
     const screen = factor === "totp" ? "two_factor" : "backup_code";
     if (!r.ok) {
@@ -707,7 +716,11 @@ function WebSignInPage() {
     setCodeStatus("verifying");
     const screen = factor === "totp" ? "two_factor" : "backup_code";
     try {
-      const out = await identity.verify2FA({ factor, code: value, trustDevice: trust });
+      const out = await identity.verify2FA({
+        factor,
+        code: value,
+        trustDevice: trust && rememberDays > 0,
+      });
       if (out.status !== "signed_in") throw new Error("no session");
       setCodeStatus("valid");
       step$(screen, factor, "success");
@@ -893,9 +906,11 @@ function WebSignInPage() {
         const r = await signIn({ email: "", method: "google_token", idToken });
         setBusy(null);
         if (r.ok) await enter(anonymous);
-        else if (r.reason === "two_factor")
+        else if (r.reason === "two_factor") {
+          setRememberDays(r.rememberDays);
           setStep({ kind: "two-factor", factor: "totp", ...anonymous });
-        else if (r.reason === "no_console") setError(t("auth.signIn.useMobile", { name: r.name }));
+        } else if (r.reason === "no_console")
+          setError(t("auth.signIn.useMobile", { name: r.name }));
         else if (r.reason === "sso_required") setError(t(r.words.key, r.words.values));
         else setError(t("auth.signIn.error.social"));
       })();
@@ -919,8 +934,10 @@ function WebSignInPage() {
       const r = await signIn({ email: "", method: "passkey", autoFill: true });
       if (!live) return;
       if (r.ok) await enter(anonymous);
-      else if (r.reason === "two_factor")
+      else if (r.reason === "two_factor") {
+        setRememberDays(r.rememberDays);
         setStep({ kind: "two-factor", factor: "totp", ...anonymous });
+      }
       // The server's refusal is said; any other end (dismissed, superseded by the button, no
       // passkey) is quiet by design.
       else if (r.reason === "sso_required") setError(t(r.words.key, r.words.values));
@@ -1118,6 +1135,7 @@ function WebSignInPage() {
         error={error}
         factor={step.factor}
         status={codeStatus}
+        rememberDays={rememberDays}
         trust={trust}
         onBack={() => backTo(ways.console ? { kind: "method", ...chosen } : { kind: "identify" })}
         onCode={(v) => {

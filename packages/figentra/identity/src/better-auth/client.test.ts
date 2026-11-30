@@ -152,6 +152,131 @@ describe("Better Auth adapter", () => {
     );
   });
 
+  // ACA-2770: "Don't ask again on this device".
+  describe("trusted device", () => {
+    const challenged = {
+      signIn: { email: async () => ({ data: { twoFactorRedirect: true }, error: null }) },
+    };
+
+    it("a trusted device skips the second step; the app keeps its next token", async () => {
+      const bearer = memoryTokenStore();
+      const trustedDevice = memoryTokenStore("old-device-token");
+      const shown: unknown[] = [];
+      const id = fromBetterAuthClient(
+        fake({
+          ...challenged,
+          trustedDevice: {
+            signIn: async (input: unknown) => {
+              shown.push(input);
+              return {
+                data: { signedIn: true, token: "tok", deviceToken: "next-device-token" },
+                error: null,
+              };
+            },
+          },
+        }),
+        { apiBaseURL: "https://api.test", bearer, trustedDevice },
+      );
+      const o = await id.signInPassword({ email: "a@b.c", password: "pw" });
+      expect(o.status).toBe("signed_in");
+      expect(shown).toEqual([{ deviceToken: "old-device-token" }]);
+      expect(await bearer.get()).toBe("tok");
+      expect(await trustedDevice.get()).toBe("next-device-token");
+      expect(await id.trustedDeviceToken()).toBe("next-device-token");
+      await id.forgetTrustedDeviceToken();
+      expect(await id.trustedDeviceToken()).toBeNull();
+    });
+
+    it("a browser sends no token (its cookie travels by itself); a refusal offers the box's days", async () => {
+      const shown: unknown[] = [];
+      const id = fromBetterAuthClient(
+        fake({
+          ...challenged,
+          trustedDevice: {
+            signIn: async (input: unknown) => {
+              shown.push(input);
+              return { data: { signedIn: false, offerDays: 14 }, error: null };
+            },
+          },
+        }),
+        { apiBaseURL: "https://api.test" },
+      );
+      expect(await id.signInPassword({ email: "a@b.c", password: "pw" })).toEqual({
+        status: "two_factor_required",
+        factors: ["totp", "otp", "backup_code"],
+        rememberDays: 14,
+      });
+      expect(shown).toEqual([{}]);
+      expect(await id.trustedDeviceToken()).toBeNull();
+    });
+
+    it("any failure of the step is the challenge with no box, never a lost sign-in", async () => {
+      for (const signIn of [
+        async () => ({ data: null, error: { status: 404, code: "NOT_FOUND" } }),
+        async () => {
+          throw new Error("offline");
+        },
+        async () => ({ data: { signedIn: false, offerDays: -3 }, error: null }),
+        async () => ({ data: { signedIn: false, offerDays: "30" }, error: null }),
+      ]) {
+        const id = fromBetterAuthClient(fake({ ...challenged, trustedDevice: { signIn } }), {
+          apiBaseURL: "https://api.test",
+        });
+        expect(await id.signInPassword({ email: "a@b.c", password: "pw" })).toEqual({
+          status: "two_factor_required",
+          factors: ["totp", "otp", "backup_code"],
+          rememberDays: 0,
+        });
+      }
+    });
+
+    it("verify2FA never asks Better Auth to trust; identity trusts after an app code only", async () => {
+      const sent: unknown[] = [];
+      const trustedDevice = memoryTokenStore();
+      const fetchMock = fakeFetch(async (url, init) => {
+        expect(url).toBe("https://api.test/identity/me/trusted-devices");
+        expect(new Headers(init?.headers).get("idempotency-key")).toBeTruthy();
+        return new Response(
+          JSON.stringify({ expiresAt: "2026-12-30T00:00:00Z", days: 30, deviceToken: "dev-1" }),
+        );
+      });
+      const verify = async (input: unknown) => {
+        sent.push(input);
+        return { data: { token: "tok" }, error: null };
+      };
+      const id = fromBetterAuthClient(
+        fake({ twoFactor: { verifyTotp: verify, verifyBackupCode: verify } }),
+        {
+          apiBaseURL: "https://api.test",
+          bearer: memoryTokenStore(),
+          trustedDevice,
+          fetch: fetchMock,
+        },
+      );
+      await id.verify2FA({ factor: "totp", code: " 123456 ", trustDevice: true });
+      expect(sent).toEqual([{ code: "123456" }]);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(await trustedDevice.get()).toBe("dev-1");
+      // A backup code never trusts a device; nor does a code without the box ticked.
+      await id.verify2FA({ factor: "backup_code", code: "abcd-efgh", trustDevice: true });
+      await id.verify2FA({ factor: "totp", code: "123456" });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("a refused trust never fails the sign-in", async () => {
+      const fetchMock = fakeFetch(
+        async () => new Response(JSON.stringify({ code: "failed_precondition" }), { status: 400 }),
+      );
+      const id = fromBetterAuthClient(
+        fake({ twoFactor: { verifyTotp: async () => ({ data: { token: "tok" }, error: null }) } }),
+        { apiBaseURL: "https://api.test", bearer: memoryTokenStore(), fetch: fetchMock },
+      );
+      expect(
+        (await id.verify2FA({ factor: "totp", code: "123456", trustDevice: true })).status,
+      ).toBe("signed_in");
+    });
+  });
+
   it("a factor change refused for want of a proved factor, or of a fresh sign-in, has its own code (ACA-2432)", async () => {
     const id = fromBetterAuthClient(
       fake({

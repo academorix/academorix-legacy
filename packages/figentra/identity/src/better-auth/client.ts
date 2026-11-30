@@ -57,6 +57,11 @@ export interface BetterAuthIdentityOptions {
    * JSON). With it, `signInPasskey` runs through identity's `/identity/passkeys/native/sign-in/*`.
    */
   nativePasskeyGet?: NativePasskeyCeremony;
+  /**
+   * Native apps (ACA-2770): where this device's trusted-device token is kept (secure storage). A
+   * browser keeps its token in an HttpOnly cookie instead; omit it on the web.
+   */
+  trustedDevice?: TokenStore;
 }
 
 /** The platform ceremony: PublicKeyCredentialCreationOptionsJSON in, RegistrationResponseJSON out. */
@@ -111,6 +116,10 @@ export interface BetterAuthClientLike {
     addPasskey(input?: { name?: string }): Result<Loose>;
     listUserPasskeys(): Result<Loose[]>;
     deletePasskey(input: { id: string }): Result<Loose>;
+  };
+  /** ACA-2770: identity's own Better Auth route (`/auth/trusted-device/sign-in`). */
+  trustedDevice: {
+    signIn(input: { deviceToken?: string }): Result<Loose>;
   };
   signOut(): Result<Loose>;
   listAccounts(): Result<Loose[]>;
@@ -266,11 +275,52 @@ export function fromBetterAuthClient(
     };
   }
 
+  /**
+   * ACA-2770: Better Auth asked for the second step. A device the account trusted skips it here
+   * (identity's `/auth/trusted-device/sign-in`: the browser's HttpOnly cookie, or the app's stored
+   * token); otherwise the challenge stands, with how many days the box may offer. Any failure of this
+   * step (an old server, the switch off, the network) is "ask", with no box: never a lost sign-in.
+   */
+  async function trustedStep(): Promise<SignInOutcome> {
+    const ask = (days: number): SignInOutcome => ({
+      status: "two_factor_required",
+      factors: ["totp", "otp", "backup_code"],
+      rememberDays: days,
+    });
+    const deviceToken = opts.trustedDevice ? await opts.trustedDevice.get() : null;
+    let answer: Loose | null;
+    try {
+      answer = await unwrap(ba.trustedDevice.signIn(deviceToken ? { deviceToken } : {}));
+    } catch {
+      return ask(0);
+    }
+    if (!answer || answer["signedIn"] !== true) {
+      const days = answer?.["offerDays"];
+      return ask(typeof days === "number" && Number.isInteger(days) && days > 0 ? days : 0);
+    }
+    const next = answer["deviceToken"];
+    if (opts.trustedDevice && typeof next === "string") await opts.trustedDevice.set(next);
+    return outcome({ token: answer["token"] });
+  }
+
+  /** ACA-2770: trust this device after a sign-in with the authenticator app (never fails it). */
+  async function rememberDevice(): Promise<void> {
+    try {
+      const r = await api<unknown>(
+        "/identity/me/trusted-devices",
+        {},
+        { "idempotency-key": idempotencyKey() },
+      );
+      const token = r !== null && typeof r === "object" ? Reflect.get(r, "deviceToken") : null;
+      if (opts.trustedDevice && typeof token === "string") await opts.trustedDevice.set(token);
+    } catch {
+      /* not offered (the policy, an operator) or not reachable: the next sign-in asks again */
+    }
+  }
+
   /** Every successful sign-in step funnels here. */
   async function outcome(data: Loose | null): Promise<SignInOutcome> {
-    if (data && data["twoFactorRedirect"] === true) {
-      return { status: "two_factor_required", factors: ["totp", "otp", "backup_code"] };
-    }
+    if (data && data["twoFactorRedirect"] === true) return trustedStep();
     // Social sign-in runs with disableRedirect, so Better Auth answers `redirect: false` plus the url.
     if (data && typeof data["url"] === "string" && typeof data["token"] !== "string") {
       return { status: "redirect", url: data["url"] };
@@ -371,14 +421,27 @@ export function fromBetterAuthClient(
     },
 
     async verify2FA({ factor, code, trustDevice }) {
-      const input = { code: code.trim(), trustDevice: trustDevice ?? false };
+      // ACA-2770: Better Auth's own trust cookie is never asked for (the server clears it anyway);
+      // identity trusts the device after the sign-in, under the realm policy.
+      const input = { code: code.trim() };
       const r =
         factor === "totp"
           ? ba.twoFactor.verifyTotp(input)
           : factor === "otp"
             ? ba.twoFactor.verifyOtp(input)
             : ba.twoFactor.verifyBackupCode(input);
-      return outcome(await unwrap(r));
+      const out = await outcome(await unwrap(r));
+      // Only the authenticator app's code may trust a device (a backup code is the way in when the
+      // usual factor is lost; the server refuses it too).
+      if (out.status === "signed_in" && trustDevice === true && factor === "totp")
+        await rememberDevice();
+      return out;
+    },
+
+    trustedDeviceToken: async () => (opts.trustedDevice ? opts.trustedDevice.get() : null),
+
+    async forgetTrustedDeviceToken() {
+      await opts.trustedDevice?.clear();
     },
 
     async signOut() {
@@ -681,6 +744,13 @@ export function createBetterAuthClient(
   };
   return new Proxy(client as unknown as Raw, {
     get(target, prop) {
+      // ACA-2770: identity's trusted-device step, on the same transport as Better Auth's own
+      // two-factor routes (the challenge cookie, the bearer and its `set-auth-token`).
+      if (prop === "trustedDevice")
+        return {
+          signIn: async (body: { deviceToken?: string }) =>
+            target.$fetch("/trusted-device/sign-in", { method: "POST", body }),
+        };
       if (prop === "magicLink")
         return {
           ...target.magicLink,

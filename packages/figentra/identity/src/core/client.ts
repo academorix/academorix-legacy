@@ -68,12 +68,24 @@ export interface IdentityClient {
    * request a code with `requestPhoneCode`, then this. Fails when another account has the number.
    */
   attachPhone(input: { phoneNumber: string; code: string }): Promise<void>;
-  /** Answers a `two_factor_required` outcome. */
+  /**
+   * Answers a `two_factor_required` outcome. `trustDevice` (ACA-2770): after a sign-in with the
+   * authenticator app, ask identity to trust this device ("Don't ask again on this device"), within
+   * the realm policy; a refusal never fails the sign-in. A browser keeps the token in an HttpOnly
+   * cookie; a native app in its `trustedDevice` store.
+   */
   verify2FA(input: {
     factor: SecondFactor;
     code: string;
     trustDevice?: boolean;
   }): Promise<SignInOutcome>;
+  /**
+   * ACA-2770, native apps: this device's trusted-device token (null on the web, where it lives in an
+   * HttpOnly cookie no script reads). Sent only to identity, to say which listed device is this one.
+   */
+  trustedDeviceToken(): Promise<string | null>;
+  /** ACA-2770, native apps: forget this device's token (after "Forget this device" or "Forget all"). */
+  forgetTrustedDeviceToken(): Promise<void>;
 
   signOut(): Promise<void>;
   /** The current session, or null when signed out. */

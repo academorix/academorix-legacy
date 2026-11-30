@@ -1,9 +1,12 @@
-import { stableErrorCode, type MySignInEvent } from "@academorix/api";
+import { stableErrorCode, type MySignInEvent, type TrustedDevice } from "@academorix/api";
 import {
   useChangeMyPassword,
   useFlag,
+  useForgetMyTrustedDevice,
+  useForgetMyTrustedDevices,
   useMySecurity,
   useMySignInHistory,
+  useMyTrustedDevices,
   useRefreshMySecurity,
   useRequestAccountDeletion,
 } from "@academorix/api/react";
@@ -79,6 +82,12 @@ import {
   type PasswordFormField,
 } from "@/components/dashboard/security/account-changes-model";
 import { useConfirmThenRetry } from "@/components/dashboard/security/confirm-then-retry";
+import {
+  trustedDeviceKind,
+  trustedDevicesEmptyKey,
+  trustedDevicesInOrder,
+  trustedDeviceWords,
+} from "@/components/dashboard/security/trusted-devices-model";
 import { usePasswordPolicy } from "@/components/auth/policy-checklist";
 import { CountryFlag } from "@/components/platform/country-flag";
 import { PasswordField } from "@/components/password-field";
@@ -107,6 +116,9 @@ import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
  *                      you"); "Sign out other devices" on by default (ACA-2771, behind
  *                      identity.accountChanges)
  *   Signed-in devices  every session, sign one out, or every other one (6.8)
+ *   Trusted devices    where the sign-in's second step is skipped (ACA-2770, board Account, the
+ *                      session rows' language): label, kind, added, last used, until; "Forget" one
+ *                      or all. Shown while identity.trustedDevices is on or a device is listed
  *   Recent sign-ins    the last 90 days: device, way in, country, and the refused password tries
  *                      (ACA-2771)
  *   UAE PASS           link / unlink the national digital identity (backlog 16.4, ADR 0011 §5)
@@ -139,6 +151,7 @@ export function MySecurityPanel() {
       <UaePassCard />
       <MyVerificationChecks />
       <SessionsCard />
+      <TrustedDevicesCard />
       <SignInHistoryCard />
       <DeleteAccountCard />
     </div>
@@ -1002,6 +1015,133 @@ function SessionsCard() {
           </ResourceDrawer>
         </OverlaySheet>
       ) : null}
+    </Section>
+  );
+}
+
+/** "Chrome on macOS", "Academorix app on iOS", or the browser alone when the system is unknown. */
+function trustedDeviceName(d: TrustedDevice, t: ReturnType<typeof useI18n>["t"]): string {
+  const w = trustedDeviceWords(d);
+  return "key" in w ? t(w.key, { browser: w.browser, os: w.os }) : w.browser;
+}
+
+/**
+ * Trusted devices (ACA-2770; board Account, the "Where you're signed in" rows): the devices that
+ * skip the sign-in's second step until their date. Nothing here can sign anyone in: the list holds
+ * coarse labels and dates only. Forgetting needs no step-up (it only takes trust away); every
+ * device is also forgotten by a password change, an email change, a factor reset or a recovery.
+ */
+function TrustedDevicesCard() {
+  const { t, locale } = useI18n();
+  const on = useFlag("identity.trustedDevices");
+  const list = useMyTrustedDevices();
+  const forgetOne = useForgetMyTrustedDevice();
+  const forgetAll = useForgetMyTrustedDevices();
+  const [pending, setPending] = useState<string | null>(null);
+  const devices = list.data?.devices ?? [];
+  // Off and nothing listed: the card has nothing to say. A listed device stays forgettable.
+  if (!on && devices.length === 0 && !list.isPending) return null;
+
+  async function forget(d: TrustedDevice) {
+    setPending(d.id);
+    try {
+      await forgetOne.mutateAsync({ id: d.id });
+      notify.success(t("auth.security.trusted.forgotten"));
+    } catch {
+      notify.danger(t("auth.security.error"));
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function forgetEvery() {
+    setPending("all");
+    try {
+      await forgetAll.mutateAsync({});
+      notify.success(t("auth.security.trusted.allForgotten"));
+    } catch {
+      notify.danger(t("auth.security.error"));
+    } finally {
+      setPending(null);
+    }
+  }
+
+  return (
+    <Section
+      action={
+        devices.length > 0 ? (
+          <Button
+            isPending={pending === "all"}
+            size="sm"
+            variant="secondary"
+            onPress={() => void forgetEvery()}
+          >
+            {t("auth.security.trusted.forgetAll")}
+          </Button>
+        ) : null
+      }
+      body={t("auth.security.trusted.body")}
+      icon={<ShieldCheck aria-hidden className="size-5" />}
+      title={t("auth.security.trusted.title")}
+    >
+      {list.isPending ? (
+        <RowsSkeleton label={t("auth.security.trusted.title")} rows={2} />
+      ) : list.isError ? (
+        <ErrorNote error={list.error} onRetry={() => void list.refetch()} />
+      ) : devices.length === 0 ? (
+        <p className="type-small text-muted">
+          {t(trustedDevicesEmptyKey(list.data?.offerDays ?? 0))}
+        </p>
+      ) : (
+        <ul className="divide-y divide-separator">
+          {trustedDevicesInOrder(devices).map((d) => {
+            const name = trustedDeviceName(d, t);
+            return (
+              <li key={d.id} className="flex min-h-14 items-center gap-3 py-2">
+                <span className="grid size-10 shrink-0 place-items-center rounded-surface bg-surface-secondary text-muted">
+                  <DeviceIcon kind={trustedDeviceKind(d)} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2">
+                    <span className="truncate font-medium">{name}</span>
+                    {d.current ? (
+                      <Chip color="accent" size="sm" variant="soft">
+                        <Chip.Label>{t("auth.security.thisDevice")}</Chip.Label>
+                      </Chip>
+                    ) : null}
+                  </span>
+                  <span className="type-small flex flex-wrap items-center gap-x-1.5 text-muted">
+                    <span>
+                      {t("auth.security.trusted.added", { date: fmtDate(d.createdAt, locale) })}
+                    </span>
+                    <span aria-hidden>·</span>
+                    <span>
+                      {d.lastUsedAt
+                        ? t("auth.security.trusted.lastUsed", {
+                            date: relativeTime(d.lastUsedAt, locale),
+                          })
+                        : t("auth.security.trusted.notUsed")}
+                    </span>
+                    <span aria-hidden>·</span>
+                    <time dateTime={d.expiresAt}>
+                      {t("auth.security.trusted.until", { date: fmtDate(d.expiresAt, locale) })}
+                    </time>
+                  </span>
+                </span>
+                <Button
+                  aria-label={`${t("auth.security.trusted.forget")}: ${name}`}
+                  isPending={pending === d.id}
+                  size="sm"
+                  variant="danger-soft"
+                  onPress={() => void forget(d)}
+                >
+                  {t("auth.security.trusted.forget")}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </Section>
   );
 }

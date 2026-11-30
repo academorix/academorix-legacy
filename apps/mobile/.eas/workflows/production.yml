@@ -4,6 +4,8 @@
 # store consoles. Run from a clean checkout of main: `eas workflow:run .eas/workflows/production.yml` (in apps/mobile),
 # or from the EAS dashboard.
 # Runbook: docs/runbooks/mobile-release.md (section 4; docs/MOBILE-RELEASE.md points there).
+# This workflow publishes no EAS Update: a production update is a production deploy and goes only through box 1
+# (`academorix-mobile-build <sha> <platform> production --update`: the API gate and the owner's approval marker).
 name: Production release
 
 on:
@@ -16,6 +18,19 @@ on:
         description: '"What to Test" notes for TestFlight testers.'
 
 jobs:
+  # Deploy split w3 (ACA-2928, docs/standards/deploy-cases.md): an EAS Update or a store build of this commit may go
+  # out only when the production API serves every call it makes, with the shapes it expects (its GET /health names the
+  # commit it serves; both inventories come from git). Refused or undecidable (API down, revision not fetchable):
+  # nothing below runs. Unvalidated (needs `workflow:validate` + a dry run by a human).
+  api_gate:
+    name: API compatibility gate (production)
+    steps:
+      - uses: eas/checkout
+      - name: The production API serves every call of this commit
+        run: |
+          root="$(git rev-parse --show-toplevel)"
+          node "$root/ci/scripts/api-compat-gate.mjs" live --env production --release HEAD --git-dir "$root"
+
   # Spec 050 task 11.4: stop before building unless the latest Mobile E2E run on THIS commit
   # succeeded (`eas workflow:runs --json` reports each run's gitCommitHash). The signed
   # docs/standards/device-checklist.md stays a human check (docs/runbooks/mobile-release.md §4 step 2).
@@ -35,7 +50,7 @@ jobs:
 
   build_ios:
     name: Build iOS (production)
-    needs: [require_e2e]
+    needs: [require_e2e, api_gate]
     type: build
     params:
       platform: ios
@@ -43,7 +58,7 @@ jobs:
 
   build_android:
     name: Build Android (production)
-    needs: [require_e2e]
+    needs: [require_e2e, api_gate]
     type: build
     params:
       platform: android

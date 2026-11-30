@@ -1,4 +1,4 @@
-import { stableCodeIn } from "@academorix/domain";
+import { STAFF_PHOTO_NOTICE_VERSION, stableCodeIn } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { files, iam, identity, settings, tenancy } from "~encore/clients";
@@ -72,8 +72,25 @@ async function academy(tag: string) {
 }
 type Academy = Awaited<ReturnType<typeof academy>>;
 
-/** A real member with a real role grant at the root (iam answers about them), and their AuthData. */
-async function member(t: Academy, role: string, name: string, userId = newPublicId("user")) {
+/** The member acknowledges the staff photo notice line (ACA-683) in their academy. */
+const acknowledgeNotice = (who: AuthData, value: string = STAFF_PHOTO_NOTICE_VERSION) =>
+  settings.putValue(
+    { idempotencyKey: idem(), scope: "user", key: "staff.photo.noticeAcknowledged", value },
+    as(who),
+  );
+
+/**
+ * A real member with a real role grant at the root (iam answers about them), and their AuthData.
+ * They have acknowledged the staff photo notice line (ACA-683) unless `acknowledged` is false, so
+ * the suite's family reads see approved photos as before the notice gate.
+ */
+async function member(
+  t: Academy,
+  role: string,
+  name: string,
+  userId = newPublicId("user"),
+  acknowledged = true,
+) {
   await identity.addMembership({
     userId,
     tenantId: t.tenantId,
@@ -84,11 +101,14 @@ async function member(t: Academy, role: string, name: string, userId = newPublic
     { idempotencyKey: idem(), subjectUserId: userId, role, scopeId: t.rootScopeId },
     as(t.owner),
   );
-  return {
-    userId,
-    grantId: g.id,
-    auth: authAs({ tenantID: t.tenantId, userID: userId, grants: [grant(role, t.rootPath)], name }),
-  };
+  const auth = authAs({
+    tenantID: t.tenantId,
+    userID: userId,
+    grants: [grant(role, t.rootPath)],
+    name,
+  });
+  if (acknowledged) await acknowledgeNotice(auth);
+  return { userId, grantId: g.id, auth };
 }
 
 /** An upload by `who`, marked as the scanner and the deriver would leave it. */
@@ -1538,5 +1558,67 @@ describe("SP-3 (ACA-1142): the purge holds no transaction while the files servic
     vi.restoreAllMocks();
     expect((await sweepStaffPhotoPurge(later, { tenantIds: [P.tenantId] })).removed).toBe(1);
     expect(await rowCount(P, L.userId)).toBe(0);
+  });
+});
+
+/* ACA-683 (freeze promotion #8): the server enforces the staff photo notice line. */
+describe("the staff photo notice line gates family and athlete reads", () => {
+  /** A staff member with an approved photo who has not acknowledged the notice line yet. */
+  async function unacknowledged(t: Academy, reviewer: AuthData, name: string) {
+    const m = await member(t, "coach", name, newPublicId("user"), false);
+    const f = await upload(m.auth);
+    const staffId = (await submit(m.auth, f)).staffId!;
+    await review(reviewer, staffId, f, "approve");
+    return m;
+  }
+
+  it("before the acknowledgement a family and an athlete get initials; staff see the photo", async () => {
+    const N = await academy("sphack");
+    const rev = await member(N, "admin", "Rhea Reviewer");
+    const C = await unacknowledged(N, rev.auth, "Nour Notyet");
+    const guardian = authAs({ tenantID: N.tenantId, grants: [grant("guardian", N.rootPath)] });
+    const athlete = authAs({ tenantID: N.tenantId, grants: [grant("athlete", N.rootPath)] });
+    expect(await links(guardian, [C.userId])).toEqual([]);
+    expect(await links(athlete, [C.userId])).toEqual([]);
+    // Staff views are unchanged, and the person sees their own photo.
+    expect(await links(rev.auth, [C.userId])).toHaveLength(1);
+    expect(await links(N.owner, [C.userId])).toHaveLength(1);
+    expect(await links(C.auth, [C.userId])).toHaveLength(1);
+    // An empty value ("not yet") is no acknowledgement.
+    await acknowledgeNotice(C.auth, "");
+    expect(await links(guardian, [C.userId])).toEqual([]);
+
+    await acknowledgeNotice(C.auth);
+    expect(await links(guardian, [C.userId])).toHaveLength(1);
+    expect(await links(athlete, [C.userId])).toHaveLength(1);
+  });
+
+  it("with the academy setting off, families get the photo without the acknowledgement", async () => {
+    const N = await academy("sphoff");
+    const rev = await member(N, "admin", "Rhea Reviewer");
+    const C = await unacknowledged(N, rev.auth, "Omar Off");
+    const guardian = authAs({ tenantID: N.tenantId, grants: [grant("guardian", N.rootPath)] });
+    expect(await links(guardian, [C.userId])).toEqual([]);
+    await settings.putValue(
+      {
+        idempotencyKey: idem(),
+        scope: "tenant",
+        key: "staff.photo.requireAcknowledgement",
+        value: false,
+      },
+      as(N.owner),
+    );
+    expect(await links(guardian, [C.userId])).toHaveLength(1);
+  });
+
+  it("fails safe: an unreadable acknowledgement is initials for a family, never for staff", async () => {
+    const N = await academy("sphfs");
+    const rev = await member(N, "admin", "Rhea Reviewer");
+    const C = await unacknowledged(N, rev.auth, "Fadi Failsafe");
+    await acknowledgeNotice(C.auth);
+    const guardian = authAs({ tenantID: N.tenantId, grants: [grant("guardian", N.rootPath)] });
+    vi.spyOn(settings, "memberAnswers").mockRejectedValue(new Error("settings unavailable"));
+    expect(await links(guardian, [C.userId])).toEqual([]);
+    expect(await links(rev.auth, [C.userId])).toHaveLength(1);
   });
 });

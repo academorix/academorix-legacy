@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  BREAK_GLASS_PATH,
   defaultUntil,
   maintenanceLine,
   type MaintenanceView,
   nextSwitch,
+  tryBreakGlass,
   untilIso,
 } from "./maintenance-switch.ts";
 
@@ -74,4 +76,13 @@ test("the switch asked for: off while manual is on; on with an end time otherwis
   );
   assert.equal(on?.on, true);
   assert.equal(nextSwitch(off, { until: "", reason: "Database upgrade" }, NOW), null);
+});
+
+test("ACA-2928 w2c: only an ON refused for an unreachable API goes once more to the break-glass path", () => {
+  assert.equal(BREAK_GLASS_PATH, "/ops-maintenance/break-glass");
+  assert.equal(tryBreakGlass({ on: true }, "maintenance_api_unreachable"), true);
+  assert.equal(tryBreakGlass({ on: false }, "maintenance_api_unreachable"), false);
+  assert.equal(tryBreakGlass({ on: false }, "maintenance_off_needs_the_api"), false);
+  assert.equal(tryBreakGlass({ on: true }, "operator_step_up_required"), false);
+  assert.equal(tryBreakGlass({ on: true }, "HTTP 503"), false);
 });

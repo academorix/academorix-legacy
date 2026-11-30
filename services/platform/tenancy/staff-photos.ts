@@ -38,6 +38,8 @@ import {
 } from "./console";
 import { ScopeRow } from "./entities";
 import { getOrm } from "./orm";
+import { initialsOnlyOwners } from "./staff-photo-notice-gate";
+import { staffPhotoNoticeReaders } from "./staff-photo-notice-readers";
 import { noticePhotoDecided, noticePhotoWaiting } from "./staff-photo-notices";
 import { gate } from "./gate";
 
@@ -1263,6 +1265,10 @@ const NO_STORE = "private, no-store";
  * active staff records
  * whose person still holds a staff role here; anyone else is left out (no existence leak). At most
  * 200 ids (more are cut); invalid ids are dropped. `size` "256" (default) or "1024" (heroes).
+ * While the academy asks for the staff notice line (ACA-683, `staff.photo.requireAcknowledgement`),
+ * a caller who is not staff here (a guardian, an athlete) gets no link for a person who has not
+ * acknowledged it, so their initials show; staff and the person themself are unchanged
+ * (staff-photo-notice-gate.ts; an unknown state is initials).
  * A GET because it writes nothing: it keeps working while the academy is read-only (a lapsed
  * plan), so pickup and roll-call screens still show who is who. `Cache-Control: private,
  * no-store`: the links are signed for one viewer for 5 minutes.
@@ -1301,11 +1307,19 @@ export const staffPhotoLinks = api(
           [uuids(ids)],
         ),
       );
-      const items = rows.map((r) => ({
+      const found = rows.map((r) => ({
         fileId: toPublicId("file", r.approved_file_id),
         ownerId: toPublicId("staff", r.staff_id),
         userId: toPublicId("user", r.user_id),
       }));
+      // ACA-683: a family or athlete gets initials (the photo left out) until its person has
+      // acknowledged the notice line; staff and the person themself as before. Fails safe.
+      const initialsOnly = await initialsOnlyOwners(
+        found.map((i) => i.userId),
+        { userId: a.userID, grants: a.grants },
+        staffPhotoNoticeReaders(a.tenantID, () => isStaffNow(a)),
+      );
+      const items = found.filter((i) => !initialsOnly.has(i.userId));
       const links = await sign(
         items.map(({ fileId: f, ownerId }) => ({ fileId: f, ownerId })),
         size,

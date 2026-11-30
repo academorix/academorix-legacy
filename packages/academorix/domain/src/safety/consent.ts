@@ -106,7 +106,7 @@ export const CONSENT_CENTER_LABELS: Record<
   ai: {
     label: "Academorix AI",
     description:
-      "Your child's first name, age, teams, squad role and shirt number, attendance and register status, assessment results, and your session balances and invoice lines may be sent to Academorix AI, outside Qatar: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it. The data itself is hosted on Google Cloud in Doha, Qatar. It drafts briefs and suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding or message records, and never used to train AI.",
+      "Your child's first name, age, teams, squad role and shirt number, attendance and register status, assessment results, and your session balances and invoice lines may be sent to Academorix AI, outside Qatar: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden). The data itself is hosted on Google Cloud in Doha, Qatar. It drafts briefs and suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding or message records, and never used to train AI.",
   },
   // Phase 5a (ADR 0041, docs/policies/ai-consent-texts.md part B1): opt-in, apart from photo,
   // video and AI; a guardian decides it per child, an adult athlete for themselves. No decision
@@ -161,9 +161,13 @@ export function videoAnalysisGranted(
  * 2026-11-13.1 (docs/policies/ai-consent-texts.md A9): stored in the UAE, processed outside it by
  * the Claude API (United States) or Amazon Bedrock (EU, Sweden). 2026-11-23.1 (ACA-2125, DPA v1.0
  * section 8): "stays stored in the UAE" became "is hosted on Google Cloud in Doha, Qatar", and
- * "outside the UAE" became "outside Qatar". Decisions made before versions were recorded carry none.
+ * "outside the UAE" became "outside Qatar". 2026-11-30.1 (ACA-2872 r7): the ", if Academorix
+ * switches to it" condition is gone from both texts, so they stay true however the model tiers
+ * change; every processor, place, hosting and no-training statement is word for word the same.
+ * A yes to 2026-11-23.1 is asked again (the existing re-ask, `consentGrantCurrent`). Decisions made
+ * before versions were recorded carry none.
  */
-export const AI_CONSENT_TEXT_VERSION = "2026-11-23.1";
+export const AI_CONSENT_TEXT_VERSION = "2026-11-30.1";
 
 /**
  * The version of the video analysis consent wording (`CONSENT_CENTER_LABELS.video_analysis` and

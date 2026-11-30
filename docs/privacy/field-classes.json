@@ -11,8 +11,8 @@
  "summary": {
   "services": 46,
   "servicesWithClasses": 10,
-  "entities": 445,
-  "fields": 5279,
+  "entities": 446,
+  "fields": 5294,
   "classed": 1245,
   "missing": 0,
   "unknown": 0,
@@ -832,8 +832,8 @@
   },
   "academy/people": {
    "file": null,
-   "entities": 24,
-   "fields": 341
+   "entities": 25,
+   "fields": 352
   },
   "academy/planner": {
    "file": null,
@@ -2137,7 +2137,7 @@
   "platform/identity": {
    "file": null,
    "entities": 2,
-   "fields": 12
+   "fields": 16
   },
   "platform/notifications": {
    "file": null,

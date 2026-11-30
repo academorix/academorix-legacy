@@ -5,35 +5,35 @@
  "version": "0.1.0",
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "summary": {
-  "catalogue": 2938,
-  "tools": 426,
-  "generated": 421,
+  "catalogue": 3027,
+  "tools": 427,
+  "generated": 422,
   "hand": 5,
   "byKind": {
-   "action": 266,
+   "action": 267,
    "query": 160
   },
   "byRisk": {
    "L0": 106,
    "L1": 105,
-   "L2": 215
+   "L2": 216
   },
   "inputBySource": {
    "hand": 5,
-   "wire": 421
+   "wire": 422
   },
   "descriptionBySource": {
    "declaration": 65,
    "derived": 98,
    "hand": 5,
-   "handler": 258
+   "handler": 259
   },
   "outputBySource": {
-   "derived": 421
+   "derived": 422
   },
   "outputDropped": {
    "bank": 1,
-   "contact": 108,
+   "contact": 109,
    "free_text": 395,
    "health": 9,
    "media": 74,
@@ -54,13 +54,13 @@
    "document": 8,
    "export": 4,
    "message_send": 2,
-   "not_member_endpoint": 1264,
+   "not_member_endpoint": 1311,
    "pickup": 1,
-   "risk_never": 527,
-   "risk_unread": 480,
+   "risk_never": 531,
+   "risk_unread": 514,
    "secret": 5,
    "sensitive": 20,
-   "service_never": 70,
+   "service_never": 73,
    "special_category": 1,
    "tenant_argument": 13,
    "write_unread": 17
@@ -18694,6 +18694,67 @@
    "toolKind": "approved_act"
   },
   {
+   "key": "people.inviteAthleteOwnLogin",
+   "kind": "action",
+   "source": "generated",
+   "module": "people",
+   "class": "inviteAthleteOwnLogin",
+   "permission": "athletes.edit",
+   "permissions": [
+    "athletes.edit"
+   ],
+   "risk": "L2",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Invite the athlete to their own login. Staff with `athletes.edit` at the athlete's scope, or one of the athlete's active guardians. Refused under the academy's minimum age (never under 13) and for an athlete who already has a login.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "athleteId": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "athleteId",
+     "email"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [
+    "external_communication"
+   ],
+   "idempotency": "required",
+   "endpoint": {
+    "method": "POST",
+    "path": "/people/athletes/:athleteId/own-login-invite"
+   },
+   "tool": {
+    "name": "people_invite_athlete_own_login",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": true
+    },
+    "fields": [
+     "athleteId",
+     "expiresAt",
+     "inviteId",
+     "status"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
    "key": "people.inviteTrialCandidate",
    "kind": "action",
    "source": "generated",
@@ -19370,6 +19431,7 @@
      "guardians[].isPrimary",
      "guardians[].linkStatus",
      "guardians[].order",
+     "guardians[].parentalAuthority",
      "guardians[].relationship",
      "guardians[].user.id",
      "guardians[].userId",
@@ -20440,6 +20502,7 @@
      "isPrimary",
      "linkStatus",
      "order",
+     "parentalAuthority",
      "relationship",
      "user.id",
      "userId"

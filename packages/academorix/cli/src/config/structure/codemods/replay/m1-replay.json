@@ -1,0 +1,661 @@
+{
+  "note": "ACA-2841 Window B m1, step A: the four area tips combined by sequential replay on cbc6fc6270 (CLI edits first, then services, packages, apps, docs). Per area: the tip, the method, the conflicts met and every edit made by hand, as exact text ({file, from, to}, the file at its place after the area). Generated outputs (the Encore client, catalogues) are regenerated in step C, not fixed here.",
+  "base": "cbc6fc627028bb8f21c3f10918c50cb8067a6db5",
+  "areas": [
+    {
+      "area": "cli",
+      "tips": {
+        "services": "5776f183e3",
+        "apps": "cc75a11820",
+        "docs": "ba210f0c83"
+      },
+      "method": "three-way merge of packages/academorix/cli only, on the base layout (git merge-tree)",
+      "conflicts": {
+        "services x apps": {
+          "files": 8,
+          "hunks": 15
+        },
+        "(services+apps) x docs": {
+          "files": 16,
+          "hunks": 24
+        }
+      },
+      "resolution": "a hunk both sides rewrote takes the composed path (services, apps and docs moves together); the structure registry keeps both entries; the layout check keeps the strict rules of services with the apps e2e and vitest reading; a docs hint the merge wrote twice is kept once"
+    },
+    {
+      "area": "services",
+      "tip": "wb/services-products-p1 5776f183e3",
+      "method": "first area: the tip lands whole over the CLI union; `structure services --phase strings` and `structure services-products --phase reads|stale` re-run on the result",
+      "conflicts": {
+        "content": 11
+      },
+      "resolution": "all 11 in the CLI, each the hunk the union had already resolved; the tool re-run had nothing to apply",
+      "fixups": []
+    },
+    {
+      "area": "packages",
+      "tip": "wb/packages-products 5eea1b4066",
+      "method": "structural three-way merge from the base (its first plan is a closed record: three files have no concern in it, so the tool cannot run from the base), then `structure packages-products --plan` and `--apply` to place what the other waves added",
+      "conflicts": {
+        "content": 84,
+        "rename/delete": 25,
+        "modify/delete": 1,
+        "rename/rename": 52,
+        "file location": 6
+      },
+      "rules_applied": {
+        "content": 84,
+        "rename/delete": 25,
+        "modify/delete": 1,
+        "rename/rename": 52,
+        "file location": 6
+      },
+      "generated_client": "packages/academorix/api/src/core/generated: 274 hunks keep the services regeneration at the packages path; `encore gen client` rewrites it on the tip (step C)",
+      "tool_moves_at_m1": [
+        [
+          "packages/academorix/cli/src/core/api/encore-client-fold.function.mjs",
+          "packages/academorix/cli/src/core/api/functions/encore-client-fold.function.mjs"
+        ],
+        [
+          "packages/academorix/cli/src/core/api/resolve-import.function.mjs",
+          "packages/academorix/cli/src/core/api/functions/resolve-import.function.mjs"
+        ],
+        [
+          "packages/academorix/cli/src/core/gen/layout.function.mjs",
+          "packages/academorix/cli/src/core/gen/functions/layout.function.mjs"
+        ],
+        [
+          "packages/academorix/cli/src/core/structure/docs-apply.function.mjs",
+          "packages/academorix/cli/src/core/structure/functions/docs-apply.function.mjs"
+        ],
+        [
+          "packages/academorix/cli/src/core/structure/docs-plan.function.mjs",
+          "packages/academorix/cli/src/core/structure/functions/docs-plan.function.mjs"
+        ],
+        [
+          "packages/academorix/cli/src/core/structure/docs-rewrite.function.mjs",
+          "packages/academorix/cli/src/core/structure/functions/docs-rewrite.function.mjs"
+        ],
+        [
+          "packages/academorix/cli/src/core/structure/layout-naming.function.mjs",
+          "packages/academorix/cli/src/core/structure/functions/layout-naming.function.mjs"
+        ],
+        [
+          "packages/academorix/cli/src/core/structure/layout-units.function.mjs",
+          "packages/academorix/cli/src/core/structure/functions/layout-units.function.mjs"
+        ],
+        [
+          "packages/academorix/cli/src/core/structure/product-boundaries.function.mjs",
+          "packages/academorix/cli/src/core/structure/functions/product-boundaries.function.mjs"
+        ],
+        [
+          "packages/academorix/cli/src/core/structure/services-apply.function.mjs",
+          "packages/academorix/cli/src/core/structure/functions/services-apply.function.mjs"
+        ],
+        [
+          "packages/academorix/cli/src/core/structure/services-database-form.function.mjs",
+          "packages/academorix/cli/src/core/structure/functions/services-database-form.function.mjs"
+        ],
+        [
+          "packages/academorix/cli/src/core/structure/services-infra-extract.function.mjs",
+          "packages/academorix/cli/src/core/structure/functions/services-infra-extract.function.mjs"
+        ],
+        [
+          "packages/academorix/cli/src/core/structure/services-infra.function.mjs",
+          "packages/academorix/cli/src/core/structure/functions/services-infra.function.mjs"
+        ],
+        [
+          "packages/academorix/cli/src/core/structure/services-lib-alias.function.mjs",
+          "packages/academorix/cli/src/core/structure/functions/services-lib-alias.function.mjs"
+        ],
+        [
+          "packages/academorix/cli/src/core/structure/services-plan.function.mjs",
+          "packages/academorix/cli/src/core/structure/functions/services-plan.function.mjs"
+        ],
+        [
+          "packages/academorix/cli/src/core/structure/services-products.function.mjs",
+          "packages/academorix/cli/src/core/structure/functions/services-products.function.mjs"
+        ],
+        [
+          "packages/academorix/cli/src/core/structure/services-reads.function.mjs",
+          "packages/academorix/cli/src/core/structure/functions/services-reads.function.mjs"
+        ],
+        [
+          "packages/academorix/cli/src/core/structure/services-resources.function.mjs",
+          "packages/academorix/cli/src/core/structure/functions/services-resources.function.mjs"
+        ],
+        [
+          "packages/academorix/cli/src/core/structure/stale-paths.function.mjs",
+          "packages/academorix/cli/src/core/structure/functions/stale-paths.function.mjs"
+        ]
+      ],
+      "fixups_no_longer_fit": "10 packages hand fixes name a services path the services pass had already rewritten",
+      "fixups": [
+        {
+          "file": "packages/academorix/api/src/core/flags.gates.ts",
+          "from": "//                  client-only gate. services/platform/config/src/modules/flags/__tests__/on-everywhere.test.ts names each\n",
+          "to": "//                  client-only gate. services/platform/config/src/modules/flags/__tests__/on-everywhere.test.ts names each\n"
+        },
+        {
+          "file": "packages/academorix/api/src/core/http/routes-care.ts",
+          "from": " * The rules live server-side and are tested there (services/care/medical/src/__tests__/medical.test.ts,\n * services/care/safety/src/__tests__/safety.test.ts): every medical read is audited as `record.viewed` and reaches\n",
+          "to": " * The rules live server-side and are tested there (services/care/medical/src/__tests__/medical.test.ts,\n * services/care/safety/src/__tests__/safety.test.ts): every medical read is audited as `record.viewed` and reaches\n"
+        },
+        {
+          "file": "packages/academorix/api/src/core/http/routes-development.ts",
+          "from": " * `services/platform/service-kit/contracts-development.test.ts`; the casts below lean on that check.\n",
+          "to": " * `services/platform/service-kit/contracts-development.test.ts`; the casts below lean on that check.\n"
+        },
+        {
+          "file": "packages/academorix/api/src/core/http/routes-finance.ts",
+          "from": " * contract by services/platform/service-kit/contracts-finance.test.ts; the `owner-finance` contract scenario\n",
+          "to": " * contract by services/platform/service-kit/contracts-finance.test.ts; the `owner-finance` contract scenario\n"
+        },
+        {
+          "file": "packages/academorix/api/src/core/http/routes-marketing.ts",
+          "from": " * `services/platform/service-kit/contracts-marketing.test.ts`.\n",
+          "to": " * `services/platform/service-kit/contracts-marketing.test.ts`.\n"
+        },
+        {
+          "file": "packages/academorix/api/src/core/http/routes-trials.ts",
+          "from": " * is made honest by `services/platform/service-kit/contracts-trials.test.ts` and the `trials` contract scenario.\n",
+          "to": " * is made honest by `services/platform/service-kit/contracts-trials.test.ts` and the `trials` contract scenario.\n"
+        },
+        {
+          "file": "packages/academorix/api/src/core/http/routes-wearables.ts",
+          "from": " * `services/platform/service-kit/contracts-wearables.test.ts`.\n",
+          "to": " * `services/platform/service-kit/contracts-wearables.test.ts`.\n"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/gen/gen-service.test.mjs",
+          "from": "} from \"../../src/core/gen/registry-rows.function.mjs\";\nimport { applyPreset } from \"../../src/core/gen/app.function.mjs\";\nimport { places } from \"../../src/core/gen/layout.function.mjs\";\nimport { checkTopics, parseTopics } from \"../../src/scripts/events/event-versions.script.mjs\";\n",
+          "to": "} from \"../../src/core/gen/functions/registry-rows.function.mjs\";\nimport { applyPreset } from \"../../src/core/gen/functions/app.function.mjs\";\nimport { places } from \"../../src/core/gen/layout.function.mjs\";\nimport {\n  checkTopics,\n  parseTopics,\n} from \"../../src/core/scripts/event-catalogue/event-versions.script.mjs\";\n"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/api/functions/declaration-facts.function.mjs",
+          "from": "import { DECLARATION_PATH } from \"../gen/layout.function.mjs\";\nimport { readServiceFrom, walkFolder } from \"../gen/read-service.function.mjs\";\n",
+          "to": "import { DECLARATION_PATH } from \"../../gen/layout.function.mjs\";\nimport { readServiceFrom, walkFolder } from \"../../gen/functions/read-service.function.mjs\";\n"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/index.mjs",
+          "from": "    name: \"services\",\n    summary:\n      \"plan and apply the services layout: src/infra, src/database, src/modules/<module>/<kind>, src/__tests__\",\n    load: () => import(\"./structure/services.command.mjs\"),\n  },\n  {\n    group: \"check\",\n    name: \"product-boundaries\",\n    summary:\n      \"fail on a new cross-product import; the existing ones are the baseline in .generated/\",\n    load: () => import(\"./check/product-boundaries.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"services-products\",\n    summary:\n      \"plan and apply the services products pass: services/<product>/<service>, the kind suffix, tests in __tests__/\",\n    load: () => import(\"./structure/services-products.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"docs\",\n    summary:\n      \"plan and apply the move of docs/ into apps/docs/src/internal (ADRs included; plans and history deleted)\",\n    load: () => import(\"./structure/docs.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n",
+          "to": "    name: \"services\",\n    summary:\n      \"plan and apply the services layout: src/infra, src/database, src/modules/<module>/<kind>, src/__tests__\",\n    load: () => import(\"./structure/services.command.mjs\"),\n  },\n  {\n    group: \"check\",\n    name: \"product-boundaries\",\n    summary:\n      \"fail on a new cross-product import; the existing ones are the baseline in .generated/\",\n    load: () => import(\"./check/product-boundaries.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"services-products\",\n    summary:\n      \"plan and apply the services products pass: services/<product>/<service>, the kind suffix, tests in __tests__/\",\n    load: () => import(\"./structure/services-products.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"docs\",\n    summary:\n      \"plan and apply the move of docs/ into apps/docs/src/internal (ADRs included; plans and history deleted)\",\n    load: () => import(\"./structure/docs.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"packages\",\n    summary:\n      \"plan and apply the packages layout (src grouped by concern, tests beside their subject, test kits in testing/)\",\n    load: () => import(\"./structure/packages.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"packages-products\",\n    summary:\n      \"plan and apply the packages products pass (product folders, src/{config,contracts,core,testing}, kind suffixes, loose tests, unit files)\",\n    load: () => import(\"./structure/packages-products.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/ci/google-fonts-mock.script.cjs",
+          "from": "const root = path.resolve(__dirname, \"..\", \"..\", \"..\", \"..\", \"..\", \"..\");\nconst web = path.join(root, \"apps\", \"academorix\", \"landing\");\n",
+          "to": "const root = path.resolve(__dirname, \"..\", \"..\", \"..\", \"..\", \"..\", \"..\", \"..\");\nconst web = path.join(root, \"apps\", \"academorix\", \"landing\");\n"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/deploy/cf-edge-routes.script.mjs",
+          "from": "import { OWNED } from \"../../../../../../workers/platform/edge/src/functions/owned.function.ts\";\nimport {\n  EDGE_WORKER,\n  ROUTES,\n  ZONE,\n} from \"../../../../../../workers/platform/edge/src/functions/table.function.ts\";\n",
+          "to": "import { OWNED } from \"../../../../../../../workers/platform/edge/src/functions/owned.function.ts\";\nimport {\n  EDGE_WORKER,\n  ROUTES,\n  ZONE,\n} from \"../../../../../../../workers/platform/edge/src/functions/table.function.ts\";\n"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/deploy/edge-domain-check.script.mjs",
+          "from": "import { DETACH_PENDING } from \"../../../../../../workers/platform/edge/src/functions/detach.function.ts\";\nimport { OWNED } from \"../../../../../../workers/platform/edge/src/functions/owned.function.ts\";\nimport {\n  EDGE_WORKER,\n  ZONE,\n} from \"../../../../../../workers/platform/edge/src/functions/table.function.ts\";\n",
+          "to": "import { DETACH_PENDING } from \"../../../../../../../workers/platform/edge/src/functions/detach.function.ts\";\nimport { OWNED } from \"../../../../../../../workers/platform/edge/src/functions/owned.function.ts\";\nimport {\n  EDGE_WORKER,\n  ZONE,\n} from \"../../../../../../../workers/platform/edge/src/functions/table.function.ts\";\n"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs",
+          "from": "const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), \"..\", \"..\", \"..\", \"..\", \"..\", \"..\");\nexport const SRC = join(ROOT, \"apps/docs/src/internal/policies/legal/v2.2\");\nexport const OUT = join(\n  ROOT,\n  \"apps/academorix/landing/src/constants/marketing/content/docs/legal-v22.generated.ts\",\n);\n",
+          "to": "const ROOT = resolve(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n);\nexport const SRC = join(ROOT, \"apps/docs/src/internal/policies/legal/v2.2\");\nexport const OUT = join(\n  ROOT,\n  \"apps/academorix/landing/src/constants/marketing/content/docs/legal-v22.generated.ts\",\n);\n"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/merge/regen-landing.script.mjs",
+          "from": "    what: \"the measures file (apps/docs/src/internal/api/measures.json)\",\n    regen: [\"node\", \"packages/academorix/cli/src/scripts/gen/measure.script.mjs\"],\n    check: [\"node\", \"packages/academorix/cli/src/scripts/gen/measure.script.mjs\", \"--check\"],\n    writes: [\"apps/docs/src/internal/api/measures.json\"],\n",
+          "to": "    what: \"the measures file (apps/docs/src/internal/api/measures.json)\",\n    regen: [\"node\", \"packages/academorix/cli/src/core/scripts/gen/measure.script.mjs\"],\n    check: [\"node\", \"packages/academorix/cli/src/core/scripts/gen/measure.script.mjs\", \"--check\"],\n    writes: [\"apps/docs/src/internal/api/measures.json\"],\n"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/merge/regen-landing.script.mjs",
+          "from": "    what: \"the add-on facts (apps/docs/src/internal/api/addons.json)\",\n    regen: [\"node\", \"packages/academorix/cli/src/scripts/gen/addon-facts.script.mjs\"],\n    check: [\"node\", \"packages/academorix/cli/src/scripts/gen/addon-facts.script.mjs\", \"--check\"],\n    writes: [\"apps/docs/src/internal/api/addons.json\"],\n",
+          "to": "    what: \"the add-on facts (apps/docs/src/internal/api/addons.json)\",\n    regen: [\"node\", \"packages/academorix/cli/src/core/scripts/gen/addon-facts.script.mjs\"],\n    check: [\"node\", \"packages/academorix/cli/src/core/scripts/gen/addon-facts.script.mjs\", \"--check\"],\n    writes: [\"apps/docs/src/internal/api/addons.json\"],\n"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/merge/regen-landing.script.mjs",
+          "from": "    what: \"the field classes (apps/docs/src/internal/privacy/field-classes.json)\",\n    regen: [\"node\", \"packages/academorix/cli/src/scripts/gen/field-classes.script.mjs\"],\n    check: [\"node\", \"packages/academorix/cli/src/scripts/gen/field-classes.script.mjs\", \"--check\"],\n    writes: [\"apps/docs/src/internal/privacy/field-classes.json\"],\n",
+          "to": "    what: \"the field classes (apps/docs/src/internal/privacy/field-classes.json)\",\n    regen: [\"node\", \"packages/academorix/cli/src/core/scripts/gen/field-classes.script.mjs\"],\n    check: [\"node\", \"packages/academorix/cli/src/core/scripts/gen/field-classes.script.mjs\", \"--check\"],\n    writes: [\"apps/docs/src/internal/privacy/field-classes.json\"],\n"
+        },
+        {
+          "file": "packages/figentra/db/src/core/rls/scope-predicate.ts",
+          "from": " * (services/platform/iam/src/__tests__/scope-predicate.explain.test.ts) pins the plan.\n",
+          "to": " * (services/platform/iam/src/__tests__/scope-predicate.explain.test.ts) pins the plan.\n"
+        },
+        {
+          "file": "services/care/safety/src/__tests__/video-consent-text.test.ts",
+          "from": "    readFileSync(\n      join(__dirname, `../../../../../packages/figentra/i18n/locales/${lang}.json`),\n      \"utf8\",\n    ),\n",
+          "to": "    readFileSync(\n      join(__dirname, `../../../../../packages/figentra/i18n/assets/lang/${lang}.json`),\n      \"utf8\",\n    ),\n"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/api/encore-client-fold.test.mjs",
+          "from": "\"../../src/core/api/encore-client-split.function.mjs\"",
+          "to": "\"../../src/core/api/functions/encore-client-split.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/gen/gen-layout.test.mjs",
+          "from": "\"../../src/core/api/handler-facts.function.mjs\"",
+          "to": "\"../../src/core/api/functions/handler-facts.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/gen/gen-layout.test.mjs",
+          "from": "\"../../src/core/gen/read-service.function.mjs\"",
+          "to": "\"../../src/core/gen/functions/read-service.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/gen/gen-layout.test.mjs",
+          "from": "\"../../src/scripts/gen/gen-service.script.mjs\"",
+          "to": "\"../../src/core/scripts/gen/gen-service.script.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/structure/docs-rule.test.mjs",
+          "from": "\"../../src/core/structure/codemods/rules/docs.function.mjs\"",
+          "to": "\"../../src/core/structure/codemods/rules/functions/docs.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/structure/services-database-form.test.mjs",
+          "from": "\"../../src/scripts/structure/repo-layout-check.script.mjs\"",
+          "to": "\"../../src/core/scripts/structure/repo-layout-check.script.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/structure/functions/apps-apply.function.mjs",
+          "from": "\"../codemods/rules/apps.function.mjs\"",
+          "to": "\"../codemods/rules/functions/apps.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/structure/functions/apps-apply.function.mjs",
+          "from": "\"../move-engine.function.mjs\"",
+          "to": "\"./move-engine.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/check/product-boundaries.command.mjs",
+          "from": "\"../../core/define-command.function.mjs\"",
+          "to": "\"../../functions/define-command.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/check/product-boundaries.command.mjs",
+          "from": "\"../../core/structure/product-map.function.mjs\"",
+          "to": "\"../../structure/functions/product-map.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/apps-replay.command.mjs",
+          "from": "\"../../core/define-command.function.mjs\"",
+          "to": "\"../../functions/define-command.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/apps.command.mjs",
+          "from": "\"../../core/define-command.function.mjs\"",
+          "to": "\"../../functions/define-command.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/apps.command.mjs",
+          "from": "\"../../core/structure-plan.function.mjs\"",
+          "to": "\"../../functions/structure-plan.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/docs.command.mjs",
+          "from": "\"../../core/define-command.function.mjs\"",
+          "to": "\"../../functions/define-command.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/docs.command.mjs",
+          "from": "\"../../core/structure-plan.function.mjs\"",
+          "to": "\"../../functions/structure-plan.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/services-products.command.mjs",
+          "from": "\"../../core/define-command.function.mjs\"",
+          "to": "\"../../functions/define-command.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/services-products.command.mjs",
+          "from": "\"../../core/structure-plan.function.mjs\"",
+          "to": "\"../../functions/structure-plan.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/services.command.mjs",
+          "from": "\"../../core/define-command.function.mjs\"",
+          "to": "\"../../functions/define-command.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/services.command.mjs",
+          "from": "\"../../core/structure-plan.function.mjs\"",
+          "to": "\"../../functions/structure-plan.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/check/product-boundaries.command.mjs",
+          "from": "\"../../core/structure/product-boundaries.function.mjs\"",
+          "to": "\"../../structure/functions/product-boundaries.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/docs.command.mjs",
+          "from": "\"../../core/structure/docs-apply.function.mjs\"",
+          "to": "\"../../structure/functions/docs-apply.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/docs.command.mjs",
+          "from": "\"../../core/structure/docs-plan.function.mjs\"",
+          "to": "\"../../structure/functions/docs-plan.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/services-products.command.mjs",
+          "from": "\"../../core/structure/services-products.function.mjs\"",
+          "to": "\"../../structure/functions/services-products.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/services.command.mjs",
+          "from": "\"../../core/structure/services-lib-alias.function.mjs\"",
+          "to": "\"../../structure/functions/services-lib-alias.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/services.command.mjs",
+          "from": "\"../../core/structure/services-apply.function.mjs\"",
+          "to": "\"../../structure/functions/services-apply.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/services.command.mjs",
+          "from": "\"../../core/structure/services-infra.function.mjs\"",
+          "to": "\"../../structure/functions/services-infra.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/services.command.mjs",
+          "from": "\"../../core/structure/services-infra-extract.function.mjs\"",
+          "to": "\"../../structure/functions/services-infra-extract.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/services.command.mjs",
+          "from": "\"../../core/structure/services-plan.function.mjs\"",
+          "to": "\"../../structure/functions/services-plan.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/services.command.mjs",
+          "from": "\"../../core/structure/services-resources.function.mjs\"",
+          "to": "\"../../structure/functions/services-resources.function.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/apps.command.mjs",
+          "from": "\"../../core/structure/functions/",
+          "to": "\"../../structure/functions/"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/apps-replay.command.mjs",
+          "from": "\"../../core/structure/functions/",
+          "to": "\"../../structure/functions/"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/structure/apps-layout.test.mjs",
+          "from": "\"../../src/commands/structure/apps.command.mjs\"",
+          "to": "\"../../src/core/commands/structure/apps.command.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/structure/services-layout.test.mjs",
+          "from": "\"../../src/commands/structure/services.command.mjs\"",
+          "to": "\"../../src/core/commands/structure/services.command.mjs\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/structure/apps.command.mjs",
+          "from": "\"../../config/structure/apps-layout.json\"",
+          "to": "\"../../../config/structure/apps-layout.json\""
+        },
+        {
+          "file": "packages/academorix/cli/src/core/structure/functions/apps-products.function.mjs",
+          "from": "join(here, \"../../../scripts/structure/codemods/move.script.mjs\")",
+          "to": "join(here, \"../../scripts/structure/codemods/move.script.mjs\")"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/gen/gen-service.test.mjs",
+          "from": "join(here, \"../fixtures/gen/../fixtures/gen/gen-service\")",
+          "to": "join(here, \"../fixtures/gen/gen-service\")"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/gen/gen-layout.test.mjs",
+          "from": "join(here, \"../fixtures/gen/lib/gen-service/fixtures\")",
+          "to": "join(here, \"../fixtures/gen/gen-service\")"
+        }
+      ],
+      "stale_cli_paths_repointed": "20 repo paths that named a moved CLI file (docs-homes and docs-fixups configs, encore-client-fold, apps-products, service-declaration.md)"
+    },
+    {
+      "area": "apps",
+      "tip": "wb/apps-products cc75a11820",
+      "method": "`structure apps --apply` (layout, refine, products pass) with the apps plan, the authored unit files and the layout standard laid over first, as `structure apps-replay` does on the base",
+      "conflicts": {
+        "fixups_or_regenerate_naming_moved_cli_files": 18,
+        "cli_self_paths": 2,
+        "layout_standard_hunks": 3,
+        "fixups_no_longer_fit": {
+          "identical_to_tip_after_run": 45,
+          "explained_by_other_areas": 64,
+          "file_gone": 8
+        },
+        "lines_set_to_tip_text": 10,
+        "workspace_globs": 1
+      },
+      "fixups": [
+        {
+          "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
+          "from": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
+          "to": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
+          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
+          "from": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
+          "to": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
+          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
+          "from": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
+          "to": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
+          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
+          "from": "packages/academorix/cli/src/commands/check/pressables.command.mjs",
+          "to": "packages/academorix/cli/src/core/commands/check/pressables.command.mjs",
+          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
+          "from": "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs",
+          "to": "packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs",
+          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
+          "from": "packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs",
+          "to": "packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs",
+          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
+          "from": "packages/academorix/cli/src/commands/check/pressables.command.mjs",
+          "to": "packages/academorix/cli/src/core/commands/check/pressables.command.mjs",
+          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
+          "from": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
+          "to": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
+          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
+          "from": "packages/academorix/cli/src/scripts/ci/box-green-split.script.mjs",
+          "to": "packages/academorix/cli/src/core/scripts/ci/box-green-split.script.mjs",
+          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
+          "from": "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs",
+          "to": "packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs",
+          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
+          "from": "packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs",
+          "to": "packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs",
+          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
+          "from": "packages/academorix/cli/src/scripts/gen/guide-anchors-gen.script.mjs",
+          "to": "packages/academorix/cli/src/core/scripts/gen/guide-anchors-gen.script.mjs",
+          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
+          "from": "packages/academorix/domain/src/sport-illustrations.ts",
+          "to": "packages/academorix/domain/src/core/sports/sport-illustrations.ts",
+          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
+          "from": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
+          "to": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
+          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
+          "from": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
+          "to": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
+          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
+          "from": "packages/academorix/cli/src/scripts/codemod/stackra-ui/theme-bridge.script.mjs",
+          "to": "packages/academorix/cli/src/core/scripts/codemod/stackra-ui/theme-bridge.script.mjs",
+          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
+          "from": "packages/academorix/cli/src/scripts/codemod/stackra-ui/theme-bridge.script.mjs",
+          "to": "packages/academorix/cli/src/core/scripts/codemod/stackra-ui/theme-bridge.script.mjs",
+          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
+          "from": "packages/academorix/cli/src/scripts/check/check-pressables.script.mjs",
+          "to": "packages/academorix/cli/src/core/scripts/check/check-pressables.script.mjs",
+          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/sms-runbook.test.ts",
+          "from": "\"mobile\", \"src\", \"src\", \"app\", \"phone-sign-in.tsx\"",
+          "to": "\"mobile\", \"src\", \"app\", \"phone-sign-in.tsx\""
+        },
+        {
+          "file": "apps/academorix/landing/scripts/__tests__/resources-index.test.mjs",
+          "from": "\"functions\", \"site.ts\")",
+          "to": "\"functions\", \"site.function.ts\")"
+        },
+        {
+          "file": "apps/e2e/src/__tests__/journeys/sites-revamp-10-matrix-backend.spec.ts",
+          "from": "join(HERE, \"..\", \"..\", \"..\", \"..\", \"sites\")",
+          "to": "join(HERE, \"..\", \"..\", \"..\", \"..\", \"sites\", \"sites\")"
+        },
+        {
+          "file": "apps/academorix/pitch/scripts/finalize.mjs",
+          "from": "createRequire(join(root, \"..\", \"e2e\", \"package.json\"))",
+          "to": "createRequire(join(root, \"../../apps/e2e/package.json\"))"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/support-chat.function.ts",
+          "from": "apps/academorix/console/src/lib/intercom-policy.ts",
+          "to": "apps/academorix/console/src/functions/intercom-policy.ts"
+        },
+        {
+          "file": "apps/e2e/src/__tests__/console/clickthrough.spec.ts",
+          "from": "\"..\",\n    \"console\",",
+          "to": "\"..\",\n    \"academorix\",\n    \"console\","
+        },
+        {
+          "file": "apps/academorix/console/scripts/__tests__/maplibre-mlt.test.mjs",
+          "from": "new URL(\"../node_modules/maplibre-gl\"",
+          "to": "new URL(\"../../node_modules/maplibre-gl\"",
+          "why": "the tool maps a node_modules path only when the app is installed"
+        },
+        {
+          "file": "apps/academorix/ops/src/functions/__tests__/type-roles.test.ts",
+          "from": "new URL(\"../../node_modules/@academorix/brand/tokens.css\"",
+          "to": "new URL(\"../../../node_modules/@academorix/brand/tokens.css\"",
+          "why": "the tool maps a node_modules path only when the app is installed"
+        },
+        {
+          "file": "apps/academorix/console/scripts/__tests__/dev-tools-proxy.test.mjs",
+          "from": "\"../../../packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh\"",
+          "to": "\"../../../../../packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh\""
+        },
+        {
+          "file": "apps/academorix/console/scripts/__tests__/website-wordpress.test.mjs",
+          "from": "\"../../../packages/integrations/wordpress/",
+          "to": "\"../../../../../packages/integrations/wordpress/"
+        },
+        {
+          "file": "apps/academorix/console/src/components/website/__tests__/preview-end-toast.test.ts",
+          "from": "packages/academorix/api/src/core/react/website.test.ts",
+          "to": "packages/academorix/api/src/core/react/__tests__/website.test.ts"
+        },
+        {
+          "file": "pnpm-workspace.yaml",
+          "from": "  - \"apps/*\"\n  - \"packages/*/*\"\n",
+          "to": "  - \"apps/*\"\n  - \"apps/*/*\"\n  - \"workers/*/*\"\n  - \"packages/*/*\"\n"
+        }
+      ]
+    },
+    {
+      "area": "docs",
+      "tip": "wb/docs-r2 ba210f0c83",
+      "method": "`structure docs --plan` and `--apply`; the map equals the docs tip's once the help site's placement is applied; `structure docs --check` passes",
+      "summary": {
+        "files": 754,
+        "moved": 335,
+        "rescued": 49,
+        "merged": 2,
+        "deleted": 368,
+        "references_left_for_a_person": 215
+      },
+      "conflicts": {
+        "hand_edits_on_a_moved_app": "7b2909113d and 41d7f9bc41 edit apps/docs, which the apps pass placed at apps/academorix/docs with everything under src/: 7 edits and 6 added files carried with the apps paths"
+      },
+      "fixups": [
+        {
+          "file": "apps/academorix/docs/scripts/public-build.mjs",
+          "from": "export const PUBLIC_DIRS = [\"content\", \"app\", \"components\", \"lib\", \"src\"];",
+          "to": "export const PUBLIC_DIRS = [\"src\"];"
+        },
+        {
+          "file": "apps/academorix/docs/__tests__/public-pages.test.mjs",
+          "from": "const repo = resolve(app, \"../..\");",
+          "to": "const repo = resolve(app, \"../../..\");"
+        },
+        {
+          "file": "apps/academorix/docs/__tests__/internal-collection.test.mjs",
+          "from": "const repo = resolve(app, \"../..\");",
+          "to": "const repo = resolve(app, \"../../..\");"
+        },
+        {
+          "file": "apps/academorix/docs/__tests__/public-build.test.mjs",
+          "from": "assert.deepEqual(dirs, [\"content/docs\"]);",
+          "to": "assert.deepEqual(dirs, [\"src/content/docs\"]);"
+        },
+        {
+          "file": "apps/academorix/docs/__tests__/public-pages.baseline.txt",
+          "from": "content/ and app/ entries",
+          "to": "src/content/ and src/app/ entries (165, all present)"
+        },
+        {
+          "file": "apps/academorix/docs/src/styles/globals.css",
+          "from": "@source not \"../src/internal\";",
+          "to": "@source not \"../internal\";"
+        },
+        {
+          "file": ".agents/rules/workspace-layout.md",
+          "from": "apps/academorix/docs/src/adr/",
+          "to": "apps/academorix/docs/src/internal/adr/"
+        }
+      ],
+      "records": "the ADRs equal the docs tip but for the site's new folder; the legal texts v1.0, v1.0.1 and v2.2 keep their SHA256SUMS"
+    }
+  ]
+}

@@ -11,3 +11,5 @@ export * from "./trial-day";
 export { VIDEO_FAKE_RESULT_V1 } from "./fixtures/result-v1";
 export * from "./skills";
 export * from "./clock-times";
+export * from "./pass-map";
+export * from "./match-note";

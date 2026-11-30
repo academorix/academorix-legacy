@@ -485,6 +485,8 @@ export const ID_PREFIX = {
   videoCalibration: "vcl",
   /** Video: one track's (or the ball's) sampled positions, for Coach Studio moments (w2). */
   videoTrackPath: "vtk",
+  /** Video: a coach's spoken note kept with a match (ACA-1430, `video.matchNote`); staff only. */
+  videoMatchNote: "vmn",
   /** AI: one externally metered unit of work (GPU seconds for a video job), priced in credits. */
   aiExternalUsage: "aex",
   // --- player highlight reels (AI scope wave 2, video.highlights) ---

@@ -9,7 +9,7 @@ import { randomBytes } from "node:crypto";
 import { newPublicId, withTenant } from "@academorix/db";
 import { SESSION_VIDEO_SETTLE_MS, SESSION_VIDEO_WAIT_MAX_MS } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, facilities, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -34,7 +34,8 @@ const operator: AuthData = {
   ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
   secondFactor: "totp",
 };
-const flag = (layer: "global" | "tenant", key: string, value: boolean, tenantId?: string) =>
+/** An override; null clears it (a global one back to the platform default: the kill switch off). */
+const flag = (layer: "global" | "tenant", key: string, value: boolean | null, tenantId?: string) =>
   config.setFlagOverride(
     {
       idempotencyKey: idem(),
@@ -203,6 +204,9 @@ describe("session videos: switched off", () => {
   let w: OpsWorld;
   beforeAll(async () => {
     w = await opsWorld();
+    // The platform kill switch as it ships (no global override): test files share one database and
+    // run one after another, so an earlier camera file may have left it on.
+    await flag("global", "venue.cameras.available", null);
   }, 120_000);
 
   it("files nothing while the cameras switches are off", async () => {
@@ -229,6 +233,8 @@ describe("session videos: switched on", () => {
     await flag("tenant", "venue.cameras", true, w.tenantId);
     await flag("tenant", "venue.cameras", true, other.tenantId);
   }, 120_000);
+  // Put the platform kill switch back (no global override), so the next file starts from the default.
+  afterAll(() => flag("global", "venue.cameras.available", null));
 
   it("files a settled session: the recorder's files in order, asked as who switched recording on", async () => {
     const rec = await recorder(w);

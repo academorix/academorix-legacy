@@ -1,17 +1,19 @@
 // Academorix file contract:
 // Purpose: proves the Vision data platform (ACA-2834, ADR 0080) end to end: behind its flag; windows, edges and network numbers for our side's tracks only; aggregates from consented, linked players of approved matches answering the boards in under 100 ms; text search answering cited moments, text only; a consent withdrawal erasing the athlete from aggregates, edges, search entries and the tracking file (rewritten, or deleted when it can't be); a rewrite or recompute result kept only within the rules; and tenant isolation of every new table.
-// Boundary: encore test world of video-analysis with the fake runner (no provider, no GPU, no Cloud Run job, so a rewrite owed falls back to deleting the file); nothing here carries a frame, a face or an image vector.
+// Boundary: encore test world of video-analysis with the fake runner (no provider, no GPU, no Cloud Run job, so a rewrite owed falls back to deleting the file; only the recompute test puts a fake Doha CPU job in place, for the tick that asks for the next recompute); nothing here carries a frame, a face or an image vector.
 // Runtime: vitest (encore test), written to run on the testbed
 // Governing contract: docs/adr/0080-vision-data-platform.md
 
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { VIDEO_FAKE_TRACKING_RESULT_V1, type VideoTrackingResultV1 } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { video_analysis } from "~encore/clients";
+import { safety, video_analysis } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { storeUpload } from "../../platform/files/upload";
 import { coachedFixture } from "./access";
+import { FAKE_CLOUD_RUN_TARGET, FakeCloudRunClient } from "./cloudrun-client";
+import { setCloudRunRuntimeForTests } from "./cloudrun-config";
 import { rebuildSeason, refreshMatchAggregates } from "./aggregates";
 import { VideoJobRow, VideoMatchRow, VideoTrackIdentityRow } from "./entities";
 import { onConsentChanged } from "./internal";
@@ -505,7 +507,20 @@ describe("video.analysis.dataPlatform on", () => {
       dropTracks: [],
     });
     const sample: VideoTrackingResultV1 = structuredClone(VIDEO_FAKE_TRACKING_RESULT_V1.home);
-    expect(await loadTrackingResult(w.tenantId, job, { ...sample })).toBeNull();
+    // The load is followed by the tick, which asks for the recompute now wanted. With no Doha CPU job
+    // in the environment the tick drops the want (nothing could ever run it), so a fake job is in
+    // place for this load only; the rest of the file keeps none.
+    setCloudRunRuntimeForTests({
+      client: new FakeCloudRunClient(),
+      target: FAKE_CLOUD_RUN_TARGET,
+      secret: "test-video-callback-secret-data-platform",
+      callbackUrl: "https://api.example.test/video/worker/callback",
+    });
+    try {
+      expect(await loadTrackingResult(w.tenantId, job, { ...sample })).toBeNull();
+    } finally {
+      setCloudRunRuntimeForTests(undefined);
+    }
     const kept = await inW(async (em) => ({
       windows: await em.find(VideoWindowMetricRow, { matchId }),
       network: await em.count(VideoNetworkMetricRow, { matchId }),
@@ -625,6 +640,12 @@ describe("video.analysis.dataPlatform on", () => {
     expect(before.entries).toBeGreaterThan(0);
     expect(before.windows).toBeGreaterThan(0);
 
+    // The guardian withdraws at the source (safety answers who is consented); the event is then
+    // handled here directly, so the erasure is done before the reads below.
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: p3, kind: "video_analysis", granted: false },
+      { authData: w.g3 },
+    );
     await onConsentChanged({
       version: 1,
       dedupeKey: "test-consent-data-platform",

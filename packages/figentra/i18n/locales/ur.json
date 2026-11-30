@@ -34376,5 +34376,19 @@
   "mobile.ai.connectors.retiredTitle": "اپنے اسسٹنٹ سے جوڑیں",
   "mobile.ai.connectors.retiredBody": "{name} اب کوڈ کے بغیر جڑتا ہے۔ {name} میں Academorix کو کنیکٹر کے طور پر شامل کریں، پھر ایپ کے پوچھنے پر یہاں منظوری دیں۔",
   "mobile.ai.connectors.atAcademy": "اکیڈمی: {academy}",
-  "mobile.ai.connectors.viaCode": "کوڈ سے جڑا ہوا ہے۔ رسائی ختم ہونے پر یہ کام کرنا بند کر دے گا۔"
+  "mobile.ai.connectors.viaCode": "کوڈ سے جڑا ہوا ہے۔ رسائی ختم ہونے پر یہ کام کرنا بند کر دے گا۔",
+  "mobile.ai.connectors.appsIntroAll": "بیرونی اسسٹنٹ جنہیں آپ نے اجازت دی، اور چیٹ ایپس جن پر اسسٹنٹ آپ کو جواب دیتا ہے۔",
+  "mobile.ai.connectors.channelsTitle": "چیٹ چینلز",
+  "mobile.ai.connectors.channel.whatsapp": "WhatsApp",
+  "mobile.ai.connectors.channel.telegram": "Telegram",
+  "mobile.ai.connectors.channel.email": "ای میل",
+  "mobile.ai.connectors.channel.apple": "Apple Messages",
+  "mobile.ai.connectors.channelLinked": "{hint} سے منسلک",
+  "mobile.ai.connectors.channelOn": "اسسٹنٹ یہاں آپ کو جواب دیتا ہے۔",
+  "mobile.ai.connectors.channelOff": "بند ہے: اسسٹنٹ یہاں جواب نہیں دیتا۔",
+  "mobile.ai.connectors.unlink": "لنک ہٹائیں",
+  "mobile.ai.connectors.unlinkTitle": "{channel} کا لنک ہٹائیں؟",
+  "mobile.ai.connectors.unlinkBody": "اسسٹنٹ {channel} پر آپ کو فوراً جواب دینا بند کر دے گا، اور لنک ہٹا دیا جائے گا۔ آپ اسے بعد میں دوبارہ جوڑ سکتے ہیں۔",
+  "mobile.ai.connectors.unlinkA11y": "{channel} کا لنک ہٹائیں",
+  "mobile.ai.connectors.unlinked": "{channel} کا لنک ہٹا دیا گیا"
 }

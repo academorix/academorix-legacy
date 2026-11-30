@@ -25041,5 +25041,19 @@
   "mobile.ai.connectors.retiredTitle": "Ikonekta mula sa iyong assistant",
   "mobile.ai.connectors.retiredBody": "Kumokonekta na ngayon ang {name} nang walang code. Sa {name}, idagdag ang Academorix bilang connector, pagkatapos ay aprubahan ito rito kapag nagtanong ang app.",
   "mobile.ai.connectors.atAcademy": "Akademya: {academy}",
-  "mobile.ai.connectors.viaCode": "Nakakonekta gamit ang code. Hihinto itong gumana kapag natapos ang access."
+  "mobile.ai.connectors.viaCode": "Nakakonekta gamit ang code. Hihinto itong gumana kapag natapos ang access.",
+  "mobile.ai.connectors.appsIntroAll": "Mga panlabas na assistant na pinayagan mo, at ang mga chat app kung saan sumasagot sa iyo ang Assistant.",
+  "mobile.ai.connectors.channelsTitle": "Mga chat channel",
+  "mobile.ai.connectors.channel.whatsapp": "WhatsApp",
+  "mobile.ai.connectors.channel.telegram": "Telegram",
+  "mobile.ai.connectors.channel.email": "Email",
+  "mobile.ai.connectors.channel.apple": "Apple Messages",
+  "mobile.ai.connectors.channelLinked": "Naka-link sa {hint}",
+  "mobile.ai.connectors.channelOn": "Sumasagot sa iyo ang Assistant dito.",
+  "mobile.ai.connectors.channelOff": "Naka-off: hindi sumasagot dito ang Assistant.",
+  "mobile.ai.connectors.unlink": "I-unlink",
+  "mobile.ai.connectors.unlinkTitle": "I-unlink ang {channel}?",
+  "mobile.ai.connectors.unlinkBody": "Agad na titigil ang Assistant sa pagsagot sa iyo sa {channel}, at aalisin ang link. Puwede mo itong i-link muli mamaya.",
+  "mobile.ai.connectors.unlinkA11y": "I-unlink ang {channel}",
+  "mobile.ai.connectors.unlinked": "Na-unlink ang {channel}"
 }

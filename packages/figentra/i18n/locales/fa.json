@@ -25041,5 +25041,19 @@
   "mobile.ai.connectors.retiredTitle": "از دستیار خود وصل کنید",
   "mobile.ai.connectors.retiredBody": "{name} اکنون بدون کد وصل می‌شود. در {name}، Academorix را به‌عنوان رابط اضافه کنید و وقتی برنامه درخواست کرد، اینجا تأیید کنید.",
   "mobile.ai.connectors.atAcademy": "آکادمی: {academy}",
-  "mobile.ai.connectors.viaCode": "با کد وصل شده است. با پایان دسترسی، دیگر کار نمی‌کند."
+  "mobile.ai.connectors.viaCode": "با کد وصل شده است. با پایان دسترسی، دیگر کار نمی‌کند.",
+  "mobile.ai.connectors.appsIntroAll": "دستیارهای بیرونی که به آن‌ها اجازه داده‌اید، و برنامه‌های گفتگو که دستیار در آن‌ها به شما پاسخ می‌دهد.",
+  "mobile.ai.connectors.channelsTitle": "کانال‌های گفتگو",
+  "mobile.ai.connectors.channel.whatsapp": "WhatsApp",
+  "mobile.ai.connectors.channel.telegram": "Telegram",
+  "mobile.ai.connectors.channel.email": "ایمیل",
+  "mobile.ai.connectors.channel.apple": "Apple Messages",
+  "mobile.ai.connectors.channelLinked": "متصل به {hint}",
+  "mobile.ai.connectors.channelOn": "دستیار اینجا به شما پاسخ می‌دهد.",
+  "mobile.ai.connectors.channelOff": "خاموش: دستیار اینجا پاسخ نمی‌دهد.",
+  "mobile.ai.connectors.unlink": "قطع اتصال",
+  "mobile.ai.connectors.unlinkTitle": "اتصال {channel} قطع شود؟",
+  "mobile.ai.connectors.unlinkBody": "دستیار بی‌درنگ پاسخ دادن به شما در {channel} را متوقف می‌کند و اتصال حذف می‌شود. بعداً می‌توانید دوباره آن را متصل کنید.",
+  "mobile.ai.connectors.unlinkA11y": "قطع اتصال {channel}",
+  "mobile.ai.connectors.unlinked": "اتصال {channel} قطع شد"
 }

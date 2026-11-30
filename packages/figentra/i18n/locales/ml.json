@@ -6578,5 +6578,19 @@
   "mobile.ai.connectors.retiredTitle": "നിങ്ങളുടെ അസിസ്റ്റന്റിൽ നിന്ന് കണക്റ്റ് ചെയ്യുക",
   "mobile.ai.connectors.retiredBody": "{name} ഇപ്പോൾ കോഡ് ഇല്ലാതെ കണക്റ്റ് ചെയ്യുന്നു. {name}-ൽ Academorix ഒരു കണക്റ്ററായി ചേർക്കുക, തുടർന്ന് ആപ്പ് ചോദിക്കുമ്പോൾ ഇവിടെ അംഗീകരിക്കുക.",
   "mobile.ai.connectors.atAcademy": "അക്കാദമി: {academy}",
-  "mobile.ai.connectors.viaCode": "ഒരു കോഡ് ഉപയോഗിച്ച് കണക്റ്റ് ചെയ്തു. ആക്സസ് അവസാനിക്കുമ്പോൾ ഇത് പ്രവർത്തനം നിർത്തും."
+  "mobile.ai.connectors.viaCode": "ഒരു കോഡ് ഉപയോഗിച്ച് കണക്റ്റ് ചെയ്തു. ആക്സസ് അവസാനിക്കുമ്പോൾ ഇത് പ്രവർത്തനം നിർത്തും.",
+  "mobile.ai.connectors.appsIntroAll": "നിങ്ങൾ അനുമതി നൽകിയ പുറത്തുള്ള അസിസ്റ്റന്റുകളും, അസിസ്റ്റന്റ് നിങ്ങൾക്ക് മറുപടി നൽകുന്ന ചാറ്റ് ആപ്പുകളും.",
+  "mobile.ai.connectors.channelsTitle": "ചാറ്റ് ചാനലുകൾ",
+  "mobile.ai.connectors.channel.whatsapp": "WhatsApp",
+  "mobile.ai.connectors.channel.telegram": "Telegram",
+  "mobile.ai.connectors.channel.email": "ഇമെയിൽ",
+  "mobile.ai.connectors.channel.apple": "Apple Messages",
+  "mobile.ai.connectors.channelLinked": "{hint} എന്നതുമായി ബന്ധിപ്പിച്ചു",
+  "mobile.ai.connectors.channelOn": "അസിസ്റ്റന്റ് ഇവിടെ നിങ്ങൾക്ക് മറുപടി നൽകുന്നു.",
+  "mobile.ai.connectors.channelOff": "ഓഫാണ്: അസിസ്റ്റന്റ് ഇവിടെ മറുപടി നൽകുന്നില്ല.",
+  "mobile.ai.connectors.unlink": "ബന്ധം നീക്കുക",
+  "mobile.ai.connectors.unlinkTitle": "{channel} ബന്ധം നീക്കണോ?",
+  "mobile.ai.connectors.unlinkBody": "അസിസ്റ്റന്റ് {channel}-ൽ നിങ്ങൾക്ക് മറുപടി നൽകുന്നത് ഉടൻ നിർത്തും, ബന്ധം നീക്കം ചെയ്യപ്പെടും. പിന്നീട് വീണ്ടും ബന്ധിപ്പിക്കാം.",
+  "mobile.ai.connectors.unlinkA11y": "{channel} ബന്ധം നീക്കുക",
+  "mobile.ai.connectors.unlinked": "{channel} ബന്ധം നീക്കി"
 }

@@ -6596,5 +6596,19 @@
   "mobile.ai.connectors.retiredTitle": "从你的助手中连接",
   "mobile.ai.connectors.retiredBody": "{name}现在无需验证码即可连接。请在{name}中添加 Academorix 作为连接器，然后在应用提示时在这里批准。",
   "mobile.ai.connectors.atAcademy": "学院：{academy}",
-  "mobile.ai.connectors.viaCode": "通过验证码连接。访问结束后将停止工作。"
+  "mobile.ai.connectors.viaCode": "通过验证码连接。访问结束后将停止工作。",
+  "mobile.ai.connectors.appsIntroAll": "你允许的外部助手，以及助手会在其中回复你的聊天应用。",
+  "mobile.ai.connectors.channelsTitle": "聊天渠道",
+  "mobile.ai.connectors.channel.whatsapp": "WhatsApp",
+  "mobile.ai.connectors.channel.telegram": "Telegram",
+  "mobile.ai.connectors.channel.email": "邮件",
+  "mobile.ai.connectors.channel.apple": "Apple 信息",
+  "mobile.ai.connectors.channelLinked": "已关联到 {hint}",
+  "mobile.ai.connectors.channelOn": "助手会在这里回复你。",
+  "mobile.ai.connectors.channelOff": "已关闭：助手不会在这里回复。",
+  "mobile.ai.connectors.unlink": "取消关联",
+  "mobile.ai.connectors.unlinkTitle": "取消关联 {channel}？",
+  "mobile.ai.connectors.unlinkBody": "助手会立即停止在 {channel} 上回复你，关联也会被删除。你之后可以重新关联。",
+  "mobile.ai.connectors.unlinkA11y": "取消关联 {channel}",
+  "mobile.ai.connectors.unlinked": "已取消关联 {channel}"
 }

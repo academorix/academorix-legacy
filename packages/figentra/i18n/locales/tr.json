@@ -25059,5 +25059,19 @@
   "mobile.ai.connectors.retiredTitle": "Asistanınızdan bağlanın",
   "mobile.ai.connectors.retiredBody": "{name} artık kod olmadan bağlanıyor. {name} içinde Academorix'i bağlayıcı olarak ekleyin, ardından uygulama sorduğunda burada onaylayın.",
   "mobile.ai.connectors.atAcademy": "Akademi: {academy}",
-  "mobile.ai.connectors.viaCode": "Bir kodla bağlandı. Erişim bittiğinde çalışmayı durdurur."
+  "mobile.ai.connectors.viaCode": "Bir kodla bağlandı. Erişim bittiğinde çalışmayı durdurur.",
+  "mobile.ai.connectors.appsIntroAll": "İzin verdiğin dış asistanlar ve Asistan'ın sana yanıt verdiği sohbet uygulamaları.",
+  "mobile.ai.connectors.channelsTitle": "Sohbet kanalları",
+  "mobile.ai.connectors.channel.whatsapp": "WhatsApp",
+  "mobile.ai.connectors.channel.telegram": "Telegram",
+  "mobile.ai.connectors.channel.email": "E-posta",
+  "mobile.ai.connectors.channel.apple": "Apple Messages",
+  "mobile.ai.connectors.channelLinked": "{hint} ile bağlı",
+  "mobile.ai.connectors.channelOn": "Asistan sana burada yanıt veriyor.",
+  "mobile.ai.connectors.channelOff": "Kapalı: Asistan burada yanıt vermiyor.",
+  "mobile.ai.connectors.unlink": "Bağlantıyı kaldır",
+  "mobile.ai.connectors.unlinkTitle": "{channel} bağlantısı kaldırılsın mı?",
+  "mobile.ai.connectors.unlinkBody": "Asistan {channel} üzerinden sana yanıt vermeyi hemen bırakır ve bağlantı kaldırılır. Daha sonra yeniden bağlayabilirsin.",
+  "mobile.ai.connectors.unlinkA11y": "{channel} bağlantısını kaldır",
+  "mobile.ai.connectors.unlinked": "{channel} bağlantısı kaldırıldı"
 }

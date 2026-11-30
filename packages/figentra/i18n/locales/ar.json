@@ -34826,5 +34826,19 @@
   "mobile.ai.connectors.retiredTitle": "اربطه من مساعدك",
   "mobile.ai.connectors.retiredBody": "أصبح {name} يتصل دون رمز. أضِف Academorix موصِّلًا في {name}، ثم وافق عليه هنا عندما يطلب التطبيق ذلك.",
   "mobile.ai.connectors.atAcademy": "الأكاديمية: {academy}",
-  "mobile.ai.connectors.viaCode": "مرتبط برمز. يتوقف عن العمل عند انتهاء الوصول."
+  "mobile.ai.connectors.viaCode": "مرتبط برمز. يتوقف عن العمل عند انتهاء الوصول.",
+  "mobile.ai.connectors.appsIntroAll": "المساعدات الخارجية التي سمحت لها، وتطبيقات الدردشة التي يردّ عليك فيها المساعد.",
+  "mobile.ai.connectors.channelsTitle": "قنوات الدردشة",
+  "mobile.ai.connectors.channel.whatsapp": "واتساب",
+  "mobile.ai.connectors.channel.telegram": "تيليجرام",
+  "mobile.ai.connectors.channel.email": "البريد الإلكتروني",
+  "mobile.ai.connectors.channel.apple": "رسائل Apple",
+  "mobile.ai.connectors.channelLinked": "مرتبطة بـ {hint}",
+  "mobile.ai.connectors.channelOn": "المساعد يردّ عليك هنا.",
+  "mobile.ai.connectors.channelOff": "متوقفة: المساعد لا يردّ هنا.",
+  "mobile.ai.connectors.unlink": "إلغاء الربط",
+  "mobile.ai.connectors.unlinkTitle": "إلغاء ربط {channel}؟",
+  "mobile.ai.connectors.unlinkBody": "يتوقف المساعد عن الرد عليك على {channel} فورًا، ويُحذف الربط. يمكنك ربطها مرة أخرى لاحقًا.",
+  "mobile.ai.connectors.unlinkA11y": "إلغاء ربط {channel}",
+  "mobile.ai.connectors.unlinked": "تم إلغاء ربط {channel}"
 }

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  channelLabelKey,
+  CHAT_CHANNELS,
   connectedApps,
+  connectedChannels,
   followableRedirect,
   keptScopes,
   oauthConnectPathOf,
@@ -178,12 +181,101 @@ describe("connectedApps: OAuth grants and pasted-token grants in one list", () =
   it("nothing connected is an empty list", () => expect(connectedApps([], [])).toEqual([]));
 });
 
+describe("connectedApps with chat channels (ACA-2726 D2): OAuth grants and channel links together", () => {
+  const app = {
+    id: "oag_1",
+    client: { name: "Claude", domain: "claude.ai" },
+    academy: { id: "ten_a", name: "Falcons" },
+    scopes: ["family.read"],
+    createdAt: "2026-11-20T10:00:00.000Z",
+    expiresAt: "2027-02-18T10:00:00.000Z",
+    lastUsedAt: null,
+  };
+  const channels = [
+    { channel: "whatsapp", on: true, linked: true, linkHint: "•••4567" },
+    { channel: "telegram", on: false, linked: false, linkHint: null },
+    { channel: "email", on: false, linked: true, linkHint: "j•••@example.com" },
+    { channel: "apple", on: false, linked: null, linkHint: null },
+    { channel: "morning_brief", on: true, linked: null, linkHint: null },
+  ];
+
+  it("the apps first, newest first, then each linked channel, each with the kind its revoke takes", () => {
+    expect(
+      connectedApps([app], [], channels).map((r) => [
+        r.kind,
+        r.kind === "channel" ? r.channel : r.id,
+      ]),
+    ).toEqual([
+      ["oauth", "oag_1"],
+      ["channel", "whatsapp"],
+      ["channel", "email"],
+    ]);
+  });
+
+  it("a channel row carries the server's hint and the person's switch, never more", () => {
+    expect(connectedChannels(channels)).toEqual([
+      { kind: "channel", channel: "whatsapp", hint: "•••4567", on: true },
+      { kind: "channel", channel: "email", hint: "j•••@example.com", on: false },
+    ]);
+  });
+
+  it("an unlinked channel, the morning brief and a channel the app has no words for never list", () => {
+    expect(
+      connectedChannels([
+        { channel: "telegram", on: true, linked: false, linkHint: null },
+        { channel: "morning_brief", on: true, linked: true, linkHint: null },
+        { channel: "sms", on: true, linked: true, linkHint: "•••1234" },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("two rows for one channel list once (Unlink takes every link)", () => {
+    expect(
+      connectedChannels([
+        { channel: "whatsapp", on: true, linked: true, linkHint: "•••4567" },
+        { channel: "whatsapp", on: true, linked: true, linkHint: "•••9999" },
+      ]),
+    ).toHaveLength(1);
+  });
+
+  it("without channels the list is the apps alone", () => {
+    expect(connectedApps([app], [], [])).toHaveLength(1);
+    expect(connectedApps([], [], channels).map((r) => r.kind)).toEqual(["channel", "channel"]);
+  });
+
+  it("every chat channel has its name", () => {
+    expect(CHAT_CHANNELS.map(channelLabelKey)).toEqual([
+      "mobile.ai.connectors.channel.whatsapp",
+      "mobile.ai.connectors.channel.telegram",
+      "mobile.ai.connectors.channel.email",
+      "mobile.ai.connectors.channel.apple",
+    ]);
+  });
+});
+
 describe("scopeLabelKey", () => {
-  it("names the two scopes the server offers today; an unknown one has no key yet", () => {
+  it("names the two v1 scopes a guardian's earlier grant may hold; an unknown one has no key yet", () => {
     expect(scopeLabelKey("billing.read")).toBe("mobile.ai.connectors.scope.billing.read");
     expect(scopeLabelKey("bookings.with_confirmation")).toBe(
       "mobile.ai.connectors.scope.bookings.with_confirmation",
     );
     expect(scopeLabelKey("billing.pay")).toBeNull();
+    expect(scopeLabelKey("toString")).toBeNull();
+  });
+
+  it("names every area scope (ACA-2716) with the web consent page's words", () => {
+    expect(scopeLabelKey("family.read")).toBe("auth.oauth.scope.familyRead");
+    expect(scopeLabelKey("family.book")).toBe("auth.oauth.scope.familyBook");
+    for (const s of [
+      "schedule.read",
+      "attendance.write",
+      "people.read",
+      "finance.read",
+      "finance.remind",
+      "reports.read",
+      "drafts.write",
+      "help.read",
+    ])
+      expect(scopeLabelKey(s), s).toMatch(/^auth\.oauth\.scope\./);
   });
 });

@@ -34826,5 +34826,19 @@
   "mobile.ai.connectors.retiredTitle": "Подключите из ассистента",
   "mobile.ai.connectors.retiredBody": "{name} теперь подключается без кода. Добавьте Academorix как коннектор в {name}, а затем подтвердите здесь, когда приложение попросит.",
   "mobile.ai.connectors.atAcademy": "Академия: {academy}",
-  "mobile.ai.connectors.viaCode": "Подключено с помощью кода. Перестанет работать, когда закончится доступ."
+  "mobile.ai.connectors.viaCode": "Подключено с помощью кода. Перестанет работать, когда закончится доступ.",
+  "mobile.ai.connectors.appsIntroAll": "Внешние ассистенты, которым вы дали доступ, и чаты, в которых вам отвечает Ассистент.",
+  "mobile.ai.connectors.channelsTitle": "Каналы чата",
+  "mobile.ai.connectors.channel.whatsapp": "WhatsApp",
+  "mobile.ai.connectors.channel.telegram": "Telegram",
+  "mobile.ai.connectors.channel.email": "Эл. почта",
+  "mobile.ai.connectors.channel.apple": "Apple Messages",
+  "mobile.ai.connectors.channelLinked": "Привязан к {hint}",
+  "mobile.ai.connectors.channelOn": "Ассистент отвечает вам здесь.",
+  "mobile.ai.connectors.channelOff": "Выключено: Ассистент здесь не отвечает.",
+  "mobile.ai.connectors.unlink": "Отвязать",
+  "mobile.ai.connectors.unlinkTitle": "Отвязать {channel}?",
+  "mobile.ai.connectors.unlinkBody": "Ассистент сразу перестанет отвечать вам в {channel}, а привязка будет удалена. Позже её можно создать снова.",
+  "mobile.ai.connectors.unlinkA11y": "Отвязать {channel}",
+  "mobile.ai.connectors.unlinked": "{channel} отвязан"
 }

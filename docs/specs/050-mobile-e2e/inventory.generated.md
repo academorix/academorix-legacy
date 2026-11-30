@@ -10,8 +10,8 @@
 | `/academorix-id` | MyAcademorixIds, StaffPhoto | globalIds | — |
 | `/account-deletion` | — | — | RequestAccountDeletion |
 | `/ai/approvals` | Flag, OutsideApproval, OutsideApprovals | — | ApproveOutsideApproval, ConfirmSecondFactor, DeclineOutsideApproval |
-| `/ai/connect` | ConnectorConsent | — | CreateConnectorGrant |
-| `/ai/connected-apps` | ConnectorGrants | — | RevokeConnectorGrant |
+| `/ai/connect` | ConnectorConsent, OAuthConsent | — | CreateConnectorGrant, OAuthDecision |
+| `/ai/connected-apps` | AiChannelConsents, ConnectorGrants, OAuthGrants | — | RevokeConnectorGrant, RevokeOAuthGrant, UnlinkAiChannel |
 | `/ai/permissions` | AiPermissions | — | SetAiPermissions |
 | `/ai/settings` | AiSettings, AssistantAvailability, AssistantThreads, ConsentCenter, FamilySafety, Flag, SidekickSettings | — | CheckAiProvider, ResetAiHints, SetAiPreferences, UpdateAiSettings |
 | `/ai/usage` | AcademyAiCredits, AcademyBilling, AiAllowances, MyAiCredits, SidekickSettings | — | — |

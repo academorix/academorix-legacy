@@ -25059,5 +25059,19 @@
   "mobile.ai.connectors.retiredTitle": "Über Ihren Assistenten verbinden",
   "mobile.ai.connectors.retiredBody": "{name} verbindet sich jetzt ohne Code. Fügen Sie Academorix in {name} als Connector hinzu und bestätigen Sie es hier, wenn die App fragt.",
   "mobile.ai.connectors.atAcademy": "Akademie: {academy}",
-  "mobile.ai.connectors.viaCode": "Mit einem Code verbunden. Funktioniert nicht mehr, sobald der Zugriff endet."
+  "mobile.ai.connectors.viaCode": "Mit einem Code verbunden. Funktioniert nicht mehr, sobald der Zugriff endet.",
+  "mobile.ai.connectors.appsIntroAll": "Externe Assistenten, die du zugelassen hast, und die Chat-Apps, in denen dir der Assistent antwortet.",
+  "mobile.ai.connectors.channelsTitle": "Chat-Kanäle",
+  "mobile.ai.connectors.channel.whatsapp": "WhatsApp",
+  "mobile.ai.connectors.channel.telegram": "Telegram",
+  "mobile.ai.connectors.channel.email": "E-Mail",
+  "mobile.ai.connectors.channel.apple": "Apple Messages",
+  "mobile.ai.connectors.channelLinked": "Verknüpft mit {hint}",
+  "mobile.ai.connectors.channelOn": "Der Assistent antwortet dir hier.",
+  "mobile.ai.connectors.channelOff": "Ausgeschaltet: Der Assistent antwortet hier nicht.",
+  "mobile.ai.connectors.unlink": "Verknüpfung lösen",
+  "mobile.ai.connectors.unlinkTitle": "Verknüpfung mit {channel} lösen?",
+  "mobile.ai.connectors.unlinkBody": "Der Assistent antwortet dir auf {channel} sofort nicht mehr, und die Verknüpfung wird entfernt. Du kannst sie später wieder herstellen.",
+  "mobile.ai.connectors.unlinkA11y": "Verknüpfung mit {channel} lösen",
+  "mobile.ai.connectors.unlinked": "Verknüpfung mit {channel} gelöst"
 }

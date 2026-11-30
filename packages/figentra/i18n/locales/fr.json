@@ -34650,5 +34650,19 @@
   "mobile.ai.connectors.retiredTitle": "Connectez-vous depuis votre assistant",
   "mobile.ai.connectors.retiredBody": "{name} se connecte désormais sans code. Dans {name}, ajoutez Academorix comme connecteur, puis approuvez-le ici quand l’application le demande.",
   "mobile.ai.connectors.atAcademy": "Académie : {academy}",
-  "mobile.ai.connectors.viaCode": "Connecté avec un code. Il cesse de fonctionner à la fin de l’accès."
+  "mobile.ai.connectors.viaCode": "Connecté avec un code. Il cesse de fonctionner à la fin de l’accès.",
+  "mobile.ai.connectors.appsIntroAll": "Les assistants externes que vous avez autorisés, et les applis de discussion où l'Assistant vous répond.",
+  "mobile.ai.connectors.channelsTitle": "Canaux de discussion",
+  "mobile.ai.connectors.channel.whatsapp": "WhatsApp",
+  "mobile.ai.connectors.channel.telegram": "Telegram",
+  "mobile.ai.connectors.channel.email": "E-mail",
+  "mobile.ai.connectors.channel.apple": "Apple Messages",
+  "mobile.ai.connectors.channelLinked": "Lié à {hint}",
+  "mobile.ai.connectors.channelOn": "L'Assistant vous répond ici.",
+  "mobile.ai.connectors.channelOff": "Désactivé : l'Assistant ne répond pas ici.",
+  "mobile.ai.connectors.unlink": "Dissocier",
+  "mobile.ai.connectors.unlinkTitle": "Dissocier {channel} ?",
+  "mobile.ai.connectors.unlinkBody": "L'Assistant cesse immédiatement de vous répondre sur {channel}, et le lien est supprimé. Vous pourrez le lier de nouveau plus tard.",
+  "mobile.ai.connectors.unlinkA11y": "Dissocier {channel}",
+  "mobile.ai.connectors.unlinked": "{channel} dissocié"
 }

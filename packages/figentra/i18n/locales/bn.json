@@ -25041,5 +25041,19 @@
   "mobile.ai.connectors.retiredTitle": "আপনার অ্যাসিস্ট্যান্ট থেকে যুক্ত করুন",
   "mobile.ai.connectors.retiredBody": "{name} এখন কোড ছাড়াই যুক্ত হয়। {name}-এ Academorix-কে কানেক্টর হিসেবে যোগ করুন, তারপর অ্যাপ জিজ্ঞাসা করলে এখানে অনুমোদন দিন।",
   "mobile.ai.connectors.atAcademy": "অ্যাকাডেমি: {academy}",
-  "mobile.ai.connectors.viaCode": "কোড দিয়ে যুক্ত। অ্যাক্সেস শেষ হলে এটি কাজ করা বন্ধ করবে।"
+  "mobile.ai.connectors.viaCode": "কোড দিয়ে যুক্ত। অ্যাক্সেস শেষ হলে এটি কাজ করা বন্ধ করবে।",
+  "mobile.ai.connectors.appsIntroAll": "আপনি যেসব বাইরের অ্যাসিস্ট্যান্টকে অনুমতি দিয়েছেন, এবং যেসব চ্যাট অ্যাপে অ্যাসিস্ট্যান্ট আপনাকে উত্তর দেয়।",
+  "mobile.ai.connectors.channelsTitle": "চ্যাট চ্যানেল",
+  "mobile.ai.connectors.channel.whatsapp": "WhatsApp",
+  "mobile.ai.connectors.channel.telegram": "Telegram",
+  "mobile.ai.connectors.channel.email": "ইমেইল",
+  "mobile.ai.connectors.channel.apple": "Apple Messages",
+  "mobile.ai.connectors.channelLinked": "{hint}-এর সঙ্গে যুক্ত",
+  "mobile.ai.connectors.channelOn": "অ্যাসিস্ট্যান্ট এখানে আপনাকে উত্তর দেয়।",
+  "mobile.ai.connectors.channelOff": "বন্ধ: অ্যাসিস্ট্যান্ট এখানে উত্তর দেয় না।",
+  "mobile.ai.connectors.unlink": "লিংক সরান",
+  "mobile.ai.connectors.unlinkTitle": "{channel}-এর লিংক সরাবেন?",
+  "mobile.ai.connectors.unlinkBody": "অ্যাসিস্ট্যান্ট সঙ্গে সঙ্গে {channel}-এ আপনাকে উত্তর দেওয়া বন্ধ করবে, এবং লিংকটি সরানো হবে। পরে আবার যুক্ত করতে পারবেন।",
+  "mobile.ai.connectors.unlinkA11y": "{channel}-এর লিংক সরান",
+  "mobile.ai.connectors.unlinked": "{channel}-এর লিংক সরানো হয়েছে"
 }

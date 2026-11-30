@@ -1,3 +1,5 @@
+import type { AcademorixMessageKey } from "./message";
+
 /*
  * "Connect an outside assistant" on the phone is the OAuth consent screen (ACA-2726). An outside
  * assistant (Claude, ChatGPT, Cursor, Codex) sends the person to the authorization server's
@@ -128,6 +130,33 @@ export interface TokenGrantRow {
   lastUsedAt: string | null;
 }
 
+/** The chat channels a person links to the Assistant (ACA-2755); the morning brief is not a link. */
+export type ChatChannel = "whatsapp" | "telegram" | "email" | "apple";
+
+/** Every chat channel, in the order the server answers them (and Connected apps lists them). */
+export const CHAT_CHANNELS: readonly ChatChannel[] = ["whatsapp", "telegram", "email", "apple"];
+
+/**
+ * A channel as `GET /assistant/ai/channel-consents` answers it (the fields the list shows): the
+ * person's switch, whether a live link exists (null for the morning brief) and its hint (•••4567).
+ */
+export interface ChannelConsentRow {
+  channel: string;
+  on: boolean;
+  linked: boolean | null;
+  linkHint: string | null;
+}
+
+/** A linked chat channel in Connected apps: Unlink revokes its links and withdraws its yes. */
+export interface ConnectedChannel {
+  kind: "channel";
+  channel: ChatChannel;
+  /** The link's hint as the server keeps it (never the full number or address); null if none. */
+  hint: string | null;
+  /** The person's own switch: the Assistant answers on this channel. */
+  on: boolean;
+}
+
 /** One row of Connected apps: how the app is connected decides which revoke it takes. */
 export interface ConnectedApp {
   kind: "oauth" | "token";
@@ -144,11 +173,43 @@ export interface ConnectedApp {
   lastUsedAt: string | null;
 }
 
-/** OAuth grants and pasted-token grants together, newest first (ties keep OAuth first). */
+/** A row of Connected apps: an app (OAuth or a pasted code) or a linked chat channel. */
+export type ConnectedItem = ConnectedApp | ConnectedChannel;
+
+/**
+ * The linked chat channels, in the server's channel order: only a live link (`linked: true`) is
+ * listed, never the morning brief and never a channel this app has no words for. Each is one row
+ * however many links the server holds (Unlink takes them all).
+ */
+export function connectedChannels(rows: readonly ChannelConsentRow[]): ConnectedChannel[] {
+  const out: ConnectedChannel[] = [];
+  for (const c of CHAT_CHANNELS) {
+    const row = rows.find((r) => r.channel === c && r.linked === true);
+    if (row) out.push({ kind: "channel", channel: c, hint: row.linkHint, on: row.on });
+  }
+  return out;
+}
+
+/**
+ * Connected apps' one list (ACA-2726): the apps connected with OAuth and the ones still connected
+ * with a pasted code, newest first (ties keep OAuth first), then the linked chat channels in the
+ * server's order (a link carries no date on the wire). Each row's kind decides which revoke it
+ * takes: an OAuth grant, a connector grant, or the channel's unlink (ACA-2755).
+ */
 export function connectedApps(
   oauth: readonly OAuthGrantRow[],
   tokens: readonly TokenGrantRow[],
-): ConnectedApp[] {
+): ConnectedApp[];
+export function connectedApps(
+  oauth: readonly OAuthGrantRow[],
+  tokens: readonly TokenGrantRow[],
+  channels: readonly ChannelConsentRow[],
+): ConnectedItem[];
+export function connectedApps(
+  oauth: readonly OAuthGrantRow[],
+  tokens: readonly TokenGrantRow[],
+  channels: readonly ChannelConsentRow[] = [],
+): ConnectedItem[] {
   const rows: ConnectedApp[] = [
     ...oauth.map((g): ConnectedApp => ({
       kind: "oauth",
@@ -173,21 +234,44 @@ export function connectedApps(
       lastUsedAt: g.lastUsedAt,
     })),
   ];
-  return rows
+  const apps = rows
     .map((r, i) => ({ r, i, t: Date.parse(r.createdAt) || 0 }))
     .sort((a, b) => b.t - a.t || a.i - b.i)
     .map((x) => x.r);
+  return [...apps, ...connectedChannels(channels)];
 }
 
+/** The words for each chat channel's name. */
+const CHANNEL_LABEL: Readonly<Record<ChatChannel, AcademorixMessageKey>> = {
+  whatsapp: "mobile.ai.connectors.channel.whatsapp",
+  telegram: "mobile.ai.connectors.channel.telegram",
+  email: "mobile.ai.connectors.channel.email",
+  apple: "mobile.ai.connectors.channel.apple",
+};
+
+export const channelLabelKey = (c: ChatChannel): AcademorixMessageKey => CHANNEL_LABEL[c];
+
+/**
+ * The words for each scope the server knows: the two v1 scopes a guardian's earlier grant may still
+ * hold, and the area scopes (ACA-2716) every OAuth grant and new grant holds, with the same words
+ * the web consent page uses.
+ */
+const SCOPE_LABEL: Readonly<Record<string, AcademorixMessageKey>> = {
+  "billing.read": "mobile.ai.connectors.scope.billing.read",
+  "bookings.with_confirmation": "mobile.ai.connectors.scope.bookings.with_confirmation",
+  "family.read": "auth.oauth.scope.familyRead",
+  "family.book": "auth.oauth.scope.familyBook",
+  "schedule.read": "auth.oauth.scope.scheduleRead",
+  "attendance.write": "auth.oauth.scope.attendanceWrite",
+  "people.read": "auth.oauth.scope.peopleRead",
+  "finance.read": "auth.oauth.scope.financeRead",
+  "finance.remind": "auth.oauth.scope.financeRemind",
+  "reports.read": "auth.oauth.scope.reportsRead",
+  "drafts.write": "auth.oauth.scope.draftsWrite",
+  "help.read": "auth.oauth.scope.helpRead",
+};
+
 /** The message key of each scope the server knows; null for one the app has no words for yet. */
-export function scopeLabelKey(
-  scope: string,
-):
-  | "mobile.ai.connectors.scope.billing.read"
-  | "mobile.ai.connectors.scope.bookings.with_confirmation"
-  | null {
-  if (scope === "billing.read") return "mobile.ai.connectors.scope.billing.read";
-  if (scope === "bookings.with_confirmation")
-    return "mobile.ai.connectors.scope.bookings.with_confirmation";
-  return null;
+export function scopeLabelKey(scope: string): AcademorixMessageKey | null {
+  return Object.hasOwn(SCOPE_LABEL, scope) ? (SCOPE_LABEL[scope] ?? null) : null;
 }

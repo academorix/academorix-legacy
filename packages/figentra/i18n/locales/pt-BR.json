@@ -34668,5 +34668,19 @@
   "mobile.ai.connectors.retiredTitle": "Conecte pelo seu assistente",
   "mobile.ai.connectors.retiredBody": "{name} agora se conecta sem código. No {name}, adicione o Academorix como conector e aprove aqui quando o app pedir.",
   "mobile.ai.connectors.atAcademy": "Academia: {academy}",
-  "mobile.ai.connectors.viaCode": "Conectado com um código. Para de funcionar quando o acesso termina."
+  "mobile.ai.connectors.viaCode": "Conectado com um código. Para de funcionar quando o acesso termina.",
+  "mobile.ai.connectors.appsIntroAll": "Os assistentes externos que você autorizou e os apps de chat em que o Assistente responde a você.",
+  "mobile.ai.connectors.channelsTitle": "Canais de chat",
+  "mobile.ai.connectors.channel.whatsapp": "WhatsApp",
+  "mobile.ai.connectors.channel.telegram": "Telegram",
+  "mobile.ai.connectors.channel.email": "E-mail",
+  "mobile.ai.connectors.channel.apple": "Apple Messages",
+  "mobile.ai.connectors.channelLinked": "Vinculado a {hint}",
+  "mobile.ai.connectors.channelOn": "O Assistente responde a você aqui.",
+  "mobile.ai.connectors.channelOff": "Desativado: o Assistente não responde aqui.",
+  "mobile.ai.connectors.unlink": "Desvincular",
+  "mobile.ai.connectors.unlinkTitle": "Desvincular {channel}?",
+  "mobile.ai.connectors.unlinkBody": "O Assistente para de responder a você no {channel} na hora, e o vínculo é removido. Você pode vincular de novo depois.",
+  "mobile.ai.connectors.unlinkA11y": "Desvincular {channel}",
+  "mobile.ai.connectors.unlinked": "{channel} desvinculado"
 }

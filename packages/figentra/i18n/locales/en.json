@@ -34826,5 +34826,19 @@
   "mobile.ai.connectors.retiredTitle": "Connect from your assistant",
   "mobile.ai.connectors.retiredBody": "{name} now connects without a code. In {name}, add Academorix as a connector, then approve it here when the app asks.",
   "mobile.ai.connectors.atAcademy": "Academy: {academy}",
-  "mobile.ai.connectors.viaCode": "Connected with a code. It stops working when access ends."
+  "mobile.ai.connectors.viaCode": "Connected with a code. It stops working when access ends.",
+  "mobile.ai.connectors.appsIntroAll": "Outside assistants you allowed, and the chat apps the Assistant answers you on.",
+  "mobile.ai.connectors.channelsTitle": "Chat channels",
+  "mobile.ai.connectors.channel.whatsapp": "WhatsApp",
+  "mobile.ai.connectors.channel.telegram": "Telegram",
+  "mobile.ai.connectors.channel.email": "Email",
+  "mobile.ai.connectors.channel.apple": "Apple Messages",
+  "mobile.ai.connectors.channelLinked": "Linked to {hint}",
+  "mobile.ai.connectors.channelOn": "The Assistant answers you here.",
+  "mobile.ai.connectors.channelOff": "Switched off: the Assistant doesn't answer here.",
+  "mobile.ai.connectors.unlink": "Unlink",
+  "mobile.ai.connectors.unlinkTitle": "Unlink {channel}?",
+  "mobile.ai.connectors.unlinkBody": "The Assistant stops answering you on {channel} at once, and the link is removed. You can link it again later.",
+  "mobile.ai.connectors.unlinkA11y": "Unlink {channel}",
+  "mobile.ai.connectors.unlinked": "{channel} unlinked"
 }

@@ -1204,7 +1204,7 @@ export const PLATFORM_ERROR_CODES = [
   "iam_ownership_offerer_not_owner",
   "iam_ownership_recipient_ineligible",
   "iam_owner_by_transfer_only",
-  "iam_owner_change_needs_owner",
+  // iam_owner_change_needs_owner (ACA-2774) is listed once, above, with owner rank (ACA-2894)
   "iam_owner_never_ends",
   "iam_last_owner",
   "tenancy_ownership_unavailable",

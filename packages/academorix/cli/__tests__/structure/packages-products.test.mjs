@@ -583,3 +583,20 @@ test("relativeLiteralEdits follows a repo path joined from separate strings", ()
     'const script = join(here, "..", "..", "packages", "a", "p", "src", "core", "functions", "x.mjs");\nconst other = join(root, "services", "y", "z");\n',
   );
 });
+
+test("relativeLiteralEdits follows the values of a package.json and leaves its exports keys", () => {
+  const file = "packages/a/p/package.json";
+  const text = '{ "exports": { "./tokens.css": "./tokens.css" } }';
+  const edits = relativeLiteralEdits({
+    files: [file],
+    moves: new Map(),
+    map: (p) => (p === "packages/a/p/tokens.css" ? "packages/a/p/assets/css/tokens.css" : p),
+    exists: (p) => p === "packages/a/p/tokens.css" || p === "packages/a/p",
+    read: () => text,
+    abs: (f) => f,
+  }).get(file);
+  assert.equal(edits.length, 1);
+  assert.equal(edits[0].spec, "./tokens.css");
+  assert.equal(edits[0].next, "./assets/css/tokens.css");
+  assert.ok(edits[0].start > text.indexOf(":"), "the edit is the value, not the key");
+});

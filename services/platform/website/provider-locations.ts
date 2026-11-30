@@ -12,9 +12,8 @@
  * value is theirs and no source is claimed for it. The same list feeds the sub-processor list (ACA-105,
  * `docs/policies/sub-processors.md`).
  *
- * Intercom has no provider row (owner, 15 and 16 Nov: out of the provider list, migration 6), so its entry
- * is never shown in Ops; it is kept here because the support chat can still be pointed at it
- * (`support.chat.provider`), and the sub-processor list needs its location.
+ * Every entry is a provider with a row in Ops. The one unlisted entry, for the outside support chat, went
+ * when the owner declined that chat on 23 Nov 2026 (ACA-2884): support runs on Zoho Desk.
  */
 
 export interface LocationSource {
@@ -28,7 +27,7 @@ export interface LocationSource {
   regionChoice: string | null;
   /** What is still to check in our own account; null when nothing is. */
   followUp: string | null;
-  /** False where there is no provider row in Ops (Intercom). */
+  /** False where there is no provider row in Ops (then nothing is ever shown for it). */
   listed: boolean;
 }
 
@@ -67,15 +66,6 @@ export const LOCATION_FROM_SOURCE: Readonly<Record<string, LocationSource>> = {
     regionChoice: null,
     followUp: null,
     listed: true,
-  },
-  intercom: {
-    location: "EU (Dublin, Ireland, AWS eu-west-1)",
-    sources: ["https://www.intercom.com/legal/subprocessors"],
-    readOn: "2026-11-27",
-    regionChoice:
-      "Workspace hosting in the US (default), the EU (Dublin, AWS eu-west-1) or Australia (Sydney, AWS ap-southeast-2). The EU is the closest to the UAE, and our setting support.intercom.region defaults to eu (services/platform/support/settings.ts).",
-    followUp: null,
-    listed: false,
   },
 };
 

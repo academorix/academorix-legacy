@@ -65,6 +65,9 @@ export const STEPS = [
   },
   // The locale catalogues' Oversight coverage file; `check` also checks the merged catalogues themselves.
   { id: "locale-coverage", pkg: "@academorix/i18n", gen: "oversight:coverage", check: "check" },
+  // The product-boundaries map reads the tracked tree under services, packages, apps, workers, infra and tests
+  // (units, sizes, imports, tables), so it runs last, after every generator above has written (ACA-2838).
+  { id: "product-map", pkg: null, gen: "product:map", check: "product:map:check" },
 ];
 
 const PACKAGE_DIRS = {

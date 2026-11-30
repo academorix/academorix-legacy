@@ -89,6 +89,8 @@
     "agents:sync": "node tools/scripts/agents-sync.mjs --write",
     "agents:check": "node tools/scripts/agents-sync.mjs --check",
     "repo:check": "node tools/scripts/repo-check.mjs",
+    "product:map": "node tools/scripts/product-map.mjs",
+    "product:map:check": "node tools/scripts/product-map.mjs --check",
     "repo:migration-safety": "node ci/scripts/check-migration-safety.mjs",
     "units:check": "node tools/scripts/unit-check.mjs",
     "units:check:test": "node --test tools/scripts/__tests__/unit-check.test.mjs",

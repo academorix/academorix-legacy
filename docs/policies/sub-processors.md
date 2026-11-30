@@ -40,7 +40,6 @@ link and records the date read before this list is published.
 | Footbar | Wearables, only when a guardian consents | Athlete's session metrics | ACA-1088: to confirm | Footbar partner terms | No unless a guardian connects |
 | Anthropic | Academorix AI (Claude API), only when the academy turns it on: when the academy chooses it, for web search, or as the automatic fallback when Amazon Bedrock is unavailable, for academies on the default and requests without athlete data only (ACA-2892) | Minimal prompt data (section 6 of the DPIA) | United States (`inference_geo` "us") **(repo)** | https://www.anthropic.com/legal/commercial-terms (DPA incorporated). Zero data retention: declined by Anthropic, 30 Nov 2026; standard API retention applies | Off until the academy's admin turns it on |
 | Amazon Web Services (Amazon Bedrock) | Academorix AI, the default provider, only when the academy turns AI on | As above | Stockholm, `eu-north-1`, in-region only **(repo)** | AWS service terms | Off until the academy's admin turns AI on (production default since 26 Nov, ACA-2391) |
-| Intercom | Support chat, only if chosen as `support.chat.provider` | User id, role, academy id and name, plan, locale | ACA-1088: to confirm (Intercom offers US, EU and Australia hosting; EU is closest to the UAE) | https://www.intercom.com/legal/data-processing-agreement | No (provider is `none` by default; Chatwoot is self-hosted) |
 
 <!-- TODO(v1.0.3): align with the signed-off v1.0.3 wording: approved AI providers (AWS; Anthropic; Google when added) in the EU or the US, with consent. -->
 
@@ -52,10 +51,12 @@ link and records the date read before this list is published.
 | Sanity, Google Analytics 4, Meta Conversions API, Google Ads | Our website and marketing only; no Customer Personal Data |
 | Buffer | Only for an academy that connects its own account; the academy's recipient, not ours |
 | context.dev, Cloudflare Stream | Off everywhere; listed in their own draft assessments |
+| Intercom | **Declined** by the owner on 23 Nov 2026 (its data is stored in the United States). The chat was off by default (`support.chat.provider` none); the chat, its `IntercomIdentitySecret` and the provider option were removed from the code (ACA-2884), and settings migration 5 resets any stored value. Support runs on Zoho Desk |
 
 ## 3. Changes against DPA v1.0 Annex C
 
-1. Adds Meta (WhatsApp), Google Calendar and Intercom, each optional and off in the pilot.
+1. Adds Meta (WhatsApp) and Google Calendar, each optional and off in the pilot. (An earlier draft also added Intercom;
+   the owner declined it on 23 Nov 2026, ACA-2884, and it is listed in section 2 instead.)
 2. Adds a location and the provider's DPA link to every row.
 3. Marks Sentry as replaceable by the self-hosted GlitchTip (no change of sub-processor needed when it moves).
 4. Notice before any addition stays 30 days (DPA section 7).

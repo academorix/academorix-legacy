@@ -6,8 +6,8 @@ academy, an Academy Owner — grants Academorix support access for 1, 4, 24 or 7
 sees; every request is recorded and audited with both identities; the grant expires on its own
 and the grantor can revoke it at any moment. Plus in-app help (route topics published from the Studio's `helpTopic` documents — read from
 Sanity's public CDN, cached 5 minutes, filtered to the caller's personas (from their grant roles; untagged topics are for everyone), falling back to `help-articles.ts`, and to the getting-started ("/") topics when a route has none, so the panel is never empty; seeded by `apps/studio` `pnpm seed:help` — the Help Centre,
-contact-support tickets) and the support chat (the provider from `support.chat.provider`, default
-none; the Intercom JWT when an operator picks Intercom).
+contact-support tickets) and the support chat provider (`support.chat.provider`: none, the only
+choice, so the apps load no chat; support runs on Zoho Desk).
 
 | Endpoint                                     | Method | Path                               | Who                                                      |
 | -------------------------------------------- | ------ | ---------------------------------- | -------------------------------------------------------- |
@@ -33,8 +33,7 @@ none; the Intercom JWT when an operator picks Intercom).
 | `apiKeyRequests`                             | GET    | `/support/api-keys/:keyId/requests` | ACA-949: a key's request log + meter (method, route template, status, latency, time; 90 days); `settings.tenant.edit` |
 | `recordApiKeyRequest`                        | POST   | `/internal/support/api-key-requests` | every tenant-data service's middleware, as the key's caller (lib/impersonation.ts) |
 | `supportRouting`                             | GET    | `/support/routing`                 | ACA-949: premium routing (the `premium_support` add-on through the app gate); any member |
-| `intercomIdentity`                           | GET    | `/support/intercom/identity`       | staff (console role), outside sessions                   |
-| `supportChatIdentity`                        | GET    | `/support/chat/identity`           | the chat provider only (none / intercom); any member     |
+| `supportChatIdentity`                        | GET    | `/support/chat/identity`           | the chat provider only (none); any member                |
 | `isOperator` / `impersonationContext`        | POST   | `/internal/support/*`              | identity's authHandler                                   |
 | `begin/endImpersonatedRequest`               | POST   | `/internal/support/requests/*`     | the Impersonation Middleware in every tenant service     |
 | `addOperator` / `removeOperator` / `listOperators` | POST | `/internal/support/roster/*`   | an operator with `roster` (a request with no caller is refused) |
@@ -124,8 +123,6 @@ Things to know when operating it:
 
 ## Setup a human does
 
-- `encore secret set --type <env> IntercomIdentitySecret` (Intercom › Settings › Authentication ›
-  Messenger API Secret for JWT signing).
 - The first operators (ACA-2142): `encore secret set --type <env> OpsBootstrapOperators` with one to five email
   addresses (comma separated). They must already have a VERIFIED account (sign up and confirm the address first).
   The cron `ops-bootstrap` (`ops-bootstrap.ts`) then adds them once, while the roster is empty and has never been

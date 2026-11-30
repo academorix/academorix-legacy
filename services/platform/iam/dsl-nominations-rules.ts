@@ -52,13 +52,19 @@
  * academy still has one owner and the operator is still on the roster (`usableConfirmation`'s
  * `opsConfirmers`).
  *
+ * ACA-2910 (from the ACA-2885 b3 verify): a lead or deputy is an academy-wide, unconditioned `dsl`
+ * grant in force (`isDslHolderGrant`); a conditioned or branch one never counts as a holder. And a
+ * restricted grant's conditions change only with the right to give it, never to widen it
+ * (`conditionChangeRefusal`, iam's `updateGrant`).
+ *
  * Purpose: the pure rules (self, round trip, one open offer per position, expiry, active staff,
  * already a lead, the 90-day confirmation, more time on a grant (B2), candidates, notice
- * recipients, the deputy, the training filter and replacing a holder).
+ * recipients, the deputy, the training filter, replacing a holder, who counts as a holder and
+ * changing a restricted grant's conditions).
  * Boundary: no database, client or Encore import, so every rule is tested on its own.
  * Runtime: any (iam service and vitest).
  * Governing contract: Linear ACA-2881 (CTO ruling 30 Nov, option c); ACA-2885 (hardening);
- * ACA-2886 (deputy, training filter, Change).
+ * ACA-2886 (deputy, training filter, Change); ACA-2910 (holders, condition changes).
  */
 
 /** The restricted role a nominee receives on acceptance. */
@@ -232,19 +238,26 @@ export function nominationRefusal(input: {
   return null;
 }
 
-/** A grant, as the staff check reads it. */
+/** A grant, as the staff and lead checks read it. */
 export interface GrantFact {
   role: string | null;
   startsAt: Date | null;
   expiresAt: Date | null;
   revokedAt: Date | null;
+  /** The node the grant sits on (ltree path). */
+  scopePath: string;
+  /** The grant's own conditions (`own-records` …); a conditioned grant is never academy-wide. */
+  conditions: readonly string[];
 }
 
 /** Roles that are a family, not staff (as `isStaffRole` in founder.ts and lib/staff-role.ts). */
 const FAMILY_ROLES = new Set(["guardian", "parent_guardian", "athlete"]);
 
 /** A grant in force at `now` (started, not ended, not revoked). */
-export const inForce = (g: GrantFact, now: Date): boolean =>
+export const inForce = (
+  g: Pick<GrantFact, "startsAt" | "expiresAt" | "revokedAt">,
+  now: Date,
+): boolean =>
   !g.revokedAt &&
   (!g.startsAt || g.startsAt.getTime() <= now.getTime()) &&
   (!g.expiresAt || g.expiresAt.getTime() > now.getTime());
@@ -254,9 +267,62 @@ export function isActiveStaff(grants: readonly GrantFact[], now: Date): boolean 
   return grants.some((g) => !!g.role && !FAMILY_ROLES.has(g.role) && inForce(g, now));
 }
 
-/** Already a safeguarding lead: holds the `dsl` role in force. */
-export function holdsDslRole(grants: readonly GrantFact[], now: Date): boolean {
-  return grants.some((g) => g.role === DSL_ROLE && inForce(g, now));
+/**
+ * A grant that makes its holder the academy's safeguarding lead or deputy (ACA-2910): the `dsl`
+ * role on the academy root itself (in reach of the whole academy), in force, without conditions.
+ * A conditioned `dsl` grant (`own-records` …) or one on a branch is never a holder: it can't stand
+ * in for the lead, never blocks naming that person ("already a lead"), never makes an acceptance
+ * give nothing, and never counts in the drawer's holders. As `academyWide` for owners (B1).
+ */
+export const isDslHolderGrant = (g: GrantFact, rootPath: string, now: Date): boolean =>
+  g.role === DSL_ROLE && g.scopePath === rootPath && g.conditions.length === 0 && inForce(g, now);
+
+/** Already a safeguarding lead: holds an academy-wide, unconditioned `dsl` grant in force. */
+export function holdsDslRole(grants: readonly GrantFact[], rootPath: string, now: Date): boolean {
+  return grants.some((g) => isDslHolderGrant(g, rootPath, now));
+}
+
+// --- ACA-2910: changing the conditions of a restricted grant ------------------------------------
+
+/** Why a change to a restricted grant's conditions is refused (both answer `iam_you_cannot_give`). */
+export type ConditionChangeRefusal =
+  /** The caller does not hold, at the grant's node, a restricted permission the grant gives. */
+  | { kind: "unheld"; permission: string }
+  /** The change removes a condition: the grant would reach further than it was given. */
+  | { kind: "widened"; permission: string };
+
+/** Two condition lists name the same conditions (order and repeats ignored). */
+const sameConditions = (a: readonly string[], b: readonly string[]): boolean => {
+  const x = new Set(a);
+  const y = new Set(b);
+  return x.size === y.size && [...x].every((c) => y.has(c));
+};
+
+/**
+ * Whether a change to a grant's conditions may go ahead (ACA-2910, from the ACA-2885 b3 verify).
+ * `conferred` is what the grant gives once its own conditions are set aside (`restrictedConferred`,
+ * grants.ts): for a `dsl`, `owner`, `admin` or `medical` grant, changing its conditions needs the
+ * same right as giving it (rank-bounded granting, as `unheldConferred` for a new grant), so someone
+ * who does not hold those permissions at the grant's node can't swap `own-records` for `own-teams`
+ * on it. And no one widens it: the conditions of a grant are all required at once, so removing one
+ * (alone, or swapped for another) lets it reach further than it was given, without who may give it,
+ * the round-trip and the 90-day rules; that is refused for a holder too (revoke it and give a new
+ * grant). Adding a condition (narrowing) stays allowed to a holder. Unchanged conditions, or a grant
+ * that confers nothing restricted, are never refused here. The authority answers first.
+ */
+export function conditionChangeRefusal<P extends string>(input: {
+  conferred: readonly P[];
+  before: readonly string[];
+  after: readonly string[];
+  giverHolds: (permission: P) => boolean;
+}): ConditionChangeRefusal | null {
+  const [first] = input.conferred;
+  if (first === undefined || sameConditions(input.before, input.after)) return null;
+  const unheld = unheldConferred(input.conferred, input.giverHolds);
+  if (unheld) return { kind: "unheld", permission: unheld };
+  const kept = new Set(input.after);
+  if (input.before.some((c) => !kept.has(c))) return { kind: "widened", permission: first };
+  return null;
 }
 
 // --- ACA-2885: the 90-day confirmation ---------------------------------------------------------
@@ -660,9 +726,6 @@ export function extendsInTime(before: Date | null, after: Date | null): boolean 
 /** A grant with its holder and node, as the recipient and owner checks read it. */
 export interface HeldGrantFact extends GrantFact {
   userId: string;
-  scopePath: string;
-  /** The grant's own conditions (`own-records` …); a conditioned grant is never academy-wide. */
-  conditions: readonly string[];
 }
 
 /**
@@ -702,6 +765,8 @@ export function eligibleCandidates(input: {
   activeMembers: ReadonlySet<string>;
   nominations: readonly NominationFact[];
   dslGrants: readonly DslGrantEdge[];
+  /** The academy root: only an academy-wide, unconditioned `dsl` grant makes a lead (ACA-2910). */
+  rootPath: string;
   now: Date;
 }): string[] {
   return [...input.grantsByUser.entries()]
@@ -710,7 +775,7 @@ export function eligibleCandidates(input: {
         input.activeMembers.has(id) &&
         id !== input.caller &&
         isActiveStaff(grants, input.now) &&
-        !holdsDslRole(grants, input.now) &&
+        !holdsDslRole(grants, input.rootPath, input.now) &&
         !input.nominations.some((n) => n.nomineeUserId === id && isOpen(n, input.now)) &&
         !isRoundTrip({
           giver: input.caller,

@@ -339,6 +339,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "owner rank guards (ACA-2894): on in development and staging, off in production until the staging run; then on everywhere and the flag removed",
     removal: "services/platform/iam/AGENTS.md (Owner rank)",
   },
+  "people.guardianAttestation": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "guardian 18+ and authority attestation (ACA-2550): off until the apps show the step, then on in staging and production; then on everywhere and the flag removed",
+    removal: "services/academy/people/AGENTS.md (Guardian attestation)",
+  },
   "identity.operatorSignIn": {
     owner: "platform",
     permanent: true,

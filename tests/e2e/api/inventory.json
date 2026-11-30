@@ -156864,7 +156864,7 @@
      "allowed"
     ]
    },
-   "source": "services/platform/iam/endpoints.ts:571"
+   "source": "services/platform/iam/endpoints.ts:592"
   },
   {
    "service": "iam",
@@ -157301,7 +157301,7 @@
     ],
     "name": "GrantWire"
    },
-   "source": "services/platform/iam/endpoints.ts:527"
+   "source": "services/platform/iam/endpoints.ts:548"
   },
   {
    "service": "iam",
@@ -157538,7 +157538,7 @@
     ],
     "name": "GrantWire"
    },
-   "source": "services/platform/iam/endpoints.ts:412"
+   "source": "services/platform/iam/endpoints.ts:414"
   },
   {
    "service": "iam",
@@ -158739,7 +158739,7 @@
     ],
     "name": "DslNominationWire"
    },
-   "source": "services/platform/iam/dsl-nominations.ts:609"
+   "source": "services/platform/iam/dsl-nominations.ts:614"
   },
   {
    "service": "iam",
@@ -158848,7 +158848,7 @@
     ],
     "name": "DslNominationWire"
    },
-   "source": "services/platform/iam/dsl-nominations.ts:507"
+   "source": "services/platform/iam/dsl-nominations.ts:512"
   },
   {
    "service": "iam",
@@ -158934,7 +158934,7 @@
     ],
     "name": "DslOfferWire"
    },
-   "source": "services/platform/iam/dsl-nominations.ts:739"
+   "source": "services/platform/iam/dsl-nominations.ts:744"
   },
   {
    "service": "iam",
@@ -159020,7 +159020,7 @@
     ],
     "name": "DslOfferWire"
    },
-   "source": "services/platform/iam/dsl-nominations.ts:974"
+   "source": "services/platform/iam/dsl-nominations.ts:981"
   },
   {
    "service": "iam",
@@ -159094,7 +159094,7 @@
      "offer"
     ]
    },
-   "source": "services/platform/iam/dsl-nominations.ts:670"
+   "source": "services/platform/iam/dsl-nominations.ts:675"
   },
   {
    "service": "iam",
@@ -159440,7 +159440,7 @@
     ],
     "name": "SafeguardingLeadWire"
    },
-   "source": "services/platform/iam/dsl-nominations.ts:409"
+   "source": "services/platform/iam/dsl-nominations.ts:413"
   },
   {
    "service": "iam",
@@ -160471,7 +160471,7 @@
     ],
     "name": "Resolved"
    },
-   "source": "services/platform/iam/endpoints.ts:597"
+   "source": "services/platform/iam/endpoints.ts:618"
   },
   {
    "service": "iam",
@@ -315051,7 +315051,7 @@
      "linkStatus"
     ]
    },
-   "source": "services/academy/people/invites.ts:1465"
+   "source": "services/academy/people/invites.ts:1505"
   },
   {
    "service": "people",
@@ -315119,7 +315119,7 @@
      "linkStatus"
     ]
    },
-   "source": "services/academy/people/invites.ts:1453"
+   "source": "services/academy/people/invites.ts:1493"
   },
   {
    "service": "people",
@@ -315617,7 +315617,7 @@
      "guardians"
     ]
    },
-   "source": "services/academy/people/invites.ts:850"
+   "source": "services/academy/people/invites.ts:890"
   },
   {
    "service": "people",
@@ -324945,6 +324945,27 @@
      }
     },
     {
+     "name": "guardianAttestation",
+     "wireName": "guardianAttestation",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "object",
+      "properties": {
+       "adult": {
+        "type": "boolean"
+       },
+       "authority": {
+        "type": "boolean"
+       },
+       "version": {
+        "type": "string"
+       }
+      },
+      "nullable": true
+     }
+    },
+    {
      "name": "idempotencyKey",
      "wireName": "Idempotency-Key",
      "in": "header",
@@ -324981,7 +325002,7 @@
     ],
     "name": "InviteAcceptedWire"
    },
-   "source": "services/academy/people/invites.ts:563"
+   "source": "services/academy/people/invites.ts:577"
   },
   {
    "service": "people",
@@ -325030,7 +325051,7 @@
      "declined"
     ]
    },
-   "source": "services/academy/people/invites.ts:738"
+   "source": "services/academy/people/invites.ts:778"
   },
   {
    "service": "people",
@@ -325167,7 +325188,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1173"
+   "source": "services/academy/people/invites.ts:1213"
   },
   {
    "service": "people",
@@ -325286,7 +325307,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1295"
+   "source": "services/academy/people/invites.ts:1335"
   },
   {
    "service": "people",
@@ -325396,7 +325417,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:940"
+   "source": "services/academy/people/invites.ts:980"
   },
   {
    "service": "people",
@@ -325506,7 +325527,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1115"
+   "source": "services/academy/people/invites.ts:1155"
   },
   {
    "service": "people",
@@ -325612,7 +325633,7 @@
      "invites"
     ]
    },
-   "source": "services/academy/people/invites.ts:515"
+   "source": "services/academy/people/invites.ts:522"
   },
   {
    "service": "people",
@@ -325674,7 +325695,7 @@
     ],
     "name": "InvitePreviewWire"
    },
-   "source": "services/academy/people/invites.ts:475"
+   "source": "services/academy/people/invites.ts:482"
   },
   {
    "service": "people",
@@ -325729,7 +325750,7 @@
     ],
     "name": "SendHeldInvitesResultWire"
    },
-   "source": "services/academy/people/invites.ts:1020"
+   "source": "services/academy/people/invites.ts:1060"
   },
   {
    "service": "people",
@@ -325829,7 +325850,7 @@
      "invites"
     ]
    },
-   "source": "services/academy/people/invites.ts:901"
+   "source": "services/academy/people/invites.ts:941"
   },
   {
    "service": "people",
@@ -330349,7 +330370,7 @@
     ],
     "name": "RegistrationOptionsWire"
    },
-   "source": "services/academy/people/crm/registrations.ts:234"
+   "source": "services/academy/people/crm/registrations.ts:241"
   },
   {
    "service": "people",
@@ -330547,6 +330568,27 @@
      }
     },
     {
+     "name": "guardianAttestation",
+     "wireName": "guardianAttestation",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "object",
+      "properties": {
+       "adult": {
+        "type": "boolean"
+       },
+       "authority": {
+        "type": "boolean"
+       },
+       "version": {
+        "type": "string"
+       }
+      },
+      "nullable": true
+     }
+    },
+    {
      "name": "tenantId",
      "wireName": "tenantId",
      "in": "path",
@@ -330567,7 +330609,7 @@
      "id"
     ]
    },
-   "source": "services/academy/people/crm/registrations.ts:571"
+   "source": "services/academy/people/crm/registrations.ts:606"
   },
   {
    "service": "people",
@@ -330689,7 +330731,7 @@
     ],
     "name": "RegistrationOptionsWire"
    },
-   "source": "services/academy/people/crm/registrations.ts:213"
+   "source": "services/academy/people/crm/registrations.ts:220"
   },
   {
    "service": "people",
@@ -331005,7 +331047,7 @@
     ],
     "name": "RegistrationViewWire"
    },
-   "source": "services/academy/people/crm/registrations.ts:725"
+   "source": "services/academy/people/crm/registrations.ts:768"
   },
   {
    "service": "people",
@@ -331740,7 +331782,7 @@
     ],
     "name": "RegistrationDetailWire"
    },
-   "source": "services/academy/people/crm/registrations.ts:647"
+   "source": "services/academy/people/crm/registrations.ts:690"
   },
   {
    "service": "people",
@@ -332020,7 +332062,7 @@
      "registrations"
     ]
    },
-   "source": "services/academy/people/crm/registrations.ts:623"
+   "source": "services/academy/people/crm/registrations.ts:666"
   },
   {
    "service": "people",
@@ -332212,6 +332254,27 @@
        "version",
        "answers"
       ],
+      "nullable": true
+     }
+    },
+    {
+     "name": "guardianAttestation",
+     "wireName": "guardianAttestation",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "object",
+      "properties": {
+       "adult": {
+        "type": "boolean"
+       },
+       "authority": {
+        "type": "boolean"
+       },
+       "version": {
+        "type": "string"
+       }
+      },
       "nullable": true
      }
     }
@@ -332440,7 +332503,7 @@
     ],
     "name": "RegistrationViewWire"
    },
-   "source": "services/academy/people/crm/registrations.ts:533"
+   "source": "services/academy/people/crm/registrations.ts:552"
   },
   {
    "service": "people",

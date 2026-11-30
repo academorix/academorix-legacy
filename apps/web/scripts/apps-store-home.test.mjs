@@ -359,10 +359,11 @@ describe("the page document: words only, for the shared categories", () => {
     assert.deepEqual(Object.keys(home.statusWords).sort(), ["beta", "coming", "live"]);
   });
 
-  it("is served at /store, kept out of search until the store opens, and asks through hello@", () => {
+  it("is served at /store, kept out of search until the store opens, and asks through the request dialog", () => {
     assert.equal(doc.path, "/store");
     assert.equal(doc.seo.noIndex, true);
-    assert.match(home.request.action.href, /^mailto:hello@academorix\.com\?/);
+    // ACA-2607: the request opens the dialog (#request), no longer a mail to hello@.
+    assert.equal(home.request.action.href, "#request");
     assert.equal(home.bar.signIn.href, "console:/sign-in");
     assert.equal(home.bar.bookDemo.href, "/demo");
   });

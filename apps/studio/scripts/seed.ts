@@ -355,6 +355,11 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // then import this file with `--replace` (it carries the Arabic and Russian twins); it supersedes
   // change-apps-store-a5-category.ndjson.
   "change-apps-store-a5-app.ndjson": ["page-apps-store"],
+  // ACA-2607: the request dialog and the empty search's category chips (board AppsStoreRequest, v94);
+  // the slab's action moves from the hello@ mail link to "#request". Deploy the Studio schema first,
+  // then import this file with `--replace` (it carries the Arabic and Russian twins); it supersedes
+  // change-apps-store-a5-app.ndjson.
+  "change-apps-store-a5-request.ndjson": ["page-apps-store"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

@@ -384,7 +384,60 @@ export interface AppsStoreSearchWords {
     request: string;
     /** Clears the search and shows the whole store: "See all {count} apps". */
     seeAll: string;
+    /** Over the category chips under the empty result: "Or browse by category". */
+    browse: string;
   };
+}
+
+/**
+ * The request dialog (ACA-2607; board AppsStoreRequest, docs/standards/ui.md "Request an app"). It opens
+ * from the empty search (the tool filled with what was typed), the header, the footer, the slab and
+ * `#request`. `{academy}` is the session's academy name, `{email}` the address the person gave.
+ */
+export interface AppsStoreRequestDialogWords {
+  /** "Request an app". */
+  title: string;
+  /** "We read every request and write back when it is planned." */
+  lede: string;
+  /** The close button's name: "Close". */
+  close: string;
+  /** "Which tool?" */
+  tool: string;
+  /** "What should it do?" */
+  purpose: string;
+  /** "Your email, to answer" */
+  email: string;
+  /** Under the email: "Used only to answer this request." */
+  emailHint: string;
+  /** The academy row, signed in only: "Academy, from your session: {academy}". */
+  academy: string;
+  /** Leaves the session's academy off the request: "Remove". */
+  remove: string;
+  /** "Cancel" */
+  cancel: string;
+  /** The primary: "Send the request". */
+  send: string;
+  /** Read out while it is sent: "Sending your request". */
+  sending: string;
+  /** The primary after a refusal: "Try again". */
+  retry: string;
+  /** Field errors, each saying how to fix it. */
+  errors: {
+    /** "Name the tool you need." */
+    tool: string;
+    /** "Say in a few words what it should do." */
+    purpose: string;
+    /** "Enter a full email address." */
+    email: string;
+  };
+  /** Too many requests from one network or address: "Too many requests from this network. Try again in a few minutes." */
+  limited: string;
+  /** Any other refusal: "Your request did not go through. Try again." */
+  failed: string;
+  /** The sent line's title: "Request sent". */
+  doneTitle: string;
+  /** "We will write to {email} when it is planned." */
+  done: string;
 }
 
 export interface AppsStoreShelfWords {
@@ -591,10 +644,15 @@ export interface AppsStoreHomeSection extends SectionBase {
     eyebrow: string;
     title: string;
     body: string;
-    /** "Request an app": an email to hello@ until the request dialog (ACA-2607) exists. */
+    /**
+     * "Request an app". Its address is `#request`: with script it opens the request dialog
+     * (`dialog`, ACA-2607); without, it moves to the slab itself.
+     */
     action: LinkRef;
     /** Under the action: "Only the tool, what it should do and an email to answer." */
     fine: string;
+    /** The request dialog's words. */
+    dialog: AppsStoreRequestDialogWords;
   };
   /** The store's footer. */
   footer: {

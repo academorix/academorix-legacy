@@ -5118,6 +5118,7 @@ export type Request = {
   body: string;
   action: LinkRef;
   fine: string;
+  dialog: Dialog;
 };
 
 export type AppsStoreHomeFooter = {
@@ -7565,6 +7566,7 @@ export type SearchEmpty = {
   body: string;
   request: string;
   seeAll: string;
+  browse: string;
 };
 
 export type Fragment = {
@@ -7769,6 +7771,33 @@ export type AppsStoreSpotlightFragmentField = {
   label: string;
   value: string;
   badge: string;
+};
+
+export type Dialog = {
+  title: string;
+  lede: string;
+  close: string;
+  tool: string;
+  purpose: string;
+  email: string;
+  emailHint: string;
+  academy: string;
+  remove: string;
+  cancel: string;
+  send: string;
+  sending: string;
+  retry: string;
+  errors: DialogErrors;
+  limited: string;
+  failed: string;
+  doneTitle: string;
+  done: string;
+};
+
+export type DialogErrors = {
+  tool: string;
+  purpose: string;
+  email: string;
 };
 
 export type Feature = {
@@ -26616,6 +26645,8 @@ export type AllSanitySchemaTypes =
   | Coming
   | AppsStoreSpotlightFragment
   | AppsStoreSpotlightFragmentField
+  | Dialog
+  | DialogErrors
   | Feature
   | Module
   | AppsStoreHome

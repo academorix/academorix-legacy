@@ -314,6 +314,26 @@ export const STRINGS: Record<string, string> = {
   "per connected athlete a month, on {plan}":
     "за подключённого спортсмена в месяц, на тарифе {plan}",
   "{index} of {count}": "{index} из {count}",
+  // The request dialog and the empty search (ACA-2607, board AppsStoreRequest).
+  "Or browse by category": "Или выберите категорию",
+  "We read every request and write back when it is planned.":
+    "Мы читаем каждый запрос и отвечаем, когда он запланирован.",
+  "Which tool?": "Какой инструмент?",
+  "What should it do?": "Что он должен делать?",
+  "Your email, to answer": "Ваш email для ответа",
+  "Used only to answer this request.": "Используется только для ответа на этот запрос.",
+  "Academy, from your session: {academy}": "Академия из вашего сеанса: {academy}",
+  Remove: "Убрать",
+  Cancel: "Отмена",
+  "Sending your request": "Отправляем ваш запрос",
+  "Name the tool you need.": "Укажите нужный инструмент.",
+  "Say in a few words what it should do.": "Опишите в нескольких словах, что он должен делать.",
+  "Enter a full email address.": "Введите полный адрес электронной почты.",
+  "Too many requests from this network. Try again in a few minutes.":
+    "Слишком много запросов из этой сети. Повторите через несколько минут.",
+  "Your request did not go through. Try again.": "Запрос не отправлен. Попробуйте ещё раз.",
+  "We will write to {email} when it is planned.":
+    "Мы напишем на {email}, когда он будет запланирован.",
 };
 
 export const MARKS: Record<string, string> = {

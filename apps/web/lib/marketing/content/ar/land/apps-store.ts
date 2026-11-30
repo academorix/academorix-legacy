@@ -305,6 +305,24 @@ export const STRINGS: Record<string, string> = {
   "once, on {plan}": "مرة واحدة، في {plan}",
   "per connected athlete a month, on {plan}": "لكل رياضي مربوط شهريًا، في {plan}",
   "{index} of {count}": "{index} من {count}",
+  // The request dialog and the empty search (ACA-2607, board AppsStoreRequest).
+  "Or browse by category": "أو تصفّح حسب الفئة",
+  "We read every request and write back when it is planned.": "نقرأ كل طلب ونردّ عليك حين يُخطَّط له.",
+  "Which tool?": "أيّ أداة؟",
+  "What should it do?": "ماذا ينبغي أن يفعل؟",
+  "Your email, to answer": "بريدك الإلكتروني، لنردّ عليك",
+  "Used only to answer this request.": "يُستخدم فقط للردّ على هذا الطلب.",
+  "Academy, from your session: {academy}": "الأكاديمية، من جلستك: {academy}",
+  Remove: "إزالة",
+  Cancel: "إلغاء",
+  "Sending your request": "جارٍ إرسال طلبك",
+  "Name the tool you need.": "اذكر اسم الأداة التي تحتاجها.",
+  "Say in a few words what it should do.": "صِف بكلمات قليلة ما ينبغي أن يفعله.",
+  "Enter a full email address.": "أدخل عنوان بريد إلكتروني كاملاً.",
+  "Too many requests from this network. Try again in a few minutes.":
+    "طلبات كثيرة من هذه الشبكة. حاول مرة أخرى بعد بضع دقائق.",
+  "Your request did not go through. Try again.": "لم يُرسَل طلبك. حاول مرة أخرى.",
+  "We will write to {email} when it is planned.": "سنكتب إلى {email} حين يُخطَّط له.",
 };
 
 export const MARKS: Record<string, string> = {

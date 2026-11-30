@@ -173,6 +173,11 @@ export const appsStoreHome = defineSection(
             text("body", { required: true, rows: 2 }),
             str("request", { required: true, description: "The action that opens the request." }),
             line("seeAll", '"See all {count} apps"'),
+            str("browse", {
+              required: true,
+              description:
+                'Over the category chips under the empty result: "Or browse by category".',
+            }),
           ],
           { required: true },
         ),
@@ -681,8 +686,57 @@ export const appsStoreHome = defineSection(
         str("eyebrow", { required: true }),
         str("title", { required: true }),
         text("body", { required: true, rows: 2 }),
-        typed("action", "linkRef", { required: true }),
+        typed("action", "linkRef", {
+          required: true,
+          description:
+            'The address is "#request": with script it opens the request dialog; without, it moves to the slab.',
+        }),
         str("fine", { required: true, description: "The line under the action." }),
+        obj(
+          "dialog",
+          [
+            str("title", { required: true, description: '"Request an app".' }),
+            str("lede", { required: true, description: "The line under the title." }),
+            str("close", { required: true, description: 'The close button\'s name: "Close".' }),
+            str("tool", { required: true, description: '"Which tool?"' }),
+            str("purpose", { required: true, description: '"What should it do?"' }),
+            str("email", { required: true, description: '"Your email, to answer"' }),
+            str("emailHint", {
+              required: true,
+              description: 'Under the email: "Used only to answer this request."',
+            }),
+            str("academy", {
+              required: true,
+              description:
+                'Signed in only: "Academy, from your session: {academy}". Keep {academy}.',
+            }),
+            str("remove", { required: true, description: 'Leaves the academy off: "Remove".' }),
+            str("cancel", { required: true }),
+            str("send", { required: true, description: 'The primary: "Send the request".' }),
+            str("sending", { required: true, description: "Read out while it is sent." }),
+            str("retry", {
+              required: true,
+              description: 'The primary after a refusal: "Try again".',
+            }),
+            obj(
+              "errors",
+              [
+                str("tool", { required: true }),
+                str("purpose", { required: true }),
+                str("email", { required: true }),
+              ],
+              { required: true, description: "Under each field: what is wrong and how to fix it." },
+            ),
+            str("limited", { required: true, description: "Too many requests from one network." }),
+            str("failed", { required: true, description: "Any other refusal." }),
+            str("doneTitle", { required: true, description: '"Request sent".' }),
+            str("done", {
+              required: true,
+              description: '"We will write to {email} when it is planned." Keep {email}.',
+            }),
+          ],
+          { required: true, description: "The request dialog (ACA-2607)." },
+        ),
       ],
       { required: true },
     ),

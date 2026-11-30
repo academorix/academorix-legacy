@@ -126,6 +126,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Confirm by cost: dialog for irreversible, press-again for cheap discards, inline confirm for leaving dirty, Undo for reversible | [Confirming](#confirming-one-rule) |
 | MUST | Major changes ask for step-up confirmation | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
 | MUST | A locked session shows one lock screen that never prompts by itself; the page behind unmounts | [Lock screen](#lock-screen-console-and-ops) |
+| MUST | Every second step (the lock screen, every "Confirm it's you") offers "Use another way", naming each factor, the code by email always among them; a passkey ends back on that choice | [Lock screen](#lock-screen-console-and-ops) |
 | MUST | Reversible actions offer Undo in the toast; Undo names what it undoes | [5g.4](#5g4-actions) |
 | SHOULD | A toast with Undo pauses while hovered or focused | [5g.4](#5g4-actions) |
 | MUST | Key caps in menus, tooltips, search and the shortcuts sheet only, never on a button face | [Keyboard keys](#keyboard-keys) |
@@ -1012,14 +1013,22 @@ PIN lock (5f) is a different lock and keeps its own screen.
 - **MUST** What it shows, in this order: the member's `PersonAvatar` (size `xl`), their name, their role
   and the academy (Ops: "Academorix Ops"), the time (the locale's own clock), one primary **Unlock**
   button and a quiet **Sign out**. No navigation, no search, no notifications, no count of anything.
-- **MUST** Unlock is passkey first when the member has one; "Use a code instead" opens the authenticator
-  code (a backup code behind its own link). A member with neither gets the emailed code (the server's
-  rule). Switching to the code path, leaving the screen or unmounting aborts an open passkey prompt
-  (`AbortController`); the code field is never disabled while a prompt is open.
-- **MUST** A cancelled or timed-out passkey prompt is not an error: one muted inline line, "Passkey not
-  used. Try again or use a code." (`NotAllowedError`, `AbortError` and a timeout all read this way). Only a
-  real server answer uses the error state, with the `ApiError` message; too many wrong codes says when to
-  try again and keeps **Sign out**.
+- **MUST** Unlock is passkey first when the member has one, and the passkey still starts only from the
+  press. **"Use another way"** is always there (ACA-2901): it opens the choice, which names each way the
+  account has, one button each with its icon and its name in words, never a count ("2 other ways"):
+  **Passkey** (when this browser can run one), **Authenticator app**, **Backup code** (only with unused
+  codes) and, always, **Code by email**. Which factors exist is the server's answer
+  (`GET /identity/me/security`); whether the emailed code may confirm is the server's answer when it is
+  asked for, shown in its own words. A passkey this browser can't run opens on the choice with one line
+  saying so. Switching way, leaving the screen or unmounting aborts an open passkey prompt
+  (`AbortController`); the code field is never disabled while a prompt is open. One shared piece draws it
+  for the console and Ops: `SecondFactorPanel` in `@academorix/web-ui/lock` (the lock screen and every
+  "Confirm it's you").
+- **MUST** A cancelled or timed-out passkey prompt is not an error and never a dead end: it returns to the
+  choice with one muted line, "Passkey not used. Try it again or choose another way." (`NotAllowedError`,
+  `AbortError` and a timeout all read this way). Only a real server answer uses the error state, with the
+  `ApiError` message, and also returns to the choice; too many wrong codes says when to try again and
+  keeps **Sign out**.
 - **MUST** It locks by hand (the account menu's "Lock" item, ⌘L / Ctrl+L where the shell owns the key;
   the browser keeps Ctrl+L for its address bar, so the web console adds ⌘⇧L / Ctrl+Shift+L), after idle
   (Ops 10 minutes; the console 15 by default, the academy setting `security.idleLock.minutes`, 5 to 60),
@@ -3561,6 +3570,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 30 Nov 2026 | Second step (ACA-2901, CTO): never a passkey by itself, "Use another way" on the lock screen and every console and Ops "Confirm it's you" names each factor (Passkey, Authenticator app, Backup code, Code by email, the last always), a passkey that ends returns to the choice; one shared `SecondFactorPanel` ("Lock screen (console and Ops)") |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |
 | 28 Nov 2026 | Coach Studio on the approved canvas: the `StudioPage` hub frame and its section tabs, the Studio no-access state, editors as a focus modal over Studio, mode tabs as links, the header order and More menu, the offline and read-only save chips, zoom as one button group, counts on panel tabs, the plan and drill library frames, the comments head (Coach Studio v2) |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |

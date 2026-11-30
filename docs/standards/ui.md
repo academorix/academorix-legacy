@@ -313,6 +313,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Presets never change status colours, the AI lime, keylines, corners or fonts; academies never choose corners | [5g.12](#5g12-theming-and-platforms) |
 | MUST | AI is shown by one mark and one edge in brand lime; never a sparkle, purple or a glow | [§4](#4-visual-rules), [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
 | MUST | The Assistant has fixed places per page type; what it would send or change is a draft | [The Assistant's fixed places](#the-assistants-fixed-places) |
+| MUST | One shared Assistant widget on every host: one launcher in the host's fixed place, one panel, seven states (closed, open, page context, streaming, approve in the app, error, offline); signed out it answers from public pages only | [The shared Assistant widget](#the-shared-assistant-widget-aca-2942) |
 | MUST | AI-made text carries the AI draft label until a person edits or approves it | [§4](#4-visual-rules) |
 | MUST | Assistant answers render only the fixed block catalogue, never model markup | [Assistant answers](#assistant-answers-blocks-questions-approvals) |
 | MUST | A card inside an outside assistant (MCP Apps) is a Stackra-parts bundle that draws only the tool's own result, never a control that approves | [Cards inside outside assistants](#cards-inside-outside-assistants-mcp-apps-aca-2727) |
@@ -2748,6 +2749,59 @@ is remembered per person on the device (ACA-2434). On a phone it is a sheet.
   it names the page ("Athletes", the screen icon); on a closed page it names nothing. Removing it sends the
   next question with no page at all.
 
+### The shared Assistant widget (ACA-2942)
+
+Owner, 30 Nov 2026: Academorix AI is one widget on the landing, every app and the academy sites, answering by the
+person's role and permissions. One widget replaces the separate builds (console panel, phone sheet, landing help
+chat, Ops screen, Oversight panel): one launcher, one panel, one way to show the page, sources, consent and
+approvals. A web build (React, HeroUI and HeroUI Pro) and a native build (HeroUI Native and Native Pro); the
+package names and the page-context contract are in the ACA-2942 ADR. Boards: `docs/design/ai-widget` (landing,
+console, Ops, the phone app and the landing at 390 px; Paper and Night; English and Arabic; and a states matrix).
+Until a host moves onto the widget, its rules above stay as they are.
+
+- **MUST** One launcher per host, in the host's fixed place, never a second one on the same page:
+
+  | Host | Launcher | Panel |
+  | --- | --- | --- |
+  | Landing (`apps/web`) and academy sites | floating at the bottom end corner (bottom right; bottom left in Arabic), 24 px from the edges; from 1024 px the mark and "Ask Academorix AI" inside the AI edge on the surface with one soft shadow; below, the mark alone in a 48 px square with the 6 px panel corner, the words in its name and tooltip | beside the page, 400 px, at the end edge above the launcher, no scrim; below 768 px a full-height sheet that dims the page and makes it inert |
+  | Console, Ops (`apps/console`, `apps/operator`) | `AssistantPill` in the top bar ("The Assistant's fixed places"); never floating | the docked slot, 460 px, pushing the page |
+  | Phone app (`apps/mobile`) | the header's AI button on the tab screens (the mark in its edge, 44 px) | a native `formSheet`, detents 60 % and 92 %, the page dimmed by the system |
+
+- **MUST** One panel anatomy everywhere, top to bottom: the header (the mark at 20 px and "Academorix AI";
+  "Conversations" only when signed in; Close), the "Looking at" chip row, the conversation log, the composer (field,
+  Send that becomes Stop while a turn runs) and, when signed out, the privacy line under the composer. Answers draw
+  only the block catalogue ("Assistant answers") and cite their sources ("Sources in AI answers").
+- **MUST** Seven states, each drawn on every host, light and dark, English and Arabic:
+
+  | State | What the person sees |
+  | --- | --- |
+  | Closed | the launcher at rest; the edge sweeps once when it first appears, then is still |
+  | Open | the panel with the `ai-sidekick` illustration (120 px), one line saying what it answers from, and up to three suggestions from the host as chips; focus in the composer |
+  | Page context | the "Looking at" chip: the record or page the host registered, with its icon and Remove ("Remove page from question"); a closed page (medical, safeguarding, incidents, the access log) names nothing and the chip is absent |
+  | Streaming | the mark streaks, the words say what it does in a polite live region ("Reading attendance…"), the text arrives under "Academorix AI" with a caret; Stop replaces Send; nothing else in the panel moves |
+  | Approve in the app | a change proposed on a host that does not make it (landing, academy site, Help Centre): the server-built title, lines and amount, `AiStatus` "Needs your approval", the expiry, and one action, "Approve in the console" (web, opens the approval in the console in a new tab with the new-tab mark) or "Open the app to approve" (phone); never an Approve button there. On the console and the phone app the in-panel `ApprovalCard` stays |
+  | Error | the stopped answer keeps its text with the danger `Notice` ("The answer stopped.", the reason, Try again); with no text yet, the `error` illustration (120 px), the reason and Try again; over the limit and switched off keep their own fixed lines and Contact us |
+  | Offline | a warning `Notice` above the composer ("You're offline", "Your question stays here. Send it when you're back online."); the typed words stay, Send is disabled with the reason as its description; earlier answers stay readable; nothing is queued or sent later on its own |
+
+- **MUST** Signed out (landing, academy sites; `ai.publicHelp` on) it answers from public pages only: no
+  "Conversations", attachments, web search or approvals; the privacy line "Answers come from our public pages only.
+  Don't share personal details. For anything about a child, contact the academy." is always under the composer.
+  Off, there is no launcher at all.
+- **MUST** The page context is the host's registration, never the URL or the screen read by the widget: a route id
+  and public ids only, never a name, contact detail, medical or safeguarding fact. The server re-checks scope before
+  any tool reads (ACA-2942 ADR).
+- **MUST** AI look: one mark and one edge in brand lime (`--ai-*`), the mark mirrored right to left; never a sparkle,
+  purple or a pulse. The landing's floating launcher may carry the soft lime glow (Academorix's own marketing pages
+  only, 5f); academy sites, the console, Ops and the phone never glow.
+- **MUST** Keyboard and screen readers: the launcher is a button named "Ask Academorix AI" with `aria-expanded`
+  (floating) or `aria-pressed` (top bar), ⌘J / Ctrl+J in the console and Ops; the panel is a labelled region beside
+  the page (`role="complementary"`) and a modal dialog only as a sheet below 768 px; Escape closes and focus returns
+  to the launcher; the log is a polite live region.
+- **MUST** Motion: the panel slides 12 px from the end edge with a fade (200 ms, `--ease-enter`); the sheet uses the
+  platform's own motion; under reduced motion the panel appears in place and the mark is still.
+- **MUST** Words: "Academorix" stays in Latin script in every language; Arabic follows the glossary; the launcher,
+  states and lines come from the shared catalogue (`ai.widget.*`), never a host's own copy.
+
 ### Sign-in by realm (ADR 0056, 27 Nov 2026)
 
 The sign-in host (`auth.<apex>`) draws one page per realm; the HOST decides which, never what the person types
@@ -4487,6 +4541,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 30 Nov 2026 | The shared Assistant widget (ACA-2942, owner): one launcher per host (floating on the landing and academy sites, the top bar in the console and Ops, the header on the phone), one panel anatomy, seven states (closed, open, page context, streaming, approve in the app, error, offline), the signed-out rules and the page-context limits; boards in `docs/design/ai-widget` (5e) |
 | 30 Nov 2026 | Email-unlock notice (ACA-2901 f4, CTO): an unlock or step-up with the emailed code by a member with a passkey or an app is audited and told by email and inbox with **This wasn't me**, whose page (`/security/wasnt-me`) ends every session after a fresh second factor and stays on its confirmation; behind `identity.emailStepUpForEnrolled` ("Lock screen (console and Ops)") |
 | 30 Nov 2026 | Ops never offers "Code by email" (ACA-2901 f3, CTO): Ops lists it only when the server's factor answer (`emailCode`) allows it, never for an operator; the console still always lists it; an operator with no other way sees "Ask another operator for help", never an empty choice ("Lock screen (console and Ops)") |
 | 30 Nov 2026 | Second step (ACA-2901, CTO): never a passkey by itself, "Use another way" on the lock screen and every console and Ops "Confirm it's you" names each factor (Passkey, Authenticator app, Backup code, Code by email, the last always), a passkey that ends returns to the choice; one shared `SecondFactorPanel` ("Lock screen (console and Ops)"); ACA-2707's fallbacks kept on top (a failed passkey in plain words, backup codes beside a passkey, Ops's "Can't use any of these?" under the choice) |

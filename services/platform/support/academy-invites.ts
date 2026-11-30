@@ -72,7 +72,7 @@ export const operatorAcademyInvites = api(
     }),
 );
 
-interface IssueInviteRequest {
+export interface IssueInviteRequest {
   /** Required: the code is bound to this address, and the founder's account is created from it. */
   email: string;
   note?: string;
@@ -130,69 +130,79 @@ export async function emailAcademyInvite(
   return false;
 }
 
+/**
+ * Issue an academy invite as operator `a` (already gated with `support` and a fresh second factor):
+ * tenancy issues it, the operator trail records it (an offer invite before anything else), and
+ * the founder is emailed. Shared by `issueAcademyInvite` and a sales lead's Send invitation
+ * (`sales-leads.ts`, ACA-2636), so both refuse, record and email the same way.
+ */
+export async function issueInviteAs(
+  a: AuthData,
+  req: IssueInviteRequest,
+): Promise<{ invite: AcademyInviteWire; code: string; emailSent: boolean }> {
+  const operatorId = a.userID;
+  // The founder gets their account from this address (invite-only sign-up), so it is required.
+  if (!req.email || !req.email.trim())
+    throw coded.invalidArgument(
+      "support_enter_founder_email_address_their_account",
+      "Enter the founder's email address: their account is created from it and they sign in with a link to it",
+    );
+  const r = await tenancy
+    .opsIssueAcademyInvite({
+      operatorId,
+      email: req.email,
+      note: req.note,
+      ttlDays: req.ttlDays,
+      offer: req.offer ?? null,
+    })
+    .catch(async (e: unknown) => {
+      // ACA-2135: a founding offer invite refused because the places are used up is recorded.
+      await trailPlacesRefusal(a, null, e, req.note?.trim() || "Founding offer invite");
+      throw e;
+    });
+  try {
+    await trailOfferInvite(a, r.invite);
+  } catch (e) {
+    // No offer invite without its record: take it back (its place is freed) and fail.
+    await tenancy.opsRevokeAcademyInvite({ id: r.invite.id }).catch(() => undefined);
+    warn("support: founding offer invite revoked, operator trail not written", {
+      operator: a.userID,
+      invite: r.invite.id,
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+    throw APIError.unavailable(
+      "The invitation could not be recorded, so it was not issued. Try again in a moment.",
+    );
+  }
+  // Every invite is in the operator trail (an offer invite is recorded above, before this).
+  if (!r.invite.offer)
+    await logOperatorAction(
+      a,
+      null,
+      "academy_invite.issued",
+      `Academy invite ${r.invite.id} issued`,
+    ).catch((e: unknown) =>
+      warn("support: academy invite not written to the operator trail", {
+        invite: r.invite.id,
+        error: e instanceof Error ? e.constructor.name : "error",
+      }),
+    );
+  const emailSent = await emailAcademyInvite(r.invite, r.code, req.language);
+  info("support: operator issued an academy invite", {
+    operator: operatorId,
+    invite: r.invite.id,
+    offer: r.invite.offer,
+    emailSent,
+  });
+  return { ...r, emailSent };
+}
+
 export const issueAcademyInvite = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/academy-invites" },
   async (
     req: IssueInviteRequest,
   ): Promise<{ invite: AcademyInviteWire; code: string; emailSent: boolean }> =>
-    guard(async () => {
-      const a = await gate(true);
-      const operatorId = a.userID;
-      // The founder gets their account from this address (invite-only sign-up), so it is required.
-      if (!req.email || !req.email.trim())
-        throw coded.invalidArgument(
-          "support_enter_founder_email_address_their_account",
-          "Enter the founder's email address: their account is created from it and they sign in with a link to it",
-        );
-      const r = await tenancy
-        .opsIssueAcademyInvite({
-          operatorId,
-          email: req.email,
-          note: req.note,
-          ttlDays: req.ttlDays,
-          offer: req.offer ?? null,
-        })
-        .catch(async (e: unknown) => {
-          // ACA-2135: a founding offer invite refused because the places are used up is recorded.
-          await trailPlacesRefusal(a, null, e, req.note?.trim() || "Founding offer invite");
-          throw e;
-        });
-      try {
-        await trailOfferInvite(a, r.invite);
-      } catch (e) {
-        // No offer invite without its record: take it back (its place is freed) and fail.
-        await tenancy.opsRevokeAcademyInvite({ id: r.invite.id }).catch(() => undefined);
-        warn("support: founding offer invite revoked, operator trail not written", {
-          operator: a.userID,
-          invite: r.invite.id,
-          error: e instanceof Error ? e.constructor.name : "error",
-        });
-        throw APIError.unavailable(
-          "The invitation could not be recorded, so it was not issued. Try again in a moment.",
-        );
-      }
-      // Every invite is in the operator trail (an offer invite is recorded above, before this).
-      if (!r.invite.offer)
-        await logOperatorAction(
-          a,
-          null,
-          "academy_invite.issued",
-          `Academy invite ${r.invite.id} issued`,
-        ).catch((e: unknown) =>
-          warn("support: academy invite not written to the operator trail", {
-            invite: r.invite.id,
-            error: e instanceof Error ? e.constructor.name : "error",
-          }),
-        );
-      const emailSent = await emailAcademyInvite(r.invite, r.code, req.language);
-      info("support: operator issued an academy invite", {
-        operator: operatorId,
-        invite: r.invite.id,
-        offer: r.invite.offer,
-        emailSent,
-      });
-      return { ...r, emailSent };
-    }),
+    guard(async () => issueInviteAs(await gate(true), req)),
 );
 
 /** The Founding Academies offer as the operator sees it (ACA-2135): places and the terms in force. */

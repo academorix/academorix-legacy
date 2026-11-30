@@ -98,15 +98,17 @@ export function shardMatrix(shards, selfRunner) {
  * is 2. Imports cost nothing at any depth.
  */
 export const MAX_CALL_HOPS = 2;
+/** The shared code of the services (no Encore service of its own): the group its tests run in. */
+export const SERVICE_KIT = "platform/service-kit";
 /** Run when backend code changed but no test reached it: `encore test` still builds the whole app. */
-export const SMOKE_TEST = "lib/errors.test.ts";
+export const SMOKE_TEST = "platform/service-kit/__tests__/errors.test.ts";
 /**
  * The app's single authHandler and Gateway: every authenticated endpoint of every service runs behind
  * it, without importing it or calling it through ~encore/clients, so no graph reaches its tests.
  */
 export const AUTH_HANDLER = "services/id/identity/src/modules/identity/services/auth.service.ts";
 /** Never selected: it runs on its own (seed-coverage.yml "encore test (seed)", SEED_COVERAGE=1). */
-export const SEPARATE = new Set(["lib/seed/coverage.test.ts"]);
+export const SEPARATE = new Set(["platform/service-kit/seed/__tests__/coverage.test.ts"]);
 
 /**
  * Tests that read the code base itself (catalog coverage, secret and error-code scans, sensitive
@@ -123,16 +125,16 @@ export const ALWAYS = [
   "academorix/assistant/src/__tests__/help-corpus.test.ts",
   // Pins services/encore.app (CORS). Both it and services/platform/service-kit are foundations (full suite), so this
   // entry only keeps the test with every other selection.
-  "lib/env-config.test.ts",
-  "lib/error-codes-coverage.test.ts",
-  "lib/error-codes-platform.test.ts",
+  "platform/service-kit/__tests__/env-config.test.ts",
+  "platform/service-kit/__tests__/error-codes-coverage.test.ts",
+  "platform/service-kit/__tests__/error-codes-platform.test.ts",
   // Scans services, apps and workers for a hard-coded Academorix sender (ACA-2163).
-  "lib/mail-sender-guard.test.ts",
+  "platform/service-kit/__tests__/mail-sender-guard.test.ts",
   // Scan every service's sources (the principal guard on each encore.service.ts; read-only tags).
-  "lib/principal-guard.test.ts",
-  "lib/provider-mode.test.ts",
-  "lib/read-only.test.ts",
-  "lib/secrets.test.ts",
+  "platform/service-kit/__tests__/principal-guard.test.ts",
+  "platform/service-kit/__tests__/provider-mode.test.ts",
+  "platform/service-kit/__tests__/read-only.test.ts",
+  "platform/service-kit/__tests__/secrets.test.ts",
   "pay/commerce/src/__tests__/financial-tags.test.ts",
   "platform/ai/src/__tests__/sensitive-endpoints.test.ts",
   "platform/audit/src/__tests__/catalog-coverage.test.ts",
@@ -147,6 +149,11 @@ export const ALWAYS = [
   "platform/tenancy/src/modules/erasure/__tests__/erasure-services.test.ts",
   "platform/tenancy/src/modules/tenancy/__tests__/review-run-memory.test.ts",
   "platform/tenancy/src/modules/tenancy/__tests__/review-run.test.ts",
+  // Scan every service's sources (the whole services/ tree): event subscribers, dev endpoints, capability tools, module prefixes.
+  "academorix/wearables/src/__tests__/events-subscribers.test.ts",
+  "platform/ai/src/modules/ai/__tests__/routing.test.ts",
+  "platform/service-kit/__tests__/dev-endpoints-local-only.test.ts",
+  "platform/settings/src/modules/settings/__tests__/module-prefix-scan.test.ts",
 ];
 
 /**
@@ -166,15 +173,32 @@ export const READS = {
   // It imports the marketing pages, whose own imports (facts, copy …) the scan of services/ never
   // follows: any change under the folder runs it.
   "academorix/assistant/src/__tests__/public-help-corpus.test.ts": ["apps/landing/lib/marketing/"],
-  "lib/error-codes-platform.test.ts": ["packages/figentra/i18n/locales/"],
-  "lib/mail-sender-guard.test.ts": ["apps/", "workers/", "packages/academorix/emails/"],
-  "lib/provider-mode.test.ts": ["apps/e2e/preview/support/"],
+  "platform/service-kit/__tests__/error-codes-platform.test.ts": [
+    "packages/figentra/i18n/locales/",
+  ],
+  "platform/service-kit/__tests__/mail-sender-guard.test.ts": [
+    "apps/",
+    "workers/",
+    "packages/academorix/emails/",
+  ],
+  "platform/service-kit/__tests__/provider-mode.test.ts": ["apps/e2e/preview/support/"],
   "platform/config/src/__tests__/catalog-coverage.test.ts": ["apps/", "packages/"],
   "platform/iam/src/__tests__/catalog-coverage.test.ts": [
     "apps/console/src/",
     "apps/mobile/",
     "packages/",
   ],
+  "care/safety/src/__tests__/emergency-first-chunk.test.ts": ["packages/figentra/i18n/locales/"],
+  "id/identity/src/__tests__/trusted-origins.test.ts": [
+    "apps/",
+    "docs/runbooks/",
+    "services/platform/service-kit/seed/",
+  ],
+  "platform/ai/src/modules/ai/__tests__/bedrock-route-gate.test.ts": ["docs/policies/legal/"],
+  "platform/settings/src/modules/settings/__tests__/product-registration.test.ts": [
+    "packages/academorix/cli/src/config/structure/product-units.json",
+  ],
+  "platform/tenancy/src/__tests__/requirements-documents.test.ts": ["docs/policies/legal/"],
   "platform/tenancy/src/modules/domain/__tests__/domain-connect.test.ts": ["docs/domain-connect/"],
   "sites/website/src/modules/site_control/__tests__/locales.test.ts": [
     "packages/academorix/api/src/website.ts",
@@ -188,6 +212,34 @@ export const OWN_SERVICE_READERS = [
   "academorix/assistant/src/modules/agent/__tests__/tools.test.ts",
   "platform/config/src/modules/config/__tests__/api.test.ts",
   "platform/config/src/modules/config/__tests__/migrations.test.ts",
+  "academorix/assistant/src/__tests__/migrations.test.ts",
+  "academorix/assistant/src/modules/assistant/evals/__tests__/live.test.ts",
+  "academorix/marketing/src/__tests__/widget-events-list.test.ts",
+  "academorix/messaging/src/modules/messaging/__tests__/gate.test.ts",
+  "academorix/people/src/__tests__/migrations.test.ts",
+  "care/safety/src/__tests__/migrations-backfill.test.ts",
+  "community/community/src/modules/access/__tests__/gate.test.ts",
+  "pay/commerce/src/modules/commerce/__tests__/connect-balance.test.ts",
+  "pay/commerce/src/modules/commerce/__tests__/money-gate.test.ts",
+  "pay/commerce/src/modules/commerce/__tests__/raise-while-paused.test.ts",
+  "pay/commerce/src/modules/entitlements/__tests__/academy-cancel-tripwire.test.ts",
+  "pay/commerce/src/modules/entitlements/__tests__/charge-safety.test.ts",
+  "pay/finance/src/modules/finance/__tests__/expenses-gate.test.ts",
+  "platform/config/src/__tests__/owner-all-on.test.ts",
+  "platform/config/src/modules/flags/__tests__/owner-all-on-store.test.ts",
+  "platform/files/src/__tests__/no-storage-in-transaction.test.ts",
+  "platform/settings/src/modules/settings/__tests__/secrets.test.ts",
+  "platform/support/src/__tests__/ops-auth.test.ts",
+  "platform/tenancy/src/__tests__/dpa-acceptance.test.ts",
+  "platform/tenancy/src/modules/site/__tests__/site-host.test.ts",
+  "platform/tenancy/src/modules/tenancy/__tests__/data-region.test.ts",
+  "sites/website/src/__tests__/migrations.test.ts",
+  "sites/website/src/modules/providers/__tests__/provider-locations.test.ts",
+  "vision/video-analysis/src/__tests__/no-faces.test.ts",
+  "vision/video-analysis/src/modules/cloudrun/__tests__/gpu-region.test.ts",
+  "vision/video-analysis/src/modules/match_analysis/__tests__/batch-client.test.ts",
+  "vision/video-analysis/src/modules/video_analysis/__tests__/trial-day-gate.test.ts",
+  "workforce/workforce/src/modules/workforce/__tests__/settings.test.ts",
 ];
 
 const SOURCE = /\.(m|c)?[jt]sx?$/;
@@ -757,19 +809,19 @@ export const SMALL_SERVICES = "small services";
 
 /**
  * The service a test file (relative to services/) belongs to: the nearest folder holding an encore.service.ts
- * (academorix/people), else its top folder (lib, scripts). Read from the services tree, so a new service gets a job of its
+ * (academorix/people), else the shared code (platform/service-kit), else its top folder (scripts). Read from the services tree, so a new service gets a job of its
  * own with no list to edit.
  * @param {string} file
  * @param {(rel: string) => string | null} serviceOf serviceOfFactory(<repo>/services)
  */
 export function serviceGroupOf(file, serviceOf) {
-  return serviceOf(file) ?? file.split("/")[0];
+  return serviceOf(file) ?? (file.startsWith(`${SERVICE_KIT}/`) ? SERVICE_KIT : file.split("/")[0]);
 }
 
 /**
  * ACA-2356 step 3: an affected selection as one job per service. A service whose measured tests run past
  * SHARD_TARGET_MS is split into parts (Vitest `--shard=k/m` over that service's own files, packed by duration by
- * services/vite.config.ts), at most FULL_SHARDS parts and one per file. Services under MIN_SERVICE_MS share the
+ * services/vitest.config.ts), at most FULL_SHARDS parts and one per file. Services under MIN_SERVICE_MS share the
  * SMALL_SERVICES job(s) (one service alone keeps its own name). Heaviest first: a runner takes queued jobs in order, so
  * the longest one starts first. Ties by name, so every run plans the same rows.
  * @param {string[]} files test files relative to services/

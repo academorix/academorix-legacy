@@ -1,6 +1,6 @@
 // Academorix file contract:
 // Purpose: `academorix structure services`: plans and applies the services layout (root = encore.service.ts, AGENTS.md, README.md, src/; src/infra, src/database, src/modules/<module>/<kind>, src/__tests__) for every Encore service.
-// Boundary: --plan writes .generated/structure/services.json; --apply [--phase moves|alias|all] [--service <domain/name,…>] applies the committed plan (idempotent); --check fails while anything is left to apply; --resources before|after writes the resource-name inventory (keyed by service name, so it survives a move between folders) that proves no resource name changed.
+// Boundary: --plan writes .generated/structure/services.json (a closed record once the services products pass has its plan); --apply [--phase moves|alias|all] [--service <domain/name,…>] applies the committed plan (idempotent); --check fails while anything is left to apply; --resources before|after writes the resource-name inventory (keyed by service name, so it survives a move between folders) that proves no resource name changed.
 // Runtime: node
 // Governing contract: docs/standards/repo-layout.md (section 3), packages/academorix/cli/AGENTS.md (structure commands)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -148,7 +148,11 @@ export default defineCommand({
     return runStructure(ctx, {
       area: "services",
       reportOnCheck: true,
-      buildPlan: () => mergeApplied(repo, buildServicesPlan(repo), committed),
+      // once the products pass has its committed plan, the layout plan is a closed record (its keys are the folders before the products pass)
+      buildPlan: () =>
+        committed && existsSync(planFile(repo, "services-products"))
+          ? committed
+          : mergeApplied(repo, buildServicesPlan(repo), committed),
       pending: (plan) =>
         pendingServiceMoves(repo, plan).length +
         pendingLibAlias(repo) +

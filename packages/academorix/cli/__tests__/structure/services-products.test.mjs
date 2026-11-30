@@ -7,13 +7,16 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { stalePathFindings } from "../../src/core/structure/stale-paths.function.mjs";
 import {
+  UNIT_FILE_MOVES,
   UNIT_FIXUPS,
   applyFixups,
   applyProductsPlan,
   buildProductsPlan,
   leftovers,
   mergeProductsPlan,
+  moveUnitFiles,
   pendingCount,
+  pendingFiles,
   planUnitRenames,
   placementOf,
   rewritePlacement,
@@ -184,6 +187,13 @@ test("apply: units move, imports and path strings follow, docs stay unless asked
   assert.ok(existsSync(join(root, "services/id/identity/src/modules/identity/functions/gate.ts")));
   assert.ok(existsSync(join(root, "services/platform/service-kit/errors.ts")));
   assert.ok(!existsSync(join(root, "services/academy")), "an emptied folder is pruned");
+  assert.ok(
+    existsSync(join(root, "services/vitest.config.ts")),
+    "the Vitest config takes its standard name",
+  );
+  assert.ok(!existsSync(join(root, "services/vite.config.ts")));
+  assert.match(text(root, "services/vitest.config.ts"), /\.\/platform\/service-kit/);
+  assert.equal(pendingFiles(root, plan).length, 0);
   // a relative import into a moved service
   assert.match(
     text(root, "services/academorix/people/src/modules/people/actions/api.ts"),
@@ -357,7 +367,8 @@ test("bare paths: a key, a relative string and the weights follow the units; a r
 
 test("fixups: the compiler and test runner aliases follow the lib, once; a fixup that no longer fits is an error", () => {
   const root = fixture();
-  assert.deepEqual(applyFixups(root), ["services/tsconfig.json", "services/vite.config.ts"]);
+  moveUnitFiles(root, UNIT_FILE_MOVES);
+  assert.deepEqual(applyFixups(root), ["services/tsconfig.json", "services/vitest.config.ts"]);
   assert.match(text(root, "services/tsconfig.json"), /\.\/platform\/service-kit\/\*/);
   assert.deepEqual(applyFixups(root), []);
   put(root, "services/tsconfig.json", "{}\n");
@@ -414,4 +425,65 @@ test("weights: a moved key keeps the sorted order the writer uses", () => {
     ["a", "b"],
   );
   assert.equal(sortTestWeights(root), false);
+});
+
+test("files: the Vitest config takes the name the standard gives it, every path string follows, and the plan records it", () => {
+  const root = fixture();
+  put(
+    root,
+    "services/README.md",
+    "The runner reads `services/vite.config.ts` and `services/vite.config.ts:3`.\n",
+  );
+  execFileSync("git", ["add", "-A"], { cwd: root });
+  const plan = buildProductsPlan(root);
+  assert.deepEqual(plan.files, UNIT_FILE_MOVES);
+  assert.equal(plan.summary.files, 1);
+  assert.equal(pendingFiles(root, plan).length, 1);
+  const changed = moveUnitFiles(root, pendingFiles(root, plan));
+  assert.deepEqual(changed, ["services/README.md"]);
+  assert.match(
+    text(root, "services/README.md"),
+    /services\/vitest\.config\.ts` and `services\/vitest\.config\.ts:3`/,
+  );
+  assert.equal(pendingFiles(root, plan).length, 0);
+  assert.deepEqual(moveUnitFiles(root, pendingFiles(root, plan)), []);
+  // a tree that was moved already keeps the record, and the stale-path rule reads it
+  const again = buildProductsPlan(root);
+  assert.deepEqual(again.files, UNIT_FILE_MOVES);
+});
+
+test("reads: a path a test reads at run time follows the file it names, once", () => {
+  const root = fixture();
+  put(
+    root,
+    "services/academy/people/src/modules/people/__tests__/reads.test.ts",
+    [
+      'const api = readFileSync(join(__dirname, "../actions/api.ts"), "utf8");',
+      'const rules = readFileSync(join(__dirname, "..", "functions", "rules.ts"), "utf8");',
+      'const own = readFileSync(join(__dirname, "../functions/rules.function.ts"), "utf8");',
+      'const gone = readFileSync(join(__dirname, "../actions/never-existed.ts"), "utf8");',
+      "",
+    ].join("\n"),
+  );
+  execFileSync("git", ["add", "-A"], { cwd: root });
+  const plan = buildProductsPlan(root);
+  applyProductsPlan(root, plan, { phase: "units" });
+  applyProductsPlan(root, plan, { phase: "renames" });
+  const file = "services/academorix/people/src/modules/people/__tests__/reads.test.ts";
+  assert.match(
+    text(root, file),
+    /"\.\.\/actions\/api\.ts"/,
+    "the renames alone leave the read behind",
+  );
+  const changed = applyProductsPlan(root, plan, { phase: "reads" }).reads;
+  assert.deepEqual(changed, [file]);
+  const after = text(root, file);
+  assert.match(after, /join\(__dirname, "\.\.\/actions\/api\.action\.ts"\)/);
+  assert.match(after, /join\(__dirname, "\.\.", "functions", "rules\.function\.ts"\)/);
+  assert.match(
+    after,
+    /"\.\.\/actions\/never-existed\.ts"/,
+    "a path that never existed is left alone",
+  );
+  assert.deepEqual(applyProductsPlan(root, plan, { phase: "reads" }).reads, []);
 });

@@ -13,7 +13,12 @@ import { createRequire } from "node:module";
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { byCodePoint, orderMappedRuns, sortLiterals } from "./api-inventory-order.script.mjs";
+import {
+  byCodePoint,
+  orderLiteralMembers,
+  orderMappedRuns,
+  sortLiterals,
+} from "./api-inventory-order.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../..");
@@ -114,8 +119,13 @@ function schemaOf(type, depth = 0, stack = []) {
       const s = schemaOf(rest[0], depth, stack);
       return nullable ? { ...s, nullable: true } : s;
     }
+    const ordered = orderLiteralMembers(
+      rest,
+      (t) => t.flags & (ts.TypeFlags.StringLiteral | ts.TypeFlags.NumberLiteral),
+      (t) => t.value,
+    );
     return {
-      anyOf: rest.map((t) => schemaOf(t, depth + 1, stack)),
+      anyOf: ordered.map((t) => schemaOf(t, depth + 1, stack)),
       ...(nullable ? { nullable: true } : {}),
     };
   }

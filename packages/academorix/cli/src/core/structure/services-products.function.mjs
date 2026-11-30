@@ -16,12 +16,18 @@ import {
   verifyResolves,
 } from "./move-engine.function.mjs";
 import { readerEdits } from "./services-apply.function.mjs";
+import { repairRelativeReads } from "./services-reads.function.mjs";
 import { listServices } from "./services-plan.function.mjs";
 import { repairStaleReferences } from "./stale-paths.function.mjs";
 
 /** The shared code of the services: it is no service, so it sits in the platform product under a name that says what it is. */
 export const SERVICE_KIT_FROM = "services/lib";
 export const SERVICE_KIT_TO = "services/platform/service-kit";
+
+/** Files at the services root that take the name the standard gives them: a Vitest config is `vitest.config.ts` (the unit-file rule). */
+export const UNIT_FILE_MOVES = [
+  { from: "services/vite.config.ts", to: "services/vitest.config.ts" },
+];
 
 const CODE = /\.[cm]?[jt]sx?$/;
 const TEST = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
@@ -148,16 +154,21 @@ export function buildProductsPlan(repo) {
     conflicts.push(...c.map((m) => `${unit}: ${m}`));
     if (moves.length) renames.push({ unit, moves });
   }
+  const files = UNIT_FILE_MOVES.filter(
+    (m) => existsSync(join(repo, m.from)) || existsSync(join(repo, m.to)),
+  );
   return {
     area: "services-products",
     version: 1,
     summary: {
       units: units.length,
+      files: files.length,
       renames: renames.reduce((n, r) => n + r.moves.length, 0),
       unplaced: unplaced.length,
       conflicts: conflicts.length,
     },
     units,
+    files,
     renames,
     unplaced,
     conflicts,
@@ -207,6 +218,19 @@ export function mergeProductsPlan(repo, fresh, committed) {
 /** Unit moves of the plan whose source is still on disk and whose target is not. */
 export function pendingUnits(repo, plan) {
   return plan.units.filter((u) => existsSync(join(repo, u.from)) && !existsSync(join(repo, u.to)));
+}
+
+/** File moves of the plan (a config that takes its standard name) whose source is still on disk and whose target is not. */
+export function pendingFiles(repo, plan) {
+  return (plan.files ?? []).filter(
+    (m) => existsSync(join(repo, m.from)) && !existsSync(join(repo, m.to)),
+  );
+}
+
+/** Moves the files with git and rewrites every path string that names them; returns the files rewritten. */
+export function moveUnitFiles(repo, moves, { docs = false } = {}) {
+  for (const m of moves) execFileSync("git", ["mv", m.from, m.to], { cwd: repo });
+  return moves.length ? rewriteServicePaths(repo, rowsOf(moves, []), { docs }) : [];
 }
 
 /** Renames of the plan whose source is still on disk and whose target is not (`{ unit, from, to }`). */
@@ -282,9 +306,14 @@ const RELATIVE_LIB =
  * Where a path is written without the leading `services/` (a service key, a test list, a path relative to services/), the files in BARE_SCOPE
  * follow it too, and a path `../../lib/...` that reaches the shared code from a service folder follows the lib to its new home.
  * @param rows - `{ files: Map(oldPath -> newPath), units: [{ from, to }] }`, repo-relative.
+ * @param only - when set, the one list of repo-relative files to rewrite (the tests that read the real tree), bare paths included.
  * @returns the repo-relative files changed.
  */
-export function rewriteServicePaths(repo, rows, { docs = false, dryRun = false } = {}) {
+export function rewriteServicePaths(
+  repo,
+  rows,
+  { docs = false, dryRun = false, only = null } = {},
+) {
   const units = [...rows.units].sort((a, b) => b.from.length - a.from.length);
   const swap = (token) => {
     const m = /^(.*?)([.,;:)]*)$/.exec(token);
@@ -303,9 +332,11 @@ export function rewriteServicePaths(repo, rows, { docs = false, dryRun = false }
   };
   const kit = rows.units.find((u) => u.from === SERVICE_KIT_FROM);
   const changed = [];
-  for (const f of trackedText(repo)) {
-    if (NO_REWRITE.some((p) => f.startsWith(p)) || FROZEN.some((p) => f.startsWith(p))) continue;
-    if (!docs && DOCS.some((p) => f.startsWith(p))) continue;
+  const listed = only ? only.filter((f) => existsSync(join(repo, f))) : trackedText(repo);
+  for (const f of listed) {
+    if (!only && (NO_REWRITE.some((p) => f.startsWith(p)) || FROZEN.some((p) => f.startsWith(p))))
+      continue;
+    if (!only && !docs && DOCS.some((p) => f.startsWith(p))) continue;
     const file = join(repo, f);
     let before;
     try {
@@ -320,7 +351,10 @@ export function rewriteServicePaths(repo, rows, { docs = false, dryRun = false }
         const to = swap(path);
         return to === null ? all : up + to;
       });
-    if (BARE_SCOPE.some((p) => f.startsWith(p)) && !BARE_SKIP.some((p) => f.startsWith(p))) {
+    if (
+      only ||
+      (BARE_SCOPE.some((p) => f.startsWith(p)) && !BARE_SKIP.some((p) => f.startsWith(p)))
+    ) {
       next = next.replace(BARE, (all, up, path) => {
         // `lib/...` is a word in too many places: only the weights file names a test as `lib/<file>`, the rest is the relative-lib pass below
         if (path.startsWith("lib/") && !(f === TEST_WEIGHTS && up === "")) return all;
@@ -457,6 +491,43 @@ export function repairStale(repo, { under = ["services/"], dryRun = false } = {}
   return fixed.map((f) => f.path);
 }
 
+/**
+ * The tests of the CLI that read the real tree and name its service files (a changed file, a baseline row, an expected path). They sit in
+ * NO_REWRITE because other tests hold deliberate old-path fixtures, so the ones listed here follow the moves on purpose.
+ */
+export const FOLLOW_TESTS = [
+  "packages/academorix/cli/__tests__/api/org-guard-facts.test.mjs",
+  "packages/academorix/cli/__tests__/check/cast-baseline.test.mjs",
+  "packages/academorix/cli/__tests__/check/check-links.test.mjs",
+  "packages/academorix/cli/__tests__/check/check-migration-numbers.test.mjs",
+  "packages/academorix/cli/__tests__/check/check-migration-safety.test.mjs",
+  "packages/academorix/cli/__tests__/check/guard-queries.test.mjs",
+  "packages/academorix/cli/__tests__/check/module-gates.test.mjs",
+  "packages/academorix/cli/__tests__/ci/box-green-split.test.mjs",
+  "packages/academorix/cli/__tests__/ci/encore-affected.test.mjs",
+  "packages/academorix/cli/__tests__/ci/one-time-links-inventory.test.mjs",
+  "packages/academorix/cli/__tests__/gen/addon-facts.test.mjs",
+  "packages/academorix/cli/__tests__/gen/addon-manifest.test.mjs",
+  "packages/academorix/cli/__tests__/gen/field-classes.test.mjs",
+  "packages/academorix/cli/__tests__/gen/gen-layout.test.mjs",
+  "packages/academorix/cli/__tests__/gen/gen-service.test.mjs",
+  "packages/academorix/cli/__tests__/gen/measure.test.mjs",
+  "packages/academorix/cli/__tests__/secrets/manifest.test.mjs",
+];
+
+/** The file moves of a plan as rows `{ from, to }` over the final unit folders (a rename is recorded inside the unit it ends in). */
+export function planFileRows(plan) {
+  return plan.renames.flatMap((r) =>
+    r.moves.map(([from, to]) => ({ from: `${r.unit}/${from}`, to: `${r.unit}/${to}` })),
+  );
+}
+
+/** Makes the listed tests follow every move of the plan (units, renames, the config); returns the files changed. */
+export function followTests(repo, plan, { files = FOLLOW_TESTS, dryRun = false } = {}) {
+  const rows = rowsOf([...planFileRows(plan), ...(plan.files ?? [])], plan.units);
+  return rewriteServicePaths(repo, rows, { only: files, dryRun });
+}
+
 /** The three places the shared code is named by a folder that no path string covers: the compiler alias and the test runner alias. */
 export const UNIT_FIXUPS = [
   {
@@ -465,7 +536,7 @@ export const UNIT_FIXUPS = [
     to: '"#lib/*": ["./platform/service-kit/*"]',
   },
   {
-    file: "services/vite.config.ts",
+    file: "services/vitest.config.ts",
     from: '"#lib": path.resolve(import.meta.dirname, "./lib")',
     to: '"#lib": path.resolve(import.meta.dirname, "./platform/service-kit")',
   },
@@ -562,6 +633,8 @@ export function applyProductsPlan(repo, plan, { phase = "all", docs = false } = 
   if (phase === "units" || phase === "all") {
     const rows = unitFileRows(repo, plan);
     out.units = rows.length ? moveBatch(repo, rows, pendingUnits(repo, plan), { docs }) : null;
+    const fileMoves = pendingFiles(repo, plan);
+    if (fileMoves.length) out.files = moveUnitFiles(repo, fileMoves, { docs });
     if (plan.units.length) {
       const fixed = [...applyFixups(repo)];
       if (rewritePlacement(repo, plan.units)) fixed.push(PLACEMENT);
@@ -577,6 +650,8 @@ export function applyProductsPlan(repo, plan, { phase = "all", docs = false } = 
     }));
     out.renames = rows.length ? moveBatch(repo, rows, [], { docs }) : null;
   }
+  if (phase === "reads" || phase === "all") out.reads = repairRelativeReads(repo, plan);
+  if (phase === "tests" || phase === "all") out.tests = followTests(repo, plan);
   if (phase === "stale" || phase === "all") out.stale = repairStale(repo);
   return out;
 }
@@ -585,7 +660,10 @@ export function applyProductsPlan(repo, plan, { phase = "all", docs = false } = 
 export function pendingCount(repo, plan) {
   return (
     pendingUnits(repo, plan).length +
+    pendingFiles(repo, plan).length +
     pendingRenames(repo, plan).length +
+    repairRelativeReads(repo, plan, { dryRun: true }).length +
+    followTests(repo, plan, { dryRun: true }).length +
     repairStale(repo, { dryRun: true }).length
   );
 }

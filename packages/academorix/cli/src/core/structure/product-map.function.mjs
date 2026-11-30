@@ -193,7 +193,7 @@ export const PROCESSORS = [
 ];
 
 /** The one file that is the payments seam today: the PaymentProvider and its Stripe client. */
-export const SEAM_FILES = ["services/money/commerce/src/modules/commerce/services/stripe.ts"];
+export const SEAM_FILES = ["services/pay/commerce/src/modules/commerce/services/stripe.service.ts"];
 
 /** Processor calls: every line naming a processor's endpoint or SDK, marked in or out of the seam. */
 export function processorCalls(root, files, isSeam = (f) => SEAM_FILES.includes(f)) {

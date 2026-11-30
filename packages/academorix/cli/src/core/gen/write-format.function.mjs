@@ -162,7 +162,7 @@ export function printEndpointFile(model, { serviceId, dir, key, comments, format
   }
   for (const t of c.tail) lines.push(`  ${t}`);
   const depth = serviceId.split("/").length + (d ? d.split("/").length : 0);
-  const kit = `${"../".repeat(depth)}lib/kit/declaration`;
+  const kit = `${"../".repeat(depth)}platform/service-kit/kit/declaration`;
   const above = head.length ? `${head.join("\n")}\n` : "";
   const text = `import { ${fn} } from "${kit}";\n\n${above}export const ${e.name} = ${fn}({\n${lines.join("\n")}\n});\n`;
   const path = `${d ? `${d}/` : ""}${kebab(e.name)}${ENDPOINT_FILE_SUFFIX[e.kind]}`;
@@ -204,7 +204,7 @@ export function printServiceFile(model, { serviceId, order, header, format } = {
   );
   const keys = [...SERVICE_ORDER, ...Object.keys(o).filter((k) => !SERVICE_ORDER.includes(k))];
   const lines = keys.filter((k) => o[k] !== undefined).map((k) => `  ${k}: ${lit(o[k])},`);
-  const kit = `${"../".repeat(serviceId.split("/").length + 1)}lib/kit/declaration`;
+  const kit = `${"../".repeat(serviceId.split("/").length + 1)}platform/service-kit/kit/declaration`;
   const head = header ? `\n/*\n${header}\n */\n` : "";
   const text = `import { defineService } from "${kit}";\n${head}\nexport const declaration = defineService({\n${lines.join("\n")}\n});\n`;
   return format ? format(`services/${serviceId}/${DECLARATION_PATH}`, text) : text;

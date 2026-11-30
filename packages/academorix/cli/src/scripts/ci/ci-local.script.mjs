@@ -330,7 +330,7 @@ const steps = [
         }
         // As backend.yml: the suite, then the seed-coverage suite alone (it resets every table).
         run("encore", ["test"], { cwd: services, env: { CI: "1" } });
-        run("encore", ["test", "lib/seed/coverage.test.ts"], {
+        run("encore", ["test", "platform/service-kit/seed/__tests__/coverage.test.ts"], {
           cwd: services,
           env: { CI: "1", SEED_COVERAGE: "1" },
         });

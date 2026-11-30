@@ -289,7 +289,7 @@ function retargetImports(ts, { root, file, text, abs, target }) {
 // ---- the declaration text ---------------------------------------------------------------------------
 
 function declarationText({ id, decl, order, hands, summaryOfService }) {
-  const kit = `${"../".repeat(id.split("/").length)}lib/kit/declaration`;
+  const kit = `${"../".repeat(id.split("/").length)}platform/service-kit/kit/declaration`;
   const parts = [];
   const put = (k, v) => v !== undefined && parts.push(`  ${k}: ${lit(v)},`);
   put("name", decl.name);

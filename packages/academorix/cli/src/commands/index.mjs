@@ -47,6 +47,13 @@ export const commands = [
     load: () => import("./structure/services.command.mjs"),
   },
   {
+    group: "check",
+    name: "product-boundaries",
+    summary:
+      "fail on a new cross-product import; the existing ones are the baseline in .generated/",
+    load: () => import("./check/product-boundaries.command.mjs"),
+  },
+  {
     group: "structure",
     name: "services-products",
     summary:

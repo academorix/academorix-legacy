@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   byCodePoint,
+  orderLiteralMembers,
   orderMappedRuns,
   sortLiterals,
 } from "../../src/scripts/api/api-inventory-order.script.mjs";
@@ -57,4 +58,21 @@ test("the input is left as it was", () => {
   const input = ["read", "full"];
   sortLiterals(input);
   assert.deepEqual(input, ["read", "full"]);
+});
+
+test("a union of literals and other types: the literals take the literal slots in sorted order, the rest keep theirs", () => {
+  const lit = (value) => ({ lit: true, value });
+  const obj = { lit: false, name: "error" };
+  const same = (items) =>
+    orderLiteralMembers(
+      items,
+      (x) => x.lit,
+      (x) => x.value,
+    );
+  const want = [lit("ok"), lit("skipped"), obj];
+  assert.deepEqual(same([lit("skipped"), lit("ok"), obj]), want);
+  assert.deepEqual(same([lit("ok"), lit("skipped"), obj]), want);
+  assert.deepEqual(same([obj, lit("skipped"), lit("ok")]), [obj, lit("ok"), lit("skipped")]);
+  assert.deepEqual(same([lit("b"), obj, lit("a")]), [lit("a"), obj, lit("b")]);
+  assert.deepEqual(same([obj]), [obj]);
 });

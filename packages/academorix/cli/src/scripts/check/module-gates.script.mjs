@@ -413,7 +413,7 @@ export function baselineEntries(doc) {
   if (!isObject(doc) || !Array.isArray(doc.endpoints)) return null;
   if (
     !doc.endpoints.every(
-      (e) => typeof e === "string" && /^money\/(commerce|finance)\/.+\.ts#\w+$/.test(e),
+      (e) => typeof e === "string" && /^pay\/(commerce|finance)\/.+\.ts#\w+$/.test(e),
     )
   )
     return null;
@@ -426,7 +426,7 @@ function checkMoneyBaseline({ gates, files, baseline, add }) {
   if (!entries) {
     add(
       "money-baseline-invalid",
-      `${BASELINE_PATH} is missing or is not { endpoints: ["money/<dir>/<file>.ts#<endpoint>", …] }.`,
+      `${BASELINE_PATH} is missing or is not { endpoints: ["pay/<dir>/<file>.ts#<endpoint>", …] }.`,
       "Restore it from git; it is generated once (packages/academorix/cli/src/scripts/check/module-gates-baseline.script.mjs) and only shrinks.",
       BASELINE_PATH,
     );

@@ -101,6 +101,7 @@ export function movedPaths({ read, productOf = new Map() }) {
         );
   const products = json(read, ".generated/structure/services-products.json");
   for (const u of products?.units ?? []) put(u.from, u.to, "services products plan", true);
+  for (const f of products?.files ?? []) put(f.from, f.to, "services products plan", true);
   for (const r of products?.renames ?? [])
     for (const pair of r.moves ?? [])
       if (Array.isArray(pair))

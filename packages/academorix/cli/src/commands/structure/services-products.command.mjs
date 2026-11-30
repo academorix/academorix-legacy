@@ -1,6 +1,6 @@
 // Academorix file contract:
 // Purpose: `academorix structure services-products`: plans and applies the products pass of the services (services/<domain>/<service> to services/<product>/<service>, services/lib to services/platform/service-kit, the kind suffix of every file in a kind folder, every test in a __tests__/ folder).
-// Boundary: --plan writes .generated/structure/services-products.json; --apply [--phase units|renames|stale|all] [--docs] applies the committed plan (idempotent); --check fails while anything is left to apply, a service has no product, or a rename would collide.
+// Boundary: --plan writes .generated/structure/services-products.json; --apply [--phase units|renames|reads|tests|stale|all] [--docs] applies the committed plan (idempotent); --check fails while anything is left to apply, a service has no product, or a rename would collide.
 // Runtime: node
 // Governing contract: docs/standards/repo-layout.md (sections 3, 7 and 11), packages/academorix/cli/AGENTS.md (structure commands)
 import { existsSync, readFileSync } from "node:fs";
@@ -23,7 +23,8 @@ export default defineCommand({
     ...structureOptions,
     phase: {
       type: "string",
-      summary: "with --apply: units | renames | stale | all (default all); commit between phases",
+      summary:
+        "with --apply: units | renames | reads | tests | stale | all (default all); commit between phases",
     },
     docs: {
       type: "boolean",
@@ -35,7 +36,10 @@ export default defineCommand({
     const file = planFile(repo, "services-products");
     const committed = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
     const phase = ctx.options.phase ?? "all";
-    if (ctx.options.apply && !["units", "renames", "stale", "all"].includes(phase)) {
+    if (
+      ctx.options.apply &&
+      !["units", "renames", "reads", "tests", "stale", "all"].includes(phase)
+    ) {
       ctx.io.err(`structure services-products: unknown phase ${phase}`);
       return 2;
     }

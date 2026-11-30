@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: where `gen service` writes each generated file of a service, and the hand-written files the generated ones import by a fixed name: the services layout (root = encore.service.ts, AGENTS.md, README.md, src/; src/infra, src/database, src/modules/<module>/<kind>).
+// Purpose: where `gen service` writes each generated file of a service, and the hand-written files the generated ones import by a fixed name: the services layout (root = encore.service.ts, AGENTS.md, README.md, src/; src/infra, src/database, src/modules/<module>/<kind>, every file named <name>.<kind>.ts).
 // Boundary: pure functions over a service id; reads nothing and writes nothing. The structure planner (`academorix structure services`) places the same files from the same table, so a moved service and a generated one agree.
 // Runtime: node
 // Governing contract: docs/standards/repo-layout.md (section 3), docs/adr/0072-one-layout-for-every-repo.md
@@ -39,14 +39,14 @@ export function places(id) {
     infraDb: "src/infra/database.ts",
     orm: "src/database/orm.ts",
     cache: "src/infra/cache.ts",
-    audit: mod("functions", "audit-publish.ts"),
-    supportRecorder: mod("functions", "support-recorder.ts"),
-    erasure: mod("listeners", "erasure.ts"),
-    api: mod("actions", "api.ts"),
+    audit: mod("functions", "audit-publish.function.ts"),
+    supportRecorder: mod("functions", "support-recorder.function.ts"),
+    erasure: mod("listeners", "erasure.listener.ts"),
+    api: mod("actions", "api.action.ts"),
     topics: `${TOPICS_DIR}/topics.ts`,
-    subscriptions: mod("listeners", "subscriptions.ts"),
+    subscriptions: mod("listeners", "subscriptions.listener.ts"),
     cron: "src/infra/cron.ts",
-    workflows: mod("listeners", "workflow-triggers.ts"),
+    workflows: mod("listeners", "workflow-triggers.listener.ts"),
   };
 }
 
@@ -58,8 +58,8 @@ export function fixedHandFiles(id) {
   const core = coreModule(id);
   const fn = (name) => `./src/modules/${core}/functions/${name}`;
   return {
-    gate: fn("gate"),
-    noStore: fn("no-store"),
+    gate: fn("gate.function"),
+    noStore: fn("no-store.function"),
     workflows: fn("workflows.function"),
     secrets: "./src/infra/secrets",
   };

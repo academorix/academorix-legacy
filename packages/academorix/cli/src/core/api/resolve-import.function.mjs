@@ -24,7 +24,8 @@ export function resolveImport(fromFile, spec, exists) {
     if (at < 0) return null;
     base = join(
       fromFile.slice(0, at + SERVICES_SEGMENT.length),
-      "lib",
+      "platform",
+      "service-kit",
       spec.slice(LIB_ALIAS.length),
     );
   } else if (spec.startsWith(".")) {

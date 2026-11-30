@@ -21,6 +21,22 @@ export function sortLiterals(values) {
 }
 
 /**
+ * A union that mixes literal members with other types (`"ok" | "skipped" | { error: string }`) keeps its other members where
+ * the checker put them, and the literal members take the literal slots in `sortLiterals` order, so a file that mentions a literal
+ * first (a move between folders changes which file is checked first) no longer swaps two of them.
+ * @param items - the union's members.
+ * @param isLiteral - whether a member is a string or number literal.
+ * @param valueOf - the literal value of a literal member.
+ */
+export function orderLiteralMembers(items, isLiteral, valueOf) {
+  const literals = items.filter(isLiteral);
+  const byValue = new Map(literals.map((x) => [valueOf(x), x]));
+  const order = sortLiterals(literals.map(valueOf));
+  let next = 0;
+  return items.map((x) => (isLiteral(x) ? byValue.get(order[next++]) : x));
+}
+
+/**
  * Reorders only the runs of consecutive items for which `isMapped` holds, by `keyOf` (an array of
  * strings / numbers compared in turn); every other item keeps its place. An interface's own
  * members and its base members stay where the checker put them (source order already).

@@ -14,6 +14,13 @@
  * without a change (see the support AGENTS.md PII table).
  */
 
+// The closed words are written out as explicit unions: Encore's parser refuses a `(typeof LIST)[number]`
+// type once an endpoint's request or response type reaches it (`SalesLeadWire.stage`; precedent:
+// academy/workforce/rules.ts). Each list is checked against its union below, so a word added to one
+// and not the other fails the typecheck.
+
+/** A lead's stage, in the board's funnel order. */
+export type SalesLeadStage = "new" | "contacted" | "demo_booked" | "invited" | "signed_up";
 /** Funnel order of the board's columns. */
 export const SALES_LEAD_STAGES = [
   "new",
@@ -21,26 +28,38 @@ export const SALES_LEAD_STAGES = [
   "demo_booked",
   "invited",
   "signed_up",
-] as const;
-export type SalesLeadStage = (typeof SALES_LEAD_STAGES)[number];
+] as const satisfies readonly SalesLeadStage[];
 
+/** A stage an operator moves a lead to by hand. */
+export type ManualSalesLeadStage = "new" | "contacted" | "demo_booked";
 /** The stages an operator moves a lead between by hand. */
 export const MANUAL_SALES_LEAD_STAGES = [
   "new",
   "contacted",
   "demo_booked",
-] as const satisfies readonly SalesLeadStage[];
-export type ManualSalesLeadStage = (typeof MANUAL_SALES_LEAD_STAGES)[number];
+] as const satisfies readonly ManualSalesLeadStage[];
 
 /** Where the lead came from. */
+export type SalesLeadSource = "website_demo" | "referral" | "event" | "outbound" | "other";
+/** Where the lead came from, in the form's order. */
 export const SALES_LEAD_SOURCES = [
   "website_demo",
   "referral",
   "event",
   "outbound",
   "other",
-] as const;
-export type SalesLeadSource = (typeof SALES_LEAD_SOURCES)[number];
+] as const satisfies readonly SalesLeadSource[];
+
+/** `true` when the list holds every member of the union (not exported: no endpoint type reaches it). */
+type Complete<U, L extends readonly unknown[]> = [Exclude<U, L[number]>] extends [never]
+  ? true
+  : false;
+const listsAreComplete: [
+  Complete<SalesLeadStage, typeof SALES_LEAD_STAGES>,
+  Complete<ManualSalesLeadStage, typeof MANUAL_SALES_LEAD_STAGES>,
+  Complete<SalesLeadSource, typeof SALES_LEAD_SOURCES>,
+] = [true, true, true];
+void listsAreComplete;
 
 /** A lead with no change for this long is deleted (prospect data is not kept open-ended). */
 export const SALES_LEAD_KEEP_DAYS = 730;

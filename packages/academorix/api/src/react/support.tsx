@@ -38,6 +38,8 @@ export const supportKeys = {
   operatorTenant: (id: string) => ["support", "operator", "tenant", id] as const,
   operatorTenantPayments: (id: string) => ["support", "operator", "tenant-payments", id] as const,
   operatorTenantAddOns: (id: string) => ["support", "operator", "tenant-add-ons", id] as const,
+  operatorSafeguardingLead: (id: string) =>
+    ["support", "operator", "safeguarding-lead", id] as const,
   operatorLeads: ["support", "operator", "leads"] as const,
   operatorFlags: ["support", "operator", "flags"] as const,
   operatorAnnouncement: ["support", "operator", "announcement"] as const,
@@ -613,6 +615,44 @@ export const useOperatorTenantAction = () => {
       }
     },
     onSuccess: (_r, a) => refresh(qc, opsWriteRefreshes("tenantAction", a.id)),
+  });
+};
+
+/**
+ * An academy's open safeguarding-lead confirmation requests, for Ops (ACA-2885 s2). Never kept
+ * across mounts: who may confirm changes with the academy's owners.
+ */
+export const useOperatorSafeguardingLeadConfirmations = (id: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorSafeguardingLead(id ?? ""),
+    queryFn: () => api.operatorSafeguardingLeadConfirmations(id ?? ""),
+    enabled: !!id,
+    staleTime: 0,
+    gcTime: 0,
+  });
+};
+
+/**
+ * Academorix Ops confirms a waiting safeguarding-lead change in a one-owner academy (ACA-2885 s2):
+ * a reason, one idempotency key per intent (the step-up dialog re-sends the same request). The
+ * academy's list and page refetch.
+ */
+export const useConfirmOperatorSafeguardingLead = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (i: { tenantId: string; confirmationId: string; reason: string }) =>
+      api.confirmOperatorSafeguardingLead({
+        idempotencyKey: newIdempotencyKey(),
+        confirmationId: i.confirmationId,
+        reason: i.reason,
+      }),
+    onSuccess: (_r, i) =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: supportKeys.operatorSafeguardingLead(i.tenantId) }),
+        qc.invalidateQueries({ queryKey: supportKeys.operatorTenant(i.tenantId) }),
+      ]),
   });
 };
 

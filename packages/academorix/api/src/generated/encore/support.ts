@@ -10,6 +10,7 @@ import { makeRecord, BaseClient } from "./base";
 import type { video_analysis } from "./video_analysis";
 import type { assistant } from "./assistant";
 import type { ai } from "./ai";
+import type { iam } from "./iam";
 import type { tenancy } from "./tenancy";
 
 /**
@@ -2390,6 +2391,7 @@ export namespace support {
             this.operatorAnnouncement = this.operatorAnnouncement.bind(this)
             this.operatorAssistant = this.operatorAssistant.bind(this)
             this.operatorChangeHistory = this.operatorChangeHistory.bind(this)
+            this.operatorConfirmSafeguardingLead = this.operatorConfirmSafeguardingLead.bind(this)
             this.operatorDecideRequirement = this.operatorDecideRequirement.bind(this)
             this.operatorErasure = this.operatorErasure.bind(this)
             this.operatorErasureConfirmation = this.operatorErasureConfirmation.bind(this)
@@ -2420,6 +2422,7 @@ export namespace support {
             this.operatorRetryDeadLetter = this.operatorRetryDeadLetter.bind(this)
             this.operatorRetryKitPutBack = this.operatorRetryKitPutBack.bind(this)
             this.operatorRoster = this.operatorRoster.bind(this)
+            this.operatorSafeguardingLeadConfirmations = this.operatorSafeguardingLeadConfirmations.bind(this)
             this.operatorStarterPolicies = this.operatorStarterPolicies.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
             this.operatorTenant = this.operatorTenant.bind(this)
@@ -3316,6 +3319,28 @@ export namespace support {
 }
         }
 
+        public async operatorConfirmSafeguardingLead(confirmationId: string, params: {
+    idempotencyKey: string
+    /**
+     * Why Ops confirms it (the platform's reason rule, 10 to 500 characters by default).
+     */
+    reason: string
+}): Promise<iam.OpsDslConfirmResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/safeguarding-lead/confirmations/${encodeURIComponent(confirmationId)}/confirm`, JSON.stringify(body), {headers})
+            return await resp.json() as iam.OpsDslConfirmResult
+        }
+
         public async operatorDecideRequirement(itemId: string, params: {
     idempotencyKey: string
     /**
@@ -3739,6 +3764,12 @@ export namespace support {
             return await resp.json() as {
     operators: OperatorRosterEntryWire[]
 }
+        }
+
+        public async operatorSafeguardingLeadConfirmations(id: string): Promise<iam.OpsDslConfirmationsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}/safeguarding-lead/confirmations`)
+            return await resp.json() as iam.OpsDslConfirmationsWire
         }
 
         public async operatorStarterPolicies(): Promise<OperatorStarterPoliciesWire> {

@@ -4,7 +4,7 @@
  "totals": {
   "topics": 133,
   "subscriptions": 299,
-  "cronJobs": 135,
+  "cronJobs": 136,
   "services": 49
  },
  "topics": [
@@ -3689,6 +3689,13 @@
    "schedule": "30 2 * * *",
    "every": null,
    "source": "services/academy/front-desk/cron.ts"
+  },
+  {
+   "name": "iam-dsl-nomination-expiry-sweep",
+   "service": "iam",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/platform/iam/dsl-nomination-sweep.ts"
   },
   {
    "name": "iam-invite-reminder-sweep",

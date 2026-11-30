@@ -9,13 +9,15 @@
  *   useAcceptSafeguardingLead        accept (the server asks for a fresh second factor first:
  *                                    `step_up_required`; confirm, then call again)
  *   useDeclineSafeguardingLead       decline
+ *   useConfirmSafeguardingLeadGrant  another academy-wide owner confirms a `dsl` grant the 90-day
+ *                                    rule held back (ACA-2885); the giver then tries again
  *
  * Purpose: the one way screens read and write these endpoints.
  * Boundary: tenant and scope come from the session; errors are `ApiError`s the screen toasts.
  * Every write refreshes the request, the requirements centre, the go-live steps and the audit log;
  * an acceptance changes what the person may see at all, so every read is refreshed.
  * Runtime: React (console; any app with an `ApiProvider`).
- * Governing contract: Linear ACA-2881; AGENTS.md rules 1 and 4.
+ * Governing contract: Linear ACA-2881, ACA-2885; AGENTS.md rules 1 and 4.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -83,3 +85,7 @@ export const useAcceptSafeguardingLead = () => {
 /** Decline the request. */
 export const useDeclineSafeguardingLead = () =>
   useIdempotentWrite("declineSafeguardingLead", { roots: SAFEGUARDING_LEAD_ROOTS });
+
+/** Confirm a `dsl` grant waiting for another owner (the 90-day rule, ACA-2885). */
+export const useConfirmSafeguardingLeadGrant = () =>
+  useIdempotentWrite("confirmSafeguardingLeadGrant", { roots: SAFEGUARDING_LEAD_ROOTS });

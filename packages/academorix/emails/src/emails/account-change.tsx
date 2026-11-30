@@ -33,6 +33,11 @@ export const ACCOUNT_CHANGES = [
   // ACA-2774: an owner role taken from the account, or the owners of an academy it owns changed
   "ownership_removed",
   "ownership_owners_changed",
+  // ACA-2777: an Ops-assisted merge asked for or stopped (to both accounts), and a merge done (to the
+  // kept account's address and to the one that became its alias)
+  "merge_requested",
+  "merge_cancelled",
+  "accounts_merged",
 ] as const;
 export type AccountChange = (typeof ACCOUNT_CHANGES)[number];
 
@@ -108,6 +113,10 @@ const table: FullCopy<Words> = {
       ownership_received: "Your account became the owner of an academy or organization",
       ownership_removed: "Your account is no longer an owner of an academy",
       ownership_owners_changed: "The owners of an academy your account owns were changed",
+      merge_requested:
+        "Academorix support asked to merge your account with another of yours; it happens in 3 days unless you stop it",
+      merge_cancelled: "A merge of your account with another account was stopped",
+      accounts_merged: "Two of your accounts were merged into one",
     },
     preview: (line) => `${line} just now.`,
     eyebrow: "Security",
@@ -147,6 +156,10 @@ const table: FullCopy<Words> = {
       ownership_received: "أصبح حسابك مالكاً لأكاديمية أو مؤسسة",
       ownership_removed: "لم يعد حسابك مالكاً لأكاديمية",
       ownership_owners_changed: "تغيّر مالكو أكاديمية يملكها حسابك",
+      merge_requested:
+        "طلب فريق دعم Academorix دمج حسابك مع حساب آخر لك؛ سيتم الدمج خلال 3 أيام ما لم توقفه",
+      merge_cancelled: "تم إيقاف دمج حسابك مع حساب آخر",
+      accounts_merged: "تم دمج حسابين لك في حساب واحد",
     },
     preview: (line) => `${line} قبل قليل.`,
     eyebrow: "الأمان",
@@ -189,6 +202,10 @@ const table: FullCopy<Words> = {
       ownership_removed: "Ваша учётная запись больше не является владельцем академии",
       ownership_owners_changed:
         "Изменён состав владельцев академии, которой владеет ваша учётная запись",
+      merge_requested:
+        "Поддержка Academorix запросила объединение вашей учётной записи с другой вашей учётной записью; это произойдёт через 3 дня, если вы это не остановите",
+      merge_cancelled: "Объединение вашей учётной записи с другой учётной записью остановлено",
+      accounts_merged: "Две ваши учётные записи объединены в одну",
     },
     preview: (line) => `${line} — только что.`,
     eyebrow: "Безопасность",
@@ -229,6 +246,10 @@ const table: FullCopy<Words> = {
       ownership_received: "आपका खाता एक अकादमी या संगठन का स्वामी बन गया",
       ownership_removed: "आपका खाता अब एक अकादमी का स्वामी नहीं है",
       ownership_owners_changed: "आपके खाते के स्वामित्व वाली एक अकादमी के स्वामी बदल दिए गए",
+      merge_requested:
+        "Academorix सहायता टीम ने आपके खाते को आपके दूसरे खाते के साथ मिलाने का अनुरोध किया है; यदि आप इसे नहीं रोकते तो यह 3 दिनों में हो जाएगा",
+      merge_cancelled: "आपके खाते को दूसरे खाते के साथ मिलाना रोक दिया गया",
+      accounts_merged: "आपके दो खातों को एक में मिला दिया गया",
     },
     preview: (line) => `${line} — अभी-अभी।`,
     eyebrow: "सुरक्षा",
@@ -269,6 +290,10 @@ const table: FullCopy<Words> = {
       ownership_received: "آپ کا اکاؤنٹ ایک اکیڈمی یا تنظیم کا مالک بن گیا",
       ownership_removed: "آپ کا اکاؤنٹ اب ایک اکیڈمی کا مالک نہیں ہے",
       ownership_owners_changed: "آپ کے اکاؤنٹ کی ملکیت والی ایک اکیڈمی کے مالکان تبدیل کر دیے گئے",
+      merge_requested:
+        "Academorix سپورٹ نے آپ کے اکاؤنٹ کو آپ کے دوسرے اکاؤنٹ کے ساتھ ضم کرنے کی درخواست کی ہے؛ اگر آپ نے اسے نہ روکا تو یہ 3 دن میں ہو جائے گا",
+      merge_cancelled: "آپ کے اکاؤنٹ کو دوسرے اکاؤنٹ کے ساتھ ضم کرنا روک دیا گیا",
+      accounts_merged: "آپ کے دو اکاؤنٹس کو ایک میں ضم کر دیا گیا",
     },
     preview: (line) => `${line} — ابھی ابھی۔`,
     eyebrow: "سیکیورٹی",
@@ -310,6 +335,10 @@ const table: FullCopy<Words> = {
       ownership_received: "আপনার অ্যাকাউন্ট একটি একাডেমি বা প্রতিষ্ঠানের মালিক হয়েছে",
       ownership_removed: "আপনার অ্যাকাউন্ট আর একটি একাডেমির মালিক নয়",
       ownership_owners_changed: "আপনার অ্যাকাউন্টের মালিকানাধীন একটি একাডেমির মালিক পরিবর্তন করা হয়েছে",
+      merge_requested:
+        "Academorix সাপোর্ট আপনার অ্যাকাউন্টটিকে আপনার আরেকটি অ্যাকাউন্টের সাথে একত্র করার অনুরোধ করেছে; আপনি না থামালে এটি 3 দিনের মধ্যে হবে",
+      merge_cancelled: "আপনার অ্যাকাউন্টকে আরেকটি অ্যাকাউন্টের সাথে একত্র করা থামানো হয়েছে",
+      accounts_merged: "আপনার দুটি অ্যাকাউন্ট একটিতে একত্র করা হয়েছে",
     },
     preview: (line) => `${line} — এইমাত্র।`,
     eyebrow: "নিরাপত্তা",
@@ -351,6 +380,10 @@ const table: FullCopy<Words> = {
       ownership_received: "നിങ്ങളുടെ അക്കൗണ്ട് ഒരു അക്കാദമിയുടെയോ സ്ഥാപനത്തിന്റെയോ ഉടമയായി",
       ownership_removed: "നിങ്ങളുടെ അക്കൗണ്ട് ഇനി ഒരു അക്കാദമിയുടെ ഉടമയല്ല",
       ownership_owners_changed: "നിങ്ങളുടെ അക്കൗണ്ട് ഉടമയായ ഒരു അക്കാദമിയുടെ ഉടമകളെ മാറ്റി",
+      merge_requested:
+        "നിങ്ങളുടെ അക്കൗണ്ട് നിങ്ങളുടെ മറ്റൊരു അക്കൗണ്ടുമായി ലയിപ്പിക്കാൻ Academorix സപ്പോർട്ട് ആവശ്യപ്പെട്ടു; നിങ്ങൾ നിർത്തിയില്ലെങ്കിൽ 3 ദിവസത്തിനുള്ളിൽ ഇത് നടക്കും",
+      merge_cancelled: "നിങ്ങളുടെ അക്കൗണ്ട് മറ്റൊരു അക്കൗണ്ടുമായി ലയിപ്പിക്കുന്നത് നിർത്തി",
+      accounts_merged: "നിങ്ങളുടെ രണ്ട് അക്കൗണ്ടുകൾ ഒന്നായി ലയിപ്പിച്ചു",
     },
     preview: (line) => `${line} — ഇപ്പോൾ.`,
     eyebrow: "സുരക്ഷ",
@@ -393,6 +426,10 @@ const table: FullCopy<Words> = {
       ownership_removed: "Hindi na may-ari ng isang academy ang iyong account",
       ownership_owners_changed:
         "Binago ang mga may-ari ng isang academy na pag-aari ng iyong account",
+      merge_requested:
+        "Hiniling ng Academorix support na pagsamahin ang iyong account sa isa mo pang account; mangyayari ito sa loob ng 3 araw maliban kung pipigilan mo",
+      merge_cancelled: "Itinigil ang pagsasama ng iyong account sa isa pang account",
+      accounts_merged: "Pinagsama sa isa ang dalawa mong account",
     },
     preview: (line) => `${line} ngayon lang.`,
     eyebrow: "Seguridad",
@@ -434,6 +471,10 @@ const table: FullCopy<Words> = {
       ownership_received: "حساب شما مالک یک آکادمی یا سازمان شد",
       ownership_removed: "حساب شما دیگر مالک یک آکادمی نیست",
       ownership_owners_changed: "مالکان آکادمی‌ای که حساب شما مالک آن است تغییر کردند",
+      merge_requested:
+        "پشتیبانی Academorix درخواست ادغام حساب شما با حساب دیگری از خودتان را داده است؛ اگر آن را متوقف نکنید، ظرف 3 روز انجام می‌شود",
+      merge_cancelled: "ادغام حساب شما با حساب دیگر متوقف شد",
+      accounts_merged: "دو حساب شما در یک حساب ادغام شدند",
     },
     preview: (line) => `${line} — همین حالا.`,
     eyebrow: "امنیت",
@@ -473,6 +514,10 @@ const table: FullCopy<Words> = {
       ownership_received: "你的账户已成为一个学院或组织的所有者",
       ownership_removed: "你的账户已不再是一个学院的所有者",
       ownership_owners_changed: "你的账户所拥有的一个学院的所有者已变更",
+      merge_requested:
+        "Academorix 支持团队申请将你的账户与你的另一个账户合并；除非你阻止，否则将在 3 天后进行",
+      merge_cancelled: "你的账户与另一个账户的合并已停止",
+      accounts_merged: "你的两个账户已合并为一个",
     },
     preview: (line) => `刚刚，${line}。`,
     eyebrow: "安全",
@@ -515,6 +560,10 @@ const table: FullCopy<Words> = {
       ownership_removed: "Votre compte n'est plus propriétaire d'une académie",
       ownership_owners_changed:
         "Les propriétaires d'une académie dont votre compte est propriétaire ont changé",
+      merge_requested:
+        "Le support Academorix a demandé de fusionner votre compte avec un autre de vos comptes ; la fusion aura lieu dans 3 jours, sauf si vous l'arrêtez",
+      merge_cancelled: "La fusion de votre compte avec un autre compte a été arrêtée",
+      accounts_merged: "Deux de vos comptes ont été fusionnés en un seul",
     },
     preview: (line) => `${line} à l’instant.`,
     eyebrow: "Sécurité",
@@ -559,6 +608,10 @@ const table: FullCopy<Words> = {
       ownership_removed: "Tu cuenta ya no es propietaria de una academia",
       ownership_owners_changed:
         "Cambiaron los propietarios de una academia de la que tu cuenta es propietaria",
+      merge_requested:
+        "El soporte de Academorix pidió unir tu cuenta con otra cuenta tuya; se hará en 3 días salvo que lo detengas",
+      merge_cancelled: "Se detuvo la unión de tu cuenta con otra cuenta",
+      accounts_merged: "Dos de tus cuentas se unieron en una",
     },
     preview: (line) => `${line} hace un momento.`,
     eyebrow: "Seguridad",
@@ -601,6 +654,10 @@ const table: FullCopy<Words> = {
       ownership_removed: "Sua conta não é mais proprietária de uma academia",
       ownership_owners_changed:
         "Os proprietários de uma academia da qual sua conta é proprietária foram alterados",
+      merge_requested:
+        "O suporte da Academorix pediu para unir sua conta a outra conta sua; isso acontecerá em 3 dias, a menos que você interrompa",
+      merge_cancelled: "A união da sua conta com outra conta foi interrompida",
+      accounts_merged: "Duas das suas contas foram unidas em uma",
     },
     preview: (line) => `${line} agora há pouco.`,
     eyebrow: "Segurança",
@@ -643,6 +700,10 @@ const table: FullCopy<Words> = {
       ownership_removed: "Ihr Konto ist nicht mehr Inhaber einer Akademie",
       ownership_owners_changed:
         "Die Inhaber einer Akademie, deren Inhaber Ihr Konto ist, wurden geändert",
+      merge_requested:
+        "Der Academorix-Support hat beantragt, Ihr Konto mit einem anderen Ihrer Konten zusammenzuführen; das geschieht in 3 Tagen, wenn Sie es nicht stoppen",
+      merge_cancelled: "Das Zusammenführen Ihres Kontos mit einem anderen Konto wurde gestoppt",
+      accounts_merged: "Zwei Ihrer Konten wurden zu einem zusammengeführt",
     },
     preview: (line) => `${line} – gerade eben.`,
     eyebrow: "Sicherheit",
@@ -686,6 +747,10 @@ const table: FullCopy<Words> = {
       ownership_received: "Hesabınız bir akademinin veya kuruluşun sahibi oldu",
       ownership_removed: "Hesabınız artık bir akademinin sahibi değil",
       ownership_owners_changed: "Hesabınızın sahibi olduğu bir akademinin sahipleri değiştirildi",
+      merge_requested:
+        "Academorix destek ekibi hesabınızı başka bir hesabınızla birleştirmeyi istedi; siz durdurmazsanız 3 gün içinde gerçekleşecek",
+      merge_cancelled: "Hesabınızın başka bir hesapla birleştirilmesi durduruldu",
+      accounts_merged: "İki hesabınız tek bir hesapta birleştirildi",
     },
     preview: (line) => `${line} — az önce.`,
     eyebrow: "Güvenlik",

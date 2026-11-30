@@ -2823,6 +2823,41 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "security",
   ),
+  // ACA-2777: duplicate accounts merged (identity account-merge*.ts): an Ops-assisted merge asked for
+  // or stopped, on each of the two accounts; a merge done, on the kept account (its academies) and on
+  // the merged one (`account.merged_away`, the academies it was in). The other account's id and the
+  // merge's id only: never an address, a ticket or an operator's reason.
+  "account.merge_requested": a(
+    "Account merge requested by support",
+    "access",
+    "user",
+    "create",
+    "security",
+  ),
+  "account.merge_cancelled": a("Account merge stopped", "access", "user", "transition", "security"),
+  "account.merged": a(
+    "Another account merged into this one",
+    "access",
+    "user",
+    "update",
+    "security",
+  ),
+  "account.merged_away": a(
+    "Account merged into another and closed",
+    "access",
+    "user",
+    "delete",
+    "security",
+  ),
+  // ACA-2777: each service's own part of a merge, in each academy (services/lib/account-merge.ts):
+  // the kept account as the target, the merged account's id and row counts only.
+  "member.records_merged": a(
+    "Member's records moved to their kept account",
+    "access",
+    "user",
+    "update",
+    "security",
+  ),
   "support_session.requested": a(
     "Support session request",
     "access",

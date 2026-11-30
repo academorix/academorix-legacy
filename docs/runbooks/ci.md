@@ -665,6 +665,43 @@ guard can read anything and before the flip:
 Until the flip to blocking, Lukas keeps the land order by hand (ACA-736's safety 19 lands after 22c's 15/16 and paper-consent's 17/18
 have deployed; the safety-15 branches renumber before boarding).
 
+## 8b. The Pub/Sub subscriber guard in Encore tests (ACA-2934, CTO r2 30 Nov)
+
+`encore test` registers a subscription only when the test process imports the module that declares it, so a suite
+could publish into another service and have nothing delivered (ACA-2929). Every backend test file loads
+`services/scripts/test-subscriptions.setup.ts`. Before a topic's first publish in a test process, the setup file imports
+the topic's subscriber modules and checks that they registered. The topic map is read from the source by
+`scripts/test-subscriptions.ts`. A module that fails to import, or registers nothing, is an **offender**.
+
+| Mode | When | What happens to an offender |
+|---|---|---|
+| **report** (default) | the fast gate, trains, every `backend.yml` run, a local `encore test` | It is printed as a warning (`ACA-2934 subscriber guard (report mode, not failing)`). The publish goes on as before, and no test fails. |
+| **fail** | `ACA_2934_SUBSCRIBER_GUARD=fail`, set by the nightly full suite only | The publish throws, and the test that published fails in `afterEach`, even when the caller swallowed the error. |
+
+Both modes write the run's list to `services/.test-subscriptions-report.json` (git-ignored) at the end of the run.
+`scripts/test-subscriptions.global.ts` writes it, and the run also prints a one-line summary. The list has one row per
+offender: `topic`, `module`, `problem` (`import-failed` or `not-registered`) and every `testFiles` entry that hit it.
+The file is written even when it is empty, so `"offenders": []` is the evidence for the flip below. A sharded run
+writes one list per shard checkout. Read them together.
+
+**Where fail mode is set.** The nightly full suite runs on the build box, outside this repository. It is the box timer
+that runs the stack top through `encore test` (`box-nightly-suite`, or `encore-only.sh` for the stack-top run), and that
+runner exports `ACA_2934_SUBSCRIBER_GUARD=fail` before `encore test`. No GitHub workflow sets it: `backend.yml` has
+no nightly schedule, and its full runs (pull requests into main, pushes to main and integrate) are merge and deploy
+gates, so they stay in report mode.
+
+**Flipping the default to fail.** The CTO's plan is to fix the offenders first, then flip:
+
+1. Fix each offender in the nightly's list. Usually the module imports something that is not ready yet in that test
+   process (a circular import), or it declares its `Subscription` behind a condition. Never loosen a test to get rid
+   of a row.
+2. Wait for one nightly full suite (every shard) whose report has `"offenders": []`. Check the latest report-mode
+   CI runs too.
+3. In `services/scripts/test-subscriptions.ts`, change `guardMode()` so that an unset variable means `fail`. Keep
+   `ACA_2934_SUBSCRIBER_GUARD=report` as the way back for one run. Update the `guardMode` tests in
+   `scripts/test-subscriptions.test.ts`, this section and the file header. Commit with `Refs: ACA-2934`.
+4. The nightly's `ACA_2934_SUBSCRIBER_GUARD=fail` then does nothing, and can stay or go.
+
 ## 9. Landing a branch: `pnpm regen:landing`
 
 A branch's generated files go stale the moment another lane lands first, and merging a generated file by hand is

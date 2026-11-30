@@ -888,6 +888,26 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Desk hardware (ACA-2792): the academy's Ops switch per device, read by the desktop app's Electron main process
+   * (`apps/desktop/src/peripherals`, through `GET /me/config`) and later by the tablet. A device works only while its
+   * switch here and the desk's own setting are both on; otherwise every call refuses and no device is reached. Off in
+   * every environment, development included, until a Platform Operator turns it on for one academy; never in an all-on
+   * list. No customer display switch yet: that device has no driver.
+   */
+  "peripherals.barcodeScanner": offEverywhere("Desk hardware: barcode and QR scanner", true),
+  "peripherals.receiptPrinter": offEverywhere("Desk hardware: receipt printer", true),
+  "peripherals.cashDrawer": offEverywhere("Desk hardware: cash drawer", true),
+  "peripherals.labelPrinter": offEverywhere("Desk hardware: label printer", true),
+  /**
+   * The card terminal (ACA-2792 wave h5): Stripe Terminal on the staff app, a Bluetooth reader or Tap to Pay on the
+   * phone. Read twice: by commerce (`services/money/commerce/terminal.ts`), which refuses a connection token, the
+   * reader's location and a card-present payment while it is off, and by the mobile app's desk hardware home, which
+   * keeps the card terminal port refusing. Off in every environment until a Platform Operator turns it on for one
+   * academy; never in an all-on list. Even when on, commerce refuses while Stripe does not offer Terminal in the
+   * academy's Stripe account country (`stripeTerminalAvailability`, domain): today neither the UAE nor Qatar.
+   */
+  "peripherals.cardTerminal": offEverywhere("Desk hardware: card terminal (Stripe Terminal)", true),
+  /**
    * Income from the venue (wave 6, docs: WAVE-6-VENUE-INCOME-BRIEF): a space's ending (book and pay now, ask for a
    * quote, we will contact you), hire extras and quotes (QT-year-number) with their money rules. Money and a
    * hirer's contact details are involved, so it is off everywhere until the owner launches Hire. Off: every
@@ -2062,6 +2082,22 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: true,
   },
+  /**
+   * K1 (ACA-703): ⌘K starts a form with what was typed filled in ("New athlete: Sara Ali", "New
+   * team", "Send an announcement"). The form opens empty of everything else and nothing is saved
+   * until the person finishes it; each row is offered only where the person may open that form.
+   * On in staging, off in development and production until a Platform Operator turns it on for an
+   * academy (unheld ideas, owner 28 Nov late: every new feature off by default per academy).
+   */
+  "palette.actions": onInStagingOnly("Command center: start a form from what was typed", true),
+  /**
+   * K2 (ACA-1201): the desktop app's launcher. A global shortcut (⌥ Space, Ctrl+Alt+Space) brings
+   * the Electron app forward on the K1 palette and the menu bar lists today's sessions (time and
+   * team, never a child's name) and what waits for the person. Desktop only; the web console reads
+   * nothing of it. On in staging, off in development and production until a Platform Operator
+   * turns it on for an academy.
+   */
+  "desktop.launcher": onInStagingOnly("Desktop app: launcher shortcut and menu bar", true),
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

@@ -3,23 +3,28 @@
  "version": 1,
  "totals": {
   "services": 51,
-  "sourceFiles": 2603,
-  "sourceLines": 559299,
-  "testFiles": 1602,
-  "testLines": 383674,
-  "endpoints": 2882
+  "sourceFiles": 2607,
+  "sourceLines": 560703,
+  "testFiles": 1604,
+  "testLines": 384697,
+  "endpoints": 2886
  },
  "casts": {
   "services": {
    "asAny": 9,
    "asNever": 3773,
-   "asUnknownAs": 106
+   "asUnknownAs": 109
   },
   "workspaces": {
    "apps/console": {
     "asAny": 0,
     "asNever": 75,
     "asUnknownAs": 23
+   },
+   "apps/desktop": {
+    "asAny": 0,
+    "asNever": 0,
+    "asUnknownAs": 0
    },
    "apps/docs": {
     "asAny": 0,
@@ -105,6 +110,11 @@
     "asAny": 4,
     "asNever": 28,
     "asUnknownAs": 22
+   },
+   "packages/academorix/peripherals": {
+    "asAny": 0,
+    "asNever": 0,
+    "asUnknownAs": 0
    },
    "packages/academorix/ui": {
     "asAny": 0,
@@ -211,10 +221,10 @@
  "ceremony": {
   "apiError": 462,
   "can": 480,
-  "coded": 4864,
+  "coded": 4877,
   "defineEndpoint": 0,
-  "fromPublicId": 2023,
-  "guard": 2468,
+  "fromPublicId": 2025,
+  "guard": 2472,
   "idempotent": 749,
   "recordAudit": 672,
   "recordSystemAudit": 103,
@@ -223,7 +233,7 @@
   "withTenant": 2127
  },
  "handlers": {
-  "endpoints": 2882,
+  "endpoints": 2886,
   "unmeasured": 2,
   "median": 32,
   "p90": 89,
@@ -519,8 +529,8 @@
    }
   },
   "commerce": {
-   "sourceLines": 44764,
-   "testLines": 26921,
+   "sourceLines": 45444,
+   "testLines": 27464,
    "casts": {
     "asAny": 1,
     "asNever": 309,
@@ -529,10 +539,10 @@
    "ceremony": {
     "apiError": 33,
     "can": 4,
-    "coded": 508,
+    "coded": 521,
     "defineEndpoint": 0,
-    "fromPublicId": 374,
-    "guard": 217,
+    "fromPublicId": 376,
+    "guard": 221,
     "idempotent": 0,
     "recordAudit": 2,
     "recordSystemAudit": 0,
@@ -541,7 +551,7 @@
     "withTenant": 50
    },
    "handlers": {
-    "endpoints": 249,
+    "endpoints": 253,
     "median": 41,
     "p90": 94,
     "max": 242
@@ -607,7 +617,7 @@
   },
   "config": {
    "sourceLines": 6136,
-   "testLines": 8576,
+   "testLines": 8586,
    "casts": {
     "asAny": 0,
     "asNever": 0,
@@ -1826,7 +1836,7 @@
  },
  "unowned": {
   "@(root)": {
-   "sourceLines": 41,
+   "sourceLines": 54,
    "testLines": 0,
    "casts": {
     "asAny": 0,
@@ -1884,12 +1894,12 @@
    }
   },
   "@scripts": {
-   "sourceLines": 1744,
-   "testLines": 456,
+   "sourceLines": 2455,
+   "testLines": 926,
    "casts": {
     "asAny": 0,
     "asNever": 0,
-    "asUnknownAs": 0
+    "asUnknownAs": 3
    },
    "ceremony": {
     "apiError": 0,

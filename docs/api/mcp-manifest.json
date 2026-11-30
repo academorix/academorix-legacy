@@ -5,7 +5,7 @@
  "version": "0.1.0",
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "summary": {
-  "catalogue": 2882,
+  "catalogue": 2886,
   "tools": 400,
   "generated": 395,
   "hand": 5,
@@ -56,7 +56,7 @@
    "message_send": 2,
    "not_member_endpoint": 1273,
    "pickup": 1,
-   "risk_never": 518,
+   "risk_never": 522,
    "risk_unread": 465,
    "secret": 5,
    "sensitive": 16,

@@ -1,0 +1,48 @@
+{
+  "name": "@academorix/peripherals",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Desk hardware ports (receipt and label printers, cash drawer, barcode and QR scanner, card terminal, customer display), their zod device configs, memory drivers, the ESC/POS, raster and ZPL encoders, GS1 scan parsing and the platform factory. A local copy of Stackra's peripherals core (ADR 0052, see NOTICE). No device access, no secrets.",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./drivers": {
+      "academorix-source": "./src/drivers/index.ts",
+      "types": "./dist/drivers/index.d.mts",
+      "default": "./dist/drivers/index.mjs"
+    },
+    "./memory": {
+      "academorix-source": "./src/memory/index.ts",
+      "types": "./dist/memory/index.d.mts",
+      "default": "./dist/memory/index.mjs"
+    },
+    "./testing": {
+      "academorix-source": "./src/testing/index.ts",
+      "types": "./dist/testing/index.d.mts",
+      "default": "./dist/testing/index.mjs"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../tools/scripts/check-peripherals-imports.mjs --root ../../..",
+    "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
+    "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

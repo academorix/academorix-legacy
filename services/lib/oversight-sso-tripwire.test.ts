@@ -51,11 +51,23 @@ import { describe, expect, it } from "vitest";
  *     skip"), so the change that builds a route takes it out of `ACA_2880_PENDING`, which turns its
  *     case back on, in the same change;
  *   - a pending entry that is not a named-record route of the contract fails (no stale skip).
+ *
+ * "Declared" fails closed on the path itself (r4c-22d f2, D2): with every named-record route
+ * pending, a declaration the `api(…)` reader can't see would leave the suite green. So the pending
+ * check reads every non-test `.ts` / `.tsx` / `.mts` file under services/ (any service folder:
+ * Encore routes paths globally), comments stripped, and any string or plain template literal whose
+ * path shape is a pending route's counts as declaring it, whatever declares it (an aliased or
+ * namespace import of `api`, a path held in a const, a `.tsx` file). The one literal left out is
+ * the own `path:` of an `api(…)` call the reader sees naming another verb explicitly (a list beside
+ * a pending create). Once a route counts as declared its skip must go, and its own case then
+ * catches "not declared" or "no requireFreshSsoStepUp". A path built at run time (concatenated, or
+ * a template with `${…}`) is not a literal and is not seen.
  */
 
 const repo = path.resolve(import.meta.dirname, "../..");
 const ROUTES = path.join(repo, "packages/academorix/oversight-api/src/http/routes.ts");
 const SERVICE = path.join(repo, "services/oversight");
+const SERVICES = path.join(repo, "services");
 
 interface Route {
   method: string;
@@ -222,11 +234,16 @@ function callOpen(src: string, from: number): number {
  * without type arguments. A call that names no `path:` is dropped later by `declaredPath`.
  */
 function apiCalls(clean: string): string[] {
-  const calls: string[] = [];
+  return apiCallSpans(clean).map((c) => c.text);
+}
+
+/** `apiCalls`, each with the offset in `clean` where its call starts. */
+function apiCallSpans(clean: string): { start: number; text: string }[] {
+  const calls: { start: number; text: string }[] = [];
   for (const m of clean.matchAll(/(?<![\w$.])api(?:\s*\.\s*[A-Za-z_$][\w$]*)?/g)) {
     const start = m.index ?? 0;
     const open = callOpen(clean, start + m[0].length);
-    if (open !== -1) calls.push(clean.slice(start, closingParen(clean, open)));
+    if (open !== -1) calls.push({ start, text: clean.slice(start, closingParen(clean, open)) });
   }
   return calls;
 }
@@ -328,13 +345,47 @@ const ACA_2880_PENDING: Readonly<Record<string, Pending>> = {
 };
 
 /**
- * What the pending list gets wrong: a pending route some endpoint declares (its skip must go in
- * the same change), and a pending entry that is no named-record route of the contract under the
- * method it names (a stale skip). Nothing while services/oversight is absent, but a stale entry.
- * A pending entry must spell the contract's key exactly (that is the key its case is skipped by,
- * and any other spelling is refused as stale). A declaration matches it by path shape: `declared`
- * holds the contract's own keys of every route an endpoint declares under any parameter names
- * (matched by `pathShape` in `namedRecordGaps`), so renamed parameters still count as declared.
+ * The contract keys of the pending routes that some string or plain template literal in `files`
+ * names by path shape (comments stripped first), whatever declares it: an `api(…)` call, an aliased
+ * or namespace import of `api`, a const the declaration reads (r4c-22d f2, D2). It fails closed on
+ * the path itself. The one literal left out is the own `path:` of an `api(…)` call `apiCallSpans`
+ * sees that names another verb explicitly: that endpoint is another route on the same path (a
+ * list beside a pending create). No verb, or `"*"`, or a stream, matches every verb.
+ */
+function pendingPathLiterals(
+  pending: Readonly<Record<string, Pending>>,
+  routes: readonly Route[],
+  files: readonly { file: string; source: string }[],
+): string[] {
+  const waiting = routes.filter((r) => routeKey(r.verb, r.path) in pending);
+  const found = new Set<string>();
+  for (const f of files) {
+    const clean = stripComments(f.source);
+    // The offset of the opening quote of each seen call's own `path:`, with the verb it names.
+    const ownVerb = new Map<number, string | null>();
+    for (const c of apiCallSpans(clean)) {
+      const own = /\bpath\s*:\s*["'`]/.exec(c.text);
+      if (own) ownVerb.set(c.start + own.index + own[0].length - 1, declaredVerb(c.text));
+    }
+    for (const m of clean.matchAll(/(["'`])(\/[^"'`\s]*)(?=\1)/g)) {
+      const shape = pathShape(m[2] ?? "");
+      const verb = ownVerb.get(m.index ?? 0) ?? null;
+      for (const r of waiting)
+        if (pathShape(r.path) === shape && (verb === null || verb === r.verb))
+          found.add(routeKey(r.verb, r.path));
+    }
+  }
+  return [...found].sort();
+}
+
+/**
+ * What the pending list gets wrong: a pending route some source declares (its skip must go in the
+ * same change), and a pending entry that is no named-record route of the contract under the
+ * method it names (a stale skip). `files` is every service source (any folder, `.ts` / `.tsx` /
+ * `.mts`; `null` only when there is none, then only a stale entry is reported). A pending entry
+ * must spell the contract's key exactly (that is the key its case is skipped by, and any other
+ * spelling is refused as stale). A route counts as declared when a literal names its path shape
+ * (`pendingPathLiterals`), so renamed parameters and forms the `api(…)` reader can't see count too.
  */
 function pendingProblems(
   pending: Readonly<Record<string, Pending>>,
@@ -345,13 +396,8 @@ function pendingProblems(
   const stale = Object.entries(pending)
     .filter(([key, p]) => named.get(key) !== p.method)
     .map(([key, p]) => `ACA-2880 pending ${key} is not the contract's named-record ${p.method}`);
-  const declared = files === null ? [] : namedRecordGaps(routes, files).declared;
-  return [
-    ...stale,
-    ...declared
-      .filter((key) => key in pending)
-      .map((key) => `ACA-2880 route ${key} is declared: remove its skip`),
-  ];
+  const declared = files === null ? [] : pendingPathLiterals(pending, routes, files);
+  return [...stale, ...declared.map((key) => `ACA-2880 route ${key} is declared: remove its skip`)];
 }
 
 /** What the tripwire reports: nothing while the service is absent, else its gaps. */
@@ -367,15 +413,24 @@ function tripwireProblems(
   ];
 }
 
-/** Every service source file under `dir` (tests and generated files left out). */
-function sourceFiles(dir: string): string[] {
+/** A `.ts` source the guard rule reads (not a test or declaration file). */
+const isTsSource = (name: string) =>
+  name.endsWith(".ts") && !name.endsWith(".test.ts") && !name.endsWith(".d.ts");
+
+/** A source the pending check reads: `.ts`, `.tsx` or `.mts`, not a test, spec or declaration. */
+const isServiceSource = (name: string) =>
+  /\.(?:ts|tsx|mts)$/.test(name) &&
+  !/\.(?:test|spec)\.(?:ts|tsx|mts)$/.test(name) &&
+  !/\.d\.(?:ts|mts)$/.test(name);
+
+/** Every source file under `dir` that `keep` accepts (`node_modules` and `encore.gen` left out). */
+function sourceFiles(dir: string, keep: (name: string) => boolean = isTsSource): string[] {
   const out: string[] = [];
   for (const name of readdirSync(dir)) {
     if (name === "node_modules" || name === "encore.gen") continue;
     const full = path.join(dir, name);
-    if (statSync(full).isDirectory()) out.push(...sourceFiles(full));
-    else if (name.endsWith(".ts") && !name.endsWith(".test.ts") && !name.endsWith(".d.ts"))
-      out.push(full);
+    if (statSync(full).isDirectory()) out.push(...sourceFiles(full, keep));
+    else if (keep(name)) out.push(full);
   }
   return out;
 }
@@ -428,8 +483,21 @@ describe("Oversight tripwire: named records call requireFreshSsoStepUp", () => {
     expect(files === null ? [] : namedRecordGaps(routes, files).unguarded).toEqual([]);
   });
 
+  // Every service source, any folder (Encore routes paths globally), `.tsx` and `.mts` too.
+  const everywhere = sourceFiles(SERVICES, isServiceSource).map((file) => ({
+    file: path.relative(repo, file),
+    source: readFileSync(file, "utf8"),
+  }));
+
   it("a route pending on ACA-2880 is not declared while its case is skipped, and every pending entry is a named-record route", () => {
-    expect(pendingProblems(ACA_2880_PENDING, routes, files)).toEqual([]);
+    expect(pendingProblems(ACA_2880_PENDING, routes, everywhere)).toEqual([]);
+  });
+
+  it("the pending check reads every service folder, .tsx files too, and no tests", () => {
+    const read = everywhere.map((f) => f.file);
+    expect(read).toContain("services/lib/step-up.ts");
+    expect(read.some((f) => f.endsWith(".tsx"))).toBe(true);
+    expect(read.filter((f) => /\.(?:test|spec)\.|\.d\.m?ts$/.test(f))).toEqual([]);
   });
 });
 
@@ -675,6 +743,60 @@ describe("the tripwire's detector (the verifier's variants, auth realm r3)", () 
       expect(pathShape("/oversight/requests/:id/view")).not.toBe(
         pathShape("/oversight/requests/:id/openings"),
       );
+    });
+
+    // r4c-22d fix round 2 (D2): "declared" fails closed on the path itself, whatever declares it.
+    describe("a pending path declared in a form the api(…) reader can't see still counts", () => {
+      const DECLARED = [`ACA-2880 route GET ${VIEW} is declared: remove its skip`];
+      const handler = "async () => view())";
+
+      // The real suite hands pendingProblems every service folder ("the pending check reads every
+      // service folder" above fails if it is cut back to services/oversight).
+      it("in another service folder (Encore routes paths globally)", () => {
+        const probe = `export const v = api({ expose: true, method: "GET", path: "${VIEW}" }, ${handler};\n`;
+        expect(
+          pendingProblems(P, R, [{ file: "services/platform/zzprobe/zzprobe.ts", source: probe }]),
+        ).toEqual(DECLARED);
+      });
+
+      it("through an aliased import of api", () => {
+        const probe = `import { api as endpoint } from "encore.dev/api";\nexport const v = endpoint({ expose: true, method: "GET", path: "${VIEW}" }, ${handler};\n`;
+        expect(pendingProblems(P, R, one(probe))).toEqual(DECLARED);
+      });
+
+      it("through a namespace import of encore.dev/api", () => {
+        const probe = `import * as encore from "encore.dev/api";\nexport const v = encore.api({ expose: true, method: "GET", path: '${VIEW}' }, ${handler};\n`;
+        expect(pendingProblems(P, R, one(probe))).toEqual(DECLARED);
+      });
+
+      it("through a const path, under any parameter name and in a plain template literal", () => {
+        for (const literal of [`"${VIEW}"`, "`/oversight/requests/:id/view`"]) {
+          const probe = `const VIEW = ${literal};\nexport const v = api({ expose: true, method: "GET", path: VIEW }, ${handler};\n`;
+          expect(pendingProblems(P, R, one(probe))).toEqual(DECLARED);
+        }
+      });
+
+      it("in a .tsx or .mts file: the pending check reads those, and no test, spec or declaration", () => {
+        for (const name of ["views.ts", "views.tsx", "views.mts"])
+          expect(isServiceSource(name)).toBe(true);
+        for (const name of ["a.test.ts", "a.test.tsx", "a.spec.ts", "a.d.ts", "a.d.mts", "a.js"])
+          expect(isServiceSource(name)).toBe(false);
+      });
+
+      it("another verb leaves out only the call's own path, never a pending path elsewhere in it", () => {
+        const own = `export const p = api({ expose: true, method: "POST", path: "${VIEW}" }, ${handler};\n`;
+        expect(pendingProblems(P, R, one(own))).toEqual([]);
+        const inside = `export const p = api({ expose: true, method: "POST", path: "/oversight/other" }, async () => go("${VIEW}"));\n`;
+        expect(pendingProblems(P, R, one(inside))).toEqual(DECLARED);
+      });
+
+      it("a quoted pending path only in a comment, or under another shape, is not a declaration", () => {
+        const commented = `// endpoint({ method: "GET", path: "${VIEW}" })\n/* "${VIEW}" */\nexport const x = 1;\n`;
+        expect(pendingProblems(P, R, one(commented))).toEqual([]);
+        expect(
+          pendingProblems(P, R, one(`const u = "/oversight/requests/:id/view/more";\n`)),
+        ).toEqual([]);
+      });
     });
 
     it("every real pending entry names ACA-2880 and says when its skip goes", () => {

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "3oj08h";
+export const SETTINGS_REGISTRY_FINGERPRINT = "l0zobm";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -179,6 +179,7 @@ export type SettingKey =
   | "locale.timezone"
   | "locale.weekStart"
   | "marketing.approvalThreshold"
+  | "marketing.boost.requireSecondApprover"
   | "marketing.consentText"
   | "marketing.consentTextVersion"
   | "marketing.emailFromName"
@@ -247,6 +248,7 @@ export type SettingKey =
   | "modules.safeguarding"
   | "modules.schedule"
   | "modules.seasons"
+  | "modules.showcase"
   | "modules.sports"
   | "modules.staff"
   | "modules.structure"
@@ -375,6 +377,8 @@ export type SettingKey =
   | "security.trustedDevice.days"
   | "security.turnstile.enforce"
   | "security.turnstile.nativeMagicLinksPerHour"
+  | "showcase.render.concurrency"
+  | "showcase.render.monthlyAllowance"
   | "signup.inviteOnly"
   | "sites.forms.botCheck"
   | "skills.clips.retentionDays"
@@ -383,13 +387,8 @@ export type SettingKey =
   | "stories.autoPublishScoreCards"
   | "studio.eventMaps.purge.enabled"
   | "studio.eventMaps.retentionMonths"
-  | "support.chat.consent"
-  | "support.chat.enabled"
-  | "support.chat.mobile"
   | "support.chat.provider"
   | "support.helpCentre.url"
-  | "support.intercom.appId"
-  | "support.intercom.region"
   | "support.mailbox"
   | "support.operator.idleMinutes"
   | "support.operator.sessionMaxAgeHours"
@@ -611,6 +610,7 @@ export interface SettingValues {
   "locale.timezone": string;
   "locale.weekStart": "auto" | "sat" | "sun" | "mon";
   "marketing.approvalThreshold": number;
+  "marketing.boost.requireSecondApprover": boolean;
   "marketing.consentText": unknown;
   "marketing.consentTextVersion": string;
   "marketing.emailFromName": string;
@@ -679,6 +679,7 @@ export interface SettingValues {
   "modules.safeguarding": boolean;
   "modules.schedule": boolean;
   "modules.seasons": boolean;
+  "modules.showcase": boolean;
   "modules.sports": boolean;
   "modules.staff": boolean;
   "modules.structure": boolean;
@@ -807,6 +808,8 @@ export interface SettingValues {
   "security.trustedDevice.days": "off" | "7" | "14" | "30";
   "security.turnstile.enforce": boolean;
   "security.turnstile.nativeMagicLinksPerHour": number;
+  "showcase.render.concurrency": number;
+  "showcase.render.monthlyAllowance": number;
   "signup.inviteOnly": boolean;
   "sites.forms.botCheck": "first-party" | "turnstile";
   "skills.clips.retentionDays": number;
@@ -815,13 +818,8 @@ export interface SettingValues {
   "stories.autoPublishScoreCards": boolean;
   "studio.eventMaps.purge.enabled": boolean;
   "studio.eventMaps.retentionMonths": number;
-  "support.chat.consent": boolean;
-  "support.chat.enabled": boolean;
-  "support.chat.mobile": boolean;
-  "support.chat.provider": "none" | "intercom";
+  "support.chat.provider": "none";
   "support.helpCentre.url": string;
-  "support.intercom.appId": string;
-  "support.intercom.region": "us" | "eu" | "au";
   "support.mailbox": string;
   "support.operator.idleMinutes": number;
   "support.operator.sessionMaxAgeHours": number;
@@ -4949,6 +4947,25 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "max": 100000,
     "operatorOnly": true
   }),
+  "marketing.boost.requireSecondApprover": /* @__PURE__ */ formMeta("marketing.boost.requireSecondApprover", {
+    "module": "marketing",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "boost",
+      "approval",
+      "approver",
+      "two people",
+      "meta",
+      "ads",
+      "step-up"
+    ],
+    "page": "marketing",
+    "group": "boost"
+  }),
   "marketing.consentText": /* @__PURE__ */ formMeta("marketing.consentText", {
     "module": "marketing",
     "type": "json",
@@ -6177,6 +6194,24 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "module",
       "flag",
       "seasons"
+    ],
+    "page": "modules",
+    "group": "catalogue",
+    "operatorOnly": true
+  }),
+  "modules.showcase": /* @__PURE__ */ formMeta("modules.showcase", {
+    "module": "config",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "description": null,
+    "keywords": [
+      "module",
+      "flag",
+      "showcase"
     ],
     "page": "modules",
     "group": "catalogue",
@@ -9158,6 +9193,47 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "max": 1000000,
     "operatorOnly": true
   }),
+  "showcase.render.concurrency": /* @__PURE__ */ formMeta("showcase.render.concurrency", {
+    "module": "showcase",
+    "type": "integer",
+    "default": 2,
+    "scopes": [
+      "platform"
+    ],
+    "keywords": [
+      "showcase",
+      "render",
+      "queue",
+      "at a time"
+    ],
+    "page": "platform",
+    "group": "showcase",
+    "order": 2,
+    "min": 1,
+    "max": 8,
+    "operatorOnly": true
+  }),
+  "showcase.render.monthlyAllowance": /* @__PURE__ */ formMeta("showcase.render.monthlyAllowance", {
+    "module": "showcase",
+    "type": "integer",
+    "default": 60,
+    "scopes": [
+      "platform"
+    ],
+    "keywords": [
+      "showcase",
+      "render",
+      "allowance",
+      "month",
+      "limit"
+    ],
+    "page": "platform",
+    "group": "showcase",
+    "order": 1,
+    "min": 0,
+    "max": 10000,
+    "operatorOnly": true
+  }),
   "signup.inviteOnly": /* @__PURE__ */ formMeta("signup.inviteOnly", {
     "module": "identity",
     "type": "boolean",
@@ -9338,62 +9414,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "max": 84,
     "unit": "setting.unit.months"
   }),
-  "support.chat.consent": /* @__PURE__ */ formMeta("support.chat.consent", {
-    "module": "support",
-    "type": "boolean",
-    "default": false,
-    "scopes": [
-      "user"
-    ],
-    "keywords": [
-      "intercom",
-      "chat",
-      "consent",
-      "mobile"
-    ],
-    "page": "support",
-    "group": "chat",
-    "order": 5,
-    "surfaces": [
-      "mobile"
-    ]
-  }),
-  "support.chat.enabled": /* @__PURE__ */ formMeta("support.chat.enabled", {
-    "module": "support",
-    "type": "boolean",
-    "default": false,
-    "scopes": [
-      "platform",
-      "tenant"
-    ],
-    "keywords": [
-      "intercom",
-      "chat",
-      "messenger",
-      "help"
-    ],
-    "page": "support",
-    "group": "chat",
-    "order": 1
-  }),
-  "support.chat.mobile": /* @__PURE__ */ formMeta("support.chat.mobile", {
-    "module": "support",
-    "type": "boolean",
-    "default": false,
-    "scopes": [
-      "platform"
-    ],
-    "description": null,
-    "keywords": [
-      "intercom",
-      "chat",
-      "mobile"
-    ],
-    "page": "support",
-    "group": "chat",
-    "order": 2,
-    "operatorOnly": true
-  }),
   "support.chat.provider": /* @__PURE__ */ formMeta("support.chat.provider", {
     "module": "support",
     "type": "enum",
@@ -9402,9 +9422,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform"
     ],
     "keywords": [
-      "intercom",
       "chat",
-      "provider"
+      "provider",
+      "support"
     ],
     "page": "support",
     "group": "chat",
@@ -9412,10 +9432,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       {
         "id": "none",
         "i18n": "setting.option.chatProvider.none"
-      },
-      {
-        "id": "intercom",
-        "i18n": "setting.option.chatProvider.intercom"
       }
     ],
     "operatorOnly": true
@@ -9439,54 +9455,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "operatorOnly": true
-  }),
-  "support.intercom.appId": /* @__PURE__ */ formMeta("support.intercom.appId", {
-    "module": "support",
-    "type": "string",
-    "default": "",
-    "scopes": [
-      "platform"
-    ],
-    "keywords": [
-      "intercom",
-      "app id"
-    ],
-    "page": "support",
-    "group": "chat",
-    "order": 3,
-    "operatorOnly": true
-  }),
-  "support.intercom.region": /* @__PURE__ */ formMeta("support.intercom.region", {
-    "module": "support",
-    "type": "enum",
-    "default": "eu",
-    "scopes": [
-      "platform"
-    ],
-    "description": null,
-    "keywords": [
-      "intercom",
-      "region",
-      "data residency"
-    ],
-    "page": "support",
-    "group": "chat",
-    "order": 4,
-    "options": [
-      {
-        "id": "us",
-        "i18n": "setting.option.intercomRegion.us"
-      },
-      {
-        "id": "eu",
-        "i18n": "setting.option.intercomRegion.eu"
-      },
-      {
-        "id": "au",
-        "i18n": "setting.option.intercomRegion.au"
-      }
     ],
     "operatorOnly": true
   }),
@@ -11052,6 +11020,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.locale.timezone.description",
   "setting.locale.weekStart",
   "setting.locale.weekStart.description",
+  "setting.marketing.boost.requireSecondApprover",
+  "setting.marketing.boost.requireSecondApprover.description",
   "setting.marketing.website.connect.maxPendingPerShop",
   "setting.marketing.website.connect.maxPendingPerShop.description",
   "setting.marketing.website.showMe",
@@ -11122,6 +11092,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.safeguarding",
   "setting.modules.schedule",
   "setting.modules.seasons",
+  "setting.modules.showcase",
   "setting.modules.sports",
   "setting.modules.staff",
   "setting.modules.structure",
@@ -11204,7 +11175,6 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.bookingFunding.off",
   "setting.option.calendar.gregory",
   "setting.option.calendar.islamicUmalqura",
-  "setting.option.chatProvider.intercom",
   "setting.option.chatProvider.none",
   "setting.option.coachLead.0",
   "setting.option.coachLead.120",
@@ -11241,9 +11211,6 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.foundingOffer.plan.enterprise",
   "setting.option.foundingOffer.plan.pro",
   "setting.option.foundingOffer.plan.starter",
-  "setting.option.intercomRegion.au",
-  "setting.option.intercomRegion.eu",
-  "setting.option.intercomRegion.us",
   "setting.option.kybGate.connect_paid_plan",
   "setting.option.kybGate.first_payout",
   "setting.option.kycSubject.academy_owner",
@@ -11568,6 +11535,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.turnstile.enforce.description",
   "setting.security.turnstile.nativeMagicLinksPerHour",
   "setting.security.turnstile.nativeMagicLinksPerHour.description",
+  "setting.showcase.render.concurrency",
+  "setting.showcase.render.concurrency.description",
+  "setting.showcase.render.monthlyAllowance",
+  "setting.showcase.render.monthlyAllowance.description",
   "setting.signup.inviteOnly",
   "setting.signup.inviteOnly.description",
   "setting.sites.forms.botCheck",
@@ -11584,17 +11555,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.studio.eventMaps.purge.enabled.description",
   "setting.studio.eventMaps.retentionMonths",
   "setting.studio.eventMaps.retentionMonths.description",
-  "setting.support.chat.consent",
-  "setting.support.chat.consent.description",
-  "setting.support.chat.enabled",
-  "setting.support.chat.enabled.description",
-  "setting.support.chat.mobile",
   "setting.support.chat.provider",
   "setting.support.chat.provider.description",
   "setting.support.helpCentre.url",
-  "setting.support.intercom.appId",
-  "setting.support.intercom.appId.description",
-  "setting.support.intercom.region",
   "setting.support.mailbox",
   "setting.support.operator.idleMinutes",
   "setting.support.operator.idleMinutes.description",

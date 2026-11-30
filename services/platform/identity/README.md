@@ -469,11 +469,12 @@ One removal, three ways in (`academy-removal.ts`, rules in `academy-removal-rule
 
 Every way runs the same steps, each a no-op the second time (a retry heals a half-done removal):
 
-1. **Membership** `removed` (or `left`), with `ended_at`, `ended_by`, `end_cause` (migration 49). Every membership
+1. **Membership** `removed` (or `left`), with `ended_at`, `ended_by`, `end_cause` (migration 49) and `ended_via`
+   (`academy` for the two user-facing ways, `organization` for tenancy's; migration 50). Every membership
    read filters `status = 'active'`, so from this statement on: the authHandler gives the person no tenant there
    (cookie, bearer, JWT, `X-Tenant-Hint` alike), `switchTenant` answers not_found, and their API keys are refused
    (a key whose creator is no longer an active member is dead). An invite accepted later makes the row active again
-   with the three columns cleared.
+   with the four columns cleared.
 2. **Grants and invites** (iam `endMemberAccess`): every live grant in the academy, whatever gave it, and every
    pending staff invite to their address or sent by them; each audited (`grant.revoked`, `staff_invite.revoked`)
    and published (`grant-changed`).
@@ -485,6 +486,24 @@ Every way runs the same steps, each a no-op the second time (a retry heals a hal
    the academy's owners get one in-app and email notice (`account.access_changed`: a count, no name, no key).
 5. **Audit and security event**: `academy_member.removed` / `.left` / `.deprovisioned` (the user id only) and
    `academy_access.ended` (the cause and counts).
+
+**The academy's removal stands against the organization** (fix round 1, D2). An organization's sync (every single
+sign-on sign-in with a role, every SCIM recompute, an organization owner changing a role or reach) calls
+`addMembership` with `organization: true`. A membership the academy ended itself (`ended_via = 'academy'`: removed
+by its owner or admin, or the person left) then stays ended and untouched, the organization's grant there is taken
+away rather than given, and the organization sees the academy skipped with the reason. Only the academy brings the
+person back (an invite). A membership the organization ended (`ended_via = 'organization'`) is the organization's to
+give back: the directory putting the person back in a mapped group makes it active again.
+
+**One at a time per academy** (D3). "Remove from academy" and "Leave this academy" read the owners, judge the owner
+rules and end the access while holding a transaction-scoped advisory lock keyed by the academy
+(`underAcademyRemovalLock`, identity's database; released on commit, rollback or a dropped connection). Two owners
+leaving, or removing each other, at the same moment are taken one after the other, and the second is judged on the
+owners the first left: the academy always keeps an owner.
+
+**One spelling of an id** (D1). Public ids decode without regard to letter case, so the target id from the path is
+put in its one spelling (`canonicalUserId`) before it is compared with the caller or the owners, used as the
+idempotency operation or passed on; iam's half publishes the canonical id too.
 
 There are no console screens yet: "Leave this academy" and the removal confirm are design-first (ACA-2786); the
 flag stays off in production until they exist. The directory path does not wait for them.
@@ -506,6 +525,9 @@ request. Out of scope: an attacker who holds the person's second factor and the 
 | A directory leaver keeps a session | The cascade runs inside the SCIM / single sign-on request, synchronously: the next request is refused (under 5 s, measured) | academy-removal.test.ts "deprovisioning …" |
 | A directory change takes away access the academy gave directly | Only when `remaining = 0`; a direct grant keeps the membership | academy-removal.test.ts "keeps a person …" |
 | An admin removes the owner, or the last owner goes | Only an owner removes an owner; the only owner can't leave | academy-removal-rule.test.ts, academy-removal.test.ts |
+| The owner's id in capitals slips past the owner and self rules (D1) | The target id is put in its one spelling before any comparison, idempotency key or call | academy-removal-rule.test.ts "canonicalUserId", academy-removal.test.ts "compares ids in their one spelling" |
+| A removed or departed person comes back by signing in through their organization, a SCIM update or an organization role change (D2) | `ended_via = 'academy'`: an organization's sync leaves the membership ended and takes its grant away; only an academy invite brings them back | academy-removal-rule.test.ts "heldByAcademy", academy-removal.test.ts "survives the organization's sync", "stays left" |
+| Two owners leave, or remove each other, at once and the academy has no owner (D3) | The owner read, the rule and the removal run under one advisory lock per academy | academy-removal.test.ts "both leave at once", "removing each other at once" |
 | A stolen session removes people, or a support session or key does | A second factor proved in the last few minutes (never inside a support session); identity mounts `humanOnly` (no API key) | academy-removal.test.ts "needs a fresh second factor …" |
 | Another academy's member is removed (tenant isolation) | Tenant and actor from AuthData; the target is read through the academy's RLS: not_found, nothing changes there; iam's half is bound to the same academy | academy-removal.test.ts "answers not_found …", member-access-end.test.ts |
 | Something goes wrong in production | The flag: off or unreadable, both endpoints answer not_found | academy-removal.test.ts "kill switch" |

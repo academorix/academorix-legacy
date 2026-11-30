@@ -11,6 +11,7 @@ import {
   photoBlockedMessage,
   skillsChallengesGranted,
   videoAnalysisGranted,
+  filmingGranted,
   type CredentialKind,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
@@ -807,6 +808,41 @@ export const videoConsents = api(
           allowed: ids.filter((id) => {
             const x = athletes.get(id);
             return !!x && family.has(id) && videoAnalysisGranted(entries, id, ageOf(x) >= 18);
+          }),
+        };
+      });
+    }),
+);
+
+/**
+ * Venue cameras (ACA-2830): of these athletes in the caller's academy, the ones who may be in a camera
+ * recording at all (`filmingGranted`: a child's current `video` yes from a guardian plus the first-use
+ * family consent; an adult's own `video` or `video_analysis` yes). Facilities' automatic consent gate
+ * arms a camera only when every checked-in athlete is in the answer. Ids in, ids out, nothing else;
+ * an id of another academy is simply not found (RLS), so it is never allowed.
+ */
+export const filmingConsents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/filming-consents" },
+  async (req: { athleteIds: string[] }): Promise<{ allowed: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > 500)
+        throw coded.invalidArgument(
+          "safety_500_athletes_per_call_at_most",
+          "500 athletes per call at most",
+        );
+      if (!ids.length) return { allowed: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const entries = await consentEntries(em, ids);
+        const athletes = await athletesById(em, ids);
+        // A child also needs the first-use family consent (owner decision of 27 Nov 2026).
+        const family = await familyConsentAllowed(em, ids);
+        return {
+          allowed: ids.filter((id) => {
+            const x = athletes.get(id);
+            // The same family-consent rule as `videoConsents` (it answers for adults as the family rule says).
+            return !!x && family.has(id) && filmingGranted(entries, id, ageOf(x) >= 18);
           }),
         };
       });

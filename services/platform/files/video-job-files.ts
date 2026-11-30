@@ -62,6 +62,11 @@ const OUTPUT_NAME = /^result\.json$/;
 const CLIP_OUTPUT_NAME = /^(result\.json|[a-z]{2,5}_[0-9A-Za-z]{8,40}\.mp4)$/;
 /** A blur job's outputs: the result and the face-blurred copy of the video (ADR 0073 phase B). */
 const BLUR_OUTPUT_NAME = /^(result\.json|blurred\.mp4)$/;
+/**
+ * A match's analysis with the tracking store on, or a tracking rewrite (ADR 0080): the result and
+ * the tracking file. Copied into the match's `video_tracking` slot before the job settles.
+ */
+const TRACKING_OUTPUT_NAMES = /^(result\.json|tracking\.parquet)$/;
 /** The face-blurred copy a blur job writes beside its result; the GPU job's only input. */
 export const BLURRED_NAME = "blurred.mp4";
 /** One clip or reel file a clip job wrote (`<public id>.mp4`); copied into its slot by api.ts. */
@@ -178,9 +183,16 @@ export const videoJobInputUrls = api(
     }),
 );
 
-/** The content type a job output is written with: JSON for the result, MP4 for everything else. */
+/**
+ * The content type a job output is written with: JSON for the result, Parquet for a tracking file,
+ * MP4 for everything else.
+ */
 export const outputContentType = (name: string) =>
-  name === "result.json" ? "application/json" : "video/mp4";
+  name === "result.json"
+    ? "application/json"
+    : name === "tracking.parquet"
+      ? "application/vnd.apache.parquet"
+      : "video/mp4";
 
 /** The attempt a Doha output belongs to (the job row's `attempts`, 1 or more), or a refusal. */
 function attemptOf(attempt: number | undefined): number {
@@ -204,6 +216,11 @@ export const videoJobOutputUrls = api(
     clips?: boolean;
     /** A blur job: its result and the blurred copy (video-analysis decides it from the kind). */
     blur?: boolean;
+    /**
+     * A match with the tracking store on, or a tracking rewrite: its result and the tracking file
+     * (video-analysis decides it from the job's kind and stored spec, ADR 0080).
+     */
+    tracking?: boolean;
     /** The job's current attempt (its row's `attempts`): the Doha outputs are kept per attempt. */
     attempt?: number;
   }): Promise<{
@@ -217,7 +234,9 @@ export const videoJobOutputUrls = api(
         ? [BLUR_OUTPUT_NAME, 2]
         : req.clips
           ? [CLIP_OUTPUT_NAME, MAX_CLIP_OUTPUTS]
-          : [OUTPUT_NAME, MAX_OUTPUTS];
+          : req.tracking
+            ? [TRACKING_OUTPUT_NAMES, 2]
+            : [OUTPUT_NAME, MAX_OUTPUTS];
       if (!names.length || names.length > max || !names.every((n) => pattern.test(n)))
         throw coded.invalidArgument("files_unknown_output_name", "unknown output name");
       const expiresAt = new Date(Date.now() + OUTPUT_URL_TTL_S * 1000).toISOString();

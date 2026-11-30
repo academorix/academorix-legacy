@@ -350,6 +350,24 @@ export function skillsChallengesGranted(
 }
 
 /**
+ * Venue cameras (ACA-2830): may this athlete be in a camera recording at all? The automatic
+ * consent gate arms a camera only when every checked-in athlete passes this. Opt-in: a child needs
+ * a current `video` yes from a guardian ("may appear in training and match video used for
+ * coaching"); an adult decides for themselves, so an adult's own `video` yes or `video_analysis`
+ * yes (whose text names cameras at the field) is enough. Being recorded is not being measured or
+ * named: that still needs `videoAnalysisGranted`.
+ */
+export function filmingGranted(
+  entries: readonly ConsentEntry[],
+  athleteId: string,
+  adult = false,
+): boolean {
+  const c = currentConsents(entries, athleteId);
+  if (c.video.granted) return true;
+  return adult && consentGrantCurrent("video_analysis", c.video_analysis);
+}
+
+/**
  * Skills challenges: may this athlete's first name appear on a team leaderboard other families
  * see? Opt-in: only a current `leaderboard_name` yes (and only while the academy shows names).
  */

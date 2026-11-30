@@ -12,7 +12,7 @@ import { STUDIO_CONFIG } from "./studio/config";
 import type { StudioConfig } from "./studio/config";
 import { COMPETITION_CONFIG, type CompetitionConfig } from "./competition/config";
 import { PERFORMANCE_CONFIG, type PerformanceConfig } from "./development/performance-tests";
-import type { SportVideoConfig } from "./video/sport-video";
+import type { SportVideoConfig, SportVideoMatchData } from "./video/sport-video";
 
 export type SportKey =
   | "football"
@@ -117,6 +117,11 @@ export interface SportConfig {
    * landmarks (see video/sport-video.ts). Absent: the generic field defaults (`sportVideo`).
    */
   video?: SportVideoConfig;
+  /**
+   * Video analysis match data (ACA-2829): periods, set pieces, pressing and tag suggestions (see
+   * video/sport-video.ts). Absent: two periods as a hint and no set-piece or pressing rule.
+   */
+  videoMatchData?: SportVideoMatchData;
 }
 
 const rating = (key: string, label: string, group: string): AttributeDef => ({
@@ -201,6 +206,24 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
         { key: "box_left_near", fx: 0, fy: 1, dxM: 16.5, dyM: 20.16 },
         { key: "box_right_far", fx: 1, fy: 0, dxM: 16.5, dyM: -20.16, fromRight: true },
         { key: "box_right_near", fx: 1, fy: 1, dxM: 16.5, dyM: 20.16, fromRight: true },
+      ],
+    },
+    videoMatchData: {
+      periods: { count: 2, minutes: 45 },
+      setPieces: ["corner", "free_kick", "throw_in", "penalty", "goal_kick", "kick_off"],
+      // The laws of the game: penalty mark 11 m, goal area 5.5 m deep and 18.32 m wide.
+      setPieceGeometry: { penaltyMarkM: 11, goalAreaDepthM: 5.5, goalAreaHalfWidthM: 9.16 },
+      // Closing down: two or more opponents within 5 m of the ball carrier for 1.5 s.
+      press: { radiusM: 5, minS: 1.5, minPressers: 2 },
+      tagPresets: [
+        { key: "chance_created", colour: "success" },
+        { key: "build_up", colour: "accent" },
+        { key: "pressing_trigger", colour: "accent" },
+        { key: "transition", colour: "accent" },
+        { key: "set_piece_routine", colour: "default" },
+        { key: "defensive_error", colour: "danger" },
+        { key: "good_play", colour: "success" },
+        { key: "to_work_on", colour: "warning" },
       ],
     },
   },
@@ -362,6 +385,17 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     performance: PERFORMANCE_CONFIG.basketball,
     competition: COMPETITION_CONFIG.basketball,
     illustration: SPORT_ILLUSTRATIONS.basketball,
+    // Four quarters; no set-piece or pressing rule yet (the pipeline's rules are for a field with
+    // goal lines), so the boards show "needs the pipeline" for those.
+    videoMatchData: {
+      periods: { count: 4, minutes: 10 },
+      setPieces: [],
+      tagPresets: [
+        { key: "good_play", colour: "success" },
+        { key: "to_work_on", colour: "warning" },
+        { key: "key_moment", colour: "accent" },
+      ],
+    },
   },
   karate: {
     key: "karate",
@@ -459,6 +493,16 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     performance: PERFORMANCE_CONFIG.volleyball,
     competition: COMPETITION_CONFIG.volleyball,
     illustration: SPORT_ILLUSTRATIONS.volleyball,
+    // Up to five sets.
+    videoMatchData: {
+      periods: { count: 5, minutes: null },
+      setPieces: [],
+      tagPresets: [
+        { key: "good_play", colour: "success" },
+        { key: "to_work_on", colour: "warning" },
+        { key: "key_moment", colour: "accent" },
+      ],
+    },
   },
   handball: {
     key: "handball",
@@ -514,6 +558,16 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     performance: PERFORMANCE_CONFIG.handball,
     competition: COMPETITION_CONFIG.handball,
     illustration: SPORT_ILLUSTRATIONS.handball,
+    // Two halves of thirty minutes; no set-piece or pressing rule yet.
+    videoMatchData: {
+      periods: { count: 2, minutes: 30 },
+      setPieces: [],
+      tagPresets: [
+        { key: "good_play", colour: "success" },
+        { key: "to_work_on", colour: "warning" },
+        { key: "key_moment", colour: "accent" },
+      ],
+    },
   },
   padel: {
     key: "padel",

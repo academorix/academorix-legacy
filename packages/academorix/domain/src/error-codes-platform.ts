@@ -948,6 +948,9 @@ export const PLATFORM_ERROR_CODES = [
   "files_job_output_not_found",
   "files_local_video_staging_runs_on_developer_machine",
   "files_pendingbefore_must_be_date",
+  "files_recording_doesnt_match_declared",
+  "files_recording_is_too_large",
+  "files_recording_not_uploaded_yet",
   "files_result_is_not_json",
   "files_result_too_large",
   "files_sizebytes_must_be_positive_whole_number",
@@ -962,6 +965,9 @@ export const PLATFORM_ERROR_CODES = [
   // the Doha blur pass and per-attempt job outputs (ADR 0073 phase B, video-job-files.ts)
   "files_blurred_video_not_found",
   "files_job_attempt_required",
+  // a match's tracking file (ADR 0080, video-tracking.ts)
+  "files_not_a_tracking_file",
+  "files_tracking_file_not_found",
   "tenancy_choose_paid_plan_before_buying_video_packs",
   "tenancy_count_must_be_1_100",
   "tenancy_refid_is_required_1_64_letters_digits",

@@ -11,14 +11,14 @@
  "summary": {
   "services": 45,
   "servicesWithClasses": 9,
-  "entities": 399,
-  "fields": 4672,
-  "classed": 815,
+  "entities": 408,
+  "fields": 4801,
+  "classed": 944,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 730,
+   "internal": 859,
    "personal": 44,
    "special": 29,
    "secret": 6
@@ -173,6 +173,21 @@
   "academy/facilities": {
    "file": "services/academy/facilities/field-classes.ts",
    "entities": {
+    "ArmLeaseRow": {
+     "table": "camera_arm_leases",
+     "fields": {
+      "cameraId": "internal",
+      "checkedIn": "internal",
+      "eventId": "internal",
+      "id": "internal",
+      "issuedAt": "internal",
+      "recorderId": "internal",
+      "tenantId": "internal",
+      "validUntil": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
     "BlockRow": {
      "table": "facility_blocks",
      "fields": {
@@ -227,6 +242,21 @@
       "tenantId": "internal",
       "title": "internal",
       "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "FoundCameraRow": {
+     "table": "recorder_found_cameras",
+     "fields": {
+      "deviceKey": "internal",
+      "firstSeenAt": "internal",
+      "id": "internal",
+      "lastSeenAt": "internal",
+      "manufacturer": "internal",
+      "model": "internal",
+      "recorderId": "internal",
+      "tenantId": "internal"
      },
      "missing": [],
      "unknown": []
@@ -338,6 +368,46 @@
      "missing": [],
      "unknown": []
     },
+    "LiveInputRow": {
+     "table": "camera_live_inputs",
+     "fields": {
+      "cameraId": "internal",
+      "createdAt": "internal",
+      "id": "internal",
+      "inputRef": "internal",
+      "provider": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "LiveViewRow": {
+     "table": "camera_live_views",
+     "fields": {
+      "cameraId": "internal",
+      "createdAt": "internal",
+      "endReason": "internal",
+      "endedAt": "internal",
+      "eventId": "internal",
+      "id": "internal",
+      "openedAt": "internal",
+      "recorderId": "internal",
+      "renewedAt": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "tenantId": "internal",
+      "ticketExpiresAt": "internal",
+      "ticketHash": "internal",
+      "ticketUsedAt": "internal",
+      "updatedAt": "internal",
+      "userId": "internal",
+      "validUntil": "internal",
+      "wayRemote": "internal",
+      "wayVenue": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
     "ProfileRow": {
      "table": "facility_profiles",
      "fields": {
@@ -350,6 +420,118 @@
       "scopePath": "internal",
       "tenantId": "internal",
       "updatedAt": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "RecorderCodeRow": {
+     "table": "venue_recorder_codes",
+     "fields": {
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "expiresAt": "internal",
+      "id": "internal",
+      "recorderId": "internal",
+      "revokedAt": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "tenantId": "internal",
+      "usedAt": "internal",
+      "venueId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "RecorderRow": {
+     "table": "venue_recorders",
+     "fields": {
+      "bufferCapBytes": "internal",
+      "bufferUsedBytes": "internal",
+      "codeId": "internal",
+      "createdAt": "internal",
+      "id": "internal",
+      "lastSeenAt": "internal",
+      "liveVenueUrl": "internal",
+      "lostFiles": "internal",
+      "name": "internal",
+      "pairedAt": "internal",
+      "pairedBy": "internal",
+      "pendingUploads": "internal",
+      "revokedAt": "internal",
+      "revokedBy": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "softwareVersion": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "venueId": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "RecordingRow": {
+     "table": "camera_recordings",
+     "fields": {
+      "cameraId": "internal",
+      "createdAt": "internal",
+      "decidedAt": "internal",
+      "discardReason": "internal",
+      "endedAt": "internal",
+      "eventId": "internal",
+      "fileId": "internal",
+      "id": "internal",
+      "purgedAt": "internal",
+      "recorderId": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "sha256": "internal",
+      "sizeBytes": "internal",
+      "startedAt": "internal",
+      "status": "internal",
+      "storedAt": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "SessionRecordingRow": {
+     "table": "camera_session_recording",
+     "fields": {
+      "eventId": "internal",
+      "recordingOn": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "setAt": "internal",
+      "setBy": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VenueCameraRow": {
+     "table": "venue_cameras",
+     "fields": {
+      "connection": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "deviceKey": "internal",
+      "id": "internal",
+      "lastPictureAt": "internal",
+      "name": "internal",
+      "offlineSince": "internal",
+      "picture": "internal",
+      "recorderId": "internal",
+      "removedAt": "internal",
+      "removedBy": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "spaceId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "venueId": "internal",
       "version": "internal"
      },
      "missing": [],
@@ -904,14 +1086,24 @@
      "table": "video_events",
      "fields": {
       "confidence": "internal",
+      "detailConfidence": "internal",
+      "direction": "internal",
       "editedAt": "internal",
       "editedBy": "internal",
+      "endXM": "internal",
+      "endYM": "internal",
       "id": "internal",
       "jobId": "internal",
       "kind": "internal",
       "matchId": "internal",
+      "outcome": "internal",
+      "period": "internal",
+      "pressers": "internal",
+      "receiverTrackId": "internal",
       "removedAt": "internal",
       "removedBy": "internal",
+      "setPiece": "internal",
+      "side": "internal",
       "source": "internal",
       "tMs": "internal",
       "tenantId": "internal",

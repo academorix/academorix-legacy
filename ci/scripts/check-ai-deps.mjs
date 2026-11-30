@@ -9,6 +9,7 @@
 //   - LangChain / LangGraph: the language side has its own audited agent loop (AI SDK).
 //   - Kafka clients: Encore pub/sub and an AWS Batch queue instead.
 //   - Graph database drivers: the data is relational in Postgres.
+//   - Milvus clients: search is pgvector (HNSW) in the service's own Postgres (ADR 0080).
 //   - vLLM / self-hosted LLM serving: language runs on the Claude API.
 //   - Ultralytics (AGPL-3.0) and BoxMOT (AGPL-3.0): an Apache-2.0 detector and tracker instead.
 //
@@ -39,6 +40,9 @@ export const BANNED = [
   [/^arangojs$|^python-arango$/, "Graph database: the data is relational (plan §18)"],
   [/^dgraph-js(-http)?$|^pydgraph$/, "Graph database: the data is relational (plan §18)"],
   [/^@memgraph\/|^memgraph$/, "Graph database: the data is relational (plan §18)"],
+  [/^pymilvus($|-)/, "Milvus: search is pgvector in the service's Postgres (ADR 0080)"],
+  [/^@zilliz\//, "Milvus: search is pgvector in the service's Postgres (ADR 0080)"],
+  [/^milvus($|-)/, "Milvus: search is pgvector in the service's Postgres (ADR 0080)"],
   [/^vllm($|-)/, "vLLM: language on the Claude API, no self-hosted LLM (plan §18)"],
   [/^ultralytics($|-)/, "Ultralytics YOLO is AGPL-3.0: Apache-2.0 detector only (ADR 0042)"],
   [/^boxmot$/, "BoxMOT is AGPL-3.0: ByteTrack from Roboflow trackers instead (ADR 0041)"],

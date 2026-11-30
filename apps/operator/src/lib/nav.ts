@@ -272,6 +272,9 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { id: "aiAssistant", to: "/ai/assistant", labelKey: "ops.nav.aiAssistant", icon: "ai" },
       { id: "aiSpend", to: "/ai/spend", labelKey: "ops.nav.aiSpend", icon: "ai" },
       { id: "aiFeedback", to: "/ai/feedback", labelKey: "ops.nav.aiFeedback", icon: "ai" },
+      // Kill switch level 5 (ACA-2746): every operator reads the block list; `platform_config`
+      // changes it (the page says so, like Tours; the server answers `canEdit`).
+      { id: "aiClients", to: "/ai/clients", labelKey: "ops.nav.aiClients", icon: "ai" },
       { id: "videoRuns", to: "/ai/video-runs", labelKey: "ops.nav.videoRuns", icon: "ai" },
     ],
   },

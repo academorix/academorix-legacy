@@ -8,29 +8,43 @@
 // of the shared hub (or any bare hub) and when ACADEMORIX_SKIP_HOOK_INSTALL=1; a normal clone installs as before.
 // The install tests run on throwaway repositories under the OS temp folder with a fake `lefthook install`, so they
 // never touch this checkout's hooks.
+//
+// ACA-2864 round 1: `lefthook run` (every hook) re-installs the hooks when the committing checkout's lefthook.yml
+// changed, so a commit from a hub worktree on another branch re-pointed the hub (30 Nov 04:58). lefthook.yml sets
+// no_auto_install, and `guard-hub` makes the hub's hooks pass --no-auto-install for branches on an older
+// lefthook.yml. The end-to-end tests drive the workspace's real lefthook on a throwaway bare hub.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   realpathSync,
   rmSync,
+  statSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
+  NO_AUTO_INSTALL,
   SHARED_HUB,
   SKIP_HOOK_INSTALL_ENV,
   declaredHooks,
   findProblems,
+  guardHook,
+  guardHub,
+  hookAutoInstalls,
   hookInstallFacts,
   hookInstallSkip,
   inspectHook,
   install,
+  isHubWorktree,
   staleToMove,
 } from "./git-hooks.mjs";
 
@@ -226,6 +240,52 @@ test("hookInstallSkip: a normal clone installs", () => {
   );
 });
 
+test("lefthook.yml turns off lefthook run's implicit install (no_auto_install: true at the top level)", () => {
+  const text = readFileSync(new URL("../../lefthook.yml", import.meta.url), "utf8");
+  assert.match(text, /^no_auto_install: true$/m, "a commit must never rewrite the hooks folder");
+  assert.doesNotMatch(text, /^no_auto_install: false$/m);
+});
+
+test("guardHook adds --no-auto-install to lefthook's run line, keeps the rest, and is idempotent", () => {
+  const hook = lefthookHook("pre-commit", LIVE);
+  assert.equal(NO_AUTO_INSTALL, "--no-auto-install");
+  assert.equal(hookAutoInstalls(hook), true, "lefthook 2.2.2's template re-installs on run");
+  const guarded = guardHook(hook);
+  assert.match(guarded, /^call_lefthook run --no-auto-install "pre-commit" "\$@"$/m);
+  assert.equal(guarded.replace(" --no-auto-install", ""), hook, "only the flag is added");
+  assert.equal(hookAutoInstalls(guarded), false);
+  assert.equal(guardHook(guarded), guarded, "a guarded hook stays as it is");
+  assert.deepEqual(inspectHook(guarded), { lefthook: true, bakedBin: LIVE, runs: "pre-commit" });
+  const foreign = "#!/bin/sh\ncall_lefthook run pre-commit\n";
+  assert.equal(guardHook(foreign), foreign, "a hook that is not lefthook's is never rewritten");
+  assert.equal(hookAutoInstalls(foreign), false);
+});
+
+test("isHubWorktree: the shared hub path or a bare hub, never a normal clone", () => {
+  assert.equal(isHubWorktree({ commonDir: SHARED_HUB, bare: false }), true);
+  assert.equal(isHubWorktree({ commonDir: "/srv/hub.git", bare: true }), true);
+  assert.equal(isHubWorktree({ commonDir: "/home/dev/academorix/.git", bare: false }), false);
+});
+
+test("check warns in a hub worktree when a hook still lets lefthook run re-install, and not on a laptop", () => {
+  const unguarded = {
+    "pre-commit": lefthookHook("pre-commit", LIVE),
+    "commit-msg": lefthookHook("commit-msg", LIVE),
+  };
+  const problems = findProblems(env(unguarded, { sharedHub: true }));
+  assert.deepEqual(problems.map((p) => [p.level, p.hook]).sort(), [
+    ["warn", "commit-msg"],
+    ["warn", "pre-commit"],
+  ]);
+  assert.match(problems[0].message, /--no-auto-install/);
+  assert.match(problems[0].message, /guard-hub/);
+  const guarded = Object.fromEntries(
+    Object.entries(unguarded).map(([name, text]) => [name, guardHook(text)]),
+  );
+  assert.deepEqual(findProblems(env(guarded, { sharedHub: true })), []);
+  assert.deepEqual(findProblems(env(unguarded, { sharedHub: false })), [], "a laptop clone");
+});
+
 // --- throwaway repositories -------------------------------------------------------------------------------------
 
 const scratch = mkdtempSync(join(tmpdir(), "git-hooks-test-"));
@@ -371,4 +431,146 @@ test("pnpm-workspace.yaml denies lefthook's postinstall, which would run lefthoo
   assert.ok(block, "pnpm-workspace.yaml has an allowBuilds block");
   assert.match(block[1], /^ {2}lefthook: false$/m);
   assert.doesNotMatch(block[1], /^ {2}lefthook: true$/m);
+});
+
+test("guard-hub in a hub worktree guards every lefthook hook, keeps the mode, and leaves the rest alone", () => {
+  const { hub, worktree } = fixtures("guard");
+  const hooksDir = join(hub, "hooks");
+  writeFileSync(join(hooksDir, "pre-commit"), lefthookHook("pre-commit", LIVE), { mode: 0o755 });
+  writeFileSync(join(hooksDir, "commit-msg"), lefthookHook("commit-msg", LIVE), { mode: 0o755 });
+  writeFileSync(join(hooksDir, "post-merge"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+  writeFileSync(join(hooksDir, "pre-commit.old"), lefthookHook("pre-commit", DEAD), {
+    mode: 0o755,
+  });
+  const untouched = ["post-merge", "pre-commit.old"].map((n) =>
+    readFileSync(join(hooksDir, n), "utf8"),
+  );
+  const result = guardHub({ cwd: worktree });
+  assert.deepEqual(result, { code: 0, guarded: ["commit-msg", "pre-commit"] });
+  for (const name of ["pre-commit", "commit-msg"]) {
+    const text = readFileSync(join(hooksDir, name), "utf8");
+    assert.equal(text, guardHook(lefthookHook(name, LIVE)), name);
+    assert.equal(statSync(join(hooksDir, name)).mode & 0o777, 0o755, `${name} stays executable`);
+  }
+  assert.deepEqual(
+    ["post-merge", "pre-commit.old"].map((n) => readFileSync(join(hooksDir, n), "utf8")),
+    untouched,
+  );
+  assert.ok(
+    !readdirSync(hooksDir).some((n) => n.includes(".guard-hub-")),
+    "no temp file is left behind",
+  );
+  assert.deepEqual(
+    guardHub({ cwd: worktree }),
+    { code: 0, guarded: [] },
+    "a second run changes nothing",
+  );
+});
+
+test("guard-hub refuses in a normal clone and changes nothing there", () => {
+  const { clone } = fixtures("guard-clone");
+  const hooksDir = join(clone, ".git", "hooks");
+  writeFileSync(join(hooksDir, "pre-commit"), lefthookHook("pre-commit", LIVE), { mode: 0o755 });
+  const before = snapshot(hooksDir);
+  assert.deepEqual(guardHub({ cwd: clone }), { code: 1, guarded: [] });
+  assert.deepEqual(snapshot(hooksDir), before);
+});
+
+// --- the real lefthook on a throwaway hub -----------------------------------------------------------------------
+
+const WORKSPACE_LEFTHOOK = fileURLToPath(
+  new URL("../../node_modules/lefthook/bin/index.js", import.meta.url),
+);
+
+/** The environment a fixture commit runs its hooks in: the workspace lefthook, no inherited lefthook switches. */
+function lefthookEnv() {
+  const out = { ...fixtureEnv, LEFTHOOK_BIN: WORKSPACE_LEFTHOOK };
+  for (const name of ["LEFTHOOK", "LEFTHOOK_CONFIG", "LEFTHOOK_VERBOSE", "LEFTHOOK_EXCLUDE"]) {
+    delete out[name];
+  }
+  return out;
+}
+
+const E2E_YML = "pre-commit:\n  jobs:\n    - name: marker\n      run: echo e2e-pre-commit-ran\n";
+/** Another branch's lefthook.yml: different content, so `lefthook run` sees a changed config. */
+const OTHER_BRANCH_YML = `${E2E_YML}    - name: other\n      run: echo other-branch\n`;
+const REPO_NO_AUTO_INSTALL = /^no_auto_install: .*$/m.exec(LEFTHOOK_YML)?.[0] ?? "";
+
+/**
+ * A bare hub with two worktrees: `installer` ran the real `lefthook install`, `committer` is on another branch whose
+ * lefthook.yml is `committerYml`. Returns what the committer's commit did to the hub's hooks.
+ */
+function e2e(name, committerYml, prepareHub) {
+  assert.ok(
+    existsSync(WORKSPACE_LEFTHOOK),
+    "the workspace lefthook (pnpm install --frozen-lockfile --offline)",
+  );
+  const base = join(scratch, name);
+  const clone = join(base, "clone");
+  mkdirSync(clone, { recursive: true });
+  sh(clone, ["init", "-q"]);
+  writeFileSync(join(clone, "lefthook.yml"), E2E_YML);
+  sh(clone, ["add", "lefthook.yml"]);
+  sh(clone, ["commit", "-q", "-m", "init"]);
+  const hub = join(base, "hub.git");
+  sh(base, ["clone", "-q", "--bare", clone, hub]);
+  const installer = join(base, "installer");
+  const committer = join(base, "committer");
+  sh(hub, ["worktree", "add", "-q", "--detach", installer, "HEAD"]);
+  sh(hub, ["worktree", "add", "-q", "--detach", committer, "HEAD"]);
+  const installed = spawnSync(WORKSPACE_LEFTHOOK, ["install"], {
+    cwd: installer,
+    env: lefthookEnv(),
+    encoding: "utf8",
+  });
+  assert.equal(installed.status, 0, `lefthook install: ${installed.stderr}`);
+  prepareHub(installer);
+  const checksumFile = join(hub, "info", "lefthook.checksum");
+  const before = {
+    hooks: snapshot(join(hub, "hooks")),
+    checksum: readFileSync(checksumFile, "utf8"),
+  };
+  writeFileSync(join(committer, "lefthook.yml"), committerYml);
+  // A later mtime than the installed config, as a branch checked out after the install has.
+  const later = new Date(Date.now() + 120_000);
+  utimesSync(join(committer, "lefthook.yml"), later, later);
+  writeFileSync(join(committer, "change.txt"), "change\n");
+  sh(committer, ["add", "lefthook.yml", "change.txt"]);
+  const commit = spawnSync("git", ["commit", "-m", "other branch commit"], {
+    cwd: committer,
+    env: lefthookEnv(),
+    encoding: "utf8",
+  });
+  assert.equal(commit.status, 0, `git commit: ${commit.stdout}${commit.stderr}`);
+  return {
+    before,
+    after: { hooks: snapshot(join(hub, "hooks")), checksum: readFileSync(checksumFile, "utf8") },
+    output: `${commit.stdout}${commit.stderr}`,
+  };
+}
+
+test("control: an unguarded hub is re-installed by a commit from a worktree with another lefthook.yml", () => {
+  const run = e2e("e2e-control", OTHER_BRANCH_YML, () => {});
+  assert.notEqual(
+    run.after.checksum,
+    run.before.checksum,
+    "lefthook run re-installed the hub's hooks",
+  );
+});
+
+test("guard-hub: a commit from a worktree on an older lefthook.yml no longer touches the hub's hooks", () => {
+  const run = e2e("e2e-guarded", OTHER_BRANCH_YML, (installer) => {
+    assert.deepEqual(guardHub({ cwd: installer }).guarded, ["pre-commit"]);
+  });
+  assert.equal(run.after.checksum, run.before.checksum, "no re-install");
+  assert.deepEqual(run.after.hooks, run.before.hooks, "the hub's hooks stay byte for byte");
+  assert.match(run.output, /e2e-pre-commit-ran/, "the guarded hook still runs the jobs");
+});
+
+test("no_auto_install from this lefthook.yml: a commit with it never re-installs the hub's hooks", () => {
+  assert.equal(REPO_NO_AUTO_INSTALL, "no_auto_install: true");
+  const run = e2e("e2e-config", `${REPO_NO_AUTO_INSTALL}\n${OTHER_BRANCH_YML}`, () => {});
+  assert.equal(run.after.checksum, run.before.checksum, "no re-install");
+  assert.deepEqual(run.after.hooks, run.before.hooks);
+  assert.match(run.output, /e2e-pre-commit-ran/);
 });

@@ -3,12 +3,19 @@
 #          tests and the full gate run on the testbed and in CI, never from a hook. Installed by `pnpm install` (prepare ->
 #          tools/scripts/git-hooks.mjs install -> lefthook install; a stale lefthook pre-push is moved aside, ACA-2147).
 #          Only lefthook installs git hooks; `pnpm hooks:check` warns when a hook would not reach lefthook.
+#          `lefthook run` never re-installs them (no_auto_install below): on the build box every hub worktree shares
+#          one hooks folder, and a commit from a worktree whose lefthook.yml differed re-pointed it (ACA-2864).
+#          A new hook name reaches the hooks folder through `pnpm install` / `pnpm hooks:install`.
 #          gitleaks and commitlint FAIL CLOSED (CTO ruling 28 Nov): a missing tool refuses the commit, never skips the
 #          check. gitleaks comes from PATH or mise (`mise install`, pinned in mise.toml); commitlint from the workspace
 #          install (`pnpm install --frozen-lockfile --offline`). Test: tools/scripts/hooks-fail-closed.test.mjs.
 # Boundary: pre-commit never rewrites files (several agent sessions share a working tree). Bypass once with LEFTHOOK=0 only on the owner's word.
 # Runtime: node
 # Governing contract: Stackra lefthook.yml (core), ADR 0528
+
+# `lefthook run` (every hook) re-installs the hooks when this file changed since the last install; off, so a commit
+# never rewrites the hooks folder (ACA-2864). Test: tools/scripts/git-hooks.test.mjs.
+no_auto_install: true
 
 pre-commit:
   parallel: true

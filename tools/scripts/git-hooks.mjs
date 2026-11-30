@@ -3,6 +3,8 @@
 //
 //   pnpm hooks:install   lefthook install, then move aside dead stale hooks, then the check (also `prepare`)
 //   pnpm hooks:check     report hooks that would not run lefthook; --strict exits 1 when there is one
+//   node tools/scripts/git-hooks.mjs guard-hub
+//                        build box only: make the shared hub's lefthook hooks call `lefthook run --no-auto-install`
 //
 // Why: `lefthook install` writes one shell script per hook into the hooks folder that every worktree of a clone
 // shares (`git rev-parse --git-path hooks`). Each script bakes in the absolute path of the lefthook binary of the
@@ -20,16 +22,26 @@
 //          worktree shares its hooks, and one worktree's install re-pointed them all, twice on 30 Nov, ACA-2864) or
 //          when ACADEMORIX_SKIP_HOOK_INSTALL=1 is set. A normal clone (a developer laptop) installs as before.
 //          lefthook's own npm postinstall would run `lefthook install` behind this guard, so pnpm-workspace.yaml
-//          denies its build (allowBuilds lefthook: false); `prepare` is the one path that installs hooks.
-// check   warns when: core.hooksPath is set (lefthook's hooks folder is bypassed); a declared hook is missing or is
+//          denies its build (allowBuilds lefthook: false).
+// check    warns when: core.hooksPath is set (lefthook's hooks folder is bypassed); a declared hook is missing or is
 //          not lefthook's; a lefthook hook cannot find a lefthook binary (the chain would fall through, to `mint`
-//          when it is on PATH); pre-push exists and is not lefthook's.
+//          when it is on PATH); pre-push exists and is not lefthook's; in a worktree of the shared hub, a lefthook
+//          hook still lets `lefthook run` re-install the hooks.
+// guard-hub
+//          `install` is not the only path that writes hooks: lefthook 2.x `run` (what every hook calls) re-installs
+//          them when the committing checkout's lefthook.yml changed since the last install. On the hub that is a
+//          commit from any worktree on another branch (30 Nov 04:58, ACA-2864). lefthook.yml sets no_auto_install,
+//          which covers branches that carry it; for branches on an older lefthook.yml, guard-hub rewrites each
+//          lefthook hook in the hub's hooks folder so its last line reads `call_lefthook run --no-auto-install
+//          "<hook>"` (a temp file renamed over the hook, same mode). It refuses outside a hub worktree. A
+//          deliberate re-sync is `lefthook install` from one chosen hub worktree, then guard-hub again.
 //
 // Only lefthook installs git hooks here. No docs tool (Mintlify, Sanity, ...) and no other package script may write
 // into the hooks folder or set core.hooksPath.
 import { spawnSync } from "node:child_process";
 import {
   accessSync,
+  chmodSync,
   constants,
   existsSync,
   readFileSync,
@@ -37,6 +49,7 @@ import {
   realpathSync,
   renameSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -90,8 +103,38 @@ export function declaredHooks(lefthookYml) {
 export function inspectHook(text) {
   const lefthook = /\bcall_lefthook\s*\(\)/.test(text) && /\bcall_lefthook run\b/.test(text);
   const baked = /^\s*elif (\/\S*lefthook) -h >\/dev\/null 2>&1\s*$/m.exec(text);
-  const runs = /\bcall_lefthook run "([^"]+)"/.exec(text);
+  const runs = /\bcall_lefthook run (?:--[a-z-]+ )*"([^"]+)"/.exec(text);
   return { lefthook, bakedBin: baked ? baked[1] : null, runs: runs ? runs[1] : null };
+}
+
+/** The `lefthook run` flag that stops it re-installing the hooks when lefthook.yml changed (lefthook 2.x). */
+export const NO_AUTO_INSTALL = "--no-auto-install";
+
+const RUN_CALL = /^(\s*call_lefthook run)\b(.*)$/;
+
+/** True when a lefthook hook has a `call_lefthook run` line without --no-auto-install (it can re-install hooks). */
+export function hookAutoInstalls(text) {
+  if (!inspectHook(text).lefthook) return false;
+  return text.split("\n").some((line) => {
+    const m = RUN_CALL.exec(line);
+    return m !== null && !m[2].split(/\s+/).includes(NO_AUTO_INSTALL);
+  });
+}
+
+/**
+ * A lefthook hook with --no-auto-install on every `call_lefthook run` line; any other text comes back unchanged.
+ * Idempotent: a guarded hook is returned as it is.
+ */
+export function guardHook(text) {
+  if (!inspectHook(text).lefthook) return text;
+  return text
+    .split("\n")
+    .map((line) => {
+      const m = RUN_CALL.exec(line);
+      if (m === null || m[2].split(/\s+/).includes(NO_AUTO_INSTALL)) return line;
+      return `${m[1]} ${NO_AUTO_INSTALL}${m[2]}`;
+    })
+    .join("\n");
 }
 
 /**
@@ -106,6 +149,7 @@ export function inspectHook(text) {
  * @param {boolean} env.lefthookBinEnv       LEFTHOOK_BIN is set
  * @param {boolean} env.localLefthook        <checkout>/node_modules/lefthook/bin/index.js exists (a later fallback)
  * @param {boolean} env.mintOnPath           a `mint` executable is on PATH
+ * @param {boolean} [env.sharedHub]          the checkout is a worktree of the shared hub (or any bare hub)
  * @returns {{ level: "warn" | "stale", hook: string | null, message: string }[]}
  */
 export function findProblems(env) {
@@ -146,6 +190,13 @@ export function findProblems(env) {
         });
       }
       continue;
+    }
+    if (env.sharedHub && hookAutoInstalls(text)) {
+      out.push({
+        level: "warn",
+        hook: name,
+        message: `${name} calls lefthook run without ${NO_AUTO_INSTALL}: a commit from any hub worktree whose lefthook.yml differs re-installs the hooks every worktree shares (ACA-2864). Run node tools/scripts/git-hooks.mjs guard-hub from one hub worktree.`,
+      });
     }
     const dead = hook.bakedBin !== null && !env.exists(hook.bakedBin);
     if (dead && !resolvesElsewhere) {
@@ -214,6 +265,11 @@ export function hookInstallSkip(facts) {
     return `this is a worktree of a bare hub (${facts.commonDir ?? "unknown path"}), whose hooks every worktree shares`;
   }
   return null;
+}
+
+/** True when the facts name a worktree of the shared hub, or of any bare hub (their hooks folder is shared). */
+export function isHubWorktree(facts) {
+  return facts.commonDir === SHARED_HUB || facts.bare;
 }
 
 /**
@@ -286,6 +342,7 @@ function readEnv(cwd = root) {
       join(git(["rev-parse", "--show-toplevel"], cwd) ?? cwd, "node_modules/lefthook/bin/index.js"),
     ),
     mintOnPath: onPath("mint"),
+    sharedHub: isHubWorktree(hookInstallFacts(cwd, {})),
   };
 }
 
@@ -365,6 +422,51 @@ export function install(options = {}) {
   return { code: 0, installed, skipped: null };
 }
 
+/**
+ * `guard-hub`: on the shared hub, rewrite every lefthook hook that lets `lefthook run` re-install the hooks so it
+ * passes --no-auto-install (see the header). Each hook is written to a temp file beside it with the same mode, then
+ * renamed over it, so a commit running the hook meanwhile reads the old or the new file, never half of one. Foreign
+ * hooks and files that are not hooks (`*.sample`, `*.stale-*`, `*.old`) are left alone.
+ *
+ * @param {object} [options]
+ * @param {string} [options.cwd] a folder inside a hub worktree (default: this repository)
+ * @returns {{ code: 0 | 1, guarded: string[] }} code 1 outside a hub worktree, where nothing is changed
+ */
+export function guardHub(options = {}) {
+  const cwd = options.cwd ?? root;
+  if (git(["rev-parse", "--is-inside-work-tree"], cwd) !== "true") {
+    console.log("hooks: guard-hub: not a git checkout; nothing changed");
+    return { code: 1, guarded: [] };
+  }
+  const facts = hookInstallFacts(cwd, {});
+  if (!isHubWorktree(facts)) {
+    console.log(
+      `hooks: guard-hub: ${facts.commonDir ?? cwd} is not the shared hub ${SHARED_HUB} or a bare hub; nothing changed`,
+    );
+    return { code: 1, guarded: [] };
+  }
+  const hooksDir = resolve(cwd, git(["rev-parse", "--git-path", "hooks"], cwd) ?? "hooks");
+  const guarded = [];
+  for (const name of existsSync(hooksDir) ? readdirSync(hooksDir).sort() : []) {
+    const hookFile = join(hooksDir, name);
+    if (!GIT_HOOKS.has(name) || !statSync(hookFile).isFile()) continue;
+    const text = readFileSync(hookFile, "utf8");
+    if (!hookAutoInstalls(text)) continue;
+    const mode = statSync(hookFile).mode & 0o7777;
+    const temp = join(hooksDir, `.${name}.guard-hub-${process.pid}`);
+    writeFileSync(temp, guardHook(text), { mode });
+    chmodSync(temp, mode);
+    renameSync(temp, hookFile);
+    guarded.push(name);
+  }
+  console.log(
+    guarded.length > 0
+      ? `hooks: guard-hub: ${guarded.join(", ")} now call lefthook run ${NO_AUTO_INSTALL} (${hooksDir})`
+      : `hooks: guard-hub: every lefthook hook in ${hooksDir} already passes ${NO_AUTO_INSTALL}`,
+  );
+  return { code: 0, guarded };
+}
+
 function check(strict) {
   const env = readEnv();
   if (env === null) {
@@ -380,7 +482,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const [mode = "check", ...rest] = process.argv.slice(2);
   let code = 0;
   try {
-    code = mode === "install" ? install().code : check(rest.includes("--strict"));
+    if (mode === "install") code = install().code;
+    else if (mode === "guard-hub") code = guardHub().code;
+    else code = check(rest.includes("--strict"));
   } catch (error) {
     // `prepare` must never fail an install over a hook.
     console.log(`hooks: ${mode} skipped: ${error.message}`);

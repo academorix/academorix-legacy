@@ -208,6 +208,8 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "operatorJobs", file: "./ops-jobs" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()
       { export: "operatorRetryDeadLetter", file: "./ops-jobs" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor(); the registration kit put-back retry, added on ACA-1912 (follow-up, 30 Nov)
+      { export: "operatorRetryKitPutBack", file: "./ops-jobs" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor(); operator copy read, added on ACA-1546 after the conversion
       { export: "operatorNotificationCopy", file: "./ops-notification-copy" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor(); operator copy read, added on ACA-1546 after the conversion

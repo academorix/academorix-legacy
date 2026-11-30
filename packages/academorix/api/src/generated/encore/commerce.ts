@@ -2326,6 +2326,169 @@ export namespace commerce {
         updatedAt: string
     }
 
+    /**
+     * One product (and size) at one node: how many are on the shelf (staff only).
+     */
+    export interface ShopStockLevelWire {
+        productId: string
+        productName: string
+        /**
+         * The size; null for a product without sizes.
+         */
+        variant: string | null
+
+        scopeId: string
+        scopeName: string | null
+        onHand: number
+        /**
+         * "Running low" at or below this many; null when not set.
+         */
+        lowAt: number | null
+
+        low: boolean
+        version: number
+        updatedAt: string
+    }
+
+    /**
+     * One movement in the stock history (append-only).
+     */
+    export interface ShopStockMovementWire {
+        id: string
+        productId: string
+        variant: string | null
+        scopeId: string
+        reason: ShopStockReason
+        /**
+         * Signed: what the movement added (positive) or took (negative).
+         */
+        delta: number
+
+        onHandAfter: number
+        /**
+         * Both halves of a transfer carry the same id.
+         */
+        transferId: string | null
+
+        orderId: string | null
+        /**
+         * The stocktake a `counted` movement was posted from (ACA-776); null otherwise.
+         */
+        stocktakeId: string | null
+
+        /**
+         * The registration kit was handed out for (`issued` / `issue_reversed`, ACA-1912); null otherwise.
+         */
+        registrationId: string | null
+
+        /**
+         * The member the kit was handed to, when the registration named one; null otherwise.
+         */
+        athleteId: string | null
+
+        /**
+         * The `issued` movement an `issue_reversed` movement compensates; null otherwise.
+         */
+        reversesId: string | null
+
+        note: string | null
+        /**
+         * The staff member who recorded it; null for a system job.
+         */
+        byUserId: string | null
+
+        createdAt: string
+    }
+
+    /**
+     * Why a Shop stock level changed (ACA-774). `sold` / `returned` come from orders; `issued` is kit
+     * handed out at registration and `issue_reversed` its compensating movement when the registration
+     * is declined or withdrawn (ACA-1912).
+     */
+    export type ShopStockReason = "received" | "adjusted" | "counted" | "transfer_in" | "transfer_out" | "sold" | "returned" | "issued" | "issue_reversed"
+
+    /**
+     * A stocktake with its sheet.
+     */
+    export interface ShopStocktakeDetailWire {
+        stocktake: ShopStocktakeWire
+        lines: ShopStocktakeLineWire[]
+    }
+
+    /**
+     * One product (and size) on a stocktake sheet.
+     */
+    export interface ShopStocktakeLineWire {
+        productId: string
+        productName: string
+        /**
+         * The size; null for a product without sizes.
+         */
+        variant: string | null
+
+        /**
+         * The shelf when the stocktake was opened.
+         */
+        expected: number
+
+        /**
+         * What was counted; null until counted.
+         */
+        counted: number | null
+
+        /**
+         * counted − expected; null until counted.
+         */
+        variance: number | null
+
+        /**
+         * The change posting made to the shelf; null until posted (or when not counted).
+         */
+        postedDelta: number | null
+
+        countedAt: string | null
+    }
+
+    /**
+     * Where a Shop stocktake is (ACA-776): counting, posted to the shelf, or cancelled.
+     */
+    export type ShopStocktakeStatus = "open" | "posted" | "cancelled"
+
+    /**
+     * A whole-branch count of kit stock (staff only).
+     */
+    export interface ShopStocktakeWire {
+        id: string
+        scopeId: string
+        scopeName: string | null
+        status: ShopStocktakeStatus
+        note: string | null
+        /**
+         * Products (and sizes) on the sheet.
+         */
+        lineCount: number
+
+        /**
+         * Lines with a count recorded.
+         */
+        countedCount: number
+
+        /**
+         * Items the counted lines differ from the shelf they were opened against, summed unsigned.
+         */
+        varianceUnits: number
+
+        openedByUserId: string | null
+        openedAt: string
+        /**
+         * Who posted or cancelled it, and when; null while open.
+         */
+        closedByUserId: string | null
+
+        closedAt: string | null
+        version: number
+    }
+
     export interface SplitAthleteInput {
         athleteId: string
         /**
@@ -2794,6 +2957,10 @@ export namespace commerce {
             this.adminRefunds = this.adminRefunds.bind(this)
             this.adminReturns = this.adminReturns.bind(this)
             this.adminShopCollections = this.adminShopCollections.bind(this)
+            this.adminShopStock = this.adminShopStock.bind(this)
+            this.adminShopStockMovements = this.adminShopStockMovements.bind(this)
+            this.adminShopStocktake = this.adminShopStocktake.bind(this)
+            this.adminShopStocktakes = this.adminShopStocktakes.bind(this)
             this.adminUpdateMembership = this.adminUpdateMembership.bind(this)
             this.adminWallet = this.adminWallet.bind(this)
             this.adminWalletActivity = this.adminWalletActivity.bind(this)
@@ -2808,6 +2975,7 @@ export namespace commerce {
             this.billingAccountAthletes = this.billingAccountAthletes.bind(this)
             this.buyPack = this.buyPack.bind(this)
             this.cancelPaymentPlans = this.cancelPaymentPlans.bind(this)
+            this.cancelShopStocktake = this.cancelShopStocktake.bind(this)
             this.chargeDeskCardOnFile = this.chargeDeskCardOnFile.bind(this)
             this.childOffers = this.childOffers.bind(this)
             this.commerceSettings = this.commerceSettings.bind(this)
@@ -2865,6 +3033,7 @@ export namespace commerce {
             this.membershipPauseSuggestion = this.membershipPauseSuggestion.bind(this)
             this.membershipPlans = this.membershipPlans.bind(this)
             this.membershipRecommendation = this.membershipRecommendation.bind(this)
+            this.moveShopStock = this.moveShopStock.bind(this)
             this.myCases = this.myCases.bind(this)
             this.myEntitlements = this.myEntitlements.bind(this)
             this.myExtras = this.myExtras.bind(this)
@@ -2873,6 +3042,7 @@ export namespace commerce {
             this.myOrders = this.myOrders.bind(this)
             this.onboardZatca = this.onboardZatca.bind(this)
             this.openCase = this.openCase.bind(this)
+            this.openShopStocktake = this.openShopStocktake.bind(this)
             this.order = this.order.bind(this)
             this.packCatalogue = this.packCatalogue.bind(this)
             this.payLinkIntent = this.payLinkIntent.bind(this)
@@ -2881,6 +3051,7 @@ export namespace commerce {
             this.payerUpdateMembership = this.payerUpdateMembership.bind(this)
             this.paymentQuote = this.paymentQuote.bind(this)
             this.playerEntitlements = this.playerEntitlements.bind(this)
+            this.postShopStocktake = this.postShopStocktake.bind(this)
             this.publishCreditRule = this.publishCreditRule.bind(this)
             this.publishPolicyVersion = this.publishPolicyVersion.bind(this)
             this.publishPriceVersion = this.publishPriceVersion.bind(this)
@@ -2888,6 +3059,7 @@ export namespace commerce {
             this.quoteOrder = this.quoteOrder.bind(this)
             this.quoteSchoolSplit = this.quoteSchoolSplit.bind(this)
             this.recordInvoicePayment = this.recordInvoicePayment.bind(this)
+            this.recordShopStocktakeCounts = this.recordShopStocktakeCounts.bind(this)
             this.refundAsPaid = this.refundAsPaid.bind(this)
             this.refundRouteAsPaidEndpoint = this.refundRouteAsPaidEndpoint.bind(this)
             this.remindInvoices = this.remindInvoices.bind(this)
@@ -2914,6 +3086,7 @@ export namespace commerce {
             this.setDefaultPaymentMethod = this.setDefaultPaymentMethod.bind(this)
             this.setDiscountsActive = this.setDiscountsActive.bind(this)
             this.setFxRate = this.setFxRate.bind(this)
+            this.setShopStockLowAt = this.setShopStockLowAt.bind(this)
             this.shopCatalogue = this.shopCatalogue.bind(this)
             this.startAthleteMembership = this.startAthleteMembership.bind(this)
             this.startConnectOAuth = this.startConnectOAuth.bind(this)
@@ -2921,6 +3094,7 @@ export namespace commerce {
             this.stripeConnectWebhook = this.stripeConnectWebhook.bind(this)
             this.stripeWebhook = this.stripeWebhook.bind(this)
             this.submitDisputeEvidence = this.submitDisputeEvidence.bind(this)
+            this.transferShopStock = this.transferShopStock.bind(this)
             this.transitionOrders = this.transitionOrders.bind(this)
             this.updateCase = this.updateCase.bind(this)
             this.updateCommerceSettings = this.updateCommerceSettings.bind(this)
@@ -3403,6 +3577,80 @@ export namespace commerce {
         }
 
         /**
+         * `GET /commerce/admin/shop/stock`: stock levels per product, size and node the caller manages.
+         */
+        public async adminShopStock(params: shop.AdminShopStockRequest): Promise<{
+    levels: ShopStockLevelWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                productId: params.productId,
+                scopeId:   params.scopeId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/shop/stock`, undefined, {query})
+            return await resp.json() as {
+    levels: ShopStockLevelWire[]
+}
+        }
+
+        /**
+         * `GET /commerce/admin/shop/stock/movements`: the stock history, newest first, paged.
+         */
+        public async adminShopStockMovements(params: shop.AdminShopStockMovementsRequest): Promise<{
+    movements: ShopStockMovementWire[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor:    params.cursor,
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+                productId: params.productId,
+                scopeId:   params.scopeId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/shop/stock/movements`, undefined, {query})
+            return await resp.json() as {
+    movements: ShopStockMovementWire[]
+    nextCursor: string | null
+}
+        }
+
+        /**
+         * `GET /commerce/admin/shop/stocktakes/:id`: one stocktake with its sheet of lines.
+         */
+        public async adminShopStocktake(id: string): Promise<ShopStocktakeDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/shop/stocktakes/${encodeURIComponent(id)}`)
+            return await resp.json() as ShopStocktakeDetailWire
+        }
+
+        /**
+         * `GET /commerce/admin/shop/stocktakes`: stocktakes at the nodes the caller manages, newest first.
+         */
+        public async adminShopStocktakes(params: shop.AdminShopStocktakesRequest): Promise<{
+    stocktakes: ShopStocktakeWire[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor:  params.cursor,
+                limit:   params.limit === undefined ? undefined : String(params.limit),
+                scopeId: params.scopeId,
+                status:  params.status === undefined ? undefined : String(params.status),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/shop/stocktakes`, undefined, {query})
+            return await resp.json() as {
+    stocktakes: ShopStocktakeWire[]
+    nextCursor: string | null
+}
+        }
+
+        /**
          * `PUT /commerce/admin/memberships/:id` — pause / resume / cancel (now or at period end) /
          * change plan. A plan change is from the next period, except an upgrade (spec 058 E.38), which
          * applies now: the rest of the cycle's price difference is invoiced and the extra sessions
@@ -3681,6 +3929,25 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/payment-plans/cancel`, JSON.stringify(body), {headers})
             return await resp.json() as BulkResultWire
+        }
+
+        /**
+         * `POST /commerce/admin/shop/stocktakes/:id/cancel`: close an open stocktake without moving stock.
+         */
+        public async cancelShopStocktake(id: string, params: shop.CloseShopStocktakeRequest): Promise<ShopStocktakeDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/shop/stocktakes/${encodeURIComponent(id)}/cancel`, JSON.stringify(body), {headers})
+            return await resp.json() as ShopStocktakeDetailWire
         }
 
         /**
@@ -4800,6 +5067,37 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/shop/stock/movements`: receive, adjust or count stock at one node.
+         */
+        public async moveShopStock(params: shop.MoveShopStockRequest): Promise<{
+    level: ShopStockLevelWire
+    movement: ShopStockMovementWire
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                note:      params.note,
+                productId: params.productId,
+                quantity:  params.quantity,
+                reason:    params.reason,
+                scopeId:   params.scopeId,
+                variant:   params.variant,
+                version:   params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/shop/stock/movements`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    level: ShopStockLevelWire
+    movement: ShopStockMovementWire
+}
+        }
+
+        /**
          * `GET /commerce/cases` — the caller's resolution cases (internal notes stripped).
          */
         public async myCases(): Promise<{
@@ -4928,6 +5226,27 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/cases`, JSON.stringify(body), {headers})
             return await resp.json() as CaseOutWire
+        }
+
+        /**
+         * `POST /commerce/admin/shop/stocktakes`: open a stocktake at one node, a sheet of every kit
+         * product (and size) with the level the shelf holds now. Refused while one is already open there.
+         */
+        public async openShopStocktake(params: shop.OpenShopStocktakeRequest): Promise<ShopStocktakeDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                note:    params.note,
+                scopeId: params.scopeId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/shop/stocktakes`, JSON.stringify(body), {headers})
+            return await resp.json() as ShopStocktakeDetailWire
         }
 
         /**
@@ -5114,6 +5433,27 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/entitlements/players/${encodeURIComponent(athleteId)}`)
             return await resp.json() as entitlements.PlayerEntitlementsWire
+        }
+
+        /**
+         * `POST /commerce/admin/shop/stocktakes/:id/post`: set the shelf to every counted line, one
+         * `counted` movement each (delta 0 when the shelf already matched), all in this transaction and
+         * carrying the stocktake id. Uncounted lines are left alone; at least one line must be counted.
+         */
+        public async postShopStocktake(id: string, params: shop.CloseShopStocktakeRequest): Promise<ShopStocktakeDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/shop/stocktakes/${encodeURIComponent(id)}/post`, JSON.stringify(body), {headers})
+            return await resp.json() as ShopStocktakeDetailWire
         }
 
         /**
@@ -5344,6 +5684,27 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/invoices/${encodeURIComponent(id)}/payments`, JSON.stringify(body), {headers})
             return await resp.json() as AdminInvoiceRowWire
+        }
+
+        /**
+         * `POST /commerce/admin/shop/stocktakes/:id/counts`: record what was counted for some lines of
+         * an open stocktake. Moves no stock: the shelf changes only when the stocktake is posted.
+         */
+        public async recordShopStocktakeCounts(id: string, params: shop.RecordShopStocktakeCountsRequest): Promise<ShopStocktakeDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                counts:  params.counts,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/shop/stocktakes/${encodeURIComponent(id)}/counts`, JSON.stringify(body), {headers})
+            return await resp.json() as ShopStocktakeDetailWire
         }
 
         /**
@@ -5936,6 +6297,28 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/shop/stock/low-at`: set or clear the "running low" threshold.
+         */
+        public async setShopStockLowAt(params: shop.SetShopStockLowAtRequest): Promise<ShopStockLevelWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                lowAt:     params.lowAt,
+                productId: params.productId,
+                scopeId:   params.scopeId,
+                variant:   params.variant,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/shop/stock/low-at`, JSON.stringify(body), {headers})
+            return await resp.json() as ShopStockLevelWire
+        }
+
+        /**
          * `GET /commerce/shop/catalogue` — what the academy's Shop shows a family: published collections
          * in order, each with its active products in order (a collection with none is left out). Prices
          * go through the same family pricer as offers and quotes (VAT shown the way the academy's entity
@@ -6048,6 +6431,39 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/disputes/${encodeURIComponent(id)}/submit`, undefined, {headers})
             return await resp.json() as DisputeOutWire
+        }
+
+        /**
+         * `POST /commerce/admin/shop/stock/transfers`: move items from one node to another, as one
+         * `transfer_out` and one `transfer_in` movement sharing a transfer id, in one transaction.
+         */
+        public async transferShopStock(params: shop.TransferShopStockRequest): Promise<{
+    from: ShopStockLevelWire
+    to: ShopStockLevelWire
+    transferId: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                fromScopeId: params.fromScopeId,
+                note:        params.note,
+                productId:   params.productId,
+                quantity:    params.quantity,
+                toScopeId:   params.toScopeId,
+                variant:     params.variant,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/shop/stock/transfers`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    from: ShopStockLevelWire
+    to: ShopStockLevelWire
+    transferId: string
+}
         }
 
         /**

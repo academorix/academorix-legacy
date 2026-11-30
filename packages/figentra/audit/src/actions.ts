@@ -664,6 +664,23 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // Shop collections (ACA-774, services/money/commerce/shop/collections.ts): ids and counts only
   "shop.collection_saved": a("Shop collection saved", "billing", "settings", "update"),
   "shop.collection_published": a("Shop collection published", "billing", "settings", "transition"),
+  // Shop stock per branch (ACA-774, services/money/commerce/shop/stock.ts): ids and counts, never the note
+  "shop.stock_moved": a("Shop stock moved", "billing", "settings", "update"),
+  "shop.stock_transferred": a("Shop stock transferred", "billing", "settings", "update"),
+  "shop.stock_low_at_set": a("Shop stock low level set", "billing", "settings", "update"),
+  // Shop stocktakes (ACA-776, services/money/commerce/shop/stocktake.ts): ids and counts, never the note
+  "shop.stocktake_opened": a("Shop stocktake opened", "billing", "settings", "create"),
+  "shop.stocktake_posted": a("Shop stocktake posted", "billing", "settings", "transition"),
+  "shop.stocktake_cancelled": a("Shop stocktake cancelled", "billing", "settings", "transition"),
+  // Kit handed out from stock at registration (ACA-1912, services/money/commerce/shop/kit-issues.ts):
+  // ids and counts only, never the note, a size or a name
+  "shop.kit_issued": a("Kit handed out at registration", "billing", "registration", "create"),
+  "shop.kit_issue_reversed": a(
+    "Registration kit put back",
+    "billing",
+    "registration",
+    "transition",
+  ),
   // money services (agent-be-money): the Encore commerce / notifications services
   "invoice.issued": a("Invoice issued", "billing", "invoice", "create", "financial"),
   "invoice.reminder_sent": a("Invoice reminder sent", "billing", "invoice", "update", "financial"),
@@ -1544,6 +1561,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "trial_booking.saved": a("Trial booked / recorded", "enrollment", "trial_booking", "update"),
   "registration.submitted": a("Registration requested", "enrollment", "registration", "create"),
   "registration.decided": a("Registration decided", "enrollment", "registration", "transition"),
+  // A dead-lettered registration kit put-back put back on people's relay queue by an academy admin
+  // or a platform operator (ACA-1912 follow-up, academy/people/crm/registration-kit-retry.ts,
+  // platform/support/ops-jobs.ts): ids and the re-queued count only
+  "registration.kit_put_back_retried": a(
+    "Registration kit put-back retried",
+    "enrollment",
+    "registration",
+    "update",
+  ),
   "waitlist_entry.saved": a("Waitlist changed", "enrollment", "waitlist_entry", "update"),
   "offer.sent": a("Place offered", "enrollment", "offer", "create"),
   "offer.decided": a("Offer answered / withdrawn", "enrollment", "offer", "transition"),

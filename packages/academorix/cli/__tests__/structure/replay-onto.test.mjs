@@ -10,13 +10,18 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import {
+  REGENERATED,
   developmentLines,
   isTest,
+  lineShare,
+  mergeJson,
   mergeTheirsWins,
   moveMap,
   parseNameStatus,
   rewritePathTokens,
+  stem,
   transplant,
+  unitOf,
 } from "../../src/core/structure/functions/replay-onto.function.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "replay-onto-"));
@@ -132,7 +137,25 @@ test("three-way merge: clean changes from both sides, development wins a line bo
   assert.deepEqual(clean, { text: "A\nb\nc\nd\nE\n", spots: [] });
   const both = mergeTheirsWins("a\nB1\nc\nd\ne\n", base, "a\nB2\nc\nd\ne\n");
   assert.equal(both.text, "a\nB2\nc\nd\ne\n");
-  assert.deepEqual(both.spots, [{ line: 2, ours: "B1\n", base: "b\n", theirs: "B2\n" }]);
+  assert.deepEqual(both.spots, [
+    { line: 2, ours: "B1\n", base: "b\n", theirs: "B2\n", result: "B2\n" },
+  ]);
+  // the restructure removed a block, development changed one line in it: the block stays removed, the line joins
+  const removed = mergeTheirsWins("a\nNEW\ne\n", base, "a\nb\nC\nd\ne\n");
+  assert.equal(removed.text, "a\nNEW\nC\ne\n");
+  assert.equal(removed.spots.length, 1);
+  // development added a line next to a line the restructure changed: both kept, no spot
+  const beside = mergeTheirsWins("a\nB1\nc\nd\ne\n", base, "a\nb\nb2\nc\nd\ne\n");
+  assert.deepEqual(beside, { text: "a\nB1\nb2\nc\nd\ne\n", spots: [] });
+  // merged once more, nothing is added twice
+  assert.deepEqual(mergeTheirsWins(beside.text, base, "a\nb\nb2\nc\nd\ne\n"), {
+    text: beside.text,
+    spots: [],
+  });
+  assert.deepEqual(mergeTheirsWins(removed.text, base, "a\nb\nC\nd\ne\n"), {
+    text: removed.text,
+    spots: [],
+  });
   assert.deepEqual(mergeTheirsWins("x\n", "x\n", "y\n"), { text: "y\n", spots: [] });
   assert.deepEqual(mergeTheirsWins("y\n", "x\n", "y\n"), { text: "y\n", spots: [] });
 });
@@ -172,10 +195,10 @@ test("transplant: carried, merged, placed, rewritten, proved; the second run wri
     /\/\/ price helpers \(VAT inclusive\)/,
     "development's side of the line both changed",
   );
-  assert.deepEqual(r.spots.map((s) => s.file).sort(), [
-    "app/README.md",
-    "app/src/functions/price.ts",
-  ]);
+  assert.deepEqual(
+    r.spots.map((s) => s.file),
+    ["app/src/functions/price.ts"],
+  );
   const spot = r.spots.find((s) => s.file === "app/src/functions/price.ts");
   assert.deepEqual(
     [spot.ours, spot.theirs],
@@ -198,7 +221,7 @@ test("transplant: carried, merged, placed, rewritten, proved; the second run wri
   assert.equal(
     readFileSync(join(h.repo, "app/README.md"), "utf8"),
     "Prices: app/src/functions/price.ts.\nVAT: app/src/functions/rate.ts.\n",
-    "development won the README lines; the rewriter re-points both paths on them",
+    "development's line joins the restructure's; the rewriter re-points the path on it",
   );
   assert.deepEqual(r.summary.written, 5);
   git(h.repo, "add", "-A");
@@ -208,6 +231,7 @@ test("transplant: carried, merged, placed, rewritten, proved; the second run wri
     onto: git(h.repo, "rev-parse", "HEAD"),
     from: h.base,
     to: h.to,
+    mapRef: h.onto,
   });
   assert.equal(again.summary.written, 0);
   assert.equal(git(h.repo, "status", "--porcelain"), "");
@@ -239,4 +263,33 @@ test("a file the restructure deleted is listed, not carried; a dirty tree or the
   assert.equal(spot.kind, "delete/modify");
   assert.equal(spot.theirs, devRate);
   assert.equal(existsSync(join(h.repo, "app/src/functions/rate.ts")), false);
+});
+
+test("JSON merges key by key: one-sided changes, development wins a key both changed, a removed key it changed returns", () => {
+  const base = { scripts: { a: "1", b: "2", old: "x" }, version: 1 };
+  const ours = { scripts: { tool: "t", a: "1", b: "2-ours" }, version: 2 };
+  const theirs = { scripts: { a: "1-dev", b: "2-dev", old: "y" }, version: 1, extra: true };
+  const r = mergeJson(ours, base, theirs);
+  assert.deepEqual(r.value, {
+    scripts: { tool: "t", a: "1-dev", b: "2-dev", old: "y" },
+    version: 2,
+    extra: true,
+  });
+  assert.deepEqual(
+    r.spots.map((s) => s.key),
+    ["scripts.b", "scripts.old"],
+  );
+  assert.deepEqual(
+    mergeJson(r.value, base, theirs).value,
+    r.value,
+    "merging again changes nothing",
+  );
+  assert.ok(REGENERATED.some((re) => re.test("pnpm-lock.yaml")));
+});
+
+test("same-name fallback helpers", () => {
+  assert.equal(stem("a/b/audit-publish.function.ts"), "audit-publish");
+  assert.equal(unitOf("services/studio/studio/src/x.ts"), "services/studio/studio");
+  assert.equal(lineShare(Buffer.from("a\nb\n"), Buffer.from("b\nc\n")), 0.5);
+  assert.equal(lineShare(null, Buffer.from("x")), 0);
 });

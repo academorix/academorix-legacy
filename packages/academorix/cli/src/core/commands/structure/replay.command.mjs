@@ -59,6 +59,11 @@ export default defineCommand({
       summary: "transplant mode: the development commit the range starts at",
     },
     to: { type: "string", summary: "transplant mode: the development commit the range ends at" },
+    map: {
+      type: "string",
+      summary:
+        "transplant mode: the restructured commit whose moves make the map (default --onto; a second run names the first's --onto)",
+    },
     report: {
       type: "string",
       summary:
@@ -80,11 +85,12 @@ export default defineCommand({
         onto: o.onto,
         from: o.from,
         to: o.to,
+        mapRef: typeof o.map === "string" ? o.map : o.onto,
       });
       if (typeof o.report === "string")
         writeFileSync(resolve(o.report), `${JSON.stringify(r, null, 2)}\n`);
       ctx.io.out(
-        `carried ${r.summary.files} file(s) of ${o.from.slice(0, 10)}..${o.to.slice(0, 10)}: ${r.summary.written} written, ${r.summary.unchanged} already there, ${r.summary.deleted} deleted, ${r.summary.added} added, ${r.summary.bothChanged} both-changed spot(s) in ${r.summary.bothChangedFiles} file(s), ${r.summary.rewritten} rewrite(s) after the merge`,
+        `carried ${r.summary.files} file(s) of ${o.from.slice(0, 10)}..${o.to.slice(0, 10)}: ${r.summary.written} written, ${r.summary.unchanged} already there, ${r.summary.deleted} deleted, ${r.summary.added} added, ${r.summary.bothChanged} both-changed spot(s) in ${r.summary.bothChangedFiles} file(s), ${r.summary.repointed} path(s) re-pointed before the merge, ${r.summary.rewritten} rewrite(s) after it`,
       );
       for (const m of r.missing) ctx.io.err(`  not carried: ${m}`);
       for (const s of r.stale)

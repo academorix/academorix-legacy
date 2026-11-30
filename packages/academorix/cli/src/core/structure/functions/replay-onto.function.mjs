@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: carries a development range (`from`..`to`, base layout) onto a restructured tree (`onto`): every file the range changed goes to the place the restructure gave it (the move map is git's rename detection from `from` to `onto`; a new file goes where its folder's files went), merged three-way with `from` as the base; where both sides changed the same lines development's side wins and the spot is recorded; then the move rewriter re-points what the carried lines name (relative specifiers through the move map, repo paths of moved files), re-checks every line development won for a stale path, and proves each carried file holds development's lines.
+// Purpose: carries a development range (`from`..`to`, base layout) onto a restructured tree (`onto`): every file the range changed goes to the place the restructure gave it (the move map is git's rename detection from `from` to `onto`, with a same-name fallback below its similarity; a new file goes where its folder's files went), the base and development's side are first re-pointed into the restructured layout (relative specifiers, repo paths of moved files), then merged three-way: line by line, a JSON file key by key, a file its tool writes whole (the pnpm lockfile) kept for regeneration; where both sides changed the same lines development's side wins and the spot is recorded; then the move rewriter runs again over every line the restructured file did not hold, re-checks those lines for a stale path, and proves each carried file holds development's lines.
 // Boundary: writes only the work tree of the repository it runs in, which must be clean and at `onto`; reads blobs with git; never stages, commits or deletes outside the files the range names; a run on a tree that already holds the range writes nothing (idempotent).
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands) and apps/academorix/docs/src/internal/standards/repo-layout.md (section 4)
@@ -13,10 +13,16 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join, posix } from "node:path";
+import { dirname, join, posix, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { conflictParts } from "./replay-record.function.mjs";
 import { relativeSpecifiers, resolveSpecifier, specifierFor } from "./move-engine.function.mjs";
+
+/** The repository the CLI runs from: its TypeScript parses, its oxfmt formats (the tree carried into may have no install). */
+const toolRepo = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../..");
+const ts = createRequire(join(toolRepo, "apps/e2e/package.json"))("typescript");
 
 const git = (repoRoot, args, input) =>
   execFileSync("git", args, {
@@ -131,18 +137,27 @@ export function moveMap(repoRoot, fromRef, ontoRef) {
     if (ontoFiles.has(path)) return { to: path, how: "same" };
     if (deleted.has(path)) {
       // a move git's similarity missed (the restructure rewrote much of the file): a new file of the same name in the
-      // unit the folder went to, holding at least half of the old file's lines
-      const unit = unitOf(byFolder(path).to ?? path);
+      // unit the folder went to, either in that very folder or holding at least half of the old file's lines
+      const folder = byFolder(path).to ?? path;
+      const unit = unitOf(folder);
       const old = blobAt(repoRoot, fromRef, path);
       const near = (byStem.get(stem(path)) ?? [])
         .filter((c) => unitOf(c) === unit)
-        .map((c) => ({ c, share: lineShare(old, blobAt(repoRoot, ontoRef, c)) }))
-        .filter((x) => x.share >= 0.5)
-        .sort((a, b) => b.share - a.share || (a.c < b.c ? -1 : 1));
+        .map((c) => ({
+          c,
+          there: posix.dirname(c) === posix.dirname(folder),
+          share: lineShare(old, blobAt(repoRoot, ontoRef, c)),
+        }))
+        .filter((x) => x.there || x.share >= 0.5)
+        .sort(
+          (a, b) => Number(b.there) - Number(a.there) || b.share - a.share || (a.c < b.c ? -1 : 1),
+        );
       if (near.length)
         return {
           to: near[0].c,
-          how: `same name in ${unit}, ${Math.round(near[0].share * 100)}% of its lines (below git's rename similarity)`,
+          how: near[0].there
+            ? `same name where its folder went (${Math.round(near[0].share * 100)}% of its lines: below git's rename similarity)`
+            : `same name in ${unit}, ${Math.round(near[0].share * 100)}% of its lines (below git's rename similarity)`,
         };
       return { to: null, how: "deleted by the restructure" };
     }
@@ -204,10 +219,132 @@ export function lineShare(a, b) {
 /** True when a buffer looks binary (a NUL byte in its first 8 KB). */
 const binary = (buf) => buf !== null && buf.subarray(0, 8192).includes(0);
 
+/** The lines of a text, each with its line end. */
+const linesOf = (text) => (text === "" ? [] : text.split(/(?<=\n)/));
+
 /**
- * Three-way merge of one file (git merge-file, diff3 style). Every block both sides changed takes `theirs` (the
- * development side) and is returned as a spot { line, ours, base, theirs } (line: where it starts in the result).
- * @returns {{ text: string, spots: { line: number, ours: string, base: string, theirs: string }[] }}
+ * The line hunks that turn `a` into `b` (git diff --no-index, no context): `{ s, l, j, l2 }`, base lines `s`..`s+l`
+ * (0-based; `l` 0 is an insertion before line `s`) become lines `j`..`j+l2` of `b`.
+ */
+export function lineHunks(a, b, dir) {
+  const fa = join(dir, "hunk-a");
+  const fb = join(dir, "hunk-b");
+  writeFileSync(fa, a);
+  writeFileSync(fb, b);
+  let out = "";
+  try {
+    out = execFileSync("git", ["diff", "--no-index", "--no-color", "-U0", "--", fa, fb], {
+      encoding: "utf8",
+      maxBuffer: 1 << 28,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } catch (e) {
+    if (e.status !== 1) throw e;
+    out = e.stdout;
+  }
+  const hunks = [];
+  for (const m of out.matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)) {
+    const l = m[2] === undefined ? 1 : Number(m[2]);
+    const l2 = m[4] === undefined ? 1 : Number(m[4]);
+    hunks.push({
+      s: l === 0 ? Number(m[1]) : Number(m[1]) - 1,
+      l,
+      j: l2 === 0 ? Number(m[3]) : Number(m[3]) - 1,
+      l2,
+    });
+  }
+  return hunks;
+}
+
+/** Development's change of a text, as the lines it removed and added (for a spot the transplant does not merge). */
+export function changedLines(base, theirs) {
+  const dir = mkdtempSync(join(tmpdir(), "replay-onto-"));
+  try {
+    const B = linesOf(base);
+    const T = linesOf(theirs);
+    return lineHunks(base, theirs, dir).map((h) => ({
+      removed: B.slice(h.s, h.s + h.l).join(""),
+      added: T.slice(h.j, h.j + h.l2).join(""),
+    }));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Resolves one block both sides changed, line by line: the restructure's side stays where development left the base
+ * lines alone; a base line development changed takes development's line; where the restructure changed only lines
+ * development also changed, development's lines replace them; where it changed more (a block it rewrote or removed),
+ * development's changed lines join its lines. Returns the text and whether development's side won a line.
+ */
+export function resolveBlock(ours, base, theirs, dir) {
+  const B = linesOf(base);
+  const O = linesOf(ours);
+  const T = linesOf(theirs);
+  const n = B.length;
+  const oh = lineHunks(base, ours, dir).map((h) => ({
+    ...h,
+    lines: O.slice(h.j, h.j + h.l2),
+    dropped: false,
+  }));
+  const kept = Array.from({ length: n }, () => true);
+  for (const h of oh) for (let i = h.s; i < h.s + h.l; i += 1) kept[i] = false;
+  const repl = Array.from({ length: n }, () => null);
+  const devIns = Array.from({ length: n + 1 }, () => []);
+  let won = false;
+  const devHunks = lineHunks(base, theirs, dir);
+  // development's change is already in the restructure's side (a second run, or the same edit made on both sides):
+  // every run of lines it added is there, and no line it removed (one that says something) is left
+  const oursLines = new Set(O);
+  const made = devHunks.every((h) => {
+    const added = T.slice(h.j, h.j + h.l2);
+    const removed = B.slice(h.s, h.s + h.l).filter(
+      (l) => l.trim().length > 3 && !added.includes(l),
+    );
+    return (
+      (added.length === 0 || ours.includes(added.join(""))) &&
+      removed.every((l) => !oursLines.has(l))
+    );
+  });
+  if (made) return { text: ours, won: false };
+  for (const h of devHunks) {
+    const lines = T.slice(h.j, h.j + h.l2);
+    const inside = (x) =>
+      h.l > 0
+        ? x.l > 0
+          ? x.s < h.s + h.l && h.s < x.s + x.l
+          : x.s > h.s && x.s < h.s + h.l
+        : x.s === h.s && x.l === 0;
+    const overlap = oh.filter(inside);
+    if (!overlap.length) {
+      if (h.l > 0) {
+        for (let i = h.s; i < h.s + h.l; i += 1) repl[i] = [];
+        repl[h.s] = lines;
+      } else devIns[h.s].push(...lines);
+      continue;
+    }
+    won = true;
+    for (const x of overlap) if (x.l > 0 && x.s >= h.s && x.s + x.l <= h.s + h.l) x.dropped = true;
+    for (let i = h.s; i < h.s + h.l; i += 1) if (kept[i]) repl[i] = [];
+    // a line the restructure's kept side already holds is not written twice (a second run finds its own result)
+    const held = new Set(overlap.filter((x) => !x.dropped).flatMap((x) => x.lines));
+    devIns[h.s].push(...lines.filter((l) => !held.has(l)));
+  }
+  const oursIns = Array.from({ length: n + 1 }, () => []);
+  for (const h of oh) if (!h.dropped) oursIns[h.s].push(...h.lines);
+  let out = "";
+  for (let g = 0; g <= n; g += 1) {
+    out += oursIns[g].join("") + devIns[g].join("");
+    if (g < n && kept[g]) out += (repl[g] ?? [B[g]]).join("");
+  }
+  return { text: out, won };
+}
+
+/**
+ * Three-way merge of one file (git merge-file, diff3 style). Each block both sides changed is resolved line by line
+ * (resolveBlock): development's side wins the lines it changed; every block where it won is returned as a spot
+ * { line, ours, base, theirs, result } (line: where the block starts in the result).
+ * @returns {{ text: string, spots: { line: number, ours: string, base: string, theirs: string, result: string }[] }}
  */
 export function mergeTheirsWins(ours, base, theirs) {
   if (ours === base) return { text: theirs, spots: [] };
@@ -248,13 +385,16 @@ export function mergeTheirsWins(ours, base, theirs) {
     for (const p of conflictParts(out)) {
       if (p.kind === "text") text += p.text;
       else {
-        spots.push({
-          line: text.split("\n").length,
-          ours: p.ours,
-          base: p.base ?? "",
-          theirs: p.theirs,
-        });
-        text += p.theirs;
+        const r = resolveBlock(p.ours, p.base ?? "", p.theirs, dir);
+        if (r.won)
+          spots.push({
+            line: text.split("\n").length,
+            ours: p.ours,
+            base: p.base ?? "",
+            theirs: p.theirs,
+            result: r.text,
+          });
+        text += r.text;
       }
     }
     return { text, spots };
@@ -262,6 +402,160 @@ export function mergeTheirsWins(ours, base, theirs) {
     rmSync(dir, { recursive: true, force: true });
   }
 }
+
+/** A tsconfig's text as JSON (comments and trailing commas removed), or null. */
+export function parseJsonc(text) {
+  try {
+    return JSON.parse(
+      text
+        .replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m, str) => str ?? "")
+        .replace(/,(\s*[}\]])/g, "$1"),
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The folder the `@/` alias names for a file of a tree: the `paths["@/*"]` of the nearest tsconfig.json above it
+ * (`./src/*` in apps/academorix/console is apps/academorix/console/src), or null when no tsconfig above names one.
+ */
+export function aliasRoot(files, read, path) {
+  for (let d = posix.dirname(path); d && d !== "."; d = posix.dirname(d)) {
+    const cfg = `${d}/tsconfig.json`;
+    if (!files.has(cfg)) continue;
+    const target = parseJsonc(read(cfg) ?? "")?.compilerOptions?.paths?.["@/*"]?.[0];
+    if (typeof target === "string")
+      return posix.normalize(posix.join(d, target.replace(/\/\*$/, "")));
+  }
+  return null;
+}
+
+/** The `@/` specifiers of a source file (imports, re-exports, dynamic import(), vi.mock), with offset and length. */
+export function aliasSpecifiers(text) {
+  const found = [];
+  for (const f of ts.preProcessFile(text, true, true).importedFiles)
+    if (f.fileName.startsWith("@/"))
+      found.push({ spec: f.fileName, start: f.pos + 1, length: f.fileName.length });
+  for (const m of text.matchAll(
+    /\bvi\.(?:mock|doMock|unmock|doUnmock|importActual|importMock)\s*\(\s*(["'])(@\/[^"']*)\1/g,
+  ))
+    found.push({ spec: m[2], start: m.index + m[0].lastIndexOf(m[2]), length: m[2].length });
+  return found;
+}
+
+/** True when a TypeScript / JavaScript text parses (a merge must never leave a file that does not). */
+export function parses(path, text) {
+  const kind = path.endsWith(".tsx")
+    ? ts.ScriptKind.TSX
+    : path.endsWith(".jsx")
+      ? ts.ScriptKind.JSX
+      : /\.[cm]?ts$/.test(path)
+        ? ts.ScriptKind.TS
+        : ts.ScriptKind.JS;
+  const sf = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, false, kind);
+  return (sf.parseDiagnostics ?? []).length === 0;
+}
+
+/**
+ * Formats texts as the repository's formatter would at their paths (oxfmt of the CLI's install, the repository's
+ * config), so the merge compares development's lines with the restructured, formatted ones. Texts it cannot format
+ * stay as they are. Returns a map path -> text.
+ */
+export function formatTexts(repoRoot, texts) {
+  const out = new Map(texts);
+  const bin = join(toolRepo, "node_modules/.bin/oxfmt");
+  const cfg = join(repoRoot, ".oxfmtrc.jsonc");
+  if (!existsSync(bin) || !existsSync(cfg) || texts.size === 0) return out;
+  const dir = mkdtempSync(join(tmpdir(), "replay-fmt-"));
+  try {
+    const names = [];
+    for (const [p, t] of texts) {
+      if (!/\.(ts|tsx|js|mjs|cjs|jsx|json|jsonc|md|mdx|yaml|yml|css)$/.test(p)) continue;
+      const abs = join(dir, p);
+      mkdirSync(dirname(abs), { recursive: true });
+      writeFileSync(abs, t);
+      names.push(p);
+    }
+    for (let i = 0; i < names.length; i += 200) {
+      try {
+        execFileSync(
+          bin,
+          ["-c", cfg, "--no-error-on-unmatched-pattern", ...names.slice(i, i + 200)],
+          {
+            cwd: dir,
+            stdio: "ignore",
+          },
+        );
+      } catch {
+        /* a file that does not parse stays unformatted; the others are formatted */
+      }
+    }
+    for (const p of names) out.set(p, readFileSync(join(dir, p), "utf8"));
+    return out;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+/**
+ * Three-way merge of parsed JSON values, key by key: what only one side changed is taken from it; where both changed
+ * the same key (or array, or value) development's side wins and the key path is returned as a spot. A key development
+ * deleted goes; a key the restructure deleted comes back only when development changed it.
+ * @returns {{ value: unknown, spots: { key: string, ours: unknown, base: unknown, theirs: unknown }[] }}
+ */
+export function mergeJson(ours, base, theirs, key = "") {
+  if (same(theirs, base)) return { value: ours, spots: [] };
+  if (same(ours, base) || same(ours, theirs)) return { value: theirs, spots: [] };
+  if (!isObject(ours) || !isObject(base) || !isObject(theirs))
+    return { value: theirs, spots: [{ key: key || "(root)", ours, base, theirs }] };
+  const value = {};
+  const spots = [];
+  const names = [...Object.keys(ours), ...Object.keys(theirs).filter((k) => !(k in ours))];
+  for (const k of names) {
+    const at = key ? `${key}.${k}` : k;
+    const inO = k in ours;
+    const inB = k in base;
+    const inT = k in theirs;
+    if (inB && !inT) {
+      // development deleted the key
+      if (inO && !same(ours[k], base[k]))
+        spots.push({ key: at, ours: ours[k], base: base[k], theirs: undefined });
+      continue;
+    }
+    if (!inO) {
+      // the restructure deleted it (or development added it)
+      if (!inB) value[k] = theirs[k];
+      else if (!same(theirs[k], base[k])) {
+        value[k] = theirs[k];
+        spots.push({ key: at, ours: undefined, base: base[k], theirs: theirs[k] });
+      }
+      continue;
+    }
+    if (!inB && !inT) {
+      // the restructure added the key
+      value[k] = ours[k];
+      continue;
+    }
+    if (!inB) {
+      // both added the key
+      value[k] = theirs[k];
+      if (!same(ours[k], theirs[k]))
+        spots.push({ key: at, ours: ours[k], base: undefined, theirs: theirs[k] });
+      continue;
+    }
+    const m = mergeJson(ours[k], base[k], theirs[k], at);
+    value[k] = m.value;
+    spots.push(...m.spots);
+  }
+  return { value, spots };
+}
+
+/** Files a tool writes whole (the pnpm lockfile): the restructure's file stays and the spot asks for a regeneration. */
+export const REGENERATED = [/(^|\/)pnpm-lock\.yaml$/];
 
 const CODE = /\.(?:[cm]?tsx?|[cm]?jsx?)$/;
 const RESOLVE_EXT = ["", ".ts", ".tsx", ".mts", ".cts", ".mjs", ".cjs", ".js", ".jsx", ".json"];
@@ -315,14 +609,17 @@ export function rewritePathTokens(text, devLines, moves) {
  * left on development's lines, and the files that do not hold development's lines (`missing`; must be empty).
  * @param {{ repoRoot: string, onto: string, from: string, to: string }} opts
  */
-export function transplant({ repoRoot, onto, from, to }) {
+export function transplant({ repoRoot, onto, from, to, mapRef = onto }) {
   const head = gitText(repoRoot, "rev-parse", "HEAD").trim();
   const ontoSha = gitText(repoRoot, "rev-parse", `${onto}^{commit}`).trim();
   if (head !== ontoSha)
     throw new Error(`the work tree is at ${head.slice(0, 10)}, not at --onto ${onto}`);
   if (gitText(repoRoot, "status", "--porcelain", "--untracked-files=no").trim() !== "")
     throw new Error("the work tree has changes: commit or set them aside before a transplant");
-  const map = moveMap(repoRoot, from, onto);
+  // the move map is the restructure's (from `from` to `mapRef`, the restructured tip before any carry), so a second
+  // run on a tree that already holds the range reads the same map
+  const map = moveMap(repoRoot, from, mapRef);
+  const ontoFiles = treeFiles(repoRoot, onto);
   const toFiles = treeFiles(repoRoot, to);
   const delta = parseNameStatus(
     gitText(repoRoot, "diff", "--no-renames", "--name-status", "-z", from, to),
@@ -337,9 +634,105 @@ export function transplant({ repoRoot, onto, from, to }) {
   // the move map the rewriter uses: the restructure's moves plus where this range's files went
   const moves = new Map(map.renamed);
   for (const [a, b] of placed) if (b) moves.set(a, b);
-  const nowFiles = new Set(map.ontoFiles);
+  const nowFiles = new Set(ontoFiles);
+  // where every file is once the range is carried: the targets a re-pointed specifier may name
+  const finalFiles = new Set(ontoFiles);
+  for (const f of files) {
+    if (!f.dest) continue;
+    if (f.status === "D") finalFiles.delete(f.dest);
+    else finalFiles.add(f.dest);
+  }
+  const cache = new Map();
+  const reader = (ref) => (path) => {
+    const k = `${ref}:${path}`;
+    if (!cache.has(k)) cache.set(k, blobAt(repoRoot, ref, path)?.toString("utf8") ?? null);
+    return cache.get(k);
+  };
+  /** The file a base (no extension needed) names inside a set of tree paths, or null. */
+  const resolveBase = (pool, base) => {
+    for (const e of [...RESOLVE_EXT, ...INDEX_EXT]) if (pool.has(base + e)) return base + e;
+    return null;
+  };
+  /**
+   * A text of the base layout (`oldPath` in `tree` at `ref`) moved into the restructured namespace before the merge:
+   * its relative and `@/` specifiers re-pointed from `dest`, the repo paths of moved files rewritten. Base and
+   * development both go through it (and the formatter after it), so the merge compares like with like and a line the
+   * restructure only re-pointed or re-wrapped is no conflict.
+   */
+  const normalize = (buf, oldPath, tree, ref, dest) => {
+    if (buf === null) return { text: "", rewrites: [] };
+    let text = buf.toString("utf8");
+    const rewrites = [];
+    if (CODE.test(dest) && CODE.test(oldPath)) {
+      const abs = join(repoRoot, dest);
+      const oldRoot = aliasRoot(tree, reader(ref), oldPath);
+      const newRoot = aliasRoot(ontoFiles, reader(onto), dest);
+      const specs = [
+        ...relativeSpecifiers(text).map((sp) => ({ ...sp, alias: false })),
+        ...(oldRoot && newRoot ? aliasSpecifiers(text).map((sp) => ({ ...sp, alias: true })) : []),
+      ].sort((a, b) => b.start - a.start);
+      for (const sp of specs) {
+        const oldTarget = sp.alias
+          ? resolveBase(tree, posix.join(oldRoot, sp.spec.slice(2)))
+          : resolveInTree(tree, oldPath, sp.spec);
+        if (!oldTarget) continue;
+        const newTarget = moves.get(oldTarget) ?? map.place(oldTarget).to;
+        if (!newTarget || !(ontoFiles.has(newTarget) || finalFiles.has(newTarget))) continue;
+        let spec;
+        if (!sp.alias) spec = specifierFor(abs, join(repoRoot, newTarget), sp.spec, oldTarget);
+        else {
+          if (!newTarget.startsWith(`${newRoot}/`)) continue;
+          let rel = newTarget.slice(newRoot.length + 1);
+          if (!CODE.test(sp.spec)) rel = rel.replace(CODE, "");
+          if (/(^|\/)index(\.[^./]+)?$/.test(oldTarget) && !/(^|\/)index(\.\w+)?$/.test(sp.spec))
+            rel = rel.replace(/\/index$/, "");
+          spec = `@/${rel}`;
+        }
+        if (spec === sp.spec) continue;
+        text = text.slice(0, sp.start) + spec + text.slice(sp.start + sp.length);
+        rewrites.push({
+          file: dest,
+          from: sp.spec,
+          to: spec,
+          kind: sp.alias ? "alias" : "specifier",
+          when: "before the merge",
+        });
+      }
+    }
+    if (CODE.test(dest) && CODE.test(oldPath)) {
+      // file URLs relative to the module (`new URL("../app/x.tsx", import.meta.url)`), as the apps move rewrites them
+      const urls = [
+        ...text.matchAll(
+          /\bnew URL\(\s*(["'`])(\.{1,2}\/[^"'`$]+)\1\s*,\s*import\.meta\.url\s*\)/g,
+        ),
+      ];
+      for (const m of urls.reverse()) {
+        const rel = m[2];
+        const oldTarget = tree.has(posix.normalize(posix.join(posix.dirname(oldPath), rel)))
+          ? posix.normalize(posix.join(posix.dirname(oldPath), rel))
+          : null;
+        if (!oldTarget) continue;
+        const newTarget = moves.get(oldTarget) ?? map.place(oldTarget).to;
+        if (!newTarget || !(ontoFiles.has(newTarget) || finalFiles.has(newTarget))) continue;
+        let spec = posix.relative(posix.dirname(dest), newTarget);
+        if (!spec.startsWith(".")) spec = `./${spec}`;
+        if (spec === rel) continue;
+        const at = m.index + m[0].indexOf(rel);
+        text = text.slice(0, at) + spec + text.slice(at + rel.length);
+        rewrites.push({ file: dest, from: rel, to: spec, kind: "url", when: "before the merge" });
+      }
+    }
+    const t = rewritePathTokens(text, new Set(text.split("\n")), moves);
+    for (const [a, b] of t.rewrites)
+      rewrites.push({ file: dest, from: a, to: b, kind: "path", when: "before the merge" });
+    return { text: t.text, rewrites };
+  };
   const spots = [];
   const written = new Map();
+  const rewrites = [];
+  const devText = new Map();
+  // first pass: deletions, the restructure's deletions, and both sides re-pointed for every file to merge
+  const work = [];
   for (const f of files) {
     const theirs = blobAt(repoRoot, to, f.path);
     const base = blobAt(repoRoot, from, f.path);
@@ -374,11 +767,33 @@ export function transplant({ repoRoot, onto, from, to }) {
       continue;
     }
     const ours = nowFiles.has(f.dest) ? blobAt(repoRoot, onto, f.dest) : null;
+    const textual = !binary(theirs) && !binary(base) && !binary(ours);
+    const nb = textual ? normalize(base, f.path, map.fromFiles, from, f.dest) : null;
+    const nt = textual ? normalize(theirs, f.path, toFiles, to, f.dest) : null;
+    if (nt) rewrites.push(...nt.rewrites);
+    work.push({ f, ours, base, theirs, textual, nb, nt });
+  }
+  // both sides through the repository's formatter, as the restructured files went through it
+  const fb = formatTexts(
+    repoRoot,
+    new Map(work.filter((w) => w.textual && w.nb.text !== "").map((w) => [w.f.dest, w.nb.text])),
+  );
+  const ft = formatTexts(
+    repoRoot,
+    new Map(work.filter((w) => w.textual).map((w) => [w.f.dest, w.nt.text])),
+  );
+  for (const w of work) {
+    if (!w.textual) continue;
+    if (fb.has(w.f.dest)) w.nb.text = fb.get(w.f.dest);
+    w.nt.text = ft.get(w.f.dest);
+    devText.set(w.f.dest, { base: w.nb.text, theirs: w.nt.text });
+  }
+  for (const { f, ours, base, theirs, textual, nb, nt } of work) {
     let result;
     if (ours === null) {
-      result = theirs;
+      result = nt ? Buffer.from(nt.text, "utf8") : theirs;
       f.result = f.status === "A" ? "added" : "re-added";
-    } else if (binary(ours) || binary(theirs) || binary(base)) {
+    } else if (!textual) {
       if (base !== null && ours.equals(base)) result = theirs;
       else if (ours.equals(theirs)) result = ours;
       else {
@@ -391,15 +806,56 @@ export function transplant({ repoRoot, onto, from, to }) {
         });
       }
       f.result = "merged";
+    } else if (REGENERATED.some((re) => re.test(f.dest))) {
+      result = ours;
+      if (nb.text !== nt.text)
+        spots.push({
+          file: f.dest,
+          path: f.path,
+          kind: "regenerate",
+          note: "a file its tool writes whole: the restructure's file stays; regenerate it with the carried manifests in",
+          diff: changedLines(nb.text, nt.text),
+        });
+      f.result = "kept for regeneration";
     } else {
-      const m = mergeTheirsWins(
-        ours.toString("utf8"),
-        (base ?? Buffer.alloc(0)).toString("utf8"),
-        theirs.toString("utf8"),
-      );
-      for (const s of m.spots)
-        spots.push({ file: f.dest, path: f.path, kind: "both changed", ...s });
-      result = Buffer.from(m.text, "utf8");
+      const parsed = (t) => {
+        try {
+          return { ok: true, v: JSON.parse(t) };
+        } catch {
+          return { ok: false };
+        }
+      };
+      const po = f.dest.endsWith(".json") ? parsed(ours.toString("utf8")) : { ok: false };
+      const pb = po.ok ? parsed(nb.text === "" ? "{}" : nb.text) : { ok: false };
+      const pt = pb.ok ? parsed(nt.text) : { ok: false };
+      if (pt.ok) {
+        const m = mergeJson(po.v, pb.v, pt.v);
+        for (const sp of m.spots)
+          spots.push({ file: f.dest, path: f.path, kind: "both changed (json key)", ...sp });
+        result = same(m.value, po.v)
+          ? ours
+          : Buffer.from(`${JSON.stringify(m.value, null, 2)}\n`, "utf8");
+        f.json = true;
+      } else {
+        const m = mergeTheirsWins(ours.toString("utf8"), nb.text, nt.text);
+        if (CODE.test(f.dest) && !parses(f.dest, m.text) && parses(f.dest, nt.text)) {
+          // the line merge left a file that does not parse: development's file, re-pointed, wins whole
+          result = Buffer.from(nt.text, "utf8");
+          spots.push({
+            file: f.dest,
+            path: f.path,
+            kind: "file: development's side",
+            note: "the line merge did not parse; development's file, re-pointed into the layout, is taken whole",
+            ours: ours.toString("utf8"),
+            base: nb.text,
+            theirs: nt.text,
+          });
+        } else {
+          for (const sp of m.spots)
+            spots.push({ file: f.dest, path: f.path, kind: "both changed", ...sp });
+          result = Buffer.from(m.text, "utf8");
+        }
+      }
       f.result = "merged";
     }
     const abs = join(repoRoot, f.dest);
@@ -410,47 +866,44 @@ export function transplant({ repoRoot, onto, from, to }) {
     nowFiles.add(f.dest);
     written.set(f.dest, f);
   }
-  // the rewriter, after the merge: relative specifiers that no longer resolve, then the repo paths of moved files,
-  // both only where development wrote the line
-  const rewrites = [];
+  // the rewriter again, after the merge, over every line the restructured file did not hold: a relative specifier that
+  // still does not resolve is re-pointed through the move map, a repo path of a moved file is rewritten
   const stale = [];
   for (const [dest, f] of written) {
     const abs = join(repoRoot, dest);
-    const theirs = blobAt(repoRoot, to, f.path);
-    if (binary(theirs)) continue;
-    const base = blobAt(repoRoot, from, f.path);
-    // the lines development wrote, and every line of a spot where development's side won (it may name an old path)
-    const won = spots
-      .filter((s) => s.file === dest && typeof s.theirs === "string")
-      .flatMap((s) => s.theirs.split("\n").filter((l) => l.trim() !== ""));
-    const devLines = new Set([
-      ...developmentLines((base ?? Buffer.alloc(0)).toString("utf8"), theirs.toString("utf8")),
-      ...won,
-    ]);
+    if (!devText.has(dest)) continue;
+    const ours = ontoFiles.has(dest) ? blobAt(repoRoot, onto, dest) : null;
+    const oursLines = new Set(ours === null ? [] : ours.toString("utf8").split("\n"));
     let text = readFileSync(abs, "utf8");
+    const devLines = new Set(text.split("\n").filter((l) => l.trim() !== "" && !oursLines.has(l)));
     if (CODE.test(dest)) {
       const specs = relativeSpecifiers(text).sort((a, b) => b.start - a.start);
       for (const s of specs) {
         if (resolveSpecifier(abs, s.spec)) continue;
         const oldTarget = resolveInTree(toFiles, f.path, s.spec);
         if (!oldTarget) continue;
-        const newTarget = moves.get(oldTarget) ?? (nowFiles.has(oldTarget) ? oldTarget : null);
+        const newTarget = moves.get(oldTarget) ?? map.place(oldTarget).to;
         if (!newTarget || !nowFiles.has(newTarget)) continue;
         const spec = specifierFor(abs, join(repoRoot, newTarget), s.spec, oldTarget);
         text = text.slice(0, s.start) + spec + text.slice(s.start + s.length);
-        rewrites.push({ file: dest, from: s.spec, to: spec, kind: "specifier" });
+        rewrites.push({
+          file: dest,
+          from: s.spec,
+          to: spec,
+          kind: "specifier",
+          when: "after the merge",
+        });
       }
     }
     const t = rewritePathTokens(text, devLines, moves);
-    for (const [a, b] of t.rewrites) rewrites.push({ file: dest, from: a, to: b, kind: "path" });
+    for (const [a, b] of t.rewrites)
+      rewrites.push({ file: dest, from: a, to: b, kind: "path", when: "after the merge" });
     text = t.text;
     writeFileSync(abs, text);
-    // stale check on every line development wrote (the both-changed spots took development's lines too)
+    // stale check on the lines the transplant brought (the both-changed spots took development's lines too)
     const lines = text.split("\n");
-    const after = new Set([
-      ...developmentLines((base ?? Buffer.alloc(0)).toString("utf8"), text),
-      ...won,
-    ]);
+    // every line the transplant left that the restructured file did not hold (development's, merged or won)
+    const after = new Set(lines.filter((l) => l.trim() !== "" && !oursLines.has(l)));
     if (CODE.test(dest))
       for (const s of relativeSpecifiers(text)) {
         const line = text.slice(0, s.start).split("\n").length;
@@ -480,22 +933,37 @@ export function transplant({ repoRoot, onto, from, to }) {
       missing.push(`${f.path}: not at ${f.dest}`);
       continue;
     }
+    if (f.result === "kept for regeneration") continue;
     const theirs = blobAt(repoRoot, to, f.path);
-    if (binary(theirs)) {
+    const dev = devText.get(f.dest);
+    if (f.json) {
+      // a JSON file merged key by key holds development's change when merging it in again changes nothing
+      const r = JSON.parse(readFileSync(abs, "utf8"));
+      const again = mergeJson(
+        r,
+        JSON.parse(dev.base === "" ? "{}" : dev.base),
+        JSON.parse(dev.theirs),
+      );
+      if (!same(again.value, r))
+        missing.push(`${f.path}: ${f.dest} lacks a key development changed`);
+      continue;
+    }
+    if (!dev) {
       if (!readFileSync(abs).equals(theirs))
         missing.push(`${f.path}: ${f.dest} is not development's binary`);
       continue;
     }
-    const base = blobAt(repoRoot, from, f.path);
-    const have = new Set(readFileSync(abs, "utf8").split("\n"));
+    const now = readFileSync(abs, "utf8");
+    if (CODE.test(f.dest) && !parses(f.dest, now))
+      missing.push(`${f.path}: ${f.dest} does not parse`);
+    const have = new Set(now.split("\n"));
     const own = rewrites.filter((r) => r.file === f.dest);
-    const lost = [
-      ...developmentLines((base ?? Buffer.alloc(0)).toString("utf8"), theirs.toString("utf8")),
-    ].filter((l) => {
+    const ownPaths = new Map(own.filter((w) => w.kind === "path").map((w) => [w.from, w.to]));
+    const lost = [...developmentLines(dev.base, dev.theirs)].filter((l) => {
       if (have.has(l)) return false;
-      // a line the rewriter re-pointed counts in its rewritten form
-      let r = l;
-      for (const w of own) r = r.split(w.from).join(w.to);
+      // a line the rewriter re-pointed counts in its rewritten form (paths token by token, as the rewriter reads them)
+      let r = rewritePathTokens(l, new Set([l]), ownPaths).text;
+      for (const w of own) if (w.kind === "specifier") r = r.split(w.from).join(w.to);
       return !have.has(r);
     });
     if (lost.length)
@@ -508,11 +976,11 @@ export function transplant({ repoRoot, onto, from, to }) {
   for (const f of files) {
     if (!f.dest) continue;
     const abs = join(repoRoot, f.dest);
-    const before = map.ontoFiles.has(f.dest) ? blobAt(repoRoot, onto, f.dest) : null;
+    const before = ontoFiles.has(f.dest) ? blobAt(repoRoot, onto, f.dest) : null;
     const now = existsSync(abs) ? readFileSync(abs) : null;
-    const same = before === null ? now === null : now !== null && now.equals(before);
-    f.changed = !same;
-    if (same) unchanged += 1;
+    const kept = before === null ? now === null : now !== null && now.equals(before);
+    f.changed = !kept;
+    if (kept) unchanged += 1;
     else changed += 1;
   }
   const spotFiles = new Set(spots.map((s) => s.file));
@@ -528,7 +996,9 @@ export function transplant({ repoRoot, onto, from, to }) {
       added: files.filter((f) => f.status === "A").length,
       bothChanged: spots.length,
       bothChangedFiles: spotFiles.size,
-      rewritten: rewrites.length,
+      // development's side re-pointed into the restructured layout before the merge, and what the rewriter fixed after it
+      repointed: rewrites.filter((w) => w.when === "before the merge").length,
+      rewritten: rewrites.filter((w) => w.when === "after the merge").length,
     },
     files,
     spots,

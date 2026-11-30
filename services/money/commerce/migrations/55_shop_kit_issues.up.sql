@@ -4,7 +4,7 @@
 -- separate count: the member's kit is read back from these movements. Append-only as before: a
 -- reversal is a new movement pointing at the line it compensates, never an update or a delete.
 -- New columns hold ids only (registration, athlete, the reversed movement); no personal data.
--- The table keeps RLS ENABLE + FORCE from migration 51.
+-- The table keeps RLS ENABLE + FORCE from migration 53.
 
 -- Widen the reason list (the constraint is found by its definition, whatever Postgres named it).
 DO $$

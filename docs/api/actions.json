@@ -39124,6 +39124,7 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [
+    "dsl_grant.confirm_refused",
     "dsl_grant.confirmed"
    ],
    "resource": null,
@@ -39217,12 +39218,15 @@
     "assertPlanRoom",
     "assertStaffLoginRoom"
    ],
-   "roleGates": [],
+   "roleGates": [
+    "role ==="
+   ],
    "risk": "L3",
    "idempotency": "required",
    "audit": [
     "dsl_grant.confirmation_required",
-    "grant.given"
+    "grant.given",
+    "grant.refused"
    ],
    "resource": null,
    "invalidates": [],

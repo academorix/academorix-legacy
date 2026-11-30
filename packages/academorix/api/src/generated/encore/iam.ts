@@ -486,7 +486,9 @@ export namespace iam {
 
         /**
          * Confirm a waiting `dsl` grant: an academy-wide owner (role `owner` on the root, in force), in
-         * their own session, who is not the grantee, the giver nor whoever asked the grantee. The grant
+         * their own session, who is not the grantee, the giver nor whoever asked the grantee, nor (ACA-2894)
+         * an owner one of them made in the last 90 days. A refusal is audited (`dsl_grant.confirm_refused`:
+         * ids, the rule, the outcome). The grant
          * itself still waits for the giver (or the person accepting) to try again; it spends this once.
          */
         public async confirmSafeguardingLeadGrant(confirmationId: string, params: {

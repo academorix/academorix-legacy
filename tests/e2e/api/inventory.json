@@ -46527,7 +46527,7 @@
     ],
     "name": "ShopStockLevelWire"
    },
-   "source": "services/money/commerce/shop/stock.ts:614"
+   "source": "services/money/commerce/shop/stock.ts:669"
   },
   {
    "service": "commerce",
@@ -46689,7 +46689,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/money/commerce/shop/stock.ts:666"
+   "source": "services/money/commerce/shop/stock.ts:721"
   },
   {
    "service": "commerce",
@@ -46938,7 +46938,7 @@
      "movement"
     ]
    },
-   "source": "services/money/commerce/shop/stock.ts:447"
+   "source": "services/money/commerce/shop/stock.ts:502"
   },
   {
    "service": "commerce",
@@ -47136,7 +47136,7 @@
      "transferId"
     ]
    },
-   "source": "services/money/commerce/shop/stock.ts:525"
+   "source": "services/money/commerce/shop/stock.ts:580"
   },
   {
    "service": "commerce",
@@ -47234,7 +47234,7 @@
      "levels"
     ]
    },
-   "source": "services/money/commerce/shop/stock.ts:404"
+   "source": "services/money/commerce/shop/stock.ts:459"
   },
   {
    "service": "commerce",

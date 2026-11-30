@@ -11,25 +11,38 @@ import {
   AUDIENCE_ROWS,
   BOOST_STATUS_LOOK,
   META_RETURN_KIND,
+  approvalWording,
+  audienceChoices,
   audienceProblems,
+  chosenAudience,
   boostPreview,
   boostRowActions,
   boostTotals,
   budgetProblems,
   channelsHrefFor,
   comingChannels,
+  detailApprovalNote,
   emptyBoostFlow,
   flowDays,
+  instagramHandle,
   mayDecide,
   mayStartBoost,
   metaCardState,
   metaRefusalWord,
   metaReturnWord,
+  newBoostAction,
+  pictureBlock,
   pictureGate,
   promoteProblems,
   toBoostInput,
   type BoostFlowValues,
 } from "./ads-model";
+
+/** The server's audiences as `GET /marketing/meta-ads` lists them (round 2). */
+const SERVER_AUDIENCES: MetaAdsView["boostAudiences"] = [
+  { id: "guardians_nearby", ageMin: 18 },
+  { id: "adults_18_plus", ageMin: 18 },
+];
 
 const meta = (over: Partial<MetaAdsView> = {}): MetaAdsView => ({
   available: true,
@@ -41,11 +54,14 @@ const meta = (over: Partial<MetaAdsView> = {}): MetaAdsView => ({
   statusReason: null,
   adAccount: { name: "Elite Sports Academy", currency: "AED", maskedId: "•••• 4821" },
   page: { name: "Elite Sports Academy" },
+  instagram: { name: "elitesports.academy" },
   accounts: [],
   pages: [],
   connectedByName: "Dalia Ghanem",
   connectedAt: "2026-11-18T08:00:00.000Z",
   accessEndsAt: "2027-01-17T08:00:00.000Z",
+  boostApproval: { secondApproverRequired: false, canSelfApprove: true },
+  boostAudiences: SERVER_AUDIENCES,
   version: 3,
   ...over,
 });
@@ -69,6 +85,7 @@ const filled = (over: Partial<BoostFlowValues> = {}): BoostFlowValues => ({
   name: "Open day, Sat 13 Dec",
   headline: "Open day at Marina, Sat 13 Dec",
   primaryText: "Meet our coaches and try every programme. Free, 09:00 to 13:00.",
+  audience: "guardians_nearby",
   venue: "scp_marina",
   radiusKm: 8,
   totalMinor: 60_000,
@@ -142,6 +159,65 @@ describe("the Meta card", () => {
     assert.equal(metaRefusalWord("marketing_meta_ads_reconnect"), "reconnect");
     assert.equal(metaRefusalWord("marketing_boost_invalid_input"), null);
     assert.equal(metaRefusalWord(undefined), null);
+  });
+});
+
+describe("New boost on the page (round 2, D4): disabled with its reason, never hidden for Meta", () => {
+  it("is ready only when Meta is connected with an ad account chosen and Boost is on", () => {
+    assert.deepEqual(newBoostAction(meta(), true), { kind: "ready" });
+  });
+
+  it("stays on the page, disabled, with the reason for each Meta state", () => {
+    const cases: [Partial<MetaAdsView>, string][] = [
+      [{ status: "never" }, "not_connected"],
+      [{ status: "disconnected" }, "not_connected"],
+      [{ status: "pending" }, "choose"],
+      [{ status: "needs_reconnect" }, "expired"],
+      [{ hasApp: false }, "needs_app"],
+      [{ available: false }, "off"],
+      [{ configured: false }, "off"],
+      [{ boostAvailable: false }, "boost_off"],
+    ];
+    for (const [over, reason] of cases)
+      assert.deepEqual(newBoostAction(meta(over), true), { kind: "blocked", reason }, reason);
+  });
+
+  it("is hidden only from a member the server says can't manage (persona), or before the read", () => {
+    assert.deepEqual(newBoostAction(meta({ canManage: false }), true), { kind: "hidden" });
+    assert.deepEqual(newBoostAction(meta({ status: "never", canManage: false }), true), {
+      kind: "hidden",
+    });
+    assert.deepEqual(newBoostAction(meta(), false), { kind: "hidden" });
+    assert.deepEqual(newBoostAction(undefined, true), { kind: "hidden" });
+    assert.deepEqual(newBoostAction(null, true), { kind: "hidden" });
+  });
+
+  it("the page draws the blocked button with its words instead of dropping it", () => {
+    const view = readFileSync(new URL("./ads-view.tsx", import.meta.url), "utf8");
+    assert.match(view, /newBoostAction\(/);
+    assert.match(view, /marketing\.ads\.newBlocked\./);
+    assert.match(view, /isDisabled/);
+  });
+});
+
+describe("the Instagram account on the connected card (round 2, D5)", () => {
+  it("shows the server's name-only field as @name", () => {
+    assert.equal(instagramHandle(meta()), "@elitesports.academy");
+    assert.equal(instagramHandle(meta({ instagram: { name: "a_b.c" } })), "@a_b.c");
+  });
+
+  it("shows none while Meta shares no account, or when the name is not a username", () => {
+    assert.equal(instagramHandle(meta({ instagram: null })), null);
+    for (const name of ["", "has space", "<b>x</b>", "x".repeat(31), "@twice"])
+      assert.equal(instagramHandle(meta({ instagram: { name } })), null, name);
+  });
+
+  it("the wire carries the name only: no id or other account field exists on the view", () => {
+    const account: MetaAdsView["instagram"] = { name: "elitesports.academy" };
+    assert.deepEqual(Object.keys(account ?? {}), ["name"]);
+    const card = readFileSync(new URL("./channels-tab.tsx", import.meta.url), "utf8");
+    assert.match(card, /instagramHandle\(m\)/);
+    assert.match(card, /marketing\.ads\.meta\.instagramNone/);
   });
 });
 
@@ -219,6 +295,38 @@ describe("status words", () => {
     assert.equal(mayDecide("draft", true), false);
   });
 
+  it("words the New boost drawer's approval from the server's boostApproval, in both modes", () => {
+    assert.equal(approvalWording({ secondApproverRequired: false, canSelfApprove: true }), "self");
+    assert.equal(
+      approvalWording({ secondApproverRequired: true, canSelfApprove: false }),
+      "second_approver",
+    );
+    assert.equal(
+      approvalWording({ secondApproverRequired: false, canSelfApprove: false }),
+      "approver",
+    );
+    // The server's yes wins: the console never second-guesses it from the setting.
+    assert.equal(approvalWording({ secondApproverRequired: true, canSelfApprove: true }), "self");
+  });
+
+  it("notes a waiting boost's approval from the server's answers only", () => {
+    const d = (
+      over: Partial<Parameters<typeof detailApprovalNote>[0]>,
+    ): Parameters<typeof detailApprovalNote>[0] => ({
+      state: "submitted",
+      canApprove: false,
+      approveNeedsStepUp: false,
+      secondApproverRequired: false,
+      ...over,
+    });
+    assert.equal(detailApprovalNote(d({ canApprove: true, approveNeedsStepUp: true })), "self");
+    assert.equal(detailApprovalNote(d({ canApprove: true })), null);
+    assert.equal(detailApprovalNote(d({ secondApproverRequired: true })), "second_approver");
+    assert.equal(detailApprovalNote(d({})), "approver");
+    for (const state of BOOST_STATES.filter((s) => s !== "submitted"))
+      assert.equal(detailApprovalNote(d({ state, canApprove: true })), null);
+  });
+
   it("adds Meta's figures as Meta reports them, never across currencies", () => {
     const r = (spendMinor: number, currency = "AED") => ({
       results: {
@@ -272,6 +380,51 @@ describe("the consent gate (picture step)", () => {
   });
 });
 
+describe("Continue on the picture step (round 2, D3): disabled with its reason while consent fails", () => {
+  const covered = picture();
+  const notCovered = picture({
+    key: "img_0000000002",
+    ok: false,
+    athletes: [
+      { id: "ath_1", name: "Maya Haddad", covered: true },
+      { id: "ath_3", name: "Hana Suzuki", covered: false },
+    ],
+  });
+  const refused = picture({ key: "img_0000000003", ok: false });
+  const removed = picture({ key: "img_0000000004", gone: true });
+  const all = [covered, notCovered, refused, removed];
+
+  it("never blocks without a picture, or with one everyone's consent covers", () => {
+    assert.equal(pictureBlock("", all), null);
+    assert.equal(pictureBlock(covered.key, all), null);
+  });
+
+  it("blocks with the reason: a consent that doesn't cover ads, a refusal, a removed picture", () => {
+    assert.equal(pictureBlock(notCovered.key, all), "not_covered");
+    assert.equal(pictureBlock(refused.key, all), "refused");
+    assert.equal(pictureBlock(removed.key, all), "gone");
+    // Chosen before, no longer in the media at all.
+    assert.equal(pictureBlock("img_0000000099", all), "gone");
+  });
+
+  it("agrees with the gate: blocked exactly when the gate is shut", () => {
+    for (const p of all) assert.equal(pictureBlock(p.key, all) === null, pictureGate(p).ok, p.key);
+  });
+
+  it("the flow wires it to the step's Continue, which the drawer disables with the reason", () => {
+    const flow = readFileSync(new URL("./boost-flow.tsx", import.meta.url), "utf8");
+    assert.match(flow, /blocked: \(v, d\) =>/);
+    assert.match(flow, /marketing\.ads\.flow\.continueBlocked\./);
+    const create = readFileSync(new URL("../../flows/create-flow.tsx", import.meta.url), "utf8");
+    assert.match(create, /disabledReason: blockedReason/);
+    const drawer = readFileSync(
+      new URL("../../drawer/resource-drawer.tsx", import.meta.url),
+      "utf8",
+    );
+    assert.match(drawer, /action\.disabledReason/);
+  });
+});
+
 describe("the under-18 lock (audience step)", () => {
   it("is fixed at 18, the domain's floor, and has no control", () => {
     assert.equal(AUDIENCE_AGE_FLOOR, 18);
@@ -290,6 +443,7 @@ describe("the under-18 lock (audience step)", () => {
     assert.ok(input?.meta);
     assert.deepEqual(Object.keys(input.meta).sort(), [
       "area",
+      "audience",
       "dailyBudgetMinor",
       "headline",
       "imageKey",
@@ -304,10 +458,69 @@ describe("the under-18 lock (audience step)", () => {
 
   it("asks for a venue with a place and 1 to 80 km", () => {
     const placed = (v: string) => v === "scp_marina";
-    assert.deepEqual(audienceProblems({ venue: "scp_marina", radiusKm: 8 }, placed), []);
-    assert.deepEqual(audienceProblems({ venue: "scp_home", radiusKm: 8 }, placed), ["venue"]);
-    assert.deepEqual(audienceProblems({ venue: "scp_marina", radiusKm: 0 }, placed), ["radius"]);
-    assert.deepEqual(audienceProblems({ venue: "", radiusKm: null }, placed), ["venue", "radius"]);
+    const who = { audience: "adults_18_plus" };
+    const c = SERVER_AUDIENCES;
+    assert.deepEqual(audienceProblems({ ...who, venue: "scp_marina", radiusKm: 8 }, placed, c), []);
+    assert.deepEqual(audienceProblems({ ...who, venue: "scp_home", radiusKm: 8 }, placed, c), [
+      "venue",
+    ]);
+    assert.deepEqual(audienceProblems({ ...who, venue: "scp_marina", radiusKm: 0 }, placed, c), [
+      "radius",
+    ]);
+    assert.deepEqual(audienceProblems({ ...who, venue: "", radiusKm: null }, placed, c), [
+      "venue",
+      "radius",
+    ]);
+  });
+});
+
+describe("who sees the advert (round 2): only the server's audiences", () => {
+  const placed = (v: string) => v === "scp_marina";
+
+  it("offers exactly the server's list, in its order, and starts with none chosen", () => {
+    assert.deepEqual(
+      audienceChoices(SERVER_AUDIENCES).map((c) => c.id),
+      ["guardians_nearby", "adults_18_plus"],
+    );
+    assert.deepEqual(audienceChoices(null), []);
+    // A server that offers one audience: the step offers that one only.
+    const one: MetaAdsView["boostAudiences"] = [{ id: "adults_18_plus", ageMin: 18 }];
+    assert.deepEqual(
+      audienceChoices(one).map((c) => c.id),
+      ["adults_18_plus"],
+    );
+    assert.equal(emptyBoostFlow("https://x.example/").audience, "");
+    for (const c of audienceChoices(SERVER_AUDIENCES)) assert.equal(c.ageMin, 18);
+  });
+
+  it("asks for an audience the server offers; a made-up one is never accepted", () => {
+    const v = { venue: "scp_marina", radiusKm: 8 };
+    const one: MetaAdsView["boostAudiences"] = [{ id: "adults_18_plus", ageMin: 18 }];
+    for (const audience of ["", "everyone", "under_18", "ADULTS_18_PLUS"])
+      assert.deepEqual(audienceProblems({ ...v, audience }, placed, SERVER_AUDIENCES), [
+        "audience",
+      ]);
+    // Known to the domain but not offered by this server: not accepted either.
+    assert.deepEqual(audienceProblems({ ...v, audience: "guardians_nearby" }, placed, one), [
+      "audience",
+    ]);
+    assert.equal(chosenAudience("guardians_nearby", SERVER_AUDIENCES), "guardians_nearby");
+    assert.equal(chosenAudience("everyone", SERVER_AUDIENCES), null);
+  });
+
+  it("sends the chosen audience and nothing without one", () => {
+    const ctx = {
+      idempotencyKey: "k",
+      toInstant: (w: string) => `${w}:00.000Z`,
+      place: { lat: 25.08, lng: 55.14 },
+    };
+    assert.equal(toBoostInput(filled(), ctx)?.meta?.audience, "guardians_nearby");
+    assert.equal(
+      toBoostInput(filled({ audience: "adults_18_plus" }), ctx)?.meta?.audience,
+      "adults_18_plus",
+    );
+    assert.equal(toBoostInput(filled({ audience: "" }), ctx), null);
+    assert.equal(toBoostInput(filled({ audience: "under_18" }), ctx), null);
   });
 });
 

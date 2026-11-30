@@ -12,6 +12,7 @@ import { authAs } from "../../../lib/synthetic-auth";
 import { profileOf } from "../agent/profile";
 import { systemPrompt } from "../capabilities";
 import { checkDraft } from "../checks";
+import { recordChannelSend } from "../channels/metering";
 import { briefConsentOn, channelDelivery } from "../consent-channels";
 import { saveDraft } from "../drafts";
 import { AssistantBriefRunRow, AssistantBriefScheduleRow } from "../entities";
@@ -211,6 +212,8 @@ export async function runBriefFor(
           prompt,
           maxOutputTokens: BRIEF_MAX_OUTPUT_TOKENS,
           contextRecords: 1,
+          // ACA-2751: metered as the morning brief's, in credits as in the app (same caps).
+          channel: "brief",
         },
         { authData: a },
       );
@@ -284,6 +287,8 @@ export async function runBriefFor(
       },
       { authData: authAs({ tenantID: tenantId, name: SYSTEM }) },
     );
+    // ACA-2751: the email's cost to the platform, once per run (best effort, never stops the brief).
+    if (email) await recordChannelSend(a, "email", { mode: "session", refId: `brief:${runId}` });
     await settle(tenantId, runId, {
       status: "sent",
       channels,

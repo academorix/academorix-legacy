@@ -397,7 +397,12 @@ export async function agentWrites(
  * so it costs no credit or rate limit of its own); otherwise, or on any failure, the local
  * `looksLikeHowTo` guess.
  */
-async function helpFor(a: Caller, question: string, turnId: string): Promise<boolean> {
+async function helpFor(
+  a: Caller,
+  question: string,
+  turnId: string,
+  channel: TurnChannel,
+): Promise<boolean> {
   const helpOn = await flagOn(a, HELP_FLAG);
   if (!helpOn) return false;
   if (!classifyWithModel({ helpOn, routingOn: await flagOn(a, "ai.routing.smallModel") }))
@@ -412,6 +417,8 @@ async function helpFor(a: Caller, question: string, turnId: string): Promise<boo
         tier: "small",
         // A side task of this question (ADR 0038): folded into its credit, not one of its own.
         turnId,
+        // ACA-2751: metered on the channel the question came in on.
+        channel,
       },
       { authData: a },
     );
@@ -561,6 +568,7 @@ async function titleStep(
   s: TurnState,
   question: string,
   answerText: string,
+  channel: TurnChannel,
 ): Promise<string | null> {
   try {
     if (
@@ -580,6 +588,8 @@ async function titleStep(
       turnId: s.turnId,
       stepsUsed: s.steps,
       tier: "small",
+      // ACA-2751: metered on the channel the question came in on.
+      channel,
     });
     const res = await model.doStream({
       prompt: [
@@ -669,6 +679,8 @@ export function agentSession(
       capability: CAPABILITY,
       turnId: s.turnId,
       stepsUsed: s.steps,
+      // ACA-2751: every step is metered on this session's channel, in credits as in the app.
+      channel,
       contextRecords: () => s.records,
       conversationId: conversationOf(meta.threadId),
       ...(meta.help ? { cachedContext: helpCorpus(s.locale) } : {}),
@@ -869,7 +881,7 @@ export function agentSession(
       await send({ t: "blocks", turnId: s.turnId, blocks: resolved.blocks });
     if (store && meta.threadId && meta.newThreadQuestion) {
       // Item 8: the new conversation's title from the small model (flag off: no call at all).
-      const title = await titleStep(a, s, meta.newThreadQuestion, text);
+      const title = await titleStep(a, s, meta.newThreadQuestion, text, channel);
       if (title && (await store.retitle(meta.threadId, title).catch(() => false)))
         await send({ t: "thread", turnId: s.turnId, threadId: meta.threadId, title });
     }
@@ -907,6 +919,8 @@ export function agentSession(
       capability: WEB_CAPABILITY,
       turnId,
       mode: "web",
+      // ACA-2751: metered on this session's channel.
+      channel,
       onStepDone: (d) => {
         last = { id: d.id, model: d.model };
       },
@@ -1079,7 +1093,7 @@ export function agentSession(
         const onScreen = ctx ? onScreenRecord(kind, recordId, ctx.facts) : null;
         const match = onScreen ? null : await matchOnScreenRecord(a, kind, recordId);
         // Item 7: a how-to question gets the public help (flag off: nothing changes).
-        const help = await helpFor(a, question, turnId);
+        const help = await helpFor(a, question, turnId, channel);
         const personas = await personaFlags(a, profile);
         const uiOn = await uiToolsOn(a);
         const screen = uiOn && Array.isArray(f.context?.uiActions) ? f.context.uiActions : [];

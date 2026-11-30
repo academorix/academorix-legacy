@@ -6,6 +6,7 @@ import type { AuthData } from "../../../lib/auth-data";
 import { profileOf } from "../agent/profile";
 import { outsideStandingOf, type McpOAuthStanding } from "../approvals/outside-rule";
 import { recordAudit } from "../audit-publish";
+import { countOutsideCall } from "../channels/metering";
 import { aiClientBlock, recordAiClientRefused, takeAiLimit, type AiClientRefusal } from "../limits";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "../minors";
 import { aiPermissionsFor, NOT_PERMITTED } from "../permissions";
@@ -176,6 +177,12 @@ export const mcpServerDeps = {
     }
   },
   audit: (a: Caller, input: AuditInput): Promise<void> => recordAudit(a, a.tenantID, input),
+  /**
+   * ACA-2751: one outside-assistant call counted for the member (ran or refused), never charged:
+   * the model is the person's own plan with that app. Best effort; never fails the call.
+   */
+  countOutside: (a: Caller, clientId: string, outcome: "ok" | "refused"): Promise<void> =>
+    countOutsideCall(a, { clientId, clientName: null }, outcome),
 };
 
 /** The tools this session knows and the facts the four layers read. */
@@ -249,6 +256,7 @@ async function callTool(
   });
   const refusal = toolRefusal(def, reg.facts);
   if (refusal) {
+    await mcpServerDeps.countOutside(s.a, s.clientId, "refused");
     await mcpServerDeps.audit(
       s.a,
       auditInput(s, "assistant.mcp_tool_refused", [
@@ -266,6 +274,7 @@ async function callTool(
   // Threat TI: the schema's `additionalProperties: false` is enforced, not just advertised, and a
   // tenant / academy / scope argument is refused whatever the tool.
   if (undeclaredArguments(def.inputSchema, args).length) {
+    await mcpServerDeps.countOutside(s.a, s.clientId, "refused");
     await mcpServerDeps.audit(
       s.a,
       auditInput(s, "assistant.mcp_tool_refused", [
@@ -278,8 +287,12 @@ async function callTool(
   // ACA-2746: one call against the grant, the academy and the app; over any allowance nothing runs
   // and nothing is recorded as a use.
   const limited = await mcpServerDeps.takeLimit(s.a, s.grantId, sessionClient(s));
-  if (!limited.ok)
+  if (!limited.ok) {
+    await mcpServerDeps.countOutside(s.a, s.clientId, "refused");
     throw new RpcError(MCP_RATE_LIMITED, limited.message, { retryAfter: limited.retryAfter });
+  }
+  // ACA-2751: counted, never charged (the model runs on the person's own plan with this app).
+  await mcpServerDeps.countOutside(s.a, s.clientId, "ok");
   await mcpServerDeps.audit(
     s.a,
     auditInput(s, "assistant.mcp_tool_called", [

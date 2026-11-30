@@ -25,6 +25,7 @@ import {
   type LiveConnectorGrant,
 } from "../connectors";
 import { legacyMcpPath, needsGrant, type LegacyPathVerdict } from "../connectors/retirement";
+import { countOutsideCall } from "../channels/metering";
 import { aiClientBlock, takeAiLimit } from "../limits";
 import { mcpAiClient, type AiClientRef } from "../policy/client-identity-rule";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "../minors";
@@ -324,7 +325,10 @@ export async function handleMcp(
         if (typeof raw !== "object" || raw === null || Array.isArray(raw))
           throw new RpcError(INVALID_PARAMS, "params.arguments must be an object");
         const args: Record<string, unknown> = { ...raw };
+        // ACA-2751: every call that reaches a tool is counted for the member, never charged.
+        const outside = { clientId, clientName: grant?.clientName ?? null };
         if (!permitted(name)) {
+          await countOutsideCall(caller, outside, "refused");
           result = toolError(NOT_PERMITTED);
           break;
         }
@@ -333,10 +337,12 @@ export async function handleMcp(
         // and a tenant / academy / scope argument is refused whatever the tool.
         const def = MCP_TOOLS.find((t) => t.name === name);
         if (def && undeclaredArguments(def.inputSchema, args).length) {
+          await countOutsideCall(caller, outside, "refused");
           result = toolError(ARGUMENT_REFUSED);
           break;
         }
         if (grant && !grant.scopes.includes(BILLING_TOOL_SCOPE[name])) {
+          await countOutsideCall(caller, outside, "refused");
           result = toolError(SCOPE_MISSING);
           break;
         }
@@ -350,10 +356,13 @@ export async function handleMcp(
           }),
           client,
         });
-        if (!limited.ok)
+        if (!limited.ok) {
+          await countOutsideCall(caller, outside, "refused");
           throw new RpcError(MCP_RATE_LIMITED, limited.message, {
             retryAfter: limited.retryAfter,
           });
+        }
+        await countOutsideCall(caller, outside, "ok");
         if (grant) await recordConnectorUse(caller, grant, name);
         try {
           result = await callBillingTool(caller, name, args, ctx);

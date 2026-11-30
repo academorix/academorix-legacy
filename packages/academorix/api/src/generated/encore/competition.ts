@@ -1108,7 +1108,9 @@ export namespace competition {
 
         /**
          * A coach or scorer of the match's team (`competitions.match.score`) makes a link. Refused for a
-         * cancelled match, a team under 9, a match over for more than three hours, or a sixth live link.
+         * cancelled match, a team under 9, a team whose scores the website rule hides (switched off, or an
+         * unreadable age group not shown by hand), a match over for more than three hours, or a sixth
+         * live link.
          */
         public async createScoreboardLink(fixtureId: string, params: CreateScoreboardLinkRequest): Promise<ScoreboardLinkCreatedWire> {
             // Convert our params into the objects we need for the request

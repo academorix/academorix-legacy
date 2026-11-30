@@ -449,17 +449,9 @@ export namespace workforce {
     export interface DecideRequest {
         idempotencyKey: string
         /**
-         * The state the caller last saw; a different stored state answers `aborted`.
+         * Shown to the person who asked (up to 500 characters). Never in the audit.
          */
-        expectedState?: string | null
-    }
-
-    export interface DecideRequest {
-        idempotencyKey: string
-        /**
-         * The state the caller last saw; a different stored state answers `aborted`.
-         */
-        expectedState?: string | null
+        note?: string | null
     }
 
     export interface DecideRequest {
@@ -481,9 +473,17 @@ export namespace workforce {
     export interface DecideRequest {
         idempotencyKey: string
         /**
-         * Shown to the person who asked (up to 500 characters). Never in the audit.
+         * The state the caller last saw; a different stored state answers `aborted`.
          */
-        note?: string | null
+        expectedState?: string | null
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+        /**
+         * The state the caller last saw; a different stored state answers `aborted`.
+         */
+        expectedState?: string | null
     }
 
     export interface DecideRequest {

@@ -12,7 +12,7 @@ import {
 } from "./rules";
 
 /*
- * The authorization server's rows (migration 42; migration 48 adds how each grant's consent was
+ * The authorization server's rows (migration 43; migration 44 adds how each grant's consent was
  * signed in and the factor it relied on, ACA-2715). Every read a person makes filters on their own
  * user id here, never in a caller; ids are random, prefixed and never derived from a person.
  */

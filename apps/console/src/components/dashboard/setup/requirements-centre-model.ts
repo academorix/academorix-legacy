@@ -208,9 +208,18 @@ export function groupCount(rows: readonly CentreRow[], g: CentreGroup) {
   return { done: its.filter((r) => r.state === "done").length, total: its.length };
 }
 
-/** The key a deep link names (`#terms`, `#safeguarding_lead`), or null when it names no requirement. */
+/**
+ * The key a deep link names (`#terms`, `#safeguarding_lead`), or null when it names no requirement.
+ * A malformed escape in the address (`#terms%`, `#%E0%A4%A`) names nothing: it never throws, so a
+ * bad link can't take the page down (the hash is read during render).
+ */
 export function hashKey(hash: string): RequirementKey | null {
-  const raw = decodeURIComponent(hash.replace(/^#/, "")).trim();
+  let raw: string;
+  try {
+    raw = decodeURIComponent(hash.replace(/^#/, "")).trim();
+  } catch {
+    return null;
+  }
   return REQUIREMENT_KEYS.find((k) => k === raw) ?? null;
 }
 

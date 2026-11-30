@@ -293,6 +293,17 @@ describe("deep links open their item", () => {
     assert.equal(deepLinkTarget("#founding_agreement", centreRows(page())), null);
     assert.equal(deepLinkTarget("#coach_identity", centreRows(page())), null);
   });
+
+  it("a malformed deep link names nothing and never throws", () => {
+    for (const bad of ["#%", "#terms%", "#%E0%A4%A", "#%zz", "%"]) {
+      assert.doesNotThrow(() => hashKey(bad));
+      assert.equal(hashKey(bad), null);
+      assert.doesNotThrow(() => deepLinkTarget(bad, centreRows(page())));
+      assert.equal(deepLinkTarget(bad, centreRows(page())), null);
+    }
+    // A well-formed escape still decodes to its key.
+    assert.equal(hashKey("#%74erms"), "terms");
+  });
 });
 
 describe("layout: groups, the segment and one primary", () => {

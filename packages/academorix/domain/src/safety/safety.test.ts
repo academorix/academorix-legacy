@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { parseId } from "../ids";
+
 import {
   acknowledge,
   advanceRtp,
@@ -301,7 +303,7 @@ describe("consent center", () => {
     athleteId = "ath_adam",
   ): ConsentEntry => ({
     id: `cns_${kind}_${at}`,
-    athleteId: athleteId as ConsentEntry["athleteId"],
+    athleteId: parseId("athlete", athleteId),
     kind,
     granted,
     by: "usr_sara",

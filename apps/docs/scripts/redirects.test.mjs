@@ -96,6 +96,18 @@ const ADDED_ARTICLES = [
   "/pay/refunds/issue-a-refund",
   "/pay/refunds/approve-a-refund",
   "/pay/memberships/change-a-membership",
+  "/shop/orders/create-an-order",
+  "/shop/orders/work-an-order",
+  "/shop/orders/shop-and-kit-window",
+  "/shop/orders/handle-a-kit-return",
+  "/shop/orders/answer-a-dispute",
+  "/shop/orders/work-a-resolution-case",
+  "/shop/orders/adjust-a-wallet",
+  "/shop/orders/create-a-discount",
+  "/shop/orders/families-and-orders",
+  "/shop/orders/order-statuses",
+  "/shop/orders/who-can-use-it",
+  "/shop/orders/promo-code-not-working",
 ];
 /** Whether an article is one written after the move. */
 const addedAfterMove = (path) =>

@@ -1,0 +1,54 @@
+---
+title: الرمز الترويجي لا يعمل
+description: اعرف لماذا لا يُخصم رمز ترويجي من طلب، وما الذي عليك تغييره.
+product: shop
+section: orders
+status: financeOps
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "packages/academorix/domain/src/commerce/pricing.ts"
+  - "apps/console/src/components/dashboard/commerce/order-create.tsx"
+  - "apps/console/src/components/dashboard/commerce/discounts-view.tsx"
+permission: discounts.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["finance", "frontDesk", "admin"]} />
+
+أدخلت **الرمز الترويجي** على طلب، فقالت **المراجعة** إنه **غير مُطبّق**.
+
+## تحقّق أولًا
+
+- الرمز مكتوب كما أُنشئ. ولا يهم حجم الأحرف ولا المسافات، إذ يُقرأ الرمز بأحرف كبيرة دون مسافات.
+- الرمز موجود في **التجارة** ثم **الخصومات وأكواد الترويج**، ووضعه **نشط**.
+
+## ما تراه، وسببه، وما تفعله
+
+تظهر رسالة السبب بالإنجليزية كما يرسلها الخادم.
+
+| ما يقوله الطلب                         | السبب                                         | ما تفعله                          |
+| -------------------------------------- | --------------------------------------------- | --------------------------------- |
+| This code isn't active                 | أوقفه أحدهم                                   | اختر **تفعيل** إن كان يجب أن يعمل |
+| This code isn't valid yet              | اليوم قبل **صالح من**                         | انتظر، أو غيّر التاريخ             |
+| This code has expired                  | اليوم بعد **صالح حتى**                        | مدّد التاريخ إن كان يجب أن يعمل    |
+| This code has been fully redeemed      | بلغ **إجمالي مرات الاستخدام**                 | ارفع الحد، أو اتركه مغلقًا         |
+| You've already used this code          | بلغت العائلة حد **لكل عائلة**                 | ارفع الحد، أو اتركه               |
+| This code isn't valid in this currency | رمز **مبلغ ثابت** بعملة أخرى                  | أنشئ رمزًا بعملة الطلب             |
+| This code doesn't apply to these items | لا بند يطابق **ينطبق على**                    | أضف نوع البند إلى الرمز           |
+| The order is below this code's minimum | المجموع الفرعي أقل من **الحد الأدنى للإنفاق** | اخفض الحد الأدنى، أو أضف بنودًا    |
+
+قد يمنح الرمز الصالح أقل مما تتوقع. فحين يكون **يُضاف إلى خصم الإخوة** موقفًا، تحصل العائلة على الأكبر
+من الخصمين فقط.
+
+## ما ترسله إلى الدعم
+
+إن لم ينطبق شيء مما سبق، أرسل إلى الدعم رقم الطلب والرمز وما ظهر في **المراجعة**. ولا ترسل بيانات
+البطاقة أبدًا.
+
+## ذو صلة
+
+- [أنشئ خصمًا أو رمزًا ترويجيًا](/shop/orders/create-a-discount)
+- [أنشئ طلبًا](/shop/orders/create-an-order)

@@ -1,0 +1,45 @@
+---
+title: Who can use the shop pages
+description: Which staff roles can work orders, returns, refunds, wallets, disputes, cases and discounts.
+product: shop
+section: orders
+status: financeOps
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "packages/academorix/iam/src/roles.ts"
+  - "packages/academorix/iam/src/permissions.ts"
+  - "apps/console/src/components/dashboard/commerce/kit.tsx"
+permission: none
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+Each page under **Commerce** checks the role of the person using it. A role that can't act on a page
+sees its buttons turned off, with the reason. This table shows the built-in roles.
+
+| What you do                 | Owner, admin | Finance | Front desk | Branch manager |
+| --------------------------- | ------------ | ------- | ---------- | -------------- |
+| Create and work orders      | Yes          | Yes     | Yes        | Yes            |
+| Ask for a refund            | Yes          | Yes     | Yes        | Yes            |
+| Approve a refund            | Yes          | Yes     | No         | No             |
+| Work kit returns            | Yes          | No      | Yes        | Yes            |
+| Work resolution cases       | Yes          | Yes     | Yes        | Yes            |
+| Adjust a family wallet      | Yes          | Yes     | No         | No             |
+| Answer card disputes        | Yes          | Yes     | No         | No             |
+| Create and change discounts | Yes          | Yes     | No         | No             |
+
+Roles that can ask for a refund can also read **Wallets**, without changing them.
+
+## Give someone more
+
+To let a person do more, change their role, or give them a role your academy made. See
+[Roles and what each can do](/academorix/settings-and-roles/roles).
+
+## Related
+
+- [Work an order](/shop/orders/work-an-order)
+- [Order, return and case statuses](/shop/orders/order-statuses)

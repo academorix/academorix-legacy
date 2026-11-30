@@ -1,0 +1,55 @@
+---
+title: Create an order
+description: Sell a membership, a pack, a camp place, an event entry or kit to a family, and issue its invoice.
+product: shop
+section: orders
+status: payments
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/console/src/components/dashboard/commerce/order-create.tsx"
+  - "apps/console/src/components/dashboard/commerce/orders-view.tsx"
+  - "packages/academorix/domain/src/commerce/orders.ts"
+permission: orders.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["frontDesk", "finance", "admin"]} />
+
+An order is how your academy sells something to a family: a membership, a session pack, a camp
+place, an event entry or kit. Staff create orders in the console. Your academy may use other words.
+
+## Create the order
+
+1. Open **Commerce → Orders** and choose **New order**.
+2. In **Payer**, choose who pays. Leave **Branch** empty to use the **Payer's home branch**.
+3. In **Items**, choose a **Product**. Choose who it is **For athlete**, or **Not for a specific athlete**.
+4. Set the **Quantity**. For kit, choose a **Size**. Choose **Add item** for more lines.
+5. In **Discounts**, enter a **Promo code** if the family has one. Turn on **Apply the sibling discount** when it applies.
+6. Check the price in **Review**, then choose **Create order**.
+
+The branch decides which invoicing entity issues the invoice and how VAT is charged. A membership
+line can start part way through a period: set **Pro-rate from** to charge only from that day.
+
+## Issue the invoice now, or keep a draft
+
+In **Review**, **Issue the invoice now** is a switch.
+
+- **On**: the order moves to **Awaiting payment** and the family is invoiced.
+- **Off**: the order is saved as a **Draft**. Its invoice is issued when you submit it later.
+
+The price in **Review** comes from the server. Nothing is saved until you create the order. If an
+item can't be priced, **Fix before creating** lists what to change.
+
+## What happens next
+
+The order shows in **Orders** with its invoice. The family can pay it in the app, or you can choose
+**Take payment** on the order at reception. When kit is handed over, mark the order fulfilled.
+
+## Related
+
+- [Work an order](/shop/orders/work-an-order)
+- [Order, return and case statuses](/shop/orders/order-statuses)
+- [Create a discount or promo code](/shop/orders/create-a-discount)

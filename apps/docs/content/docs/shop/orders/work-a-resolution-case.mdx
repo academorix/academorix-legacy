@@ -1,0 +1,64 @@
+---
+title: Work a resolution case
+description: Open, assign, answer and resolve a family's complaint or billing question within its deadline.
+product: shop
+section: orders
+status: financeOps
+appliesTo: [console, app]
+updated: 2026-11-30
+sources:
+  - "apps/console/src/components/dashboard/commerce/cases-view.tsx"
+  - "packages/academorix/domain/src/commerce/disputes.ts"
+  - "apps/mobile/app/cases/new.tsx"
+permission: cases.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["frontDesk", "finance", "admin"]} />
+
+A resolution case is a family's complaint or billing question. Families raise one from **Get help**
+in the app, and staff can open one for them. Each case has a deadline set by its priority.
+
+| Priority   | Deadline  |
+| ---------- | --------- |
+| **High**   | 24 hours  |
+| **Normal** | 72 hours  |
+| **Low**    | 120 hours |
+
+**Billing** and **Coach conduct** cases start as **High**. Other categories start as **Normal**.
+Your academy may use other words.
+
+## Open a case for a family
+
+1. Open **Commerce → Resolution cases** and choose **New case**.
+2. Choose the **Family (payer)** and the **Category**.
+3. Write the **Subject** and **What happened**.
+4. Optionally choose the **Related order** and change the **Priority**.
+5. Choose **Open case**.
+
+## Assign and answer
+
+1. Choose **Assign…** on a case, or select several and assign them together.
+2. Open the case and choose **Add a note**.
+3. Turn on **Internal (staff only)** for a note the family won't see.
+4. Choose **Send to family** or **Add internal note**.
+
+A note sent to the family notifies them. Internal notes never reach the family.
+
+## Resolve the case
+
+1. Choose **Resolve…**.
+2. Choose the **Outcome**: **Wallet credit**, **Refund**, **No action** or **Other**.
+3. For credit or a refund, enter the **Amount**.
+4. Write the **Summary for the family**, then confirm.
+
+A **Wallet credit** outcome adds credit now. It needs the permission to adjust wallets, which the
+owner, admin and finance roles have. A **Refund** outcome queues a refund.
+
+## Related
+
+- [Order, return and case statuses](/shop/orders/order-statuses)
+- [Adjust a family wallet](/shop/orders/adjust-a-wallet)
+- [What families see of their orders](/shop/orders/families-and-orders)

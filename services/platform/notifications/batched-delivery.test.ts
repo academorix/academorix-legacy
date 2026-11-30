@@ -227,7 +227,7 @@ describe("1,200-recipient emergency hand-off (ACA-2249)", () => {
     await identityDb.rawExec(
       `INSERT INTO "user" (id, name, email, "emailVerified")
        SELECT u, 'Guardian', 'aca2249-' || u::text || '@example.test', true
-         FROM unnest($1::uuid[]) AS u`,
+         FROM unnest($1::text::uuid[]) AS u`,
       ids,
     );
     await withTenant(await identityOrm(), { tenantID: w.tenantId }, (em) =>
@@ -465,8 +465,14 @@ describe("provider limits (CTO 4)", () => {
     const firstMs = firstPushAt! - t0;
     console.info(`ACA-2242 bulk-paused first-dispatch: ${Math.round(firstMs)}`);
     expect(firstMs).toBeLessThanOrEqual(10_000);
-    // The push is out while the bulk emails are still held by the pause.
-    expect(count(await rowsOf(A, "broadcastId", alert), "sent")).toBe(1);
+    // The push is out while the bulk emails are still held by the pause. `providerCall` fires as
+    // the provider is called, before the row's outcome commits: wait for that commit, then check
+    // the pause still holds and no bulk email has gone.
+    await vi.waitFor(
+      async () => expect(count(await rowsOf(A, "broadcastId", alert), "sent")).toBe(1),
+      { timeout: 10_000, interval: 20 },
+    );
+    expect(pausedFor("resend")).toBeGreaterThan(0);
     expect(emails).toEqual([]);
 
     // When the pause ends, every bulk email goes out once.

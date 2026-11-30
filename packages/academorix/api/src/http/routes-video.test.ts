@@ -11,6 +11,18 @@ import { VIDEO_ROUTES } from "./routes-video";
 
 const match = { id: "vma_1", fixtureId: "fix_1", status: "draft" };
 
+/**
+ * Looks up a video route by its client method and fails the test when it is missing, so the
+ * new cases need no non-null assertion.
+ */
+function route<K extends keyof typeof VIDEO_ROUTES>(
+  name: K,
+): NonNullable<(typeof VIDEO_ROUTES)[K]> {
+  const found = VIDEO_ROUTES[name];
+  if (!found) throw new Error(`no video route ${String(name)}`);
+  return found;
+}
+
 function ctx() {
   const fake = {
     createVideoMatch: vi.fn(async () => match),
@@ -108,16 +120,16 @@ describe("video routes", () => {
 
   it("pass map and spoken note: the match id in the path, a whole-millisecond range, the key and the file", async () => {
     const { v, c } = ctx();
-    await VIDEO_ROUTES.videoPassMap!.impl(c)({ id: "vma_1" });
+    await route("videoPassMap").impl(c)({ id: "vma_1" });
     expect(v.videoPassMap).toHaveBeenLastCalledWith("vma_1", {});
-    await VIDEO_ROUTES.videoPassMap!.impl(c)({ id: "vma_1", fromMs: 1000.4, toMs: 300_000.6 });
+    await route("videoPassMap").impl(c)({ id: "vma_1", fromMs: 1000.4, toMs: 300_000.6 });
     expect(v.videoPassMap).toHaveBeenLastCalledWith("vma_1", { fromMs: 1000, toMs: 300_001 });
-    await VIDEO_ROUTES.videoPassMap!.impl(c)({ id: "vma_1", fromMs: 0 });
+    await route("videoPassMap").impl(c)({ id: "vma_1", fromMs: 0 });
     expect(v.videoPassMap).toHaveBeenLastCalledWith("vma_1", { fromMs: 0 });
 
-    await VIDEO_ROUTES.videoMatchNote!.impl(c)("vma_1");
+    await route("videoMatchNote").impl(c)("vma_1");
     expect(v.videoMatchNote).toHaveBeenCalledWith("vma_1");
-    await VIDEO_ROUTES.setVideoMatchNote!.impl(c)({
+    await route("setVideoMatchNote").impl(c)({
       idempotencyKey: "k8",
       id: "vma_1",
       fileId: "fil_1",
@@ -126,9 +138,9 @@ describe("video routes", () => {
       idempotencyKey: "k8",
       fileId: "fil_1",
     });
-    await VIDEO_ROUTES.removeVideoMatchNote!.impl(c)({ idempotencyKey: "k9", id: "vma_1" });
+    await route("removeVideoMatchNote").impl(c)({ idempotencyKey: "k9", id: "vma_1" });
     expect(v.removeVideoMatchNote).toHaveBeenCalledWith("vma_1", { idempotencyKey: "k9" });
-    await VIDEO_ROUTES.playVideoMatchNote!.impl(c)("vma_1");
+    await route("playVideoMatchNote").impl(c)("vma_1");
     expect(v.playVideoMatchNote).toHaveBeenCalledWith("vma_1");
     // A tenant or scope is never a parameter.
     for (const call of [

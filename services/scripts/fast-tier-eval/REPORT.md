@@ -28,9 +28,11 @@ What is in this folder:
 - `harness.ts`, `bedrock-call.ts`, `../ai-fast-tier-eval.ts`: the run. One call at a time,
   Bedrock in **eu-north-1 only**, through the same SDK adapters as the engine (Mantle Chat
   Completions, or Converse for Claude and Nova), no SDK retries, no temperature (as the product).
-  It signs with SigV4 from the **standard AWS credential chain** of whoever runs it; it refuses a
-  Bedrock API key, CI, test runners and any other Region, and never prints a credential, a prompt
-  or an answer.
+  It signs with SigV4 from the AWS profile named by `AWS_PROFILE`, resolved inside the run's own
+  process (see "Open decision" under How to run); it refuses a Bedrock API key, exported
+  keys (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`), a missing
+  `AWS_PROFILE`, CI, test runners and any other Region, and never prints a credential, a prompt or
+  an answer.
 - Tests (`*.test.ts`, no network): scorer, golden set (size, balance, synthetic, references score
   100%, legal-list flags tied to the provider list), run logic, credential gate.
 
@@ -107,6 +109,17 @@ Anthropic). `golden.test.ts` keeps the flags tied to that list.
    28 Nov; adding the offer and its price is the owner step already written there. Not done here
    (no production change in this lane).
 
+### Pick conditions (CTO, 30 Nov)
+
+Any candidate may win on the numbers, but some picks need a step first, before production use:
+
+- **A Qwen pick** (`qwen.qwen3-32b`) needs a DPA notice (new maker, flag 1).
+- **An `eu.*` geo profile pick** (`eu.anthropic.claude-haiku-5-5`, `eu.amazon.nova-micro-v1:0`,
+  `eu.amazon.nova-2-lite-v1:0`) needs the legal text (the sub-processor list) and the DPIA updated
+  first (flag 2).
+- **A Haiku pick** (`eu.anthropic.claude-haiku-5-5`) needs Claude enabled on Bedrock for the
+  account (flag 3); until then the run can only record its errors.
+
 ### Not evaluated, and why
 
 | Model | Why not |
@@ -136,6 +149,10 @@ MiniMax M2.5 Stockholm rows match); Mantle chat completions and IAM
 https://docs.aws.amazon.com/bedrock/latest/userguide/inference-chat-completions-mantle.html.
 
 ## How to run (Lukas or the CTO; never on box 1, which has no AWS credentials)
+
+**Status (30 Nov): the profile does not exist yet.** Creating the Bedrock eval role and the
+`academorix-bedrock-eval` profile is an IAM change, so it goes through the owner / CTO like any
+IAM change. The live run is due by **15 Dec 2026**, in time for the pick.
 
 The run needs an AWS profile for a **Bedrock eval role** in the account that holds Academorix's
 Bedrock access in eu-north-1 (testing belongs in the Academorix / Figentra account, owner rule
@@ -178,12 +195,25 @@ First a dry run (no network, no credentials; proves the set, the scorer and the 
 cd ~/Projects/figentra/products/academorix-legacy/services && PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false pnpm --config.verify-deps-before-run=false ai:fast-eval -- --dry-run
 ```
 
-Then the live run. The credentials come from the standard chain through the AWS CLI, live only in
-this subshell's environment, and are never printed or written:
+Then the live run. Name the profile only; it is resolved inside the run's own process. Never
+export credentials into the shell (no `aws configure export-credentials`, no keys in the
+environment): secrets are never decrypted into a session. The run refuses to start when
+`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN` or `AWS_BEARER_TOKEN_BEDROCK` is
+set, or when `AWS_PROFILE` is not, and it never prints or writes a credential:
 
 ```bash
-cd ~/Projects/figentra/products/academorix-legacy/services && ( eval "$(aws configure export-credentials --profile academorix-bedrock-eval --format env)" && unset AWS_BEARER_TOKEN_BEDROCK && PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false pnpm --config.verify-deps-before-run=false ai:fast-eval -- --repeat 3 --out "$HOME/aca-2642-fast-tier-run" )
+cd ~/Projects/figentra/products/academorix-legacy/services && AWS_PROFILE=academorix-bedrock-eval PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false pnpm --config.verify-deps-before-run=false ai:fast-eval -- --repeat 3 --out "$HOME/aca-2642-fast-tier-run"
 ```
+
+**Open decision (CTO): the in-process credential path.** The harness calls Bedrock through
+`@ai-sdk/amazon-bedrock` (the engine's adapter), which signs with aws4fetch and reads only
+`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` or a `credentialProvider` function. It has no
+profile chain, and the services workspace has no AWS SDK v3 package that carries one (only
+`@opennextjs/aws` in apps/web pulls the AWS SDK). The freeze forbids adding
+`@aws-sdk/credential-provider-node` for a dev-only tool, so until the CTO picks the path the
+command stops with exit 2 after the gate (`LIVE_RUN_BLOCKER` in `bedrock-call.ts`) and makes no
+call. The fix, once picked, is one provider function in `bedrockCaller` and `LIVE_RUN_BLOCKER`
+set to `null`; the command above stays as it is.
 
 Options: `--models id,id` (a subset, or add `eu.amazon.nova-2-lite-v1:0`), `--repeat n` (more
 latency samples; 3 recommended for a stable p95), `--max-output n` (default 1024), `--estimate`

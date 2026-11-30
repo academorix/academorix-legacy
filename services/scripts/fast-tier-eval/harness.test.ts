@@ -2,8 +2,8 @@
  * The fast-tier eval's run logic (ACA-2642) with fake callers only: the dry run scores every
  * model 100% on the references; latency percentiles, token totals and cost come from what the
  * caller reports; a failing model is recorded by error class, never by message; the credential
- * gate refuses CI, test runners, API keys, other Regions and missing credentials without ever
- * echoing a value. No network.
+ * gate refuses CI, test runners, API keys, exported AWS keys, other Regions and a missing
+ * AWS_PROFILE without ever echoing a value. No network.
  */
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { credentialGate } from "./bedrock-call";
+import { credentialGate, EVAL_PROFILE, EXPORTED_KEY_VARIABLES } from "./bedrock-call";
 import type { GoldenSet } from "./cases";
 import {
   dryRunCaller,
@@ -138,24 +138,56 @@ describe("summaries and helpers", () => {
 });
 
 describe("credentialGate", () => {
-  const creds = { AWS_ACCESS_KEY_ID: "AKIDEXAMPLE", AWS_SECRET_ACCESS_KEY: "example-only" };
+  const profile = { AWS_PROFILE: EVAL_PROFILE };
+  const exportedValues: Record<(typeof EXPORTED_KEY_VARIABLES)[number], string> = {
+    AWS_ACCESS_KEY_ID: "AKIDEXAMPLE",
+    AWS_SECRET_ACCESS_KEY: "example-only-secret",
+    AWS_SESSION_TOKEN: "example-only-session",
+  };
+  const reasonOf = (g: ReturnType<typeof credentialGate>) => (g.ok ? "" : g.reason);
 
-  it("passes with chain credentials in eu-north-1", () => {
-    expect(credentialGate(creds, "eu-north-1")).toEqual({ ok: true });
+  it("passes with only the profile named, in eu-north-1", () => {
+    expect(credentialGate(profile, "eu-north-1")).toEqual({ ok: true });
   });
 
-  it("refuses other Regions, CI, test runners, API keys and missing credentials", () => {
+  it("refuses other Regions, CI, test runners, API keys and a missing AWS_PROFILE", () => {
     const refusals = [
-      credentialGate(creds, "us-east-1"),
-      credentialGate({ ...creds, CI: "true" }, "eu-north-1"),
-      credentialGate({ ...creds, VITEST: "true" }, "eu-north-1"),
-      credentialGate({ ...creds, AWS_BEARER_TOKEN_BEDROCK: "bedrock-key-value" }, "eu-north-1"),
+      credentialGate(profile, "us-east-1"),
+      credentialGate({ ...profile, CI: "true" }, "eu-north-1"),
+      credentialGate({ ...profile, VITEST: "true" }, "eu-north-1"),
+      credentialGate({ ...profile, AWS_BEARER_TOKEN_BEDROCK: "bedrock-key-value" }, "eu-north-1"),
       credentialGate({}, "eu-north-1"),
+      credentialGate({ AWS_PROFILE: "  " }, "eu-north-1"),
     ];
     expect(refusals.every((g) => !g.ok)).toBe(true);
-    const reasons = refusals.map((g) => (g.ok ? "" : g.reason)).join(" ");
-    expect(reasons).not.toContain("AKIDEXAMPLE");
-    expect(reasons).not.toContain("example-only");
-    expect(reasons).not.toContain("bedrock-key-value");
+    expect(reasonOf(refusals.at(-1)!)).toContain("AWS_PROFILE is not set");
+    expect(refusals.map(reasonOf).join(" ")).not.toContain("bedrock-key-value");
+  });
+
+  it.each(EXPORTED_KEY_VARIABLES)(
+    "refuses %s in the environment even with the profile named, naming it but never its value",
+    (name) => {
+      const g = credentialGate({ ...profile, [name]: exportedValues[name] }, "eu-north-1");
+      expect(g.ok).toBe(false);
+      expect(reasonOf(g)).toContain(name);
+      expect(reasonOf(g)).toContain(`AWS_PROFILE=${EVAL_PROFILE}`);
+      expect(reasonOf(g)).not.toContain(exportedValues[name]);
+    },
+  );
+
+  it("refuses a full exported key set (what `aws configure export-credentials` would set)", () => {
+    const g = credentialGate({ ...profile, ...exportedValues }, "eu-north-1");
+    expect(g.ok).toBe(false);
+    for (const name of EXPORTED_KEY_VARIABLES) expect(reasonOf(g)).toContain(name);
+    for (const value of Object.values(exportedValues)) expect(reasonOf(g)).not.toContain(value);
+  });
+
+  it("treats blank exported variables as unset", () => {
+    expect(
+      credentialGate(
+        { ...profile, AWS_ACCESS_KEY_ID: "", AWS_SECRET_ACCESS_KEY: " ", AWS_SESSION_TOKEN: "" },
+        "eu-north-1",
+      ),
+    ).toEqual({ ok: true });
   });
 });

@@ -446,11 +446,20 @@ export const createUser = api(
   async (req: CreateUserRequest): Promise<{ userId: string; personId: string }> =>
     guard(async () => {
       const email = normalizeEmail(req.email);
+      // ACA-2777: an address that is a merged account's alias (90 days, migration 52) reaches the
+      // account it was merged into: the invite lands there, never on a new account.
       const found = await db.queryRow<{
         id: string;
         personId: string | null;
         emailVerified: boolean;
-      }>`SELECT id, "personId", "emailVerified" FROM "user" WHERE email = ${email}`;
+      }>`
+        SELECT id, "personId", "emailVerified" FROM (
+          SELECT id, "personId", "emailVerified", 0 AS rank FROM "user" WHERE email = ${email}
+          UNION ALL
+          SELECT u.id, u."personId", u."emailVerified", 1 AS rank
+            FROM email_aliases a JOIN "user" u ON u.id = a.user_id
+           WHERE a.address = ${email} AND a.expires_at > now() AND u.merged_into IS NULL
+        ) found ORDER BY rank LIMIT 1`;
       // ACA-2771: an address held for another account's undo is never a new account's, on either path
       // below (the passwordless insert skips Better Auth's create hook). Every invite (staff, academy,
       // guardian, organization), SSO sign-in and SCIM come here, and an account made on the address

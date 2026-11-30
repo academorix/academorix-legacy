@@ -78,21 +78,28 @@ export const eraseDeletedAccounts = api(
     const promiseDays = await retentionWindowDays("retention.account.deletionGraceDays");
     const threshold = eraseThreshold(Date.now(), promiseDays);
 
-    const ids: string[] = [];
-    for await (const row of db.query<{ id: string }>`
-      SELECT id FROM "user"
-      WHERE "deletion_requested_at" IS NOT NULL
-        AND "deletion_requested_at" <= ${threshold}
-        AND "erased_at" IS NULL
-      ORDER BY "deletion_requested_at", id`)
-      ids.push(row.id);
+    // ACA-2777: an account closed by a merge goes with the account it was merged into. Its rows in
+    // the services that keep "who did something" still name it, so once the kept account is erased
+    // it is erased too (the next run after) and `account-erased` reaches them. It is never mailed:
+    // its address is the closed one (`merged+…@invalid…`) and the kept account was told already.
+    const ids: { id: string; merged: boolean }[] = [];
+    for await (const row of db.query<{ id: string; merged: boolean }>`
+      SELECT id, merged_into IS NOT NULL AS merged FROM "user" u
+      WHERE u."erased_at" IS NULL
+        AND ((u."deletion_requested_at" IS NOT NULL AND u."deletion_requested_at" <= ${threshold})
+          OR (u.merged_into IS NOT NULL
+              AND EXISTS (SELECT 1 FROM "user" k WHERE k.id = u.merged_into AND k."erased_at" IS NOT NULL)))
+      ORDER BY u."deletion_requested_at", u.id`)
+      ids.push(row);
 
     let erased = 0;
-    for (const id of ids) {
+    for (const { id, merged } of ids) {
       const userId = toPublicId("user", id);
       // The address and name are read before the anonymisation: the "erased" email needs them.
-      const contact = await db.queryRow<DeletionContact>`
-        SELECT email, name, locale FROM "user" WHERE id = ${id}`;
+      const contact = merged
+        ? null
+        : await db.queryRow<DeletionContact>`
+            SELECT email, name, locale FROM "user" WHERE id = ${id}`;
       // The number too: a phone code row names it in its identifier (sign-in-residue.ts).
       const phone = await db.queryRow<{ phoneNumber: string | null }>`
         SELECT "phoneNumber" FROM "user" WHERE id = ${id}`;

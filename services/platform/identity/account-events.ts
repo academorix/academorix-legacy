@@ -230,6 +230,39 @@ export const ACCOUNT_EVENTS = {
     by: { security: "dispatcher", audit: "caller" },
     wiredIn: ["ownership-change.ts"],
   },
+  // ACA-2777: duplicate accounts merged. An Ops-assisted merge asked for (each of the two accounts is
+  // told, in its own academies, with 3 days to stop it) or stopped; a merge done (the kept account,
+  // at its primary address and at the address that became its alias; its academies now include the
+  // merged account's). The security events are written by the merge's own files (the merge's id and
+  // the other account's id); the merged account's own audit line is the store's (its academies).
+  "merge.requested": {
+    email: change("merge_requested"),
+    push: true,
+    security: "account_merge.requested",
+    audit: "account.merge_requested",
+    trail: false,
+    by: { security: "caller", audit: "dispatcher" },
+    wiredIn: ["account-merge-ops.ts"],
+  },
+  "merge.cancelled": {
+    email: change("merge_cancelled"),
+    push: false,
+    security: "account_merge.cancelled",
+    audit: "account.merge_cancelled",
+    trail: false,
+    by: { security: "caller", audit: "dispatcher" },
+    // Through `tellCancelled`, also for an operator's cancel and the sweep (account-merge-ops.ts).
+    wiredIn: ["account-merge.ts"],
+  },
+  "merge.done": {
+    email: change("accounts_merged"),
+    push: true,
+    security: "account_merge.done",
+    audit: "account.merged",
+    trail: false,
+    by: { security: "caller", audit: "dispatcher" },
+    wiredIn: ["account-merge-store.ts"],
+  },
 } as const satisfies Record<string, AccountEventSpec>;
 
 export type AccountEventKey = keyof typeof ACCOUNT_EVENTS;

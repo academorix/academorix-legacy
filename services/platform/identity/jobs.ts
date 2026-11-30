@@ -3,6 +3,7 @@ import { CronJob } from "encore.dev/cron";
 import { breachRecheck } from "./breach-check";
 import { purgeExpiredExportsNow } from "./data-export";
 import { eraseDeletedAccounts } from "./account-erase-job";
+import { sweepAccountMerges } from "./account-merge-ops";
 import { runMemberRecovery } from "./member-recovery";
 import { pendingReconcile } from "./pending-reconcile";
 import { purgeSignInResidue } from "./sign-in-residue";
@@ -62,4 +63,14 @@ export const _memberRecoveryEveryTenMinutes = new CronJob("identity-member-recov
   title: "Complete member recovery requests whose wait is over",
   schedule: "*/10 * * * *",
   endpoint: runMemberRecovery,
+});
+
+/**
+ * ACA-2777: unfinished merges past their time lapse; an approved Ops-assisted merge past its 72 hours
+ * runs (its refusals checked again); an address kept as a merged account's alias goes after 90 days.
+ */
+export const _accountMergeSweep = new CronJob("identity-account-merge-sweep", {
+  title: "Run approved account merges after their 72 hours, lapse old requests, drop old aliases",
+  every: "15m",
+  endpoint: sweepAccountMerges,
 });

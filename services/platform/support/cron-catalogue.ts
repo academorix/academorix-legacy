@@ -273,6 +273,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/iam",
   },
   {
+    name: "identity-account-merge-sweep",
+    title: "Run approved account merges after their 72 hours, lapse old requests, drop old aliases",
+    schedule: "every 15m",
+    service: "platform/identity",
+  },
+  {
     name: "identity-breach-recheck",
     title: "Re-check passwords accepted while the breach lookup was unavailable",
     schedule: "17 * * * *",

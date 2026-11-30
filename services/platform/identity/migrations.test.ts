@@ -24,6 +24,11 @@ describe("identity migrations", () => {
     expect(global).toEqual(
       [
         "account",
+        // ACA-2777: account merges (ids, states, a ticket's hash, an operator's reason, counts) and
+        // the address kept as the kept account's alias for 90 days: the accounts' own, code-enforced
+        // (account-merge.ts, account-merge-ops.ts, account-merge-store.ts).
+        "account_merges",
+        "email_aliases",
         // ACA-2772: account changes already told (dedupe) and the countries an account signed in
         // from (HMACs): the account's own, code-enforced (account-change.ts, sign-in-country.ts).
         "account_changes",

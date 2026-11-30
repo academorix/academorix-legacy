@@ -147,6 +147,19 @@ export const SECURITY_ACTIONS = [
   // the channel word only: never an address, a number or a credential id.
   "athlete_login.helped",
   "athlete_login.help_refused",
+  // ACA-2777: duplicate accounts merged (account-merge.ts, account-merge-ops.ts, account-merge-store.ts):
+  // the person's own merge started and B proved, an Ops-assisted one requested, approved, declined,
+  // cancelled or lapsed, a merge done (on both accounts) and a refusal (its word). The merge's id,
+  // the other account's id and words only: never an address, a ticket or an operator's reason.
+  "account_merge.started",
+  "account_merge.proved",
+  "account_merge.requested",
+  "account_merge.approved",
+  "account_merge.declined",
+  "account_merge.cancelled",
+  "account_merge.lapsed",
+  "account_merge.done",
+  "account_merge.refused",
 ] as const;
 export type SecurityAction = (typeof SECURITY_ACTIONS)[number];
 

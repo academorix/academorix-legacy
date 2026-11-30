@@ -15,14 +15,23 @@ import { forgetAllDevicesIn } from "./trusted-device-store";
  *
  * An address is HELD while a confirmed change's undo window is open (migration 54): it was this
  * account's address a few days ago and "This wasn't me" must be able to put it back, so no other
- * account may be created with it or move to it until the window closes.
+ * account may be created with it or move to it until the window closes. And while it is a merged
+ * account's alias (ACA-2777, migration 52): 90 days after a merge, the address that was not kept.
  */
 
-/** SQL shared by the plain and the in-transaction reads (Encore's `db` is only ever called). */
+/**
+ * SQL shared by the plain and the in-transaction reads (Encore's `db` is only ever called). ACA-2777:
+ * the address a merge did not keep is held the same way while it is the kept account's alias (90
+ * days, migration 52): an invite to it reaches that account, and no other account takes it.
+ */
 const HELD_SQL = `
   SELECT EXISTS (
     SELECT 1 FROM email_changes
     WHERE status = 'confirmed' AND lower(previous_email) = $1 AND undo_until > now()
+      AND ($2::text IS NULL OR user_id <> $2::text)
+  ) OR EXISTS (
+    SELECT 1 FROM email_aliases
+    WHERE address = $1 AND expires_at > now()
       AND ($2::text IS NULL OR user_id <> $2::text)) AS held`;
 const OWNER_SQL = `SELECT id FROM "user" WHERE email = $1 AND id <> $2`;
 

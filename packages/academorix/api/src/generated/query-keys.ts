@@ -2359,6 +2359,7 @@ export const endpointSpecs = {
         "guardian",
         "isPrimary",
         "order",
+        "parentalAuthority",
         "relationship",
       ],
       invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],

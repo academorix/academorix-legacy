@@ -61,11 +61,14 @@ export const meFixture: Res<identity.ServiceClient, "me"> = {
   consoleRole: null,
   factorEnrolmentDue: false,
   academySuspended: false,
+  realmSignIn: null,
 };
 
 /** `POST /identity/me/step-up/passkey/verify` (identity.passkeyStepUpVerify) */
 export const passkeyStepUpVerifyFixture: Res<identity.ServiceClient, "passkeyStepUpVerify"> = {
   confirmedAt: "confirmedAt",
+  setCookie: "setCookie",
+  sessionToken: "sessionToken",
 };
 
 /** `POST /identity/me/data-export` (identity.requestDataExport) */

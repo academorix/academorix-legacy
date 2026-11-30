@@ -139,6 +139,7 @@ export const athleteDataExportFixture: Res<people.ServiceClient, "athleteDataExp
       consentLog: {},
       order: 1,
       custodyNote: null,
+      parentalAuthority: false,
       canPickUp: false,
       communication: {
         channels: ["channels"],

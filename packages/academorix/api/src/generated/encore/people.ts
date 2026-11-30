@@ -1500,6 +1500,65 @@ export namespace people {
         document: any
     }
 
+    /**
+     * One kit line staff hand out at registration (ACA-1912): a product, its size, how many.
+     */
+    export interface RegistrationKitItemWire {
+        productId: string
+        /**
+         * The size; absent or empty for a product without sizes.
+         */
+        variant?: string | null
+
+        /**
+         * A whole number from 1 to 50.
+         */
+        quantity: number
+    }
+
+    /**
+     * One line of kit a registration was handed (ACA-1912), read from the one stock ledger in
+     * commerce: the `issued` movement and, once the registration was declined or withdrawn, its
+     * compensating reversal. Staff with `registrations.review` only.
+     */
+    export interface RegistrationKitLineWire {
+        movementId: string
+        registrationId: string
+        /**
+         * The member the kit was handed to; null when the registration named no athlete yet.
+         */
+        athleteId: string | null
+
+        productId: string
+        productName: string
+        variant: string | null
+        /**
+         * The node (branch) whose shelf it came from.
+         */
+        scopeId: string
+
+        quantity: number
+        byUserId: string | null
+        issuedAt: string
+        /**
+         * The compensating movement; null while the kit is still handed out.
+         */
+        reversalMovementId: string | null
+
+        reversedAt: string | null
+    }
+
+    /**
+     * The answer of the registration kit put-back retry (ACA-1912 follow-up, 30 Nov): how many of the
+     * registration's dead-lettered put-back rows this call put back on the relay's queue (0 when asked
+     * again), and how many of its rows are queued or retrying now. Ids and counts only.
+     */
+    export interface RegistrationKitPutBackRetryWire {
+        registrationId: string
+        requeued: number
+        open: number
+    }
+
     export interface RegistrationOptionsWire {
         academyName: string
         programmes: {
@@ -2171,6 +2230,8 @@ export namespace people {
             this.getAthlete = this.getAthlete.bind(this)
             this.getLead = this.getLead.bind(this)
             this.getRegistration = this.getRegistration.bind(this)
+            this.getRegistrationKit = this.getRegistrationKit.bind(this)
+            this.handOutRegistrationKit = this.handOutRegistrationKit.bind(this)
             this.handedOverWithoutLogin = this.handedOverWithoutLogin.bind(this)
             this.heldInviteCount = this.heldInviteCount.bind(this)
             this.helpAthleteLogin = this.helpAthleteLogin.bind(this)
@@ -2211,6 +2272,7 @@ export namespace people {
             this.requestTransfer = this.requestTransfer.bind(this)
             this.resendFamilyInvite = this.resendFamilyInvite.bind(this)
             this.respondOffer = this.respondOffer.bind(this)
+            this.retryRegistrationKitPutBack = this.retryRegistrationKitPutBack.bind(this)
             this.revokeFamilyInvite = this.revokeFamilyInvite.bind(this)
             this.runWaitlist = this.runWaitlist.bind(this)
             this.saveAthleteAvatar = this.saveAthleteAvatar.bind(this)
@@ -2922,6 +2984,46 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/people/registrations/${encodeURIComponent(id)}`)
             return await resp.json() as RegistrationDetailWire
+        }
+
+        /**
+         * `GET /people/registrations/:id/kit`: every line of kit the registration was handed, each with
+         * its reversal once the request was declined or withdrawn. Staff with `registrations.review`.
+         */
+        public async getRegistrationKit(id: string): Promise<{
+    kit: RegistrationKitLineWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/registrations/${encodeURIComponent(id)}/kit`)
+            return await resp.json() as {
+    kit: RegistrationKitLineWire[]
+}
+        }
+
+        /**
+         * `POST /people/registrations/:id/kit`: hand kit out from stock for a registration. Answers every
+         * line the registration was handed so far.
+         */
+        public async handOutRegistrationKit(id: string, params: crm.HandOutRegistrationKitRequest): Promise<{
+    kit: RegistrationKitLineWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                items:   params.items,
+                note:    params.note,
+                scopeId: params.scopeId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/registrations/${encodeURIComponent(id)}/kit`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    kit: RegistrationKitLineWire[]
+}
         }
 
         /**
@@ -3689,6 +3791,22 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/offers/${encodeURIComponent(offerId)}/respond`, JSON.stringify(body), {headers})
             return await resp.json() as OfferViewWire
+        }
+
+        /**
+         * `POST /people/registrations/:id/kit/put-backs/retry`: put the registration's dead-lettered kit
+         * put-backs back on the relay's queue. Academy admins (`workflows.manage` on the registration's
+         * scope); audited; idempotent.
+         */
+        public async retryRegistrationKitPutBack(id: string, params: crm.RetryRegistrationKitPutBackRequest): Promise<RegistrationKitPutBackRetryWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/registrations/${encodeURIComponent(id)}/kit/put-backs/retry`, undefined, {headers})
+            return await resp.json() as RegistrationKitPutBackRetryWire
         }
 
         /**

@@ -26,6 +26,43 @@ export namespace facilities {
         cancelClashingBookings?: boolean
     }
 
+    export interface AddPlannedCameraRequest {
+        idempotencyKey: string
+        name: string
+        /**
+         * A space id of the venue's published plan.
+         */
+        spaceId: string
+
+        /**
+         * Plan metres from the plan's left edge.
+         */
+        x: number
+
+        /**
+         * Plan metres from the plan's top edge.
+         */
+        y: number
+
+        heightM: number
+        tiltDeg: number
+        /**
+         * Clockwise from the plan's up: 0 or more and below 360.
+         */
+        headingDeg: number
+
+        lensDeg: number
+        /**
+         * recorder | own_stream | phone
+         */
+        feed: string
+
+        /**
+         * What it would be mounted on; empty or left out = none.
+         */
+        mountedOn?: string | null
+    }
+
     export interface BlockResultWire {
         block: BlockWire | null
         clashingBookings: BookingViewWire[]
@@ -118,6 +155,25 @@ export namespace facilities {
         branchScopeId?: string
         status?: string
         kind?: string
+    }
+
+    export interface CameraPlanSpaceWire {
+        /**
+         * The model space id.
+         */
+        id: string
+
+        name: string
+        kind: string
+        /**
+         * The planned cameras meant for it.
+         */
+        cameraIds: string[]
+
+        /**
+         * Percent of it in view of at least one of them; null with none.
+         */
+        coverage: number | null
     }
 
     export interface CreateHireExtraRequest {
@@ -544,6 +600,89 @@ export namespace facilities {
         to: string
     }
 
+    export interface PlannedCameraWire {
+        id: string
+        /**
+         * The academy's own name for it ("Pitch 1 north").
+         */
+        name: string
+
+        /**
+         * The plan space it is meant for (a model space id, not a schedule id).
+         */
+        spaceId: string
+
+        /**
+         * That space's name in the published plan; null when a later plan removed it.
+         */
+        spaceName: string | null
+
+        /**
+         * Plan metres from the plan's left edge.
+         */
+        x: number
+
+        /**
+         * Plan metres from the plan's top edge.
+         */
+        y: number
+
+        heightM: number
+        /**
+         * Down from level, degrees.
+         */
+        tiltDeg: number
+
+        /**
+         * Clockwise from the plan's up, degrees.
+         */
+        headingDeg: number
+
+        /**
+         * The compass bearing it looks at (the plan's own north applied), degrees; null without a published plan.
+         */
+        bearingDeg: number | null
+
+        /**
+         * N | NE | E | SE | S | SW | W | NW (the client words it); null without a published plan.
+         */
+        compass: string | null
+
+        /**
+         * The lens's horizontal angle of view, degrees.
+         */
+        lensDeg: number
+
+        /**
+         * recorder | own_stream | phone: how its picture would travel once the camera is real.
+         */
+        feed: string
+
+        /**
+         * What it would be mounted on, or null.
+         */
+        mountedOn: string | null
+
+        /**
+         * Ground along its centre line, metres: from the foot of the picture to its top edge (or the reach).
+         */
+        nearM: number
+
+        farM: number
+        /**
+         * Percent of its space this camera alone would see; null when the published plan no longer has the space.
+         */
+        coverage: number | null
+
+        /**
+         * Its spot is off the latest plan's drawing (a later plan made the plot smaller).
+         */
+        outsidePlot: boolean
+
+        version: number
+        updatedAt: string
+    }
+
     export interface PricingWire {
         currency: string
         hourlyMinor: number
@@ -612,6 +751,14 @@ export namespace facilities {
         }[]
         minutes: number
         totalMinor: number
+    }
+
+    export interface RemovePlannedCameraRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
     }
 
     export interface ReplaceHireQuoteRequest {
@@ -828,6 +975,79 @@ export namespace facilities {
          * Spaces it is offered on; empty = every space for hire.
          */
         spaceIds: string[]
+    }
+
+    export interface UpdatePlannedCameraRequest {
+        idempotencyKey: string
+        /**
+         * The version the person edited.
+         */
+        version: number
+
+        name: string
+        /**
+         * A space id of the venue's published plan.
+         */
+        spaceId: string
+
+        /**
+         * Plan metres from the plan's left edge.
+         */
+        x: number
+
+        /**
+         * Plan metres from the plan's top edge.
+         */
+        y: number
+
+        heightM: number
+        tiltDeg: number
+        /**
+         * Clockwise from the plan's up: 0 or more and below 360.
+         */
+        headingDeg: number
+
+        lensDeg: number
+        /**
+         * recorder | own_stream | phone
+         */
+        feed: string
+
+        /**
+         * What it would be mounted on; empty or left out = none.
+         */
+        mountedOn?: string | null
+    }
+
+    export interface VenueCameraPlanWire {
+        venueId: string
+        name: string
+        /**
+         * Cameras are planned on the published plan: false while the venue has none.
+         */
+        venuePublished: boolean
+
+        /**
+         * The published plan's drawing (metres) and the compass bearing of its up; null while it has none.
+         */
+        plot: {
+            width: number
+            depth: number
+            bearingDeg: number
+        } | null
+
+        /**
+         * Every space of the published plan, in the plan's order, with its cameras and their joint coverage.
+         */
+        spaces: CameraPlanSpaceWire[]
+
+        cameras: PlannedCameraWire[]
+        /**
+         * The most cameras one venue may plan.
+         */
+        limit: number
+
+        canManage: boolean
     }
 
     export interface VenueDraftCheckWire {
@@ -1104,6 +1324,7 @@ export namespace facilities {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.addFacilityBlock = this.addFacilityBlock.bind(this)
+            this.addPlannedCamera = this.addPlannedCamera.bind(this)
             this.bookFacility = this.bookFacility.bind(this)
             this.bookableFacilities = this.bookableFacilities.bind(this)
             this.cancelFacilityBooking = this.cancelFacilityBooking.bind(this)
@@ -1129,6 +1350,7 @@ export namespace facilities {
             this.previewFacilityHireSeries = this.previewFacilityHireSeries.bind(this)
             this.publishVenue = this.publishVenue.bind(this)
             this.removeFacilityBlock = this.removeFacilityBlock.bind(this)
+            this.removePlannedCamera = this.removePlannedCamera.bind(this)
             this.replaceHireQuote = this.replaceHireQuote.bind(this)
             this.restoreVenueVersion = this.restoreVenueVersion.bind(this)
             this.saveVenueDraft = this.saveVenueDraft.bind(this)
@@ -1143,6 +1365,8 @@ export namespace facilities {
             this.subdivideFacility = this.subdivideFacility.bind(this)
             this.updateFacility = this.updateFacility.bind(this)
             this.updateHireExtra = this.updateHireExtra.bind(this)
+            this.updatePlannedCamera = this.updatePlannedCamera.bind(this)
+            this.venueCameraPlan = this.venueCameraPlan.bind(this)
             this.venueImagery = this.venueImagery.bind(this)
             this.venueImageryGlyphs = this.venueImageryGlyphs.bind(this)
             this.venueImagerySprite = this.venueImagerySprite.bind(this)
@@ -1179,6 +1403,15 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/blocks`, JSON.stringify(body), {headers})
             return await resp.json() as BlockResultWire
+        }
+
+        /**
+         * `POST /facilities/venues/:venueId/camera-plan/cameras`: plan a camera (`facilities.manage` at the venue).
+         */
+        public async addPlannedCamera(venueId: string, params: AddPlannedCameraRequest): Promise<PlannedCameraWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/camera-plan/cameras`, JSON.stringify(params))
+            return await resp.json() as PlannedCameraWire
         }
 
         /**
@@ -1802,6 +2035,21 @@ export namespace facilities {
         }
 
         /**
+         * `PUT /facilities/venues/:venueId/camera-plan/cameras/:cameraId/remove`: take a planned camera off the plan
+         * (`facilities.manage` at the venue). A stale version is aborted. Nothing else is touched: a planned camera never
+         * made a real one.
+         */
+        public async removePlannedCamera(venueId: string, cameraId: string, params: RemovePlannedCameraRequest): Promise<{
+    removed: true
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/venues/${encodeURIComponent(venueId)}/camera-plan/cameras/${encodeURIComponent(cameraId)}/remove`, JSON.stringify(params))
+            return await resp.json() as {
+    removed: true
+}
+        }
+
+        /**
          * Replace a sent or viewed quote with a new DRAFT version (same inputs as create, same kind). One transaction: the new
          * quote gets a NEW number, the old one becomes `replaced` and points at it (`replacedBy`), so the old link can lead on.
          */
@@ -2020,6 +2268,25 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/hire/extras/${encodeURIComponent(extraId)}`, JSON.stringify(params))
             return await resp.json() as HireExtraWire
+        }
+
+        /**
+         * `PUT /facilities/venues/:venueId/camera-plan/cameras/:cameraId`: move, turn or change a planned camera
+         * (`facilities.manage` at the venue). A stale version is aborted.
+         */
+        public async updatePlannedCamera(venueId: string, cameraId: string, params: UpdatePlannedCameraRequest): Promise<PlannedCameraWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/venues/${encodeURIComponent(venueId)}/camera-plan/cameras/${encodeURIComponent(cameraId)}`, JSON.stringify(params))
+            return await resp.json() as PlannedCameraWire
+        }
+
+        /**
+         * `GET /facilities/venues/:venueId/camera-plan`: the published plan's spaces, the planned cameras, the coverage.
+         */
+        public async venueCameraPlan(venueId: string): Promise<VenueCameraPlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/venues/${encodeURIComponent(venueId)}/camera-plan`)
+            return await resp.json() as VenueCameraPlanWire
         }
 
         public async venueImagery(params: {

@@ -150,6 +150,8 @@ export type AuditTargetType =
   // Venue income (wave 6): the academy's hire extras and quotes (a quote holds a hirer's contact: never in a record)
   | "hire_extra"
   | "hire_quote"
+  // Camera planning on a venue's plan (LV13): a planned camera, places and numbers only, nothing that records
+  | "planned_camera"
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
@@ -346,6 +348,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   venue_plan: "Venue plan",
   hire_extra: "Hire extra",
   hire_quote: "Hire quote",
+  planned_camera: "Planned camera",
   lineup: "Lineup",
   studio_formation: "Formation",
   studio_prop: "Studio prop",
@@ -1629,6 +1632,20 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "venue.restored": a("Venue plan version restored", "facilities", "venue", "transition"),
   // The virtual tour on the academy's website (LV9; behind `facilities.venueTour`): switches and counts, never a name.
   "venue.tour_updated": a("Venue tour on the website changed", "facilities", "venue", "update"),
+  // Camera planning on the plan (LV13; behind `facilities.cameraPlan`): ids, the space id and figures, never the note.
+  "planned_camera.added": a(
+    "Camera planned on the venue plan",
+    "facilities",
+    "planned_camera",
+    "create",
+  ),
+  "planned_camera.changed": a("Planned camera changed", "facilities", "planned_camera", "update"),
+  "planned_camera.removed": a(
+    "Planned camera removed from the plan",
+    "facilities",
+    "planned_camera",
+    "delete",
+  ),
   // Venue income (wave 6; behind `facilities.hireIncome`): ids, words and numbers only, never a hirer's contact or a name
   "hire.terms_set": a("Hire terms of a space set", "facilities", "facility", "update"),
   "hire.terms_off": a("A space taken off hire", "facilities", "facility", "update"),

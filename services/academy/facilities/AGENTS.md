@@ -23,6 +23,16 @@
   built by `publicTourModel` (@academorix/venue) from the latest published version: the chosen spaces only, no
   `resourceId`, no gate note, no fixture name, no pin unless chosen. A new field on that wire needs the same proof in
   `venue-tour.test.ts`.
+- Camera planning (LV13, ACA-1499, `venue-camera-plan.ts`, flag `facilities.cameraPlan`, off everywhere):
+  `venue_planned_cameras` holds cameras an academy plans on a venue's PUBLISHED plan (name, model space id, plan
+  metres, height, tilt, heading, lens, feed word, optional mounted-on note), never a person and never a real camera:
+  nothing records or connects. Every endpoint calls `requireCameraPlanOn` first (`not_found` while off); reads need
+  `facilities.view` at the venue (`venueOr404`), writes `facilities.manage` at the venue's scope. The rules and the
+  figures (`cameraProblem`, `roundPlacement`, `planCoverage`, `cameraReach`, `cameraBearing`) are @academorix/venue's
+  `camera-plan.ts`: never re-implement them. Names are unique per venue (case-insensitive, also a unique index).
+  Writes are idempotent, carry the optimistic version in the UPDATE / DELETE and are audited as
+  `planned_camera.added|changed|removed` with ids, the space id and figures only (the note as a `mounted` switch,
+  never its text). The real cameras of the recorder lane (ACA-2832) are a different table; planning never makes one.
 - Quotes (slice 3, `hire-quotes.ts`): `facilities.manage` only (read too), at the space's scope (no space: academy level). Number `QT-<year>-NNNN` comes from `hire_quote_counters` in the insert's own transaction (never read-then-write). Money and lines come only from the domain's `hireQuoteLines` / `quoteTotals`; a hire is VAT included and paid in full, other kinds VAT added; the VAT rate is the academy's own, read by the server from its invoicing entity (`hire-tax.ts` `academyVat`; no entity = `facilities_hire_quote_needs_invoicing_entity`, never a guessed rate, never a request field) and the number's year is the academy's calendar year in its zone. A status moves only along `canMoveQuote`; `viewed` / `accepted` are the hirer's side (slice 4), never set here. Replace is one transaction. A hirer's name, organisation, email and phone and a line's free-text name never reach the audit, a log or an error message.
 
 ## PII

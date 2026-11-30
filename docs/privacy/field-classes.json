@@ -11,14 +11,14 @@
  "summary": {
   "services": 45,
   "servicesWithClasses": 9,
-  "entities": 399,
-  "fields": 4672,
-  "classed": 814,
+  "entities": 400,
+  "fields": 4692,
+  "classed": 834,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 8,
-   "internal": 728,
+   "internal": 748,
    "personal": 44,
    "special": 28,
    "secret": 6
@@ -334,6 +334,33 @@
       "updatedAt": "internal",
       "updatedBy": "internal",
       "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PlannedCameraRow": {
+     "table": "venue_planned_cameras",
+     "fields": {
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "feed": "internal",
+      "headingDeg": "internal",
+      "heightM": "internal",
+      "id": "internal",
+      "lensDeg": "internal",
+      "mountedOn": "internal",
+      "name": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "spaceId": "internal",
+      "tenantId": "internal",
+      "tiltDeg": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "venueId": "internal",
+      "version": "internal",
+      "xM": "internal",
+      "yM": "internal"
      },
      "missing": [],
      "unknown": []

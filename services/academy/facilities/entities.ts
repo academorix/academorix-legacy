@@ -17,6 +17,7 @@ import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
  */
 
 const ts = () => p.datetime().columnType("timestamptz");
+const num = () => p.double().$type<number>().runtimeType("number");
 
 /** Hours, pricing, public-booking rules and notes of a space (null fields inherit). */
 export const ProfileRow = defineEntity({
@@ -182,6 +183,40 @@ export const VenueTourRow = defineEntity({
 });
 
 /**
+ * A camera planned on a venue's published plan (LV13, ACA-1499; flag `facilities.cameraPlan`): where it would stand,
+ * how it would look and the plan space it is meant for. Planning only: nothing records or connects. No person.
+ */
+export const PlannedCameraRow = defineEntity({
+  name: "PlannedCameraRow",
+  tableName: "venue_planned_cameras",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("plannedCamera"),
+    ...scopedColumns(),
+    venueId: publicIdRef("resource"),
+    name: p.text(),
+    /** A space id of the venue model (not a schedule id). */
+    spaceId: p.text(),
+    /** Plan metres from the plan's left edge. */
+    xM: num().fieldName("x_m"),
+    /** Plan metres from the plan's top edge. */
+    yM: num().fieldName("y_m"),
+    heightM: num(),
+    tiltDeg: num(),
+    headingDeg: num(),
+    lensDeg: num(),
+    /** recorder | own_stream | phone */
+    feed: p.text(),
+    mountedOn: p.text().nullable(),
+    version: p.integer(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
+  },
+});
+
+/**
  * Venue income, slice 2 (wave 6; flag `facilities.hireIncome`): the terms of a space for hire, one row per space
  * (no row = not for hire). Integer minor units elsewhere; no hirer data here (that arrives with quotes, slice 3).
  */
@@ -280,6 +315,7 @@ export const ENTITIES = [
   VenueModelRow,
   VenueVersionRow,
   VenueTourRow,
+  PlannedCameraRow,
   HireTermsRow,
   HireExtraRow,
   HireQuoteRow,
@@ -291,6 +327,7 @@ export type HireSeries = InferEntity<typeof HireSeriesRow>;
 export type VenueModelRecord = InferEntity<typeof VenueModelRow>;
 export type VenueVersion = InferEntity<typeof VenueVersionRow>;
 export type VenueTourRecord = InferEntity<typeof VenueTourRow>;
+export type PlannedCameraRecord = InferEntity<typeof PlannedCameraRow>;
 export type HireTermsRecord = InferEntity<typeof HireTermsRow>;
 export type HireExtraRecord = InferEntity<typeof HireExtraRow>;
 export type HireQuoteRecord = InferEntity<typeof HireQuoteRow>;

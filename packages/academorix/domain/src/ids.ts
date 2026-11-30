@@ -77,6 +77,8 @@ export const ID_PREFIX = {
   hireExtra: "fhx",
   /** Facilities: a quote for a hire, a sponsorship, a group deal or another one-off (QT-year-NNNN). Wave 6. */
   hireQuote: "fhq",
+  /** Facilities: a camera planned on a venue's plan (LV13): a place, a view and a space, nothing that records. */
+  plannedCamera: "fpc",
   /** Competition: a ladder, a player's place on it, and a challenge between two players. */
   ladder: "ldr",
   ladderPlayer: "ldp",

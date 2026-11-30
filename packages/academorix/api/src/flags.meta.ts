@@ -354,6 +354,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "wave 6: off until the owner launches Hire, Sponsors and Rent (money and a hirer's contact details)",
     removal: "docs/plans/venue-income-backend-2026-11-17.md",
   },
+  "facilities.cameraPlan": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "LV13: off until the Venue app's camera screens ship (apps/venue after ACA-2653; boards VenueCameraPlace, VenueCameraPitch)",
+    removal: "Linear ACA-1499",
+  },
   "facilities.venueTour": {
     owner: "build-lane",
     expires: "2027-03-31",

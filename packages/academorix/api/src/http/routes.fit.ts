@@ -143,6 +143,13 @@ export const ROUTE_FITS = {
   venueVersions: fits<Fits<Out<"venueVersions">, Wire<"facilities", "venueVersions">>>(true),
   venueTour: fits<Fits<Out<"venueTour">, Wire<"facilities", "venueTour">>>(true),
   setVenueTour: fits<Fits<Out<"setVenueTour">, Wire<"facilities", "setVenueTour">>>(true),
+  venueCameraPlan: fits<Fits<Out<"venueCameraPlan">, Wire<"facilities", "venueCameraPlan">>>(true),
+  addPlannedCamera:
+    fits<Fits<Out<"addPlannedCamera">, Wire<"facilities", "addPlannedCamera">>>(true),
+  updatePlannedCamera:
+    fits<Fits<Out<"updatePlannedCamera">, Wire<"facilities", "updatePlannedCamera">>>(true),
+  removePlannedCamera:
+    fits<Fits<Out<"removePlannedCamera">, Wire<"facilities", "removePlannedCamera">>>(true),
   venueImagery: fits<Fits<Out<"venueImagery">, Wire<"facilities", "venueImagery">>>(true),
   venueLive: fits<Fits<Out<"venueLive">, Wire<"facilities", "venueLive">>>(true),
   saveVenueDraft: fits<Fits<Out<"saveVenueDraft">, Wire<"facilities", "saveVenueDraft">>>(true),

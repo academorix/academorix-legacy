@@ -31,6 +31,7 @@ against scheduling's sessions by the same conflict engine.`,
       "VenueModelRow",
       "VenueVersionRow",
       "VenueTourRow",
+      "PlannedCameraRow",
       "HireTermsRow",
       "HireExtraRow",
       "HireQuoteRow",
@@ -178,6 +179,14 @@ against scheduling's sessions by the same conflict engine.`,
       { export: "setVenueTour", file: "./venue-tour" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "siteVenueTours", file: "./venue-tour" },
+      // the flag check (requireCameraPlanOn) runs before the venue lookup; facilities.view reads at the venue's scope
+      { export: "venueCameraPlan", file: "./venue-camera-plan" },
+      // the flag check (requireCameraPlanOn) runs before the permission, and the permission is checked at the venue's scope
+      { export: "addPlannedCamera", file: "./venue-camera-plan" },
+      // the flag check (requireCameraPlanOn) runs before the permission, and the permission is checked at the venue's scope
+      { export: "updatePlannedCamera", file: "./venue-camera-plan" },
+      // the flag check (requireCameraPlanOn) runs before the permission, and the permission is checked at the venue's scope
+      { export: "removePlannedCamera", file: "./venue-camera-plan" },
     ],
   },
 });

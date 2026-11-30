@@ -818,6 +818,14 @@ export const CAPABILITY_FLAGS = {
    */
   "facilities.venueTour": offEverywhere("Venue: virtual tour on the academy's website", true),
   /**
+   * Camera planning on the venue plan (LV13, ACA-1499): staff place planned cameras on a venue's published plan (the
+   * spot, the height, the direction, the lens and the space each is meant for) and see how much of each space they
+   * would see. Planning only: nothing records, nothing connects. Off everywhere until the Venue app's camera screens
+   * ship (ACA-2653): every camera-plan endpoint answers `not_found` and nothing is stored. A Platform Operator turns
+   * it on for one academy with a tenant override.
+   */
+  "facilities.cameraPlan": offEverywhere("Venue: camera planning on the plan", true),
+  /**
    * Refundable deposits on facility hires (row 2.34): a priced space may carry a deposit that is
    * charged with the hire's order and later refunded to the hirer's wallet or kept. Money moves,
    * so it was held until the owner signed the flow off; on in every environment from launch (owner

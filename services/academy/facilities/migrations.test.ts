@@ -15,6 +15,7 @@ describe("facilities migrations", () => {
       "venue_models",
       "venue_versions",
       "venue_tours",
+      "venue_planned_cameras",
       "hire_terms",
       "hire_extras",
       "hire_quotes",

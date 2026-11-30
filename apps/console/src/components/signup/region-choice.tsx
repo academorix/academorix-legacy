@@ -19,8 +19,9 @@ import { useI18n } from "@/lib/i18n";
  * a coming-soon region is disabled, carries a "Coming soon" pill and says so in words (its card
  * description), with a note to tell the Academorix contact. Nothing is captured for it: the note is
  * text, not a form. The card names where the academy operates (the UAE); its subline says where the
- * data is stored, from the registry's hosting text ("Data stored in Doha, Qatar (Google Cloud)";
- * ACA-2543 r4: English in the twelve newer languages, as every hosting text, ACA-2125).
+ * data is stored, from the registry's hosting text ("Data stored in Doha, Qatar": the place only,
+ * never the provider, ACA-2872 r4; English in the twelve newer languages, as every hosting text,
+ * ACA-2125).
  */
 
 export function RegionChoice({

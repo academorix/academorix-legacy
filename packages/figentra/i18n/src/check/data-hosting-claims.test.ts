@@ -192,7 +192,8 @@ describe("member-facing hosting labels name the place only, never the provider (
       for (const lang of ["en", "ar", "ru"] as const) {
         const h = dataRegionHosting(region, lang);
         expect(h?.name, `${region.id} ${lang}`).toBe(PLACE[lang]);
-        for (const line of [h?.name ?? "", h?.note ?? "", h?.storedIn ?? ""])
+        // every member field, the sign-up card's `stored` line included
+        for (const line of h ? Object.values(h) : [])
           expect(line, `${region.id} ${lang}: ${line}`).not.toMatch(PROVIDER);
       }
   });

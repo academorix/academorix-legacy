@@ -155,7 +155,8 @@ describe("where the data is hosted today (ACA-2125)", () => {
       for (const locale of ["en", "ar", "ru", "de"] as const) {
         const h = dataRegionHosting(region, locale);
         if (!h) continue;
-        for (const line of [h.name, h.note, h.storedIn])
+        // every member field, the sign-up card's `stored` line included
+        for (const line of Object.values(h))
           expect(line, `${region.id} ${locale}: ${line}`).not.toMatch(PROVIDER);
       }
     // the guard catches the words it is for
@@ -173,7 +174,7 @@ describe("where the data is hosted today (ACA-2125)", () => {
   it("the UAE is the operating region; the stored lines name Doha, Qatar (ACA-2543 r4)", () => {
     const uae = dataRegion("uae")!;
     expect(dataRegionName(uae, "en")).toBe("United Arab Emirates");
-    expect(dataRegionHosting(uae, "en")!.stored).toBe("Data stored in Doha, Qatar (Google Cloud)");
+    expect(dataRegionHosting(uae, "en")!.stored).toBe("Data stored in Doha, Qatar");
     expect(dataRegionHosting(uae, "en")!.storedIn).toBe("data stored in Qatar");
     const COUNTRY = { en: "Qatar", ar: "قطر", ru: "Катар" } as const;
     for (const locale of ["en", "ar", "ru"] as const) {

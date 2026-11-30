@@ -134,7 +134,8 @@ export interface DataRegion {
     readonly note: { readonly en: string; readonly ar: string; readonly ru: string };
     /**
      * The sign-up region card's subline (ACA-2543 r4): the region is where the academy operates,
-     * this line is where its data is stored. Always names the hosting country.
+     * this line is where its data is stored. Names the place only (city and country), never
+     * the provider or a cloud region code (ACA-2872 r4).
      */
     readonly stored: { readonly en: string; readonly ar: string; readonly ru: string };
     /** The same in a few words, for the operators' region label and tooltip ("data stored in Qatar"). */
@@ -183,9 +184,9 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
         ru: DATA_LOCATION.ru.processing,
       },
       stored: {
-        en: "Data stored in Doha, Qatar (Google Cloud)",
-        ar: "البيانات مخزّنة في الدوحة، قطر (Google Cloud)",
-        ru: "Данные хранятся в Дохе, Катар (Google Cloud)",
+        en: "Data stored in Doha, Qatar",
+        ar: "البيانات مخزّنة في الدوحة، قطر",
+        ru: "Данные хранятся в Дохе, Катар",
       },
       storedIn: {
         en: "data stored in Qatar",

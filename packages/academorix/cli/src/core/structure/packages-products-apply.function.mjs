@@ -84,8 +84,13 @@ export function makeMapper(moves, dirs) {
   return (p) => {
     if (moves.has(p)) return moves.get(p);
     for (const d of sorted) {
-      if (p === d) return dirs.get(d);
-      if (p.startsWith(`${d}/`)) return `${dirs.get(d)}${p.slice(d.length)}`;
+      const to = dirs.get(d);
+      if (p === d) return to;
+      if (p.startsWith(`${d}/`)) {
+        // a folder that moves into itself (`api` -> `api/functions`): a path already below the new folder is where it should be
+        if (to.startsWith(`${d}/`) && (p === to || p.startsWith(`${to}/`))) return p;
+        return `${to}${p.slice(d.length)}`;
+      }
     }
     return p;
   };

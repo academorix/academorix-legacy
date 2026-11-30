@@ -487,3 +487,10 @@ test("pruneEmptyDirs removes the folders a move left empty, up to the package fo
   assert.ok(existsSync(join(root, "packages/a/p/src")));
   assert.throws(() => pruneEmptyDirs("", []), /no repo root/);
 });
+
+test("makeMapper leaves a path alone that already sits below a folder that moved into itself", () => {
+  const map = makeMapper(new Map(), new Map([["p/api", "p/api/functions"]]));
+  assert.equal(map("p/api/x.mjs"), "p/api/functions/x.mjs");
+  assert.equal(map("p/api/functions/x.mjs"), "p/api/functions/x.mjs");
+  assert.equal(map("p/api"), "p/api/functions");
+});

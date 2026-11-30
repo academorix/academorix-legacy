@@ -134,6 +134,186 @@
       "file": "packages/academorix/cli/__tests__/gen/gen-service.test.mjs",
       "find": "// lib/gen-service/fixtures/expected;",
       "replace": "// fixtures/gen/gen-service/expected;"
+    },
+    {
+      "file": "packages/academorix/api/src/core/flags.gates.ts",
+      "find": "services/platform/config/on-everywhere.test.ts",
+      "replace": "services/platform/config/__tests__/on-everywhere.test.ts",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/api/src/core/http/routes-care.ts",
+      "find": "services/care/medical/medical.test.ts",
+      "replace": "services/care/medical/__tests__/medical.test.ts",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/api/src/core/http/routes-care.ts",
+      "find": "services/care/safety/safety.test.ts",
+      "replace": "services/care/safety/__tests__/safety.test.ts",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/api/src/core/http/routes-development.ts",
+      "find": "services/lib/contracts-development.test.ts",
+      "replace": "services/lib/__tests__/contracts-development.test.ts",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/api/src/core/http/routes-finance.ts",
+      "find": "services/lib/contracts-finance.test.ts",
+      "replace": "services/lib/__tests__/contracts-finance.test.ts",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/api/src/core/http/routes-marketing.ts",
+      "find": "services/lib/contracts-marketing.test.ts",
+      "replace": "services/lib/__tests__/contracts-marketing.test.ts",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/api/src/core/http/routes-trials.ts",
+      "find": "services/lib/contracts-trials.test.ts",
+      "replace": "services/lib/__tests__/contracts-trials.test.ts",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/api/src/core/http/routes-wearables.ts",
+      "find": "services/lib/contracts-wearables.test.ts",
+      "replace": "services/lib/__tests__/contracts-wearables.test.ts",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/brand/README.md",
+      "find": "packages/figentra/theming/test/status-contrast.test.ts",
+      "replace": "packages/figentra/theming/__tests__/status-contrast.test.ts",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/brand/src/core/ai-states.ts",
+      "find": "packages/figentra/theming/test/status-contrast.test.ts",
+      "replace": "packages/figentra/theming/__tests__/status-contrast.test.ts",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/cli/__tests__/check/check-infisical-folders.test.mjs",
+      "find": "apps/web/package.json",
+      "replace": "apps/landing/package.json",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/cli/src/config/bots/create-github-apps.html",
+      "find": "tools/bots/register.sh",
+      "replace": "packages/academorix/cli/src/core/scripts/bots/register.sh",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/cli/src/config/codemod/codemods/conversions/academy-attendance.patch",
+      "find": "tools/scripts/gen-service.mjs",
+      "replace": "packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/cli/src/config/codemod/codemods/conversions/academy-front-desk.patch",
+      "find": "tools/scripts/gen-service.mjs",
+      "replace": "packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/cli/src/config/codemod/codemods/conversions/academy-structure.patch",
+      "find": "tools/scripts/gen-service.mjs",
+      "replace": "packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/cli/src/config/codemod/codemods/conversions/care-documents.patch",
+      "find": "tools/scripts/gen-service.mjs",
+      "replace": "packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/cli/src/config/codemod/codemods/conversions/coaching-wearables.patch",
+      "find": "tools/scripts/gen-service.mjs",
+      "replace": "packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/cli/src/config/codemod/codemods/conversions/platform-forms.patch",
+      "find": "tools/scripts/gen-service.mjs",
+      "replace": "packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/cli/src/config/codemod/codemods/conversions/platform-ocr.patch",
+      "find": "tools/scripts/gen-service.mjs",
+      "replace": "packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/cli/src/config/codemod/codemods/conversions/platform-onboarding.patch",
+      "find": "tools/scripts/gen-service.mjs",
+      "replace": "packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/cli/src/config/codemod/codemods/conversions/platform-person-registry.patch",
+      "find": "tools/scripts/gen-service.mjs",
+      "replace": "packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/cli/src/config/codemod/codemods/conversions/platform-verification.patch",
+      "find": "tools/scripts/gen-service.mjs",
+      "replace": "packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/cli/src/config/codemod/codemods/conversions/platform-wallet.patch",
+      "find": "tools/scripts/gen-service.mjs",
+      "replace": "packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/cli/src/config/codemod/codemods/conversions/platform-webhooks.patch",
+      "find": "tools/scripts/gen-service.mjs",
+      "replace": "packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/cli/src/core/scripts/deploy/mcp.sh",
+      "find": "tools/scripts/mcp.sh",
+      "replace": "packages/academorix/cli/src/core/scripts/deploy/mcp.sh",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/cli/src/core/scripts/structure/codemods/prove-move.script.mjs",
+      "find": "tests/e2e",
+      "replace": "apps/e2e",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/cli/src/core/scripts/structure/repo-layout-check.script.mjs",
+      "find": "REMAINING-TASKS.md",
+      "replace": "docs/history/REMAINING-TASKS.md",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/domain/src/core/sports/sport-illustrations.ts",
+      "find": "apps/mobile/lib/sport-illustrations.test.ts",
+      "replace": "apps/mobile/lib/__tests__/sport-illustrations.test.ts",
+      "all": true
+    },
+    {
+      "file": "packages/academorix/domain/src/core/ui/__tests__/ui-actions.test.ts",
+      "find": "apps/mobile/lib/ui-tools/registry.test.ts",
+      "replace": "apps/mobile/lib/ui-tools/__tests__/registry.test.ts",
+      "all": true
+    },
+    {
+      "file": "packages/figentra/db/src/core/rls/scope-predicate.ts",
+      "find": "services/platform/iam/scope-predicate.explain.test.ts",
+      "replace": "services/platform/iam/__tests__/scope-predicate.explain.test.ts",
+      "all": true
     }
   ],
   "dirRenames": {
@@ -143,7 +323,7 @@
       "__tests__/fixtures/gen/lib/gen-service/fixtures": "__tests__/fixtures/gen/gen-service"
     },
     "packages/oversight/api": {
-      "scripts/lib": "scripts/functions"
+      "scripts/lib": "scripts/spec"
     }
   }
 }

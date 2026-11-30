@@ -1586,7 +1586,8 @@ rating, review count, "popular" label, install count or "most used" order exists
 - **Corner** `--radius-app-tile` (22.5 %, see Radius roles). On a dark page the tile carries a 1 px inner ring of the
   primary at 34 %, so it does not sink into the page.
 - **Sizes** 128, 96, 72, 56, 48 and 40 px show the bars; at 32 px and below the bars drop and the object fills the
-  tile. In use: store card 56, app page head 104, spotlight and price lines 40, console lists and category rows 32.
+  tile. In use: store card 56, landing Apps page shelf 48, app page head 104, spotlight and price lines 40, console lists
+  and category rows 32.
 - **Right to left** the art mirrors, as the illustrations and the product lock-ups do.
 - **Coming** apps keep their tile; the status chip beside the name carries the word, never a greyed tile.
 - **Partner apps never get a tile.** A partner's app shows the partner's own mark from `provider-marks.ts`
@@ -1784,7 +1785,7 @@ governance list, no developer cards.
 2. **The app shelf** (a product fragment on a soft panel: `--accent-soft` in light, the illustration panel in dark;
    a 24 px corner, 24 px padding, 16 px on phones): a grid of app tiles, three columns from 600 px and two on phones
    (where it shows the first four). Each tile is one surface (`rounded-surface`, a 1 px separator edge) with the
-   app's icon tile at 52 (ours from the icon family, a partner's own mark otherwise), its name, its fact for the
+   app's icon tile at 48 (ours from the icon family, a partner's own mark otherwise), its name, its fact for the
    shelf's plan (the price line from the price book, "Free to connect", "Included") and a switch drawn on or off.
    A tile switched on has the 2 px mark edge and the switch on; **colour is never the only signal**: the switch's
    knob moves and the screen-reader words say "On" or "Off". A **Coming** app keeps its tile, shows the Coming chip

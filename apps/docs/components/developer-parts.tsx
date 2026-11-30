@@ -647,6 +647,60 @@ export function DevChangelog({ lang }: { lang: Lang }) {
   );
 }
 
+/**
+ * The Connectors page (MDX `<DevConnectors>`; ACA-2703): the apps an academy can connect today, in
+ * the console's order and its own words (lib/developers.generated.json, read from the console's
+ * Connectors registry and the catalogue): for each, what it does, what it can access, what stops and
+ * what is kept on disconnecting, and the Help Centre article that sets it up, where there is one.
+ * Drawn as an ordinary article (headings, lists, a note), the Help Centre's own style.
+ */
+export function DevConnectors({ lang }: { lang: Lang }) {
+  const copy = DEV_COPY[lang].connectors;
+  const labels = DEV.connectors.labels[lang];
+  return (
+    <>
+      <p>{copy.lede}</p>
+      <p>{copy.soon}</p>
+      <Callout kind="note" lang={lang} title={labels.secretsTitle}>
+        {labels.secretsNote}
+      </Callout>
+      {DEV.connectors.items.map((connector) => {
+        const words = connector.words[lang];
+        return (
+          <section aria-labelledby={`connector-${connector.id}`} key={connector.id}>
+            <h2 id={`connector-${connector.id}`}>{connector.name}</h2>
+            <p>{words.description}</p>
+            <h3>{labels.does}</h3>
+            <ul>
+              {words.does.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <h3>{labels.access}</h3>
+            <ul>
+              {words.access.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <h3>{labels.stops}</h3>
+            <p>{words.stops}</p>
+            <h3>{labels.keeps}</h3>
+            <p>{words.keeps}</p>
+            {connector.guide ? (
+              <p>
+                <Link className="help-dev-link" href={langPath(`/${connector.guide}`, lang)}>
+                  {fill(copy.guide, { name: connector.name })}
+                  <LineIcon name="next" />
+                </Link>
+              </p>
+            ) : null}
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
 /** A block of the Developers home: its tile, its badge, its words and where it leads. */
 interface HomeBlock {
   id: keyof DevCopy["home"]["blocks"];

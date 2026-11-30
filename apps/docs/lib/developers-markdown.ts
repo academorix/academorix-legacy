@@ -362,6 +362,42 @@ function changelog(lang: Lang): string {
     .join("\n\n");
 }
 
+/**
+ * The Connectors page (`<DevConnectors>`): the opening lines, the write-only note, then each
+ * connector with what it does, what it can access, what stops and what is kept, and its set-up
+ * article's Markdown where there is one.
+ */
+function connectors(lang: Lang): string {
+  const copy = DEV_COPY[lang].connectors;
+  const labels = DEV.connectors.labels[lang];
+  const list = (lines: readonly string[]) => lines.map((line) => `- ${line}`).join("\n");
+  return [
+    copy.lede,
+    copy.soon,
+    callout(labels.secretsTitle, labels.secretsNote),
+    ...DEV.connectors.items.map((connector) => {
+      const words = connector.words[lang];
+      return [
+        `## ${connector.name}`,
+        words.description,
+        `### ${labels.does}`,
+        list(words.does),
+        `### ${labels.access}`,
+        list(words.access),
+        `### ${labels.stops}`,
+        words.stops,
+        `### ${labels.keeps}`,
+        words.keeps,
+        ...(connector.guide
+          ? [
+              `[${fill(copy.guide, { name: connector.name })}](${mdPath(`/${connector.guide}`, lang)})`,
+            ]
+          : []),
+      ].join("\n\n");
+    }),
+  ].join("\n\n");
+}
+
 /** The attributes of a tag written `name="value"`. */
 function attributes(source: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -407,6 +443,8 @@ function part(lang: Lang, name: string, attrs: Readonly<Record<string, string>>)
       return mcpServer(lang);
     case "DevChangelog":
       return changelog(lang);
+    case "DevConnectors":
+      return connectors(lang);
     default:
       return null;
   }

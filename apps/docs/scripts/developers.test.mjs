@@ -11,6 +11,9 @@
 //   - the tab is Beta (lib/product-stages.ts); what academies can't use today says "by invitation"
 //   - the changelog points only at catalogue operations, and each day is its commit's (git)
 //   - the sidebar keeps the boards' order (DEV_PAGES) and links the introduction's own headings
+//   - the Connectors page (ACA-2703) lists every connector an academy can set up today and none
+//     that is "Coming soon", in the console's order and its catalogue's words, with set-up links
+//     that are articles
 import "./tsx-hooks.mjs";
 
 import assert from "node:assert/strict";
@@ -50,6 +53,7 @@ const { SHELL } = await import("../lib/shell-copy.ts");
 const devParts = await import("../components/developer-parts.tsx");
 const { flatten } = await import("../lib/developers.ts");
 const { developerMarkdown, UNRENDERED_PART } = await import("../lib/developers-markdown.ts");
+const { INTEGRATIONS } = await import("../../../packages/academorix/domain/src/integrations.ts");
 
 /** Every file under `dir`, relative to the repository. */
 function files(dir) {
@@ -637,6 +641,81 @@ test("an event page draws the signature's value in code, in every language", () 
   }
 });
 
+/** A catalogue's values, however deep its JSON nests (packages/figentra/i18n/locales/<lang>.json). */
+function catalogueValues(lang) {
+  const out = new Map();
+  const walk = (node, prefix) => {
+    for (const [key, value] of Object.entries(node)) {
+      const path = prefix ? `${prefix}.${key}` : key;
+      if (value && typeof value === "object") walk(value, path);
+      else out.set(path, value);
+    }
+  };
+  walk(json(`packages/figentra/i18n/locales/${lang}.json`), "");
+  return out;
+}
+
+test("the Connectors page lists what an academy can connect today, in the console's own words", () => {
+  const registry = readFileSync(
+    join(root, "apps/console/src/components/dashboard/settings/connectors/registry.ts"),
+    "utf8",
+  );
+  const order = JSON.parse(
+    (/DISPLAY_ORDER[^=]*=\s*(\[[^\]]*\])/.exec(registry)?.[1] ?? "[]").replace(/,\s*\]/, "]"),
+  );
+  assert.ok(order.length > 0, "the console's display order");
+  const built = order.filter((id) => INTEGRATIONS.some((i) => i.id === id && !i.soon));
+  assert.deepEqual(
+    DEV.connectors.items.map((c) => c.id),
+    built,
+    "every connector that is not Coming soon, in the console's order",
+  );
+  for (const i of INTEGRATIONS.filter((x) => x.soon))
+    assert.ok(!DEV.connectors.items.some((c) => c.id === i.id), `${i.id} is Coming soon`);
+  for (const c of DEV.connectors.items) {
+    const domain = INTEGRATIONS.find((i) => i.id === c.id);
+    assert.deepEqual(c.unlocks, [...domain.unlocks], `${c.id}: what it unlocks`);
+    assert.equal(c.category, domain.category, `${c.id}: its category`);
+    assert.match(registry, new RegExp(`name: ${JSON.stringify(c.name)}`), `${c.id}: its name`);
+    if (c.guide)
+      assert.ok(
+        statSync(join(app, "content", "docs", `${c.guide}.mdx`)).isFile(),
+        `${c.id}: ${c.guide} is an article`,
+      );
+  }
+  for (const lang of LANGS) {
+    // Every word on the page but the copy's three lines is the console's, under its connectors keys.
+    const values = new Set(
+      [...catalogueValues(lang)]
+        .filter(([key]) => key.startsWith("console.settings.connectors."))
+        .map(([, value]) => value),
+    );
+    const labels = DEV.connectors.labels[lang];
+    for (const text of Object.values(labels)) assert.ok(values.has(text), `${lang}: "${text}"`);
+    for (const c of DEV.connectors.items) {
+      const words = c.words[lang];
+      assert.ok(words.does.length > 0 && words.access.length > 0, `${lang}: ${c.id} has words`);
+      for (const text of [
+        words.description,
+        ...words.does,
+        ...words.access,
+        words.stops,
+        words.keeps,
+      ])
+        assert.ok(values.has(text), `${lang}: ${c.id} "${text}" is the console's`);
+    }
+    const copy = DEV_COPY[lang].connectors;
+    assert.ok(copy.lede && copy.soon, `${lang}: the opening lines`);
+    assert.match(copy.guide, /\{name\}/, `${lang}: the set-up link names the connector`);
+    const html = renderToStaticMarkup(h(devParts.DevConnectors, { lang }));
+    assert.ok(html.includes(labels.secretsNote), `${lang}: the write-only note`);
+    for (const c of DEV.connectors.items) {
+      assert.ok(html.includes(`<h2 id="connector-${c.id}">${c.name}</h2>`), `${lang}: ${c.id}`);
+      if (c.guide) assert.ok(html.includes(`href="/${lang}/${c.guide}"`), `${lang}: ${c.id} link`);
+    }
+  }
+});
+
 test("a developer page's Markdown carries what the page shows, never an unrendered part", () => {
   // The .md route draws the parts of a developer page (the Developers home tells an agent to read it).
   const route = readFileSync(join(app, "app", "md", "[lang]", "[...slug]", "route.ts"), "utf8");
@@ -706,6 +785,15 @@ test("a developer page's Markdown carries what the page shows, never an unrender
       }
       if (/<DevChangelog\b/.test(source))
         for (const entry of DEV_CHANGELOG) has(copy.changelog.entries[entry.id], "an entry");
+      if (/<DevConnectors\b/.test(source))
+        for (const c of DEV.connectors.items) {
+          const words = c.words[lang];
+          has(`## ${c.name}`, "a connector");
+          for (const text of [words.description, ...words.does, ...words.access, words.stops])
+            has(text, "a connector's words");
+          has(words.keeps, "what is kept");
+          if (c.guide) has(`(/${lang}/${c.guide}.md)`, "the set-up article's Markdown");
+        }
     }
   }
 });

@@ -21,6 +21,11 @@ type Lang = "en" | "ar" | "ru";
 /** The day the developer pages last changed what they say (each page's `updated`). */
 export const DEV_UPDATED = "2026-11-29";
 
+/** A page whose words changed on another day than DEV_UPDATED: that page's own `updated`. */
+export const DEV_PAGE_UPDATED: Partial<Record<DevPage, string>> = {
+  "get-started/connectors": "2026-12-01",
+};
+
 /**
  * The reader's own webhook address, a placeholder (`.example` is reserved, RFC 2606): the event
  * pages' endpoint bar and the value a sample sends for a webhook `url`. The only address besides
@@ -46,6 +51,7 @@ export const DEV_SECTIONS: readonly DevSection[] = [
 /** Every page the generator writes, `<section>/<page>`. */
 export type DevPage =
   | "get-started/introduction"
+  | "get-started/connectors"
   | "api-keys/list-api-keys"
   | "api-keys/create-api-key"
   | "api-keys/revoke-api-key"
@@ -76,6 +82,7 @@ export type DevPage =
  */
 export const DEV_PAGES: readonly DevPage[] = [
   "get-started/introduction",
+  "get-started/connectors",
   "api-keys/list-api-keys",
   "api-keys/create-api-key",
   "api-keys/revoke-api-key",
@@ -257,6 +264,17 @@ export interface DevCopy {
     authLabel: string;
     writesNeed: string;
   };
+  /**
+   * The Connectors page (ACA-2703): its opening lines and the link to a connector's set-up article.
+   * Every connector's name and words, and the page's headings, are the console's own (the
+   * catalogue, read by the generator); only these lines are written here.
+   */
+  connectors: {
+    lede: string;
+    soon: string;
+    /** "{name}" is the connector's name. */
+    guide: string;
+  };
 }
 
 const EN: DevCopy = {
@@ -274,6 +292,11 @@ const EN: DevCopy = {
       title: "API reference",
       description:
         "The public part of the Academorix API: API keys and webhooks. Requests are JSON over https.",
+    },
+    "get-started/connectors": {
+      title: "Connectors",
+      description:
+        "The apps an academy can connect today: what each one does, what it can access and what stops when you disconnect it.",
     },
     "api-keys/list-api-keys": {
       title: "List API keys",
@@ -657,6 +680,11 @@ const EN: DevCopy = {
     authLabel: "Auth",
     writesNeed: "Writes need",
   },
+  connectors: {
+    lede: "These are the apps an academy can connect today, as the console's Connectors page lists them. For each one: what it does, what it can access, and what stops and what is kept if you disconnect it.",
+    soon: "Apps marked Coming soon in the console have nothing to set up yet, so this page leaves them out.",
+    guide: "Set up {name} step by step",
+  },
 };
 
 const AR: DevCopy = {
@@ -674,6 +702,11 @@ const AR: DevCopy = {
       title: "مرجع الواجهة البرمجية",
       description:
         "الجزء العام من واجهة Academorix البرمجية: مفاتيح API وخطافات الويب. الطلبات بصيغة JSON عبر https.",
+    },
+    "get-started/connectors": {
+      title: "الموصلات",
+      description:
+        "التطبيقات التي يمكن لأكاديميتك ربطها اليوم: ما يقدمه كلٌّ منها، وما يمكنه الوصول إليه، وما الذي يتوقف عند فصله.",
     },
     "api-keys/list-api-keys": {
       title: "عرض مفاتيح API",
@@ -1048,6 +1081,11 @@ const AR: DevCopy = {
     authLabel: "المصادقة",
     writesNeed: "الكتابة تحتاج إلى",
   },
+  connectors: {
+    lede: "هذه هي التطبيقات التي يمكن لأكاديميتك ربطها اليوم، كما تعرضها صفحة الموصلات في لوحة التحكم. لكل تطبيق: ما يقدمه، وما يمكنه الوصول إليه، وما الذي يتوقف وما الذي يُحتفظ به إذا فصلته.",
+    soon: "التطبيقات الموسومة بعبارة «قريبًا» في لوحة التحكم ليس فيها ما يُعَدّ بعد، لذلك لا تذكرها هذه الصفحة.",
+    guide: "إعداد {name} خطوة بخطوة",
+  },
 };
 
 const RU: DevCopy = {
@@ -1065,6 +1103,11 @@ const RU: DevCopy = {
       title: "Справочник API",
       description:
         "Открытая часть API Academorix: ключи API и вебхуки. Запросы идут в формате JSON по https.",
+    },
+    "get-started/connectors": {
+      title: "Подключения",
+      description:
+        "Приложения, которые академия может подключить уже сейчас: что даёт каждое, к чему у него есть доступ и что перестанет работать после отключения.",
     },
     "api-keys/list-api-keys": {
       title: "Список ключей API",
@@ -1455,6 +1498,11 @@ const RU: DevCopy = {
     base: "Базовый адрес",
     authLabel: "Аутентификация",
     writesNeed: "Записи нужен",
+  },
+  connectors: {
+    lede: "Здесь перечислены приложения, которые академия может подключить уже сейчас, так же как на странице «Подключения» в консоли. Для каждого: что оно даёт, к чему у него есть доступ, что перестанет работать и что сохранится, если его отключить.",
+    soon: "У приложений с пометкой «Скоро» в консоли пока нечего настраивать, поэтому на этой странице их нет.",
+    guide: "Пошаговая настройка {name}",
   },
 };
 

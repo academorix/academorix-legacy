@@ -133,6 +133,7 @@
     "developers/events/webhook-test": [
       "webhook-test"
     ],
+    "developers/get-started/connectors": [],
     "developers/get-started/introduction": [
       "introduction"
     ],

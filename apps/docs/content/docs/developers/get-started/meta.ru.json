@@ -4,6 +4,7 @@
     "introduction",
     "[Аутентификация](/ru/developers/get-started/introduction#authentication)",
     "[Постраничный вывод](/ru/developers/get-started/introduction#pagination)",
-    "[Ошибки](/ru/developers/get-started/introduction#errors)"
+    "[Ошибки](/ru/developers/get-started/introduction#errors)",
+    "connectors"
   ]
 }

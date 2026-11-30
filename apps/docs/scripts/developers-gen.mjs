@@ -10,7 +10,11 @@
 //                                  checker), the signing headers, the attempt budget and the timeout
 //   services/insights/assistant    the MCP server: its tools, their connector scope, the header
 //   packages/academorix/iam        the permission groups an API key can be given
-//   packages/academorix/domain     the API origin of the default data region
+//   packages/academorix/domain     the API origin of the default data region, and the integrations
+//                                  directory (which connectors are built, what each unlocks)
+//   apps/console …/connectors      the console's Connectors page: each connector's name, where it is
+//                                  set up and the catalogue keys of its words
+//   packages/figentra/i18n         those words in en, ar and ru, as the console shows them (ACA-2703)
 //
 // It writes lib/developers.generated.json (what the pages read), public/developers/openapi-v1.json
 // (the "Download OpenAPI" file) and the pages under content/docs/developers in en, ar and ru, their
@@ -30,9 +34,11 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 import { defaultDataRegion } from "../../../packages/academorix/domain/src/data-regions.ts";
+import { INTEGRATIONS } from "../../../packages/academorix/domain/src/integrations.ts";
 import { API_KEY_GROUPS } from "../../../packages/academorix/iam/src/api-keys.ts";
 import {
   DEV_COPY,
+  DEV_PAGE_UPDATED,
   DEV_PAGES,
   DEV_RECEIVER,
   DEV_SECTIONS,
@@ -55,6 +61,20 @@ const WEBHOOK_DISPATCH = "services/platform/webhooks/dispatch.ts";
 const MCP = "services/insights/assistant/mcp.ts";
 const AI_PERMISSIONS = "packages/academorix/domain/src/ai-permissions.ts";
 const KEY_LOOKUP = "services/platform/identity/api-key-lookup.ts";
+const INTEGRATIONS_SOURCE = "packages/academorix/domain/src/integrations.ts";
+const CONNECTORS = "apps/console/src/components/dashboard/settings/connectors/registry.ts";
+const catalogueOf = (lang) => `packages/figentra/i18n/locales/${lang}.json`;
+
+/**
+ * Where each connector's set-up is explained step by step: a Help Centre article, by its path
+ * under content/docs. A connector without one has no link (the generator fails on a path that is
+ * no article, in any language).
+ */
+export const CONNECTOR_GUIDES = {
+  stripe: "pay/taking-payments/set-up-academorix-pay",
+  calendar: "academorix/schedule/calendar-sync",
+  webhooks: "developers/webhooks/create-endpoint",
+};
 
 /** The public groups: which actions each holds, by the catalogue's own fields. */
 export const GROUPS = [
@@ -457,6 +477,157 @@ function mcpServer() {
 
 const headerCase = (h) => h.replace(/(^|-)([a-z])/g, (_, d, c) => `${d}${c.toUpperCase()}`);
 
+// --- the connectors ---------------------------------------------------------------------------------------
+
+/** A catalogue as key → text, however deep its JSON nests. */
+function catalogue(lang) {
+  const out = {};
+  const walkJson = (node, prefix) => {
+    for (const [key, value] of Object.entries(node)) {
+      const path = prefix ? `${prefix}.${key}` : key;
+      if (value && typeof value === "object") walkJson(value, path);
+      else out[path] = value;
+    }
+  };
+  walkJson(json(catalogueOf(lang)), "");
+  return out;
+}
+
+/**
+ * The console's Connectors registry, read from its source (it imports the console's packages, so
+ * it is parsed, not run): the display order, and per connector its name, its settings page, its
+ * description key, its capability and access keys, and the key prefix of its disconnect words. The
+ * key helpers (`k`, `caps`, `access`) are read too, so a renamed key prefix shows up here.
+ */
+export function connectorRegistry() {
+  const text = read(CONNECTORS);
+  const sf = ts.createSourceFile(CONNECTORS, text, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
+  // The module's own top-level consts only (a function's locals could reuse a name).
+  const consts = new Map();
+  for (const statement of sf.statements)
+    if (ts.isVariableStatement(statement))
+      for (const d of statement.declarationList.declarations)
+        if (ts.isIdentifier(d.name) && d.initializer) consts.set(d.name.text, d.initializer);
+  const need = (name) => {
+    const node = consts.get(name);
+    if (!node) throw new Error(`${CONNECTORS}: no const ${name}`);
+    return node;
+  };
+  // `const k = (id, part) => \`<prefix>${id}.${part}\`` (the template's head is the prefix).
+  const kBody = need("k");
+  const template = ts.isArrowFunction(kBody)
+    ? ts.isAsExpression(kBody.body)
+      ? kBody.body.expression
+      : kBody.body
+    : undefined;
+  if (!template || !ts.isTemplateExpression(template))
+    throw new Error(`${CONNECTORS}: k is not a key template`);
+  const prefix = template.head.text;
+  // `caps(id, n)` and `access(id, n)` are `keys(id, "<part>", n)`: read each one's part.
+  const partOf = (name) => {
+    const fn = need(name);
+    const call = ts.isArrowFunction(fn) ? fn.body : undefined;
+    const arg = call && ts.isCallExpression(call) ? call.arguments[1] : undefined;
+    if (!arg || !ts.isStringLiteralLike(arg)) throw new Error(`${CONNECTORS}: ${name} has no part`);
+    return arg.text;
+  };
+  const parts = { caps: partOf("caps"), access: partOf("access") };
+  const value = (node) => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+      const [id, second] = node.arguments.map(literal);
+      const fn = node.expression.text;
+      if (fn === "k") return `${prefix}${id}.${second}`;
+      if (fn in parts)
+        return Array.from({ length: second }, (_, i) => `${prefix}${id}.${parts[fn]}${i + 1}`);
+      throw new Error(`${CONNECTORS}: unknown helper ${fn}`);
+    }
+    return literal(node);
+  };
+  const extras = need("EXTRAS");
+  if (!ts.isObjectLiteralExpression(extras)) throw new Error(`${CONNECTORS}: EXTRAS`);
+  const byId = {};
+  for (const p of extras.properties) {
+    if (!ts.isPropertyAssignment(p) || !ts.isObjectLiteralExpression(p.initializer)) continue;
+    const id = p.name.text;
+    byId[id] = {};
+    for (const q of p.initializer.properties)
+      if (ts.isPropertyAssignment(q)) byId[id][q.name.text] = value(q.initializer);
+  }
+  return { prefix, order: literal(need("DISPLAY_ORDER")), byId };
+}
+
+/**
+ * The connectors the console lists that an academy can set up today (not "Coming soon"), in the
+ * console's order, with the console's own words in each language: what it does, what it can
+ * access, what stops and what is kept when it is disconnected. A missing word fails.
+ */
+function connectors() {
+  const registry = connectorRegistry();
+  const catalogues = Object.fromEntries(LANGS.map((lang) => [lang, catalogue(lang)]));
+  const say = (lang, key) => {
+    const text = catalogues[lang][key];
+    if (typeof text !== "string" || !text)
+      throw new Error(`${catalogueOf(lang)}: no ${key} (the Connectors page)`);
+    return text;
+  };
+  const built = registry.order.flatMap((id) => {
+    const domain = INTEGRATIONS.find((i) => i.id === id);
+    if (!domain) throw new Error(`${CONNECTORS}: ${id} is not in ${INTEGRATIONS_SOURCE}`);
+    return domain.soon ? [] : [{ domain, extra: registry.byId[id] }];
+  });
+  for (const i of INTEGRATIONS)
+    if (!i.soon && !registry.order.includes(i.id))
+      throw new Error(`${INTEGRATIONS_SOURCE}: ${i.id} is not on the console's Connectors page`);
+  const items = built.map(({ domain, extra }) => {
+    if (!extra?.name || !extra.description || !extra.capabilities || !extra.access || !extra.danger)
+      throw new Error(`${CONNECTORS}: ${domain.id} lacks a name, words or disconnect words`);
+    // An article without its own translation shows the English one, so the English file is enough.
+    const guide = CONNECTOR_GUIDES[domain.id] ?? null;
+    if (guide && !existsSync(join(root, `apps/docs/content/docs/${guide}.mdx`)))
+      throw new Error(`CONNECTOR_GUIDES: ${guide} is no article`);
+    return {
+      id: domain.id,
+      name: extra.name,
+      category: domain.category,
+      unlocks: [...domain.unlocks],
+      guide,
+      words: Object.fromEntries(
+        LANGS.map((lang) => [
+          lang,
+          {
+            description: say(lang, extra.description),
+            does: extra.capabilities.map((key) => say(lang, key)),
+            access: extra.access.map((key) => say(lang, key)),
+            stops: say(lang, `${extra.danger}.dangerStops`),
+            keeps: say(lang, `${extra.danger}.dangerKeeps`),
+          },
+        ]),
+      ),
+    };
+  });
+  // The page-wide words sit at the connectors' own key prefix (`console.settings.connectors.`).
+  const base = registry.prefix.replace(/\.$/, "");
+  return {
+    items,
+    // The page's headings, the console's own: "Connectors", "What it does", "What it can access",
+    // "What stops", "What is kept" and the note that keys and secrets are write-only.
+    labels: Object.fromEntries(
+      LANGS.map((lang) => [
+        lang,
+        {
+          title: say(lang, `${base}.title`),
+          does: say(lang, `${base}.whatItDoes`),
+          access: say(lang, `${base}.access`),
+          stops: say(lang, `${base}.dangerStopsTitle`),
+          keeps: say(lang, `${base}.dangerKeepsTitle`),
+          secretsTitle: say(lang, `${base}.secretsTitle`),
+          secretsNote: say(lang, `${base}.secretsNote`),
+        },
+      ]),
+    ),
+  };
+}
+
 // --- the facts file -------------------------------------------------------------------------------------
 
 export function facts() {
@@ -484,6 +655,7 @@ export function facts() {
     events: webhookEvents(),
     webhooks: webhookRules(),
     mcp: mcpServer(),
+    connectors: connectors(),
   };
 }
 
@@ -546,7 +718,7 @@ const sampleEvent = (f) => f.events[0]?.type;
 // --- the pages ----------------------------------------------------------------------------------------------
 
 /** One page's frontmatter, in the order frontmatter v2 writes it. */
-function frontmatter({ title, description, section, appliesTo, sources, permission }) {
+function frontmatter({ path, title, description, section, appliesTo, sources, permission }) {
   const list = (items) => `[${items.join(", ")}]`;
   return [
     "---",
@@ -556,7 +728,7 @@ function frontmatter({ title, description, section, appliesTo, sources, permissi
     `section: ${section}`,
     "status: none",
     `appliesTo: ${list(appliesTo)}`,
-    `updated: "${DEV_UPDATED}"`,
+    `updated: "${DEV_PAGE_UPDATED[path] ?? DEV_UPDATED}"`,
     "sources:",
     ...[...new Set(sources)].map((file) => `  - ${JSON.stringify(file)}`),
     `permission: ${permission ?? "none"}`,
@@ -778,6 +950,18 @@ function mcpPage(f) {
   };
 }
 
+/** The Connectors page (ACA-2703): the apps an academy connects, in the console's own words. */
+function connectorsPage() {
+  return {
+    path: "get-started/connectors",
+    section: "get-started",
+    appliesTo: ["console"],
+    sources: [INTEGRATIONS_SOURCE, CONNECTORS, ...LANGS.map(catalogueOf)],
+    permission: null,
+    body: ["<DevConnectors />"],
+  };
+}
+
 function changelogPage() {
   return {
     path: "changelog/api-changes",
@@ -834,6 +1018,7 @@ function rawOutputs() {
   const f = facts();
   const pages = [
     introPage(f),
+    connectorsPage(),
     ...f.operations.map((op) => operationPage(f, op)),
     ...f.objects.map(objectPage),
     ...f.events.map((e) => eventPage(f, e)),
@@ -863,10 +1048,10 @@ function rawOutputs() {
       `${JSON.stringify({ title: copy.product, root: true, pages: DEV_SECTIONS }, null, 2)}\n`,
     );
     for (const section of DEV_SECTIONS) {
-      const listed = [
-        ...pages.filter((p) => p.section === section).map((p) => p.path.split("/")[1]),
-        ...(section === "get-started" ? introLinks(lang) : []),
-      ];
+      const names = pages.filter((p) => p.section === section).map((p) => p.path.split("/")[1]);
+      // Get started: the introduction, its headings as links right under it, then its other pages.
+      const listed =
+        section === "get-started" ? [names[0], ...introLinks(lang), ...names.slice(1)] : names;
       files.set(
         `${content}/${section}/meta${suffix}.json`,
         `${JSON.stringify({ title: copy.sections[section], pages: listed }, null, 2)}\n`,

@@ -4,6 +4,7 @@
     "introduction",
     "[Authentication](/en/developers/get-started/introduction#authentication)",
     "[Pagination](/en/developers/get-started/introduction#pagination)",
-    "[Errors](/en/developers/get-started/introduction#errors)"
+    "[Errors](/en/developers/get-started/introduction#errors)",
+    "connectors"
   ]
 }

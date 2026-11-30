@@ -24,6 +24,7 @@ import {
   ApiResponses,
   ApiSampleLabel,
   DevChangelog,
+  DevConnectors,
   EventDetails,
   McpServer,
   type SampleKind,
@@ -92,7 +93,7 @@ function resolveRolePath(lang: Lang, entries: readonly RolePathEntry[]) {
  * ACA-2680), SectionFeedback ("Was this section helpful? / Report an issue" under a
  * reference section, the page widget's no-cookie store), and the developer parts (Endpoint,
  * MethodTag, ApiColumns, ApiSample, ApiResponse, and the generated pages' ApiMain, ApiParams,
- * ApiResponses, ApiObject, EventDetails, ApiIntro, McpServer, DevChangelog). Steps are numbered here, so each step's "STEP n" eyebrow is in the
+ * ApiResponses, ApiObject, EventDetails, ApiIntro, McpServer, DevChangelog, DevConnectors). Steps are numbered here, so each step's "STEP n" eyebrow is in the
  * reader's language.
  */
 export function getMDXComponents(
@@ -172,6 +173,7 @@ export function getMDXComponents(
     ApiIntro: () => <ApiIntro lang={lang} />,
     McpServer: () => <McpServer lang={lang} />,
     DevChangelog: () => <DevChangelog lang={lang} />,
+    DevConnectors: () => <DevConnectors lang={lang} />,
     // Under a reference section: its id is the author's slug; without the page's path it shows nothing.
     SectionFeedback: (props: { section: string }) =>
       page?.url ? <SectionFeedback lang={lang} page={page.url} section={props.section} /> : null,

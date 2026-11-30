@@ -82,6 +82,42 @@ export interface DevMcpTool {
   inputs: readonly string[];
 }
 
+/** The page's languages (the generator writes en, ar and ru). */
+type DevLang = "en" | "ar" | "ru";
+
+/** One connector on the Connectors page, in the console's words (ACA-2703). */
+export interface DevConnector {
+  id: string;
+  /** The product's name, never translated. */
+  name: string;
+  category: string;
+  /** What connecting it unlocks (packages/academorix/domain/src/integrations.ts). */
+  unlocks: readonly string[];
+  /** The Help Centre article that sets it up (`pay/taking-payments/…`), or null. */
+  guide: string | null;
+  words: Record<
+    DevLang,
+    {
+      description: string;
+      does: readonly string[];
+      access: readonly string[];
+      stops: string;
+      keeps: string;
+    }
+  >;
+}
+
+/** The Connectors page's headings and note, the console's own words. */
+export interface DevConnectorLabels {
+  title: string;
+  does: string;
+  access: string;
+  stops: string;
+  keeps: string;
+  secretsTitle: string;
+  secretsNote: string;
+}
+
 export interface DevFacts {
   base: string;
   keyPrefix: string;
@@ -108,6 +144,10 @@ export interface DevFacts {
     grantDays: number;
     source: string;
     tools: readonly DevMcpTool[];
+  };
+  connectors: {
+    items: readonly DevConnector[];
+    labels: Record<DevLang, DevConnectorLabels>;
   };
 }
 

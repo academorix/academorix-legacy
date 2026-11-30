@@ -275,6 +275,16 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       // Incidents (R1-108d, ACA-1054): every operator reads platform incidents; `support`
       // declares them and posts updates (the screen hides the controls, the server refuses).
       { id: "incidents", to: "/incidents", labelKey: "ops.nav.incidents", icon: "health" },
+      // Maintenance (ACA-2928): the edge switch that puts the console, Ops and Oversight behind the
+      // outage page. `support` (the incident responders) switches it; the Worker and the API refuse
+      // anyone else. Its path stays reachable at the edge while maintenance is on.
+      {
+        id: "maintenance",
+        to: "/maintenance",
+        labelKey: "ops.nav.maintenance",
+        icon: "health",
+        cap: "support",
+      },
       { id: "jobs", to: "/jobs", labelKey: "ops.nav.jobs", icon: "jobs" },
     ],
   },
@@ -287,6 +297,9 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { id: "aiAssistant", to: "/ai/assistant", labelKey: "ops.nav.aiAssistant", icon: "ai" },
       { id: "aiSpend", to: "/ai/spend", labelKey: "ops.nav.aiSpend", icon: "ai" },
       { id: "aiFeedback", to: "/ai/feedback", labelKey: "ops.nav.aiFeedback", icon: "ai" },
+      // Kill switch level 5 (ACA-2746): every operator reads the block list; `platform_config`
+      // changes it (the page says so, like Tours; the server answers `canEdit`).
+      { id: "aiClients", to: "/ai/clients", labelKey: "ops.nav.aiClients", icon: "ai" },
       { id: "videoRuns", to: "/ai/video-runs", labelKey: "ops.nav.videoRuns", icon: "ai" },
     ],
   },

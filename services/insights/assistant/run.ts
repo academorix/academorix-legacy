@@ -14,6 +14,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { gate } from "./gate";
 import { assertNotMinorAthlete } from "./minors";
+import { assertAiResidency } from "./policy/residency-api";
 import { assertCapabilityPermitted } from "./permissions";
 import { checkDraft } from "./checks";
 import type { AssistantActionWire } from "./context";
@@ -132,6 +133,7 @@ export const assistantRun = api(
       if (!isCapability(req.capability))
         throw coded.invalidArgument("assistant_unknown_capability", "unknown capability");
       await assertNotMinorAthlete(); // DPIA C10: no AI for athletes under 18
+      await assertAiResidency(a, "capability"); // ACA-2747: the academy's data region
       const capability = req.capability;
       // AI permissions (plan §14; `ai.permissions` off = unchanged): ceiling ∩ role ∩ choice.
       await assertCapabilityPermitted(a, capability);

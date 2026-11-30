@@ -117,6 +117,8 @@ tenant-owned table — form definitions are the academy's own content. \`request
       response: "FormVersionWire",
       typeImports: [{ from: "./wire", names: ["FormVersionWire", "GetPublishedRequest"] }],
       handler: { file: "./definitions", export: "getPublishedFormHandler" },
+      // a published form's definition: no person in it
+      meta: { risk: "L0" },
     },
     {
       kind: "action",

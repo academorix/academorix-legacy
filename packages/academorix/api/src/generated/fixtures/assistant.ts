@@ -330,9 +330,15 @@ export const assistantRunFixture: Res<assistant.ServiceClient, "assistantRun"> =
 export const connectorConsentFixture: Res<assistant.ServiceClient, "connectorConsent"> = {
   clientId: "clientId",
   clientName: "clientName",
-  scopes: ["billing.read"],
+  catalogue: "legacy",
+  scopes: ["family.read"],
+  academy: {
+    id: "id",
+    name: "name",
+  },
   expiresInDays: 1,
   connected: false,
+  pastedTokenRetired: false,
 };
 
 /** `GET /assistant/connectors/grants` (assistant.connectorGrants) */
@@ -342,7 +348,9 @@ export const connectorGrantsFixture: Res<assistant.ServiceClient, "connectorGran
       id: "id",
       clientId: "clientId",
       clientName: "clientName",
-      scopes: ["billing.read"],
+      scopes: ["family.read"],
+      kind: "family",
+      scopesInEffect: ["family.read"],
       createdAt: "createdAt",
       expiresAt: "expiresAt",
       lastUsedAt: null,
@@ -356,7 +364,9 @@ export const createConnectorGrantFixture: Res<assistant.ServiceClient, "createCo
     id: "id",
     clientId: "clientId",
     clientName: "clientName",
-    scopes: ["billing.read"],
+    scopes: ["family.read"],
+    kind: "family",
+    scopesInEffect: ["family.read"],
     createdAt: "createdAt",
     expiresAt: "expiresAt",
     lastUsedAt: null,

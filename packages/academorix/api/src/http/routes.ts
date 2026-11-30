@@ -30,6 +30,9 @@ import { COMPETITION_ROUTES } from "./routes-competition";
 import { MATCH_ROUTES } from "./routes-match";
 import { STORIES_ROUTES } from "./routes-stories";
 import { MONEY_ROUTES } from "./routes-money";
+import { OAUTH_ROUTES } from "./routes-oauth";
+import { ASSISTANT_APPROVALS_ROUTES } from "./routes-assistant-approvals";
+import { ASSISTANT_BRIEF_ROUTES } from "./routes-assistant-brief";
 import { SESSION_UNITS_ROUTES } from "./routes-session-units";
 import { SHOP_ROUTES } from "./routes-shop";
 import { FAMILY_INVITE_ROUTES } from "./routes-family-invites";
@@ -942,6 +945,40 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "audit",
     endpoint: "GET /audit/summary",
     impl: (c) => () => wire(c.enc.audit.auditSummary()),
+  },
+  // The AI activity view (ACA-2745): the server checks audit.view, the flag and every filter.
+  aiActivity: {
+    service: "audit",
+    endpoint: "GET /audit/ai-activity",
+    impl:
+      (c) =>
+      (filter = {}) =>
+        wire(
+          c.enc.audit.aiActivity({
+            ...filter,
+            cursor: orUndefined(filter.cursor),
+            limit: filter.limit === undefined ? undefined : Math.min(50, Math.max(1, filter.limit)),
+          }),
+        ),
+  },
+  myAiActivity: {
+    service: "audit",
+    endpoint: "GET /audit/ai-activity/mine",
+    impl:
+      (c) =>
+      (filter = {}) =>
+        wire(
+          c.enc.audit.myAiActivity({
+            ...filter,
+            cursor: orUndefined(filter.cursor),
+            limit: filter.limit === undefined ? undefined : Math.min(50, Math.max(1, filter.limit)),
+          }),
+        ),
+  },
+  exportAiActivity: {
+    service: "audit",
+    endpoint: "POST /audit/ai-activity/export",
+    impl: (c) => (input) => wire(c.enc.audit.exportAiActivity(input)),
   },
 
   // --- product services (be-people / be-ops / be-money / …) -----------------------------
@@ -1941,6 +1978,12 @@ export const HTTP_ROUTES: HttpRoutes = {
   // Money (BE-1): invoices, payments, memberships, wallets, orders, refunds, returns, discounts.
   ...MONEY_ROUTES,
   ...SESSION_UNITS_ROUTES,
+  // Outside assistants connecting with OAuth (ACA-2714).
+  ...OAUTH_ROUTES,
+  // Approving a change the assistant proposed by email (ACA-2724).
+  ...ASSISTANT_APPROVALS_ROUTES,
+  // The Academorix AI morning brief (ACA-2736).
+  ...ASSISTANT_BRIEF_ROUTES,
   // The academy Shop for staff: stocktakes on the stock ledger (ACA-776).
   ...SHOP_ROUTES,
 

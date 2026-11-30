@@ -122,6 +122,8 @@ const RESERVED: Record<string, string> = {
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the owner persona additions when it lands.",
   "ai.personas.finance":
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the finance persona additions when it lands.",
+  "ai.personas.frontdesk":
+    "Read by services/insights/assistant/chat-agent.ts personaFlags via PERSONA_FLAG (computed key; ACA-2722 role tool set).",
   "ai.workflows.termReports":
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the term reports workflow when it lands.",
   "ai.operator.assist":

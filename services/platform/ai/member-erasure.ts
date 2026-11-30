@@ -4,14 +4,16 @@ import { error as logError } from "encore.dev/log";
 
 import { alertOnLastAttempt } from "../../lib/account-erased-retry";
 import { accountErased, type AccountErasedV1 } from "../identity/events";
-import { AiUsageRow, AiVideoUsageRow } from "./entities";
+import { AiOutsideCallRow, AiUsageRow, AiVideoUsageRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
  * One member's account erased (`identity.account-erased`, DPIA C8): their usage rows stay so the
  * academy's monthly counts and billing remain right, but they no longer say who made the call —
  * the user id becomes ERASED_USER in every academy the member used AI in. Idempotent. The same
- * for the Video Analytics jobs they started (`ai_video_usage`).
+ * for the Video Analytics jobs they started (`ai_video_usage`) and their outside-assistant call
+ * counters (`ai_outside_calls`, ACA-2751: the zero user is outside that table's unique key, so
+ * several erased members' counters never collide).
  */
 export const ERASED_USER = toPublicId("user", "00000000-0000-0000-0000-000000000000");
 
@@ -36,7 +38,12 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ rows: num
           { userId: msg.userId },
           { userId: ERASED_USER },
         );
-        return calls + videos;
+        const outside = await em.nativeUpdate(
+          AiOutsideCallRow,
+          { userId: msg.userId },
+          { userId: ERASED_USER },
+        );
+        return calls + videos + outside;
       });
     } catch (e) {
       logError("AI usage anonymisation failed for a tenant", {

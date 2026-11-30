@@ -1,7 +1,7 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p } from "@mikro-orm/core";
 
-/* ai's tables (see migrations/1_ai.up.sql … 11_ai_platform_spend.up.sql). None ever holds a prompt or an output. */
+/* ai's tables (see migrations/1_ai.up.sql … 14_ai_channel_metering.up.sql). None ever holds a prompt or an output. */
 
 const ts = () => p.datetime().columnType("timestamptz");
 
@@ -68,6 +68,11 @@ export const AiUsageRow = defineEntity({
     fallbackFrom: p.text().nullable(),
     /** Why it moved: timeout | overload | server_error | throttle (migration 12); else null. */
     fallbackTrigger: p.text().nullable(),
+    /**
+     * The channel the call served (ACA-2751, migration 14): in_app | whatsapp | telegram | email |
+     * apple | brief, named by the calling service; the credits are the in-app ones.
+     */
+    channel: p.text().default("in_app"),
   },
 });
 
@@ -92,6 +97,8 @@ export const AiUsageMonthlyRow = defineEntity({
     /** Credits and provider cost totals (migration 4), kept after the fold. */
     credits: p.integer().default(0),
     costMicros: p.bigint("number").default(0),
+    /** The channel the calls served (ACA-2751, migration 14); part of the fold's key. */
+    channel: p.text().default("in_app"),
   },
 });
 
@@ -240,6 +247,53 @@ export const AiVideoUsageRow = defineEntity({
   },
 });
 
+/**
+ * Outside-assistant MCP calls (ACA-2751, migration 14): counted, never charged (the model runs on
+ * the person's own plan with that app). One row per (member, app, month). Ids, a public app name
+ * and counts only; never a tool's arguments or output.
+ */
+export const AiOutsideCallRow = defineEntity({
+  name: "AiOutsideCallRow",
+  tableName: "ai_outside_calls",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    /** The app's client id, or `personal_token` for the person's own pasted token. */
+    clientId: p.text(),
+    /** The app's public name when the grant carries one. */
+    clientName: p.text().nullable(),
+    /** YYYY-MM (UTC). */
+    month: p.text(),
+    calls: p.integer().default(0),
+    refused: p.integer().default(0),
+    updatedAt: ts(),
+  },
+});
+
+/**
+ * What one send on a chat app or email cost the platform, per academy (ACA-2751, migration 14):
+ * channel, kind, the provider's message id or our run id, messages and integer micro-US$ priced
+ * with `CHANNEL_PRICES` (channel-metering-rule.ts). Never a number, an address or a body.
+ */
+export const AiChannelCostRow = defineEntity({
+  name: "AiChannelCostRow",
+  tableName: "ai_channel_costs",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    channel: p.text(),
+    kind: p.text(),
+    refId: p.text(),
+    messages: p.integer(),
+    costMicros: p.bigint("number"),
+    priceVersion: p.text(),
+    createdAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   AiSettingsRow,
   AiUsageRow,
@@ -252,4 +306,6 @@ export const ENTITIES = [
   AiPlatformBudgetAlertRow,
   AiExternalUsageRow,
   AiVideoUsageRow,
+  AiOutsideCallRow,
+  AiChannelCostRow,
 ];

@@ -28,34 +28,73 @@
 # subshell only: staging-gcp reads `staging`, production-gcp reads `prod`, so production has its own Encore login.
 # The same folder holds DEPLOY_GUARD_TOKEN, which only tools/box/deploy-guard-env reads.
 # Never printed, logged, written or passed on a command line.
+#
+# Deploy split (owner yes "split", FIG-88, 30 Nov 2026; Refs ACA-2928): two front-end targets that do NOT wait for
+# the backend-match guard below, each behind its own gate. Every other front-end target keeps that guard unchanged.
+#   frontends-staging-launch <sha> frontends-only     STAGING only: every Cloudflare front end + the edge Worker
+#       (the wrapper's all, sites, then edge) without a matching staging backend (e.g. Google Cloud down). Still needs
+#       /work/state/quickcheck-ok/<sha>. MANUAL only: the sha must be the tip of a hand-made launch/* branch
+#       (staging-autodeploy's launch/staging-auto-* never counts) and staging-autodeploy must not be running (its
+#       lock /work/state/staging-autodeploy.lock free), so the autodeploy can never select it. Logs a WARNING when
+#       the front ends are ahead of (or off the line of) the last successful staging backend rollout, and one
+#       AUDIT line (who, sha, target, backend; the time is the line's own) in the deploy log. Refused for production.
+#   frontends-production-launch <sha> edge-maintenance   PRODUCTION only: the edge Worker alone (academorix-edge,
+#       deploy only, no route step), the one production piece that may deploy without its backend version: it
+#       carries ACA-2928's maintenance switch. Needs every production gate (launch tip, quick check, Doha region)
+#       AND the owner's GitHub Environment approval marker (see check_edge_approval below), used once.
 # For ONE release only, a staging rollout without the identity file falls back to the old hand-made
 # /etc/academorix-deploy/encore-staging.env (logged LOGIN old-key-file); production never does.
 set -euo pipefail
 umask 077
+# --- box constants (tools/box/academorix-deploy.test.mjs rewrites exactly this block) ---
+H=/work/git/academorix.git
+STATE=/work/state
+LIB=/usr/local/lib/academorix-deploy
+ETC=/etc/academorix-deploy
+# --- end of box constants ---
 ENV_NAME="${1:-}"; SHA="${2:-}"; FE_TARGET=""
 if [ "$ENV_NAME" = frontends-staging-launch ] || [ "$ENV_NAME" = frontends-production-launch ]; then FE_TARGET="${3:-}"; [ "${4:-}" = --dry-run ] && DRY_RUN=1; else [ "${3:-}" = --dry-run ] && DRY_RUN=1; fi
-H=/work/git/academorix.git; V=/work/state/train/verified; BG=/work/state/box-green.log; MW=/work/state/main-watch/run.log
-OLD_KEY=/etc/academorix-deploy/encore-staging.env; IDENTITY=/etc/academorix-deploy/infisical.env
-LOGIN=/usr/local/lib/academorix-deploy/encore-login; LOG=/work/state/deploy/staging.log; LOCK=/work/state/deploy/.lock
+V=$STATE/train/verified; BG=$STATE/box-green.log; MW=$STATE/main-watch/run.log
+OLD_KEY=$ETC/encore-staging.env; IDENTITY=$ETC/infisical.env
+LOGIN=$LIB/encore-login; LOG=$STATE/deploy/staging.log; LOCK=$STATE/deploy/.lock
+# Deploy split (ACA-2928): staging-autodeploy's lock, the production approval markers and the approver list.
+AUTO_LOCK=$STATE/staging-autodeploy.lock; APPROVALS=$STATE/deploy-approvals/production; APPROVERS=$ETC/production-approvers
+APPROVAL_MAX_AGE=21600 # seconds: an edge-maintenance approval is good for 6 hours after the owner's /approve
 APP=academorix-xt52; ENCORE_ENV=staging-gcp; API=https://api.encore.dev
 DRY="${DRY_RUN:-0}"
-mkdir -p /work/state/deploy
+mkdir -p "$STATE/deploy"
 log(){ echo "$(date -u +%FT%TZ) $(id -un) $*" | tee -a "$LOG"; }
 die(){ log "REFUSED $*"; exit 1; }
 case "$ENV_NAME" in staging|staging-launch|frontends-staging-launch|production-launch|frontends-production-launch) ;; *) die "unknown mode '${ENV_NAME}'";; esac
 PROD=0; case "$ENV_NAME" in production-launch|frontends-production-launch) PROD=1; ENCORE_ENV=production-gcp;; esac
 INF_ENV=$([ $PROD = 1 ] && echo prod || echo staging)  # the Infisical environment of this Encore environment's login
 # read-11 follow-up (25 Nov): a frontends mode with no target must never fall through to a backend rollout.
-case "$ENV_NAME" in frontends-*) [ -n "$FE_TARGET" ] && [ "$FE_TARGET" != --dry-run ] || die "$ENV_NAME needs a target (all|sites|edge|everything|seed|seed-review)";; esac
+case "$ENV_NAME" in frontends-*) [ -n "$FE_TARGET" ] && [ "$FE_TARGET" != --dry-run ] || die "$ENV_NAME needs a target (all|sites|edge|everything|seed|seed-review|frontends-only|edge-maintenance)";; esac
+# Deploy split (ACA-2928): frontends-only is staging's, edge-maintenance production's; refused before any other gate.
+case "$ENV_NAME:$FE_TARGET" in
+  frontends-production-launch:frontends-only) die "frontends-only is staging only: production front ends stay locked to their backend version (the one production piece that may deploy alone is edge-maintenance, with the owner's approval marker)";;
+  frontends-staging-launch:edge-maintenance) die "edge-maintenance is production only (on staging, frontends-only or edge deploys the edge)";;
+esac
 # Production (owner 25 Nov 2026 ~02:00Z, Operator session: "yes, deploy the launch branch to production now: backend,
 # frontends and workers, untested, rollback to fc4ede79 if needed"). Region must be the owner's choice: me-central1 (Doha).
 [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || die "need the full 40-hex SHA (got '${SHA}')"
 exec 9>"$LOCK"; flock -n 9 || die "another deploy is running"
 G="git -c safe.directory=$H -C $H"
 if [ "$ENV_NAME" != staging ]; then
-  QC=/work/state/quickcheck-ok/$SHA
+  QC=$STATE/quickcheck-ok/$SHA
+  if [ "$FE_TARGET" = frontends-only ]; then
+    # Manual only (ACA-2928): staging-autodeploy rolls launch/staging-auto-<sha> branches, which never count here,
+    # and it must not be running (an autodeploy run holds its lock while it calls this tool).
+    br=$( ($G for-each-ref --points-at "$SHA" --format='%(refname:short)' 'refs/heads/launch/*' | grep -v '^launch/staging-auto-' | head -1) || true)
+    [ -n "$br" ] || die "frontends-only is a manual target: $SHA is not the tip of a hand-made hub branch launch/* (staging-autodeploy's launch/staging-auto-* never counts)"
+    if [ -e "$AUTO_LOCK" ]; then
+      [ -r "$AUTO_LOCK" ] || die "frontends-only: cannot read staging-autodeploy's lock $AUTO_LOCK to prove the autodeploy is not running"
+      { flock -n 8; } 8<"$AUTO_LOCK" || die "frontends-only is a manual target: staging-autodeploy is running (its lock $AUTO_LOCK is held); the autodeploy never deploys frontends-only"
+    fi
+  else
   br=$($G for-each-ref --points-at "$SHA" --format='%(refname:short)' 'refs/heads/launch/*' | head -1)
   [ -n "$br" ] || die "$SHA is not the tip of any hub branch launch/*"
+  fi
   [ -r "$QC" ] || die "no quick-check pass recorded for $SHA ($QC)"
   log "GATES OK $ENV_NAME $SHA$([ $PROD = 1 ] && echo " PRODUCTION UNTESTED LAUNCH, rollback point fc4ede79") (branch $br; UNTESTED LAUNCH: no box-green, no verified file; quick checks: $(head -1 $QC))"
 else
@@ -70,18 +109,90 @@ grep -q "accepted ${SHA:0:10} " "$MW" || die "main-watch has not accepted ${SHA:
 grep -q " $head2 DONE" "$BG" || die "no box-green DONE for PR head $head2 in $BG"
 log "GATES OK staging $SHA (PR head ${head2:0:10}, tree ${tree:0:10}, '$msg')"
 fi
+# The owner's GitHub Environment approval marker for edge-maintenance (ACA-2928). approve-production.yml opens the issue
+# "Approve production: <workflow> <sha> <what>"; once an approver's /approve closed it, the person relaying it (Lukas
+# or the CTO, never an agent on its own) writes $APPROVALS/<sha>.edge-maintenance, one key=value per line:
+#   environment=production
+#   target=edge-maintenance
+#   sha=<the full 40-hex sha>
+#   issue=<the approve-production issue number>
+#   approver=<the GitHub login that commented /approve>
+#   approved_at=<the /approve time, UTC, YYYY-MM-DDTHH:MM:SSZ>
+# The marker must be a regular file (no symlink) nobody else can write; every key once, nothing else; the approver in
+# $APPROVERS (one GitHub login per line, the repository's PRODUCTION_APPROVERS); the approval at most 6 hours old.
+# One approval deploys once: a real run logs "EDGE-MAINTENANCE APPROVAL consumed issue=#<n>", and a second run with
+# the same issue is refused (a failed run needs a new /approve). A dry run checks the marker and consumes nothing.
+check_edge_approval() {
+  local f="$APPROVALS/$SHA.edge-maintenance" mode line key val n=0 seen=" " ts now age
+  local environment="" target="" asha="" issue="" approver="" approved_at=""
+  [ -e "$f" ] || [ -L "$f" ] || die "edge-maintenance needs the owner's GitHub Environment approval marker $f (written after the approve-production issue for $SHA closed with /approve); none found"
+  [ -f "$f" ] && [ ! -L "$f" ] || die "approval marker $f is not a regular file"
+  mode=$(stat -c %a "$f") || die "cannot stat the approval marker $f"
+  [ $((8#$mode & 8#022)) -eq 0 ] || die "approval marker $f is writable by other users (mode $mode)"
+  while IFS= read -r line || [ -n "$line" ]; do
+    n=$((n + 1)); line="${line%$'\r'}"
+    case "$line" in '' | '#'*) continue;; esac
+    [[ "$line" =~ ^([a-z_]+)=([^[:space:]]+)$ ]] || die "approval marker $f line $n is not key=value"
+    key="${BASH_REMATCH[1]}"; val="${BASH_REMATCH[2]}"
+    case "$seen" in *" $key "*) die "approval marker $f names $key twice";; esac
+    seen="$seen$key "
+    case "$key" in
+      environment) environment="$val";; target) target="$val";; sha) asha="$val";; issue) issue="$val";;
+      approver) approver="$val";; approved_at) approved_at="$val";;
+      *) die "approval marker $f: unknown key '$key'";;
+    esac
+  done <"$f"
+  [ "$environment" = production ] || die "approval marker $f: environment is '$environment', not production"
+  [ "$target" = edge-maintenance ] || die "approval marker $f: target is '$target', not edge-maintenance"
+  [ "$asha" = "$SHA" ] || die "approval marker $f: sha is '$asha', not $SHA"
+  [[ "$issue" =~ ^[1-9][0-9]{0,6}$ ]] || die "approval marker $f: issue '$issue' is not an issue number"
+  [[ "$approver" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}$ ]] || die "approval marker $f: approver '$approver' is not a GitHub login"
+  [ -r "$APPROVERS" ] || die "no production approver list $APPROVERS (one GitHub login per line: the repository's PRODUCTION_APPROVERS)"
+  grep -qixF -- "$approver" < <(sed -E 's/#.*//; s/[[:space:]]//g' "$APPROVERS") || die "approval marker $f: $approver is not a production approver ($APPROVERS)"
+  [[ "$approved_at" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || die "approval marker $f: approved_at '$approved_at' is not YYYY-MM-DDTHH:MM:SSZ"
+  ts=$(date -u -d "$approved_at" +%s 2>/dev/null) || die "approval marker $f: approved_at '$approved_at' is not a date"
+  now=$(date -u +%s); age=$((now - ts))
+  [ "$age" -ge -300 ] || die "approval marker $f: approved_at $approved_at is in the future"
+  [ "$age" -le "$APPROVAL_MAX_AGE" ] || die "approval marker $f: the approval of $approved_at is older than $((APPROVAL_MAX_AGE / 3600)) hours; ask for a new /approve"
+  if grep -qF " EDGE-MAINTENANCE APPROVAL consumed issue=#$issue " "$LOG"; then
+    die "approval issue #$issue was already used for an edge-maintenance deploy; one /approve deploys once"
+  fi
+  if [ "$DRY" = 1 ]; then log "EDGE-MAINTENANCE APPROVAL ok issue=#$issue approver=$approver approved_at=$approved_at sha=$SHA (dry run: not consumed)"
+  else log "EDGE-MAINTENANCE APPROVAL consumed issue=#$issue approver=$approver approved_at=$approved_at sha=$SHA"; fi
+}
+# Who ran a split target, for the AUDIT line: the person sudo ran this tool for (letters, digits, . _ - only).
+who_ran() { local w="${SUDO_USER:-$(id -un)}"; w=$(printf %s "$w" | tr -cd 'A-Za-z0-9._-' | cut -c1-32); echo "${w:-unknown}"; }
 if [ $PROD = 1 ]; then reg=$($G show "$SHA:services/platform/files/scan-gcp.ts" 2>/dev/null | grep -oE '"production-gcp": "[a-z0-9-]+"' | grep -oE '[a-z0-9-]+"$' | tr -d '"'); [ "$reg" = me-central1 ] || die "production-gcp region at $SHA is '$reg', not me-central1 (Doha)"; log "PRODUCTION region check: production-gcp = $reg (Doha) OK"; fi
 # Backend-match guard (HoE 25 Nov, CTO approved): a frontends deploy or a seed runs only when this env's latest
 # SUCCESSFUL backend rollout (this tool's "ROLLOUT start <sha> -> <env>" followed by "ROLLOUT end <sha> rc=0") is $SHA.
 # 25 Nov 09:28Z: the staging backend failed on secrets but the console and the seed ran against the old backend.
+# Deploy split (ACA-2928): frontends-only (staging) and edge-maintenance (production) are the only targets that skip
+# it; frontends-only warns instead, edge-maintenance needs the owner's approval marker; both write one AUDIT line.
 if [ -n "$FE_TARGET" ]; then
   # fields: <time> <user> ROLLOUT start <sha> -> <env> ... | <time> <user> ROLLOUT end <sha> rc=<n>  (mawk: no {n} intervals)
   last=$(awk -v e="$ENCORE_ENV" '$3=="ROLLOUT" && $4=="start" && $6=="->" {cur=$5; cenv=$7; next} $3=="ROLLOUT" && $4=="end" {if ($5==cur && $6=="rc=0" && cenv==e) ok=cur; cur=""} END{print ok}' "$LOG")
   lastany=$(awk -v e="$ENCORE_ENV" '$3=="ROLLOUT" && $4=="start" && $6=="->" {cur=$5; cenv=$7; if (cenv==e) s=cur" started, no end line"; next} $3=="ROLLOUT" && $4=="end" {if ($5==cur && cenv==e) s=cur" "$6; cur=""} END{print s}' "$LOG")
-  [ "$last" = "$SHA" ] || die "backend for $ENCORE_ENV is not at $SHA (last rollout ${lastany:-none}; last successful ${last:-none}); run the backend first"
-  log "BACKEND OK $ENCORE_ENV last successful rollout = $SHA"
+  case "$PROD:$FE_TARGET" in
+    0:frontends-only)
+      if [ -z "$last" ]; then
+        log "FRONTENDS-ONLY WARNING no successful $ENCORE_ENV backend rollout is recorded (last rollout ${lastany:-none}); the front ends at $SHA go out without a known backend"
+      elif [ "$last" = "$SHA" ]; then
+        log "FRONTENDS-ONLY backend $ENCORE_ENV is at $SHA (no skew)"
+      elif $G merge-base --is-ancestor "$last" "$SHA" 2>/dev/null; then
+        log "FRONTENDS-ONLY WARNING front ends at $SHA are ahead of the $ENCORE_ENV backend $last by $($G rev-list --count "$last..$SHA") commits; screens may call API routes the backend does not serve yet"
+      else
+        log "FRONTENDS-ONLY WARNING front ends at $SHA are not a descendant of the $ENCORE_ENV backend $last (behind it or on another line); screens and API may disagree"
+      fi
+      log "AUDIT deploy-split target=frontends-only env=$ENCORE_ENV sha=$SHA by=$(who_ran) branch=$br backend=${last:-none} quickcheck=$QC" ;;
+    1:edge-maintenance)
+      check_edge_approval
+      log "AUDIT deploy-split target=edge-maintenance env=$ENCORE_ENV sha=$SHA by=$(who_ran) branch=$br backend=${last:-none} worker=academorix-edge" ;;
+    *)
+      [ "$last" = "$SHA" ] || die "backend for $ENCORE_ENV is not at $SHA (last rollout ${lastany:-none}; last successful ${last:-none}); run the backend first"
+      log "BACKEND OK $ENCORE_ENV last successful rollout = $SHA" ;;
+  esac
 fi
-if [ -n "$FE_TARGET" ]; then exec env FE_ENV=$([ $PROD = 1 ] && echo prod || echo staging) /usr/local/lib/academorix-deploy/academorix-deploy-frontends "$SHA" "$FE_TARGET" $([ "$DRY" = 1 ] && echo --dry-run); fi
+if [ -n "$FE_TARGET" ]; then exec env FE_ENV=$([ $PROD = 1 ] && echo prod || echo staging) "$LIB/academorix-deploy-frontends" "$SHA" "$FE_TARGET" $([ "$DRY" = 1 ] && echo --dry-run); fi
 # Where the Encore login comes from: Infisical (the identity file is readable) or, staging only and for one release,
 # the old key file. Production without the identity refuses: it never uses the staging client again.
 if [ -r "$IDENTITY" ] && [ -x "$LOGIN" ]; then SRC="infisical $INF_ENV:/box/deploy"
@@ -104,7 +215,7 @@ else runner=(/usr/bin/env -u DEPLOY_IDENTITY -u DEPLOY_INFISICAL_PATH -u INFISIC
 # also when the release has no such file) warns and the roll goes on; blocking (or a file it cannot read) refuses
 # on any problem and on anything it cannot read, including a guard that is not installed. The hub belongs to another
 # user, so git is told it is a safe directory, as $G does above.
-GUARD=/usr/local/lib/academorix-deploy/migration-deploy-guard.mjs; GUARD_ENV=/usr/local/lib/academorix-deploy/deploy-guard-env
+GUARD=$LIB/migration-deploy-guard.mjs; GUARD_ENV=$LIB/deploy-guard-env
 if $G cat-file -e "$SHA:ci/migration-guard.json" 2>/dev/null; then
   GMODE=$($G cat-file blob "$SHA:ci/migration-guard.json" | jq -r 'if type == "object" and (.mode == "advisory" or .mode == "blocking") then .mode else "blocking" end' 2>/dev/null || echo blocking)
 else GMODE=advisory; fi
@@ -164,7 +275,7 @@ rc=${PIPESTATUS[0]}; log "ROLLOUT end $SHA rc=$rc"
 # not record is logged as LEDGER WARNING and changes nothing: the roll stands and this tool keeps the roll's exit code;
 # the guard judges the gap from git history. A failed roll (rc != 0) writes nothing.
 if [ "$rc" = 0 ]; then
-  LEDGER=/usr/local/lib/academorix-deploy/migration-roll-ledger.mjs
+  LEDGER=$LIB/migration-roll-ledger.mjs
   if [ ! -r "$LEDGER" ] || [ ! -r "${LEDGER%/*}/migration-order-lib.mjs" ] || [ ! -r "$GUARD" ] || [ ! -x "$GUARD_ENV" ]; then
     log "LEDGER WARNING: not recorded, the writer is not installed ($LEDGER + migration-order-lib.mjs + $GUARD + $GUARD_ENV); the roll stands"
   else

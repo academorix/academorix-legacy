@@ -286,6 +286,8 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | AI changes are announced, focus moves predictably, AI content carries the mark and words | [AI accessibility](#accessibility-of-ai-content-plan-10-item-10) |
 | MUST | An AI line that states a fact shows its source numbers; a line with none shows the "No source" marker (icon and words); the Sources list sits under the answer; numbers only from the server's citations | [Sources in AI answers](#sources-in-ai-answers-aca-1399) |
 | MUST | An AI key is write-only (never shown, no reveal); the key screen and the Ops switch show results and the server's reasons, a Test is one small call on a press with its cost | [AI provider screens](#ai-provider-screens-the-ops-switch-and-an-academys-own-key-aca-1399) |
+| MUST | An answer in a chat app comes from the one channel kit (WhatsApp buttons or a list, Telegram keyboard, Apple list picker, the email kit) within the provider limits and with first names only; the Settings > AI preview is drawn from the same kit with no controls | [Channel previews](#channel-previews-aca-2731) |
+| MUST | The Help Centre Assistant lives in the search dialog, answers from the public help pages only, shows no answer without its cited pages, and has no entry point while it is off | [Help Centre Assistant](#help-centre-assistant-aca-2732) |
 
 **Motion**
 
@@ -313,6 +315,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | The Assistant has fixed places per page type; what it would send or change is a draft | [The Assistant's fixed places](#the-assistants-fixed-places) |
 | MUST | AI-made text carries the AI draft label until a person edits or approves it | [§4](#4-visual-rules) |
 | MUST | Assistant answers render only the fixed block catalogue, never model markup | [Assistant answers](#assistant-answers-blocks-questions-approvals) |
+| MUST | A card inside an outside assistant (MCP Apps) is a Stackra-parts bundle that draws only the tool's own result, never a control that approves | [Cards inside outside assistants](#cards-inside-outside-assistants-mcp-apps-aca-2727) |
 | MUST | AI moves around the app only through catalogued UI actions and guide anchors | [AI-driven changes](#ai-driven-changes-and-guides-adr-0037-plan-ai-full-scope-6-15) |
 | SHOULD | New design work uses the approved dark, lifted surfaces | [5g.12](#5g12-theming-and-platforms) |
 
@@ -443,6 +446,45 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 - **MUST** Which picture, frame and video a guide shows, and the home's Popular and New lists, live in one data file
   (`apps/docs/lib/guides.ts`) with defaults per section; "Popular" is an editor's list (the help centre keeps no
   analytics), "New" leaves the list 60 days after its date.
+
+### Help Centre Assistant (ACA-2732)
+
+An Assistant on help.academorix.com that answers from the public Help Centre articles only, never from records,
+with no sign-in. Board: `help-canvas` "HelpSearch" frame 4 ("Ask the Assistant, help pages only"), with the top
+bar's "Ask the Assistant" on the article boards. Code: `apps/docs/components/search-dialog.tsx`,
+`assistant-answer.tsx`, `assistant-button.tsx`; backend `services/insights/assistant/docs-help.ts`.
+
+- **MUST** It shows only while the backend has it on (`ai.publicHelp` and `ai.publicHelp.docs`, read through
+  `GET /api/assistant`); off, there is no button, no row and no Assistant view: the search is exactly the search.
+- **MUST** One place: the search dialog. A typed search offers "Ask the Assistant, help pages only" with the typed
+  words, after the results (first when the dialog was opened from the top bar's "Ask the Assistant", which opens
+  it on the Assistant with a line saying what to type). Only choosing that row sends anything; the search itself
+  stays in the browser. The answer replaces the list in the same dialog; typing again goes back to the results;
+  Back does the same.
+- **MUST** The answer view, top to bottom: the AI mark and "Ask the Assistant" as its heading; "Asking about" and
+  the question (isolated with `bdi`); while it works, the mark streaks and "Looking through the help pages…" is a
+  polite status; then "Written by Academorix AI from the Help Centre" with the mark, the answer, "From these pages
+  · n" and its rows, the privacy line ("Answers come from the public help pages only, never from your academy's
+  records. Don't type a child's name, contact details or health details."), Back and "Contact support instead"
+  (quiet `.help-button`s, never the lime action).
+- **MUST** The answer is plain text drawn as React elements: no markup, link or picture the model wrote. Its source
+  numbers follow "Sources in AI answers": numbered by the server in the order first cited, drawn right after the
+  words they support (`.help-cite`: 18 px, the 4 px control corner, the secondary surface with one border edge,
+  Geist Mono 11 px tabular, a 24 px hit area, hover / pressed / focus states), named "Source {n}: Help Centre page,
+  {title}" (Arabic with the Arabic comma). Pressing a number takes the selected look and lights and focuses its row.
+- **MUST** "From these pages" rows are the server's cited pages, each a `.help-row` link at 44 px to the page in the
+  reader's language (an untranslated page shows the English one there, as everywhere on the site): the number, the
+  page title and an arrow that mirrors right to left; following one closes the dialog. No new-tab mark: the pages
+  are on this site.
+- **MUST** An answer that cites no page is never shown: the view says the help pages don't answer yet and offers
+  search and support. A declined question (health, injuries, safeguarding, an email address or a phone number)
+  shows the server's fixed line in the reader's language; over the hourly limit and unavailable each have their
+  own line. None of these show "Written by Academorix AI".
+- **MUST NOT** Helpful / Not helpful buttons: the board draws them, but the Help Centre keeps no analytics and no
+  store, so a vote would go nowhere. They wait for a place that keeps them (counts only).
+- **The kit.** The Stackra chat kit (`@stackra/ai` chat surface) is not yet released and pinned in this repository,
+  and the Help Centre's stack is Fumadocs (section 2), so the view is built from the Help Centre's own parts and the
+  shared rules above; it moves onto the kit's renderers when `@stackra/ai` is pinned (ACA-2729, ACA-2730).
 
 ### Base components: copied one at a time (console; ADR 0052 decision 3)
 
@@ -2801,6 +2843,248 @@ The sign-in host (`auth.<apex>`) draws one page per realm; the HOST decides whic
   info notice, "Confirm with your <provider> account" with the new-tab mark (the provider opens in a new tab and
   comes back to `/sso-confirmed`, which tells the asking tab), and Cancel. An authenticator code is not enough.
 
+### Connecting an outside app (OAuth consent, ACA-2714)
+
+The consent screen of the OAuth authorization server on the sign-in host (`/oauth/authorize`,
+`apps/console/src/routes/oauth-authorize.tsx`, board `AppConsent` on `console-direction`) is the connector grant
+screen. An outside assistant (Claude, ChatGPT, Cursor, Codex) opens it; nothing is granted until the person presses
+Allow.
+
+- **MUST** Inside the auth frame, one card: the client's initial tile and "<client> wants to work for you", then the
+  address it returns to (its proved host, `dir="ltr"` inside `bdi`) or "the app on this device"; a registered client the
+  server can't vouch for carries the warning `Notice` "Not reviewed by Academorix".
+- **MUST** "Where it will act": the academy from the session. With more than one academy it is the picker, which switches
+  the session's academy (`useSwitchTenant`); never a request field.
+- **MUST** "What it may do": each scope the server offered is a labelled `Switch`, all on; Allow is disabled when none is
+  kept. Under them the info `Notice` with the shield: what it can never do (medical, safeguarding, messages, money, bank
+  details, documents, permissions).
+- **MUST** How long it lasts, "replaces" when a grant for this app and academy exists, the account, then Cancel
+  (secondary) and Allow (primary, arrow mirrored in right-to-left), and "Use another account" (ghost).
+- **MUST** A link the server refuses (an unknown app, a redirect it never registered) is the `StatePage` with the
+  `error` drawing; an academy that has not switched outside assistants on is the `StatePage` with the `onboarding` drawing
+  and Cancel only. Neither ever sends the browser back to the app on its own.
+- The page sends the request's query string to the server as it came and follows only the redirect the server answers.
+- **MUST** (ACA-2716) Each scope's label is the area scope's own message key (`auth.oauth.scope.<area>`: "See the
+  schedule", "Mark attendance for your sessions, after you approve the marks" …), never the raw scope id; the list is exactly what
+  the server offered for this person in this academy now (the four layers), never a list the page builds. Allow sends the
+  academy id the screen showed; when the session's academy changed in another tab the server refuses
+  (`identity_oauth_academy_changed`), the switches reset, the screen is read again and the danger line above the buttons
+  (`role="alert"`) says the academy changed, so the person looks and presses Allow again.
+- **MUST** (ACA-2715) When the academy, or its organization, signs its people in through its identity provider (or wants
+  a newer sign-in, or another way), the server answers `sign_in` and the screen is the `StatePage` with the `onboarding`
+  drawing: the client's title, one line naming the academy and the provider, then one primary button ("Continue with
+  <provider>", which keeps the request in the tab's sign-in note and comes back to this page after `/sso/complete`; or
+  "Sign in again", which signs out and returns here) and Cancel (secondary, "access denied" to the app). Never a form of
+  the page's own: the provider and the way come from the server.
+- **MUST** (ACA-2715) When the server says Allow needs a confirmation (`stepUp.needed`: `writes` while a scope that acts
+  is kept, `always` where the academy requires a second factor), an info `Notice` with the shield-check icon above the
+  buttons says so in words (and, when `strong`, that a code by email doesn't count). Allow then opens "Confirm it's you"
+  (the website editor's dialog, 5e) and sends only after it confirms; a refusal `identity_oauth_step_up_required` opens it
+  again. How long the grant lasts reads in hours below two days (`auth.oauth.howLongHours`), since the academy's session
+  lifetime can cut it.
+
+#### Outside assistants for staff (Sidekick settings → Academy, ACA-2716)
+
+- **MUST** A bordered section (`rounded-surface border border-separator`, heading, one muted line) with one labelled
+  `Switch` "Staff may connect outside assistants" and a status line under it saying on or off in words (colour is never
+  the only signal). It shows only while the server answers the switch (`ai.connectors.staff` on, and the caller manages
+  the academy's AI); not_found or a refusal hides it.
+- **MUST** Only the academy's owner changes it (`canChange`, the server's answer): for everyone else the switch is
+  disabled and a muted line says only the owner can change it. A save confirms with a success toast; an error is the
+  `ApiError` sentence in a danger toast. Turning it off stops every staff grant at once, so no confirm dialog is added
+  on top.
+
+#### Approving an outside assistant's change (ACA-2723)
+
+The console's `/ai/approvals` (`components/dashboard/assistant/outside-approvals.tsx`) and the app's Approvals sheet
+(`app/ai/approvals.tsx`, a `formSheet`), behind `ai.approvals.outside`. The "waiting for your approval" push and inbox
+item open it with `?id=`: that card comes first, in any state, and its press is sent as `push`.
+
+- **MUST** Each waiting card is a bordered surface (`rounded-surface border border-separator bg-surface`; the app's
+  `rounded-2xl bg-surface`) with the shield-check mark, a label line "<client> asks to make this change · <the write in
+  the present tense>", then the server's title, lines and amount (the money formatter, integer minor units), "Nothing
+  changes until you approve. Open until <time>." Nothing on it is the model's.
+- **MUST** Approve (primary) then Decline (secondary), each named with the card's title for assistive tech, at least
+  44 px tall on touch. Approve sends the hash of the card shown; the app adds a success haptic on an approval.
+- **MUST** Every refusal is the server's own fixed sentence, as a danger toast and under the card (`role="alert"`), and
+  the list is read again; no retry button. A `step_up_required` answer opens "Confirm it's you" (console: the website
+  editor's dialog, 5e; app: a sheet with the authenticator code field) and the press is sent once more after it confirms.
+  `needsStepUp` is only a muted line with the shield icon ("may ask you to confirm it's you first").
+- **MUST** A decided or expired card says its outcome in words with an icon (approved, declined, no longer open) and has
+  no buttons. No card waiting: the empty state with its drawing. Off: the unavailable line. A card that is not the
+  person's: a danger line above the list. Not the person's own session (`permission_denied`): the `StatePage` with the
+  `error` drawing saying to open Academorix themselves.
+
+**On the phone (ACA-2726).** The app's "Connect an outside assistant" form sheet (`apps/mobile/app/ai/connect.tsx`)
+is the same consent screen. The sign-in host's `/oauth/authorize` link opens it (associated domains and verified app
+links; `lib/oauth-connect.ts`); without the app the web page above shows. The pasted connector code is retired.
+
+- **MUST** The same content in the same order as the web card, in the sheet's own patterns: the `AiPoster` with
+  "<client> wants to work for you" and the address it returns to (isolated) or "the app on this device"; the warning
+  `Notice` for a client Academorix can't vouch for; "Where it will act" on a `surface` card (with more than one
+  academy a "Switch academy" button that opens the app's academy switcher, never a field); "What it may do" as
+  `SwitchRow`s, all on, Allow disabled when none is kept, then the info `Notice` with the shield; how long, "replaces",
+  the account; then Allow (primary, arrow mirrored in right-to-left) and Cancel (secondary), each 44 pt, with
+  `NeedsConnection` when offline. No "Use another account": the app signs out in its own settings.
+- **MUST** A link the server refuses (not valid, region) is the `Empty` with a way back and never sends the person to
+  the app on its own; an academy that has not switched outside assistants on is one line and Cancel; loading, offline
+  and failed reads are `QueryPending`. The sheet opens only the redirect the server answers (https, a loopback http or
+  an app's own scheme), shows "Going back to <client>", then closes.
+- **MUST** Connected apps (`apps/mobile/app/ai/connected-apps.tsx`): one list, newest first, of the apps connected with
+  OAuth (the app, its address, the academy it acts in) and the ones still connected with a pasted code ("Connected
+  with a code"), each a `surface` card with what it may do, when access ends, when it was last used and Revoke
+  (`danger-soft`, 44 pt, behind the native destructive confirm). Nothing connected is the `Empty` with a description.
+- **MUST** The same list also shows the chat channels the Assistant answers the person on in this academy (ACA-2755
+  links: WhatsApp, Telegram, email, Apple Messages), after the apps under their own `Eyebrow` ("Chat channels"), each a
+  `surface` card with the channel's name and a neutral icon (a mail glyph for email, a chat bubble otherwise), the
+  link's hint exactly as the server sends it (•••4567, isolated, never a full number or address), the person's
+  switch in words ("The Assistant answers you here" / "Switched off"; never colour alone), and Unlink (`danger-soft`,
+  44 pt, behind the native destructive confirm, then a success toast with haptics). Unlink is never disabled by a
+  flag, a role or a closed academy, only while offline (`NeedsConnection`). The morning brief is not a link and is
+  not listed. A channel read that fails is `QueryPending`; one that answers not found lists none.
+
+### Cards inside outside assistants (MCP Apps, ACA-2727)
+
+An outside assistant (Claude, ChatGPT and other MCP Apps hosts) connected with OAuth can draw some tool answers as a
+card in a sandboxed frame inside its own chat. The cards are ours, but the frame and the chat around them are the
+host's; they follow this file inside the frame. No board: each card is a composition of existing parts only.
+
+- **MUST** Four cards, one single-file bundle each, built by the console from `@stackra/ui` parts and nothing else
+  (`apps/console/src/mcp-apps`, `pnpm --filter @academorix/console mcp-apps:gen`): **KPIs** (`KpiGroup` + `Kpi`), **table** (`Table`, with the
+  summary as a `KpiGroup` above it), **chart** (`BarChart`, the summary above it) and the **approval preview**
+  (`Surface` + `Text` lines + a warning `Chip` + the info `Alert`). The look is the console's: brand `tokens.css`,
+  theming `theme.css` / `roles.css` / `surfaces.css` and `stackra-bridge.css`; never Stackra's own theme, never the
+  host's colours.
+- **MUST** The card draws only the card model the server attached to that one tool result, which is a projection of
+  what the tool returned (`@academorix/domain` `mcpCardFor`). It never fetches, never links out, never names a record
+  id and never shows a handle. Figures, money and dates come preformatted from the tool or are formatted with
+  `@academorix/i18n` formatters in the host's locale; words are `ai.mcpCard.*` catalogue keys.
+- **MUST** The approval preview has no Approve, Deny or any other control. It shows the server-built preview, the
+  "Waiting for approval" chip and the notice "Approve or decline it in Academorix. A yes typed in this chat approves
+  nothing."; once the write ran, one success line. The person approves only in Academorix (ACA-2723).
+- **MUST** Light and dark from the host's theme (else the system's), right-to-left from the host's locale (`dir` on the
+  document), the card's name is the region's accessible name, a table and a chart carry their label, the chart its
+  data table, a held-back record ("about a child without AI consent") is a muted count line, never a name.
+- **MUST** One surface (the frame's own edge is the host's), the console's spacing scale, no shadow, no illustration,
+  no AI mark, no glass; the caption "From Academorix" in muted small text under the title.
+- **MUST** The bundle's own content-security policy: `default-src 'none'`, its one script and one style by hash,
+  images and fonts from `data:` only, `connect-src 'none'`, `form-action 'none'`, `base-uri 'none'`; the resource's
+  `_meta.ui.csp` declares no outside domain.
+- States: before the result arrives, a muted "Waiting for the answer…" line; a result with no card model (an error, a
+  tool without a card), the muted "This answer has no card. The assistant shows it as text."; an empty list, the
+  table's own empty state "Nothing to show.".
+
+### The morning brief: settings and the opt-out page (ACA-2736)
+
+The brief is an Academorix AI text the person asked for, at a time they chose. No board of its own: the settings card is
+the Sidekick settings' existing row pattern (switch, picker, checkbox group), and the opt-out page is the auth frame card
+of the email approval page below, with one button.
+
+- **MUST** Settings (`apps/console/src/components/dashboard/assistant/settings/morning-brief-card.tsx`): one bordered card
+  in the Me tab, shown only while the server says the brief is available (or the person still has one): the title, one
+  line saying it carries counts and first names only, the switch, then the time (`SelectField`, quarter hours, the time
+  zone as its help line) and "Where it goes" (in the app, always and disabled; email, WhatsApp, Telegram). A channel the
+  server doesn't offer is shown disabled with its reason as the description ("Your academy hasn't turned this on", "Link
+  it to Academorix AI first"), never hidden and never colour alone. Every change saves at once with the usual toast.
+- **MUST** The opt-out page (`/ai/brief/stop`, `apps/console/src/routes/ai-brief-stop.tsx`) is one card in the auth frame:
+  the bell-off mark, "Morning brief", "Stop your morning brief?", one line on what it is and where to switch it back on,
+  the signed-in account, the primary "Stop my morning brief" and "Use another account" (ghost). Opening the link changes
+  nothing; only the press does.
+- **MUST** After the press the `StatePage` with the `security` drawing says "Your morning brief is off" (or "was already
+  off") with the server's words and "You can close this page"; a link that isn't this person's in this academy is the
+  `StatePage` with the `error` drawing and the server's fixed words. The page never names the brief's contents.
+- The push for a brief only says it is ready; the email's subject carries no name or number; every brief ends with its own
+  opt-out link.
+
+### Approval controls in chat apps and the email approval page (ACA-2724)
+
+Every write the assistant proposes in a chat app ends with three controls, Approve, Change and Cancel, under the
+server-built preview (the `ApprovalCard`'s title, lines and amount; never the model's words). The forms come from one
+place (`services/insights/assistant/approvals/render.ts`) inside the channel kit's limits, so the preview is what goes out.
+No board of its own: the chat forms are the channel previews' forms (below), and the email page is the `ApprovalCard`
+inside the auth frame, as the OAuth consent screen above.
+
+- **MUST** WhatsApp: the preview as the body of one interactive message with three reply buttons; Telegram: the preview
+  with an inline keyboard, Approve alone on the first row, Change and Cancel under it; Apple Messages: the preview as text,
+  then a list picker of the three; email: the preview and three links, one per control. Labels are the fifteen-language
+  words of `approvals/words.ts`, never longer than a WhatsApp button (20 characters).
+- **MUST** Typed text never approves. A typed "yes" while a preview waits gets the fixed line "Typing doesn't approve
+  anything…"; an expired, used or someone else's button gets the one fixed line "This button has expired or was already
+  used…", whatever the reason. Neither carries anything from the preview.
+- **MUST** A preview whose words carry a contact detail or a special-category term never goes to a chat app: the person
+  gets "Approve this change in the Academorix app" instead.
+- **MUST** The email page (`/ai/approve`, `apps/console/src/routes/ai-approve.tsx`) is one card in the auth frame: the
+  shield, "Approval needed", the preview's title as the heading (`dir="auto"`), the line "Academorix AI prepared this change
+  from your request", the lines, the amount (money formatter), "Nothing happens until you approve" with the expiry, the
+  signed-in account, then the link's one button (Approve primary; "Change it" or "Cancel the request" secondary) and "Use
+  another account" (ghost). Opening the link changes nothing; only the press does.
+- **MUST** A link that can't be used (expired, used, edited, another member's, or switched off) is the `StatePage` with the
+  `error` drawing and the server's fixed words; after the press, the `StatePage` with the `security` drawing says what
+  happened in the server's words and "You can close this page". The page never offers a second press.
+- A family member signs in the normal way and keeps their session for this page (no console role needed); the server
+  decides whose link it is.
+
+### Channel previews (ACA-2731)
+
+How an Assistant answer reads in a chat app that can't draw the panel's blocks. One kit makes every channel form
+(`@academorix/domain` `ai-channel-forms.ts`): the server sends with it (`services/insights/assistant/channels/fallback.ts`)
+and the console previews with it, so the preview is exactly what goes out. No board of its own: it is drawn on the
+stage and the email frame (5e "Frames").
+
+- **MUST** Each part of an answer has a plain channel form. WhatsApp: text, up to 3 reply buttons, or a list message
+  (at most 10 rows); Telegram: text with an inline keyboard; Apple Messages: text and a list picker; email: the
+  `assistant-answer` template of the brand email kit. The provider limits are the kit's (`WHATSAPP_LIMITS`,
+  `TELEGRAM_LIMITS`, `APPLE_LIMITS`, `EMAIL_LIMITS`); a longer text is cut on a whole character with "…" or split into
+  more messages, never sent over the limit.
+- **MUST** A child is named by first name only in every channel form: a record of a person kind keeps its first name
+  and loses its detail line. Guides, message drafts and anything the kit doesn't know stay in the app; the form then
+  says "Open Academorix to see the rest of this answer". Numbers are the blocks' own (money through `formatMoney`,
+  Latin digits in every language).
+- **MUST** Settings > AI shows the preview to owners and admins while at least one `ai.channels.*` flag is on: one
+  section with the AI mark, the heading "How answers look in chat apps", a `ViewSegment` with one option per channel
+  that is on (WhatsApp, Telegram, Apple Messages, Email, in that order) and the form on the stage (a `surface` panel,
+  6 px corner, 16 px padding, the page's own theme).
+- **MUST** The preview answer is a fixed sample with the fictional cast, in the console's language; never a real
+  person's answer.
+- **MUST** The preview has no controls (5e "Frames": a picture that cannot answer is drawn without controls): message
+  bubbles are `surface-secondary` cards with the text as it is sent (`dir="auto"`, line breaks kept); reply buttons,
+  keyboard keys, list rows and list-picker items are drawn as outlined items in a list, never as buttons. The email
+  tab is the email frame: sender, subject and preheader above the message.
+- **MUST** Under the form, one muted line says what the channel allows ("Up to 3 buttons or a list of up to 10 rows")
+  and, when parts stayed in the app, how many ("1 part opens in Academorix").
+- Right to left: the stage, bubbles and rows mirror with the page; each sent text keeps its own direction.
+
+### Linking a chat to the Assistant (ACA-2718)
+
+The Assistant answers an unknown sender on WhatsApp, Telegram, email or Apple Messages with one sign-in link
+(`/link/chat#r=<token>` on the sign-in host, `apps/console/src/routes/link-chat.tsx`) and a linked chat that was idle
+for 12 hours, or wants to make a change, with a step-up link (`#s=<token>`). The page is the `AppConsent` card of
+"Connecting an outside app" with the chat in place of the client; no new pattern.
+
+- **MUST** Inside the auth frame, one card: "Link <channel> to the Academorix Assistant", then "The chat ending" and the
+  chat's last four characters (`dir="ltr"` inside `bdi`). Never the full number or address.
+- **MUST** "Where it will act": the academy from the session; with more than one academy, the picker that switches the
+  session's academy (`useSwitchTenant`), never a request field. The academy's name comes from the person's memberships.
+- **MUST** On WhatsApp the phone check is a `Notice`: success "This chat's number is the verified phone on your
+  account", or warning for an unverified phone or a different number (and "Show my code" disabled). A closed academy,
+  channel or person is the warning `Notice` "Not available here" with the server's reason.
+- **MUST** "What it can do" (answers, prepares changes that wait for Approve in the chat and a confirm, asks again after
+  12 idle hours), the info `Notice` with the shield for what it never does, how long (90 days, removable in Connected
+  apps), "replaces" when the server says so, the account, then Cancel (secondary) and "Show my code" (primary, arrow
+  mirrored in right-to-left), and "Use another account" (ghost).
+- **MUST** The code view: the six digits in two groups of three, mono, left to right, read digit by digit to a screen
+  reader; "It works for 10 minutes, once"; Copy code (secondary). The page forgets its token once the code is shown.
+- **MUST** The step-up view: "Confirm it's you to keep using <channel>" and one primary that runs the shared Confirm it's
+  you dialog (`useConfirmThenRetry`); a session in another academy first gets the warning `Notice` and a switch button.
+- **MUST** A link that is unknown, used or expired, or opened inside an Impersonation Session, is the `StatePage` with the
+  `error` drawing; a cancelled link the `onboarding` drawing; a finished step-up the `security` drawing.
+- **MUST** The token is read from the fragment once, dropped from the address bar and kept for this tab only, so a
+  sign-in in between comes back to it; a family member keeps their session on this page (no console role needed).
+- **MUST** Connected apps lists the person's linked chats in this academy: console "Your settings" → Apps
+  (`components/dashboard/apps/connected-chats.tsx`) and mobile Connected apps. Each row: the channel and the last four
+  characters, linked and end dates, last used, and Remove (console `ConfirmDialog`, danger; mobile the native
+  destructive confirm). A person in more than one academy may move a chat's link here; it keeps its end date.
+
 ### Settings, split in two
 
 "Your settings" is for everyone: profile, sign-in and security, appearance,
@@ -4215,6 +4499,18 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 30 Nov 2026 | Second step (ACA-2901, CTO): never a passkey by itself, "Use another way" on the lock screen and every console and Ops "Confirm it's you" names each factor (Passkey, Authenticator app, Backup code, Code by email, the last always), a passkey that ends returns to the choice; one shared `SecondFactorPanel` ("Lock screen (console and Ops)"); ACA-2707's fallbacks kept on top (a failed passkey in plain words, backup codes beside a passkey, Ops's "Can't use any of these?" under the choice) |
 | 29 Nov 2026 | Base components aligned with ADR 0052 (CTO follow-up, ACA-2857): the console copies the Stackra components it needs, one at a time, each with a `NOTICE` (ADR 0052 decision 3), and never depends on `@stackra/*` (decisions 2 and 4); section 2 "Base components" and section 3 step 2 rewritten, the rules-index rows, the stack table row and the sources-of-truth line agree, and the heading's anchor is now `#base-components-copied-one-at-a-time-console-adr-0052-decision-3`; ADR 0071 stays Proposed and taking Stackra as a dependency (path B) stays the owner's call |
 | 29 Nov 2026 | Owner-approved patterns (ACA-2856 to ACA-2860; one combined change, ACA-2858 carries it, with ACA-2857, ACA-2859 and ACA-2860): the desktop window chrome, with one title bar, tabs, History and the History menu, and Names hidden (section 4); DH-0090's "app tabs after launch" superseded by ACA-2858 (the hub record is outside this repository); Pinned and Recent in the rail, Back and Forward by surface and ⌘K Recent shared with the rail (5g.3); one context menu from the command registry (5g.4 "Context menus"); What's New and App updates (section 5); the toast, page-load and loop rules each gain one written exception (5e, 5g.5, 5g.8, 5g.11). CTO rulings of 29 Nov applied: (1) ⇧⌘N is Move to a new window, "Open schedule in a new window" has no key; (2) the sidebar toggle is ⌘B and `[` outside a field, everywhere; (3) rail items use ⌘ click and the context-menu order, ⌘↵ only in the History popover; (4) History is ⌘Y on macOS and Ctrl+H on Windows and Linux; (5) update thresholds are the latest version and the minimum supported version; (6) the desktop Update required page uses the `onboarding` drawing and writes "87%"; (7) "Clear history" in both places, no ellipsis, no confirmation, with an Undo toast; (8) pins are typed ids `{kind, id}`, never names, up to 12, planned for the ACA-2858 build; (9) the Desktop shell feel title-bar bullet points at Desktop window chrome and the ACA-2858 build rewrites the Tauri mechanism for Electron; (10) context menus are copied under ADR 0052, not a wrap of `@stackra/ui` (ADR 0071 is only Proposed), and the phone uses the platform's own menu; (11) Windows draws its own caption buttons, which are not mirrored in Arabic, and the macOS window buttons never move; (12) Back and Forward stay in every web top bar and History is desktop-only; (13) the rules-index links to 5f use `#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026` |
+| 30 Nov 2026 | Connected apps on the phone also lists the linked chat channels (name, hint, the person's switch in words, Unlink behind the destructive confirm), after the apps under "Chat channels" (5e, ACA-2726 D2) |
+| 29 Nov 2026 | Cards inside outside assistants (MCP Apps): four Stackra-parts cards (KPIs, table, chart, approval preview without controls), the console's look, light + dark + RTL from the host, a strict CSP, only the tool's own result (5e, ACA-2727) |
+| 29 Nov 2026 | SSO-aware connections and step-up on the OAuth consent screen: the "sign in again" state page (through the academy's or organization's identity provider, or simply again), the confirm-first notice and "Confirm it's you" before Allow, the lifetime in hours (5e "Connecting an outside app", ACA-2715) |
+| 29 Nov 2026 | Connector grants v2: the area scope labels and the "academy changed" refusal on the OAuth consent screen, and the owner-only "Outside assistants for staff" switch in Sidekick settings → Academy (5e "Connecting an outside app", ACA-2716) |
+| 29 Nov 2026 | The morning brief: the settings card in the Sidekick settings' Me tab (switch, time, where it goes, channels disabled with the server's reason) and `/ai/brief/stop` as an auth frame card with one button (5e, ACA-2736) |
+| 29 Nov 2026 | Approval controls in chat apps and the email approval page: Approve, Change and Cancel per channel form, fixed lines for typed text and refused buttons, a held preview approves in the app, and `/ai/approve` as the `ApprovalCard` in the auth frame with the link's one button (5e, ACA-2724) |
+| 29 Nov 2026 | Help Centre Assistant: one place in the search dialog ("Ask the Assistant, help pages only" with the typed words), the answer view with its cited pages and source numbers, no answer without a cited page, no entry point while off, no vote buttons (section 2, ACA-2732) |
+| 29 Nov 2026 | Channel previews: one kit for the plain channel form of every answer part (WhatsApp buttons and lists, Telegram keyboard, Apple list picker, the email kit), first names only, provider limits; the Settings > AI preview on the stage with no controls (5e, ACA-2731) |
+| 29 Nov 2026 | SSO-aware connections and step-up on the OAuth consent screen: the "sign in again" state page (through the academy's or organization's identity provider, or simply again), the confirm-first notice and "Confirm it's you" before Allow, the lifetime in hours (5e "Connecting an outside app", ACA-2715) |
+| 29 Nov 2026 | Connector grants v2: the area scope labels and the "academy changed" refusal on the OAuth consent screen, and the owner-only "Outside assistants for staff" switch in Sidekick settings → Academy (5e "Connecting an outside app", ACA-2716) |
+| 29 Nov 2026 | Linking a chat to the Assistant: the `/link/chat` page on the sign-in host (the `AppConsent` card with the chat, the session's academy, the WhatsApp phone check, the code view and the step-up view; gone links as state pages) and Connected chats with Remove on console and mobile (5e, ACA-2718) |
+| 29 Nov 2026 | Connecting an outside app: the OAuth consent screen on the sign-in host (client and its address, the session's academy, a switch per scope, what it can never do, how long, Cancel and Allow; refused links and a closed academy as state pages), board `AppConsent` (5e, ACA-2714) |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |
 | 28 Nov 2026 | Coach Studio on the approved canvas: the `StudioPage` hub frame and its section tabs, the Studio no-access state, editors as a focus modal over Studio, mode tabs as links, the header order and More menu, the offline and read-only save chips, zoom as one button group, counts on panel tabs, the plan and drill library frames, the comments head (Coach Studio v2) |
 | 28 Nov 2026 | One rich text editor in every product app: the platform `RichTextEditor`, no other editor library (TipTap, ProseMirror, HeroUI Pro's TipTap-based `rich-text-editor`); website news posts moved onto it (CTO ruling on FIG-88, ACA-2643; 5g.6, rules index) |

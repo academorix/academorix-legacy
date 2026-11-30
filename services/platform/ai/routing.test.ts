@@ -31,6 +31,7 @@ describe("the capability → tier map (owner's final call, 28 Nov 2026)", () => 
       "assistant.web",
       "assistant.ask",
       "public.help",
+      "public.help.docs",
       "onboarding.guide",
     ])
       expect(mappedTier(c), c).toBe("main");
@@ -168,6 +169,7 @@ describe("every capability has a tier (completeness)", () => {
       "assistant.classify",
       "assistant.web",
       "public.help",
+      "public.help.docs",
       "website.section",
       "website.translation",
       "operator.ticket-triage",

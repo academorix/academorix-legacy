@@ -47,6 +47,11 @@ import AccountExistsEmail, {
   subject as accountExistsSubject,
   type AccountExistsEmailProps,
 } from "./emails/account-exists";
+import AssistantAnswerEmail, {
+  preview as assistantAnswerPreview,
+  subject as assistantAnswerSubject,
+  type AssistantAnswerEmailProps,
+} from "./emails/assistant-answer";
 import AnnouncementEmail, {
   subject as announcementSubject,
   type AnnouncementEmailProps,
@@ -193,11 +198,13 @@ export type { EmailBlock } from "./components/blocks";
 export type { Academy, AcademyContact } from "./components/layout";
 export { brandOf, type EmailBrand } from "./components/brand";
 export { personName } from "./names";
+export { assistantAnswerPreview };
 export type {
   AcademyInviteEmailProps,
   AcademyWelcomeEmailProps,
   AccountExistsEmailProps,
   AnnouncementEmailProps,
+  AssistantAnswerEmailProps,
   DigestEmailProps,
   DocumentRequestEmailProps,
   FactorChangedEmailProps,
@@ -239,6 +246,7 @@ export {
   AcademyWelcomeEmail,
   AccountExistsEmail,
   AnnouncementEmail,
+  AssistantAnswerEmail,
   DigestEmail,
   DocumentRequestEmail,
   FactorChangedEmail,
@@ -295,6 +303,7 @@ export interface EmailTemplates {
   "registration-notice": RegistrationNoticeEmailProps;
   "staff-notice": StaffNoticeEmailProps;
   "event-notice": EventNoticeEmailProps;
+  "assistant-answer": AssistantAnswerEmailProps;
   // Academorix's own (account, security, plan)
   "verify-email": VerifyEmailProps;
   "magic-link": MagicLinkEmailProps;
@@ -344,6 +353,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "registration-notice": RegistrationNoticeEmail,
   "staff-notice": StaffNoticeEmail,
   "event-notice": EventNoticeEmail,
+  "assistant-answer": AssistantAnswerEmail,
   "verify-email": VerifyEmail,
   "magic-link": MagicLinkEmail,
   "one-time-code": OneTimeCodeEmail,
@@ -387,6 +397,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "registration-notice": registrationNoticeSubject,
   "staff-notice": staffNoticeSubject,
   "event-notice": eventNoticeSubject,
+  "assistant-answer": assistantAnswerSubject,
   "verify-email": verifyEmailSubject,
   "magic-link": magicLinkSubject,
   "one-time-code": oneTimeCodeSubject,

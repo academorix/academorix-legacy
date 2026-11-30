@@ -67,3 +67,29 @@ export function notFoundHtml(lang: PageLang): string {
   const drawing = STATE_ERROR_ART[w.dir];
   return `<!doctype html><html lang="${lang}" dir="${w.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="color-scheme" content="light dark"><title>${esc(w.title)}</title><style>${STYLE}</style></head><body><main><span class="mark" lang="en">Academorix</span><span class="art" aria-hidden="true">${drawing}</span><h1>${esc(w.title)}</h1><p>${esc(w.body)}</p><a href="${HOME}">${esc(w.link)}</a></main></body></html>`;
 }
+
+/*
+ * The outage page (ACA-2928, src/outage.ts): the academy-sites Worker's outage page
+ * (apps/sites/lib/state-page.ts `statePageHtml` with its `.acts` row and quiet second action), with
+ * the edge's own brand mark above the drawing. Two actions: "Try again" (this address) and the status
+ * page, named by its address (a host name, not a phrase: it reads the same in every language and is
+ * set left to right inside a right-to-left page).
+ */
+const OUTAGE_STYLE = `${STYLE}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+a.quiet{background:transparent;color:var(--fg);border:1px solid var(--line)}
+@media(hover:hover){a.quiet:hover{background:var(--line);opacity:1}}`;
+
+/** The whole document of the edge's outage page. `title`, `body` and the labels are plain text. */
+export function outageHtml(p: {
+  lang: string;
+  dir: "ltr" | "rtl";
+  title: string;
+  body: string;
+  retry: { href: string; label: string };
+  status: string;
+}): string {
+  const drawing = STATE_ERROR_ART[p.dir];
+  const statusLabel = p.status.replace(/^https:\/\//, "");
+  return `<!doctype html><html lang="${esc(p.lang)}" dir="${p.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="color-scheme" content="light dark"><title>${esc(p.title)}</title><style>${OUTAGE_STYLE}</style></head><body><main><span class="mark" lang="en">Academorix</span><span class="art" aria-hidden="true">${drawing}</span><h1>${esc(p.title)}</h1><p>${esc(p.body)}</p><div class="acts"><a href="${esc(p.retry.href)}">${esc(p.retry.label)}</a><a class="quiet" href="${esc(p.status)}" dir="ltr" lang="en">${esc(statusLabel)}</a></div></main></body></html>`;
+}

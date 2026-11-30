@@ -290,6 +290,15 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "trial-reminder",
   },
   {
+    key: "account.ai_approval_waiting",
+    category: "account",
+    name: "Outside AI app waiting for approval",
+    description:
+      "An outside assistant asked to make a change the person approves in Academorix (fixed words, never the change or a child's name)",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
     key: "account.ai_credits_low",
     category: "account",
     name: "AI credits at 80%",

@@ -1,10 +1,16 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import type { AiHintKind, UiApp } from "@academorix/domain";
 
 import type {
+  AiAssistantChannel,
+  AiClientBlockInput,
   AiHints,
+  OutsideApprovalDeclineInput,
+  OutsideApprovalPressInput,
+  RecordAiChannelProviderInput,
+  SetAiChannelConsentInput,
   AssistantDraftFeedbackInput,
   DeleteAssistantThreadInput,
   EditTermDraftInput,
@@ -25,7 +31,7 @@ import {
   useSetAiPreferencesMutation,
   useResetAiHintsMutation,
 } from "../generated/hooks/assistant";
-import { endpointKeys } from "../generated/query-keys";
+import { endpointKeys, resourceRoots } from "../generated/query-keys";
 import { useApi } from "./api-context";
 import { useRealtime } from "./collaboration";
 import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
@@ -54,6 +60,11 @@ import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
  *   - `useAiHintPress`: one hook over three endpoints (shown, used, dismissed), which put their answer
  *     into the hints read and refresh nothing.
  *   - `useRevokeConnectorGrant`: the server takes no idempotency key for the revoke.
+ *   - ai-day1 w4 (ACA-2716, merged after ACA-183): the outside approvals, where AI data goes, the
+ *     channel switches, the staff connector switch and the Ops client blocks. Their endpoints are
+ *     not in services/endpoints.json yet, so the generator cannot make them; the approve / decline,
+ *     remove-provider and unlink writes take no idempotency key (G3). The rest move to generated
+ *     hooks once their endpoints are registered.
  */
 
 export {
@@ -92,6 +103,16 @@ export const assistantKeys = {
   permissions: endpointKeys.assistant.aiPermissions(),
   academyFeatures: endpointKeys.assistant.academyAiFeatures(),
   connectorGrants: endpointKeys.assistant.connectorGrants(),
+  /** Writes outside assistants asked for, waiting on the caller (ACA-2723): the list and one card. */
+  outsideApprovals: ["assistant", "approvals", "outside"] as const,
+  outsideApproval: (id: string) => ["assistant", "approvals", "outside", id] as const,
+  /** Where AI data goes (ACA-2747): the academy admin's view. */
+  aiDataFlow: ["assistant", "ai", "data-flow"] as const,
+  /** The caller's own Assistant switches per channel (ACA-2755). */
+  aiChannelConsents: ["assistant", "ai", "channel-consents"] as const,
+  connectorStaffSwitch: ["assistant", "connectors", "staff-switch"] as const,
+  /** Ops: the outside assistant apps an operator blocked (ACA-2746). */
+  operatorAiClientBlocks: ["assistant", "ai-clients", "blocks"] as const,
 };
 
 /** Platform operators: AI credits and provider cost per academy per month. */
@@ -372,6 +393,163 @@ export function useRevokeConnectorGrant() {
 }
 
 /**
+ * Writes an outside assistant asked for, still waiting on the caller (ACA-2723,
+ * `ai.approvals.outside`; not_found while off, permission_denied off a first-party session). Read
+ * again every 15 s while shown: a card lives ten minutes at most. Never kept once unused.
+ */
+export function useOutsideApprovals(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.outsideApprovals,
+    queryFn: () => api.outsideApprovals(),
+    enabled,
+    staleTime: 0,
+    gcTime: 0,
+    refetchInterval: 15_000,
+  });
+}
+
+/** One of the caller's own approvals in any state (the page the push opens); not_found otherwise. */
+export function useOutsideApproval(id: string | null, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.outsideApproval(id ?? ""),
+    queryFn: () => api.outsideApproval({ id: id ?? "" }),
+    enabled: enabled && !!id,
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+/**
+ * Approve exactly the card shown (its `previewHash`). No idempotency key on purpose: a second
+ * press answers the fixed words. A refusal (`failed_precondition`, or `step_up_required`) is the
+ * server's; the list and the card are read again whatever the answer.
+ */
+export function useApproveOutsideApproval() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: OutsideApprovalPressInput) => api.approveOutsideApproval(input),
+    onSettled: (_out, _err, input) => {
+      void qc.invalidateQueries({ queryKey: assistantKeys.outsideApprovals, exact: true });
+      void qc.invalidateQueries({ queryKey: assistantKeys.outsideApproval(input.id) });
+    },
+  });
+}
+
+/** Decline: the assistant's confirmation is dropped, so nothing it holds can run. */
+export function useDeclineOutsideApproval() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: OutsideApprovalDeclineInput) => api.declineOutsideApproval(input),
+    onSettled: (_out, _err, input) => {
+      void qc.invalidateQueries({ queryKey: assistantKeys.outsideApprovals, exact: true });
+      void qc.invalidateQueries({ queryKey: assistantKeys.outsideApproval(input.id) });
+    },
+  });
+}
+
+/**
+ * Where this academy's AI data goes (ACA-2747, `ai.policies`; not_found while off): owners /
+ * admins only (permission_denied otherwise). Pass `enabled` from the server's answer.
+ */
+export function useAiDataFlow(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.aiDataFlow,
+    queryFn: () => api.aiDataFlow(),
+    enabled,
+  });
+}
+
+/** Record the provider a chat channel passes through (settings.tenant.edit; audited). */
+export function useRecordAiChannelProvider() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<RecordAiChannelProviderInput, "idempotencyKey">) =>
+      api.recordAiChannelProvider(withIdempotencyKey(input)),
+    onSuccess: (flow) => qc.setQueryData(assistantKeys.aiDataFlow, flow),
+  });
+}
+
+/** Remove a chat channel's provider record (the channel stops). */
+export function useRemoveAiChannelProvider() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (channel: AiAssistantChannel) => api.removeAiChannelProvider({ channel }),
+    onSuccess: (flow) => qc.setQueryData(assistantKeys.aiDataFlow, flow),
+  });
+}
+
+/**
+ * The caller's own Assistant switches in this academy (ACA-2755): each channel and the morning
+ * brief, whether the academy allows it, the current answer and the link. Never cached across
+ * members: the key is per session's academy, set by the server.
+ */
+export function useAiChannelConsents(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.aiChannelConsents,
+    queryFn: () => api.aiChannelConsents(),
+    enabled,
+  });
+}
+
+/** Switch one on (only where `available`) or off (always); the idempotency key is added. */
+export function useSetAiChannelConsent() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<SetAiChannelConsentInput, "idempotencyKey">) =>
+      api.setAiChannelConsent(withIdempotencyKey(input)),
+    onSuccess: (v) => qc.setQueryData(assistantKeys.aiChannelConsents, v),
+  });
+}
+
+/** Unlink a chat channel (its links revoked, its consent withdrawn; never refused). */
+export function useUnlinkAiChannel() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (channel: AiAssistantChannel) => api.unlinkAiChannel({ channel }),
+    onSuccess: (v) => qc.setQueryData(assistantKeys.aiChannelConsents, v),
+  });
+}
+
+/**
+ * The academy's switch for staff outside assistants (`ai.connectors.staff`; ACA-2716). not_found
+ * while the flag is off, permission_denied for anyone who doesn't manage the academy's AI: both
+ * mean "don't show it" (no retry).
+ */
+export function useConnectorStaffSwitch(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.connectorStaffSwitch,
+    queryFn: () => api.connectorStaffSwitch(),
+    enabled,
+    retry: false,
+  });
+}
+
+/** Turn staff outside assistants on or off (the academy's owner only; the server decides). */
+export function useSetConnectorStaffSwitch() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (on: boolean) => api.setConnectorStaffSwitch(withIdempotencyKey({ on })),
+    onSuccess: (data) => {
+      qc.setQueryData(assistantKeys.connectorStaffSwitch, data);
+      // The generated connector reads (the grants and every consent preview) share this root.
+      void qc.invalidateQueries({ queryKey: resourceRoots.aiConnectors });
+    },
+  });
+}
+
+/**
  * The academy's saved AI guides for this app (plan §15, `ai.guides`; not_found while off — pass
  * `enabled: features.guides` from the availability answer). Each is already narrowed to the caller.
  */
@@ -387,3 +565,39 @@ export const useSavedGuides = (app: UiApp, enabled = true) => useSavedGuidesFor(
 /** The platform tours of this app (stories, What's new, the welcome tour), the switched-off ones as `enabled: false` with no slides. */
 export const usePlatformGuides = (app: UiApp, enabled = true) =>
   usePlatformGuidesFor({ app }, enabled);
+
+/**
+ * Ops > AI > Assistant apps (ACA-2746): the blocked outside assistant apps and whether this operator
+ * may change the list (`canEdit`, the server's answer). Read fresh each time it is shown.
+ */
+export function useOperatorAiClientBlocks(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.operatorAiClientBlocks,
+    queryFn: () => api.operatorAiClientBlocks(),
+    enabled,
+    staleTime: 0,
+  });
+}
+
+/** Ops: block an app in every academy. A stale second factor answers `operator_step_up_required`. */
+export function useBlockAiClient() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<AiClientBlockInput, "idempotencyKey">) =>
+      api.blockAiClient(withIdempotencyKey(input)),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: assistantKeys.operatorAiClientBlocks }),
+  });
+}
+
+/** Ops: take an app's block off. */
+export function useUnblockAiClient() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<AiClientBlockInput, "idempotencyKey">) =>
+      api.unblockAiClient(withIdempotencyKey(input)),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: assistantKeys.operatorAiClientBlocks }),
+  });
+}

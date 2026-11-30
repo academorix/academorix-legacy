@@ -120,6 +120,8 @@ export const operatorAssistant = api(
       const r = await ai.generatePlatform({
         bucket: "operator",
         capability: "operator.assistant",
+        // The academy chosen on the page, when there is one: its data region is checked (ACA-2747).
+        ...(academy ? { tenantId: academy.id } : {}),
         system: systemWithNote(assistantSystem(allowed, academy, previous !== null), redacting),
         prompt: assistantPrompt(people ? people.redact(q.question) : q.question, academy, prior),
         maxOutputTokens: 700,

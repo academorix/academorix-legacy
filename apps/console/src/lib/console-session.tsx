@@ -24,6 +24,7 @@ import {
 } from "react";
 
 import { DESKTOP_AUTHORIZE_PATH } from "./desktop-browser-sign-in";
+import { OAUTH_AUTHORIZE_PATH, oauthConnectPending } from "./oauth-authorize";
 import { invokeShell, isDesktop } from "./desktop-env";
 import {
   endDesktopSession,
@@ -72,6 +73,8 @@ const SIGN_IN_PAGES = new Set([
   "/sso/complete",
   // The desktop app's sign-in, in the browser: it shows who continues and hands back to the app.
   DESKTOP_AUTHORIZE_PATH,
+  // An outside assistant's consent screen: it shows who asks and hands back to the app (ACA-2714).
+  OAUTH_AUTHORIZE_PATH,
 ]);
 
 /**
@@ -357,7 +360,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       try {
         // An invitee accepting a staff invite has no academy yet: keep the session for the
         // invite page (lib/invite-flow.ts), which accepts and enters the academy.
-        if (!pendingInvite()) refuseOnConsole(holdsConsoleSession(who));
+        // Nor a family member on their way to an outside assistant's consent screen (ACA-2714).
+        if (!pendingInvite() && !oauthConnectPending()) refuseOnConsole(holdsConsoleSession(who));
       } catch {
         await endSession();
         await api.signOut();

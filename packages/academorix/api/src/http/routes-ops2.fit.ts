@@ -152,6 +152,37 @@ export const OPS2_ROUTE_SERVES = {
   connectorGrants: fits<Serves<Wire<"assistant", "connectorGrants">, Out<"connectorGrants">>>(true),
   revokeConnectorGrant:
     fits<Serves<Wire<"assistant", "revokeConnectorGrant">, Out<"revokeConnectorGrant">>>(true),
+  aiDataFlow: fits<Serves<Wire<"assistant", "aiDataFlowView">, Out<"aiDataFlow">>>(true),
+  recordAiChannelProvider:
+    fits<Serves<Wire<"assistant", "recordAiChannelProvider">, Out<"recordAiChannelProvider">>>(
+      true,
+    ),
+  removeAiChannelProvider:
+    fits<Serves<Wire<"assistant", "removeAiChannelProvider">, Out<"removeAiChannelProvider">>>(
+      true,
+    ),
+  aiChannelConsents:
+    fits<Serves<Wire<"assistant", "aiChannelConsents">, Out<"aiChannelConsents">>>(true),
+  setAiChannelConsent:
+    fits<Serves<Wire<"assistant", "setAiChannelConsent">, Out<"setAiChannelConsent">>>(true),
+  unlinkAiChannel: fits<Serves<Wire<"assistant", "unlinkAiChannel">, Out<"unlinkAiChannel">>>(true),
+  connectorStaffSwitch:
+    fits<Serves<Wire<"assistant", "connectorStaffSwitch">, Out<"connectorStaffSwitch">>>(true),
+  setConnectorStaffSwitch:
+    fits<Serves<Wire<"assistant", "setConnectorStaffSwitch">, Out<"setConnectorStaffSwitch">>>(
+      true,
+    ),
+  outsideApprovals:
+    fits<Serves<Wire<"assistant", "outsideApprovals">, Out<"outsideApprovals">>>(true),
+  operatorAiClientBlocks:
+    fits<Serves<Wire<"assistant", "operatorAiClientBlocks">, Out<"operatorAiClientBlocks">>>(true),
+  blockAiClient: fits<Serves<Wire<"assistant", "blockAiClient">, Out<"blockAiClient">>>(true),
+  unblockAiClient: fits<Serves<Wire<"assistant", "unblockAiClient">, Out<"unblockAiClient">>>(true),
+  outsideApproval: fits<Serves<Wire<"assistant", "outsideApproval">, Out<"outsideApproval">>>(true),
+  approveOutsideApproval:
+    fits<Serves<Wire<"assistant", "approveOutsideApproval">, Out<"approveOutsideApproval">>>(true),
+  declineOutsideApproval:
+    fits<Serves<Wire<"assistant", "declineOutsideApproval">, Out<"declineOutsideApproval">>>(true),
   // A guide's steps are the wire's flat strings; the contract narrows them to the domain's
   // GuidePlan (route ids, step kinds), so the rest of each saved guide is checked here.
   savedGuides:

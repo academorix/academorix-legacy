@@ -10,6 +10,7 @@ import { BROWSER, makeRecord, mustBeSet, BaseClient, type CallParameters } from 
 import type { contracts } from "./contracts";
 import type { core } from "./core";
 import type { lib } from "./lib";
+import type { oauth } from "./oauth";
 import type { src } from "./src";
 
 /**
@@ -1291,6 +1292,14 @@ export namespace identity {
             this.nativePasskeySignInOptions = this.nativePasskeySignInOptions.bind(this)
             this.nativePasskeySignInVerify = this.nativePasskeySignInVerify.bind(this)
             this.nativePasskeyVerify = this.nativePasskeyVerify.bind(this)
+            this.oauthConsent = this.oauthConsent.bind(this)
+            this.oauthDecision = this.oauthDecision.bind(this)
+            this.oauthGrants = this.oauthGrants.bind(this)
+            this.oauthJwks = this.oauthJwks.bind(this)
+            this.oauthMetadata = this.oauthMetadata.bind(this)
+            this.oauthRegister = this.oauthRegister.bind(this)
+            this.oauthRevoke = this.oauthRevoke.bind(this)
+            this.oauthToken = this.oauthToken.bind(this)
             this.organizationScim = this.organizationScim.bind(this)
             this.organizationSecurityEvents = this.organizationSecurityEvents.bind(this)
             this.organizationSsoDomain = this.organizationSsoDomain.bind(this)
@@ -1308,6 +1317,7 @@ export namespace identity {
             this.resendVerification = this.resendVerification.bind(this)
             this.resetPassword = this.resetPassword.bind(this)
             this.revokeApiKey = this.revokeApiKey.bind(this)
+            this.revokeOAuthGrant = this.revokeOAuthGrant.bind(this)
             this.rotateApiKey = this.rotateApiKey.bind(this)
             this.saveAcademySso = this.saveAcademySso.bind(this)
             this.saveAuthoritySso = this.saveAuthoritySso.bind(this)
@@ -1983,6 +1993,54 @@ export namespace identity {
             return await resp.json() as PasskeySummaryWire
         }
 
+        public async oauthConsent(params: {
+    query: string
+}): Promise<oauth.OAuthConsentView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/oauth/consent`, JSON.stringify(params))
+            return await resp.json() as oauth.OAuthConsentView
+        }
+
+        public async oauthDecision(params: oauth.OAuthDecisionRequest): Promise<{
+    redirectUrl: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/oauth/decision`, JSON.stringify(params))
+            return await resp.json() as {
+    redirectUrl: string
+}
+        }
+
+        public async oauthGrants(): Promise<{
+    grants: oauth.OAuthGrantWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/oauth/grants`)
+            return await resp.json() as {
+    grants: oauth.OAuthGrantWire[]
+}
+        }
+
+        public async oauthJwks(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/oauth/jwks`, body, options)
+        }
+
+        public async oauthMetadata(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/oauth/metadata`, body, options)
+        }
+
+        public async oauthRegister(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/oauth/register`, body, options)
+        }
+
+        public async oauthRevoke(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/oauth/revoke`, body, options)
+        }
+
+        public async oauthToken(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/oauth/token`, body, options)
+        }
+
         /**
          * Switch an organization's directory sync on (a new token, shown once) or off. Single sign-on
          * management (`manage_sso`: owners, and admins who reach every academy); minting the token is the
@@ -2236,6 +2294,16 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/identity/api-keys/${encodeURIComponent(keyId)}/revoke`, undefined, {headers})
             return await resp.json() as ApiKeyView
+        }
+
+        public async revokeOAuthGrant(id: string): Promise<{
+    grant: oauth.OAuthGrantWire
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/identity/oauth/grants/${encodeURIComponent(id)}`)
+            return await resp.json() as {
+    grant: oauth.OAuthGrantWire
+}
         }
 
         /**

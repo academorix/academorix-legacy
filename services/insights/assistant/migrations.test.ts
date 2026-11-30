@@ -19,7 +19,12 @@ const TENANT_TABLES = [
   "assistant_workflow_optins",
   "assistant_workflow_runs",
   "assistant_connector_grants",
+  "assistant_connector_switches",
   "assistant_saved_guides",
+  "assistant_channel_providers",
+  "assistant_channel_consents",
+  "assistant_channel_links",
+  "assistant_outside_approvals",
 ];
 
 describe("assistant migrations", () => {
@@ -37,6 +42,14 @@ describe("assistant migrations", () => {
   it("assistant_platform_guides is global by design (platform tours, code-enforced access): no tenant, no RLS", async () => {
     const s = await rlsState(await getOrm());
     expect(s.get("assistant_platform_guides")).toMatchObject({
+      enabled: false,
+      has_tenant_id: false,
+    });
+  });
+
+  it("assistant_ai_client_blocks is global by design (the operator's app block list, code-enforced): no tenant, no RLS", async () => {
+    const s = await rlsState(await getOrm());
+    expect(s.get("assistant_ai_client_blocks")).toMatchObject({
       enabled: false,
       has_tenant_id: false,
     });

@@ -25,6 +25,11 @@
       "types": "./dist/company-facts.d.mts",
       "default": "./dist/company-facts.mjs"
     },
+    "./ai-mcp-cards": {
+      "academorix-source": "./src/ai-mcp-cards.ts",
+      "types": "./dist/ai-mcp-cards.d.mts",
+      "default": "./dist/ai-mcp-cards.mjs"
+    },
     "./integrations": {
       "academorix-source": "./src/integrations.ts",
       "types": "./dist/integrations.d.mts",

@@ -30,6 +30,7 @@ import { COMPETITION_ROUTES } from "./routes-competition";
 import { MATCH_ROUTES } from "./routes-match";
 import { STORIES_ROUTES } from "./routes-stories";
 import { MONEY_ROUTES } from "./routes-money";
+import { OAUTH_ROUTES } from "./routes-oauth";
 import { SESSION_UNITS_ROUTES } from "./routes-session-units";
 import { SHOP_ROUTES } from "./routes-shop";
 import { FAMILY_INVITE_ROUTES } from "./routes-family-invites";
@@ -1936,6 +1937,8 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...SESSION_UNITS_ROUTES,
   // The academy Shop for staff: stocktakes on the stock ledger (ACA-776).
   ...SHOP_ROUTES,
+  // Outside assistants connecting with OAuth (ACA-2714).
+  ...OAUTH_ROUTES,
 
   // Competition: fixtures, matches, results, league tables.
   ...COMPETITION_ROUTES,

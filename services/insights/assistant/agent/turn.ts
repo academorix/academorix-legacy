@@ -17,6 +17,7 @@ import { z } from "zod";
 import { blockWords } from "../blocks";
 import { canonicalArgs, type ConfirmBinding, type ConfirmedWrite } from "../confirm-rule";
 import { cleanDraftBlocks } from "../draft-placeholders";
+import { guardModelFacts } from "../security/tool-output";
 import { approvalEditRoute } from "./approval-edit";
 import { type Disclosure, foldDisclosure, NO_DISCLOSURE } from "./disclosure";
 import { Handles, type HandleRecord } from "./handles";
@@ -52,7 +53,9 @@ import type {
  * One question ("turn") runs model steps (at most 6; the engine enforces the same budget) until
  * the model answers without calling a tool, or calls `show_blocks`. Between steps:
  * - read tools run as the caller (their own allow-lists) and their `model` facts go back to the
- *   model as tool results; their `raw` facts stay here for answer blocks;
+ *   model as tool results, through `guardModelFacts` (threats PI / EX: no free text written by
+ *   others, no hidden characters, pages of at most 50 rows); their `raw` facts stay here for
+ *   answer blocks;
  * - `ask_user` (no execute) pauses the turn on a server-built question; the answer is validated
  *   against the options the server sent (records re-listed as the caller) and passes the
  *   free-text guard. An answer is never an approval;
@@ -223,6 +226,11 @@ export interface TurnDeps {
   check(output: string, sent: string, attempt: number): boolean;
   /** Whether the caller holds an IAM permission (guide anchors, spotlight); default: no. */
   can?(permission: string): boolean;
+  /**
+   * AI data residency (ACA-2747, policy/residency-api.ts `residencyRefusal`): asked before every
+   * read, write preview and approved write; a sentence refuses that tool call. Absent = no check.
+   */
+  residency?(): Promise<string | null>;
   now?(): number;
 }
 
@@ -368,6 +376,8 @@ const json = (value: unknown): ToolResultOutput => ({
   value: JSON.parse(JSON.stringify(value ?? null)) as never,
 });
 const errorText = (value: string): ToolResultOutput => ({ type: "error-text", value });
+/** A tool's `model` facts as the model may read them (security/tool-output.ts). */
+const factsResult = (value: unknown): ToolResultOutput => json(guardModelFacts(value).value);
 
 const result = (
   c: { toolCallId: string; toolName: string },
@@ -587,11 +597,13 @@ async function callTool(
   }
 
   if (tool.kind === "read") {
+    const away = deps.residency ? await deps.residency() : null;
+    if (away) return done(errorText(away));
     try {
       const out = await tool.run(parsed.data, ctx);
       keepResult(s, tool.name, out);
       s.records += Math.max(0, Math.trunc(out.records ?? 0));
-      return done(json(out.model));
+      return done(factsResult(out.model));
     } catch (e) {
       return done(errorText(messageOf(e)));
     }
@@ -599,6 +611,8 @@ async function callTool(
 
   // A write: preview as the caller, then wait for the person's press on the approval card.
   if (pausing) return done(errorText(ONE_AT_A_TIME));
+  const away = deps.residency ? await deps.residency() : null;
+  if (away) return done(errorText(away));
   let preview: Awaited<ReturnType<WriteTool["preview"]>>;
   try {
     preview = await tool.preview(parsed.data, ctx);
@@ -821,10 +835,13 @@ export async function approve(
     turnId: s.turnId,
     toolCallId: p.toolCallId,
   };
+  // ACA-2747: residency is asked again before an approved write runs (the region can change while
+  // the card waits); a refusal drops the confirmation like a decline.
+  const away = approved && deps.residency ? await deps.residency() : null;
   let output: ToolResultOutput;
-  if (!approved) {
+  if (!approved || away) {
     await deps.dropConfirmation(token);
-    output = { type: "execution-denied", reason: DECLINED };
+    output = away ? errorText(away) : { type: "execution-denied", reason: DECLINED };
   } else {
     const yes = await deps.consumeConfirmation(token, binding);
     const tool = deps.tools.find((t): t is WriteTool => t.kind === "write" && t.name === p.tool);
@@ -834,7 +851,7 @@ export async function approve(
       try {
         const out = await tool.run(yes, p.subject, { handles, locale: s.locale });
         keepResult(s, tool.name, out);
-        output = json(out.model);
+        output = factsResult(out.model);
       } catch (e) {
         output = errorText(messageOf(e));
       }

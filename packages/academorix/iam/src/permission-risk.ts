@@ -1,4 +1,5 @@
-import type { ActionRisk } from "@academorix/domain";
+import { isOrgAction } from "@academorix/domain";
+import type { ActionRisk, OrgAction } from "@academorix/domain";
 
 import type { AcademorixPermission } from "./permissions";
 
@@ -192,7 +193,43 @@ export const PERMISSION_RISK = {
 
 export type PermissionWithRisk = keyof typeof PERMISSION_RISK;
 
+/** An organization permission as the action catalogue names it (`org:manage_sso`, ADR 0030). */
+export type OrgPermissionKey = `org:${OrgAction}`;
+
+/**
+ * The risk level of every organization action (`orgCan`'s table in @academorix/domain), keyed the
+ * way the action catalogue names an organization guard: `org:<action>` (ACA-2720). A full record,
+ * so an action added to `OrgAction` without a level fails the type check. Same scale as above;
+ * read by tools/scripts/action-catalogue.mjs as text, one pair per line.
+ */
+export const ORG_PERMISSION_RISK: Readonly<Record<OrgPermissionKey, ActionRisk>> = {
+  // the organization's home: roll-up counts and money in minor units, no person
+  "org:view": "L0",
+  // a new academy (a new tenant, its plan and billing)
+  "org:create_academy": "L3",
+  // the name, and with it the hub's domains and site: outside publishing
+  "org:rename": "L3",
+  // who belongs to the organization and how far they reach: access
+  "org:manage_members": "L3",
+  // an academy changes hands: ownership
+  "org:move_academy": "L4",
+  // a count of concerns raised lately: a number, never a case or a child
+  "org:view_safeguarding_count": "L1",
+  // how everyone in every academy signs in: access
+  "org:manage_sso": "L3",
+  // a bearer token for directory sync: a credential that reaches every academy
+  "org:mint_scim_token": "L4",
+};
+
+/** The level of an `org:<action>` key, or null for an action that does not exist. */
+export function orgPermissionRisk(key: string): ActionRisk | null {
+  if (!key.startsWith("org:")) return null;
+  const action = key.slice("org:".length);
+  return isOrgAction(action) ? ORG_PERMISSION_RISK[`org:${action}`] : null;
+}
+
 /** The level of a key, or null when the table has no row for it (a report-only finding). */
 export function permissionRisk(key: string): ActionRisk | null {
+  if (key.startsWith("org:")) return orgPermissionRisk(key);
   return (PERMISSION_RISK as Readonly<Record<string, ActionRisk>>)[key] ?? null;
 }

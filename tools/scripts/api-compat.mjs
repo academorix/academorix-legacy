@@ -278,13 +278,27 @@ export function compareApi({
 export const CONVERSION_FREE_FIELDS = ["source", "permissionSource"];
 
 /**
- * Catalogue fields a conversion may FILL but never change: unknown (null) in the hand-written row,
- * stated by the declaration. `risk` is the one: a declaration states its risk level (`meta.risk`),
- * where a hand-written endpoint with no permission key had none. It feeds only the catalogue and
- * the AI tool table (switched off, `ai.tools.generated`); no runtime code acts on it. A stated
- * risk that changes is still an error.
+ * Catalogue fields a conversion may FILL but never change: unknown in the hand-written row, stated
+ * by the declaration. `risk` (with its `riskSource`) is the one: a declaration states its risk
+ * level (`meta.risk`), where a hand-written endpoint with no permission key had none. Unknown is
+ * `risk: null` (before ACA-2720) or `riskSource: "unknown"` (since: L4 by default, never a tool).
+ * The source may also move between "permission" and "declared" when the level stays the same (the
+ * declaration restates the table's level). It feeds only the catalogue and the AI tool table
+ * (switched off, `ai.tools.generated`); no runtime code acts on it. A stated risk that changes, or
+ * becomes unknown, is still an error.
  */
-export const CONVERSION_FILLABLE_FIELDS = ["risk"];
+export const CONVERSION_FILLABLE_FIELDS = ["risk", "riskSource"];
+
+/** Whether a catalogue row's risk is unknown: none at all, or the L4 given for want of one. */
+export const riskUnknown = (row) => row.risk == null || row.riskSource === "unknown";
+
+/** Whether `field` went from unknown in `base` to stated in `head` (or stayed unknown). */
+export function riskFilled(field, base, head) {
+  if (field !== "risk" && field !== "riskSource") return false;
+  if (riskUnknown(base)) return true; // filled, or unknown in both (null then, L4 unknown now)
+  if (riskUnknown(head)) return false; // a stated risk must not become unknown
+  return field === "riskSource" && base.risk === head.risk; // restated at the same level
+}
 
 /**
  * Conversion mode (V2): every catalogue row of the endpoints in scope (one service, or all) is
@@ -297,7 +311,7 @@ export function compareCatalogueRows({ baseCatalogue, headCatalogue, service = n
   const head = new Map(headCatalogue.actions.map((a) => [a.key, a]));
   const free = new Set(CONVERSION_FREE_FIELDS);
   const fillable = new Set(CONVERSION_FILLABLE_FIELDS);
-  const filled = (f, b, h) => fillable.has(f) && b[f] == null && h[f] != null;
+  const filled = (f, b, h) => fillable.has(f) && riskFilled(f, b, h);
   for (const b of baseCatalogue.actions) {
     if (service && b.service !== service) continue;
     const h = head.get(b.key);

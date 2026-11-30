@@ -6,6 +6,11 @@ terms and whether the provider is used in the pilot. When signed, it replaces An
 (`docs/policies/dpa-v1.1-draft.md`) and feeds the provider rows in Ops > Website (`services/platform/website`, field
 `processingLocation`).
 
+ACA-2753 (29 Nov 2026) extends the Meta row to the Academorix Assistant and adds Telegram, the Apple messaging
+service provider and the inbound mail provider, for the AI day-1 channels. They are drafted with the wording of legal
+v1.0.2 (`docs/legal/drafts/v1.0.2-outside-assistants-and-chat-channels.md`); every one is off until an academy turns the
+channel on, and every channel flag is off in production.
+
 How to read the "Location" column: a value marked **(repo)** comes from our own configuration in this repository. A
 value marked **ACA-1088** is still to be read from the provider's published data-location or sub-processor page, with
 the link and the date read, and our account's region; where a region can be chosen, the one closest to the UAE is
@@ -27,7 +32,10 @@ link and records the date read before this list is published.
 | Resend | Transactional email | Recipient address, email content | ACA-1088: to confirm (expected: the account's sending region; EU if offered, as closest to the UAE) | https://resend.com/legal/dpa | Yes |
 | Twilio | SMS and sign-in verification codes | Phone number, message text | ACA-1088: to confirm | https://www.twilio.com/legal/data-protection-addendum | Yes |
 | Unifonic | SMS | Phone number, message text | Saudi Arabia (provider's regional platform). ACA-1088: to confirm | https://www.unifonic.com/en/legal (DPA on request) | Yes, if the academy chooses it |
-| Meta (WhatsApp Business Platform) | WhatsApp notices and family invites, only when the academy turns the channel on | Phone number, message text (kind-only for invites, never a child's name) | ACA-1088: to confirm (Meta's Cloud API data centres; local storage option if offered near the UAE) | https://www.whatsapp.com/legal/business-data-processing-terms | No (off until the academy turns it on) |
+| Meta (WhatsApp Business Platform) | WhatsApp notices and family invites, only when the academy turns the channel on; and conversations with the Academorix Assistant on a separate assistant number, only when the academy turns `ai.channels.whatsapp` on and the person links it (ACA-2733) | Phone number, message text (kind-only for invites, never a child's name); for the assistant: the person's number and messages, and replies built from allow-listed facts (a child's first name only with the guardian's AI yes) | ACA-1088: to confirm (Meta's Cloud API data centres; local storage option if offered near the UAE) | https://www.whatsapp.com/legal/business-data-processing-terms | No (off until the academy turns it on) |
+| Telegram | Conversations with the Academorix Assistant through the Bot API, only when the academy turns `ai.channels.telegram` on and the person links it (ACA-2737). Whether Telegram is a sub-processor or a channel the person directs waits for counsel (question 2) | Telegram user id and chat id, message text, replies built as for WhatsApp | ACA-1088: to confirm (where Telegram stores and processes Bot API messages; bot chats are cloud chats, not end-to-end encrypted: to confirm) | ACA-1088: to confirm (whether Telegram offers a data processing agreement for the Bot API) | No (off until the academy turns it on; a fake provider until the owner sets up the bot, ACA-2759) |
+| Apple (Messages for Business) and the messaging service provider [to be named] | Conversations with the Academorix Assistant on iPhone, only when the person starts them, the academy turns `ai.channels.apple` on and the person links it (ACA-2739) | Message text and Apple's opaque conversation id, not a phone number (to confirm for the chosen provider); replies built as for WhatsApp | ACA-1088: to confirm (the chosen provider's and Apple's regions; the owner chooses the provider, owner step ACA-2757) | ACA-1088: to confirm (the chosen provider's terms) | No (off until the owner chooses the provider and the academy turns it on; a fake provider until then) |
+| Inbound mail provider [to be named] | Receiving emails people send to the Academorix Assistant, only when the academy turns `ai.channels.email` on and the person links the address (ACA-2738). Replies go out through Resend | Sender's address and the email (attachments ignored; only the reply text enters our transcript) | ACA-1088: to confirm (the provider's region, and whether its API deletes a received email, as `docs/policies/reply-by-email-privacy-note.md` requires) | ACA-1088: to confirm | No (off until the academy turns it on) |
 | Expo | Push notification delivery to the apps | Device token, notification text | ACA-1088: to confirm | https://expo.dev/dpa | Yes |
 | Google (Firebase Cloud Messaging) | Android push, through Expo | Device token, notification text | Global Google infrastructure | https://firebase.google.com/terms/data-processing-terms | Yes |
 | Apple (APNs) | iPhone and iPad push, through Expo | Device token, notification text | Global Apple infrastructure | Apple Developer Program License Agreement | Yes |
@@ -52,6 +60,7 @@ link and records the date read before this list is published.
 | Buffer | Only for an academy that connects its own account; the academy's recipient, not ours |
 | context.dev, Cloudflare Stream | Off everywhere; listed in their own draft assessments |
 | Intercom | **Declined** by the owner on 23 Nov 2026 (its data is stored in the United States). The chat was off by default (`support.chat.provider` none); the chat, its `IntercomIdentitySecret` and the provider option were removed from the code (ACA-2884), and settings migration 5 resets any stored value. Support runs on Zoho Desk |
+| Claude, ChatGPT, Cursor and Codex, when a guardian connects one to their own account | The guardian's own assistant: a disclosure the guardian directs, not our sub-processor (the owner's working position, pending counsel question 9, ACA-2762). For staff, a connection happens on the academy's instruction (`ai.connectors.staff`, off by default), and the DPA says so (legal v1.0.2 draft) |
 
 ## 3. Changes against DPA v1.0 Annex C
 
@@ -77,3 +86,7 @@ link and records the date read before this list is published.
    is refused unless the academy itself chose the Claude API. The automatic fallback in the Anthropic
    row therefore covers requests without athlete data only. The provider, data and location cells are
    unchanged.
+8. Adds Telegram, the Apple messaging service provider and the inbound mail provider, and extends the Meta row to the
+   Academorix Assistant (ACA-2753); each is optional and off until the academy turns its channel on.
+9. Annex C and Privacy section 8 of legal v1.0.2 carry the same four rows. Publishing v1.0.2 with the 30 days' notice
+   starts the clock for all four at once; no academy turns a channel on before it has run.

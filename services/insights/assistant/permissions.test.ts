@@ -12,7 +12,7 @@ import { toolsFor } from "./agent/tools";
 import { aiPermissionsFor, assertCapabilityPermitted, NOT_PERMITTED } from "./permissions";
 import { agentSession } from "./chat-agent";
 import type { ChatOutFrame } from "./chat-dispatch";
-import { handleMcp } from "./mcp";
+import { handleMcp } from "./mcp/legacy";
 import { fakeAi } from "../../platform/ai/fake-ai";
 
 /*

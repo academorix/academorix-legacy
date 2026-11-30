@@ -33,6 +33,8 @@ import {
 } from "./platform-rule";
 import { costMicros, meteredTokens } from "./prices";
 import { redactPii } from "./redact";
+import { routeOf } from "./bedrock-route-gate";
+import { assertTenantResidency } from "./residency-gate";
 import { tierOf } from "./routing";
 
 /*
@@ -56,6 +58,11 @@ import { tierOf } from "./routing";
  * off it runs on the Claude API only when the caller removed people's details (`redacted`, checked
  * by `platformRedacted`), else it is refused with `ai_platform_people_text_needs_bedrock` before
  * anything is spent or sent.
+ *
+ * A call about one academy's data names it (`tenantId`; platform-rule.ts
+ * `ACADEMY_DATA_CAPABILITIES` must): its data region is checked like every academy call
+ * (ACA-2747 D3, residency-gate.ts `assertTenantResidency`) against the route that will run
+ * (Bedrock's Region, or the Claude API's inference location) before anything is spent or sent.
  */
 
 export interface PlatformGenerateRequest {
@@ -72,6 +79,12 @@ export interface PlatformGenerateRequest {
    * is off; checked again here for what has a provable shape (`platformRedacted`).
    */
   redacted?: boolean;
+  /**
+   * The academy (`ten_…`) whose data the call carries, set by the calling service from its own
+   * server-side record (a ticket's academy, the academy an operator opened), never from a client.
+   * Required for `ACADEMY_DATA_CAPABILITIES`; absent for a call about no academy.
+   */
+  tenantId?: string;
 }
 
 export interface PlatformGenerateResult {
@@ -139,6 +152,15 @@ export const generatePlatform = api(
         );
       const bedrock =
         provider === "bedrock" ? await pickPlatformBedrock(tierOf(req.tier), req.capability) : null;
+      const geo: Awaited<ReturnType<typeof inferenceGeo>> = bedrock
+        ? bedrock.inferenceGeo
+        : await inferenceGeo();
+      // Data residency for a call about one academy (ACA-2747 D3), on the route that will run:
+      // refused before any spend, limit or send.
+      const route = bedrock
+        ? routeOf("bedrock", bedrock.region, geo)
+        : routeOf(DEFAULT_PROVIDER, null, geo);
+      if (typeof req.tenantId === "string") await assertTenantResidency(req.tenantId, route);
       if (!bedrock && !providerConfigured(DEFAULT_PROVIDER))
         throw coded.failedPrecondition(
           "ai_provider_not_configured",
@@ -152,14 +174,11 @@ export const generatePlatform = api(
         { bucket: `ai-platform-${bucket}`, max: PLATFORM_HOURLY[bucket], windowMs: 3_600_000 },
         bucket,
       );
-      let geo: Awaited<ReturnType<typeof inferenceGeo>>;
       let engine: ReturnType<typeof engineFor>;
       if (bedrock) {
-        geo = bedrock.inferenceGeo;
         engine = engineFor("bedrock", bedrock.model, geo, bedrock.region ?? undefined);
       } else {
         const { model } = await routedModel(DEFAULT_PROVIDER, tierOf(req.tier), req.capability);
-        geo = await inferenceGeo();
         engine = engineFor(DEFAULT_PROVIDER, model, geo);
       }
       const system = redactPii(req.system).text;

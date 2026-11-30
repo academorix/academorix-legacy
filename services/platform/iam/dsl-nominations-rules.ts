@@ -450,9 +450,15 @@ export function dslGrantCheck(input: {
 export interface HeldGrantFact extends GrantFact {
   userId: string;
   scopePath: string;
+  /** The grant's own conditions (`own-records` …); a conditioned grant is never academy-wide. */
+  conditions: readonly string[];
 }
 
-/** Distinct holders of one of `roles` on the academy root itself, in force (never a branch). */
+/**
+ * Distinct holders of one of `roles` on the academy root itself, in force and without conditions
+ * (never a branch, never a grant narrowed by a condition: ACA-2885 B1, so a conditioned `owner`
+ * grant can't confirm a `dsl` grant or hear about the lead).
+ */
 export function academyWide(
   grants: readonly HeldGrantFact[],
   roles: readonly string[],
@@ -461,7 +467,13 @@ export function academyWide(
 ): string[] {
   const out = new Set<string>();
   for (const g of grants)
-    if (g.role && roles.includes(g.role) && g.scopePath === rootPath && inForce(g, now))
+    if (
+      g.role &&
+      roles.includes(g.role) &&
+      g.scopePath === rootPath &&
+      g.conditions.length === 0 &&
+      inForce(g, now)
+    )
       out.add(g.userId);
   return [...out];
 }

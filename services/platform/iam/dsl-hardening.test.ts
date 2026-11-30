@@ -10,7 +10,9 @@
  *   decline, accept and confirm · the expiry sweep closes and tells the person who asked, once
  *   (idempotent), including a request closed lazily · candidates exclude a removed member whose
  *   grant is still in force · notices reach academy-wide owners and admins, never a branch admin ·
- *   tenant isolation (read, confirm across academies; RLS fail-closed on the new table).
+ *   tenant isolation (read, confirm across academies; RLS fail-closed on the new table) · B1: a
+ *   condition never gets dsl past who may give it, the round trip or the 90-day rule, PATCH never
+ *   drops a condition to widen a dsl or owner grant, and a conditioned owner can't confirm.
  *
  * Purpose: prove dsl-confirmations.ts, dsl-nomination-sweep.ts and the ACA-2885 changes in
  * dsl-nominations.ts and api.ts keep every rule end to end.
@@ -27,7 +29,7 @@ import { iam, identity, tenancy } from "~encore/clients";
 import type { ActingFor, AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, refusalCode, testSlug } from "../../lib/testing";
 import { sweepAcademy } from "./dsl-nomination-sweep";
-import { academyNoticeRecipients } from "./dsl-store";
+import { academyNoticeRecipients, academyOwners } from "./dsl-store";
 import { recordSafeguardingTraining } from "./dsl-testing";
 import { getOrm } from "./orm";
 
@@ -101,6 +103,38 @@ const underSupport = (a: AuthData): AuthData => {
 async function holdsDsl(tenantId: string, userId: string): Promise<boolean> {
   const r = await iam.resolve({ userID: userId, tenantID: tenantId });
   return r.grants.some((g) => g.role === "dsl");
+}
+
+/**
+ * A grant written straight to the table, as one given before ACA-2885 B1 was closed (a conditioned
+ * restricted role got past createGrant then). Returns its public id.
+ */
+async function seedGrant(
+  A: Academy,
+  userId: string,
+  role: string,
+  conditions: readonly string[],
+): Promise<string> {
+  const id = newPublicId("grant");
+  await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+    em.execute(
+      `INSERT INTO grants (id, tenant_id, scope_id, scope_path, subject_user_id, role, permission,
+                           conditions, starts_at, expires_at, note, created_by, created_at,
+                           updated_at, revoked_at, revoked_by)
+       VALUES (?::uuid, ?::uuid, ?::uuid, ?::ltree, ?::uuid, ?, NULL, ?::text[], NULL, NULL,
+               'test: conditioned grant', NULL, now(), now(), NULL, NULL)`,
+      [
+        fromPublicId("grant", id),
+        fromPublicId("tenant", A.tenantId),
+        fromPublicId("scope", A.rootScopeId),
+        A.rootPath,
+        fromPublicId("user", userId),
+        role,
+        `{${conditions.join(",")}}`,
+      ],
+    ),
+  );
+  return id;
 }
 
 /** Close whatever offer is open, so the next test starts clean (one open offer per academy). */
@@ -493,6 +527,167 @@ describe("safeguarding lead hardening (ACA-2885)", () => {
     expect(who).toContain(rootAdmin.userId);
     expect(who).toContain(owner1.userId);
     expect(who).not.toContain(branchAdmin);
+  });
+
+  describe("ACA-2885 B1: a condition never gets a restricted grant past the checks", () => {
+    /** A lead named the normal way: owner1 asks, they accept (they never asked anyone). */
+    async function namedLead(): Promise<Person> {
+      const x = await staff(A, "admin");
+      const n = await iam.nominateSafeguardingLead(
+        { idempotencyKey: idem(), nomineeUserId: x.userId },
+        { authData: owner1.auth },
+      );
+      await iam.acceptSafeguardingLead(
+        { idempotencyKey: idem(), nominationId: n.id },
+        { authData: fresh(x.auth) },
+      );
+      return {
+        userId: x.userId,
+        auth: authAs({
+          tenantID: A.tenantId,
+          userID: x.userId,
+          grants: [grant("admin", A.rootPath), grant("dsl", A.rootPath)],
+        }),
+      };
+    }
+
+    const giveDsl = (by: AuthData, subjectUserId: string, conditions: string[]) =>
+      iam.createGrant(
+        { idempotencyKey: idem(), subjectUserId, role: "dsl", scopeId: A.rootScopeId, conditions },
+        { authData: by },
+      );
+
+    it("an admin who is not a lead can't give dsl with a condition either", async () => {
+      const admin = await staff(A, "admin");
+      const coach = await staff(A, "coach");
+      const e = await giveDsl(admin.auth, coach.userId, ["own-records"]).catch((x: unknown) => x);
+      expect(refusalCode(e)).toBe("iam_you_cannot_give");
+      const r = await iam.resolve({ userID: coach.userId, tenantID: A.tenantId });
+      expect(r.grants.some((g) => g.role === "dsl")).toBe(false);
+    });
+
+    it("a conditioned dsl grant to a recent canceller still needs another owner's confirmation", async () => {
+      const lead = await namedLead();
+      const s = await staff(A, "admin");
+      const coach = await staff(A, "coach");
+      const n = await iam.nominateSafeguardingLead(
+        { idempotencyKey: idem(), nomineeUserId: coach.userId },
+        { authData: s.auth },
+      );
+      await iam.cancelSafeguardingLeadNomination(
+        { idempotencyKey: idem(), nominationId: n.id },
+        { authData: s.auth },
+      );
+      const e = await giveDsl(lead.auth, s.userId, ["own-records"]).catch((x: unknown) => x);
+      expect(refusalCode(e)).toBe("iam_dsl_confirm_required");
+      const r = await iam.resolve({ userID: s.userId, tenantID: A.tenantId });
+      expect(r.grants.some((g) => g.role === "dsl")).toBe(false);
+    });
+
+    it("a conditioned dsl grant never travels back up the chain", async () => {
+      const a = await staff(A, "admin");
+      const b = await staff(A, "admin");
+      const n = await iam.nominateSafeguardingLead(
+        { idempotencyKey: idem(), nomineeUserId: b.userId },
+        { authData: a.auth },
+      );
+      await iam.acceptSafeguardingLead(
+        { idempotencyKey: idem(), nominationId: n.id },
+        { authData: fresh(b.auth) },
+      );
+      const bLead = authAs({
+        tenantID: A.tenantId,
+        userID: b.userId,
+        grants: [grant("admin", A.rootPath), grant("dsl", A.rootPath)],
+      });
+      const back = await giveDsl(bLead, a.userId, ["own-records"]).catch((x: unknown) => x);
+      expect(refusalCode(back)).toBe("iam_dsl_round_trip");
+    });
+
+    it("PATCH can't drop the condition of a conditioned dsl grant; ordinary changes still work", async () => {
+      const coach = await staff(A, "coach");
+      const id = await seedGrant(A, coach.userId, "dsl", ["own-records"]);
+      const e = await iam
+        .updateGrant({ idempotencyKey: idem(), id, conditions: [] }, { authData: A.owner })
+        .catch((x: unknown) => x);
+      expect(refusalCode(e)).toBe("iam_you_cannot_give");
+      // Nothing was written: the condition is still there.
+      expect((await iam.getGrant({ id }, { authData: A.owner })).conditions).toEqual([
+        "own-records",
+      ]);
+      // Narrowing, or changing a grant that confers nothing restricted, is unaffected.
+      const coachGrant = await iam.createGrant(
+        {
+          idempotencyKey: idem(),
+          subjectUserId: coach.userId,
+          role: "coach",
+          scopeId: A.rootScopeId,
+          conditions: ["own-teams"],
+        },
+        { authData: A.owner },
+      );
+      const widened = await iam.updateGrant(
+        { idempotencyKey: idem(), id: coachGrant.id, conditions: [] },
+        { authData: A.owner },
+      );
+      expect(widened.conditions).toEqual([]);
+    });
+
+    it("PATCH can't drop the condition of a conditioned owner grant", async () => {
+      const someone = await member(A.tenantId);
+      const id = await seedGrant(A, someone, "owner", ["own-records"]);
+      const e = await iam
+        .updateGrant({ idempotencyKey: idem(), id, conditions: [] }, { authData: A.owner })
+        .catch((x: unknown) => x);
+      expect(refusalCode(e)).toBe("iam_you_cannot_give");
+    });
+
+    it("a conditioned owner grant is not an academy-wide owner: it can't confirm a dsl grant", async () => {
+      const accomplice = await member(A.tenantId);
+      await seedGrant(A, accomplice, "owner", ["own-records"]);
+      const owners = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        academyOwners(em, A.rootPath, new Date()),
+      );
+      expect(owners.has(accomplice)).toBe(false);
+      expect(owners.has(owner1.userId)).toBe(true);
+      const notified = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        academyNoticeRecipients(em, A.rootPath, new Date()),
+      );
+      expect(notified).not.toContain(accomplice);
+      // The 90-day rule: a recent asker is held back; the conditioned "owner" can't confirm it,
+      // even with an owner grant in the session.
+      const subject = await staff(A, "admin");
+      const coach = await staff(A, "coach");
+      await askAndDecline(subject, coach);
+      const n = await iam.nominateSafeguardingLead(
+        { idempotencyKey: idem(), nomineeUserId: subject.userId },
+        { authData: owner1.auth },
+      );
+      await iam
+        .acceptSafeguardingLead(
+          { idempotencyKey: idem(), nominationId: n.id },
+          { authData: fresh(subject.auth) },
+        )
+        .catch(() => null);
+      const waiting = (await iam.safeguardingLead({ authData: owner2.auth })).confirmations.find(
+        (c) => c.nominationId === n.id,
+      );
+      expect(waiting?.status).toBe("requested");
+      const asAccomplice = authAs({
+        tenantID: A.tenantId,
+        userID: accomplice,
+        grants: [grant("owner", A.rootPath)],
+      });
+      const e = await iam
+        .confirmSafeguardingLeadGrant(
+          { idempotencyKey: idem(), confirmationId: waiting?.id ?? "" },
+          { authData: asAccomplice },
+        )
+        .catch((x: unknown) => x);
+      expect(refusalCode(e)).toBe("iam_dsl_confirmer_not_allowed");
+      expect(await holdsDsl(A.tenantId, subject.userId)).toBe(false);
+      await clearOpen(owner1.auth);
+    });
   });
 
   describe("tenant isolation", () => {

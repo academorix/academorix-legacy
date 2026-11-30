@@ -619,8 +619,13 @@ describe("the 90-day check on one dsl grant", () => {
 });
 
 /** A held grant for the recipient checks. */
-const held = (userId: string, r: string, scopePath: string, over: Partial<GrantFact> = {}) =>
-  ({ ...role(r, over), userId, scopePath }) satisfies HeldGrantFact;
+const held = (
+  userId: string,
+  r: string,
+  scopePath: string,
+  over: Partial<GrantFact> = {},
+  conditions: readonly string[] = [],
+) => ({ ...role(r, over), userId, scopePath, conditions }) satisfies HeldGrantFact;
 
 describe("notices: academy-wide owners and admins only", () => {
   const ROOT = "t_abc";
@@ -640,6 +645,26 @@ describe("notices: academy-wide owners and admins only", () => {
     ]);
     // Owners only (who may confirm): the admin is left out.
     expect(academyWide(grants, ["owner"], ROOT, NOW)).toEqual(["usr_owner"]);
+  });
+
+  it("ACA-2885 B1: a conditioned owner or admin grant is never academy-wide", () => {
+    const grants = [
+      held("usr_narrow", "owner", ROOT, {}, ["own-records"]),
+      held("usr_narrow_admin", "admin", ROOT, {}, ["own-teams"]),
+      held("usr_owner", "owner", ROOT),
+    ];
+    // Only the unconditioned owner may confirm a dsl grant or hear about the lead.
+    expect(academyWide(grants, ["owner"], ROOT, NOW)).toEqual(["usr_owner"]);
+    expect(academyWide(grants, ["owner", "admin"], ROOT, NOW)).toEqual(["usr_owner"]);
+    // The same person counts once they also hold the role without a condition.
+    expect(
+      academyWide(
+        [held("usr_x", "owner", ROOT, {}, ["own-records"]), held("usr_x", "owner", ROOT)],
+        ["owner"],
+        ROOT,
+        NOW,
+      ),
+    ).toEqual(["usr_x"]);
   });
 
   it("mutation: a branch path that merely starts with the root's is still a branch", () => {

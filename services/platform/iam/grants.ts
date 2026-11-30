@@ -121,6 +121,27 @@ export function restrictedIn(g: GrantWire): string[] {
     .map(([p]) => p);
 }
 
+/**
+ * Restricted permissions a grant confers once its own conditions are set aside (ACA-2885 B1): what
+ * the giver must hold, and what decides whether it gives the safeguarding lead role. A grant's
+ * condition (say `own-records`) narrows every permission it confers, so `restrictedIn` would see
+ * none, yet it could be removed later; a condition never lowers the bar for giving a role.
+ */
+export function restrictedConferred(g: GrantWire): string[] {
+  return restrictedIn({ ...g, conditions: [] });
+}
+
+/**
+ * Restricted permissions a change to a grant's conditions would add (ACA-2885 B1): removing a
+ * condition from a `dsl`, `owner`, `admin` or `medical` grant would widen it to the restricted
+ * role without the checks a new grant runs (who may give it, the round-trip and 90-day rules), so
+ * such a change is refused and a new grant is given instead.
+ */
+export function restrictedWidening(before: GrantWire, after: GrantWire): string[] {
+  const had = new Set(restrictedIn(before));
+  return restrictedIn(after).filter((p) => !had.has(p));
+}
+
 /** Bump (user, tenant)'s grants version; the cached entry stops matching. */
 export async function bumpVersion(
   em: EntityManager,

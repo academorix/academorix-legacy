@@ -154,6 +154,7 @@ export const heldFact = (g: GrantSqlRow): HeldGrantFact => ({
   ...grantFact(g),
   userId: toPublicId("user", g.subject_user_id),
   scopePath: g.scope_path,
+  conditions: g.conditions,
 });
 
 /**
@@ -173,7 +174,7 @@ export async function dslGrantEdges(em: EntityManager): Promise<DslGrantEdge[]> 
   }));
 }
 
-/** Owners and admins on the academy root itself, in force: who hears about the lead (never a branch admin). */
+/** Owners and admins on the academy root itself, in force, unconditioned: who hears about the lead (never a branch admin). */
 export async function academyNoticeRecipients(
   em: EntityManager,
   rootPath: string,
@@ -185,7 +186,10 @@ export async function academyNoticeRecipients(
   return academyWide(rows.map(heldFact), ["owner", "admin"], rootPath, now);
 }
 
-/** Owners on the academy root itself, in force: who may confirm a `dsl` grant (90-day rule). */
+/**
+ * Owners on the academy root itself, in force and without conditions: who may confirm a `dsl`
+ * grant (90-day rule). A conditioned `owner` grant never counts (ACA-2885 B1).
+ */
 export async function academyOwners(
   em: EntityManager,
   rootPath: string,

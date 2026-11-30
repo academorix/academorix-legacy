@@ -1,7 +1,7 @@
 /**
  * @file api.ts
  * @description Purpose: iam's grant endpoints: list, read, give, change and revoke access on scope nodes, the permission check, and the resolve path behind the authHandler.
- * Boundary: grants and decisions only; restricted roles (dsl) are never given by someone who doesn't hold them, never back up the chain of who handed the role to whom (ACA-2881, ACA-2885), and never to someone who asked or cancelled a safeguarding-lead request in the last 90 days unless another academy-wide owner confirmed it (ACA-2885, dsl-confirmations.ts).
+ * Boundary: grants and decisions only; restricted roles (dsl) are never given by someone who doesn't hold them (whatever conditions the grant carries; a change never drops a condition to widen a grant to one, ACA-2885 B1), never back up the chain of who handed the role to whom (ACA-2881, ACA-2885), and never to someone who asked or cancelled a safeguarding-lead request in the last 90 days unless another academy-wide owner confirmed it (ACA-2885, dsl-confirmations.ts).
  * Runtime: Encore service (iam).
  * Governing contract: services/platform/iam/AGENTS.md; @academorix/iam catalog.
  */
@@ -41,7 +41,8 @@ import {
   bumpVersion,
   grantWire,
   resolveGrants,
-  restrictedIn,
+  restrictedConferred,
+  restrictedWidening,
   validateGrant,
   type GrantWire,
   type Resolved,
@@ -191,8 +192,10 @@ export const createGrant = api(
       };
       const problems = validateGrant(draft);
       if (problems.length) throw coded.invalidArgument("iam_invalid_argument", problems[0]!);
-      // No escalation: a restricted permission can only be given by someone who holds it there.
-      for (const p of restrictedIn(draft))
+      // No escalation: a restricted permission can only be given by someone who holds it there,
+      // whatever conditions the grant carries (a condition can be removed later; ACA-2885 B1).
+      const conferred = restrictedConferred(draft);
+      for (const p of conferred)
         if (!can(a, p as AcademorixPermission, scope.path))
           throw coded.permissionDenied("iam_you_cannot_give", `you can't give ${p}`);
       // Only an active member of this academy can hold a grant; notFound, so no existence leak.
@@ -205,7 +208,8 @@ export const createGrant = api(
       // handed it to whom (offers and direct dsl grants alike, dsl-nominations-rules.ts), whether
       // named through a request or given here by a lead; and someone who asked or cancelled a
       // request in the last 90 days gets it only once another academy-wide owner confirmed it.
-      const givesDsl = restrictedIn(draft).includes("safeguarding.cases.read");
+      // Decided by the role or permission itself, never narrowed away by a condition (B1).
+      const givesDsl = conferred.includes("safeguarding.cases.read");
       const root = givesDsl ? await tenancy.rootScope() : null;
       if (root) {
         const facts = await dslFacts(a, req.subjectUserId, root.path, now);
@@ -362,8 +366,18 @@ export const updateGrant = api(
               gInner2.expiresAt = req.expiresAt ? new Date(req.expiresAt) : null;
             if (req.note !== undefined) gInner2.note = req.note;
             if (req.conditions !== undefined) gInner2.conditions = req.conditions;
-            const problems = validateGrant(grantWire(gInner2));
+            const afterInner = grantWire(gInner2);
+            const problems = validateGrant(afterInner);
             if (problems.length) throw coded.invalidArgument("iam_invalid_argument", problems[0]!);
+            // ACA-2885 B1: dropping a condition never widens a grant to a restricted role (dsl,
+            // owner, admin, medical): that would skip who may give it and the round-trip and
+            // 90-day rules. Revoke it and give a new grant instead; nothing is written.
+            const widened = restrictedWidening(beforeInner, afterInner);
+            if (widened.length)
+              throw coded.permissionDenied(
+                "iam_you_cannot_give",
+                `Removing this condition would give ${widened[0]}. Revoke the grant and give a new one instead.`,
+              );
             gInner2.updatedAt = new Date();
             await em.flush();
             await bumpVersion(

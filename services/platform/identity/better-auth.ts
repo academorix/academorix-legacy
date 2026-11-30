@@ -83,6 +83,7 @@ import { ssoRedeemPlugin } from "./sso-redeem";
 import { securityHooksPlugin } from "./security-hooks";
 import { FACTOR_LOCKOUT, TOTP_POLICY } from "./backup-code-rule";
 import { backupCodesPlugin } from "./backup-codes-plugin";
+import { trustedDevicePlugin } from "./trusted-device-plugin";
 import { dropStaleTotpSetUp } from "./operator-recovery-store";
 import { sessionLockPlugin } from "./session-lock-plugin";
 import { recordSecurityEvent } from "./security-events-store";
@@ -595,6 +596,12 @@ function create(
       securityHooksPlugin(),
       // CTO 27 Nov 2026: a locked session can't change the account (session-lock-plugin.ts).
       sessionLockPlugin(),
+      // ACA-2770: the trusted device is identity's own (trusted-device-plugin.ts): Better Auth's
+      // `trustDevice` flag is cleared before its two-factor routes run (its trust cookie is never
+      // made), and POST /auth/trusted-device/sign-in skips the second step for a device the account
+      // trusted, under the realm policy. Before the backup-code plugin, which answers one of those
+      // routes itself.
+      trustedDevicePlugin(),
       // ACA-2707: backup codes are identity's own and hashed; enrolment on an account that has a
       // factor needs a proved one; enrolment answers carry the new codes (backup-codes-plugin.ts).
       // After the operator and lock guards above, which only refuse.

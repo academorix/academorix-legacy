@@ -15,6 +15,7 @@ import { db } from "./db";
 import { CURRENT_PASSWORD_MAX, passwordChangeRoute, signOutOthersOf } from "./password-change-rule";
 import { passwordRefusal, type PasswordRefusalCode } from "./password-policy";
 import { recordSecurityEvent } from "./security-events-store";
+import { forgetAllDevices } from "./trusted-device-store";
 
 /*
  * Change password (ACA-2771; rules and the threat model: password-change-rule.ts).
@@ -150,6 +151,9 @@ export const changeMyPassword = api(
               SELECT count(*)::int AS n FROM d`;
             signedOutOthers = ended?.n ?? 0;
           }
+          // ACA-2770 (T6): a new password voids every trusted device (the dispatcher forgets them
+          // too, for Better Auth's own password routes).
+          await forgetAllDevices(uid);
           await recordAccountChange({
             event: "password.changed",
             userUuid: uid,

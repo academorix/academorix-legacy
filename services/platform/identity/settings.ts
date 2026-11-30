@@ -27,6 +27,8 @@ import { defineSettings } from "@academorix/settings";
 import { DEFAULT_APPEARANCE, MODE_PREFERENCES, TEXT_SIZES } from "@academorix/theming";
 import { VENDORED_PRESETS } from "@academorix/theming/presets";
 
+import { TRUSTED_DEVICE_DAY_OPTIONS, TRUSTED_DEVICE_DEFAULT_OPTION } from "./trusted-device-days";
+
 /*
  * The emailed step-up code's numbers (ID-D11, ACA-1447): platform settings, never an academy override
  * (a security rule is not loosened by an academy). The constants in step-up.ts are the SEED and the
@@ -252,6 +254,57 @@ export default defineSettings("identity", {
     group: "session",
     order: 2,
     ui: { min: 5, max: 60, unit: "setting.unit.minutes" },
+    surfaces: ["console"],
+  },
+  /*
+   * ACA-2770: "Don't ask again on this device" (identity/trusted-device-rule.ts). The platform scope is
+   * the realm policy (Ops): off, 7, 14 or 30 days, 30 by default (the default ruling: members only, up
+   * to 30 days); an academy may only shorten it, and a member's shortest academy wins. Never for
+   * operators or authority officials, whatever is set here. Read by identity at every trust and use.
+   */
+  "security.trustedDevice.days": {
+    type: "enum",
+    default: TRUSTED_DEVICE_DEFAULT_OPTION,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    stricterOnly: { kind: "rank" },
+    i18n: {
+      label: "setting.security.trustedDevice.days",
+      description: "setting.security.trustedDevice.days.description",
+    },
+    keywords: ["trusted device", "remember device", "don't ask again", "2fa", "two-factor"],
+    page: "security",
+    group: "trustedDevice",
+    order: 1,
+    // Strictest first (the `rank` comparator).
+    ui: {
+      options: TRUSTED_DEVICE_DAY_OPTIONS.map((id) => ({
+        id,
+        i18n: `setting.option.trustedDeviceDays.${id}`,
+      })),
+    },
+    surfaces: ["console"],
+  },
+  /** ACA-2770: roles that are always asked for the second step, on every device (a superset only). */
+  "security.trustedDevice.alwaysAsk": {
+    type: "string[]",
+    default: [],
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    stricterOnly: { kind: "superset" },
+    i18n: {
+      label: "setting.security.trustedDevice.alwaysAsk",
+      description: "setting.security.trustedDevice.alwaysAsk.description",
+    },
+    keywords: ["trusted device", "always ask", "2fa", "two-factor"],
+    page: "security",
+    group: "trustedDevice",
+    order: 2,
+    ui: {
+      options: CONSOLE_ROLE_KEYS.map((r) => ({ id: r, i18n: `setting.option.role.${r}` })),
+    },
     surfaces: ["console"],
   },
   /** 16.6: a staff invite is accepted only by an account verified with UAE PASS (SOP2/3); iam enforces it. */

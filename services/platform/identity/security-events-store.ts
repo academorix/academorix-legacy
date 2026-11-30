@@ -103,6 +103,13 @@ export const SECURITY_ACTIONS = [
   "email.change_refused",
   "email.change_undone",
   "password.change_refused",
+  // ACA-2770: a device trusted, used to skip a sign-in's second step, refused (the reason word),
+  // shown again after it moved on (a copied token), or forgotten (one or all).
+  "trusted_device.added",
+  "trusted_device.used",
+  "trusted_device.refused",
+  "trusted_device.reused",
+  "trusted_device.forgotten",
   "sso.connection.saved",
   "sso.connection.tested",
   "sso.domain.added",

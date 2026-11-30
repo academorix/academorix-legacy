@@ -313,6 +313,13 @@ export const PLATFORM_ERROR_CODES = [
   "identity_password_too_long",
   "identity_password_too_common",
   "identity_password_breached",
+  // ACA-2770: "Don't ask again on this device" (identity/trusted-devices.ts), behind
+  // identity.trustedDevices; the list and "forget" are never behind it
+  "identity_trusted_devices_unavailable",
+  "identity_trusted_device_not_offered",
+  "identity_trusted_device_sign_in_only",
+  "identity_trusted_device_already",
+  "identity_trusted_device_not_found",
   "identity_operator_recovery_not_available",
   "identity_operator_recovery_not_found",
   "identity_operator_recovery_not_pending",

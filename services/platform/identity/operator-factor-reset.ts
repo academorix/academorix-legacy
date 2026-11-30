@@ -2,6 +2,7 @@ import type { Transaction } from "encore.dev/storage/sqldb";
 
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
+import { forgetAllDevicesIn } from "./trusted-device-store";
 
 /*
  * Clearing an operator's second factors (backlog D9; ACA-2707). Never on one person's word: it runs
@@ -14,8 +15,8 @@ import { sendAuthEmail } from "./mailer";
  *     factors asked, and another operator holding `platform_config` approved after the waiting period.
  *
  * In that transaction (`resetOperatorFactorIn`): the authenticator (TOTP), every passkey, every
- * backup code (used, unused or pending) and the wrong-code lockout are deleted, two-step is switched
- * off and every session of the account ends (a session that passed the second factor must not outlive
+ * backup code (used, unused or pending), every trusted device (ACA-2770) and the wrong-code lockout
+ * are deleted, two-step is switched off and every session of the account ends (a session that passed the second factor must not outlive
  * the reset). Nothing about a factor is returned beyond what was removed; never a secret, code or key.
  *
  * What happens next: the Support Service puts the roster entry back to "invited, not yet enrolled"
@@ -59,6 +60,9 @@ export async function resetOperatorFactorIn(
     WITH d AS (DELETE FROM backup_codes WHERE user_id = ${userUuid} RETURNING 1)
     SELECT count(*)::int AS n FROM d`;
   await tx.exec`DELETE FROM factor_lockouts WHERE user_id = ${userUuid}`;
+  // ACA-2770 (T6): a reset voids every trusted device, so no device skips the new factor's first ask.
+  // The same function serves the staff reset (staff-factor-reset.ts) and an approved recovery.
+  await forgetAllDevicesIn(tx, userUuid);
   await tx.exec`UPDATE "user" SET "twoFactorEnabled" = false, "updatedAt" = now()
                  WHERE id = ${userUuid}`;
   const keep = opts.keepSessionId ?? null;

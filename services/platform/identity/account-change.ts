@@ -15,6 +15,7 @@ import { sendAuthEmail, type DeviceLabel } from "./mailer";
 import { activeMembershipsOf } from "./membership-store";
 import { recordSecurityEvent, type SecurityEventInput } from "./security-events-store";
 import { deviceLabel } from "./sign-in-alert";
+import { forgetAllDevices } from "./trusted-device-store";
 
 /*
  * ACA-2772: tell an account change, once. `recordAccountChange` reads the event's row in the one
@@ -32,6 +33,12 @@ import { deviceLabel } from "./sign-in-alert";
  *      device label and the coarse place, with "This wasn't me" → recovery (Ops for an operator);
  *   5. a value-free push to the person's devices when the row says so;
  *   6. the operator trail for an operator's own change.
+ *
+ * ACA-2770 (T6): first of all, an event in `VOIDS_TRUSTED_DEVICES` forgets every trusted device of
+ * the account (a password changed or reset on any route, Better Auth's own included, an address
+ * changed or put back, two-step turned off, a recovery started or finished), before the claim, so a
+ * retried change forgets again rather than never. The flows that own a transaction forget inside it
+ * as well (email-change.ts, operator-factor-reset.ts for every factor reset and recovery).
  *
  * Best effort after the claim: a failure in one step is logged (the step and the error's name) and
  * never fails the change it describes, nor stops the next step. A failed claim (the database) still
@@ -70,6 +77,15 @@ export interface AccountChangeInput {
 }
 
 export type AccountChangeOutcome = "told" | "already_told" | "no_account";
+
+/** ACA-2770: the account changes after which no device is trusted any more (T6). */
+export const VOIDS_TRUSTED_DEVICES: ReadonlySet<AccountEventKey> = new Set<AccountEventKey>([
+  "password.changed",
+  "email.changed",
+  "totp.disabled",
+  "recovery.started",
+  "recovery.finished",
+]);
 
 interface AccountRow {
   email: string;
@@ -118,6 +134,8 @@ export async function recordAccountChange(
 ): Promise<AccountChangeOutcome> {
   const spec = ACCOUNT_EVENTS[input.event];
   const userId = toPublicId("user", input.userUuid);
+  if (VOIDS_TRUSTED_DEVICES.has(input.event))
+    await step("trusted_devices", input.event, () => forgetAllDevices(input.userUuid));
   let row: AccountRow | null;
   try {
     row = await db.queryRow<AccountRow>`

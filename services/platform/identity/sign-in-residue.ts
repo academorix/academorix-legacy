@@ -28,6 +28,8 @@ import { codeBrowserIdentifier, codeIdentifier } from "./sign-in-code-rule";
  *      rows go at once, so its address, number or id is not left behind for up to their lifetime.
  *   3. ACA-2771: the same sweep ends email changes whose code ran out, deletes change rows 30 days
  *      after their window, and keeps the personal sign-in history to its 90 days.
+ *   4. ACA-2770: the sweep deletes trusted devices whose time ran out (nothing accepts one), and the
+ *      erase deletes the account's trusted devices (labels and times).
  */
 
 /**
@@ -60,6 +62,7 @@ export const purgeSignInResidue = api(
     accountChanges: number;
     emailChanges: number;
     signInEvents: number;
+    trustedDevices: number;
   }> => {
     const verification = await db.queryRow<{ n: number }>`
       WITH gone AS (
@@ -96,12 +99,19 @@ export const purgeSignInResidue = api(
         WHERE occurred_at < now() - ${SIGN_IN_HISTORY_KEEP}::text::interval
         RETURNING 1)
       SELECT count(*)::int AS n FROM gone`;
+    const trustedDevices = await db.queryRow<{ n: number }>`
+      WITH gone AS (
+        DELETE FROM trusted_devices
+        WHERE expires_at < now() - ${RESIDUE_GRACE}::text::interval
+        RETURNING 1)
+      SELECT count(*)::int AS n FROM gone`;
     const out = {
       verification: verification?.n ?? 0,
       operatorRequests: operatorRequests?.n ?? 0,
       accountChanges: accountChanges?.n ?? 0,
       emailChanges: emailChanges?.n ?? 0,
       signInEvents: signInEvents?.n ?? 0,
+      trustedDevices: trustedDevices?.n ?? 0,
     };
     // Counts only: never an identifier, address or id.
     info("sign-in residue purged", out);
@@ -150,4 +160,6 @@ export async function eraseSignInResidue(tx: Tx, owner: ResidueOwner): Promise<v
   // (device labels, countries): the erase anonymises the user row, so no cascade removes them.
   await tx.exec`DELETE FROM email_changes WHERE user_id = ${owner.id}`;
   await tx.exec`DELETE FROM sign_in_events WHERE user_id = ${owner.id}`;
+  // ACA-2770: the account's trusted devices (coarse labels and times; the tokens are only hashes).
+  await tx.exec`DELETE FROM trusted_devices WHERE user_id = ${owner.id}`;
 }

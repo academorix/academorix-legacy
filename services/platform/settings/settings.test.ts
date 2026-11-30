@@ -364,6 +364,68 @@ describe("platform scope and stricter-only clamps", () => {
   });
 });
 
+// ACA-2770: "Don't ask again on this device": the platform (Ops) sets the longest; an academy may
+// only shorten it, and may only add roles that are always asked.
+describe("trusted device policy is stricter-only (ACA-2770)", () => {
+  afterAll(async () => {
+    for (const key of ["security.trustedDevice.days", "security.trustedDevice.alwaysAsk"])
+      await code(
+        settings.resetValueWithReason(
+          { idempotencyKey: idem(), scope: "platform", key, reason: OPERATOR_REASON },
+          { authData: asOperator(A.owner) },
+        ),
+      );
+  });
+
+  it("an academy shortens the days; a longer value than its parent is refused", async () => {
+    expect(await entry(B.owner, "security.trustedDevice.days")).toMatchObject({ value: "30" });
+    expect(await put(B.owner, "tenant", "security.trustedDevice.days", "7")).toMatchObject({
+      value: "7",
+      source: "tenant",
+    });
+    expect(await put(B.owner, "tenant", "security.trustedDevice.days", "off")).toMatchObject({
+      value: "off",
+    });
+    await put(asOperator(A.owner), "platform", "security.trustedDevice.days", "14");
+    expect(await code(put(A.owner, "tenant", "security.trustedDevice.days", "30"))).toBe(
+      "failed_precondition",
+    );
+    expect(await outcomeOf(put(A.owner, "tenant", "security.trustedDevice.days", "30"))).toBe(
+      "settings_can_only_be_made_stricter_here",
+    );
+    // A value that is not an option never goes in.
+    expect(await code(put(A.owner, "tenant", "security.trustedDevice.days", "90"))).toBe(
+      "invalid_argument",
+    );
+  });
+
+  it("a stricter platform value clamps a looser academy value", async () => {
+    await put(asOperator(A.owner), "platform", "security.trustedDevice.days", "30");
+    await put(A.owner, "tenant", "security.trustedDevice.days", "14");
+    await put(asOperator(A.owner), "platform", "security.trustedDevice.days", "7");
+    expect(await entry(A.owner, "security.trustedDevice.days")).toMatchObject({
+      value: "7",
+      source: "platform",
+      clamped: true,
+    });
+    const { tenants } = await settings.tenantValues({
+      tenantIds: [A.tenantId],
+      keys: ["security.trustedDevice.days"],
+    });
+    expect(tenants[0]?.values["security.trustedDevice.days"]).toBe("7");
+  });
+
+  it("'always ask' roles: an academy may add roles, never drop the platform's", async () => {
+    await put(asOperator(A.owner), "platform", "security.trustedDevice.alwaysAsk", ["owner"]);
+    expect(
+      await put(A.owner, "tenant", "security.trustedDevice.alwaysAsk", ["owner", "admin"]),
+    ).toMatchObject({ value: ["owner", "admin"] });
+    expect(
+      await outcomeOf(put(A.owner, "tenant", "security.trustedDevice.alwaysAsk", ["admin"])),
+    ).toBe("settings_can_only_be_made_stricter_here");
+  });
+});
+
 describe("nodes, locks and isolation of the chain", () => {
   it("a branch overrides the academy; its team inherits the branch (2.1)", async () => {
     await put(A.owner, "tenant", "zztest.node.ratio", 12);

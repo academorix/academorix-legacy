@@ -6,6 +6,7 @@ import type { Transaction } from "encore.dev/storage/sqldb";
 import { db } from "./db";
 import { changeCodeHash, domainOf } from "./email-change-rule";
 import { authSecret } from "./secrets";
+import { forgetAllDevicesIn } from "./trusted-device-store";
 
 /*
  * Change email (ACA-2771): what the database answers, shared by the endpoints (email-change.ts,
@@ -128,18 +129,12 @@ export async function changeByUndoHash(
 }
 
 /**
- * Forget the account's trusted devices: Better Auth's "trust this device" rows (identifier
- * `trust-device-…`, value the user id), so the next sign-in on every device asks for the second step
- * again. The cookie a browser holds then names a row that no longer exists.
+ * Forget the account's trusted devices (ACA-2770, trusted-device-store.ts): identity's own records
+ * and any Better Auth "trust this device" row left from before migration 48, so the next sign-in on
+ * every device asks for the second step again. Inside the change's transaction.
  */
 export async function forgetTrustedDevices(tx: Transaction, userUuid: string): Promise<number> {
-  const row = await tx.queryRow<{ n: number }>`
-    WITH gone AS (
-      DELETE FROM verification
-      WHERE identifier LIKE 'trust-device-%' AND value = ${userUuid}
-      RETURNING 1)
-    SELECT count(*)::int AS n FROM gone`;
-  return row?.n ?? 0;
+  return forgetAllDevicesIn(tx, userUuid);
 }
 
 /**

@@ -84,6 +84,9 @@ describe("identity migrations", () => {
         "refresh_families",
         "refresh_tokens",
         "session",
+        // ACA-2770: trusted devices (a token's HMAC, the coarse label and times), the account's own,
+        // code-enforced by token hash or the caller's user id (trusted-device-store.ts).
+        "trusted_devices",
         "twoFactor",
         "uae_pass_links",
         "user",

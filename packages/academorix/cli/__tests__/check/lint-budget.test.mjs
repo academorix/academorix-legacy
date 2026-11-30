@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -89,7 +89,7 @@ test("the CLI: a recorded run over budget exits 1, within budget exits 0; --writ
   // Every other package at its budget would be needed; the console alone is over/under: the others read as under.
   const over = run(budget["apps/academorix/console"] + 1);
   assert.equal(over.status, 1);
-  assert.match(over.stderr, /apps\/console: \d+ warning\(s\), budget \d+/);
+  assert.match(over.stderr, /apps\/academorix\/console: \d+ warning\(s\), budget \d+/);
   const within = run(budget["apps/academorix/console"]);
   assert.equal(within.status, 0);
   // Every workspace package is counted (the number grows as packages are added).
@@ -109,4 +109,32 @@ test("the committed budget names every workspace package and the repository is w
   );
   if (/oxlint did not answer/.test(r.stderr)) return; // oxlint not installed here: CI runs it after pnpm install
   assert.equal(r.status, 0, r.stderr + r.stdout);
+});
+
+test("workspaceDirs: every depth of `*` in the package globs (apps/<product>/<app>), only folders with a package.json", () => {
+  const root = mkdtempSync(join(tmpdir(), "lint-budget-globs-"));
+  const pkg = (dir) => {
+    mkdirSync(join(root, dir), { recursive: true });
+    writeFileSync(join(root, dir, "package.json"), "{}\n");
+  };
+  writeFileSync(
+    join(root, "pnpm-workspace.yaml"),
+    'packages:\n  - "apps/*"\n  - "apps/*/*"\n  - "packages/*/*"\n  - "services"\n\ncatalog:\n  x: 1\n',
+  );
+  for (const d of [
+    "apps/e2e",
+    "apps/academorix/console",
+    "apps/sites/sites",
+    "packages/figentra/db",
+    "services",
+  ])
+    pkg(d);
+  mkdirSync(join(root, "apps/academorix/notes"), { recursive: true }); // no package.json: not a package
+  assert.deepEqual(workspaceDirs(root), [
+    "apps/academorix/console",
+    "apps/e2e",
+    "apps/sites/sites",
+    "packages/figentra/db",
+    "services",
+  ]);
 });

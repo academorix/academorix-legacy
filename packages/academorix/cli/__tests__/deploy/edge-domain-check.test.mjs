@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 /* ACA-2177: one host, one owner: a host the edge owns is not also a Custom Domain or a second route of another Worker. */
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 
 import { DETACH_PENDING } from "../../../../../workers/platform/edge/src/functions/detach.function.ts";
@@ -8,6 +11,7 @@ import { OWNED } from "../../../../../workers/platform/edge/src/functions/owned.
 import { EDGE_WORKER } from "../../../../../workers/platform/edge/src/functions/table.function.ts";
 import {
   allPages,
+  appFolders,
   checkLive,
   checkStatic,
   declarationsOf,
@@ -288,4 +292,35 @@ test("live: a zone from another account, and an empty page list, are handled", a
     /not found in this account/,
   );
   assert.deepEqual(await allPages(async () => ({ result: [] }), "/x"), []);
+});
+
+test("the apps are read in their product folders (apps/<product>/<app>) and flat (apps/<app>); workers/ is not read", () => {
+  const root = mkdtempSync(join(tmpdir(), "edge-domain-apps-"));
+  try {
+    const app = (dir, name, domain) => {
+      mkdirSync(join(root, dir), { recursive: true });
+      writeFileSync(
+        join(root, dir, "wrangler.jsonc"),
+        `{ // ${dir}\n "name": "${name}",\n "routes": [{ "pattern": "${domain}", "custom_domain": true }],\n}\n`,
+      );
+    };
+    app("apps/academorix/console", "academorix-console", "app.example.com");
+    app("apps/sites/sites", "academorix-sites", "sites.example.com");
+    app("apps/flat", "academorix-flat", "flat.example.com");
+    app("workers/platform/edge", "academorix-edge", "edge.example.com"); // a Worker, not an app
+    mkdirSync(join(root, "apps/academorix/notes"), { recursive: true }); // no wrangler.jsonc: no app
+    assert.deepEqual(appFolders(root), [
+      "apps/academorix/console",
+      "apps/flat",
+      "apps/sites/sites",
+    ]);
+    const { customDomains } = staticDeclarations("production", root);
+    assert.deepEqual(customDomains.map((d) => d.hostname).sort(), [
+      "app.example.com",
+      "flat.example.com",
+      "sites.example.com",
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

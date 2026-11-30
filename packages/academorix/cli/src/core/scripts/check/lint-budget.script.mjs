@@ -14,9 +14,10 @@
 // Files outside every workspace package (.agents, tools/) are not counted: no package lints them. Never silence a rule to
 // lower a count: a justified exception names its reason on the line (docs: handover/reports/lint-warnings-2026-11-17.md).
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { expandWorkspaceGlob } from "../../functions/workspace-globs.function.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../..");
 const BUDGET_FILE = join(root, "packages/academorix/cli/src/config/check/lint-budget.json");
@@ -32,14 +33,8 @@ export function workspaceDirs(dir = root) {
       .replace(/["']/g, "")
       .trim();
     if (!g) continue;
-    const dirs = g.endsWith("/*")
-      ? existsSync(join(dir, g.slice(0, -2)))
-        ? readdirSync(join(dir, g.slice(0, -2)))
-            .map((n) => `${g.slice(0, -2)}/${n}`)
-            .filter((p) => statSync(join(dir, p)).isDirectory())
-        : []
-      : [g];
-    for (const p of dirs) if (existsSync(join(dir, p, "package.json"))) out.push(p);
+    // `apps/*` and the product folders' `apps/*/*` (ACA-2841): every depth of `*`
+    out.push(...expandWorkspaceGlob(dir, g));
   }
   return [...new Set(out)].sort();
 }

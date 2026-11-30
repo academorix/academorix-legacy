@@ -144,7 +144,14 @@ export function listUnits(root = defaultRoot) {
     if (!existsSync(base)) continue;
     for (const name of readdirSync(base).sort()) {
       const dir = join(base, name);
-      if (isDir(dir)) units.push({ key: `${folder}/${name}`, kind, dir, root });
+      if (!isDir(dir)) continue;
+      // a product folder (ACA-2841: apps/<product>/<app>, workers/<product>/<worker>) holds units, it is none itself
+      const inside = isProductFolder(dir) ? readdirSync(dir).sort() : null;
+      if (!inside) units.push({ key: `${folder}/${name}`, kind, dir, root });
+      else
+        for (const unit of inside)
+          if (isDir(join(dir, unit)))
+            units.push({ key: `${folder}/${name}/${unit}`, kind, dir: join(dir, unit), root });
     }
   }
   const packagesRoot = join(root, "packages");
@@ -177,6 +184,20 @@ function listServicesAt(root) {
     }
   }
   return out;
+}
+
+/** The files that make a folder a unit of its own (an app, a worker): what runway's R3 reads too. */
+const UNIT_FILES = ["package.json", "runway.yaml", "wrangler.jsonc", "pyproject.toml"];
+
+/**
+ * Whether a folder under apps/ or workers/ is a product folder (ACA-2841): it has no unit file of its own, but a folder
+ * below it does (apps/academorix/console). A folder with neither is still read as a unit, as before the products pass.
+ */
+function isProductFolder(dir) {
+  if (UNIT_FILES.some((f) => existsSync(join(dir, f)))) return false;
+  return readdirSync(dir).some(
+    (name) => isDir(join(dir, name)) && UNIT_FILES.some((f) => existsSync(join(dir, name, f))),
+  );
 }
 
 /** Whether a path is a directory; a dangling symlink or a vanished file is simply not one. */

@@ -30,7 +30,7 @@
 //
 // Usage: node packages/academorix/cli/bin/academorix.mjs deploy edge-domain-check <static|live> <staging|production>
 // Prints host names, route patterns and Worker names only, never a token or the account id.
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -119,18 +119,34 @@ export function declarationsOf(block) {
   return { customDomains, routes };
 }
 
-/** Every app's declarations for one environment, read from `<root>/apps/*\/wrangler.jsonc`. */
+/**
+ * The app folders under `<root>/apps`: `apps/<app>`, or `apps/<product>/<app>` inside a product folder (one with no
+ * wrangler.jsonc of its own, ACA-2841). The edge Worker is not an app: it sits in workers/.
+ */
+export function appFolders(root = repo) {
+  const out = [];
+  const dirs = (rel) =>
+    readdirSync(join(root, rel), { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => `${rel}/${e.name}`)
+      .sort();
+  for (const dir of dirs("apps")) {
+    if (existsSync(join(root, dir, "wrangler.jsonc"))) out.push(dir);
+    else out.push(...dirs(dir).filter((d) => existsSync(join(root, d, "wrangler.jsonc"))));
+  }
+  return out;
+}
+
+/** Every app's declarations for one environment, read from each app folder's wrangler.jsonc (appFolders). */
 export function staticDeclarations(envName, root = repo) {
   const customDomains = [];
   const routes = [];
-  for (const dir of readdirSync(join(root, "apps"))) {
-    if (dir === "edge") continue;
+  for (const dir of appFolders(root)) {
     let config;
     try {
-      config = parseJsonc(readFileSync(join(root, "apps", dir, "wrangler.jsonc"), "utf8"));
+      config = parseJsonc(readFileSync(join(root, dir, "wrangler.jsonc"), "utf8"));
     } catch (e) {
-      if (e?.code === "ENOENT") continue;
-      throw new Error(`apps/${dir}/wrangler.jsonc: ${e instanceof Error ? e.message : e}`, {
+      throw new Error(`${dir}/wrangler.jsonc: ${e instanceof Error ? e.message : e}`, {
         cause: e,
       });
     }

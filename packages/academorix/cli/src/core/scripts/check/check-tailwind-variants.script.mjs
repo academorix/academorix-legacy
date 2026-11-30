@@ -34,13 +34,14 @@
 // Exit 0 when every copy passes, 1 otherwise. Needs an installed workspace. Wired into `pnpm verify`
 // and the CI "Repository checks" step (pnpm academorix check tailwind-variants).
 
-import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 import { parse as parseYaml } from "yaml";
+import { expandWorkspaceGlob } from "../../functions/workspace-globs.function.mjs";
 
 /** Libraries whose tailwind-variants copy is checked. */
 export const LIBRARIES = [
@@ -149,7 +150,7 @@ export function satisfies(version, range) {
 
 // ---------------------------------------------------------------------------------------------
 
-/** Workspace package folders from pnpm-workspace.yaml (`dir`, `dir/*` and `dir/**` globs). */
+/** Workspace package folders from pnpm-workspace.yaml (`dir`, `dir/*`, `apps/*\/*` and `dir/**` globs). */
 export function workspacePackages(root) {
   const text = readFileSync(join(root, "pnpm-workspace.yaml"), "utf8");
   const globs = [];
@@ -164,25 +165,8 @@ export function workspacePackages(root) {
     if (m) globs.push(m[1]);
     else if (/^\S/.test(line)) break;
   }
-  const dirs = [];
-  for (const glob of globs) {
-    if (glob.startsWith("!")) continue;
-    const base = glob.replace(/\/\*+$/, "");
-    if (base === glob) {
-      if (existsSync(join(root, glob, "package.json"))) dirs.push(glob);
-      continue;
-    }
-    let entries = [];
-    try {
-      entries = readdirSync(join(root, base), { withFileTypes: true });
-    } catch {
-      continue;
-    }
-    for (const e of entries)
-      if (e.isDirectory() && existsSync(join(root, base, e.name, "package.json")))
-        dirs.push(`${base}/${e.name}`);
-  }
-  return dirs.sort();
+  // `dir`, `dir/*` and the product folders' `apps/*/*` (ACA-2841): every depth of `*`
+  return [...new Set(globs.flatMap((glob) => expandWorkspaceGlob(root, glob)))].sort();
 }
 
 /** The tailwind-variants range a package.json declares, and whether it is its own (pinned) copy. */
@@ -287,7 +271,7 @@ export async function checkViteAlias(root, dir, shared, rows, problems, pinned =
   } else {
     const kit = resolveFrom(pkgJsonPath, "@heroui/react");
     if (!kit) return;
-    target = join(dirname(kit.pkgJson), "..", "..", "..", "tailwind-variants");
+    target = join(dirname(kit.pkgJson), "..", "..", "tailwind-variants");
     label = `next to @heroui/react@${readJson(kit.pkgJson).version}`;
   }
   if (!target || !existsSync(join(target, "package.json"))) {

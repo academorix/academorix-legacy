@@ -8,6 +8,19 @@
 | What we need back | Each file's approval table filled in, and answers to its questions. For the CSV: "OK" or "Fix" with a note in the last two columns of each row. |
 | By when | TO SET |
 
+## Amendment, 30 Nov 2026 (ACA-2872 r6 and r7, owner-approved)
+
+The wording that shipped is model-neutral, not the "Bedrock first, with the model named" proposal in
+section E of `privacy-policy-ai-text.md` and in the proposed-English column of `live-ai-wording.csv`
+(both are kept as the record of what counsel was sent). The notice an academy accepts
+(`console.assistant.notice.to`) and the guardian's and adult athlete's AI consent
+(`mobile.safety.consentKind.ai.description`, `.descriptionSelf`) now name no model and no longer say "if
+Academorix switches to it". The live-wording columns of the CSV still show the 26 Nov text; do not
+regenerate them over the record. Old and new text, versions (`AI_NOTICE_VERSION` and
+`AI_CONSENT_TEXT_VERSION`, both 2026-11-30.1): `docs/policies/ai-consent-texts.md`. The lines proposed for
+the privacy policy and DPA Annex C (section C, which name the model) are proposals for counsel, not live
+text, and are unchanged.
+
 ## Files
 
 | File | What it is | For whom |

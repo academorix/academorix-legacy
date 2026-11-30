@@ -5,8 +5,8 @@ import { defineSettings } from "@academorix/settings";
  * primitive; the Settings Service and `pnpm settings:gen` import it). Read at runtime through
  * `./settings-read.ts` (the Effective Values for the caller's academy).
  *
- *   support.chat.provider    which support chat the apps load: none | intercom | chatwoot (operator,
- *                            default none: no chat anywhere until an operator picks one)
+ *   support.chat.provider    which support chat the apps load: none | intercom (operator, default
+ *                            none: no chat anywhere until an operator picks one)
  *   support.chat.enabled     the academy turns the support chat on for its staff AND its families
  *                            (off by default; families also need support.chat.mobile + consent)
  *   support.chat.mobile      operator switch for the mobile chat (guardian consent, spec 046 6.10).
@@ -16,9 +16,6 @@ import { defineSettings } from "@academorix/settings";
  *                            history is the consent record: who + when)
  *   support.intercom.appId   the Messenger's public app id (Intercom › Settings › Installation)
  *   support.intercom.region  the Intercom data region (owner decision 2026-10-04: EU)
- *   support.chatwoot.baseUrl the self-hosted Chatwoot (Figentra Desk, UAE): https://desk.figentra.com
- *   support.chatwoot.websiteToken  the Chatwoot website inbox's public token (like Intercom's app id;
- *                            the inbox's identity HMAC token is the secret ChatwootIdentityValidationToken)
  *   support.helpCentre.url   where help articles live (empty = no Help Centre links)
  *   support.mailbox          where support tickets are e-mailed
  *   support.operator.sessionMaxAgeHours   how long an operator session keeps operator authority
@@ -40,15 +37,6 @@ const within = (v: unknown, b: { min: number; max: number }) =>
 
 const URL_RE = /^https:\/\/[^\s/$.?#].[^\s]*$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-/**
- * The pinned Chatwoot origin only (Figentra Desk, https://desk.figentra.com, for every environment;
- * staging uses its own test inbox there): the console loads a script from it and the app hands it the member's
- * identity, so an operator can never point it at another host. Same rule as
- * `CHATWOOT_ORIGIN_PATTERN` in @academorix/api (policy.test.ts checks they agree).
- */
-const CHATWOOT_URL_RE = /^https:\/\/desk\.figentra\.com\/?$/;
-/** Chatwoot website tokens are short alphanumeric strings (the inbox's public id). */
-const CHATWOOT_TOKEN_RE = /^[A-Za-z0-9_-]{8,64}$/;
 
 export default defineSettings("support", {
   "support.chat.provider": {
@@ -62,7 +50,7 @@ export default defineSettings("support", {
       label: "setting.support.chat.provider",
       description: "setting.support.chat.provider.description",
     },
-    keywords: ["chatwoot", "intercom", "chat", "provider"],
+    keywords: ["intercom", "chat", "provider"],
     page: "support",
     group: "chat",
     order: 0,
@@ -70,7 +58,6 @@ export default defineSettings("support", {
       options: [
         { id: "none", i18n: "setting.option.chatProvider.none" },
         { id: "intercom", i18n: "setting.option.chatProvider.intercom" },
-        { id: "chatwoot", i18n: "setting.option.chatProvider.chatwoot" },
       ],
     },
     surfaces: ["console"],
@@ -159,46 +146,6 @@ export default defineSettings("support", {
         { id: "au", i18n: "setting.option.intercomRegion.au" },
       ],
     },
-    surfaces: ["console"],
-  },
-  "support.chatwoot.baseUrl": {
-    type: "string",
-    default: "",
-    scopes: ["platform"],
-    permission: {},
-    operatorOnly: true,
-    validate: (v) =>
-      v === "" || CHATWOOT_URL_RE.test(String(v))
-        ? null
-        : "must be https://desk.figentra.com (Figentra Desk)",
-    sensitivity: "public",
-    i18n: {
-      label: "setting.support.chatwoot.baseUrl",
-      description: "setting.support.chatwoot.baseUrl.description",
-    },
-    keywords: ["chatwoot", "chat", "address"],
-    page: "support",
-    group: "chat",
-    order: 6,
-    surfaces: ["console"],
-  },
-  "support.chatwoot.websiteToken": {
-    type: "string",
-    default: "",
-    scopes: ["platform"],
-    permission: {},
-    operatorOnly: true,
-    validate: (v) =>
-      v === "" || CHATWOOT_TOKEN_RE.test(String(v)) ? null : "not a Chatwoot website token",
-    sensitivity: "public",
-    i18n: {
-      label: "setting.support.chatwoot.websiteToken",
-      description: "setting.support.chatwoot.websiteToken.description",
-    },
-    keywords: ["chatwoot", "chat", "website token", "inbox"],
-    page: "support",
-    group: "chat",
-    order: 7,
     surfaces: ["console"],
   },
   // Empty by default (ACA-2124): help.academorix.com serves the console until the docs deploy

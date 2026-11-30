@@ -70,7 +70,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Staff show the approved official photo with a verified mark; families and athletes keep drawn avatars | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
 | MUST | No stand-in people anywhere: never a grey bar, grey circle, generic person glyph or "Lorem" line for a person or their words, in product, boards, shots, decks or emails | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Three or more people in one place: `AvatarGroup` with "+N" and every name in the label | [Avatar group](#avatar-group) |
-| MUST | A country name has its flag; a language never does | [Flags](#flags) |
+| MUST | A country name has its flag, except the hosting/processing location line, which uses the map pin (CTO ruling 29 Nov, FIG-88); a language never does | [Flags](#flags) |
 | MUST | A child's photo only with photo consent, from the derived variant on a signed URL | [5g.1](#5g1-foundations) |
 | MUST | Marketing and boards use realistic photos of a fictional cast; no real child, academy or sportswear brand | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
 
@@ -227,7 +227,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | One notice per level (app strip, page, section, overlay, field, toast, Activity); the more severe stays | [Notices](#where-a-notice-may-appear) |
 | MUST | One app-strip slot: the most severe true banner, decided once per page visit, painted at once from the kept answer | [App strip](#the-app-strip-one-slot-most-severe-first) |
 | MUST | Video analysis output the server marks `sample` shows the "Sample result" notice (`SampleResultNotice`, console and mobile): neutral, the flask, title and one line, never colour alone; a screen never works the mark out itself | [Sample results](#sample-results) |
-| MUST | Every video analysis output processed outside Qatar (Doha), assistant answers built from it included, shows "Analysed on secure servers in the EU" (or "in the US") from the server's `processedIn` (`ProcessedInNotice`, console and mobile): neutral, the globe, title and one line; Doha, the demo engine and a run that has not succeeded show nothing | [Processing location](#processing-location-video-analysis) |
+| MUST | Every video analysis output processed outside Qatar (Doha), assistant answers built from it included, shows "Analysed on secure servers in the EU" (or "in the US") from the server's `processedIn` (`ProcessedInNotice`, console and mobile): neutral, the map pin then the place in words (the processing-location rule, see Flags), title and one line; Doha, the demo engine and a run that has not succeeded show nothing | [Processing location](#processing-location-video-analysis) |
 | MUST | Notices are `Notice`: icon and soft tint, one sentence and one action; blocking notices cannot be dismissed | [§3](#3-choosing-a-component-stop-at-the-first-that-fits), [Notices](#where-a-notice-may-appear) |
 | MUST | Progress is the speed bar with its value as text; long work says where it is in words | [5g.8](#5g8-feedback) |
 | MUST | The last step of a drawer or wizard is `SuccessState`; it closes itself only when nothing failed | [Success state](#the-last-step-one-success-state) |
@@ -1449,7 +1449,7 @@ Boards: `docs/design/ai-sources`.
 - **Ops switch.** Three surfaces on the page ground: Primary (the provider as a segment, the model as the
   picker), Fallback (No fallback or a provider, its model, and what starts it as checkboxes; a refusal or a
   safety block is never a choice), and the providers academies may choose (checkbox cards). Each chosen model
-  shows its status chip, where the data goes (flag, then the place), the price per 1,000 tokens with the date it
+  shows its status chip, where the data goes (pin, then the place), the price per 1,000 tokens with the date it
   was read, and the addendum note as a neutral chip that informs and never blocks. A model that is not available
   yet stays in the list, disabled, with its icon, "Not available yet" and the server's reason under it. Recent
   changes sit beside the form. Saving is one confirm: the changes as "from … to …" lines, what moves, a reason
@@ -2159,10 +2159,17 @@ stored video stays in Qatar (Doha) (ADR 0073 EU GPU addendum, 27 Nov 2026).
   results folds their answers with `processedAbroadOf` (the US before the EU), as it folds `sample` with
   `anySampleResult`.
 - **MUST** The disclosure is `ProcessedInNotice` (console `components/dashboard/video/processed-in-notice.tsx`,
-  mobile `components/video/processed-in-notice.tsx`): the neutral `Notice` (info) with the globe, the title
-  "Analysed on secure servers in the EU" (or "… in the US") and one line saying the video stays stored in Qatar
-  (Doha) and only a temporary copy is sent for analysis, then deleted. It cannot be dismissed. Served copy
-  names Qatar (Doha), never a vague region word (CTO, 28 Nov 2026).
+  mobile `components/video/processed-in-notice.tsx`): the neutral `Notice` (info) with the map pin from the
+  platform icon set (Gravity on web, Lucide on mobile), decorative (`aria-hidden`), then the place in words:
+  the title "Analysed on secure servers in the EU" (or "… in the US") and one line saying the video stays
+  stored in Qatar (Doha) and only a temporary copy is sent for analysis, then deleted. The place is never left
+  to the icon, and it is never a flag (see Flags). It cannot be dismissed. Served copy names Qatar (Doha),
+  never a vague region word (CTO, 28 Nov 2026).
+- **MUST** The globe is reserved for the language switcher (section 5, [Language switcher](#language-switcher),
+  Trigger: a globe icon and the current language), which keeps it. No line that says where data is hosted or
+  processed uses the globe; that line uses the map pin, then the place in words (CTO ruling 30 Nov 2026, ui.md
+  r3). The other globes in this file (a link preview's site icon, "Search the web" and its url source, the
+  "Shown on the website" chip) are not locations and stay.
 - **MUST** It sits where the "Sample result" notice sits, beside every video analysis output: a page notice on
   match review only while it shows results (review or approved), a section notice on each highlight reel (the
   coach's queue, the family's reels), on the skills board and the score after recording, on the trial day's
@@ -2208,8 +2215,14 @@ rest as a count ("+4"), with every name in the accessible label.
 
 ### Flags
 
-A country or region name is preceded by its flag, from `country-flag-icons`, decorative
-(`aria-hidden`). A language is never shown with a flag (section 4, "Navigation").
+A country or region name shown as a country is preceded by its flag, from `country-flag-icons`,
+decorative (`aria-hidden`): a phone code, a nationality, the country of a currency. **MUST** The one
+exception is a line that says where data is hosted or processed (CTO ruling 29 Nov, FIG-88): it uses
+the map pin from the platform icon set (Gravity on web, Lucide on mobile), never a flag, followed by
+the place written in words. The pin is decorative (`aria-hidden`); the place is never left to the icon.
+A language is never shown with a flag (section 5, [Language switcher](#language-switcher)). The globe is
+reserved for the language switcher (it keeps it) and is never the mark of a hosting or processing location
+(CTO ruling 30 Nov 2026).
 
 ### Verification marks (ACA-2323)
 

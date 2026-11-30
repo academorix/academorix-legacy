@@ -2,7 +2,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { FAMILY_CONSENT_WORDING_KEYS } from "@academorix/domain";
+import {
+  DATA_REGION_REGISTRY,
+  dataRegionHosting,
+  FAMILY_CONSENT_WORDING_KEYS,
+} from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import ar from "../../locales/ar.json";
@@ -110,7 +114,8 @@ describe("no catalogue value claims academy data is hosted in the UAE (ACA-2125)
   });
 
   it("the texts that say where data lives use the one shared phrase", () => {
-    // A key that takes the place as `{region}` (dataRegionHosting) carries no fixed phrase.
+    // A key that takes the place as `{region}` (dataRegionHosting) carries no fixed phrase, and a
+    // member-facing label names the place alone (ACA-2872 r4, below).
     const PHRASE = {
       en: "hosted on Google Cloud in Doha, Qatar",
       ar: "على Google Cloud في الدوحة، قطر",
@@ -118,11 +123,105 @@ describe("no catalogue value claims academy data is hosted in the UAE (ACA-2125)
     } as const;
     for (const key of HOSTING_KEYS.filter(
       (k) =>
-        !k.startsWith("dataRegion.") &&
-        !/signup|regionRowBody|chatProvider|usage\.how\.hosting/.test(k),
+        !k.startsWith("dataRegion.") && !MEMBER_HOSTING_LABEL_KEYS.includes(k) && !/signup/.test(k),
     ))
       for (const lang of ["en", "ar", "ru"] as const)
         expect(CATALOGS[lang][key], `${lang} ${key}`).toContain(PHRASE[lang]);
+  });
+});
+
+/**
+ * The member-facing labels that say where personal data is hosted (ACA-2872 r4, CTO 30 Nov 2026):
+ * console Settings > Data and privacy (its row label, help link, helper and row body), the
+ * organisation tables' and the switcher's "Personal data hosted in", the website widgets' "hosted
+ * in" line, the family consent's "Where it is stored" point (console and phone) and the phone's
+ * "Data hosted in" row. They name the place alone, "Doha, Qatar"; the place they take as an
+ * argument is the registry's member words (`dataRegionHosting(...).name`). The provider is due to
+ * change (ACA-96), so none of them names it or a cloud region code: the provider detail stays on
+ * the operators' providers page and in the sub-processor list. The consent descriptions (versioned
+ * legal texts) keep the shared phrase above.
+ */
+const MEMBER_HOSTING_LABEL_KEYS: readonly string[] = [
+  "dataRegion.storedIn",
+  "dataRegion.helpLink",
+  "dataRegion.personalDataHostedIn",
+  "console.settings.privacy.regionTitle",
+  "console.settings.privacy.regionHelper",
+  "console.settings.privacy.regionRowBody",
+  "console.website.widgets.usage.how.hosting",
+  "familyConsent.point.storage.title",
+  "familyConsent.point.storage.body",
+];
+
+/** A provider or a cloud region code, in any script the catalogues use. */
+const PROVIDER = /Google|Encore|AWS|Amazon|Microsoft|Azure|me-central|europe-|us-central/i;
+
+describe("member-facing hosting labels name the place only, never the provider (ACA-2872 r4)", () => {
+  /** Every catalogue file: en, ar, ru and the twelve newer languages. */
+  const dir = join(ROOT, "packages/figentra/i18n/locales");
+  const readCatalogue = (file: string): Record<string, unknown> =>
+    JSON.parse(readFileSync(join(dir, file), "utf8"));
+  const all: [string, Record<string, unknown>][] = readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .map((f): [string, Record<string, unknown>] => [f, readCatalogue(f)]);
+
+  it("every member-facing label exists in en, ar and ru", () => {
+    for (const lang of ["en", "ar", "ru"] as const)
+      for (const key of MEMBER_HOSTING_LABEL_KEYS)
+        expect(typeof CATALOGS[lang][key], `${lang} ${key}`).toBe("string");
+  });
+
+  it("no member-facing hosting string, in any catalogue, contains a provider or a region code", () => {
+    expect(all.length).toBeGreaterThanOrEqual(15);
+    const offenders = all.flatMap(([file, catalogue]) =>
+      MEMBER_HOSTING_LABEL_KEYS.filter((key) => {
+        const v = catalogue[key];
+        return typeof v === "string" && PROVIDER.test(v);
+      }).map((key) => `${file} ${key}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it("the registry's member words are the place alone, in every catalogue language", () => {
+    const PLACE = { en: "Doha, Qatar", ar: "الدوحة، قطر", ru: "Доха, Катар" } as const;
+    const hosted = DATA_REGION_REGISTRY.filter((r) => r.hosting);
+    expect(hosted.length).toBeGreaterThanOrEqual(1);
+    for (const region of hosted)
+      for (const lang of ["en", "ar", "ru"] as const) {
+        const h = dataRegionHosting(region, lang);
+        expect(h?.name, `${region.id} ${lang}`).toBe(PLACE[lang]);
+        // every member field, the sign-up card's `stored` line included
+        for (const line of h ? Object.values(h) : [])
+          expect(line, `${region.id} ${lang}: ${line}`).not.toMatch(PROVIDER);
+      }
+  });
+
+  it("the hosting lines as members read them say 'Doha, Qatar' and no provider", () => {
+    const uae = DATA_REGION_REGISTRY.find((r) => r.id === "uae");
+    const place = uae ? dataRegionHosting(uae, "en")?.name : undefined;
+    expect(place).toBe("Doha, Qatar");
+    const widgets = String(en["console.website.widgets.usage.how.hosting"]).replace(
+      "{region}",
+      place ?? "",
+    );
+    expect(widgets).toBe("Counted and kept with the academy's data, hosted in Doha, Qatar");
+    expect(`${en["dataRegion.personalDataHostedIn"]} ${place}`).toBe(
+      "Personal data hosted in Doha, Qatar",
+    );
+    expect(en["console.settings.privacy.regionHelper"]).toContain("is hosted in Doha, Qatar.");
+    expect(ar["console.settings.privacy.regionHelper"]).toContain("في الدوحة، قطر");
+    expect(ru["console.settings.privacy.regionHelper"]).toContain("в Дохе, Катар");
+  });
+
+  it("the guard catches a provider or a region code planted in a member label", () => {
+    for (const planted of [
+      "Data hosted in Google Cloud",
+      "Encore, on Google Cloud in Doha, Qatar",
+      "AWS in the UAE",
+      "Doha, Qatar (me-central1)",
+    ])
+      expect(planted).toMatch(PROVIDER);
+    expect("Doha, Qatar").not.toMatch(PROVIDER);
   });
 });
 
@@ -146,11 +245,10 @@ const HOSTING_KEYS = [
   "console.trialVideo.uploadHelp",
   "console.skills.howNote",
   "mobile.skills.howNote",
-  "support.chat.privacy.chatwoot",
-  "setting.option.chatProvider.chatwoot",
   "dataRegion.storedIn",
   "dataRegion.chipLabel",
   "dataRegion.helpLink",
+  "dataRegion.personalDataHostedIn",
   "console.signup.academy.region",
   "console.signup.academy.regionHint",
   "console.website.widgets.usage.how.hosting",
@@ -277,5 +375,53 @@ describe("the Help Centre and the assistant's help corpora say Doha, not the UAE
     expect(text.length).toBeGreaterThan(1000);
     const offenders = text.split("\n").filter((line) => claims("en", prose(line)));
     expect(offenders).toEqual([]);
+  });
+});
+
+/**
+ * The help panel's support privacy line (ACA-2872 r5, CTO 30 Nov 2026). Chatwoot was cancelled on
+ * 29 Nov; support runs on Zoho Desk, in Zoho's data centre in the United States (ACA-2838 tracks
+ * the sub-processor record). The line names that provider and that place, never Doha (where the
+ * academy's data is hosted, not where support runs), and the key no longer names Chatwoot.
+ */
+describe("the support privacy line names Zoho Desk in the United States (ACA-2872 r5)", () => {
+  const KEY = "support.chat.privacy.zohoDesk";
+  const OLD_KEY = "support.chat.privacy.chatwoot";
+  const dir = join(ROOT, "packages/figentra/i18n/locales");
+
+  it("en, ar and ru name Zoho Desk and the United States", () => {
+    expect(CATALOGS.en[KEY]).toBe(
+      "Support runs on Zoho Desk, hosted in Zoho's data centre in the United States.",
+    );
+    expect(CATALOGS.ar[KEY]).toContain("Zoho Desk");
+    expect(CATALOGS.ar[KEY]).toContain("الولايات المتحدة");
+    expect(CATALOGS.ru[KEY]).toContain("Zoho Desk");
+    expect(CATALOGS.ru[KEY]).toContain("США");
+  });
+
+  it("the line makes no Doha, cloud-host or Chatwoot claim in any language", () => {
+    for (const lang of ["en", "ar", "ru"] as const)
+      expect(String(CATALOGS[lang][KEY]), lang).not.toMatch(
+        /Doha|الدوحة|Дох|Qatar|قطر|Катар|Google|Chatwoot/i,
+      );
+  });
+
+  it("no catalogue keeps the Chatwoot privacy key", () => {
+    const keeping = readdirSync(dir)
+      .filter((f) => f.endsWith(".json"))
+      .filter((f) => {
+        const catalogue: Record<string, unknown> = JSON.parse(readFileSync(join(dir, f), "utf8"));
+        return Object.hasOwn(catalogue, OLD_KEY);
+      });
+    expect(keeping).toEqual([]);
+  });
+
+  it("the console help panel renders the renamed key", () => {
+    const panel = readFileSync(
+      join(ROOT, "apps/console/src/components/help/help-panel.tsx"),
+      "utf8",
+    );
+    expect(panel).toContain(`t("${KEY}")`);
+    expect(panel).not.toContain(OLD_KEY);
   });
 });

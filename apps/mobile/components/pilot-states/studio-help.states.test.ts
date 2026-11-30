@@ -17,7 +17,8 @@ import {
 
 /**
  * Studio (lineup, board, event map, plan), booking and enrollment extras, avatar and official photo,
- * help and the AI screens: display states only, never money or AI logic.
+ * help (the support chat screen is gone, ACA-2838) and the AI screens: display states only, never
+ * money or AI logic.
  */
 const LINEUP = "app/studio/lineup/[id].tsx";
 const BOARD = "app/studio/board/[id].tsx";
@@ -39,7 +40,6 @@ const ENROLLMENT_CARD = "components/player-card/enrollment-card.tsx";
 const FOOTBAR = "components/wearables/footbar-card.tsx";
 const HELP_INDEX = "app/help/index.tsx";
 const HELP_ACCESS = "app/help/access.tsx";
-const HELP_CHAT = "app/help/chat.tsx";
 const HELP_CONTACT = "app/help/contact.tsx";
 const HELP_GRANT = "app/help/grant.tsx";
 const AI_USAGE = "app/ai/usage.tsx";
@@ -81,7 +81,6 @@ const FILES = [
   FOOTBAR,
   HELP_INDEX,
   HELP_ACCESS,
-  HELP_CHAT,
   HELP_CONTACT,
   HELP_GRANT,
   ...AI_FILES,
@@ -226,13 +225,6 @@ describe("studio and help: loading and error", () => {
       expect(src).not.toMatch(/>\s*Loading\b|["'`]Loading[.…]*["'`]/);
     });
   }
-
-  it(`${HELP_CHAT} names a failed page load by error kind (onError and onHttpError)`, () => {
-    const src = readSource(HELP_CHAT);
-    expect(src).toMatch(/\bonError=\{/);
-    expect(src).toMatch(/\bonHttpError=\{/);
-    expect(src).toMatch(/\bERROR_COPY\b/);
-  });
 
   it(`${AI_CONNECT} names a failed read by error kind`, () => {
     expect(readSource(AI_CONNECT)).toMatch(/\bERROR_COPY\b/);

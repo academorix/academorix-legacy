@@ -17,7 +17,6 @@ import { FactorGate } from "@/components/dashboard/security/factor-gate";
 import { rememberRoute } from "@/components/dashboard/settings/last-route";
 import { useConsoleSession } from "@/lib/console-session";
 import { TenantLabels, useT } from "@/lib/i18n";
-import { useSupportChat } from "@/lib/support-chat";
 
 import { CommandCenter, rememberRecent } from "@/components/platform";
 import { OPEN_PALETTE_EVENT } from "../events";
@@ -80,8 +79,6 @@ function Frame({ children }: { children: ReactNode }) {
   const workSurface = useWorkSurfaceRegistration();
   const onSurface = Boolean(workSurface) && !phone;
   const rail = useWorkSurfaceRail(onSurface);
-  // Support chat (Chatwoot, by `support.chat.provider`): the one mount point (C11).
-  const chat = useSupportChat();
 
   useEffect(() => rememberRoute(pathname, search), [pathname, search]);
   const userId = useConsoleSession().me?.user.id ?? null;
@@ -144,7 +141,7 @@ function Frame({ children }: { children: ReactNode }) {
               navbar={
                 <div>
                   <StripHost />
-                  <TopBar chat={chat} />
+                  <TopBar />
                 </div>
               }
               sidebarOpen={rail.open}

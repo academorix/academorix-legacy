@@ -129,7 +129,7 @@ export const TABLES: Readonly<Record<EdgeEnv, HostTable>> = {
       { suffix: "sites.academorix.com", app: "sites" },
       { suffix: "academorix.site", app: "sites" },
     ],
-    // ACA-2119 (support, Zoho Desk / Chatwoot) and ACA-2121 (errors, GlitchTip); crm until its app
+    // ACA-2119 (support, Zoho Desk) and ACA-2121 (errors, GlitchTip); crm until its app
     // exists. Oversight is "Beta, by invitation": no production Worker, no binding (owner 29 Nov), so
     // its hosts answer the branded 404, never the console's catch-all. The staging hosts belong to the
     // staging edge: the production edge never serves them, even as a slug.

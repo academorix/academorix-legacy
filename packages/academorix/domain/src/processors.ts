@@ -485,10 +485,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     where: "global",
     location: "global",
     selfHosted: false,
-    personalData: [
-      "web traffic and form submissions",
-      "Chatwoot and Twenty traffic through the Tunnel",
-    ],
+    personalData: ["web traffic and form submissions", "Twenty traffic through the Tunnel"],
     status: "live",
     turnedOnBy: "always",
     note: "Every web request passes through it.",
@@ -697,20 +694,6 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     evidence: "services/platform/website/content-sanity.ts",
   }),
   // --- support and CRM (self-hosted) -----------------------------------------------------------------------
-  E({
-    key: "chatwoot",
-    name: "Chatwoot (self-hosted support chat)",
-    category: "support",
-    purpose: "The support chat on our own servers.",
-    where: "cell",
-    location: "me-central-1",
-    selfHosted: true,
-    personalData: ["conversations (may name a child)", "user id, role, academy, plan and locale"],
-    status: "off",
-    turnedOnBy: "operator",
-    note: "The chat provider defaults to none; an operator picks Chatwoot, the academy turns the chat on, and a guardian consents. Traffic passes through Cloudflare's Tunnel.",
-    evidence: "services/platform/support/chatwoot.ts, docs/adr/0055",
-  }),
   E({
     key: "twentyCrm",
     name: "Twenty CRM (self-hosted)",

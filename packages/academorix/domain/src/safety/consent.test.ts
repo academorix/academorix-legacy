@@ -7,6 +7,7 @@ import {
   DEFAULT_UNVERSIONED_PHOTO_POLICY,
   PHOTO_CONSENT_TEXT_VERSION,
   UNVERSIONED_PHOTO_GRACE_DAYS,
+  aiConsentGranted,
   canShowInMedia,
   consentInForce,
   consentTextVersion,
@@ -59,6 +60,59 @@ describe("the AI consent text version (A9)", () => {
       expect(consentTextVersion(k as never)).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
     for (const k of CONSENT_CENTER_KINDS.filter((x) => !versioned.includes(x)))
       expect(consentTextVersion(k)).toBeNull();
+  });
+});
+
+describe("the AI consent text 2026-11-30.1 (ACA-2872 r7)", () => {
+  const ai = (granted: boolean, at: string, textVersion: string | null): ConsentEntry => ({
+    id: `cns_${at}`,
+    athleteId: "ath_adam" as ConsentEntry["athleteId"],
+    kind: "ai",
+    granted,
+    by: "usr_sara" as ConsentEntry["by"],
+    byName: "Sara",
+    at,
+    note: null,
+    textVersion,
+  });
+
+  it("is one bump after 2026-11-23.1", () => {
+    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-11-30.1");
+    expect(consentTextVersion("ai")).toBe("2026-11-30.1");
+  });
+
+  it("drops the 'if Academorix switches to it' clause and names no model, keeping both processors and places", () => {
+    const t = CONSENT_CENTER_LABELS.ai.description;
+    expect(t).not.toMatch(/switch/i);
+    expect(t).not.toMatch(/GLM|Z\.ai|Kimi|MiniMax/i);
+    expect(t).toContain(
+      "outside Qatar: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden). The data itself is hosted on Google Cloud in Doha, Qatar.",
+    );
+    expect(t).toContain(
+      "Never medical, safeguarding or message records, and never used to train AI.",
+    );
+  });
+
+  it("a yes given to the 2026-11-23.1 words is asked again; the old row stays as history", () => {
+    const oldYes = [ai(true, "2026-11-25T09:00:00.000Z", "2026-11-23.1")];
+    expect(aiConsentGranted(oldYes, "ath_adam")).toBe(false);
+    expect(currentConsents(oldYes, "ath_adam").ai).toMatchObject({
+      granted: true,
+      textVersion: "2026-11-23.1",
+    });
+    // A yes recorded before versions existed is asked again too.
+    expect(aiConsentGranted([ai(true, "2026-11-10T09:00:00.000Z", null)], "ath_adam")).toBe(false);
+  });
+
+  it("the same answer given again to the new words counts", () => {
+    const again = [
+      ai(true, "2026-11-25T09:00:00.000Z", "2026-11-23.1"),
+      ai(true, "2026-12-01T09:00:00.000Z", AI_CONSENT_TEXT_VERSION),
+    ];
+    expect(aiConsentGranted(again, "ath_adam")).toBe(true);
+    // A no to the new words is still a no.
+    const no = [...again, ai(false, "2026-12-02T09:00:00.000Z", AI_CONSENT_TEXT_VERSION)];
+    expect(aiConsentGranted(no, "ath_adam")).toBe(false);
   });
 });
 

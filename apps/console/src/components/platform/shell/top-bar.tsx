@@ -11,7 +11,6 @@ import { NAV, currentNavItem, groupOf, navItemById } from "@/components/dashboar
 import { HelpButton } from "@/components/help/help-panel";
 import { useCanOpen } from "@/lib/access";
 import { useLabel, useT } from "@/lib/i18n";
-import type { SupportChatNotice } from "@/lib/support-chat";
 
 import { ActivityBadge, useActivityBadge } from "../activity";
 import { AiMark } from "../ai-mark";
@@ -232,7 +231,7 @@ function ActivityButton({
 }
 
 /** The panel buttons: Activity (once something renders it), Assistant, Help. */
-function PanelButtons({ chat }: { chat: SupportChatNotice | null }) {
+function PanelButtons() {
   const t = useT();
   const slot = usePanelSlot();
   const assistant = useAssistant();
@@ -289,7 +288,7 @@ function PanelButtons({ chat }: { chat: SupportChatNotice | null }) {
             "help-button",
           )
         ) : (
-          <HelpButton chat={chat} wide={sm} />
+          <HelpButton wide={sm} />
         )}
       </GuideAnchor>
     </>
@@ -333,7 +332,7 @@ function TopPlaces({ places }: { places: readonly { id: string; href: string }[]
 }
 
 /** The sticky glass top bar: history, breadcrumb, then the three panel buttons. */
-export function TopBar({ chat = null }: { chat?: SupportChatNotice | null }) {
+export function TopBar() {
   const t = useT();
   // A phone shows the title only (ui.md 5g.3): the sections are in the bottom bar, search, the
   // panels and the account in its More sheet.
@@ -371,7 +370,7 @@ export function TopBar({ chat = null }: { chat?: SupportChatNotice | null }) {
       {views ? <WorkSurfaceViews /> : null}
       {surface ? <WorkSurfaceToolsSlot /> : null}
       {surface || places.length > 0 ? <div className="flex-1" /> : null}
-      <PanelButtons chat={chat} />
+      <PanelButtons />
     </div>
   );
 }

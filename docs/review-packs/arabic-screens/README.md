@@ -3,6 +3,16 @@
 One review pass of the Arabic screens, done before Oryx goes live. The pack is a draft for an outside
 native reviewer: it sends nothing and writes nothing outside this folder.
 
+## Amendment, 30 Nov 2026 (ACA-2872 r6 and r7, owner-approved)
+
+`sheet-ar.csv` records the strings as they were when the sheet was made, and a reviewer may hold a
+copy. Three of its rows quoted AI wording that has since changed: `console.assistant.notice.to` (r6, 30 Nov), `mobile.safety.consentKind.ai.description` and `mobile.safety.consentKind.ai.descriptionSelf` (r7, 30 Nov). The
+live English, Arabic and Russian no longer name a model and no longer say "if Academorix switches to it"
+(nothing else changed). The rows are left as they are, as history; the next run of `make.mjs` writes the
+new text, and the new Arabic is in `docs/policies/ai-consent-texts.md` (A1 and "A2 and A2a,
+model-neutral"), marked DRAFT for native read. A reviewer who marks one of those three rows reviews the
+new text, not the row.
+
 ## What is here
 
 | File | What it is |

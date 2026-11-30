@@ -133,17 +133,35 @@ describe("data-region registry", () => {
 });
 
 describe("where the data is hosted today (ACA-2125)", () => {
-  it("the UAE region shows the DPA wording: Google Cloud in Doha, Qatar, in every catalogue language", () => {
-    const uae = dataRegion("uae")!;
+  it("the UAE region's members read the place alone: Doha, Qatar, in every catalogue language", () => {
+    const uae = dataRegion("uae");
+    if (!uae) throw new Error("the UAE region is in the registry");
     expect(uae.hosting?.country).toBe("QA");
+    const PLACE = { en: "Doha, Qatar", ar: "الدوحة، قطر", ru: "Доха, Катар" } as const;
     for (const locale of ["en", "ar", "ru"] as const) {
-      const h = dataRegionHosting(uae, locale)!;
-      expect(h.name).toContain("me-central1");
+      const h = dataRegionHosting(uae, locale);
+      expect(h?.name).toBe(PLACE[locale]);
       // legal v2.2 (ACA-2543): the note is the source's processing clause, never a planned move
-      expect(h.note).toBe(DATA_LOCATION[locale].processing);
-      expect(h.note).not.toMatch(/move|Amazon Web Services|نقل|перен/i);
+      expect(h?.note).toBe(DATA_LOCATION[locale].processing);
+      expect(h?.note).not.toMatch(/move|Amazon Web Services|نقل|перен/i);
     }
-    expect(dataRegionHosting(uae, "en")!.name).toBe("Google Cloud in Doha, Qatar (me-central1)");
+  });
+
+  it("no member-facing hosting text names a provider or a cloud region code (ACA-2872 r4)", () => {
+    // The provider is due to change (ACA-96): the place members read never depends on it. The
+    // provider detail stays on the operators' providers page and in the sub-processor list.
+    const PROVIDER = /Google|Encore|AWS|Amazon|me-central/i;
+    for (const region of DATA_REGION_REGISTRY)
+      for (const locale of ["en", "ar", "ru", "de"] as const) {
+        const h = dataRegionHosting(region, locale);
+        if (!h) continue;
+        // every member field, the sign-up card's `stored` line included
+        for (const line of Object.values(h))
+          expect(line, `${region.id} ${locale}: ${line}`).not.toMatch(PROVIDER);
+      }
+    // the guard catches the words it is for
+    for (const planted of ["Google Cloud in Doha, Qatar", "Encore", "AWS UAE", "me-central1"])
+      expect(planted).toMatch(PROVIDER);
   });
 
   it("the logic fields are unchanged", () => {
@@ -156,7 +174,7 @@ describe("where the data is hosted today (ACA-2125)", () => {
   it("the UAE is the operating region; the stored lines name Doha, Qatar (ACA-2543 r4)", () => {
     const uae = dataRegion("uae")!;
     expect(dataRegionName(uae, "en")).toBe("United Arab Emirates");
-    expect(dataRegionHosting(uae, "en")!.stored).toBe("Data stored in Doha, Qatar (Google Cloud)");
+    expect(dataRegionHosting(uae, "en")!.stored).toBe("Data stored in Doha, Qatar");
     expect(dataRegionHosting(uae, "en")!.storedIn).toBe("data stored in Qatar");
     const COUNTRY = { en: "Qatar", ar: "قطر", ru: "Катар" } as const;
     for (const locale of ["en", "ar", "ru"] as const) {

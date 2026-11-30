@@ -161,6 +161,11 @@ export const OPS2_ROUTE_SERVES = {
     fits<Serves<Wire<"assistant", "removeAiChannelProvider">, Out<"removeAiChannelProvider">>>(
       true,
     ),
+  aiPolicy: fits<Serves<Wire<"assistant", "aiPolicy">, Out<"aiPolicy">>>(true),
+  setAiPolicy: fits<Serves<Wire<"assistant", "setAiPolicy">, Out<"setAiPolicy">>>(true),
+  aiPolicyCeiling: fits<Serves<Wire<"assistant", "aiPolicyCeiling">, Out<"aiPolicyCeiling">>>(true),
+  setAiPolicyCeiling:
+    fits<Serves<Wire<"assistant", "setAiPolicyCeiling">, Out<"setAiPolicyCeiling">>>(true),
   aiChannelConsents:
     fits<Serves<Wire<"assistant", "aiChannelConsents">, Out<"aiChannelConsents">>>(true),
   setAiChannelConsent:

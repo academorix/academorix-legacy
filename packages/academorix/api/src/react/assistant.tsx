@@ -13,6 +13,8 @@ import type {
   OutsideApprovalPressInput,
   RecordAiChannelProviderInput,
   SetAiChannelConsentInput,
+  SetAiPolicyCeilingInput,
+  SetAiPolicyInput,
   SetAcademyAiFeaturesInput,
   SetAiPermissionsInput,
   AssistantDraftFeedbackInput,
@@ -83,6 +85,9 @@ export const assistantKeys = {
   connectorGrants: ["assistant", "connectors", "grants"] as const,
   /** Where AI data goes (ACA-2747): the academy admin's view. */
   aiDataFlow: ["assistant", "ai", "data-flow"] as const,
+  /** The academy's AI policy (ACA-2744) and an organization's ceiling over its academies. */
+  aiPolicy: ["assistant", "ai", "policy"],
+  aiPolicyCeiling: (accountId: string) => ["assistant", "ai", "policy-ceiling", accountId],
   /** The caller's own Assistant switches per channel (ACA-2755). */
   aiChannelConsents: ["assistant", "ai", "channel-consents"] as const,
   connectorStaffSwitch: ["assistant", "connectors", "staff-switch"] as const,
@@ -662,6 +667,65 @@ export function useRemoveAiChannelProvider() {
   return useMutation({
     mutationFn: (channel: AiAssistantChannel) => api.removeAiChannelProvider({ channel }),
     onSuccess: (flow) => qc.setQueryData(assistantKeys.aiDataFlow, flow),
+  });
+}
+
+/**
+ * The academy's AI policy (ACA-2744, `ai.policies`): owners / admins only (permission_denied
+ * otherwise; `available` false while off). Show what the server answers (`effective`, `locks`);
+ * never decide from it here: the server reads the policy on every call (rule 5).
+ */
+export function useAiPolicy(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.aiPolicy,
+    queryFn: () => api.aiPolicy(),
+    enabled,
+  });
+}
+
+/**
+ * Change parts of the academy's AI policy; the idempotency key is added. `step_up_required` asks
+ * for a fresh second factor, `aborted` means someone saved since (reload). A saved policy changes
+ * what the Assistant offers, so every Assistant read is refreshed.
+ */
+export function useSetAiPolicy() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<SetAiPolicyInput, "idempotencyKey">) =>
+      api.setAiPolicy(withIdempotencyKey(input)),
+    onSuccess: (view) => {
+      qc.setQueryData(assistantKeys.aiPolicy, view);
+      void qc.invalidateQueries({ queryKey: ["assistant"] });
+    },
+  });
+}
+
+/** An organization's AI ceiling (ACA-2744): its members only (not_found otherwise). */
+export function useAiPolicyCeiling(accountId: string, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.aiPolicyCeiling(accountId),
+    queryFn: () => api.aiPolicyCeiling({ accountId }),
+    enabled: enabled && accountId.length > 0,
+  });
+}
+
+/**
+ * Set an organization's AI ceiling (owners, admins reaching every academy; a fresh second factor).
+ * It bounds every academy at once, so every Assistant read is refreshed.
+ */
+export function useSetAiPolicyCeiling() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<SetAiPolicyCeilingInput, "idempotencyKey">) =>
+      api.setAiPolicyCeiling(withIdempotencyKey(input)),
+    onSuccess: (view, input) => {
+      qc.setQueryData(assistantKeys.aiPolicyCeiling(input.accountId), view);
+      void qc.invalidateQueries({ queryKey: ["assistant"] });
+    },
   });
 }
 

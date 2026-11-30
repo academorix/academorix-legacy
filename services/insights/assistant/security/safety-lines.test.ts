@@ -196,6 +196,27 @@ describe("the safety lines over one row", () => {
       expect(toolRowRefusal(row({ key: `x.${name}`, name })), name).toBeNull();
   });
 
+  it("the Assistant's own controls never (ACA-2744): the AI policy and an organization's ceiling", () => {
+    const cases: [Partial<CatalogueRow>, string][] = [
+      [{ key: "assistant.aiPolicy", name: "aiPolicy" }, "ai_control"],
+      [{ key: "assistant.setAiPolicy", name: "setAiPolicy" }, "ai_control"],
+      [{ key: "assistant.aiPolicyCeiling", name: "aiPolicyCeiling" }, "ai_control"],
+      [
+        {
+          key: "assistant.x",
+          name: "x",
+          endpoint: { expose: true, auth: true, path: "/assistant/ai/policy" },
+        },
+        "ai_control",
+      ],
+      [{ key: "x.ai_policy_ceiling", name: "ai_policy_ceiling" }, "ai_control"],
+    ];
+    for (const [o, refusal] of cases) expect(toolRowRefusal(row(o)), o.key).toBe(refusal);
+    // Look-alikes stay eligible: a privacy policy page, a retail policy, a domain policy.
+    for (const name of ["privacyPolicy", "retailPolicyNote", "domainPolicy"])
+      expect(toolRowRefusal(row({ key: `x.${name}`, name })), name).toBeNull();
+  });
+
   it("the never-patterns read any text: a row's words or an answer field's name", () => {
     expect(neverLineOf("frontdesk.deskCheckIn /front-desk/check-in")).toBeNull();
     expect(neverLineOf("pickupList")).toBe("pickup");

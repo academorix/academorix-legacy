@@ -35,9 +35,10 @@ import {
   generatedToolsWire,
   policyLocks,
   policyWire,
+  type AiPolicyCeilingInputWire,
   type AiPolicyCeilingWire,
   type AiPolicyChannelsPatchWire,
-  type AiPolicyRoleToolsWire,
+  type AiPolicyRoleToolsInputWire,
   type AiPolicyWire,
   type GeneratedToolWire,
 } from "./rules";
@@ -137,7 +138,7 @@ export const aiPolicy = api(
 export interface AiPolicyPatchWire {
   channels?: AiPolicyChannelsPatchWire;
   connectRoles?: string[];
-  tools?: AiPolicyRoleToolsWire[];
+  tools?: AiPolicyRoleToolsInputWire[];
   approvalMode?: string;
   brief?: { enabled?: boolean; roles?: string[] };
   transcriptDays?: number;
@@ -292,7 +293,7 @@ interface SetAiPolicyCeilingRequest {
   /** The version the page loaded (0 when never saved). */
   version: number;
   /** The whole ceiling (every part). */
-  ceiling: AiPolicyCeilingWire;
+  ceiling: AiPolicyCeilingInputWire;
 }
 
 export const setAiPolicyCeiling = api(

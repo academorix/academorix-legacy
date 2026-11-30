@@ -55,6 +55,7 @@ export type ToolRefusal =
   | "export"
   | "video_frames"
   | "secret"
+  | "ai_control"
   | "delete"
   | "pickup"
   | "document"
@@ -102,6 +103,9 @@ const NEVER_PATTERNS: readonly { refusal: ToolRefusal; re: RegExp }[] = [
   { refusal: "export", re: /export|download|csv|backup|dump|bulk/i },
   { refusal: "video_frames", re: /frame|still|thumbnail/i },
   { refusal: "secret", re: /secret|credential|api-?key|password|signing-?key|private-?key/i },
+  // The Assistant's own controls (ACA-2744): the academy's AI policy and an organization's ceiling
+  // over it. The model never reads or changes what bounds it; owners and admins set it in the app.
+  { refusal: "ai_control", re: /ai[-/_]?polic|polic(y|ies)[-/_]?ceiling/i },
   { refusal: "delete", re: /(^|[./_-])(delete|erase|purge|destroy|wipe)/i },
   { refusal: "pickup", re: /pickup|release-?code/i },
   // Documents and the URLs of their files, in any service (people.addDocument, verifyDocument,

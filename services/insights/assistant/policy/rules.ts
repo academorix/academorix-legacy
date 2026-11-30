@@ -3,9 +3,12 @@ import {
   AI_POLICY_TRANSCRIPT_MIN_DAYS,
   aiPolicyAboveCeiling,
   applyAiPolicyCeiling,
+  type AiApprovalMode,
   type AiGeneratedToolKind,
+  type AiGeneratedToolsCeiling,
   type AiPolicy,
   type AiPolicyCeiling,
+  type AiPolicyRole,
 } from "@academorix/domain";
 
 import { generatedToolRefusal, type GeneratedToolSpec } from "../agent/tools/generated";
@@ -74,6 +77,8 @@ export function transcriptCutoff(windowCutoff: Date, now: Date, policyDays: numb
 }
 
 // --- wire shapes (explicit: the Encore parser reads them) ----------------------------------------
+// What the server answers is typed with the domain's unions; what a client sends is plain strings,
+// so a bad value gets this service's own refusal (`assistant_policy_invalid`), never a parse error.
 
 export interface AiPolicyChannelsWire {
   mcp: boolean;
@@ -92,6 +97,13 @@ export interface AiPolicyChannelsPatchWire {
 }
 
 export interface AiPolicyRoleToolsWire {
+  role: AiPolicyRole;
+  /** Generated tool names. */
+  tools: string[];
+}
+
+/** A client's tools entry: plain strings, checked by the server. */
+export interface AiPolicyRoleToolsInputWire {
   /** owner | admin | finance | front_desk | coach | guardian | athlete */
   role: string;
   /** Generated tool names. */
@@ -100,25 +112,36 @@ export interface AiPolicyRoleToolsWire {
 
 export interface AiPolicyBriefWire {
   enabled: boolean;
-  roles: string[];
+  roles: AiPolicyRole[];
 }
 
 export interface AiPolicyWire {
   channels: AiPolicyChannelsWire;
-  connectRoles: string[];
+  connectRoles: AiPolicyRole[];
   tools: AiPolicyRoleToolsWire[];
-  /** elicitation_or_app | app_only | off (ACA-2723's words) */
-  approvalMode: string;
+  /** ACA-2723's words: elicitation_or_app | app_only | off */
+  approvalMode: AiApprovalMode;
   brief: AiPolicyBriefWire;
   transcriptDays: number;
 }
 
 export interface AiPolicyCeilingWire {
   channels: AiPolicyChannelsWire;
+  connectRoles: AiPolicyRole[];
+  generatedTools: AiGeneratedToolsCeiling;
+  /** The most open mode an academy may choose. */
+  approvalMode: AiApprovalMode;
+  brief: boolean;
+  transcriptDaysMax: number;
+}
+
+/** A client's whole ceiling: plain strings, checked by the server (`validateAiPolicyCeiling`). */
+export interface AiPolicyCeilingInputWire {
+  channels: AiPolicyChannelsWire;
   connectRoles: string[];
   /** off | reads | reads_and_acts */
   generatedTools: string;
-  /** The most open mode an academy may choose: elicitation_or_app | app_only | off */
+  /** elicitation_or_app | app_only | off */
   approvalMode: string;
   brief: boolean;
   transcriptDaysMax: number;
@@ -128,8 +151,7 @@ export interface GeneratedToolWire {
   name: string;
   /** The catalogue's service (`attendance`). */
   service: string;
-  /** read | approved_act */
-  kind: string;
+  kind: AiGeneratedToolKind;
 }
 
 export const policyWire = (p: AiPolicy): AiPolicyWire => ({

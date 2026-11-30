@@ -96,6 +96,11 @@ export namespace src {
     export type AgreementKind = "terms" | "dpa" | "founding_agreement" | "privacy_notice"
 
     /**
+     * The same words as ACA-2723's `OutsideApprovalMode` (insights/assistant approvals/outside-rule.ts).
+     */
+    export type AiApprovalMode = "elicitation_or_app" | "app_only" | "off"
+
+    /**
      * The AI part of a member's awareness (ADR 0039): where their AI is working, in board metres,
      * and the ids of the elements it is drafting on. Ephemeral like the cursor; never persisted,
      * never a draft's content.
@@ -131,6 +136,16 @@ export namespace src {
     export type AiConnectorSide = "family" | "staff"
 
     /**
+     * What a generated tool is (the catalogue's safety lines decide; anything else is no tool).
+     */
+    export type AiGeneratedToolKind = "read" | "approved_act"
+
+    /**
+     * How far an organization lets its academies switch generated tools on.
+     */
+    export type AiGeneratedToolsCeiling = "off" | "reads" | "reads_and_acts"
+
+    /**
      * Never on any setting: the AI points to the control and the person presses it.
      */
     export type AiNeverAction = "pay" | "delete" | "send_for_you" | "change_permissions"
@@ -148,6 +163,11 @@ export namespace src {
     export type AiPermissionKind = "read" | "draft" | "act"
 
     export type AiPermissionPreset = "read_only" | "ask_first" | "custom"
+
+    /**
+     * The roles a policy names (several grant roles map to one: branch manager → admin).
+     */
+    export type AiPolicyRole = "owner" | "admin" | "finance" | "front_desk" | "coach" | "guardian" | "athlete"
 
     /**
      * Filters over guardians and adult athletes (3.1, Phase 1 subset).

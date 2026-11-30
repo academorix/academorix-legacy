@@ -17,10 +17,12 @@
 import {
   isDeniedAssistantKind,
   type AiAcademyFeatures,
+  type AiApprovalMode,
   type AiConnectorAreaScope,
   type AiConnectorCatalogue,
   type AiConnectorScope,
   type AiConnectorSide,
+  type AiGeneratedToolKind,
   type AiHintKind,
   type AiHintState,
   type AiNeverAction,
@@ -28,6 +30,10 @@ import {
   type AiPermissionId,
   type AiPermissionKind,
   type AiPermissionPreset,
+  type AiPolicy,
+  type AiPolicyCeiling,
+  type AiPolicyChannel,
+  type AiPolicyRole,
   type GuidePlan,
   type Id,
   type Iso,
@@ -616,6 +622,26 @@ export interface AssistantApi extends AiCreditsApi {
   /** Remove a channel's provider record: the channel stops carrying AI messages. */
   removeAiChannelProvider(input: { channel: AiAssistantChannel }): Promise<AiDataFlow>;
   /**
+   * The academy's AI policy (ACA-2744, `ai.policies`; `available` is false while it is off): the
+   * academy's choice, the policy in effect inside its organization's ceiling, what the ceiling
+   * locks, and the generated tools that can be switched on by role. Owners / admins
+   * (settings.tenant.edit; permission_denied otherwise). The server reads the policy on every call;
+   * a client only shows it and never decides from it.
+   */
+  aiPolicy(): Promise<AiPolicyView>;
+  /**
+   * Change parts of it: a fresh second factor (`step_up_required` otherwise), the version the page
+   * loaded (`aborted` = someone saved since: reload); a choice above the ceiling is refused. Audited.
+   */
+  setAiPolicy(input: SetAiPolicyInput): Promise<AiPolicyView>;
+  /** An organization's AI ceiling over its academies (its members; not_found otherwise). */
+  aiPolicyCeiling(input: { accountId: string }): Promise<AiPolicyCeilingView>;
+  /**
+   * Set an organization's ceiling (owners, and admins reaching every academy; a fresh second
+   * factor and the version loaded). Applies to every academy at once; audited in each.
+   */
+  setAiPolicyCeiling(input: SetAiPolicyCeilingInput): Promise<AiPolicyCeilingView>;
+  /**
    * The caller's own Assistant switches in this academy (ACA-2755): WhatsApp, Telegram, email,
    * Apple and the morning brief, each with whether the academy allows it now (its AI switch and the
    * channel's ceiling, `ai.channels.*` / `ai.morningBrief`, off in production), the current answer,
@@ -916,6 +942,74 @@ export interface AiDataFlow {
 export interface RecordAiChannelProviderInput {
   idempotencyKey: string;
   channel: AiAssistantChannel;
+}
+
+/** A generated tool an admin can switch on by role in the AI policy (ACA-2721's table). */
+export interface AiPolicyTool {
+  name: string;
+  /** The catalogue's service (`attendance`). */
+  service: string;
+  kind: AiGeneratedToolKind;
+}
+
+/** The academy's AI policy page (`aiPolicy`, ACA-2744). */
+export interface AiPolicyView {
+  /** `ai.policies` is on for this academy (nothing can be changed otherwise). */
+  available: boolean;
+  /** 0 = never saved (the default policy). Send it back with a change. */
+  version: number;
+  updatedAt: Iso | null;
+  /** What the academy chose. */
+  policy: AiPolicy;
+  /** What applies now: the choice inside the organization's ceiling. */
+  effective: AiPolicy;
+  /** The organization's ceiling, or null when the academy has none. */
+  ceiling: AiPolicyCeiling | null;
+  /** The parts of the choice the ceiling does not allow (`channels.whatsapp`, `approvalMode` …). */
+  locks: readonly string[];
+  tools: readonly AiPolicyTool[];
+  transcriptDaysMin: number;
+  transcriptDaysMax: number;
+}
+
+/** Only the parts to change. */
+export interface AiPolicyPatchInput {
+  channels?: Partial<Record<AiPolicyChannel, boolean>>;
+  connectRoles?: AiPolicyRole[];
+  tools?: { role: AiPolicyRole; tools: string[] }[];
+  approvalMode?: AiApprovalMode;
+  brief?: { enabled?: boolean; roles?: AiPolicyRole[] };
+  transcriptDays?: number;
+}
+
+export interface SetAiPolicyInput {
+  idempotencyKey: string;
+  /** The version the page loaded (0 when never saved). */
+  version: number;
+  policy: AiPolicyPatchInput;
+}
+
+/** An organization's AI ceiling page (`aiPolicyCeiling`, ACA-2744). */
+export interface AiPolicyCeilingView {
+  /** `ai.policies` is on in at least one academy of the organization the caller reaches. */
+  available: boolean;
+  /** 0 = never saved (no ceiling). */
+  version: number;
+  updatedAt: Iso | null;
+  ceiling: AiPolicyCeiling;
+  /** The academies of the organization the caller reaches (ids). */
+  academies: readonly string[];
+  transcriptDaysMin: number;
+  transcriptDaysMax: number;
+}
+
+export interface SetAiPolicyCeilingInput {
+  idempotencyKey: string;
+  accountId: string;
+  /** The version the page loaded (0 when never saved). */
+  version: number;
+  /** The whole ceiling (every part). */
+  ceiling: AiPolicyCeiling;
 }
 
 /** A member's Assistant switch (ACA-2755): a chat channel or the morning brief. */

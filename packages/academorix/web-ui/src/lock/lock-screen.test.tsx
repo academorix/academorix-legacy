@@ -9,8 +9,9 @@ import type { UnlockFactors } from "./unlock-flow";
 /*
  * The lock screen as rendered: who is signed in, the time, one Unlock and a quiet Sign out; no
  * prompt and no server call while it renders (the flow it drives is tested in unlock-flow.test.ts,
- * where "nothing starts by itself" is checked with timers and subscriptions too). English and
- * Arabic, the code path offered only where there is a code, and a loading state.
+ * where "nothing starts by itself" is checked with timers and subscriptions too). English, Arabic
+ * and Russian; "Use another way" for every account that has another way, the ways named, the
+ * emailed code always among them (ACA-2901); a loading state.
  */
 
 const person = {
@@ -22,7 +23,7 @@ const person = {
 
 function render(
   factors: UnlockFactors | null,
-  locale: "en" | "ar" = "en",
+  locale: "en" | "ar" | "ru" = "en",
   codeField: (p: LockCodeFieldProps) => string = (p) => `[code:${p.label}]`,
 ) {
   const actions = { passkey: vi.fn(), code: vi.fn(), sendEmailCode: vi.fn() };
@@ -46,19 +47,18 @@ function render(
 const PASSKEY_AND_APP: UnlockFactors = {
   passkey: true,
   totp: true,
-  backup: true,
+  backupCodes: true,
   passkeyUsable: true,
-  emailCode: false,
 };
 
 describe("lock screen", () => {
-  it("shows who is signed in, Unlock and Sign out, and calls nothing while rendering", () => {
+  it("the idle lock opens no passkey prompt: Unlock, Sign out, and nothing called while rendering", () => {
     const r = render(PASSKEY_AND_APP);
     expect(r.html).toContain("Lena Lock");
     expect(r.html).toContain("Operator · Academorix Ops");
     expect(r.html).toContain("Unlock");
     expect(r.html).toContain("Sign out");
-    expect(r.html).toMatch(/aria-expanded="false"[^>]*>Use another way<\/button>/);
+    expect(r.html).toMatch(/>Use another way<\/button>/);
     expect(r.html).toContain('aria-label="Lock screen"');
     expect(r.html).toContain("<time");
     // No prompt is open, no line is shown.
@@ -70,53 +70,39 @@ describe("lock screen", () => {
     expect(r.onUnlocked).not.toHaveBeenCalled();
   });
 
-  it("opens on the code when the passkey can't be used here, with the passkey switch hidden", () => {
+  it("never offers a count of other ways, only the way on screen by name", () => {
+    const r = render(PASSKEY_AND_APP);
+    expect(r.html).toContain(">Passkey<");
+    expect(r.html).not.toMatch(/\d+ other ways?/i);
+  });
+
+  it("a passkey-only account (the staging lockout): Use another way is there", () => {
+    const r = render({ passkey: true, totp: false, backupCodes: false, passkeyUsable: true });
+    expect(r.html).toMatch(/>Use another way<\/button>/);
+    expect(r.actions.passkey).not.toHaveBeenCalled();
+  });
+
+  it("a passkey this browser can't use: the choice names the ways, the emailed code among them", () => {
+    const r = render({ passkey: true, totp: false, backupCodes: false, passkeyUsable: false });
+    expect(r.html).toContain("This browser can&#x27;t use your passkey here");
+    expect(r.html).toContain('role="group"');
+    expect(r.html).toContain(">Code by email<");
+    expect(r.html).toContain("Sign out");
+    expect(r.actions.sendEmailCode).not.toHaveBeenCalled();
+  });
+
+  it("opens on the authenticator code when the passkey can't be used here", () => {
     const r = render({ ...PASSKEY_AND_APP, passkeyUsable: false });
     expect(r.html).toContain("[code:Code from your authenticator app]");
-    expect(r.html).not.toContain("Use your passkey");
-    // The other ways (the backup code) are behind "Use another way".
+    expect(r.html).toContain(">Authenticator app<");
     expect(r.html).toMatch(/>Use another way<\/button>/);
   });
 
-  it("a passkey-only account on a browser without passkeys: says so, Sign out stays", () => {
-    const r = render({
-      passkey: true,
-      totp: false,
-      backup: false,
-      passkeyUsable: false,
-      emailCode: false,
-    });
-    expect(r.html).toContain("This browser can&#x27;t use a passkey here");
-    // No "Use another way": there is no other way this account may use.
-    expect(r.html).not.toContain("Use another way");
-    expect(r.html).not.toMatch(/use a code/i);
-    expect(r.html).not.toMatch(/type="submit"/);
-    expect(r.html).toContain("Sign out");
-  });
-
-  it("a member with no factor gets the emailed code", () => {
-    const r = render({
-      passkey: false,
-      totp: false,
-      backup: false,
-      passkeyUsable: true,
-      emailCode: true,
-    });
+  it("a member with no factor gets the emailed code, and no empty choice", () => {
+    const r = render({ passkey: false, totp: false, backupCodes: false, passkeyUsable: true });
     expect(r.html).toContain("[code:Code from your email]");
     expect(r.html).toContain("Email me a code");
-  });
-
-  it("the owner's account (one passkey, nothing else) offers no code it doesn't have (ACA-2707)", () => {
-    const r = render({
-      passkey: true,
-      totp: false,
-      backup: false,
-      passkeyUsable: true,
-      emailCode: false,
-    });
-    expect(r.html).toContain("Unlock");
     expect(r.html).not.toContain("Use another way");
-    expect(r.html).not.toMatch(/use a code/i);
   });
 
   it("loads quietly before the factors are known", () => {
@@ -125,10 +111,14 @@ describe("lock screen", () => {
     expect(r.html).toContain("Sign out");
   });
 
-  it("speaks Arabic", () => {
-    const r = render(PASSKEY_AND_APP, "ar");
-    expect(r.html).toContain("فتح القفل");
-    expect(r.html).toContain("تسجيل الخروج");
-    expect(r.html).toContain("استخدم طريقة أخرى");
+  it("speaks Arabic and Russian, naming the ways", () => {
+    const ar = render(
+      { passkey: true, totp: false, backupCodes: false, passkeyUsable: false },
+      "ar",
+    );
+    expect(ar.html).toContain("تسجيل الخروج");
+    expect(ar.html).toContain("رمز عبر البريد الإلكتروني");
+    const ru = render(PASSKEY_AND_APP, "ru");
+    expect(ru.html).toContain("Другой способ");
   });
 });

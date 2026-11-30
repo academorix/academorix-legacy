@@ -14,8 +14,9 @@ const stale = { code: "unauthenticated" };
 test("a refusal routes by the account's factors", () => {
   assert.equal(refusalRoute(refused, { totp: true, passkeys: 0 }), "confirm");
   assert.equal(refusalRoute(refused, { totp: true, passkeys: 2 }), "confirm");
-  // Passkey only: the code dialog can't help; signing in with the passkey can.
-  assert.equal(refusalRoute(refused, { totp: false, passkeys: 1 }), "passkey_sign_in");
+  // Passkey only (ACA-2901): the dialog confirms with the passkey, or another way; never a dead end.
+  assert.equal(refusalRoute(refused, { totp: false, passkeys: 1 }), "confirm");
+  assert.equal(refusalRoute(refused, { totp: false, passkeys: 0 }), "confirm");
   assert.equal(refusalRoute(stale, { totp: true, passkeys: 0 }), "fresh_sign_in");
   assert.equal(refusalRoute({ code: "network" }, { totp: true, passkeys: 0 }), null);
   assert.equal(refusalKey("passkey_sign_in"), "auth.error.secondFactorPasskey");
@@ -64,20 +65,23 @@ test("a closed dialog stops quietly; a second refusal is not retried again", asy
   assert.equal(runs, 2);
 });
 
-test("a passkey-only refusal and any other error are never sent to the code dialog", async () => {
+test("a passkey-only refusal opens the dialog; any other error never does", async () => {
   let asked = false;
   const confirm = async () => {
     asked = true;
     return true;
   };
-  await assert.rejects(
-    confirmThenRetry(
-      async () => {
-        throw refused;
-      },
-      { route: (e) => refusalRoute(e, { totp: false, passkeys: 1 }), confirm },
-    ),
+  let runs = 0;
+  await confirmThenRetry(
+    async () => {
+      runs += 1;
+      if (runs === 1) throw refused;
+      return "ok";
+    },
+    { route: (e) => refusalRoute(e, { totp: false, passkeys: 1 }), confirm },
   );
+  assert.equal(asked, true);
+  asked = false;
   await assert.rejects(
     confirmThenRetry(
       async () => {

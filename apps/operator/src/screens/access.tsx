@@ -102,7 +102,7 @@ export function AccessScreen({
           ) : stage === "confirm" && plan.kind === "confirm" ? (
             <>
               <ConfirmFactor
-                backup={plan.backup}
+                backupCodes={plan.backup}
                 passkey={plan.passkey}
                 totp={plan.totp}
                 onCantUse={() => setAskedToRecover(true)}

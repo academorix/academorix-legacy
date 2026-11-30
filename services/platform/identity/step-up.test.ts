@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import { fromPublicId } from "@academorix/db";
 import { ERROR_CODES, defaultSignInPolicy, errorCodeOf } from "@academorix/domain";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
 import {
@@ -20,7 +20,13 @@ import { getAuth } from "./better-auth";
 import { stepUpCodes } from "./cache";
 import { db } from "./db";
 import { judgeRealmSession } from "./realm-policy";
-import { STEP_UP_NO_FACTOR, devStepUpCode, emailCodeBarred, maskEmail } from "./step-up";
+import {
+  STEP_UP_NO_FACTOR,
+  devStepUpCode,
+  emailCodeBarred,
+  emailStepUpGate,
+  maskEmail,
+} from "./step-up";
 
 /*
  * Step-up (row 7.10): a signed-in member proves a second factor again and the session's
@@ -142,8 +148,15 @@ describe("the code emailed for a step-up", () => {
   let token = "";
   let userId = "";
   let email = "";
+  // These cases pin the 16 Nov rule: the flag `identity.emailStepUpForEnrolled` (ACA-2901) off in
+  // this process. The cases with it on are in the next block.
+  const readFlag = emailStepUpGate.read;
+  afterAll(() => {
+    emailStepUpGate.read = readFlag;
+  });
 
   beforeAll(async () => {
+    emailStepUpGate.read = async () => false;
     email = `${testSlug("sc")}@example.test`;
     const user = await identity.createUser({
       email,
@@ -527,5 +540,94 @@ describe("an emailed code is not an enrolled second factor", () => {
     ).rejects.toMatchObject({
       details: { fields: [{ field: "code", message: "step_up_required" }] },
     });
+  });
+});
+
+describe("the emailed code for a member with a factor, flag identity.emailStepUpForEnrolled on (ACA-2901)", () => {
+  const readFlag = emailStepUpGate.read;
+  beforeAll(() => {
+    emailStepUpGate.read = async () => true;
+  });
+  afterAll(() => {
+    emailStepUpGate.read = readFlag;
+  });
+
+  /** A member who signed in with a password and then added a passkey (the staging lockout). */
+  const passkeyMember = async (tag: string) => {
+    const mail = `${testSlug(tag)}@example.test`;
+    const u = await identity.createUser({
+      email: mail,
+      name: "Locked Owner",
+      password,
+      givenName: "Locked",
+      familyName: "Owner",
+    });
+    const tok = (await getAuth().api.signInEmail({ body: { email: mail, password } })).token;
+    const id = fromPublicId("user", u.userId);
+    await db.exec`INSERT INTO "passkey" (id, "publicKey", "userId", "credentialID", counter, "deviceType", "backedUp")
+      VALUES (${`pk-${id}`}, ${"test-public-key"}, ${id}, ${`cred-${id}`}, 0, 'singleDevice', false)`;
+    return { u, tok };
+  };
+
+  it("a passkey-only member gets the code and confirms with it; the proof is a mailbox proof", async () => {
+    const { u, tok } = await passkeyMember("ef1");
+    const a = await resolveAuth({ authorization: `Bearer ${tok}` });
+    const sent = await identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: a });
+    expect(sent.sentTo).toContain("•••@example.test");
+    const real = devStepUpCode(u.userId) ?? "";
+    expect(real).toMatch(/^\d{6}$/);
+    await identity.stepUp({ idempotencyKey: idem(), code: real }, { authData: a });
+    const after = await resolveAuth({ authorization: `Bearer ${tok}` });
+    expect(hasFreshSecondFactor(after)).toBe(true);
+    // Stamped email_code: never a strong factor, so closing the academy still asks for the passkey.
+    expect(after.secondFactor).toBe("email_code");
+    expect(hasFreshStrongSecondFactor(after)).toBe(false);
+  });
+
+  it("a member with an authenticator app may use the code too; a wrong one is still refused", async () => {
+    const mail = `${testSlug("ef2")}@example.test`;
+    const u = await identity.createUser({
+      email: mail,
+      name: "App Owner",
+      password,
+      givenName: "App",
+      familyName: "Owner",
+    });
+    const tok = (await getAuth().api.signInEmail({ body: { email: mail, password } })).token;
+    const uid = fromPublicId("user", u.userId);
+    await getAuth().api.enableTwoFactor({
+      headers: new Headers({ authorization: `Bearer ${tok}` }),
+      body: { password },
+    });
+    await db.exec`UPDATE "user" SET "twoFactorEnabled" = true WHERE id = ${uid}`;
+    await db.exec`UPDATE "twoFactor" SET verified = true WHERE "userId" = ${uid}`;
+    const a = await resolveAuth({ authorization: `Bearer ${tok}` });
+    await identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: a });
+    const real = devStepUpCode(u.userId) ?? "";
+    expect(real).toMatch(/^\d{6}$/);
+    const wrong = real === "000000" ? "111111" : "000000";
+    expect(
+      await code(identity.stepUp({ idempotencyKey: idem(), code: wrong }, { authData: a })),
+    ).toBe("permission_denied");
+    await identity.stepUp({ idempotencyKey: idem(), code: real }, { authData: a });
+    expect((await resolveAuth({ authorization: `Bearer ${tok}` })).secondFactor).toBe("email_code");
+  });
+
+  it("an operator and a realm's due factor stay refused with the flag on", async () => {
+    const { tok } = await passkeyMember("ef3");
+    const a = await resolveAuth({ authorization: `Bearer ${tok}` });
+    expect(
+      await stable(
+        identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: { ...a, operator: true } }),
+      ),
+    ).toBe("identity_step_up_code_not_for_operators");
+    expect(
+      await stable(
+        identity.sendStepUpCode(
+          { idempotencyKey: idem() },
+          { authData: { ...a, realmFactorDue: true } },
+        ),
+      ),
+    ).toBe("step_up_authenticator_required");
   });
 });

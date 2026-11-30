@@ -331,6 +331,11 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "operator kill switch for passwordless Ops sign-in, on from day 1 (owner rule 20 Nov: all features on)",
   },
+  "identity.emailStepUpForEnrolled": {
+    owner: "platform",
+    expires: "2027-01-31",
+    removal: "ACA-2901",
+  },
   "collaboration.liveBoards": {
     owner: "coaching",
     permanent: true,

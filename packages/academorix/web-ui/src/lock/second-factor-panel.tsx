@@ -1,33 +1,33 @@
 import type { AcademorixLocale, AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { createI18nHooks } from "@academorix/i18n/react";
-import { Fingerprint } from "@gravity-ui/icons";
+import { Envelope, Fingerprint, Key, Smartphone } from "@gravity-ui/icons";
 import { Button, Input, Label, TextField } from "@heroui/react";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
-import { OtherWays } from "./other-ways";
 import {
   createUnlockFlow,
-  otherWays,
   type UnlockActions,
   type UnlockFactors,
   type UnlockFlow,
+  type UnlockMode,
   type UnlockNotice,
 } from "./unlock-flow";
 
 /*
- * The second step, one piece for every place that asks for a second factor on a signed-in session
- * (ACA-2707): the lock screen of the console and Ops, Ops's "Confirm it's you" (the sign-in gate and
- * a sensitive write's step-up) and the console's. The rules are unlock-flow.ts's; this draws them.
+ * The second step, drawn once for the console and Ops (ACA-2901, CTO 30 Nov; the "Use another way"
+ * pattern of ACA-2707): the lock screen's Unlock and every "Confirm it's you" use it.
  *
- *   - It shows the way the flow is on (passkey first when this browser can run one) and, under it,
- *     "Use another way" with every OTHER way the account has: the passkey, the authenticator code,
- *     a backup code, the emailed code. The list is the server's (`GET /identity/me/security`, read
- *     after the first factor); a way the account lacks is never drawn, so no line says "use a code"
- *     to an account that has none.
- *   - A passkey prompt starts only from the primary button (ui.md "Lock screen": press to start).
- *   - A failed passkey is one plain line (passkey-failure.ts); a failure that is not a cancel opens
- *     "Use another way" at once.
- *   - `onCantUse` adds "Can't use any of these?" (Ops: operator recovery after the email link).
+ *   - It never opens a passkey prompt by itself: no effect here calls the flow. A passkey starts
+ *     from a press (the primary button in passkey mode, or "Passkey" in the choice).
+ *   - "Use another way" is always there. It opens the choice, which NAMES each way ("Passkey",
+ *     "Authenticator app", "Backup code", "Code by email"), each with its own icon and its name in
+ *     words, never a count. The emailed code is always offered; the server answers whether it may
+ *     confirm (its refusal is shown in its own words).
+ *   - A passkey prompt that ends without a passkey returns to the choice with one muted line; a
+ *     browser failure that is not a cancel says why in plain words (passkey-failure.ts, ACA-2707).
+ *   - `onCantUse` adds "Can't use any of these?" under the choice (Ops: operator recovery, ACA-2707).
+ *
+ * The rules live in unlock-flow.ts and are tested there; this file only draws them.
  */
 
 const { useI18n } = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
@@ -43,20 +43,38 @@ export interface LockCodeFieldProps {
   autoFocus: boolean;
 }
 
+/** Each way's name: the factor itself, never a count of the others. */
+export const WAY_NAME_KEY: Record<UnlockMode, AcademorixMessageKey> = {
+  passkey: "lock.way.passkey",
+  totp: "lock.way.totp",
+  backup: "lock.way.backup",
+  email: "lock.way.email",
+};
+
+function WayIcon({ mode }: { mode: UnlockMode }) {
+  const cls = "size-4 shrink-0";
+  if (mode === "passkey") return <Fingerprint aria-hidden className={cls} />;
+  if (mode === "totp") return <Smartphone aria-hidden className={cls} />;
+  if (mode === "backup") return <Key aria-hidden className={cls} />;
+  return <Envelope aria-hidden className={cls} />;
+}
+
+function useFlow(flow: UnlockFlow) {
+  return useSyncExternalStore(flow.subscribe, flow.state, flow.state);
+}
+
 export interface SecondFactorPanelProps {
   factors: UnlockFactors;
   actions: UnlockActions;
   /** The server accepted the factor. */
   onDone: () => void;
   codeField: (props: LockCodeFieldProps) => ReactNode;
-  /** The primary button's words (default "Unlock"; a step-up says "Confirm"). */
+  /** The primary press: "Unlock" on the lock screen (the default), "Confirm" in a dialog. */
   submitLabel?: string;
-  /** "Can't use any of these?": shown under the ways when given (Ops operator recovery). */
+  /** Focus the primary button when the panel opens (never a field that starts a prompt). */
+  focusPrimary?: boolean;
+  /** "Can't use any of these?": shown under the choice when given (Ops operator recovery). */
   onCantUse?: () => void;
-}
-
-function useFlow(flow: UnlockFlow) {
-  return useSyncExternalStore(flow.subscribe, flow.state, flow.state);
 }
 
 export function SecondFactorPanel({
@@ -65,6 +83,7 @@ export function SecondFactorPanel({
   onDone,
   codeField,
   submitLabel,
+  focusPrimary = true,
   onCantUse,
 }: SecondFactorPanelProps) {
   const { t } = useI18n();
@@ -80,11 +99,54 @@ export function SecondFactorPanel({
   useEffect(() => () => flow.dispose(), [flow]);
   const s = useFlow(flow);
   const [code, setCode] = useState("");
-  const codePath = s.mode !== "passkey";
-  const passkeyHere = factors.passkey && factors.passkeyUsable;
-  const others = otherWays(factors, s.mode);
+  const ways = flow.ways();
+  const choiceId = useId();
 
-  const submit = (value: string) => flow.submitCode(value);
+  const pick = (way: UnlockMode) => {
+    setCode("");
+    flow.pick(way);
+  };
+
+  if (s.choosing)
+    return (
+      <div className="space-y-3">
+        <p className="text-sm font-medium" id={choiceId}>
+          {t("lock.chooseWay")}
+        </p>
+        {factors.passkey && !factors.passkeyUsable ? (
+          <p className="text-sm text-muted" role="status">
+            {t("lock.passkeyNotHere")}
+          </p>
+        ) : null}
+        <Notice notice={s.notice} />
+        <div aria-labelledby={choiceId} className="flex flex-col gap-2" role="group">
+          {ways.map((way, i) => (
+            <Button
+              key={way}
+              // The first way takes focus, so a keyboard lands on the choice, not behind it.
+              autoFocus={i === 0}
+              className="justify-start"
+              fullWidth
+              isDisabled={s.busy !== null}
+              variant="secondary"
+              onPress={() => pick(way)}
+            >
+              <WayIcon mode={way} />
+              {t(WAY_NAME_KEY[way])}
+            </Button>
+          ))}
+        </div>
+        {onCantUse ? (
+          <div className="flex justify-center">
+            <Button isDisabled={s.busy !== null} size="sm" variant="ghost" onPress={onCantUse}>
+              {t("factor.cantUseAny")}
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    );
+
+  const codePath = s.mode !== "passkey";
   const label =
     s.mode === "email"
       ? t("lock.emailCodeLabel")
@@ -97,26 +159,25 @@ export function SecondFactorPanel({
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (codePath) submit(code);
+        if (codePath) flow.submitCode(code);
         else flow.unlock();
       }}
     >
-      {s.mode === "passkey" && !passkeyHere ? (
-        <p className="text-sm text-muted" role="status">
-          {t("factor.passkey.unavailable")}
-        </p>
-      ) : null}
+      <p className="flex items-center justify-center gap-1.5 text-sm text-muted">
+        <WayIcon mode={s.mode} />
+        {t(WAY_NAME_KEY[s.mode])}
+      </p>
 
       {s.mode === "totp" || s.mode === "email"
         ? codeField({
             value: code,
             onChange: (v) => setCode(v),
-            onComplete: (v) => submit(v),
+            onComplete: (v) => flow.submitCode(v),
             label,
             status:
               s.busy === "code" ? "verifying" : s.notice?.kind === "bad_code" ? "invalid" : "idle",
             errorMessage: s.notice?.kind === "bad_code" ? t("lock.badCode") : null,
-            autoFocus: true,
+            autoFocus: s.mode === "totp",
           })
         : null}
 
@@ -149,54 +210,56 @@ export function SecondFactorPanel({
 
       {s.mode === "email" ? (
         <Button
+          // Asking for the mail is a press of its own: nothing is sent by choosing the way.
+          autoFocus
           fullWidth
           isPending={s.busy === "send"}
           size="sm"
           variant="secondary"
           onPress={() => flow.sendEmailCode()}
         >
+          <Envelope aria-hidden className="size-4" />
           {t("lock.sendEmailCode")}
         </Button>
       ) : null}
 
-      <Notice hasOtherWay={others.length > 0} notice={s.notice} />
+      <Notice notice={s.notice} />
 
-      {s.mode !== "passkey" || passkeyHere ? (
-        <Button
-          // Focus starts here when the screen opens (ui.md): never on a field that starts a prompt.
-          autoFocus={!codePath}
-          fullWidth
-          isDisabled={s.busy === "send"}
-          isPending={s.busy === "passkey" || s.busy === "code"}
-          type="submit"
-          variant="primary"
-        >
-          {s.mode === "passkey" ? <Fingerprint aria-hidden className="size-4" /> : null}
-          {submitLabel ?? t("lock.unlock")}
-        </Button>
-      ) : null}
+      <Button
+        // Focus starts here in passkey mode (ui.md): the press, never the page, starts a prompt.
+        autoFocus={focusPrimary && !codePath}
+        fullWidth
+        isDisabled={s.busy === "send"}
+        isPending={s.busy === "passkey" || s.busy === "code"}
+        type="submit"
+        variant="primary"
+      >
+        {s.mode === "passkey" ? <Fingerprint aria-hidden className="size-4" /> : null}
+        {submitLabel ?? t("lock.unlock")}
+      </Button>
       {s.busy === "passkey" ? (
         <p className="text-center text-sm text-muted" role="status">
           {t("lock.waitingPasskey")}
         </p>
       ) : null}
 
-      <OtherWays
-        // A passkey failure that is not a cancel shows the other ways at once.
-        forceOpen={s.notice?.kind === "passkey_failed"}
-        isDisabled={s.busy === "code"}
-        ways={others}
-        onCantUse={onCantUse}
-        onPick={(way) => {
-          setCode("");
-          flow.switchTo(way);
-        }}
-      />
+      {ways.length > 1 ? (
+        <div className="flex justify-center">
+          <Button
+            isDisabled={s.busy === "code"}
+            size="sm"
+            variant="ghost"
+            onPress={() => flow.chooseAnother()}
+          >
+            {t("lock.useAnotherWay")}
+          </Button>
+        </div>
+      ) : null}
     </form>
   );
 }
 
-function Notice({ notice, hasOtherWay }: { notice: UnlockNotice | null; hasOtherWay: boolean }) {
+function Notice({ notice }: { notice: UnlockNotice | null }) {
   const { t } = useI18n();
   if (!notice || notice.kind === "bad_code") return null;
   if (notice.kind === "passkey_not_used" || notice.kind === "email_sent")
@@ -204,7 +267,7 @@ function Notice({ notice, hasOtherWay }: { notice: UnlockNotice | null; hasOther
       <p className="text-center text-sm text-muted" role="status">
         {notice.kind === "email_sent"
           ? t("lock.emailCodeSent", { address: notice.address })
-          : t(hasOtherWay ? "factor.passkey.notUsedOther" : "factor.passkey.notUsed")}
+          : t("lock.passkeyNotUsedChoose")}
       </p>
     );
   return (
@@ -214,7 +277,7 @@ function Notice({ notice, hasOtherWay }: { notice: UnlockNotice | null; hasOther
           ? t("factor.passkey.otherAddress")
           : notice.failure === "none_here"
             ? t("factor.passkey.noneHere")
-            : t(hasOtherWay ? "factor.passkey.failedOther" : "factor.passkey.failed")
+            : t("factor.passkey.failedOther")
         : notice.kind === "rate_limited"
           ? t("lock.rateLimited")
           : notice.kind === "network"

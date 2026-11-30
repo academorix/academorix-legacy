@@ -5,10 +5,12 @@
  * once the account has a factor, turning it off, new backup codes or adding / removing a passkey
  * needs a session that proved one.
  *
- *   second_factor_required, authenticator on   → "Confirm it's you" (a code, `POST /identity/me/
- *                                                step-up`, which marks this session), then the
- *                                                same action once more
- *   second_factor_required, passkey only       → a line they can follow: sign in with the passkey
+ *   second_factor_required                     → "Confirm it's you" (the shared second step: a
+ *                                                passkey from a press, a code, or "Use another
+ *                                                way", the emailed code among them; each a step-up
+ *                                                that marks this session), then the same action
+ *                                                once more. A passkey-only account confirms there
+ *                                                too (ACA-2901): it is no longer sent to sign in.
  *   unauthenticated (SESSION_NOT_FRESH)        → a line: sign in again first
  *
  * Pure, so the refusal → confirm → retry order is tested without React.
@@ -25,14 +27,14 @@ export interface FactorsLike {
 const codeOf = (e: unknown): unknown =>
   e !== null && typeof e === "object" ? (e as { code?: unknown }).code : undefined;
 
-/** What a refusal leads to, from the identity error's code and the account's factors. */
-export function refusalRoute(e: unknown, factors: FactorsLike | null | undefined): RefusalRoute {
+/** What a refusal leads to, from the identity error's code (the factors no longer change it). */
+export function refusalRoute(e: unknown, _factors?: FactorsLike | null): RefusalRoute {
   const code = codeOf(e);
   if (code === "unauthenticated") return "fresh_sign_in";
   if (code !== "second_factor_required") return null;
-  if (factors?.totp) return "confirm";
-  if ((factors?.passkeys ?? 0) > 0) return "passkey_sign_in";
-  // No factor the page knows of: the code dialog is still the one way to prove one.
+  // Every account confirms in the dialog: it names each way the account has (from the server, the
+  // factors the server gave the dialog) and always the emailed code, whose answer is the server's
+  // (ACA-2901). The factors are no longer needed to pick the route.
   return "confirm";
 }
 

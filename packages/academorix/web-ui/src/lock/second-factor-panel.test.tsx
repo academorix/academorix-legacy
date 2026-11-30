@@ -7,9 +7,10 @@ import { SecondFactorPanel } from "./second-factor-panel";
 import type { UnlockFactors } from "./unlock-flow";
 
 /*
- * ACA-2707: the second step drawn once for the lock screen and every "Confirm it's you". "Use
- * another way" appears only when the account has another way; "Can't use any of these?" only where
- * the page offers recovery (Ops). Nothing is called while it renders.
+ * The second step drawn once for the lock screen and every "Confirm it's you" (ACA-2901 rules,
+ * ACA-2707 fallbacks on top). "Use another way" is always there and names the ways, never a count;
+ * backup codes are a way beside a passkey too; "Can't use any of these?" shows under the choice
+ * only where the page offers recovery (Ops). Nothing is called while it renders.
  */
 
 function render(
@@ -44,36 +45,43 @@ function render(
 const PASSKEY_ONLY: UnlockFactors = {
   passkey: true,
   totp: false,
-  backup: false,
+  backupCodes: false,
   passkeyUsable: true,
-  emailCode: false,
 };
 
 describe("second-factor panel", () => {
-  it("a passkey with backup codes offers another way; nothing starts by itself", () => {
-    const r = render({ ...PASSKEY_ONLY, backup: true });
+  it("a passkey alone still offers another way; nothing starts by itself", () => {
+    const r = render(PASSKEY_ONLY);
     expect(r.html).toContain("Confirm");
     expect(r.html).toMatch(/>Use another way<\/button>/);
+    expect(r.html).not.toMatch(/\d+ other ways?/i);
     expect(r.actions.passkey).not.toHaveBeenCalled();
+    expect(r.actions.sendEmailCode).not.toHaveBeenCalled();
     expect(r.actions.reportPasskeyFailure).not.toHaveBeenCalled();
   });
 
-  it("a passkey alone offers no other way, but recovery where the page has it", () => {
-    const plain = render(PASSKEY_ONLY);
-    expect(plain.html).not.toContain("Use another way");
-    expect(plain.html).not.toContain("Can&#x27;t use any of these?");
-    const ops = render(PASSKEY_ONLY, { onCantUse: vi.fn() });
-    expect(ops.html).toContain("Can&#x27;t use any of these?");
+  it("the choice names a passkey account's backup codes and the emailed code (ACA-2707)", () => {
+    const r = render({ ...PASSKEY_ONLY, backupCodes: true, passkeyUsable: false });
+    expect(r.html).toContain('role="group"');
+    expect(r.html).toContain(">Backup code<");
+    expect(r.html).toContain(">Code by email<");
+    expect(r.html).not.toContain(">Passkey<");
+  });
+
+  it("recovery shows under the choice only where the page has it", () => {
+    const blocked = { ...PASSKEY_ONLY, passkeyUsable: false };
+    expect(render(blocked).html).not.toContain("Can&#x27;t use any of these?");
+    expect(render(blocked, { onCantUse: vi.fn() }).html).toContain("Can&#x27;t use any of these?");
   });
 
   it("opens on the code when there is no passkey", () => {
-    const r = render({ ...PASSKEY_ONLY, passkey: false, totp: true, backup: true });
+    const r = render({ ...PASSKEY_ONLY, passkey: false, totp: true, backupCodes: true });
     expect(r.html).toContain("[code:Code from your authenticator app]");
     expect(r.html).toMatch(/>Use another way<\/button>/);
   });
 
   it("speaks Arabic", () => {
-    const r = render({ ...PASSKEY_ONLY, backup: true }, { locale: "ar", onCantUse: vi.fn() });
+    const r = render(PASSKEY_ONLY, { locale: "ar", onCantUse: vi.fn() });
     expect(r.html).toContain("استخدم طريقة أخرى");
   });
 });

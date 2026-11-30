@@ -17,9 +17,10 @@ export type { LockCodeFieldProps } from "./second-factor-panel";
  * Ops"), the time, one primary Unlock and a quiet Sign out.
  *
  * It never starts an authentication prompt by itself: there is no effect here that calls the
- * flow; only a press of Unlock starts a passkey (unlock-flow.ts holds the rules and is tested on
- * its own; second-factor-panel.tsx draws them, with "Use another way" for every other way the
- * account has). Focus starts on Unlock; "Locked" is announced once in a polite live region.
+ * flow; only a press of Unlock (or of "Passkey" in the choice) starts a passkey. "Use another way"
+ * always names the other ways, the emailed code among them, and a passkey that ends without one
+ * returns to that choice (ACA-2901; second-factor-panel.tsx draws it, unlock-flow.ts holds the
+ * rules). Focus starts on Unlock; "Locked" is announced once in a polite live region.
  */
 
 const { useI18n } = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
@@ -105,10 +106,11 @@ export function LockScreen({
           </div>
         ) : factors ? (
           <SecondFactorPanel
-            key={`${factors.passkey}:${factors.totp}:${factors.backup}:${factors.passkeyUsable}:${factors.emailCode}`}
+            key={`${factors.passkey}:${factors.totp}:${factors.backupCodes}:${factors.passkeyUsable}`}
             actions={actions}
             codeField={codeField}
             factors={factors}
+            submitLabel={t("lock.unlock")}
             onDone={onUnlocked}
           />
         ) : (

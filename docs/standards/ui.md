@@ -136,7 +136,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Confirm by cost: dialog for irreversible, press-again for cheap discards, inline confirm for leaving dirty, Undo for reversible | [Confirming](#confirming-one-rule) |
 | MUST | Major changes ask for step-up confirmation | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
 | MUST | A locked session shows one lock screen that never prompts by itself; the page behind unmounts | [Lock screen](#lock-screen-console-and-ops) |
-| MUST | Every second step offers "Use another way" with only the factors the account has (from the server, after the first factor); a failed passkey says why in plain words | [Lock screen](#lock-screen-console-and-ops) |
+| MUST | Every second step (the lock screen, every "Confirm it's you") offers "Use another way", naming each factor the account has (from the server), the code by email always among them; a passkey ends back on that choice; a failed passkey says why in plain words | [Lock screen](#lock-screen-console-and-ops) |
 | MUST | Reversible actions offer Undo in the toast; Undo names what it undoes | [5g.4](#5g4-actions) |
 | SHOULD | A toast with Undo pauses while hovered or focused | [5g.4](#5g4-actions) |
 | MUST | Key caps in menus, tooltips, search and the shortcuts sheet only, never on a button face | [Keyboard keys](#keyboard-keys) |
@@ -1136,28 +1136,31 @@ PIN lock (5f) is a different lock and keeps its own screen.
 - **MUST** What it shows, in this order: the member's `PersonAvatar` (size `xl`), their name, their role
   and the academy (Ops: "Academorix Ops"), the time (the locale's own clock), one primary **Unlock**
   button and a quiet **Sign out**. No navigation, no search, no notifications, no count of anything.
-- **MUST** Unlock is passkey first when the member has one; **"Use another way"** lists every OTHER way the
-  account has: the passkey, the authenticator code, a backup code (only with unused codes) and, for a member
-  with neither factor, the emailed code (the server's rule). The list comes from the server
-  (`GET /identity/me/security`) and only after the first factor; a way the account lacks is never drawn, so no
-  line says "use a code" to an account with none (ACA-2707). One shared piece draws it everywhere a second
-  factor is asked: `SecondFactorPanel` / `OtherWays` in `@academorix/web-ui/lock` (the lock screen, every
-  "Confirm it's you", the console's and Ops's sign-in code step). Switching way, leaving the screen or
-  unmounting aborts an open passkey prompt (`AbortController`); the code field is never disabled while a
-  prompt is open.
-- **MUST** A cancelled or timed-out passkey prompt is not an error: one muted inline line, "Passkey not
-  used. Try again." ("…or use another way." only when there is one; `NotAllowedError`, `AbortError` and a
-  timeout all read this way). Other browser failures are one plain danger line, never an error name:
-  `SecurityError` (the relying party ID does not match the address) "This passkey belongs to another
-  Academorix address"; no matching credential (`InvalidStateError`, `NotFoundError`, an empty allow list)
-  "No passkey for this address on this device"; anything else a generic line with "Use another way" opened.
-  The page reports the browser's error name only to the sign-in trail. Only a real server answer uses the
-  error state, with the `ApiError` message; too many wrong codes says when to try again and keeps
-  **Sign out**.
-- **MUST** Ops's sign-in gate adds **"Can't use any of these?"** under the ways: it opens operator recovery
-  (a request another operator with `platform_config` approves after the waiting period shown to the
-  requester; the email link alone never restores access). Backup codes are shown once at every operator
-  enrolment (authenticator or passkey) behind "I saved these codes" before the gate opens.
+- **MUST** Unlock is passkey first when the member has one, and the passkey still starts only from the
+  press. **"Use another way"** is always there (ACA-2901): it opens the choice, which names each way the
+  account has, one button each with its icon and its name in words, never a count ("2 other ways"):
+  **Passkey** (when this browser can run one), **Authenticator app**, **Backup code** (only with unused
+  codes, made with either factor, a passkey too; ACA-2707) and, always, **Code by email**. Which factors
+  exist is the server's answer (`GET /identity/me/security`); whether the emailed code may confirm is the
+  server's answer when it is asked for, shown in its own words. A passkey this browser can't run opens on
+  the choice with one line saying so. Switching way, leaving the screen or unmounting aborts an open
+  passkey prompt (`AbortController`); the code field is never disabled while a prompt is open. One shared
+  piece draws it for the console and Ops: `SecondFactorPanel` in `@academorix/web-ui/lock` (the lock
+  screen and every "Confirm it's you"). The sign-in code step (console, realm hosts and Ops, before any
+  session) uses the same naming switch, `OtherWays`, with the ways the sign-in offers (ACA-2707).
+- **MUST** A cancelled or timed-out passkey prompt is not an error and never a dead end: it returns to the
+  choice with one muted line, "Passkey not used. Try it again or choose another way." (`NotAllowedError`,
+  `AbortError` and a timeout all read this way). Other browser failures also return to the choice, with
+  one plain danger line, never an error name (ACA-2707): `SecurityError` (the relying party ID does not
+  match the address) "This passkey belongs to another Academorix address"; no matching credential
+  (`InvalidStateError`, `NotFoundError`, an empty allow list) "No passkey for this address on this
+  device"; anything else a generic line. The page reports the browser's error name only to the sign-in
+  trail. Only a real server answer uses the error state, with the `ApiError` message, and also returns to
+  the choice; too many wrong codes says when to try again and keeps **Sign out**.
+- **MUST** Ops's sign-in gate adds **"Can't use any of these?"** under the choice (ACA-2707): it opens
+  operator recovery (a request another operator with `platform_config` approves after the waiting period
+  shown to the requester; the email link alone never restores access). Backup codes are shown once at
+  every operator enrolment (authenticator or passkey) behind "I saved these codes" before the gate opens.
 - **MUST** It locks by hand (the account menu's "Lock" item, ⌘L / Ctrl+L where the shell owns the key;
   the browser keeps Ctrl+L for its address bar, so the web console adds ⌘⇧L / Ctrl+Shift+L), after idle
   (Ops 10 minutes; the console 15 by default, the academy setting `security.idleLock.minutes`, 5 to 60),
@@ -4154,6 +4157,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 30 Nov 2026 | Second step (ACA-2901, CTO): never a passkey by itself, "Use another way" on the lock screen and every console and Ops "Confirm it's you" names each factor (Passkey, Authenticator app, Backup code, Code by email, the last always), a passkey that ends returns to the choice; one shared `SecondFactorPanel` ("Lock screen (console and Ops)"); ACA-2707's fallbacks kept on top (a failed passkey in plain words, backup codes beside a passkey, Ops's "Can't use any of these?" under the choice) |
 | 29 Nov 2026 | Base components aligned with ADR 0052 (CTO follow-up, ACA-2857): the console copies the Stackra components it needs, one at a time, each with a `NOTICE` (ADR 0052 decision 3), and never depends on `@stackra/*` (decisions 2 and 4); section 2 "Base components" and section 3 step 2 rewritten, the rules-index rows, the stack table row and the sources-of-truth line agree, and the heading's anchor is now `#base-components-copied-one-at-a-time-console-adr-0052-decision-3`; ADR 0071 stays Proposed and taking Stackra as a dependency (path B) stays the owner's call |
 | 29 Nov 2026 | Owner-approved patterns (ACA-2856 to ACA-2860; one combined change, ACA-2858 carries it, with ACA-2857, ACA-2859 and ACA-2860): the desktop window chrome, with one title bar, tabs, History and the History menu, and Names hidden (section 4); DH-0090's "app tabs after launch" superseded by ACA-2858 (the hub record is outside this repository); Pinned and Recent in the rail, Back and Forward by surface and ⌘K Recent shared with the rail (5g.3); one context menu from the command registry (5g.4 "Context menus"); What's New and App updates (section 5); the toast, page-load and loop rules each gain one written exception (5e, 5g.5, 5g.8, 5g.11). CTO rulings of 29 Nov applied: (1) ⇧⌘N is Move to a new window, "Open schedule in a new window" has no key; (2) the sidebar toggle is ⌘B and `[` outside a field, everywhere; (3) rail items use ⌘ click and the context-menu order, ⌘↵ only in the History popover; (4) History is ⌘Y on macOS and Ctrl+H on Windows and Linux; (5) update thresholds are the latest version and the minimum supported version; (6) the desktop Update required page uses the `onboarding` drawing and writes "87%"; (7) "Clear history" in both places, no ellipsis, no confirmation, with an Undo toast; (8) pins are typed ids `{kind, id}`, never names, up to 12, planned for the ACA-2858 build; (9) the Desktop shell feel title-bar bullet points at Desktop window chrome and the ACA-2858 build rewrites the Tauri mechanism for Electron; (10) context menus are copied under ADR 0052, not a wrap of `@stackra/ui` (ADR 0071 is only Proposed), and the phone uses the platform's own menu; (11) Windows draws its own caption buttons, which are not mirrored in Arabic, and the macOS window buttons never move; (12) Back and Forward stay in every web top bar and History is desktop-only; (13) the rules-index links to 5f use `#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026` |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |

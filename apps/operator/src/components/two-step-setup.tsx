@@ -388,10 +388,9 @@ export function TwoStepSetup({
       </form>
     );
 
-  // passkey: added; one assertion with it upgrades this session (from its button, never by itself).
+  // passkey: added; one assertion with it upgrades this session (from a press, never by itself).
   return (
     <ConfirmFactor
-      backup={false}
       body={t("ops.enrol.passkeyAddedBody")}
       passkey
       title={t("ops.enrol.donePasskeyTitle")}

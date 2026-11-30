@@ -20,7 +20,7 @@ import { purgeTenant } from "./api";
 import { DeadLetterRow } from "./entities";
 import { resetGateCache } from "./gate";
 import { getOrm } from "./orm";
-import { onWhatsappInbound } from "./whatsapp-inbound";
+import { onWhatsappInbound, replayAllHeld } from "./whatsapp-inbound";
 
 const operator = { ...authAs({ tenantID: null, operator: true }), secondFactor: "totp" as const };
 const as = (authData: AuthData) => ({ authData });
@@ -210,14 +210,14 @@ describe("inbound dead letter: reopen replays once, in received order", () => {
   });
 
   it("the sweep leaves them held while the gate stays closed", async () => {
-    await messaging.replayHeldReplies();
+    await replayAllHeld();
     expect(await pending(a)).toEqual(["first", "second", "third"]);
     expect(await bodies(a)).toEqual(["Hello"]);
   });
 
   it("open again, the sweep replays them into the thread in received order", async () => {
     await setMessages(a.w.tenantId, true);
-    await messaging.replayHeldReplies();
+    await replayAllHeld();
     expect(await bodies(a)).toEqual(["Hello", "first", "second", "third"]);
     expect(await pending(a)).toEqual([]);
   });
@@ -230,8 +230,8 @@ describe("inbound dead letter: reopen replays once, in received order", () => {
   });
 
   it("a second sweep replays nothing (exactly once)", async () => {
-    await messaging.replayHeldReplies();
-    await messaging.replayHeldReplies();
+    await replayAllHeld();
+    await replayAllHeld();
     expect(await bodies(a)).toEqual(["Hello", "first", "second", "third"]);
   });
 
@@ -285,9 +285,9 @@ describe("inbound dead letter: a duplicate provider id is not doubled", () => {
   it("redelivered after the replay: not appended again", async () => {
     const dedupeKey = (await rows(a))[0]?.providerMessageId ?? "";
     await setMessages(a.w.tenantId, true);
-    await messaging.replayHeldReplies();
+    await replayAllHeld();
     await onWhatsappInbound(reply(a, "Only once", 1, dedupeKey));
-    await messaging.replayHeldReplies();
+    await replayAllHeld();
     expect((await bodies(a)).filter((b) => b === "Only once")).toHaveLength(1);
   });
 
@@ -297,7 +297,7 @@ describe("inbound dead letter: a duplicate provider id is not doubled", () => {
     await setMessages(a.w.tenantId, false);
     await onWhatsappInbound(r);
     await setMessages(a.w.tenantId, true);
-    await messaging.replayHeldReplies();
+    await replayAllHeld();
     expect((await bodies(a)).filter((b) => b === "Live once")).toHaveLength(1);
     expect(await pending(a)).toEqual([]);
   });
@@ -351,7 +351,7 @@ describe("inbound dead letter: tenant isolation", () => {
 
   it("academy A reopening replays A's replies only; B's stay held and B's thread is untouched", async () => {
     await setMessages(a.w.tenantId, true);
-    await messaging.replayHeldReplies();
+    await replayAllHeld();
     expect(await bodies(a)).toEqual(["Hello", "for academy A"]);
     expect(await bodies(b)).toEqual(["Hello"]);
     expect(await pending(b)).toEqual(["for academy B"]);

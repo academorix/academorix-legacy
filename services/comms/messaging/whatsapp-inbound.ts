@@ -355,40 +355,49 @@ async function heldCount(tenantId: string): Promise<number> {
 /**
  * The replay sweep (ACA-2889): for every academy that holds replies and whose gate is open again,
  * replay them into their threads (in received order, exactly once). Academies still closed keep
- * theirs. Counts only in the answer and the logs.
+ * theirs. Counts only in the answer and the logs. Exported for the Encore suite.
  */
+export async function replayAllHeld(): Promise<{
+  tenants: number;
+  replayed: number;
+  waiting: number;
+  closed: number;
+}> {
+  const orm = await getOrm();
+  // guard-queries: global known_tenants lists every tenant for the cron
+  const rows = await orm.em
+    .fork()
+    .getConnection()
+    .execute<{ tenant_id: string }[]>("SELECT tenant_id::text AS tenant_id FROM known_tenants");
+  const out = { tenants: 0, replayed: 0, waiting: 0, closed: 0 };
+  for (const row of rows) {
+    const tenantId = toPublicId("tenant", row.tenant_id);
+    try {
+      const r = await sweepAcademy(inboundPort(tenantId), () => heldCount(tenantId));
+      out.tenants++;
+      if (!r) {
+        out.closed++;
+        continue;
+      }
+      await notifyAll(r.placed);
+      out.replayed += r.placed.length;
+      out.waiting += r.waiting;
+    } catch (e) {
+      logError("messaging: held reply replay failed for a tenant", {
+        tenant: tenantId,
+        error: e instanceof Error ? e.message : "unknown",
+      });
+    }
+  }
+  if (out.replayed > 0 || out.waiting > 0) info("messaging: held reply sweep", { ...out });
+  return out;
+}
+
+/** The sweep as a private endpoint, for the cron below. */
 export const replayHeldReplies = api(
   { expose: false, method: "POST", path: "/internal/messaging/inbound/replay" },
-  async (): Promise<{ tenants: number; replayed: number; waiting: number; closed: number }> => {
-    const orm = await getOrm();
-    // guard-queries: global known_tenants lists every tenant for the cron
-    const rows = await orm.em
-      .fork()
-      .getConnection()
-      .execute<{ tenant_id: string }[]>("SELECT tenant_id::text AS tenant_id FROM known_tenants");
-    const out = { tenants: 0, replayed: 0, waiting: 0, closed: 0 };
-    for (const row of rows) {
-      const tenantId = toPublicId("tenant", row.tenant_id);
-      try {
-        const r = await sweepAcademy(inboundPort(tenantId), () => heldCount(tenantId));
-        out.tenants++;
-        if (!r) {
-          out.closed++;
-          continue;
-        }
-        await notifyAll(r.placed);
-        out.replayed += r.placed.length;
-        out.waiting += r.waiting;
-      } catch (e) {
-        logError("messaging: held reply replay failed for a tenant", {
-          tenant: tenantId,
-          error: e instanceof Error ? e.message : "unknown",
-        });
-      }
-    }
-    if (out.replayed > 0 || out.waiting > 0) info("messaging: held reply sweep", { ...out });
-    return out;
-  },
+  async (): Promise<{ tenants: number; replayed: number; waiting: number; closed: number }> =>
+    replayAllHeld(),
 );
 
 /** Every 5 minutes: the replay sweep (a held reply waits at most that long after reopening). */

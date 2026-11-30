@@ -386471,6 +386471,9 @@
        ],
        "name": "CoachVerificationWire"
       }
+     },
+     "canAccept": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -386481,11 +386484,12 @@
      "gate",
      "items",
      "agreements",
-     "coaches"
+     "coaches",
+     "canAccept"
     ],
     "name": "RequirementsWire"
    },
-   "source": "services/platform/tenancy/requirements.ts:142"
+   "source": "services/platform/tenancy/requirements.ts:152"
   },
   {
    "service": "tenancy",
@@ -392637,7 +392641,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/tenancy/requirements.ts:483"
+   "source": "services/platform/tenancy/requirements.ts:493"
   },
   {
    "service": "tenancy",
@@ -393141,6 +393145,9 @@
        ],
        "name": "CoachVerificationWire"
       }
+     },
+     "canAccept": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -393151,11 +393158,12 @@
      "gate",
      "items",
      "agreements",
-     "coaches"
+     "coaches",
+     "canAccept"
     ],
     "name": "RequirementsWire"
    },
-   "source": "services/platform/tenancy/requirements.ts:318"
+   "source": "services/platform/tenancy/requirements.ts:328"
   },
   {
    "service": "tenancy",
@@ -393608,6 +393616,9 @@
        ],
        "name": "CoachVerificationWire"
       }
+     },
+     "canAccept": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -393618,11 +393629,12 @@
      "gate",
      "items",
      "agreements",
-     "coaches"
+     "coaches",
+     "canAccept"
     ],
     "name": "RequirementsWire"
    },
-   "source": "services/platform/tenancy/requirements.ts:104"
+   "source": "services/platform/tenancy/requirements.ts:114"
   },
   {
    "service": "tenancy",

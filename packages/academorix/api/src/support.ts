@@ -164,6 +164,19 @@ export interface OperatorTenant {
    * null when the care service could not say. Drives the "No safeguarding lead" attention item.
    */
   noSafeguardingLead: boolean | null;
+  /**
+   * ACA-2633 (board OpsAcademies "Monthly"): what the academy pays a month for its plan, integer
+   * minor units (a yearly plan spread over 12, as the MRR tile counts it; show with `formatMoney`);
+   * `amountMinor` 0 while it is not billed. Null when billing could not be read; absent on older
+   * answers and on the academy page's own tenant.
+   */
+  monthly?: { amountMinor: number; currency: string } | null;
+  /** When anyone in the academy was last active (a time only, never who); null when unknown. */
+  lastActiveAt?: Iso | null;
+  /** The organization's owner as a name only (founding owner first); null when none is known. */
+  owner?: { userId: string; name: string } | null;
+  /** The founding offer key the academy holds (L13), or null without one. */
+  foundingOffer?: string | null;
 }
 
 /** An academy owner on the ops console: a name and a masked address only. */

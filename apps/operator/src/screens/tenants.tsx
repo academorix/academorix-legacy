@@ -5,6 +5,7 @@ import { OpsGrid } from "@/components/ops-grid";
 import { reasonOkFor } from "@/lib/reason-rule";
 import { useReasonRule } from "@/components/reason-rule";
 import {
+  useOperatorFoundingPlaces,
   useOperatorSubscriptions,
   useOperatorTenants,
   useSetAcademySuspended,
@@ -12,12 +13,14 @@ import {
 } from "@academorix/api/react";
 import { ACADEMY_PLANS, dataRegion, dataRegionName, isAcademyPlanId } from "@academorix/domain";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { ArrowDownToLine, Plus } from "@gravity-ui/icons";
+import { ArrowDownToLine, Bookmark, LayoutColumns3, Plus, TrashBin } from "@gravity-ui/icons";
 import {
   Button,
   buttonVariants,
   Description,
+  Dropdown,
   FieldError,
+  Input,
   Label,
   Link as HeroLink,
   Pagination,
@@ -37,6 +40,7 @@ import {
   academiesCsv,
   academyFigures,
   clampPage,
+  holdsFoundingOffer,
   pageCount,
   pageRange,
   pageSlice,
@@ -47,13 +51,30 @@ import {
   type QuickView,
 } from "@/lib/academies-view";
 import {
-  distinctSorted,
-  matchesAcademy,
-  matchesPlan,
-  matchesRegion,
-  type PlanFilter,
-  type RegionFilter,
-} from "@/lib/filter";
+  BUILT_IN_VIEWS,
+  builtInFilters,
+  canSaveView,
+  currentView,
+  DEFAULT_VIEW_STATE,
+  hiddenFromShown,
+  HIDEABLE_COLUMNS,
+  isSortColumn,
+  MAX_SAVED_VIEWS,
+  parseSavedViews,
+  removeView,
+  SAVED_VIEWS_KEY,
+  saveView,
+  serializeSavedViews,
+  shownColumns,
+  sortAcademies,
+  VIEW_NAME_MAX,
+  viewName,
+  type AcademiesViewState,
+  type AcademyColumn,
+  type BuiltInView,
+  type SavedView,
+} from "@/lib/academies-views";
+import { distinctSorted, matchesAcademy, matchesPlan, matchesRegion } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
 import {
   BILLINGS,
@@ -62,8 +83,6 @@ import {
   lifecycleOf,
   matchesStates,
   subscriptionsByTenant,
-  type Billing,
-  type Lifecycle,
 } from "@/lib/lifecycle";
 import { Choice, Facts } from "@/ui";
 
@@ -74,7 +93,10 @@ import { Choice, Facts } from "@/ui";
  * never a person. A row opens the academy's page; suspend / reinstate stay one click away here.
  * Board OpsAcademies adds the figures under the title, the tiles that filter (Live, On trial, Past
  * due), Export (the academies shown, every page) and "Invite an academy" (roster `support`, the
- * same as the Invites page), and pages of 25 rows.
+ * same as the Invites page), and pages of 25 rows. ACA-2633 adds the Monthly, Last active and Owner
+ * columns and the Founding offer tile (all from the server's list read), saved views (All, On
+ * trial, Past due, Founding offer and the operator's own, kept in this browser: filters, sort and
+ * the columns shown), sorting by a column header and the Columns control.
  */
 
 const QUICK_LABEL = {
@@ -83,7 +105,54 @@ const QUICK_LABEL = {
   pastDue: "ops.billing.pastDue",
 } as const satisfies Record<QuickView, string>;
 
-/** The academies shown as a CSV file in this browser (names, addresses, states and counts; no person). */
+const VIEW_LABEL = {
+  all: "ops.tenants.view.all",
+  trial: "ops.billing.trial",
+  pastDue: "ops.billing.pastDue",
+  founding: "ops.tenants.founding",
+} as const satisfies Record<BuiltInView, string>;
+
+/** Each column's name in the Columns control (the same words as its header). */
+const COLUMN_LABEL = {
+  name: "ops.tenants.col.name",
+  slug: "ops.tenants.col.slug",
+  lifecycle: "ops.lifecycle.label",
+  billing: "ops.billing.label",
+  plan: "ops.tenants.col.plan",
+  monthly: "ops.tenants.col.monthly",
+  trialEnds: "ops.subs.col.trialEnds",
+  athletes: "ops.tenants.col.athletesLimit",
+  staffLogins: "ops.tenants.col.staffLogins",
+  lastActive: "ops.tenants.col.lastActive",
+  owner: "ops.tenants.col.owner",
+  country: "ops.tenants.col.country",
+  region: "ops.tenants.col.region",
+  created: "ops.tenants.col.created",
+  actions: "ops.tenants.col.actions",
+} as const satisfies Record<AcademyColumn, string>;
+
+/** The grid's least width for the columns shown (wide enough that no header wraps). */
+const gridWidth = (columns: number) =>
+  columns > 12 ? "min-w-[1640px]" : columns > 8 ? "min-w-[1340px]" : "min-w-[960px]";
+
+/** The operator's saved views in this browser; storage may be blocked, then there are none. */
+function readSavedViews(): SavedView[] {
+  try {
+    return parseSavedViews(globalThis.localStorage?.getItem(SAVED_VIEWS_KEY));
+  } catch {
+    return [];
+  }
+}
+
+function writeSavedViews(views: readonly SavedView[]) {
+  try {
+    globalThis.localStorage?.setItem(SAVED_VIEWS_KEY, serializeSavedViews(views));
+  } catch {
+    // Blocked storage: the views last for this tab.
+  }
+}
+
+/** The academies shown as a CSV file in this browser (names, addresses, states, counts and amounts; no person). */
 function exportAcademies(csv: string) {
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -98,14 +167,24 @@ export function TenantsScreen() {
   const q = useOperatorTenants();
   const subs = useOperatorSubscriptions();
   const canInvite = useSupportSession().data?.capabilities.includes("support") ?? false;
+  const places = useOperatorFoundingPlaces();
   const [search, setSearch] = useState("");
-  const [lifecycle, setLifecycle] = useState<Lifecycle | "all">("all");
-  const [billing, setBilling] = useState<Billing | "all">("all");
+  // The view: filters (lifecycle, billing, plan, ADR 0046 data region, founding offer), the sort
+  // and the hidden columns. A saved view restores all of it; a built-in view sets the filters.
+  const [view, setView] = useState<AcademiesViewState>(() => ({
+    ...DEFAULT_VIEW_STATE,
+    hidden: [],
+  }));
+  const patchView = (p: Partial<AcademiesViewState>) => setView((v) => ({ ...v, ...p }));
+  const { lifecycle, billing, plan, region } = view;
+  const [saved, setSaved] = useState<SavedView[]>(readSavedViews);
+  const keepViews = (next: SavedView[]) => {
+    setSaved(next);
+    writeSavedViews(next);
+  };
+  const [naming, setNaming] = useState(false);
   const [target, setTarget] = useState<OperatorTenant | null>(null);
-  const [plan, setPlan] = useState<PlanFilter>("all");
   const [peek, setPeek] = useState<OperatorTenant | null>(null);
-  // ADR 0046: filter by the academy's home data region (the regions this list holds).
-  const [region, setRegion] = useState<RegionFilter>("all");
   const regions = useMemo(() => distinctSorted((q.data ?? []).map((a) => a.dataRegion)), [q.data]);
   const byTenant = useMemo(
     () => subscriptionsByTenant(subs.data?.subscriptions ?? []),
@@ -118,22 +197,38 @@ export function TenantsScreen() {
           matchesAcademy(search, a) &&
           matchesPlan(a.plan, plan) &&
           matchesRegion(a.dataRegion, region) &&
+          (!view.founding || holdsFoundingOffer(a)) &&
           matchesStates(a, byTenant.get(a.id) ?? null, { lifecycle, billing }),
       ),
-    [q.data, search, lifecycle, billing, plan, region, byTenant],
+    [q.data, search, lifecycle, billing, plan, region, view.founding, byTenant],
   );
+  const sorted = useMemo(() => sortAcademies(rows, view.sort), [rows, view.sort]);
   const ratio = (used: number | null, limit: number | null) =>
     `${used === null ? "—" : format.number(used)}${limit === null ? "" : ` / ${format.number(limit)}`}`;
   const figures = useMemo(() => academyFigures(q.data ?? [], byTenant), [q.data, byTenant]);
   const quick = selectedQuickView({ lifecycle, billing });
-  const pressQuick = (view: QuickView) => {
-    const next = toggleQuickView({ lifecycle, billing }, view);
-    setLifecycle(next.lifecycle);
-    setBilling(next.billing);
+  const pressQuick = (tile: QuickView) => {
+    patchView(toggleQuickView({ lifecycle, billing }, tile));
+  };
+  const showing = currentView(view, saved);
+  const showingId = showing?.id ?? null;
+  const viewOptions: { id: string; label: string }[] = [
+    ...BUILT_IN_VIEWS.map((id) => ({ id, label: t(VIEW_LABEL[id]) })),
+    ...saved.map((v) => ({ id: v.id, label: v.name })),
+  ];
+  const pickView = (id: string) => {
+    const mine = saved.find((v) => v.id === id);
+    if (mine) setView({ ...mine.state, hidden: [...mine.state.hidden] });
+    else {
+      const builtIn = BUILT_IN_VIEWS.find((b) => b === id);
+      if (builtIn) patchView(builtInFilters(builtIn));
+    }
   };
   // Pages: a changed filter starts again at page 1 (React's "adjust state when a prop changes").
   const [page, setPage] = useState(1);
-  const filterKey = [search, lifecycle, billing, plan, region].join("\u0000");
+  const filterKey = [search, lifecycle, billing, plan, region, String(view.founding)].join(
+    "\u0000",
+  );
   const [pagedFor, setPagedFor] = useState(filterKey);
   if (pagedFor !== filterKey) {
     setPagedFor(filterKey);
@@ -141,9 +236,10 @@ export function TenantsScreen() {
   }
   const current = clampPage(page, rows.length, ACADEMIES_PAGE_SIZE);
   const pages = pageCount(rows.length, ACADEMIES_PAGE_SIZE);
-  const shown = pageSlice(rows, current, ACADEMIES_PAGE_SIZE);
+  const shown = pageSlice(sorted, current, ACADEMIES_PAGE_SIZE);
   const range = pageRange(current, rows.length, ACADEMIES_PAGE_SIZE);
 
+  const visible = shownColumns(view.hidden);
   const columns = tenantColumns({
     t,
     format,
@@ -151,7 +247,8 @@ export function TenantsScreen() {
     byTenant,
     onPeek: setPeek,
     onSuspend: setTarget,
-  });
+  }).filter((c) => visible.some((id) => id === c.id));
+  const placesData = places.data ?? null;
 
   return (
     <ListScreen
@@ -167,6 +264,31 @@ export function TenantsScreen() {
             <ArrowDownToLine aria-hidden className="size-4" />
             {t("ops.tenants.export")}
           </Button>
+          <Dropdown>
+            <Button aria-label={t("ops.tenants.columnsLabel")} size="sm" variant="secondary">
+              <LayoutColumns3 aria-hidden className="size-4" />
+              {t("ops.tenants.columns")}
+            </Button>
+            <Dropdown.Popover className="min-w-[220px]" placement="bottom end">
+              <Dropdown.Menu
+                aria-label={t("ops.tenants.columnsLabel")}
+                selectedKeys={new Set(visible)}
+                selectionMode="multiple"
+                onSelectionChange={(keys) =>
+                  patchView({
+                    hidden: keys === "all" ? [] : hiddenFromShown([...keys].map((k) => String(k))),
+                  })
+                }
+              >
+                {HIDEABLE_COLUMNS.map((id) => (
+                  <Dropdown.Item key={id} id={id} textValue={t(COLUMN_LABEL[id])}>
+                    <Label>{t(COLUMN_LABEL[id])}</Label>
+                    <Dropdown.ItemIndicator />
+                  </Dropdown.Item>
+                ))}
+              </Dropdown.Menu>
+            </Dropdown.Popover>
+          </Dropdown>
           {/* Opens the Invites page, where the invitation is written (the same roster capability). */}
           {canInvite ? (
             <HeroLink
@@ -239,7 +361,48 @@ export function TenantsScreen() {
             ) : null}
           </DetailDrawer>
           <SuspendDialog academy={target} onClose={() => setTarget(null)} />
+          <SaveViewDialog
+            isOpen={naming}
+            views={saved}
+            onClose={() => setNaming(false)}
+            onSave={(name) => {
+              keepViews(saveView(saved, name, view, `v${Date.now().toString(36)}`));
+              setNaming(false);
+            }}
+          />
         </>
+      }
+      beforeToolbar={
+        <div className="flex flex-wrap items-end gap-2">
+          <Choice
+            label={t("ops.tenants.views")}
+            options={viewOptions}
+            value={showingId}
+            onChange={pickView}
+          />
+          <Button
+            isDisabled={showing?.kind === "saved"}
+            size="sm"
+            variant="ghost"
+            onPress={() => setNaming(true)}
+          >
+            <Bookmark aria-hidden className="size-4" />
+            {t("ops.tenants.saveView")}
+          </Button>
+          {showing?.kind === "saved" ? (
+            <Button
+              aria-label={t("ops.tenants.removeViewOf", {
+                name: saved.find((v) => v.id === showing.id)?.name ?? "",
+              })}
+              size="sm"
+              variant="ghost"
+              onPress={() => keepViews(removeView(saved, showing.id))}
+            >
+              <TrashBin aria-hidden className="size-4" />
+              {t("ops.tenants.removeView")}
+            </Button>
+          ) : null}
+        </div>
       }
       description={
         q.data
@@ -265,7 +428,7 @@ export function TenantsScreen() {
               ...LIFECYCLES.map((s) => ({ id: s, label: t(`ops.lifecycle.${s}`) })),
             ]}
             value={lifecycle}
-            onChange={setLifecycle}
+            onChange={(next) => patchView({ lifecycle: next })}
           />
           <Choice
             label={t("ops.billing.label")}
@@ -274,7 +437,7 @@ export function TenantsScreen() {
               ...BILLINGS.map((s) => ({ id: s, label: t(`ops.billing.${s}`) })),
             ]}
             value={billing}
-            onChange={setBilling}
+            onChange={(next) => patchView({ billing: next })}
           />
           <Picker
             className="w-56"
@@ -285,7 +448,7 @@ export function TenantsScreen() {
               { id: "none", label: t("ops.dash.noPlan") },
             ]}
             value={plan}
-            onChange={(id) => setPlan(id ?? "all")}
+            onChange={(id) => patchView({ plan: id ?? "all" })}
           />
           <Picker
             className="w-56"
@@ -298,7 +461,7 @@ export function TenantsScreen() {
               }),
             ]}
             value={region}
-            onChange={(id) => setRegion(id ?? "all")}
+            onChange={(id) => patchView({ region: id ?? "all" })}
           />
         </>
       }
@@ -306,17 +469,33 @@ export function TenantsScreen() {
       kpis={
         q.data ? (
           <KpiTiles label={t("ops.tenants.tiles")}>
-            {QUICK_VIEWS.map((view) => (
+            {QUICK_VIEWS.map((tile) => (
               <KpiTile
-                key={view}
-                hint={quick === view ? t("ops.tenants.tileHintOn") : t("ops.tenants.tileHint")}
-                isSelected={quick === view}
-                label={t(QUICK_LABEL[view])}
-                state={view === "live" || !subs.isPending ? "ready" : "loading"}
-                value={format.number(figures[view])}
-                onPress={() => pressQuick(view)}
+                key={tile}
+                hint={quick === tile ? t("ops.tenants.tileHintOn") : t("ops.tenants.tileHint")}
+                isSelected={quick === tile}
+                label={t(QUICK_LABEL[tile])}
+                state={tile === "live" || !subs.isPending ? "ready" : "loading"}
+                value={format.number(figures[tile])}
+                onPress={() => pressQuick(tile)}
               />
             ))}
+            <KpiTile
+              hint={
+                view.founding
+                  ? t("ops.tenants.tileHintOn")
+                  : placesData
+                    ? t("ops.tenants.foundingPlaces", {
+                        used: format.number(placesData.used),
+                        total: format.number(placesData.total),
+                      })
+                    : t("ops.tenants.tileHint")
+              }
+              isSelected={view.founding}
+              label={t("ops.tenants.founding")}
+              value={format.number(figures.founding)}
+              onPress={() => patchView({ founding: !view.founding })}
+            />
           </KpiTiles>
         ) : null
       }
@@ -333,9 +512,15 @@ export function TenantsScreen() {
         <OpsGrid<OperatorTenant>
           aria-label={t("ops.tenants.title")}
           columns={columns}
-          contentClassName="min-w-[1340px]"
+          contentClassName={gridWidth(columns.length)}
           data={shown}
           getRowId={(a) => a.id}
+          // The list sorts itself (every page, before paging); the grid only shows the order.
+          sortDescriptor={view.sort ?? { column: "name", direction: "ascending" }}
+          onSortChange={(d) => {
+            if (isSortColumn(d.column))
+              patchView({ sort: { column: d.column, direction: d.direction } });
+          }}
         />
         <Pagination
           aria-label={t("ops.list.pages")}
@@ -418,6 +603,7 @@ function tenantColumns({
       id: "name",
       header: t("ops.tenants.col.name"),
       isRowHeader: true,
+      allowsSorting: true,
       cell: (a) => (
         <Link className="font-medium text-link hover:underline" to={`/tenants/${a.id}`}>
           {a.name}
@@ -438,7 +624,17 @@ function tenantColumns({
     {
       id: "plan",
       header: t("ops.tenants.col.plan"),
+      allowsSorting: true,
       cell: (a) => (isAcademyPlanId(a.plan) ? ACADEMY_PLANS[a.plan].name : "—"),
+    },
+    {
+      // ACA-2633: the plan's monthly amount (integer minor units, formatMoney); "—" when unread.
+      id: "monthly",
+      header: t("ops.tenants.col.monthly"),
+      align: "end",
+      allowsSorting: true,
+      cellClassName: "tabular-nums",
+      cell: (a) => (a.monthly ? format.money(a.monthly) : "—"),
     },
     {
       id: "trialEnds",
@@ -450,6 +646,7 @@ function tenantColumns({
       id: "athletes",
       header: t("ops.tenants.col.athletesLimit"),
       align: "end",
+      allowsSorting: true,
       cellClassName: "tabular-nums",
       cell: (a) => ratio(a.usage.athletes, a.limits.athletes),
     },
@@ -460,13 +657,30 @@ function tenantColumns({
       cellClassName: "tabular-nums",
       cell: (a) => ratio(a.usage.staffLogins, a.limits.staffLogins),
     },
+    {
+      id: "lastActive",
+      header: t("ops.tenants.col.lastActive"),
+      allowsSorting: true,
+      cell: (a) => (a.lastActiveAt ? format.relative(a.lastActiveAt) : "—"),
+    },
+    {
+      // The organization's owner, a name only (the academy page shows the owners in full).
+      id: "owner",
+      header: t("ops.tenants.col.owner"),
+      cell: (a) => (a.owner ? <span dir="auto">{a.owner.name}</span> : "—"),
+    },
     { id: "country", header: t("ops.tenants.col.country"), cell: (a) => a.country ?? "—" },
     {
       id: "region",
       header: t("ops.tenants.col.region"),
       cell: (a) => <DataRegionName id={a.dataRegion} />,
     },
-    { id: "created", header: t("ops.tenants.col.created"), cell: (a) => format.date(a.createdAt) },
+    {
+      id: "created",
+      header: t("ops.tenants.col.created"),
+      allowsSorting: true,
+      cell: (a) => format.date(a.createdAt),
+    },
     {
       id: "actions",
       header: t("ops.tenants.col.actions"),
@@ -563,6 +777,73 @@ function SuspendDialog({
       {change.isError ? (
         <p className="text-sm text-danger" role="alert">
           {t("ops.state.error")}
+        </p>
+      ) : null}
+    </OpsDialogFrame>
+  );
+}
+
+/**
+ * "Save as a view" (board OpsAcademies, ACA-2633): names the filters, sort and columns shown now.
+ * The same name (any case) updates that view; twelve views at most. Kept in this browser only.
+ */
+function SaveViewDialog({
+  isOpen,
+  views,
+  onClose,
+  onSave,
+}: {
+  isOpen: boolean;
+  views: readonly SavedView[];
+  onClose: () => void;
+  onSave: (name: string) => void;
+}) {
+  const { t } = useI18n();
+  const [name, setName] = useState("");
+  const [tried, setTried] = useState(false);
+  const kept = viewName(name);
+  const full = kept !== null && !canSaveView(views, kept);
+  const close = () => {
+    setName("");
+    setTried(false);
+    onClose();
+  };
+  const confirm = () => {
+    setTried(true);
+    if (!kept || full) return;
+    onSave(kept);
+    setName("");
+    setTried(false);
+  };
+  return (
+    <OpsDialogFrame
+      cancelLabel={t("ops.tenants.cancel")}
+      canConfirm
+      confirmLabel={t("ops.tenants.save")}
+      isOpen={isOpen}
+      isPending={false}
+      maxWidth="sm:max-w-[420px]"
+      title={t("ops.tenants.saveViewTitle")}
+      onClose={close}
+      onConfirm={confirm}
+    >
+      <p className="text-sm text-muted">{t("ops.tenants.saveViewBody")}</p>
+      <TextField
+        className="w-full"
+        isInvalid={tried && !kept}
+        isRequired
+        name="viewName"
+        value={name}
+        onChange={setName}
+      >
+        <Label>{t("ops.tenants.viewName")}</Label>
+        <Input className="w-full" maxLength={VIEW_NAME_MAX} />
+        <Description>{t("ops.tenants.viewNameHint", { max: VIEW_NAME_MAX })}</Description>
+        <FieldError>{t("ops.tenants.viewNameError", { max: VIEW_NAME_MAX })}</FieldError>
+      </TextField>
+      {full ? (
+        <p className="text-sm text-warning" role="alert">
+          {t("ops.tenants.viewsFull", { max: MAX_SAVED_VIEWS })}
         </p>
       ) : null}
     </OpsDialogFrame>

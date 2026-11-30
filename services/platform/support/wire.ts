@@ -151,6 +151,21 @@ export interface OperatorTenantWire {
    * null when the care service could not say.
    */
   noSafeguardingLead: boolean | null;
+  /**
+   * ACA-2633 (board OpsAcademies "Monthly"): what the academy pays a month for its plan, integer
+   * minor units (a yearly plan spread over 12, as the MRR tile counts it); `amountMinor` 0 while
+   * it is not billed (trial, cancelled). Null when billing could not be read.
+   */
+  monthly: { amountMinor: number; currency: string } | null;
+  /** When anyone in the academy was last active (a time only, never who); null when unknown. */
+  lastActiveAt: string | null;
+  /**
+   * The organization's owner (founding owner first) as a name only, the person an operator
+   * contacts; null when none is recorded or identity could not say.
+   */
+  owner: { userId: string; name: string } | null;
+  /** The founding offer key the academy holds (L13), or null without one. */
+  foundingOffer: string | null;
 }
 
 export interface OperatorGrantWire {

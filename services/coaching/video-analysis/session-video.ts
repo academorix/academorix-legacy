@@ -53,6 +53,14 @@ export interface SessionVideoAnswerWire {
 /** A filing that started this long ago and never finished is over (its copy failed with the process). */
 const COPY_CLAIM_MS = 60 * 60_000;
 
+/** Where the fixture's match stands for this filing: already has a video, a copy under way, or claimed now. */
+interface MatchClaim {
+  kind: "has_video" | "busy" | "claimed";
+  matchId: string;
+  /** Whether the match was made by this filing (audited as created). */
+  made: boolean;
+}
+
 /** A copy of the session's recording is under way for this match (the coach's upload waits). */
 export const copyUnderWay = (m: { copyStartedAt?: Date | null }, now = Date.now()): boolean =>
   !!m.copyStartedAt && now - m.copyStartedAt.getTime() < COPY_CLAIM_MS;
@@ -143,7 +151,7 @@ export const fileSessionVideo = api(
 
       // The fixture's match (one per fixture and team), made now when the coach has not opened one; then the claim:
       // one filing at a time, never over a video or an upload under way.
-      const claim = await inTenant(a.tenantID, async (em) => {
+      const claim = await inTenant(a.tenantID, async (em): Promise<MatchClaim> => {
         await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
           `video-match-of:${f.fixtureId}:${f.teamId}`,
         ]);
@@ -184,17 +192,17 @@ export const fileSessionVideo = api(
         }
         if (m.videoState !== "none" || m.fileId) {
           await em.flush();
-          return { kind: "has_video" as const, matchId: String(m.id), made };
+          return { kind: "has_video", matchId: String(m.id), made };
         }
         if (copyUnderWay(m)) {
           await em.flush();
-          return { kind: "busy" as const, matchId: String(m.id), made };
+          return { kind: "busy", matchId: String(m.id), made };
         }
         m.copyStartedAt = new Date();
         m.sourceCameraId = req.cameraId;
         m.sourceEventId = req.eventId;
         await em.flush();
-        return { kind: "claimed" as const, matchId: String(m.id), made };
+        return { kind: "claimed", matchId: String(m.id), made };
       });
       if (claim.made)
         await recordAudit(a, a.tenantID, {

@@ -24682,7 +24682,7 @@
   "console.signup.academy.regionSoonNote": "Kailangan mo ba ng {region}? Malapit na ito. Sabihin sa contact mo sa Academorix at ipapaalam namin kapag bukas na.",
   "console.signup.academy.error.region": "Hindi pa maaaring gumawa ng akademya sa rehiyong iyon. Pumili ng ibang rehiyon.",
   "console.settings.privacy.regionTitle": "Kung saan nakatago ang data mo",
-  "console.settings.organization.region": "Rehiyon ng data",
+  "console.settings.organization.academyRegion": "Rehiyon ng akademya",
   "console.settings.organization.allRegions": "Lahat ng rehiyon",
   "ops.tenants.col.region": "Rehiyon ng data",
   "ops.tenants.allRegions": "Lahat ng rehiyon",

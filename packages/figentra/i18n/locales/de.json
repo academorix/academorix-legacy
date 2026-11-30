@@ -24686,7 +24686,7 @@
   "console.signup.academy.regionSoonNote": "Sie benötigen {region}? Das folgt in Kürze. Sagen Sie Ihrem Academorix-Kontakt Bescheid, dann informieren wir Sie, sobald es verfügbar ist.",
   "console.signup.academy.error.region": "In dieser Region können noch keine Akademien angelegt werden. Wählen Sie eine andere Region.",
   "console.settings.privacy.regionTitle": "Wo Ihre Daten gespeichert werden",
-  "console.settings.organization.region": "Datenregion",
+  "console.settings.organization.academyRegion": "Region der Akademie",
   "console.settings.organization.allRegions": "Alle Regionen",
   "console.video.processedIn.eu": "Auf sicheren Servern in der EU analysiert",
   "console.video.processedIn.us": "Auf sicheren Servern in den USA analysiert",

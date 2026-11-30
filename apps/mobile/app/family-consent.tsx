@@ -15,7 +15,7 @@ import {
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Redirect, router, Stack } from "expo-router";
 import { Button } from "heroui-native";
-import { CirclePause, Database, Globe, Users, type LucideIcon } from "lucide-react-native";
+import { CirclePause, MapPin, Users, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, ScrollView, Text, View } from "react-native";
 
@@ -44,12 +44,15 @@ const POINTS: readonly {
 }[] = [
   { icon: Users, title: "familyConsent.point.use.title", body: "familyConsent.point.use.body" },
   {
-    icon: Database,
+    // Lines that say where data is stored or processed: the map pin, then the place in words (the
+    // body names it). Never the database icon (it does not say "location"), never the globe (that is
+    // the language switcher's) and never a flag (ui.md "Flags", CTO 30 Nov 2026, ACA-2872 r2).
+    icon: MapPin,
     title: "familyConsent.point.storage.title",
     body: FAMILY_CONSENT_WORDING_KEYS.storage,
   },
   {
-    icon: Globe,
+    icon: MapPin,
     title: "familyConsent.point.processing.title",
     body: FAMILY_CONSENT_WORDING_KEYS.processing,
   },

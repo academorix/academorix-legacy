@@ -69,6 +69,7 @@ accepted the current version, `AI_NOTICE_VERSION = "2026-11-13.1"` (was `"2026-1
 text below; `packages/academorix/domain/src/assistant.ts`). **Any change to these texts needs a
 version bump.** An academy that accepted an older version reads as off until an owner or admin
 accepts the new one; Settings → AI says the notice changed (`noticeOutdated`, decision D3).
+The current version is `2026-11-30.1` (see the A9 block "model-neutral"; the lines below are the earlier record).
 
 **English**
 
@@ -275,6 +276,49 @@ three "processed in the United States" lines in the same change (Arabic and Russ
   США или Amazon Bedrock (AWS, модель GLM-5) в ЕС (Швеция), если Academorix перейдёт на него. Данные не
   используются для обучения моделей ИИ.
 
+**A1, the "To whom" line, model-neutral (ACA-2872 r6, 2026-11-30; HELD for owner sign-off)**
+
+The three lines above are the record of the 2026-11-13 wording. The text in code before this change
+was the 2026-11-23.1 wording (ACA-2125: hosted on Google Cloud in Doha, Qatar, not "stored in the
+UAE"). It still said "running the GLM-5 model" and "if Academorix switches to it", both stale:
+production runs on Amazon Bedrock since 2026-11-26 (ACA-2391) with several model tiers. The new
+text names no model and has no "switches to" clause, so it stays true however the model tiers
+change. Every processor, place, hosting and no-training statement is word for word the same; only
+the model clause changed. A model is never named in the notice: a change of model is not a change
+of processor, place or purpose.
+
+**Version.** `AI_NOTICE_VERSION` moves from `2026-11-23.1` to `2026-11-30.1`, one bump
+(`packages/academorix/domain/src/assistant.ts`). Addendum decision D3 applies: every academy whose
+stored `ai.noticeAccepted` is not `2026-11-30.1` reads as AI off until an owner or admin accepts the
+new notice in Settings → AI (`noticeOutdated`). `AI_CONSENT_TEXT_VERSION` (the guardians' consent
+ledger, `2026-11-23.1`) is not changed: this change touches the academy notice only.
+
+- English (old, in code until this change): To whom: your data is hosted on Google Cloud in Doha,
+  Qatar. To answer a request, the facts it needs are processed outside Qatar by Academorix's
+  sub-processors: Anthropic (the Claude API) in the United States, or Amazon Bedrock (AWS, running
+  the GLM-5 model) in the EU (Sweden), if Academorix switches to it. It is not used to train AI
+  models.
+- English (new): To whom: your data is hosted on Google Cloud in Doha, Qatar. To answer a request,
+  the facts it needs are processed outside Qatar by Academorix's sub-processors: Anthropic (the
+  Claude API) in the United States, or Amazon Bedrock (AWS) in the EU (Sweden). It is not used to
+  train AI models.
+- Arabic (new, DRAFT for native read): إلى من: تُستضاف بياناتك على Google Cloud في الدوحة، قطر.
+  وللإجابة عن الطلب، تُعالَج الحقائق التي يحتاجها خارج قطر لدى معالجين فرعيين لـ Academorix:
+  Anthropic (واجهة Claude البرمجية) في الولايات المتحدة، أو Amazon Bedrock (من AWS) في الاتحاد
+  الأوروبي (السويد). ولا تُستخدم لتدريب نماذج الذكاء الاصطناعي.
+- Russian (new, DRAFT for native read): Кому: ваши данные размещены в Google Cloud в Дохе, Катар.
+  Чтобы ответить на запрос, нужные факты обрабатываются за пределами Катара субобработчиками
+  Academorix: Anthropic (Claude API) в США или Amazon Bedrock (AWS) в ЕС (Швеция). Данные не
+  используются для обучения моделей ИИ.
+
+Only `console.assistant.notice.to` changes, in `en.json`, `ar.json` and `ru.json`: the three
+catalogues that carry it. The twelve newer languages keep it out and fall back to English until a
+native reader translates a hosting text (ACA-2125, `data-hosting-claims.test.ts`). Not changed here
+(same stale clause, separate decisions): the guardian and adult-athlete consent descriptions
+(`mobile.safety.consentKind.ai.description` and `.descriptionSelf`, A2 and A2a below),
+`docs/policies/sub-processors.md` and the DPIA addendum. (Closed by ACA-2872 r7: see "A2 and A2a,
+model-neutral" below, `sub-processors.md` and the amendment note in the DPIA addendum.)
+
 **A2, the guardian's description**
 
 - English (final): Your child's first name, age, teams, squad role and shirt number, attendance and
@@ -318,6 +362,92 @@ three "processed in the United States" lines in the same change (Arabic and Russ
   Никогда — медицинские записи, записи о защите детей или сообщения, и никогда для обучения ИИ.
 
 These texts carry no digits, so the Arabic-Indic digit rule has nothing to apply to here.
+
+**A2 and A2a, model-neutral (ACA-2872 r7, 2026-11-30; owner-approved, DRAFT for native read in ar and ru)**
+
+The A2 and A2a lines above are the 2026-11-13 record (stored in the UAE). The text in code before
+this change was the 2026-11-23.1 wording (ACA-2125: hosted on Google Cloud in Doha, Qatar). Neither
+description names a model, but both still said "if Academorix switches to it": production runs on
+Amazon Bedrock since 2026-11-26 (ACA-2391), so the condition is stale. The new texts drop that
+clause and nothing else, the same correction r6 made for the academy notice (A1, "model-neutral"
+above). Every processor, place, hosting and no-training statement is word for word the same, in en,
+ar and ru. A model is never named here: a change of model is not a change of processor, place or
+purpose.
+
+**Version.** `AI_CONSENT_TEXT_VERSION` moves from `2026-11-23.1` to `2026-11-30.1`, one bump
+(`packages/academorix/domain/src/safety/consent.ts`); A2 and A2a share it because they share the
+consent ledger. A yes recorded against `2026-11-23.1` no longer counts as current
+(`consentGrantCurrent`), so Academorix AI runs without that child's (or that athlete's) data until
+the guardian or the adult athlete answers again in the Consent Centre; the ledger keeps the old
+decision with the version it was given against. The mechanism is unchanged. `AI_NOTICE_VERSION` is
+not changed again (`2026-11-30.1` from r6): the academy notice text is not touched here. The domain
+text `CONSENT_CENTER_LABELS.ai.description` carries the same new English as
+`mobile.safety.consentKind.ai.description`.
+
+- **A2, the guardian's description**
+  - English (old, in code until this change): Your child's first name, age, teams, squad role and
+    shirt number, attendance and register status, assessment results, and your session balances and
+    invoice lines may be sent to Academorix AI, outside Qatar: Anthropic's Claude API in the United
+    States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it. The data itself is
+    hosted on Google Cloud in Doha, Qatar. It drafts briefs and suggestions for coaches, and answers
+    you read directly in the app. Never medical, safeguarding or message records, and never used to
+    train AI.
+  - English (new): Your child's first name, age, teams, squad role and shirt number, attendance and
+    register status, assessment results, and your session balances and invoice lines may be sent to
+    Academorix AI, outside Qatar: Anthropic's Claude API in the United States, or Amazon Bedrock in
+    the EU (Sweden). The data itself is hosted on Google Cloud in Doha, Qatar. It drafts briefs and
+    suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding
+    or message records, and never used to train AI.
+  - Arabic (new, DRAFT for native read): قد يُرسَل الاسم الأول لطفلك وعمره وفرقه ودوره في الفريق
+    ورقم قميصه وحضوره وحالته في سجل الحضور ونتائج تقييماته، وأرصدة حصصك وبنود فواتيرك، إلى ذكاء
+    Academorix الاصطناعي خارج قطر: واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو Amazon
+    Bedrock في الاتحاد الأوروبي (السويد). وتُستضاف البيانات نفسها على Google Cloud في الدوحة، قطر.
+    يصوغ موجزات واقتراحات للمدرّبين، وإجابات تقرؤها مباشرة في التطبيق. لا تُرسَل أبداً السجلات
+    الطبية أو سجلات الحماية أو الرسائل، ولا تُستخدم أبداً لتدريب الذكاء الاصطناعي.
+  - Russian (new, DRAFT for native read): Имя ребёнка, возраст, команды, роль в составе и номер на
+    футболке, посещаемость и отметки в журнале, результаты оценок, а также ваш остаток занятий и
+    позиции счетов могут передаваться ИИ Academorix за пределы Катара: в Claude API компании
+    Anthropic в США или в Amazon Bedrock в ЕС (Швеция). Сами данные размещены в Google Cloud в Дохе,
+    Катар. ИИ готовит сводки и рекомендации для тренеров и ответы, которые вы читаете прямо в
+    приложении. Никогда — медицинские записи, записи о защите детей или сообщения, и никогда для
+    обучения ИИ.
+- **A2a, the adult athlete's description**
+  - English (old, in code until this change): Your first name, age, teams, squad role and shirt
+    number, attendance and register status, assessment results, and your session balances and
+    invoice lines may be sent to Academorix AI, outside Qatar: Anthropic's Claude API in the United
+    States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Your data itself is
+    hosted on Google Cloud in Doha, Qatar. It drafts briefs and suggestions for your coaches, and
+    answers you read directly in the app. Never medical, safeguarding or message records, and never
+    used to train AI.
+  - English (new): Your first name, age, teams, squad role and shirt number, attendance and register
+    status, assessment results, and your session balances and invoice lines may be sent to
+    Academorix AI, outside Qatar: Anthropic's Claude API in the United States, or Amazon Bedrock in
+    the EU (Sweden). Your data itself is hosted on Google Cloud in Doha, Qatar. It drafts briefs and
+    suggestions for your coaches, and answers you read directly in the app. Never medical,
+    safeguarding or message records, and never used to train AI.
+  - Arabic (new, DRAFT for native read): قد يُرسَل اسمك الأول وعمرك وفرقك ودورك في الفريق ورقم قميصك
+    وحضورك وحالتك في سجل الحضور ونتائج تقييماتك، وأرصدة حصصك وبنود فواتيرك، إلى ذكاء Academorix
+    الاصطناعي خارج قطر: واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو Amazon Bedrock في
+    الاتحاد الأوروبي (السويد). وتُستضاف بياناتك نفسها على Google Cloud في الدوحة، قطر. يصوغ موجزات
+    واقتراحات لمدرّبيك، وإجابات تقرؤها مباشرة في التطبيق. لا تُرسَل أبداً السجلات الطبية أو سجلات
+    الحماية أو الرسائل، ولا تُستخدم أبداً لتدريب الذكاء الاصطناعي.
+  - Russian (new, DRAFT for native read): Ваше имя, возраст, команды, роль в составе и номер на
+    футболке, посещаемость и отметки в журнале, результаты оценок, а также ваш остаток занятий и
+    позиции счетов могут передаваться ИИ Academorix за пределы Катара: в Claude API компании
+    Anthropic в США или в Amazon Bedrock в ЕС (Швеция). Сами ваши данные размещены в Google Cloud в
+    Дохе, Катар. ИИ готовит сводки и рекомендации для ваших тренеров и ответы, которые вы читаете
+    прямо в приложении. Никогда — медицинские записи, записи о защите детей или сообщения, и никогда
+    для обучения ИИ.
+
+The removed clauses, per language: English " if Academorix switches to it" (no comma before it in
+these two texts, unlike the notice, so the sentence now ends "in the EU (Sweden)."); Arabic " إذا
+انتقلت Academorix إليه"; Russian ", если Academorix перейдёт на него," (so "в США или, если
+Academorix перейдёт на него, в Amazon Bedrock" becomes "в США или в Amazon Bedrock"). Only the three
+catalogues that carry the keys change (`en.json`, `ar.json`, `ru.json`): the other twelve languages
+do not hold `mobile.safety.consentKind.ai.description` or `.descriptionSelf` and fall back to
+English until a native reader translates a hosting text (ACA-2125, `data-hosting-claims.test.ts`).
+The Arabic and Russian are the old texts with the clause removed: natural and grammatical, but not a
+fresh native rewrite. These texts carry no digits.
 
 ### A10. What the phase 4 features add to A2 (DRAFT for the owner, not in code)
 

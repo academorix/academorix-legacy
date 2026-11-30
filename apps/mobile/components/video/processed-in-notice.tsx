@@ -1,5 +1,5 @@
 import { processedAbroad, type VideoProcessedIn } from "@academorix/api";
-import { Globe } from "lucide-react-native";
+import { MapPin } from "lucide-react-native";
 
 import { Notice } from "@/components/ui/notice";
 import { useI18n } from "@/lib/i18n";
@@ -13,9 +13,13 @@ import { useI18n } from "@/lib/i18n";
  * works it out itself. Doha (where the video is stored), the demo engine and a run that has not
  * succeeded (null) draw nothing.
  *
- * The neutral info notice with the globe: a title and one line, icon and words (never colour
- * alone), read out as one polite status. The same level as the "Sample result" notice; the two
- * meet only on a reel the demo engine cut from a real analysis.
+ * The neutral info notice with the map pin from the platform icon set (Lucide), then the place in
+ * words: the title names the place and one line follows. Icon and words (never colour alone), never
+ * a flag, and the place is never left to the icon. The notice is read out as one polite status (the
+ * title, then the line), so the pin is decorative and never spoken; it is not flipped in RTL (it
+ * points down, not along the line). Never the globe: ui.md "Processing location" reserves it (CTO
+ * 30 Nov 2026). The same level as the "Sample result" notice; the two meet only on a reel the demo
+ * engine cut from a real analysis.
  */
 export function ProcessedInNotice({
   processedIn,
@@ -31,7 +35,7 @@ export function ProcessedInNotice({
   return (
     <Notice
       tone="info"
-      icon={Globe}
+      icon={MapPin}
       compact
       title={place === "eu" ? t("mobile.video.processedIn.eu") : t("mobile.video.processedIn.us")}
       testID="video.processedIn"

@@ -4,6 +4,7 @@ import { api, APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { competition, config, files } from "~encore/clients";
 
+import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { runnerChoice, type CoachedFixture } from "./access";
@@ -105,6 +106,39 @@ export interface SessionVideoRequest {
   streamUrl?: string;
 }
 
+/*
+ * The two calls to other services live in helpers, not in the endpoint's handler: Encore's parser refuses a service
+ * client named inside `typeof` within a handler ("invalid service client usage", which stops `encore gen client`).
+ */
+
+/** The session's fixture of our team (competition `videoFixture`), or null when the session is not a match. */
+async function fixtureOfSession(a: AuthData, eventId: string) {
+  let f: Awaited<ReturnType<typeof competition.videoFixture>>;
+  try {
+    f = await competition.videoFixture({ eventId }, { authData: a });
+  } catch (e) {
+    if (e instanceof APIError && e.code === "not_found") return null;
+    throw e;
+  }
+  return f;
+}
+
+/** Copy the session's recording into the match's video slot: the recorder's files joined, or the stream's copy. */
+async function copyRecording(a: AuthData, matchId: string, req: SessionVideoRequest) {
+  let copied: Awaited<ReturnType<typeof files.fileStreamAsMatchVideo>>;
+  if ((req.recordings ?? []).length > 0)
+    copied = await files.fileRecordingsAsMatchVideo(
+      { ownerId: matchId, recordings: req.recordings ?? [] },
+      { authData: a },
+    );
+  else
+    copied = await files.fileStreamAsMatchVideo(
+      { ownerId: matchId, url: req.streamUrl ?? "" },
+      { authData: a },
+    );
+  return copied;
+}
+
 export const fileSessionVideo = api(
   {
     expose: false,
@@ -132,13 +166,8 @@ export const fileSessionVideo = api(
       const retainUntil = sessionVideoRetainUntil(recordedAt);
       if (retainUntil <= Date.now()) return answer("too_late");
 
-      let f: Awaited<ReturnType<typeof competition.videoFixture>>;
-      try {
-        f = await competition.videoFixture({ eventId: req.eventId }, { authData: a });
-      } catch (e) {
-        if (e instanceof APIError && e.code === "not_found") return answer("not_a_match");
-        throw e;
-      }
+      const f = await fixtureOfSession(a, req.eventId);
+      if (!f) return answer("not_a_match");
       const fixture: CoachedFixture = {
         fixtureId: f.fixtureId,
         teamId: f.teamId,
@@ -234,17 +263,9 @@ export const fileSessionVideo = api(
         return answer("refused", { matchId, reason: reasonOf(e) });
       }
 
-      let copied: Awaited<ReturnType<typeof files.fileStreamAsMatchVideo>>;
+      let copied: Awaited<ReturnType<typeof copyRecording>>;
       try {
-        copied = hasFiles
-          ? await files.fileRecordingsAsMatchVideo(
-              { ownerId: matchId, recordings: req.recordings ?? [] },
-              { authData: a },
-            )
-          : await files.fileStreamAsMatchVideo(
-              { ownerId: matchId, url: req.streamUrl ?? "" },
-              { authData: a },
-            );
+        copied = await copyRecording(a, matchId, req);
       } catch (e) {
         await release();
         if (e instanceof APIError && e.code === "unavailable") throw e;

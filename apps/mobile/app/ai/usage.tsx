@@ -1,7 +1,10 @@
+import type { AiChannelUsageLine, AiOutsideCalls, AiUsageChannel } from "@academorix/api";
 import {
+  useAcademyAiChannelUsage,
   useAcademyAiCredits,
   useAcademyBilling,
   useAiAllowances,
+  useMyAiChannelUsage,
   useMyAiCredits,
   useSidekickSettings,
 } from "@academorix/api/react";
@@ -33,6 +36,11 @@ import { verticalScrollProps } from "@/lib/scroll";
  * Analytics" meter (videos) with used / allowance / packs left, and each kind's pack sizes. Packs
  * are bought in the console (no prices or purchase in the app, App Store rule 3.1.1); a pool
  * switched off is null on the server and shows nothing here.
+ *
+ * By channel (ACA-2751): where the credits went — the app, WhatsApp, Telegram, email, Apple
+ * Messages or the morning brief — and the outside assistants, whose calls are counted and never
+ * charged. Credits and counts only (sending costs are money: the console shows them). A channel
+ * with no use this month has no line, so nothing new shows while the channels are off.
  */
 export default function AiUsageSheet() {
   const { t } = useI18n();
@@ -90,6 +98,9 @@ export default function AiUsageSheet() {
         // Loading, offline or failed: the state says which and offers Try again (never "Loading" forever).
         <QueryPending query={me} rows={2} title={t("mobile.ai.state.usageFailedTitle")} />
       )}
+      <Rise index={2}>
+        <MyChannels />
+      </Rise>
       {academy ? (
         <Rise index={2}>
           <Allowances />
@@ -186,7 +197,102 @@ function Academy() {
           {t("mobile.ai.usage.limitsInConsole")}
         </Text>
       </View>
+      <AcademyChannels />
     </View>
+  );
+}
+
+type T = ReturnType<typeof useI18n>["t"];
+
+function channelName(t: T, c: AiUsageChannel): string {
+  switch (c) {
+    case "in_app":
+      return t("mobile.ai.usage.channel.in_app");
+    case "whatsapp":
+      return t("mobile.ai.connectors.channel.whatsapp");
+    case "telegram":
+      return t("mobile.ai.connectors.channel.telegram");
+    case "email":
+      return t("mobile.ai.connectors.channel.email");
+    case "apple":
+      return t("mobile.ai.connectors.channel.apple");
+    case "brief":
+      return t("mobile.ai.usage.channel.brief");
+  }
+}
+
+/** Questions and credits per channel, then the outside assistants' counted calls. */
+function ChannelLines({
+  lines,
+  outside,
+  testID,
+}: {
+  lines: readonly AiChannelUsageLine[];
+  outside: AiOutsideCalls;
+  testID: string;
+}) {
+  const { t } = useI18n();
+  return (
+    <View className="gap-3" testID={testID}>
+      {lines.length ? (
+        <View className="gap-1">
+          <Text className="font-body-semibold text-sm text-foreground">
+            {t("mobile.ai.usage.byChannel")}
+          </Text>
+          {lines.map((l) => (
+            <View key={l.channel} className="flex-row justify-between gap-2">
+              <Text className="flex-1 font-body text-sm text-foreground">
+                {channelName(t, l.channel)}
+                <Text className="text-muted">
+                  {" · "}
+                  {t("mobile.ai.usage.questions", { count: l.questions })}
+                </Text>
+              </Text>
+              <DataNum className="text-sm">{formatNumber(l.credits)}</DataNum>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {outside.byClient.length ? (
+        <View className="gap-1">
+          <Text className="font-body-semibold text-sm text-foreground">
+            {t("mobile.ai.usage.outside")}
+          </Text>
+          <Text className="font-body text-xs text-muted">{t("mobile.ai.usage.outsideNote")}</Text>
+          {outside.byClient.map((c) => (
+            <View key={c.clientId} className="flex-row justify-between gap-2">
+              <Text className="flex-1 font-body text-sm text-foreground">
+                {c.clientName ??
+                  (c.clientId === "personal_token"
+                    ? t("mobile.ai.usage.personalToken")
+                    : c.clientId)}
+              </Text>
+              <DataNum className="text-sm">
+                {t("mobile.ai.usage.calls", { count: c.calls })}
+              </DataNum>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** The person's own month by channel (every member; nothing while there is no use). */
+function MyChannels() {
+  const q = useMyAiChannelUsage();
+  const v = q.data;
+  if (!v || (!v.byChannel.length && !v.outside.byClient.length)) return null;
+  return <ChannelLines lines={v.byChannel} outside={v.outside} testID="ai-usage-channels-me" />;
+}
+
+/** The academy's month by channel (owners / admins; the server decides, a refusal shows nothing). */
+function AcademyChannels() {
+  const q = useAcademyAiChannelUsage();
+  const v = q.data;
+  if (!v || (!v.byChannel.length && !v.outside.byClient.length)) return null;
+  return (
+    <ChannelLines lines={v.byChannel} outside={v.outside} testID="ai-usage-channels-academy" />
   );
 }
 

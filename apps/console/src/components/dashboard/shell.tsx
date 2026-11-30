@@ -44,7 +44,6 @@ import {
 } from "@/components/platform";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy } from "@/components/appearance/powered-by";
-import { useSupportChat } from "@/lib/support-chat";
 import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";
 import { ImpersonationBanner, SupportSessionWatch } from "@/components/impersonation-banner";
@@ -405,9 +404,6 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     if (navId) rememberRecent(userId, navId);
   }, [userId, navId]);
   const { t, dir } = useI18n();
-  // Support chat for staff (spec 046; Chatwoot when `support.chat.provider` says so, default
-  // none): loads / shuts down by route, session and impersonation.
-  const chat = useSupportChat();
 
   // Close the nav sheet once a destination is chosen, or when the window grows wide (adjusted
   // while rendering, not in an effect).
@@ -615,7 +611,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                       <AssistantButton showWord={lg} wide={sm} />
                     </GuideAnchor>
                     <GuideAnchor guideId="header.help">
-                      <HelpButton chat={chat} wide={sm} />
+                      <HelpButton wide={sm} />
                     </GuideAnchor>
                     <NotificationBell />
                     {layout.asideTitle ? (

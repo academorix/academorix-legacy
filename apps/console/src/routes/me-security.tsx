@@ -8,9 +8,8 @@ import {
   BACKUP_CODE_COUNT,
   backupCodesView,
   isIdentityError,
-  isPasskeyCancel,
   isUaePassSop1Error,
-  passkeyErrorName,
+  passkeyFailure,
   twoFactorEnrolStart,
   UAE_PASS,
   uaePassAuthorizationParams,
@@ -71,6 +70,7 @@ import { useConsoleSession, useOptionalConsoleSession } from "@/lib/console-sess
 import { isDesktop } from "@/lib/desktop-env";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
+import { reportPasskeyFailure } from "@/lib/passkey-failure";
 import { Notice } from "@/components/platform";
 import { StatusChip } from "@/components/platform/status";
 import { currentFirst } from "@/components/dashboard/settings-r178/model";
@@ -271,10 +271,10 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
       // Say why: a refusal of the change itself, else the passkey's reason in plain words (a wrong
       // RP id is a SecurityError). A closed prompt says nothing (ui.md 5g.8).
       const line = refusalLine(err, retry, t);
-      const why = passkeyErrorName(err);
+      reportPasskeyFailure(err, "register");
+      const failure = passkeyFailure(err, { ceremony: "register", otherWay: false });
       if (line) notify.danger(line);
-      else if (line === null && !isPasskeyCancel(why))
-        notify.danger(t(`auth.passkey.error.${why}`));
+      else if (line === null && !failure.cancelled) notify.danger(t(failure.copyKey));
     } finally {
       setBusy(false);
     }

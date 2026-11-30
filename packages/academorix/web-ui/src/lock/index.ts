@@ -13,13 +13,6 @@ export {
 } from "./idle";
 export { LockGate } from "./lock-gate";
 export { LockScreen, type LockCodeFieldProps, type LockScreenPerson } from "./lock-screen";
-export {
-  PASSKEY_FAILURE_CODES,
-  passkeyFailureCode,
-  passkeyFailureKind,
-  type PasskeyFailureCode,
-  type PasskeyFailureKind,
-} from "./passkey-failure";
 export { OtherWays } from "./other-ways";
 export { SecondFactorPanel, type SecondFactorPanelProps } from "./second-factor-panel";
 export {
@@ -31,8 +24,8 @@ export {
   type SessionLockStore,
 } from "./lock-store";
 export {
+  canUseCode,
   createUnlockFlow,
-  isPasskeyNotUsed,
   otherWays,
   unlockNoticeOf,
   waysOf,
@@ -40,5 +33,5 @@ export {
   type UnlockFactors,
   type UnlockMode,
 } from "./unlock-flow";
-export { useUnlockActions } from "./use-unlock-actions";
+export { useUnlockActions, type UnlockActionsOptions } from "./use-unlock-actions";
 export { getPasskeyAssertion, passkeysUsableHere } from "./webauthn";

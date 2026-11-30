@@ -1,4 +1,9 @@
-import { isIdentityError, passkeyErrorName, type PasskeySummary } from "@academorix/identity";
+import {
+  isIdentityError,
+  isPasskeyCeremonyFailure,
+  passkeyFailure,
+  type PasskeySummary,
+} from "@academorix/identity";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
@@ -21,6 +26,7 @@ import { passkeyCancelled } from "@/lib/auth-errors";
 import { holdBackupCodes } from "@/lib/backup-codes-hold";
 import { identity } from "@/lib/identity";
 import { passkeysSupported } from "@/lib/passkey";
+import { reportPasskeyFailure } from "@/lib/passkey-report";
 import { useFactorsChanged, usePasskeys } from "@/lib/security";
 import { FormField } from "@/components/ui/form-field";
 
@@ -59,17 +65,21 @@ export default function PasskeysScreen() {
         router.push("/security/backup-codes");
       }
     } catch (e) {
+      // Every ceremony failure is reported value-free (ACA-2765), a closed sheet too.
+      if (isPasskeyCeremonyFailure(e)) reportPasskeyFailure(e, "register");
       // A closed, cancelled or timed-out sheet is not an error: nothing is said (ui.md 5g.8).
       if (passkeyCancelled(e)) return;
-      // A real failure: one plain sentence, no error name.
+      // A real failure: one plain sentence from the shared map, no error name.
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      const why = passkeyErrorName(e);
       setError(
-        isIdentityError(e, "method_unavailable") || why === "SecurityError"
+        isIdentityError(e, "method_unavailable")
           ? t("mobile.security.passkeyNotConfigured")
-          : why === "UnknownError" && isIdentityError(e)
-            ? t("auth.security.error")
-            : t(`auth.passkey.error.${why}`),
+          : isPasskeyCeremonyFailure(e)
+            ? t(
+                passkeyFailure(e, { ceremony: "register", otherWay: false, surface: "app" })
+                  .copyKey,
+              )
+            : t("auth.security.error"),
       );
     } finally {
       adding.current = false;

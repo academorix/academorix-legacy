@@ -46,16 +46,17 @@ test("every passkey site reads a cancel through a shared helper, never a list of
   ] as const)
     assert.match(
       source,
-      /import \{[^}]*\bisPasskeyCancel\b[^}]*\} from "@academorix\/identity";/,
+      // ACA-2765: the one shared map (`passkeyFailure`), whose `cancelled` is `isPasskeyCancel`.
+      /import \{[^}]*\bpasskeyFailure\b[^}]*\} from "@academorix\/identity";/,
       name,
     );
-  // "Confirm it's you" draws the shared second step (SecondFactorPanel, ACA-2707), which runs the
-  // shared lock screen's unlock flow, and that reads the cancel itself.
+  // "Confirm it's you" is the shared second step (ACA-2707), which reads the cancel itself through
+  // the one shared map (ACA-2765), and runs the shared lock screen's unlock flow.
   assert.match(
     CONFIRM,
-    /import \{[^}]*\bSecondFactorPanel\b[^}]*\} from "@academorix\/web-ui\/lock";/,
+    /import \{[^}]*\bSecondFactorPanel\b[^}]*\buseUnlockActions\b[^}]*\} from "@academorix\/web-ui\/lock";/,
   );
-  assert.match(CONFIRM, /<SecondFactorPanel\b/);
+  assert.match(CONFIRM, /useUnlockActions\(\{ app: "ops" \}\)/);
   assert.match(PANEL, /import \{[^}]*\bcreateUnlockFlow\b[^}]*\} from "\.\/unlock-flow";/);
   assert.match(PANEL, /notice\.kind === "passkey_not_used"/);
   for (const [name, source] of [
@@ -79,13 +80,11 @@ test("sign-in: the cancel line is neutral (muted, role=status) and never marks a
 });
 
 test("confirm it's you: a cancel is a neutral line, a real failure one plain sentence", () => {
-  // The shared second step draws the notice (ACA-2707): a closed prompt is a muted status line, a
-  // real failure one sentence as an alert.
-  assert.match(
-    PANEL,
-    /if \(notice\.kind === "passkey_not_used" \|\| notice\.kind === "email_sent"\)\s+return \(\s+<p className="text-center text-sm text-muted" role="status">/,
-  );
-  assert.match(PANEL, /<p className="text-center text-sm text-danger" role="alert">/);
+  // The shared panel words both from the one map and announces them by kind (ACA-2765).
+  assert.match(PANEL, /const role = passkeyFailureRole\(line\);/);
+  assert.match(PANEL, /role === "status" \? "text-muted" : "text-danger"/);
+  assert.match(PANEL, /role=\{role\}/);
+  assert.match(PANEL, /t\(passkeyFailureCopyKey\(line, \{ otherWay: hasOtherWay \}\)\)/);
   // The code field is never marked invalid by a cancel: only a refused code turns it red.
   assert.match(
     PANEL,
@@ -97,10 +96,7 @@ test("confirm it's you: a cancel is a neutral line, a real failure one plain sen
 });
 
 test("setting up a passkey: a cancel leaves the choice on screen and says nothing", () => {
-  assert.match(
-    SETUP,
-    /if \(isIdentityError\(err, "cancelled"\) \|\| isPasskeyCancel\(name\)\) return;/,
-  );
+  assert.match(SETUP, /if \(isIdentityError\(err, "cancelled"\) \|\| failure\.cancelled\) return;/);
 });
 
 test("the passkey-only confirm line exists in every full language and names no error", () => {

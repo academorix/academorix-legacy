@@ -1,3 +1,4 @@
+import { isPasskeyCeremonyFailure } from "@academorix/identity";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
@@ -15,6 +16,7 @@ import { authErrorKey, passkeyCancelled } from "@/lib/auth-errors";
 import { useI18n } from "@/lib/i18n";
 import { holdBackupCodes } from "@/lib/backup-codes-hold";
 import { identity } from "@/lib/identity";
+import { reportPasskeyFailure } from "@/lib/passkey-report";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useFactorsChanged } from "@/lib/security";
 import { useSession } from "@/lib/session";
@@ -50,9 +52,10 @@ export default function AddPasskey() {
     } catch (e) {
       // Declining the system sheet declines the offer: carry on where the person was going,
       // quietly, as "Not now" does (ui.md 5g.8).
+      if (isPasskeyCeremonyFailure(e)) reportPasskeyFailure(e, "register");
       if (passkeyCancelled(e)) return router.back();
-      // A real failure: one plain sentence, no error name.
-      const key = authErrorKey(e, "passkey");
+      // A real failure: one plain sentence from the shared map, no error name (ACA-2765).
+      const key = authErrorKey(e, "passkey", "register");
       if (key) {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         setError(t(key === "mobile.auth.error.passkey" ? "auth.security.error" : key));

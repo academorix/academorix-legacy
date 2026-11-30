@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { LockScreen, type LockCodeFieldProps } from "./lock-screen";
-import type { UnlockFactors } from "./unlock-flow";
+import { UnlockNoticeLine } from "./second-factor-panel";
+import { canUseCode, type UnlockFactors, type UnlockNotice } from "./unlock-flow";
 
 /*
  * The lock screen as rendered: who is signed in, the time, one Unlock and a quiet Sign out; no
@@ -130,5 +131,73 @@ describe("lock screen", () => {
     expect(r.html).toContain("فتح القفل");
     expect(r.html).toContain("تسجيل الخروج");
     expect(r.html).toContain("استخدم طريقة أخرى");
+  });
+});
+
+/*
+ * ACA-2765: the lines a failed passkey leaves under the lock screen's Unlock, from the one shared
+ * map, for the owner's passkey-only account (no code, so no "use a code" or "another way" anywhere)
+ * and for an account with another way. The flow that produces each notice is unlock-flow.test.ts's.
+ */
+function line(notice: UnlockNotice, factors: UnlockFactors, locale: "en" | "ar" = "en") {
+  return renderToStaticMarkup(
+    <I18nProvider catalogs={ACADEMORIX_CATALOGS} locale={locale} locales={ACADEMORIX_LOCALES}>
+      <UnlockNoticeLine hasOtherWay={canUseCode(factors)} notice={notice} />
+    </I18nProvider>,
+  );
+}
+
+const PASSKEY_ONLY: UnlockFactors = {
+  passkey: true,
+  totp: false,
+  backup: false,
+  passkeyUsable: true,
+  emailCode: false,
+};
+
+const FAILURES: UnlockNotice[] = [
+  { kind: "passkey_not_used" },
+  { kind: "passkey_failed", failure: "other_address" },
+  { kind: "passkey_failed", failure: "none_here" },
+  { kind: "passkey_failed", failure: "not_supported" },
+  { kind: "passkey_failed", failure: "failed" },
+];
+
+describe("lock screen: a failed passkey (ACA-2765)", () => {
+  it("a passkey-only account is never told to use a code or another way", () => {
+    for (const notice of FAILURES) {
+      const html = line(notice, PASSKEY_ONLY);
+      expect(html).not.toMatch(/code/i);
+      expect(html).not.toMatch(/another way/i);
+    }
+    expect(line({ kind: "passkey_not_used" }, PASSKEY_ONLY)).toContain(
+      "The passkey prompt was closed or timed out. Try again.",
+    );
+  });
+
+  it("an account with another way is offered it", () => {
+    expect(line({ kind: "passkey_not_used" }, PASSKEY_AND_APP)).toContain(
+      "The passkey prompt was closed or timed out. Try again or use another way.",
+    );
+    expect(line({ kind: "passkey_failed", failure: "failed" }, PASSKEY_AND_APP)).toContain(
+      "Try again or use another way.",
+    );
+  });
+
+  it("a cancel is announced politely, a real failure at once", () => {
+    const cancel = line({ kind: "passkey_not_used" }, PASSKEY_ONLY);
+    expect(cancel).toContain('role="status"');
+    expect(cancel).toContain("text-muted");
+    const security = line({ kind: "passkey_failed", failure: "other_address" }, PASSKEY_ONLY);
+    expect(security).toContain('role="alert"');
+    expect(security).toContain("text-danger");
+    expect(security).toContain("This passkey belongs to another Academorix address.");
+    expect(security).not.toContain("SecurityError");
+  });
+
+  it("speaks Arabic, still without a code for a passkey-only account", () => {
+    const html = line({ kind: "passkey_not_used" }, PASSKEY_ONLY, "ar");
+    expect(html).toContain("أُغلقت نافذة مفتاح المرور أو انتهت مهلتها. حاول مرة أخرى.");
+    expect(html).not.toContain("طريقة أخرى");
   });
 });

@@ -1,6 +1,8 @@
+import { passkeyFailureCopyKey, passkeyFailureRole } from "@academorix/api";
 import type { AcademorixLocale, AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { createI18nHooks } from "@academorix/i18n/react";
 import { Fingerprint } from "@gravity-ui/icons";
+import { clsx } from "clsx";
 import { Button, Input, Label, TextField } from "@heroui/react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
@@ -25,8 +27,11 @@ import {
  *     after the first factor); a way the account lacks is never drawn, so no line says "use a code"
  *     to an account that has none.
  *   - A passkey prompt starts only from the primary button (ui.md "Lock screen": press to start).
- *   - A failed passkey is one plain line (passkey-failure.ts); a failure that is not a cancel opens
- *     "Use another way" at once.
+ *   - A failed passkey is one plain line from the shared map (`passkeyFailureCopyKey`, ACA-2765): a
+ *     cancel is the muted line announced politely (`role="status"`), every other failure the
+ *     danger line announced at once (`role="alert"`) and opens "Use another way" at once. "…or use
+ *     another way" is said only when the account has another way (`canUseCode`). The line styles
+ *     are today's until the error-line set is drawn (ACA-2786 item 5).
  *   - `onCantUse` adds "Can't use any of these?" (Ops: operator recovery after the email link).
  */
 
@@ -159,7 +164,7 @@ export function SecondFactorPanel({
         </Button>
       ) : null}
 
-      <Notice hasOtherWay={others.length > 0} notice={s.notice} />
+      <UnlockNoticeLine hasOtherWay={others.length > 0} notice={s.notice} />
 
       {s.mode !== "passkey" || passkeyHere ? (
         <Button
@@ -196,30 +201,44 @@ export function SecondFactorPanel({
   );
 }
 
-function Notice({ notice, hasOtherWay }: { notice: UnlockNotice | null; hasOtherWay: boolean }) {
+/**
+ * The one line under the second step. `hasOtherWay`: the account has another way here (the
+ * server's list; `canUseCode` on the lock screen); without one no line says "use another way".
+ */
+export function UnlockNoticeLine({
+  notice,
+  hasOtherWay,
+}: {
+  notice: UnlockNotice | null;
+  hasOtherWay: boolean;
+}) {
   const { t } = useI18n();
   if (!notice || notice.kind === "bad_code") return null;
-  if (notice.kind === "passkey_not_used" || notice.kind === "email_sent")
+  if (notice.kind === "email_sent")
     return (
       <p className="text-center text-sm text-muted" role="status">
-        {notice.kind === "email_sent"
-          ? t("lock.emailCodeSent", { address: notice.address })
-          : t(hasOtherWay ? "factor.passkey.notUsedOther" : "factor.passkey.notUsed")}
+        {t("lock.emailCodeSent", { address: notice.address })}
       </p>
     );
+  if (notice.kind === "passkey_not_used" || notice.kind === "passkey_failed") {
+    const line = notice.kind === "passkey_not_used" ? "not_used" : notice.failure;
+    const role = passkeyFailureRole(line);
+    return (
+      <p
+        className={clsx("text-center text-sm", role === "status" ? "text-muted" : "text-danger")}
+        role={role}
+      >
+        {t(passkeyFailureCopyKey(line, { otherWay: hasOtherWay }))}
+      </p>
+    );
+  }
   return (
     <p className="text-center text-sm text-danger" role="alert">
-      {notice.kind === "passkey_failed"
-        ? notice.failure === "other_address"
-          ? t("factor.passkey.otherAddress")
-          : notice.failure === "none_here"
-            ? t("factor.passkey.noneHere")
-            : t(hasOtherWay ? "factor.passkey.failedOther" : "factor.passkey.failed")
-        : notice.kind === "rate_limited"
-          ? t("lock.rateLimited")
-          : notice.kind === "network"
-            ? t("lock.network")
-            : notice.message}
+      {notice.kind === "rate_limited"
+        ? t("lock.rateLimited")
+        : notice.kind === "network"
+          ? t("lock.network")
+          : notice.message}
     </p>
   );
 }

@@ -25,6 +25,7 @@ import {
 
 import { DESKTOP_AUTHORIZE_PATH } from "./desktop-browser-sign-in";
 import { invokeShell, isDesktop } from "./desktop-env";
+import { reportPasskeyFailure } from "./passkey-failure";
 import {
   endDesktopSession,
   resumePendingEnd,
@@ -395,6 +396,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         // A closed, cancelled or timed-out passkey prompt is a cancel, not an error (ui.md 5g.8);
         // any other failed ceremony says why in plain words (spec 044, 4.3).
         if (input.method === "passkey") {
+          // Reported value-free whatever it was (ACA-2765), a closed prompt too.
+          reportPasskeyFailure(e, "sign_in");
           const errorName = passkeyErrorName(e);
           return isPasskeyCancel(errorName)
             ? { ok: false, reason: "cancelled" }

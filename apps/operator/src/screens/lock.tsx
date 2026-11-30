@@ -25,7 +25,8 @@ export function OpsLockScreen({ onSignOut }: { onSignOut: () => void }) {
   const support = useSupportSession();
   const me = useMe();
   const security = useMySecurity();
-  const actions = useUnlockActions();
+  // Ops reports no errors to Sentry: the value-free server report is the only trail (ACA-2765).
+  const actions = useUnlockActions({ app: "ops" });
   const factors: UnlockFactors | null = security.data
     ? {
         passkey: security.data.passkeys > 0,

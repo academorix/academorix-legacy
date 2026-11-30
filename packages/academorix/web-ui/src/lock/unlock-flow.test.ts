@@ -2,10 +2,10 @@ import { ApiError } from "@academorix/api";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  canUseCode,
   codeReady,
   createUnlockFlow,
   firstMode,
-  isPasskeyNotUsed,
   otherWays,
   unlockNoticeOf,
   waysOf,
@@ -240,10 +240,11 @@ describe("unlock flow", () => {
     t.flow.unlock();
     t.fireTimeout();
     await tick();
+    // ACA-2765: the shared list's names; one it does not know is "UnknownError".
     expect(t.actions.reportPasskeyFailure.mock.calls).toEqual([
       ["NotAllowedError"],
       ["SecurityError"],
-      ["other"],
+      ["UnknownError"],
       ["TimeoutError"],
     ]);
   });
@@ -268,15 +269,16 @@ describe("unlock flow rules", () => {
     expect(firstMode({ ...PASSKEY_ONLY, passkeyUsable: false, backup: true })).toBe("backup");
   });
 
-  it("maps the browser's cancel, abort and timeout to not used", () => {
-    for (const n of ["NotAllowedError", "AbortError", "TimeoutError"]) {
-      expect(isPasskeyNotUsed(domError(n))).toBe(true);
+  it("maps the browser's cancel, abort and timeout to not used (the one shared map)", () => {
+    for (const n of ["NotAllowedError", "AbortError", "TimeoutError"])
       expect(unlockNoticeOf(domError(n), "passkey")).toEqual({ kind: "passkey_not_used" });
-    }
-    expect(isPasskeyNotUsed(new ApiError("permission_denied", "no"))).toBe(false);
+    // A server answer is never read as a cancel.
+    expect(unlockNoticeOf(new ApiError("permission_denied", "no"), "passkey")).not.toEqual({
+      kind: "passkey_not_used",
+    });
   });
 
-  it("maps the other browser failures to plain words (ACA-2707)", () => {
+  it("maps the other browser failures to plain words (ACA-2707, ACA-2765)", () => {
     expect(unlockNoticeOf(domError("SecurityError"), "passkey")).toEqual({
       kind: "passkey_failed",
       failure: "other_address",
@@ -286,11 +288,23 @@ describe("unlock flow rules", () => {
         kind: "passkey_failed",
         failure: "none_here",
       });
-    for (const n of ["NotSupportedError", "UnknownError", "Weird"])
+    expect(unlockNoticeOf(domError("NotSupportedError"), "passkey")).toEqual({
+      kind: "passkey_failed",
+      failure: "not_supported",
+    });
+    for (const n of ["ConstraintError", "UnknownError", "Weird"])
       expect(unlockNoticeOf(domError(n), "passkey")).toEqual({
         kind: "passkey_failed",
         failure: "failed",
       });
+  });
+
+  it("offers a code only when the account has one (canUseCode, ACA-2765)", () => {
+    expect(canUseCode(PASSKEY_ONLY)).toBe(false);
+    expect(canUseCode({ ...PASSKEY_ONLY, backup: true })).toBe(true);
+    expect(canUseCode(ALL)).toBe(true);
+    // A passkey this browser can't run is not a code either.
+    expect(canUseCode({ ...PASSKEY_ONLY, passkeyUsable: false })).toBe(false);
   });
 
   it("offers only the ways the account has, from the server's answer", () => {
@@ -309,10 +323,22 @@ describe("unlock flow rules", () => {
     ).toEqual(["email"]);
   });
 
-  it("a passkey the server refused is an error with its message; a lost connection is network", () => {
+  it("a passkey the server refused is the passkey's own line; a lost connection is network", () => {
+    // ACA-2765: the server's words never reach the screen here (they used to offer a code); the
+    // page words it, offering another way only when there is one.
     expect(
       unlockNoticeOf(new ApiError("permission_denied", "that passkey couldn't"), "passkey"),
-    ).toEqual({ kind: "error", message: "that passkey couldn't" });
+    ).toEqual({ kind: "passkey_failed", failure: "failed" });
+    // A refused CODE is still a bad code, and another server answer keeps its message.
+    expect(unlockNoticeOf(new ApiError("permission_denied", "no"), "code")).toEqual({
+      kind: "bad_code",
+    });
+    expect(unlockNoticeOf(new ApiError("failed_precondition", "sign in again"), "passkey")).toEqual(
+      {
+        kind: "error",
+        message: "sign in again",
+      },
+    );
     expect(unlockNoticeOf(new TypeError("Failed to fetch"), "code")).toEqual({ kind: "network" });
     expect(unlockNoticeOf(new ApiError("unavailable", "down"), "passkey")).toEqual({
       kind: "network",

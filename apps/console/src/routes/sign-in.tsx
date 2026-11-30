@@ -12,6 +12,8 @@ import {
   isPasskeyCancel,
   isUaePassSop1Error,
   passkeyErrorName,
+  passkeyFailureCopyKey,
+  passkeyFailureLine,
   routeLookup,
   uaePassAuthorizationParams,
   validateTenantSwitch,
@@ -535,8 +537,11 @@ function WebSignInPage() {
         setStep({ kind: "two-factor", factor: "totp", ...target });
         step$("two_factor", "totp", "shown");
       } else if (r.reason === "passkey") {
-        // Spec 044, 4.3: a real failure says why in plain words (no error name, ui.md 5g.8).
-        setError(t(`auth.passkey.error.${r.errorName}`));
+        // Spec 044, 4.3: a real failure says why in plain words from the one shared map (no error
+        // name, ui.md 5g.8, ACA-2765); the email is the other way in.
+        setError(
+          t(passkeyFailureCopyKey(passkeyFailureLine(r.errorName, "sign_in"), { otherWay: true })),
+        );
       } else if (r.reason === "cancelled") {
         // A closed passkey prompt is not an error (ui.md 5g.8): back to the email field with one
         // neutral line; the address typed so far stays.

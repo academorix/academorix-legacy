@@ -1,4 +1,4 @@
-import { isIdentityError, isPasskeyCancel, passkeyErrorName } from "@academorix/identity";
+import { isIdentityError, passkeyFailure } from "@academorix/identity";
 import { Copy, FileArrowDown, FileText, Fingerprint, Smartphone } from "@gravity-ui/icons";
 import { Button, Checkbox, InputOTP, Label, REGEXP_ONLY_DIGITS } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -24,6 +24,7 @@ import {
 import { moreOffer, type FactorsHave } from "@/lib/floor";
 import { useT } from "@/lib/i18n";
 import { encodeQr, qrPath } from "@/lib/qr";
+import { reportPasskeyFailure } from "@/lib/passkey-failure";
 import { createSubmitGuard } from "@/lib/submit-guard";
 
 /*
@@ -230,12 +231,12 @@ export function TwoStepSetup({
         setStep(afterPasskeyRegistered(added.backupCodes));
       } catch (err) {
         onEnrolling?.(false);
-        const name = passkeyErrorName(err);
+        reportPasskeyFailure(err, "register");
+        const failure = passkeyFailure(err, { ceremony: "register", otherWay: false });
         // A closed, cancelled or timed-out prompt is not an error: the choice stays on screen and
         // nothing is said (ui.md 5g.8, the console's shared helper).
-        if (isIdentityError(err, "cancelled") || isPasskeyCancel(name)) return;
+        if (isIdentityError(err, "cancelled") || failure.cancelled) return;
         if (needsReconfirm(err)) return setStep("reconfirm");
-        const key = `auth.passkey.error.${name}`;
         const errorCode = field(err, "code");
         setError(
           errorCode === "network"
@@ -243,9 +244,9 @@ export function TwoStepSetup({
             : errorCode === "second_factor_required"
               ? t("auth.error.secondFactorRequired")
               : // This device already holds one: point to "Use your passkey", not "try again".
-                name === "InvalidStateError"
+                failure.line === "already_here"
                 ? t("ops.enrol.passkeyExists")
-                : t.dynamic(key, key),
+                : t(failure.copyKey),
         );
       } finally {
         setPending(null);

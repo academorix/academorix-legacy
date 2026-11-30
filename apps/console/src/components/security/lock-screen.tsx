@@ -11,7 +11,9 @@ import { useNavigate } from "react-router";
 
 import { CodeField } from "@/components/platform/code-field";
 import { useConsoleSession } from "@/lib/console-session";
+import { addPasskeyBreadcrumb } from "@/lib/error-reporting";
 import { useI18n } from "@/lib/i18n";
+import { consolePasskeyApp } from "@/lib/passkey-failure";
 import { sessionLock } from "@/lib/session-lock";
 
 /*
@@ -28,7 +30,7 @@ export function ConsoleLockScreen() {
   const navigate = useNavigate();
   const { me, signOut } = useConsoleSession();
   const security = useMySecurity();
-  const actions = useUnlockActions();
+  const actions = useUnlockActions({ app: consolePasskeyApp(), breadcrumb: addPasskeyBreadcrumb });
   const factors: UnlockFactors | null = security.data
     ? {
         passkey: security.data.passkeys > 0,
